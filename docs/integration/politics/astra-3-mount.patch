@@ -1,0 +1,121 @@
+--- a/src/Game/GameUI/character.jsx
++++ b/src/Game/GameUI/character.jsx
+@@ -42,6 +42,7 @@
+ import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
+ import { canUse, seenText } from "../../runtime/powersInPlay.js";
+ import { getLibraryState } from "../../runtime/library.js";
++import { hostingSharedGame } from "../../runtime/humanPolities.js";
+ import { playerIsPerson } from "../../runtime/groups.js";
+ import { unseenEvents } from "../../runtime/unseenEvents.js";
+ import { domesticContext } from "../../runtime/domesticPoliticsIntegration.js";
+@@ -363,7 +364,7 @@
+ // The voice of his that keeps a book (runtime/dicksBook.js bookOwner), by its name.
+ const selectHisVoice = (world) => bookOwner(world);
+
+-const CharacterPanel = ({ onClose }) => {
++const CharacterPanel = ({ onClose, resume, remember }) => {
+   const game = useRuntimeState("game", selectGame);
+   const stored = useRuntimeState("world", selectSheet);
+   const stats = useRuntimeState("world", selectStats);
+@@ -376,12 +377,15 @@
+   const hersName = useRuntimeState("world", selectHers);
+   const hisVoice = useRuntimeState("world", selectHisVoice);
+   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
+-  const [tab, setTab] = useState(() => takeWantedTab() || "overview");
++  const campaign = getLibraryState()?.activeGameId;
++  const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
++  const [tab, setTab] = useState(() => takeWantedTab() || (returning ? resume.tab : "overview"));
++  useEffect(() => { remember(null); }, [remember]);
+   useEffect(() => onWantedTab(() => { const asked = takeWantedTab(); if (asked) setTab(asked); }), []);
+   // The page last open in each group, gone back to when the group is opened again.
+   const [lastIn, setLastIn] = useState({});
+   const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
+-  const canBrowsePolitics = soloPerson && !inSharedGame();
++  const canBrowsePolitics = soloPerson && !inSharedGame() && !hostingSharedGame();
+   const showPolitics = canBrowsePolitics && groupOf(tab) === "politics";
+   const politicalWorld = useRuntimeState("world", world => showPolitics ? world : null, showPolitics);
+   const hiddenPolitics = showPolitics && politicalWorld && unseenEvents.unseenFor(politicalWorld).size > 0;
+@@ -443,22 +447,45 @@
+   const mine = { date: game?.gameDate || "", player: game?.country || "", round: Number(game?.round) || 0, locked };
+   const seenBy = seenText(sheet).replace(/^[^:]*:\s*/, "");
+   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
++  const groups = TAB_GROUPS.map(([group, title, pages]) => {
++    if (group === "politics" && !canBrowsePolitics) return null;
++    const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
++    if (!shown.length) return null;
++    return { group, title, shown, first: shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0] };
++  }).filter(Boolean);
++  const current = groups.find(item => item.group === groupOf(tab));
++
+   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
+
+   return (
+-    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen">
++    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen"
++      onKeyDown={event => {
++        if (showPolitics && event.key === "Escape" && !event.defaultPrevented) {
++          event.stopPropagation();
++          onClose();
++        }
++      }}>
+       <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
+       <div className="ohc-body">
+-        <nav aria-label="Character sheet" className="ohc-nav">
+-          {TAB_GROUPS.map(([group, title, pages]) => {
+-            if (group === "politics" && !canBrowsePolitics) return null;
+-            const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
+-            if (!shown.length) return null;
++        <nav aria-label="Character sheet" className={canBrowsePolitics ? "ohc-nav ohc-with-politics" : "ohc-nav"}>
++          {canBrowsePolitics && current && <div className="pol-menus">
++            <select aria-label="Character sheet" value={current.group}
++              onChange={event => openTab(groups.find(item => item.group === event.target.value).first)}>
++              {groups.map(item => <option key={item.group} value={item.group}>{item.title}</option>)}
++            </select>
++            <select aria-label={current.title} value={tab} onChange={event => openTab(event.target.value)}>
++              {current.shown.map(([key, label]) => <option key={key} value={key}
++                data-no-translate={key === "hers" || key === "book" ? "" : undefined}>
++                {key === "hers" ? hersName : key === "book" ? hisVoice : label}
++              </option>)}
++            </select>
++          </div>}
++          {groups.map(({ group, title, shown, first }) => {
+             const open = groupOf(tab) === group;
+             return (
+               <div key={group} className="ohc-group">
+-                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0])}>{title}</button>
+-                {open && <div className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
++                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(first)}>{title}</button>
++                {open && <div role="group" aria-label={title} className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
+               </div>
+             );
+           })}
+@@ -469,7 +496,11 @@
+         {showPolitics && (hiddenPolitics
+           ? <p>Finish reading the latest events to see political developments.</p>
+           : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} playerId={game.country}
+-              fmt={fmt} onAsk={question => { onClose(); askAdvisor(question); }} />)}
++              fmt={fmt} restoreAsk={returning && resume.tab === tab} onAsk={question => {
++                remember({ campaign, player: game.country, tab });
++                onClose();
++                askAdvisor(question);
++              }} />)}
+         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} player={game.country} />}
+         {tab === "wealth" && (<>
+           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.78rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
+@@ -594,11 +625,14 @@
+ // The dock's launcher, and the panel it opens.
+ // The screen alone, for a phone's dock that has no room for its button: opened from his phone's Character app
+ // (phone.jsx), the review of 2026-12-12.
+-export const CharacterScreen = ({ isOpen, onClose }) => (isOpen ? <CharacterPanel onClose={onClose} /> : null);
++export const CharacterScreen = ({ isOpen, onClose }) => {
++  const [resume, remember] = useState(null);
++  return isOpen ? <CharacterPanel onClose={onClose} resume={resume} remember={remember} /> : null;
++};
+
+ export const Character = ({ hovered, setHovered, isOpen, onToggle }) => (
+   <>
+-    {isOpen && <CharacterPanel onClose={onToggle} />}
++    <CharacterScreen isOpen={isOpen} onClose={onToggle} />
+     <button
+       type="button"
+       title="Character"

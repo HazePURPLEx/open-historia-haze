@@ -12,7 +12,7 @@ import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, ensureScre
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
 import { DickTab } from "./dickTab.jsx";
-import { SophieTab } from "./sophieTab.jsx";
+import { MirrorTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
@@ -28,7 +28,7 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
-import { groupOf, onWantedTab, TAB_GROUPS, TABS, takeWantedTab } from "./characterTabs.js";
+import { groupOf, mirrorFormOf, onWantedTab, TAB_GROUPS, TABS, takeWantedTab } from "./characterTabs.js";
 import { CorporationTop } from "./corporation.jsx";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
@@ -42,6 +42,7 @@ import {
 import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { getLibraryState } from "../../runtime/library.js";
+import { hostingSharedGame } from "../../runtime/humanPolities.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { domesticContext } from "../../runtime/domesticPoliticsIntegration.js";
@@ -357,13 +358,15 @@ const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
 const selectHasMirrors = (world) => Array.isArray(world?.household?.mirrors) && world.household.mirrors.length > 0;
 
-// The one of them with a page of her own (mirrorsRecords.js `craves`): her first name, for the tab.
-const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.household.mirrors : []).find((mirror) => mirror?.craves)?.name?.split(" ")[0] || "";
+// Those of them with a page of their own (mirrorsRecords.js `craves`), each by her form and first name, for the tabs: as
+// one string, so the screen redraws only when it changes ("warlord:Seraphina|paragon:Sophie").
+const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.household.mirrors : [])
+  .filter((mirror) => mirror?.craves && mirror?.form && mirror?.name).map((mirror) => `${mirror.form}:${String(mirror.name).split(" ")[0]}`).join("|");
 
 // The voice of his that keeps a book (runtime/dicksBook.js bookOwner), by its name.
 const selectHisVoice = (world) => bookOwner(world);
 
-const CharacterPanel = ({ onClose }) => {
+const CharacterPanel = ({ onClose, resume, remember }) => {
   const game = useRuntimeState("game", selectGame);
   const stored = useRuntimeState("world", selectSheet);
   const stats = useRuntimeState("world", selectStats);
@@ -373,15 +376,19 @@ const CharacterPanel = ({ onClose }) => {
   const science = useRuntimeState("world", selectScience);
   // The women from his past lives, where the scenario has them (mirrorsTab.jsx).
   const hasMirrors = useRuntimeState("world", selectHasMirrors);
-  const hersName = useRuntimeState("world", selectHers);
+  const hersPages = useRuntimeState("world", selectHers);
+  const hers = useMemo(() => Object.fromEntries(String(hersPages || "").split("|").filter(Boolean).map((entry) => entry.split(":"))), [hersPages]);
   const hisVoice = useRuntimeState("world", selectHisVoice);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
-  const [tab, setTab] = useState(() => takeWantedTab() || "overview");
+  const campaign = getLibraryState()?.activeGameId;
+  const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
+  const [tab, setTab] = useState(() => takeWantedTab() || (returning ? resume.tab : "overview"));
+  useEffect(() => { remember(null); }, [remember]);
   useEffect(() => onWantedTab(() => { const asked = takeWantedTab(); if (asked) setTab(asked); }), []);
   // The page last open in each group, gone back to when the group is opened again.
   const [lastIn, setLastIn] = useState({});
   const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
-  const canBrowsePolitics = soloPerson && !inSharedGame();
+  const canBrowsePolitics = soloPerson && !inSharedGame() && !hostingSharedGame();
   const showPolitics = canBrowsePolitics && groupOf(tab) === "politics";
   const politicalWorld = useRuntimeState("world", world => showPolitics ? world : null, showPolitics);
   const hiddenPolitics = showPolitics && politicalWorld && unseenEvents.unseenFor(politicalWorld).size > 0;
@@ -443,22 +450,45 @@ const CharacterPanel = ({ onClose }) => {
   const mine = { date: game?.gameDate || "", player: game?.country || "", round: Number(game?.round) || 0, locked };
   const seenBy = seenText(sheet).replace(/^[^:]*:\s*/, "");
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
+  const groups = TAB_GROUPS.map(([group, title, pages]) => {
+    if (group === "politics" && !canBrowsePolitics) return null;
+    const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (!mirrorFormOf(key) || hers[mirrorFormOf(key)]) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
+    if (!shown.length) return null;
+    return { group, title, shown, first: shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0] };
+  }).filter(Boolean);
+  const current = groups.find(item => item.group === groupOf(tab));
+
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
   return (
-    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen">
+    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen"
+      onKeyDown={event => {
+        if (showPolitics && event.key === "Escape" && !event.defaultPrevented) {
+          event.stopPropagation();
+          onClose();
+        }
+      }}>
       <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
       <div className="ohc-body">
-        <nav aria-label="Character sheet" className="ohc-nav">
-          {TAB_GROUPS.map(([group, title, pages]) => {
-            if (group === "politics" && !canBrowsePolitics) return null;
-            const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
-            if (!shown.length) return null;
+        <nav aria-label="Character sheet" className={canBrowsePolitics ? "ohc-nav ohc-with-politics" : "ohc-nav"}>
+          {canBrowsePolitics && current && <div className="pol-menus">
+            <select aria-label="Character sheet" value={current.group}
+              onChange={event => openTab(groups.find(item => item.group === event.target.value).first)}>
+              {groups.map(item => <option key={item.group} value={item.group}>{item.title}</option>)}
+            </select>
+            <select aria-label={current.title} value={tab} onChange={event => openTab(event.target.value)}>
+              {current.shown.map(([key, label]) => <option key={key} value={key}
+                data-no-translate={mirrorFormOf(key) || key === "book" ? "" : undefined}>
+                {mirrorFormOf(key) ? hers[mirrorFormOf(key)] : key === "book" ? hisVoice : label}
+              </option>)}
+            </select>
+          </div>}
+          {groups.map(({ group, title, shown, first }) => {
             const open = groupOf(tab) === group;
             return (
               <div key={group} className="ohc-group">
-                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0])}>{title}</button>
-                {open && <div className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
+                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(first)}>{title}</button>
+                {open && <div role="group" aria-label={title} className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{mirrorFormOf(key) ? <span data-no-translate>{hers[mirrorFormOf(key)]}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
               </div>
             );
           })}
@@ -469,7 +499,11 @@ const CharacterPanel = ({ onClose }) => {
         {showPolitics && (hiddenPolitics
           ? <p>Finish reading the latest events to see political developments.</p>
           : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} playerId={game.country}
-              fmt={fmt} onAsk={question => { onClose(); askAdvisor(question); }} />)}
+              fmt={fmt} restoreAsk={returning && resume.tab === tab} onAsk={question => {
+                remember({ campaign, player: game.country, tab });
+                onClose();
+                askAdvisor(question);
+              }} />)}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} player={game.country} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.78rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
@@ -514,7 +548,7 @@ const CharacterPanel = ({ onClose }) => {
             extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />
         </>)}
         {tab === "mirrors" && hasMirrors && <MirrorsTab sheet={sheet} fmt={fmt} />}
-        {tab === "hers" && hersName && <SophieTab date={game?.gameDate || ""} fmt={fmt} />}
+        {mirrorFormOf(tab) && hers[mirrorFormOf(tab)] && <MirrorTab key={tab} form={mirrorFormOf(tab)} date={game?.gameDate || ""} fmt={fmt} />}
         {tab === "book" && hisVoice && <DickTab date={game?.gameDate || ""} />}
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt}><ArchitectWomen {...mine} /></ShadowLedgerTab>}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
@@ -594,11 +628,14 @@ const CharacterPanel = ({ onClose }) => {
 // The dock's launcher, and the panel it opens.
 // The screen alone, for a phone's dock that has no room for its button: opened from his phone's Character app
 // (phone.jsx), the review of 2026-12-12.
-export const CharacterScreen = ({ isOpen, onClose }) => (isOpen ? <CharacterPanel onClose={onClose} /> : null);
+export const CharacterScreen = ({ isOpen, onClose }) => {
+  const [resume, remember] = useState(null);
+  return isOpen ? <CharacterPanel onClose={onClose} resume={resume} remember={remember} /> : null;
+};
 
 export const Character = ({ hovered, setHovered, isOpen, onToggle }) => (
   <>
-    {isOpen && <CharacterPanel onClose={onToggle} />}
+    <CharacterScreen isOpen={isOpen} onClose={onToggle} />
     <button
       type="button"
       title="Character"

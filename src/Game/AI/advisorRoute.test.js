@@ -111,6 +111,41 @@ test("live sendMessage waits for one complete reply, keeps memory and isolates u
   assert.equal(turn,null);
 });
 
+test("6.2 chief chat confirms the Hackney declaration separately, keeps the application and undoes both",async()=>{
+  const {default:JSZip}=await import("jszip");
+  const zip=await JSZip.loadAsync(readFileSync(new URL("../../../scenarios/Fate-London-Roboticist-6.2-Scenario.zip",import.meta.url)));
+  const {world,game}=JSON.parse(await zip.file("scenario.json").async("string")).data;
+  const x=route({politicalReview, acceptsPoliticalReview, commitDomesticDecision, advisorRecipientForReply:()=>null,
+    buildAdvisorSystemPrompt:async()=>({systemPrompt:"",filesRecords:true,politics:{world:x.world,game:x.game}})});
+  x.game={...game,country:"P1",round:1};
+  x.world=normalizeWorldState({...world,groups:{P1:{kind:"person"}}});
+  const cash=fortuneOf(x.world,"P1");
+  const plans=x.world.schedule?.plans?.length || 0;
+  x.answer='[POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}';
+  assert.match(await x.send("Put me forward locally without spending anything."),/Hackney/);
+  assert.equal(x.writes,0);
+  assert.match(await x.send("Yes.",{recordChangeId:"fact"}),/Confirm this decision/);
+  assert.equal(x.world.domesticEligibility.length,1);
+  assert.ok(!x.world.domesticPolitics);
+  assert.match(await x.send("Go ahead",{recordChangeId:"stand"}),/applied/);
+  assert.equal(x.calls,1);
+  assert.equal(x.world.schedule.plans.length,plans+3);
+  assert.equal(fortuneOf(x.world,"P1"),cash);
+  const back=undoRecordChange(normalizeWorldState(JSON.parse(JSON.stringify(x.world))),"fact");
+  assert.deepEqual(back.undone,["fact","stand"]);
+  assert.ok(!back.world.domesticEligibility && !back.world.domesticPolitics);
+  assert.equal(back.world.schedule.plans.length,plans);
+});
+
+test("raw government filing cannot grant a person an institution and still works for a country",async()=>{
+  const game={country:"P1",gameDate:"2016-01-01",round:1};
+  const line="[GOVERNMENT] add | name: Assembly | kind: legislature";
+  const apply=await filing.prepareHouseholdFiling(line,{advisor:true},game);
+  const personal=normalizeWorldState({groups:{P1:{kind:"person"}}});
+  assert.deepEqual(apply(personal).world.government,personal.government);
+  assert.equal(apply(normalizeWorldState({})).world.government.institutions[0].name,"Assembly");
+});
+
 test("campaign round trip, cancellation and reset drop a delayed answer",async()=>{
   for(const event of ["switch","reset","abort"]){
     const x=route();

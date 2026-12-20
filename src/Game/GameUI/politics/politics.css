@@ -15,7 +15,7 @@
 .oh-politics :is(h2,h3,b,strong) { color: #f4f1ea; }
 .oh-politics h2 { font-size: 1.25rem; }
 .oh-politics h3 { font-size: 1.08rem; line-height: 1.25; }
-.oh-politics small { font-size: .79rem; font-weight: 750; color: var(--tone); }
+.oh-politics small { font-size: .79rem; font-weight: 750; color: #e1b35d; }
 .oh-politics :is(header,.pol-line,.pol-controls) { display: flex; align-items: center; gap: .65rem; }
 .oh-politics header { justify-content: space-between; flex-wrap: wrap; }
 .oh-politics .pol-line { padding-block: .2rem; }
@@ -30,6 +30,9 @@
 .oh-politics .pol-summary h3 { font-size: 1.3rem; }
 .oh-politics .pol-summary strong { display: block; margin-top: .7rem; }
 .oh-politics .pol-summary .pol-line { margin-top: .4rem; }
+.oh-politics .pol-grid small { color: #f4f1ea; }
+.oh-politics .pol-grid article:first-child small { color: #e1b35d; }
+.oh-politics .pol-summary + .pol-grid small { color: var(--tone); }
 .oh-politics .pol-track { height: 6px; border-radius: 6px; background: var(--rule); }
 .oh-politics .pol-track div { height: 100%; border-radius: inherit; background: var(--tone); }
 .oh-politics .pol-event { border-top: 1px solid var(--rule); padding-top: .55rem; }
@@ -46,11 +49,11 @@
 .oh-politics article > p:last-of-type { margin-bottom: .3rem; }
 .oh-politics :is(button:hover,button[aria-pressed=true],summary:hover) { background: #ffffff12; }
 .oh-politics summary { cursor: pointer; color: #f4f1ea; padding-block: .45rem; font-weight: 650; }
-.oh-politics details[open] summary { color: var(--tone); }
+.oh-politics details[open] summary { color: #e1b35d; }
 .oh-politics details { white-space: pre-line; }
 .oh-politics .pol-controls { flex-wrap: wrap; gap: .4rem; }
 .oh-politics button[aria-pressed=false] { border-color: #646a70; }
-.oh-politics .pol-controls button[aria-pressed=true] { color: var(--tone); }
+.oh-politics .pol-controls button[aria-pressed=true] { color: #e1b35d; }
 .oh-politics :focus-visible { outline: 2px solid #ffcf74; outline-offset: 2px; }
 .oh-politics .pol-chart { text-align: center; }
 .oh-politics svg { width: 100%; max-width: 24rem; color: #f4f1ea; }
@@ -61,11 +64,20 @@
   .oh-politics button, .oh-politics summary { min-height: 44px; box-sizing: border-box; }
   .oh-politics .pol-controls button { padding-inline: .6rem; }
 }
-/* A sixth group won't fit the original five-column phone grid. Preserve
-   the shell's scrollable page row, with all groups above it. */
+/* Native menus expose every available page without a horizontal swipe. */
+.ohc-nav .pol-menus { display: none; }
 @media (max-width: 900px) {
-  .ohc-nav.ohc-with-politics { display: flex; flex-flow: row wrap; justify-content: center; overflow-y: auto; max-height: 32vh; }
-  .ohc-with-politics .ohc-group-name { flex: 1 0 30%; white-space: normal; overflow-wrap: anywhere; }
-  .ohc-with-politics .ohc-pages { order: 1; flex: 0 0 100%; }
-  .ohc-with-politics button { min-height: 44px; }
+  .ohc-nav.ohc-with-politics { display: block; }
+  .ohc-nav.ohc-with-politics .ohc-group { display: none; }
+  .ohc-with-politics .pol-menus { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
+  .pol-menus select {
+    min-width: 0; min-height: 44px; padding-inline: .45rem; font: inherit;
+    color: #f4f1ea; background: #101419; border: 1px solid #646a70; border-radius: 9px;
+  }
+  .pol-menus select:first-child { color: #ffcf74; border-color: #ac8649; }
+  .pol-menus select:focus-visible { outline: 2px solid #ffcf74; }
 }
+@media (min-width: 901px) {
+  .ohc-nav.ohc-with-politics button { white-space: normal; overflow-wrap: anywhere; }
+}
+.oh-politics header :is(h2, button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

@@ -64,6 +64,23 @@ const NEW_UPDATES = [
         "Ask your Advisor who governs your home country and which parties are on record.",
         "In a one-person game, Laws shows your home country’s laws when your home is known.",
         "Earlier laws under your own name stay available for reference. A personal order cannot proclaim a national law.",
+        "In Hackney, ask your Advisor to stand for council. Confirm eligibility separately before committing to a campaign.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-mirrors-three",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "The Mirrors know you better",
+      items: [
+        "Once Sophie knows who you are, she understands every one of your private phrases when you text her, not just a few.",
+        "Your Advisor now knows every woman Sophie has picked, what each said, and never asks one who said no again.",
+        "Once Sophie has left her husband, her news no longer mentions him.",
+        "A Mirror can now recognise you by text: say something only the two of you could know and she knows it is you. A riddle or something anyone could have read still gets a stranger's answer.",
+        "Fate: London, Roboticist 6.2 gives Seraphina and Valeria pages of their own, with their own secrets, words and texts, and two new Bedroom acts.",
+        "Each of the three Mirrors can have a page of her own, in her own colours, beside Sophie's under Women. Each page shows only what her story has, and the cards no longer stretch to match their neighbours.",
       ],
     }],
   },

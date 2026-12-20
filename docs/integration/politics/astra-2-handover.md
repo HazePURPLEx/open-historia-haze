@@ -1,3 +1,46 @@
+# Astra 2 · Round two handover
+
+**20 December 2026 · politics-simulation · tested implementation 93fcbd544045e7ecfd413d13b38c0f1947a8de29**
+
+Astra 1's [review at e4b0512](https://github.com/HazePURPLEx/open-historia-haze/blob/e4b051240b2642cac34e18450a629106dee42032/docs/integration/politics/astra-1-review.md) requested changes. Round one ended at b29428b421f0d6546dad64440f0a30a20f19db36. Take all simulation changes since that point, including c420136c1608b28a3a3527d807044822126bddeb. No shared merges, Advisor prompt edits, UI edits, archive changes or paid calls. The documentation commit following the implementation contains this report only.
+
+## Integration order and remaining blockers
+
+1. In the chief solo review flow, derive context from the live player, home polity, campaign and clock using Astra 1's domesticContext. When eligibility is missing, call londonEligibilityReview(world, context, reviewId) from src/runtime/domesticFacts.js. A null result means there is no supported automatic residence match. Ask the returned question in chat. Bind the separate affirmative answer to that saved review inside the guarded transaction. Call confirmLondonEligibility(world, context, {...review, confirmed:true}) only there. Re-read context before previewing the original application. Keep the pending application across clarification so the player doesn't need to retype it. A passport, rented room, model assertion or general “stand” request alone cannot certify eligibility.
+2. Save the returned world atomically. Add domesticEligibility to linked change history for confirmation and undo. The reviewed integration history tracks domesticPolitics but does not yet cover the eligibility confirmation itself. Preserve the existing transaction, stale approval, active game, busy, shared and undo checks. Use normalizeDomesticPolitics when loading legacy state. Reject mismatched campaign IDs instead of rebinding old mandates. Do not call the normalizer to erase old IDs on a switch.
+3. In solo life, suppress raw government lines at the common filing boundary for chat, replay, record checks and direct editor writes. Gate player routes with domesticWriteAllowed(world, context, kind, jurisdiction) and applyDomesticAction. Direct enact/amend/repeal are always refused. Use bill, vote and resolve with independent tally and assent. For institutional changes require kind institution, jurisdiction equal to the polity and an exact operation matching the trusted review below. Never derive an approval from the model, even for a PM. Route independent government events through their own trusted runner. Retain shared and national rules. **The common writer and editor are owned by Astra 1. Their older direct calls still bypass the new module until connected.**
+4. Pass current, independent evidence in context, especially decisions for followers. Never spread provider JSON into context. Official certification belongs to certifyDomesticReturn(world, context, action) in the trusted election runner. An ordinary applyDomesticAction with kind certify is blocked unless an active office explicitly has certify power. Neither a candidate nor a Commons seat has that default power.
+5. Show availablePowers for current action availability. Nominal term powers alone do not establish live authority. Label results.inputs.basis and results.inputs.baseline in the UI and Advisor. Approval remains null without measured evidence. Share the new eligibility question and pending replies with the lead for the combined notice and locale catalog.
+
+## Evidence contract
+
+| Trusted source | Scope and expiry |
+| --- | --- |
+| Active session and game | campaignId, player, playerId, polity, date, round, life and shared from the solo controller. Rebuild for every preview, commit and skip. Never take the character's display name as the home polity. |
+| Current person registry and home | people supplies unique id, name, polity, district and constituency. The London helper requires the UK home, a single active Hackney room matching the archive, and no contradictory scheduled home. The confirmation binds its item ID, actor, game, country, date and round. Moving or surrendering the room invalidates the match. |
+| Eligibility | Player-confirmed council eligibility in this simulation lasts 48 game months from confirmation, exclusive of expires. Reconfirm for a new term as necessary. It does not establish parliamentary eligibility. Other candidates need trusted scenario/engine evidence for eligible, age, qualifications, membershipAllowed, selected, nominated and removed. Optional checked is inclusive, expires exclusive. Undated legacy rows are standing scenario facts until superseded. Duplicate or conflicting evidence cannot confer powers. |
+| Follower choices | consent, politicalInterest, unavailable and ambition from the character system determine standing. For withdraw, resign, join, leave and appoint pass exactly one decisions row matching campaignId, polity, personId, actionId, date, round, kind, decision and partyId (joining/leaving party ID, otherwise null). Accept is spelled accept. A missing, stale or conflicting decision does not consent. |
+| Rules and calendar | offices and elections supplied by scenario rules, exact political actor dates or explicit UK defaults. The UK fallback covers 2000–2099 only, and the single Hackney fixture covers the 2016 opening through the 2018-05-03 poll. Other jurisdictions require an explicit calendar. Term end is exclusive. Expiry, removal, suspension and replacement are checked against trusted current records. Recheck at actual event boundaries when data changes during a skip. |
+| Scores | Public party profile, person support, reputation, approval and campaignImpact from simulation records only. Refresh at each turn. Missing support/reputation use labelled simulation values 30/40, party organisation 0 when unavailable. Results store the individual defaults used. These are game parameters, never official polls. |
+| Official decisions | appointments, divisions and returns follow the round-one shapes below. Supply only engine decisions for this campaign. Appointments require the exact action and date, divisions the bill and date, returns the unique report ID and poll. Duplicate/conflicting rows are rejected. A dated report cannot supersede a newer certification. institutionReviews requires a single {actionId,personId,campaignId,polity,date,round,approved:true,confirmed:true,operation,institutionId} from a trusted approval and reviewed player decision. operation is one canonical {op,fields} object. Bind institutionId for update/remove. Never reuse a stale operation. |
+
+## Verification
+
+Node 24, reconstructed source workspace with GitHub file hash checks and real dependencies. Run the first command on this simulation branch with Bash. Run the other commands in a combined checkout containing the reviewed Astra 1 modules.
+
+~~~bash
+node --test --test-concurrency=2 src/runtime/{domesticPolitics,politicalActors,politicalClock,politicalLegislature,government,laws,schedule,recordChanges,autonomousLife,mirrorInitiative,roboticistIntegration}.test.js
+node --test src/runtime/domesticPolitics{,Integration}.test.js
+node docs/integration/politics/verify-astra-2.mjs
+~~~
+
+- 108/108 passed, zero skipped. Combined simulation and Astra 1 transaction tests passed 23/23 including the same 20 simulation tests. Do not add the suite counts.
+- Before fixing, new tests reproduced stale consent, a crash reading malformed records and unlabelled fallback values. Added tie and later contest, expiry, rollback, duplicate authority, stale identity, official certification, executive replacement, guarded institution and contradictory residence cases.
+- The executable demonstration uses the actual 6.0 ZIP with a disposable named solo player, a mock provider proposal, the new confirmation helper, and the reviewed lead chat/transaction/history modules. Eligibility initially missing, no approval. Explicit confirmation, one application, linked undo, replay blocked. JSON reload and no-order skips produced one election result with character and country stats unchanged.
+- No full app build, live AI, mounted browser, direct legacy writer or disk-based game reopen was tested here. No claim of alpha approval. The demonstration calls the eligibility helper explicitly. Live chat routing, raw filing locks, review persistence and supplementary UI labels are pending lead integration. The alternate appointment route is scenario-configured, not a country database. Cross-border migration and redistricting still require engine-supplied evidence. No automatic generation of official tallies, mandates or economic policy effects.
+
+---
+
 # Astra 2 · Domestic simulation
 
 Branch politics-simulation from 7529f7852209853f2a97de6052020fd14da8f90a. Initial contract for integration and UI. No shared files touched.

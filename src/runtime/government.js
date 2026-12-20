@@ -17,6 +17,7 @@
 // player's people at work do (runtime/circle.js), and a planned one becomes real: "you can set them up or they become
 // real overnight". Pure, and runs in bare node.
 
+import { playerIsPerson } from "./groups.js";
 import { STAT_EFFECT_RULE } from "./circle.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const INSTITUTION_KINDS = Object.freeze(["charter", "court", "register", "treasury", "foreign office", "legislature", "ministry", "agency", "council", "other"]);
@@ -239,6 +240,10 @@ export const applyGovernmentOps = (government, ops, { date = "", skip = false, p
 export const fileGovernmentReply = (world, reply, { date = "", polity = "" } = {}) => {
   const ops = readGovernmentLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  if (playerIsPerson(world, polity)) {
+    return { world, changed: false, notes: [], reply: [withoutGovernmentLines(reply),
+      "No institution was changed. A personal instruction cannot create or change state institutions."].filter(Boolean).join("\n") };
+  }
   const applied = applyGovernmentOps(world?.government, ops, { date, polity });
   const changed = JSON.stringify(applied.government) !== JSON.stringify(normalizeGovernment(world?.government));
   return { world: changed ? { ...world, government: applied.government } : world, changed, notes: applied.notes, reply: withoutGovernmentLines(reply) };

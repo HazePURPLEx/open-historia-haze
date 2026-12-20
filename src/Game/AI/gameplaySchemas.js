@@ -4106,7 +4106,7 @@ const PHONE_TEXT_SCHEMA = {
     photo: { type: "string", description: "What a photo sent with it shows, in one sentence; usually empty." },
     heat: { type: "integer", description: "How worked up dirty texts with him have her, 0 to 100, only where told of it; else 0." },
     endsCall: { type: "boolean", description: "On a phone call: whether they end it with this. False in a text." },
-    records: { type: "array", items: { type: "string" }, description: "Only for someone told they keep his records: one [HOUSEHOLD] line for each change, as they are told to write it; otherwise empty." },
+    records: { type: "array", items: { type: "string" }, description: "Only for someone told they keep his records: one [HOUSEHOLD] line for each change, as they are told to write it; or, for one of the women from his past lives, the one [LEDGER] mirror line she is told to write when she recognises him; otherwise empty." },
   },
   required: ["records", "photo", "heat", "endsCall", "from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
   additionalProperties: false,

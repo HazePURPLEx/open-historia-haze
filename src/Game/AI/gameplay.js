@@ -11229,7 +11229,8 @@ const applySimulationResult = async ({
       if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
     }
-    if (advanced) {
+    const personalGovernment = playerIsPerson(baseWorld, baseGame?.country) && !hostingSharedGame() && !inSharedGame();
+    if (advanced && !personalGovernment) {
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
       const governmentBefore = worldWithImpacts.government;
@@ -11252,7 +11253,7 @@ const applySimulationResult = async ({
       }
       const quietNamed = marksQuiet ? state.quiet : [];
       if (state.notes.length || state.founded.length || quietNamed.length) logDebugEvent("turn", `Government: ${[...state.notes, ...state.founded.map((name) => `${name} set up`), ...quietNamed.map((name) => `no word from ${name}`)].join("; ")}.`, undefined, { verbose: true });
-    } else if (recordLines.length) {
+    } else if (!personalGovernment && recordLines.length) {
       // No days passed: the government's lines are filed all the same, as the circle's are above; nothing is founded or
       // marked quiet (review, 2026-12-10).
       const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });

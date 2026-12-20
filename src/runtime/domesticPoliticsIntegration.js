@@ -1,6 +1,7 @@
 /*! Open Historia — solo domestic decisions and the turn boundary, AGPL-3.0-or-later (see LICENSE). */
 import { playerIsPerson } from "./groups.js";
 import { applyDomesticAction, advanceDomesticPolitics } from "./domesticPolitics.js";
+import { confirmLondonEligibility } from "./domesticFacts.js";
 import { domesticHome } from "./domesticPoliticsContext.js";
 import { withRecordChange, recordChangeFor } from "./recordChanges.js";
 import { isCanonicalGameDate } from "./gameDates.js";
@@ -41,9 +42,12 @@ export function commitDomesticDecision(world, game, session, approval) {
   const action = approval.action;
   if (!action?.personId || !c.people.some(p => p.id === action.personId && p.name === approval.name))
     return refuse("Confirm the person again.");
-  const result = applyDomesticAction(world, c, {...action, id});
+  const result = approval.eligibility
+    ? confirmLondonEligibility(world, c, {...approval.eligibility, confirmed:true})
+    : applyDomesticAction(world, c, {...action, id});
   if (result.outcome !== "saved") return {...result, world};
-  return {...result, world: withRecordChange(world, result.world, {
+  return {...result, reason: approval.eligibility ? "Council eligibility recorded." : result.reason,
+    world: withRecordChange(world, result.world, {
     id, player: c.player, date: c.date, round: game.round, source: "Advisor",
   })};
 }

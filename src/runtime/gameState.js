@@ -4450,12 +4450,18 @@ const withFormerSceneKeyMoved = (world) => {
   return { ...rest, activeInteractive: rest.activeInteractive ?? formerScene };
 };
 
+import { normalizeDomesticPolitics } from "./domesticPolitics.js";
+
 export const normalizeWorldState = (world) => {
   // A battlefield saved under a war's id is renamed, and what names it follows
   // (fronts/record.js withWarIdFrontsRenamed), before anything below reads them.
   // (What the Stats pane's Politics tab kept apart, world.politics, is the Political World's now: folded into it
   // once, and gone. runtime/politicalLandscapeFold.js.)
   const { politics: formerPolitics = null, ...nextWorld } = withWarIdFrontsRenamed(withFormerSceneKeyMoved(world && typeof world === "object" ? world : {}));
+  if (nextWorld.domesticPolitics) {
+    const domestic = normalizeDomesticPolitics(nextWorld.domesticPolitics);
+    if (domestic) nextWorld.domesticPolitics = domestic;
+  }
   const polityOverrides = Object.fromEntries(
     Object.entries(nextWorld.polityOverrides ?? {})
       .map(([key, value]) => [key, normalizePolityOverride(key, value)])

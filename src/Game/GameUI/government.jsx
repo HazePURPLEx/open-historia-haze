@@ -8,6 +8,7 @@
 import React, { useMemo, useState } from "react";
 import { DateInput } from "./dateInput.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { playerIsPerson } from "../../runtime/groups.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { INSTITUTION_KINDS, INSTITUTION_STATUSES, institutionNameTaken, normalizeGovernment, withInstitution, withoutInstitution } from "../../runtime/government.js";
@@ -181,14 +182,19 @@ const GovernmentPanel = ({ onClose }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("institutions");
-  const locked = inSharedGame();
+  const personal = useRuntimeState("world", world => playerIsPerson(world, game.country));
+  const locked = inSharedGame() || personal;
 
   const write = async (change) => {
+    if (locked) return false;
     setBusy(true);
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, { ...world, government: change(normalizeGovernment(world?.government)) }, { source: "You (Government)", date: game.gameDate, round: game.round, player: game.country }));
+      await mutateWorldState((world) => {
+        if (inSharedGame() || playerIsPerson(world, game.country)) throw new Error("This government is read-only.");
+        return withRecordChange(world, { ...world, government: change(normalizeGovernment(world?.government)) }, { source: "You (Government)", date: game.gameDate, round: game.round, player: game.country });
+      });
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -247,13 +253,13 @@ const GovernmentPanel = ({ onClose }) => {
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
-        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the government.</div> : null}
+        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>{personal ? "A personal instruction cannot change state institutions." : "In a shared game the host keeps the government."}</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "changes" ? <RecordChangesList sections={["government"]} /> : (
           <>
             {editing && !editing.id && <div style={{ marginBottom: "0.8rem" }}><InstitutionForm initial={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => { if (await write((g) => withInstitution(g, values))) setEditing(null); }} /></div>}
             {!locked && !editing && <button type="button" onClick={() => setEditing({})} style={{ ...pill(false), marginBottom: "0.8rem" }}>Set up an institution</button>}
-            {government.institutions.length === 0 && !editing && <div style={soft}>No institutions yet. Set one up here, or tell the Advisor what you want built.</div>}
+            {government.institutions.length === 0 && !editing && <div style={soft}>{locked ? "No institutions yet." : "No institutions yet. Set one up here, or tell the Advisor what you want built."}</div>}
             <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
               {government.institutions.map((entry) => (editing?.id === entry.id
                 ? <InstitutionForm key={entry.id} initial={entry} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => {

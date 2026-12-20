@@ -77,6 +77,37 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
   return now !== world || kept.length !== String(reply ?? "").split("\n").length ? { world: now, changed: now !== world, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() } : { world, changed: false, notes: [], reply: String(reply ?? "") };
 };
 
+// --- Her own chat recognising him ----------------------------------------------------------------------
+// The Mirror lines in a reply ([LEDGER] / [MIRROR] mirror or pick lines), and the reply without them: { lines, rest }.
+export const mirrorLinesIn = (reply) => {
+  const lines = [];
+  const rest = [];
+  for (const line of String(reply ?? "").split("\n")) {
+    const match = line.match(MIRROR) || line.match(TAGGED);
+    const head = match ? lineBody(match[1]).split("|")[0] : "";
+    if (match && (line.match(MIRROR) || /\b(mirror|pick)s?\b/i.test(head))) lines.push(line);
+    else rest.push(line);
+  }
+  return { lines, rest: rest.join("\n") };
+};
+// What one of them may file from her own chat (a text, her chat, by `speaker`): that she knows him, or suspects it, and
+// nothing else: never that she is his again, a night, money or a pick, and never another's record. { world, changed, notes }.
+export const fileHerRecognition = (world, lines, speaker, { date = "" } = {}) => {
+  const her = mirrorNamed(mirrorsOf(world), speaker);
+  if (!her || !same(her.name, speaker) && first(her.name) !== fold(speaker)) return { world, changed: false, notes: [] };
+  let knows = "";
+  for (const line of list(lines)) {
+    const match = String(line).match(MIRROR) || String(line).match(TAGGED);
+    const fields = Object.fromEntries(lineBody(match?.[1] || "").split("|").slice(1).map((part) => { const at = part.indexOf(":"); return at < 0 ? ["", ""] : [oneLine(part.slice(0, at), 30).toLowerCase(), oneLine(part.slice(at + 1))]; }));
+    const named = mirrorNamed(mirrorsOf(world), fields.name || "");
+    const said = knowsOf(fields.knows);
+    if (named && named.name === her.name && (said === "yes" || said === "suspects") && knows !== "yes") knows = said;
+  }
+  if (!knows || her.knows === "yes" || her.knows === knows) return { world, changed: false, notes: [] };
+  const next = { ...her, knows, ...(knows === "yes" ? { knownSince: date || her.knownSince } : {}) };
+  return { world: withMirror(world, next), changed: true, notes: [`${her.name} ${knows === "yes" ? "knows it is him" : "suspects it is him"}`] };
+};
+
 // --- A time skip ------------------------------------------------------------------------------------
 const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // What each did over the period where the story did not say: one of her own doings, never the one she was last at; and
@@ -123,13 +154,16 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     const card = findPerson(now?.circle, mirror.name, { loose: false });
     // Use elapsed weeks, never the number of times the player opened a skip.
     // Authored deeds are individual events. Exhaustion leaves a quiet period.
-    if (card?.status === "active" && mirror.doings.length) {
+    if (card?.status === "active" && (mirror.doings.length || list(mirror.whileMarried).length)) {
       let date = mirror.nextActivity || addGameDays(start,7);
       if (diffGameDays(date,start)>=0) date=addGameDays(start,7);
       const deeds = list(card.deeds);
       const additions = [];
       const used = new Set(deeds.map(d=>fold(d.text)));
-      const fresh = [...new Set(mirror.doings)].filter(line=>!used.has(fold(line)));
+      // What she does while still married (`whileMarried`, the scenario's own list) only while she is: once she has
+      // left him, nothing more of him. By the record, never by the words of a line.
+      const married = mirror.husband && !mirror.husband.left ? list(mirror.whileMarried) : [];
+      const fresh = [...new Set([...mirror.doings, ...married])].filter(line=>!used.has(fold(line)));
       const elapsed=diffGameDays(date,to);
       const weeks=elapsed<0 ? 0 : 1+Math.floor(elapsed/7);
       updated.nextActivity=addGameDays(date,7*weeks);
@@ -148,7 +182,14 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     // Too long without, and she asks, in the words only he understands.
     const crave = cravingOf(mirror, to);
     if (now.phone?.settings?.often !== "never" && mirror.knows === "yes" && mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
-      now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: mirror.asks[seedOf(`${mirror.name}${to}asks`) % mirror.asks.length], date: to, round }) };
+      // Never the one she sent lately: of everything she might say (and while she is married, what mentions him), those
+      // not among her last few texts; the rotation turned the same line out for weeks (the Mirrors check, 2026-12-20).
+      const said = list(textThreadWith(now.phone, mirror.name)?.messages).filter((message) => message.from === "them").map((message) => message.text);
+      const pool = [...new Set([...mirror.asks, ...(mirror.husband && !mirror.husband.left ? list(mirror.marriedAsks) : [])])];
+      const lately = new Set(said.slice(-Math.max(1, pool.length - 1)));
+      const fresh = pool.filter((line) => !lately.has(line));
+      const choices = fresh.length ? fresh : pool;
+      now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: choices[seedOf(`${mirror.name}${to}asks`) % choices.length], date: to, round }) };
       notes.push(`${mirror.name} texted him`);
     }
     if (mirror.back && mirror.knows === "yes" && card?.status === "active" && now.phone && now.phone.settings?.often !== "never"
@@ -189,12 +230,24 @@ const stateOf = (mirror, date) => [
   mirror.husband ? (mirror.husband.left ? `; has left ${mirror.husband.name}` : `; married to ${mirror.husband.name}${mirror.husband.about ? ` (${mirror.husband.about})` : ""}`) : "",
 ].join("");
 // i18n-ignore: the model's instructions, never shown.
+// What the Advisor is told of one of them who knows him and has a craving of her own (any of the three whose record has
+// one): the craving and how long, her money and her husband where she has them, what she puts at his disposal, their
+// private words, and the women she picks where she is the one who picks.
+const herAdvisorLines = (mirror, date) => {
+  const crave = cravingOf(mirror, date);
+  const picks = list(mirror.picks).slice(-12);
+  return [
+    `Between him and ${mirror.name} alone: ${mirror.craves}${crave ? `; by now she is ${crave.word}` : ""}. The day he gives it to her: [LEDGER] mirror | name: ${mirror.name} | fed: <date>.`,
+    mirror.husband && !mirror.husband.left ? `She is quietly moving ${mirror.husband.name}'s money into an account only the two of them know (${(mirror.hidden || 0).toLocaleString("en-GB")} so far; the game adds to it), and leaves him only when he asks her to: then [LEDGER] mirror | name: ${mirror.name} | left him: yes.` : mirror.hidden ? `The account only the two of them know holds ${mirror.hidden.toLocaleString("en-GB")}.` : "",
+    mirror.hidden !== undefined ? "Money she sends him from it: [LEDGER] mirror | name: <her> | hidden: -<amount>, with a [CHARACTER] earn line for him." : "",
+    mirror.offers ? `What she puts at his disposal: ${mirror.offers}. She uses it for what he asks, and reports what changed.` : "",
+    mirror.code?.length ? `In front of people the two of them talk in their own words, and only they know: ${mirror.code.slice(0, 12).map((line) => `"${line.says}" (${line.means})`).join("; ")}.` : "",
+    mirror.picks ? `The women she picks out for the two of them: [LEDGER] pick | name: <a grown woman he or she has met> | about: <who, and why her> | status: picked, asked, agreed, refused or done | said: <her answer>. Every one of them decides for herself, knowing what it is.${picks.length ? ` So far: ${picks.map((pick) => `${pick.name} (${pick.status}${pick.about ? `; ${pick.about}` : ""}${pick.said ? `; said: "${pick.said}"` : ""})`).join(", ")}. One who refused is never asked again.` : ""}` : "",
+  ].filter(Boolean).join(" ");
+};
 export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
   const mirrors = mirrorsOf(world);
   if (!mirrors.length) return "";
-  const sophie = mirrors.find((mirror) => mirror.craves);
-  const crave = cravingOf(sophie, date);
-  const picks = list(sophie?.picks).filter((pick) => pick.status !== "refused").slice(-8);
   return [
     "[The Three Mirrors, Kept by the Game]",
     ...mirrors.map((mirror) => {
@@ -207,13 +260,7 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
       ? "Each of them gets on with her own life in every period, whoever she is with: for each, a characterUpdates line circle update | name: <her> | deed: <what she did at her work or after him, one concrete thing, never the last one again>, and where it would make the news an event of its own. One who has no idea he is here never finds him by chance, contacts him or is hinted at to him."
       : [
         "He knows who and where they are. One who has no idea he is here takes him for a stranger until he shows her, privately, in the story; then: [LEDGER] mirror | name: <her> | knows: <suspects or yes>. When what wins her back for good has happened between them and she says so: [LEDGER] mirror | name: <her> | back: yes.",
-        sophie && sophie.knows === "yes" ? [
-          `Between him and ${sophie.name} alone: ${sophie.craves}${crave ? `; by now she is ${crave.word}` : ""}. The day he gives it to her: [LEDGER] mirror | name: ${sophie.name} | fed: <date>.`,
-          sophie.husband && !sophie.husband.left ? `She is quietly moving ${sophie.husband.name}'s money into an account only the two of them know (${(sophie.hidden || 0).toLocaleString("en-GB")} so far; the game adds to it), and leaves him only when he asks her to: then [LEDGER] mirror | name: ${sophie.name} | left him: yes.` : sophie.hidden ? `The account only the two of them know holds ${sophie.hidden.toLocaleString("en-GB")}.` : "",
-          sophie.code?.length ? `In front of people they talk in their own holy words, and only they know: ${sophie.code.slice(0, 8).map((line) => `"${line.says}" (${line.means})`).join("; ")}.` : "",
-          "Money she sends him from it: [LEDGER] mirror | name: <her> | hidden: -<amount>, with a [CHARACTER] earn line for him.",
-          `The women she picks out for the two of them: [LEDGER] pick | name: <a grown woman he or she has met> | about: <who, and why her> | status: picked, asked, agreed, refused or done | said: <her answer>. Every one of them decides for herself, knowing what it is.${picks.length ? ` So far: ${picks.map((pick) => `${pick.name} (${pick.status})`).join(", ")}.` : ""}`,
-        ].filter(Boolean).join(" ") : "",
+        ...mirrors.filter((mirror) => mirror.craves && mirror.knows === "yes").map((mirror) => herAdvisorLines(mirror, date)),
       ].filter(Boolean).join("\n"),
   ].filter(Boolean).join("\n");
 };
@@ -221,11 +268,23 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
 export const herMirrorText = (world, name, { date = "" } = {}) => {
   const mirror = mirrorsOf(world).find((entry) => same(entry.name, name));
   if (!mirror) return "";
-  if (mirror.knows === "no") return "She does not know who he is. She lost a man long ago, believes he is gone for good, and has never stopped wanting him; he is a new man to her, and she says nothing of it.";
+  // While she does not know him (or only suspects), how she would: by the line only she would know him by, or anything
+  // else only the two of them could know (the Mirrors plan, HazePURPLEx, 2026-12-20: "all 3 should recognise by text").
+  // She files it herself, her own knowing and nothing else (fileHerRecognition).
+  const recognising = [
+    `If he says or writes something only the man she lost could know${mirror.recognise ? ` (above all: "${mirror.recognise}")` : ""}, ${mirror.secret ? "what only the two of them know, " : ""}their past life together, words only they used, she knows at once that it is him, whatever his face and age: relief, anger at the wait, tears or wanting him there and then, as she is. No test and no waiting.`,
+    `That moment, and only that, gets the record line [LEDGER] mirror | name: ${mirror.name} | knows: yes (in a text, in "records"). Something that only makes her wonder: knows: suspects.`,
+    "A riddle, something anyone could have read or guessed, or a public story about her is a stranger's, and she treats it as one.",
+  ].join(" ");
+  if (mirror.knows === "no") return `She does not know who he is. She lost a man long ago, believes he is gone for good, and has never stopped wanting him; he is a new man to her, and she says nothing of it. ${recognising}`;
   const crave = cravingOf(mirror, date);
   return [
-    mirror.knows === "suspects" ? "Something about him is the man she lost. She has not said it, and watches him for it." : "She knows he is the man she lost, come back.",
+    mirror.knows === "suspects" ? `Something about him is the man she lost. She has not said it, and watches him for it. ${recognising}` : "She knows he is the man she lost, come back.",
     mirror.key ? `What wins her for good: ${mirror.key}.${mirror.back ? " He has given her that, and she is his." : mirror.knows === "yes" ? " When he gives her that she is his again, and says so in her own way: the night's report then has the line [LEDGER] mirror | name: " + mirror.name + " | back: yes." : ""}` : "",
     mirror.craves && mirror.knows === "yes" ? `Only the two of them know: ${mirror.craves}.${crave ? ` She is ${crave.word}.` : ""} Where the night gave it to her, its report has the line [LEDGER] mirror | name: ${mirror.name} | fed: ${date || "<date>"}.` : "",
+    // Every one of their private words, once she knows him: her own chat had only the few her rules happened to quote,
+    // and the rest meant nothing to her (the Mirrors plan, 2026-12-20). Never before: they are his to show her.
+    mirror.knows === "yes" && mirror.code?.length ? `In front of others the two of you talk in your own words, and only you two know what they mean: ${mirror.code.slice(0, 12).map((line) => `"${line.says}" (${line.means})`).join("; ")}. When he uses one, answer it as what it means.` : "",
+    mirror.knows === "yes" && mirror.offers ? `What she puts at his disposal: ${mirror.offers}.` : "",
   ].filter(Boolean).join(" ");
 };

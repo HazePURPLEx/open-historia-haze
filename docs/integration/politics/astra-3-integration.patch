@@ -1,0 +1,464 @@
+diff --git a/public/lang/catalog-en.json b/public/lang/catalog-en.json
+index a41cf598e..e1cbb22fd 100644
+--- a/public/lang/catalog-en.json
++++ b/public/lang/catalog-en.json
+@@ -2095,6 +2095,8 @@
+  "Applied when a new campaign opens.",
+  "Applied {{count}} finished polities and the institutions and standing agreements to the scenario. The rest stay in this checkpoint for a later run.",
+  "Applied {{count}} finished polities to the scenario. The other polities, the institutions and the standing agreements stay in this checkpoint for a later run.",
++ "Applied ·",
++ "Applied · {{date}}",
+  "Applied — {{summary}}",
+  "Applied ✓",
+  "Applied:",
+@@ -2570,8 +2572,10 @@
+  "Awaiting collection",
+  "Awaiting confirmation",
+  "Awaiting member approval",
++ "Awaiting nomination",
+  "Awaiting response",
+  "Awaiting review",
++ "Awaiting selection",
+  "Awaiting the simulation:",
+  "Awaiting your next choice",
+  "Awaji Island",
+@@ -11934,6 +11938,8 @@
+  "Mingguang",
+  "Minimal",
+  "Minimum",
++ "Minimum age ·",
++ "Minimum age · {{minAge}}",
+  "Minimum connected component size",
+  "Minimum founding members",
+  "Minimum share of eligible polities that must participate.",
+@@ -13145,6 +13151,7 @@
+  "No sisters yet.",
+  "No snapshots",
+  "No spelling suggestions",
++ "No spending authorised",
+  "No spies in the field. Deploy one to read a country's private diplomacy with others.",
+  "No stage yet",
+  "No staged generation result.",
+@@ -18767,6 +18774,8 @@
+  "Split",
+  "Spoilt for anyone else",
+  "Spokane",
++ "Sponsor ·",
++ "Sponsor · {{value}}",
+  "Sponsorship",
+  "Spotlight",
+  "Spreading",
+@@ -21531,6 +21540,8 @@
+  "Total places",
+  "Total population",
+  "Total seats",
++ "Total seats ·",
++ "Total seats · {{total}}",
+  "Total war, a living world, and a game that is yours",
+  "Totalitarian",
+  "Totals for each kind and for everything, a Wearing now strip, a search box and sorting by value or name.",
+@@ -24758,6 +24769,7 @@
+  "for our government's eyes alone",
+  "for this request only",
+  "for {{percent}}% of",
++ "for ·",
+  "foreign agent expelled",
+  "foreign agent turned",
+  "formations",
+@@ -25962,6 +25974,7 @@
+  "{{date}} · {{progress}} points · Backed  · Joined {{joined}} · Promoted {{promoted}}",
+  "{{date}} · {{progress}} points · Backed  · Promoted {{promoted}}",
+  "{{date}} · {{reaction}} · Meaning unknown",
++ "{{date}} · {{yes}} for · {{no}} against",
+  "{{days}} day since you last saw to her.",
+  "{{days}} day since you last saw to her. {{given}} night of it so far.",
+  "{{days}} day since you last saw to her. {{given}} nights of it so far.",
+diff --git a/src/Game/GameUI/character.jsx b/src/Game/GameUI/character.jsx
+index df370e5e2..1cea6a0fe 100644
+--- a/src/Game/GameUI/character.jsx
++++ b/src/Game/GameUI/character.jsx
+@@ -42,6 +42,7 @@ import {
+ import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
+ import { canUse, seenText } from "../../runtime/powersInPlay.js";
+ import { getLibraryState } from "../../runtime/library.js";
++import { hostingSharedGame } from "../../runtime/humanPolities.js";
+ import { playerIsPerson } from "../../runtime/groups.js";
+ import { unseenEvents } from "../../runtime/unseenEvents.js";
+ import { domesticContext } from "../../runtime/domesticPoliticsIntegration.js";
+@@ -363,7 +364,7 @@ const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.
+ // The voice of his that keeps a book (runtime/dicksBook.js bookOwner), by its name.
+ const selectHisVoice = (world) => bookOwner(world);
+
+-const CharacterPanel = ({ onClose }) => {
++const CharacterPanel = ({ onClose, resume, remember }) => {
+   const game = useRuntimeState("game", selectGame);
+   const stored = useRuntimeState("world", selectSheet);
+   const stats = useRuntimeState("world", selectStats);
+@@ -376,12 +377,15 @@ const CharacterPanel = ({ onClose }) => {
+   const hersName = useRuntimeState("world", selectHers);
+   const hisVoice = useRuntimeState("world", selectHisVoice);
+   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
+-  const [tab, setTab] = useState(() => takeWantedTab() || "overview");
++  const campaign = getLibraryState()?.activeGameId;
++  const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
++  const [tab, setTab] = useState(() => takeWantedTab() || (returning ? resume.tab : "overview"));
++  useEffect(() => { remember(null); }, [remember]);
+   useEffect(() => onWantedTab(() => { const asked = takeWantedTab(); if (asked) setTab(asked); }), []);
+   // The page last open in each group, gone back to when the group is opened again.
+   const [lastIn, setLastIn] = useState({});
+   const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
+-  const canBrowsePolitics = soloPerson && !inSharedGame();
++  const canBrowsePolitics = soloPerson && !inSharedGame() && !hostingSharedGame();
+   const showPolitics = canBrowsePolitics && groupOf(tab) === "politics";
+   const politicalWorld = useRuntimeState("world", world => showPolitics ? world : null, showPolitics);
+   const hiddenPolitics = showPolitics && politicalWorld && unseenEvents.unseenFor(politicalWorld).size > 0;
+@@ -443,22 +447,45 @@ const CharacterPanel = ({ onClose }) => {
+   const mine = { date: game?.gameDate || "", player: game?.country || "", round: Number(game?.round) || 0, locked };
+   const seenBy = seenText(sheet).replace(/^[^:]*:\s*/, "");
+   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
++  const groups = TAB_GROUPS.map(([group, title, pages]) => {
++    if (group === "politics" && !canBrowsePolitics) return null;
++    const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
++    if (!shown.length) return null;
++    return { group, title, shown, first: shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0] };
++  }).filter(Boolean);
++  const current = groups.find(item => item.group === groupOf(tab));
++
+   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
+
+   return (
+-    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen">
++    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen"
++      onKeyDown={event => {
++        if (showPolitics && event.key === "Escape" && !event.defaultPrevented) {
++          event.stopPropagation();
++          onClose();
++        }
++      }}>
+       <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
+       <div className="ohc-body">
+-        <nav aria-label="Character sheet" className="ohc-nav">
+-          {TAB_GROUPS.map(([group, title, pages]) => {
+-            if (group === "politics" && !canBrowsePolitics) return null;
+-            const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
+-            if (!shown.length) return null;
++        <nav aria-label="Character sheet" className={canBrowsePolitics ? "ohc-nav ohc-with-politics" : "ohc-nav"}>
++          {canBrowsePolitics && current && <div className="pol-menus">
++            <select aria-label="Character sheet" value={current.group}
++              onChange={event => openTab(groups.find(item => item.group === event.target.value).first)}>
++              {groups.map(item => <option key={item.group} value={item.group}>{item.title}</option>)}
++            </select>
++            <select aria-label={current.title} value={tab} onChange={event => openTab(event.target.value)}>
++              {current.shown.map(([key, label]) => <option key={key} value={key}
++                data-no-translate={key === "hers" || key === "book" ? "" : undefined}>
++                {key === "hers" ? hersName : key === "book" ? hisVoice : label}
++              </option>)}
++            </select>
++          </div>}
++          {groups.map(({ group, title, shown, first }) => {
+             const open = groupOf(tab) === group;
+             return (
+               <div key={group} className="ohc-group">
+-                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0])}>{title}</button>
+-                {open && <div className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
++                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(first)}>{title}</button>
++                {open && <div role="group" aria-label={title} className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
+               </div>
+             );
+           })}
+@@ -469,7 +496,11 @@ const CharacterPanel = ({ onClose }) => {
+         {showPolitics && (hiddenPolitics
+           ? <p>Finish reading the latest events to see political developments.</p>
+           : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} playerId={game.country}
+-              fmt={fmt} onAsk={question => { onClose(); askAdvisor(question); }} />)}
++              fmt={fmt} restoreAsk={returning && resume.tab === tab} onAsk={question => {
++                remember({ campaign, player: game.country, tab });
++                onClose();
++                askAdvisor(question);
++              }} />)}
+         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} player={game.country} />}
+         {tab === "wealth" && (<>
+           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.78rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
+@@ -594,11 +625,14 @@ const CharacterPanel = ({ onClose }) => {
+ // The dock's launcher, and the panel it opens.
+ // The screen alone, for a phone's dock that has no room for its button: opened from his phone's Character app
+ // (phone.jsx), the review of 2026-12-12.
+-export const CharacterScreen = ({ isOpen, onClose }) => (isOpen ? <CharacterPanel onClose={onClose} /> : null);
++export const CharacterScreen = ({ isOpen, onClose }) => {
++  const [resume, remember] = useState(null);
++  return isOpen ? <CharacterPanel onClose={onClose} resume={resume} remember={remember} /> : null;
++};
+
+ export const Character = ({ hovered, setHovered, isOpen, onToggle }) => (
+   <>
+-    {isOpen && <CharacterPanel onClose={onToggle} />}
++    <CharacterScreen isOpen={isOpen} onClose={onToggle} />
+     <button
+       type="button"
+       title="Character"
+diff --git a/src/Game/GameUI/politics/Chamber.jsx b/src/Game/GameUI/politics/Chamber.jsx
+index 81cda32e5..aff600859 100644
+--- a/src/Game/GameUI/politics/Chamber.jsx
++++ b/src/Game/GameUI/politics/Chamber.jsx
+@@ -28,7 +28,7 @@ export function Chamber({ view }) {
+     <h3>{government.legislature || "Parliament"}</h3>
+     <div className="pol-grid">
+       <div className="pol-chart">
+-        <svg viewBox="0 0 320 170" aria-hidden="true">{arcs}
++        <svg viewBox="0 0 320 170" role="img" aria-label={active < 0 ? "Total seats · " + total : rows[active].name + " · " + rows[active].seats + " / " + total}>{arcs}
+           <text x="160" y="116" textAnchor="middle" fill="currentColor" fontSize="32" fontWeight="800">{rows[active]?.seats ?? total}</text>
+           <text x="160" y="138" textAnchor="middle" fill="currentColor" fontSize="13">{active < 0 ? "Total seats" : "of " + total + " seats"}</text>
+         </svg>
+diff --git a/src/Game/GameUI/politics/PoliticsPage.jsx b/src/Game/GameUI/politics/PoliticsPage.jsx
+index 90b7ed44e..133af3d9d 100644
+--- a/src/Game/GameUI/politics/PoliticsPage.jsx
++++ b/src/Game/GameUI/politics/PoliticsPage.jsx
+@@ -8,10 +8,14 @@ import "./politics.css";
+ const date = day => day && (formatGameDateReadable(day) || day);
+ const holder = person => person?.name || (typeof person === "string" ? person : "");
+ const named = (rows, id) => id && rows.find(row => row.id === id)?.name;
+-const office = (v, c) => named(v.offices, c.officeId || c.requestedOffice);
++const office = (v, c) => named(v.offices, ["declined", "deferred"].includes(c.stage) ? c.requestedOffice : c.officeId);
+ const stages = ["Selection", "Nomination", "Election"];
+ const milestone = c => ({ selection: "Selection", nomination: "Nomination", candidate: "Election", serving: "Term ends" })[c.stage];
+-const status = c => c?.stage ? c.stage[0].toUpperCase() + c.stage.slice(1) : "Private citizen";
++const status = c => {
++  if (!c?.stage) return "Private citizen";
++  return ({ selection: "Awaiting selection", nomination: "Awaiting nomination", candidate: "Candidate", serving: "In office" })[c.stage]
++    || c.stage[0].toUpperCase() + c.stage.slice(1);
++};
+ const join = (...words) => words.filter(Boolean).join(" · ");
+ const ruling = v => v.government.rulingParties?.join(", ") ||
+   v.parties.filter(p => p.ruling || v.government.rulingPartyIds?.includes(p.id)).map(p => p.name).join(", ");
+@@ -70,7 +74,9 @@ function Career({ view: v, person: c, fmt }) {
+   return <article className="ohc-card" style={{ "--tone": colour(party?.color, "#66d8bd") }}>
+     <small>{join(status(c), party?.name)}</small><h3>{c.name}</h3>
+     <strong>{join(office(v, c), c.jurisdiction)}</strong>
+-    {c.due && <p>{join(milestone(c), date(c.due))}</p>}
++    {c.due && !campaigning(c) && <p>{join(milestone(c), date(c.due))}</p>}
++    {c.started && campaigning(c) && <p>Applied · {date(c.started)}</p>}
++    <Meter label="Public approval" value={c.approval} suffix="%" />
+     <Meter label="Reputation" value={c.reputation} />
+     {campaigning(c) && <>
+       <ol className="pol-steps">{stages.map((stage, i) => <li key={stage}
+@@ -79,7 +85,8 @@ function Career({ view: v, person: c, fmt }) {
+       </li>)}</ol>
+       {Number.isFinite(c.work) && <div className="pol-line">Days canvassed<b>{c.work}</b></div>}
+       {c.lastWork && <div className="pol-line">Last canvassed<b>{date(c.lastWork)}</b></div>}
+-      {Number.isFinite(c.limit) && Number.isFinite(c.spent) &&
++      {c.limit === 0 && c.spent === 0 && <p>No spending authorised</p>}
++      {Number.isFinite(c.limit) && c.limit > 0 && Number.isFinite(c.spent) &&
+         <div className="pol-line">Campaign spending<b>{fmt(c.spent)} / {fmt(c.limit)}</b></div>}
+     </>}
+     {terms.slice().reverse().map(t => <details key={t.id}><summary>{join(office(v, t), t.active ? "In office" : t.departure || "Inactive")}</summary>
+@@ -105,7 +112,7 @@ function Parties({ view: v, mine }) {
+ function Government({ view: v }) {
+   const [tab, set] = useState("Institutions");
+   const g = v.government;
+-  const deeds = v.institutions.flatMap(i => (i.deeds || []).map(d => ({ ...d, name: i.name })))
++  const deeds = v.institutions.flatMap(i => (i.deeds || []).map(d => ({ ...d, name: i.name, polity: i.polity })))
+     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+   return <>
+     <article className="ohc-card"><h3>{g.form || v.polity}</h3>
+@@ -120,7 +127,7 @@ function Government({ view: v }) {
+         <h3>{i.name}</h3><p>{join(i.head, i.officials)}</p><p>{i.powers || "No remit recorded"}</p>
+         {i.rules && <details><summary>Rules</summary>{i.rules}</details>}
+       </article>) : <p>No institutions recorded in play.</p> :
+-      deeds.length ? deeds.map((d, i) => <div key={i} className="pol-event"><time>{date(d.date)}</time>{join(d.name, d.text)}</div>) : <p>No institutional changes recorded.</p>}
++      deeds.length ? deeds.map((d, i) => <div key={i} className="pol-event"><time>{date(d.date)}</time>{join(d.name, d.polity || "Country unconfirmed", d.text)}</div>) : <p>No institutional changes recorded.</p>}
+   </>;
+ }
+
+@@ -132,8 +139,10 @@ function Legislation({ view: v }) {
+     <Choice items={["Proposals", "In force", "History"]} value={tab} change={set} label="Legislation records" />
+     {!records.length && <p>{tab === "In force" ? "No laws in force recorded in play." : tab === "Proposals" ? "No proposals recorded." : "No dated law changes recorded."}</p>}
+     {records.map((r, i) => <article className="ohc-card" key={r.id || i}>
+-      <small>{join(r.action || r.stage || r.status, r.jurisdiction || r.country || v.polity, date(r.date || r.amended || r.enacted))}</small>
+-      <h3>{r.title}</h3>{r.sponsor && <p>{holder(r.sponsor)}</p>}
++      <small>{join(r.action || r.stage || r.status, r.jurisdiction || r.country || v.polity, date(r.division?.date || r.date || r.amended || r.enacted))}</small>
++      <h3>{r.title}</h3>
++      {(r.sponsor || r.personId) && <p>Sponsor · {v.careers.find(c => c.personId === (r.sponsor || r.personId))?.name || holder(r.sponsor)}</p>}
++      {r.division && <p>{date(r.division.date)} · {r.division.yes} for · {r.division.no} against</p>}
+       {r.summary && <p>{r.summary}</p>}{r.text && <details><summary>Read text</summary>{r.text}</details>}
+     </article>)}
+     <p>Changing a law requires the right office and any required votes.</p>
+@@ -151,24 +160,29 @@ const questions = {
+   legislation: "How could I propose a change to the law in my current position?",
+ };
+
+-export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAsk }) {
++export function PoliticsPage({ page, openTab, view, playerId, fmt = String, restoreAsk = false, onAsk }) {
+   const title = POLITICS_TABS.find(([id]) => id === page)?.[1];
+   const heading = useRef(null);
++  const ask = useRef(null);
++  const returning = useRef(restoreAsk);
+   useLayoutEffect(() => {
++    const target = returning.current && ask.current ? ask.current : heading.current;
++    target?.focus({ preventScroll: true });
++    returning.current = false;
+     const panel = heading.current?.closest(".ohc-main");
+-    if (panel) panel.scrollTop = 0;
++    if (panel) {
++      panel.scrollTop = 0;
++      panel.closest(".ohc-body")?.querySelector('.ohc-pages [aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
++    }
+   }, [page]);
+   if (!title) return null;
+   const mine = view?.careers.find(c => c.personId === playerId);
+   const network = view?.careers.filter(c => c.personId !== playerId);
+   const active = view?.careers.filter(campaigning);
+-  const go = (id, label) => <button type="button" onClick={() => {
+-    openTab(id);
+-    heading.current?.focus();
+-  }}>{label}</button>;
++  const go = (id, label) => <button type="button" onClick={() => openTab(id)}>{label}</button>;
+   return <section className="oh-politics" aria-label={title}>
+     <header><h2 ref={heading} tabIndex={-1}>{title}</h2>
+-      {onAsk && <button type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
++      {onAsk && <button ref={ask} type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
+     {!view ? <p>Confirm your home country with the Advisor to see domestic politics.</p> : <>
+       {page === "politics" && <Overview view={view} mine={mine} network={network} go={go} />}
+       {page === "career" && <>
+@@ -178,6 +192,8 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAs
+         <div className="pol-grid">{view.offices.map(o => <article className="ohc-card" key={o.id}>
+           <small>{o.available === false ? "Unavailable" : o.route}</small><h3>{o.name}</h3>
+           <p>{join(o.local ? "Local" : view.polity, o.months && o.months + " months")}</p>
++          {o.minAge > 0 && <p>Minimum age · {o.minAge}</p>}
++          {o.qualification && <p>{o.qualification}</p>}
+           {o.requires && <p>Requires · {named(view.offices, o.requires) || o.requires}</p>}
+           {o.powers?.length > 0 && <p>Remit · {o.powers.join(", ")}</p>}
+         </article>)}</div>
+@@ -193,7 +209,7 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAs
+         {!view.results.length && <p>No election results recorded in play.</p>}
+         {view.results.slice().reverse().map(r => <div className="pol-event" key={r.id}>
+           <time>{date(r.date)}</time>{join(view.careers.find(c => c.personId === r.personId)?.name || r.personId,
+-            named(view.offices, r.officeId), r.jurisdiction, r.won === true ? "Won" : r.won === false ? "Lost" : "Pending")}</div>)}
++            named(view.offices, r.officeId), r.constituency || r.jurisdiction, r.won === true ? "Won" : r.won === false ? "Lost" : "Pending")}</div>)}
+       </>}
+       {page === "parliament" && <Chamber view={view} />}
+       {page === "government" && <Government view={view} />}
+diff --git a/src/Game/GameUI/politics/model.test.js b/src/Game/GameUI/politics/model.test.js
+new file mode 100644
+index 000000000..68a4acfc9
+--- /dev/null
++++ b/src/Game/GameUI/politics/model.test.js
+@@ -0,0 +1,55 @@
++/*! Open Historia — Politics projection regression tests. AGPL-3.0-or-later. */
++import test from "node:test";
++import assert from "node:assert/strict";
++import { POLITICS_TABS, POLITICS_GROUP, allocation, lawHistory, politicsView } from "./model.js";
++import { assessPoliticalLegislativeCoverage } from "../../../runtime/politicalLegislature.js";
++
++const polity = "United Kingdom";
++const context = { polity, playerId: "p", player: "Alex" };
++const actor = { polityKey: polity, government: { legislatureSeats: 21, legislatureVacancies: 1, legislatureIndependentSeats: 2 },
++  parties: [{ name: "Alliance", seats: 18, privateNotes: "hidden", support: { percent: 9 } }] };
++const world = {
++  politicalActors: { byPolity: { [polity]: actor } },
++  person: { stats: [{ key: "influence", label: "Political influence", kind: "index" }], values: { influence: 0 } },
++  laws: ["Alex", polity].map(country => ({ country, id: country, title: country, text: "Test", enacted: "2016-02-02" })),
++};
++const records = { polity, chamber: assessPoliticalLegislativeCoverage(actor),
++  careers: [{ personId: "s", name: "Alex", approval: 90 }], parties: [{ name: "hidden" }] };
++
++test("all eight destinations have unique IDs in the given order", () => {
++  assert.equal(new Set(POLITICS_GROUP[2]).size, 8);
++  assert.deepEqual(POLITICS_GROUP[2], POLITICS_TABS.map(([id]) => id));
++});
++test("unresolved and shared contexts do not present personal records", () => {
++  for (const c of [null, { ...context, shared: true }, { ...context, polity: "Alex" }])
++    assert.equal(politicsView(world, c, records), null);
++  const moved = politicsView(world, { ...context, polity: "France" }, records);
++  assert.deepEqual(moved.careers, []);
++  assert.deepEqual(moved.laws, []);
++});
++test("public facts, label-based influence and personal approval stay separate", () => {
++  const before = structuredClone(world);
++  const view = politicsView(world, context, records);
++  assert.equal(view.influence, 0);
++  assert.equal(view.approval, undefined);
++  assert.equal(view.parties[0].name, "Alliance");
++  assert.ok(!JSON.stringify(view).includes("hidden"));
++  assert.deepEqual(view.laws.map(l => l.country), [polity]);
++  assert.deepEqual(world, before);
++  const after = politicsView(world, context, { ...records, careers: [...records.careers, { personId: "p", approval: 0 }] });
++  assert.equal(after.approval, 0);
++});
++test("vacancies and independents reconcile exactly and polls never replace missing seats", () => {
++  const view = politicsView(world, context, records);
++  assert.deepEqual(allocation(view).map(r => r.seats), [18, 2, 1]);
++  for (const seats of [null, 0, 19, 17, 17.5, -18, undefined])
++    assert.deepEqual(allocation({ ...view, parties: [{ seats, support: { percent: 100 } }] }), []);
++  assert.deepEqual(allocation({ ...view, chamber: { ...view.chamber, unknownPartyIds: ["x"] } }), []);
++  assert.deepEqual(allocation({ ...view, chamber: null }), []);
++});
++test("dated changes stay distinct from proposed bills and sort latest first", () => {
++  const view = politicsView(world, context, { ...records, bills: [{ title: "Proposal" }] });
++  assert.equal(view.bills.length, 1);
++  assert.deepEqual(lawHistory([{ ...view.laws[0], amended: "2016-03-01", repealed: "2016-04-03" }]).map(r => r.action),
++    ["Repealed", "Amended", "Enacted"]);
++});
+diff --git a/src/Game/GameUI/politics/politics.css b/src/Game/GameUI/politics/politics.css
+index fc0ad2c84..d75e71637 100644
+--- a/src/Game/GameUI/politics/politics.css
++++ b/src/Game/GameUI/politics/politics.css
+@@ -15,7 +15,7 @@
+ .oh-politics :is(h2,h3,b,strong) { color: #f4f1ea; }
+ .oh-politics h2 { font-size: 1.25rem; }
+ .oh-politics h3 { font-size: 1.08rem; line-height: 1.25; }
+-.oh-politics small { font-size: .79rem; font-weight: 750; color: var(--tone); }
++.oh-politics small { font-size: .79rem; font-weight: 750; color: #e1b35d; }
+ .oh-politics :is(header,.pol-line,.pol-controls) { display: flex; align-items: center; gap: .65rem; }
+ .oh-politics header { justify-content: space-between; flex-wrap: wrap; }
+ .oh-politics .pol-line { padding-block: .2rem; }
+@@ -30,6 +30,9 @@
+ .oh-politics .pol-summary h3 { font-size: 1.3rem; }
+ .oh-politics .pol-summary strong { display: block; margin-top: .7rem; }
+ .oh-politics .pol-summary .pol-line { margin-top: .4rem; }
++.oh-politics .pol-grid small { color: #f4f1ea; }
++.oh-politics .pol-grid article:first-child small { color: #e1b35d; }
++.oh-politics .pol-summary + .pol-grid small { color: var(--tone); }
+ .oh-politics .pol-track { height: 6px; border-radius: 6px; background: var(--rule); }
+ .oh-politics .pol-track div { height: 100%; border-radius: inherit; background: var(--tone); }
+ .oh-politics .pol-event { border-top: 1px solid var(--rule); padding-top: .55rem; }
+@@ -46,11 +49,11 @@
+ .oh-politics article > p:last-of-type { margin-bottom: .3rem; }
+ .oh-politics :is(button:hover,button[aria-pressed=true],summary:hover) { background: #ffffff12; }
+ .oh-politics summary { cursor: pointer; color: #f4f1ea; padding-block: .45rem; font-weight: 650; }
+-.oh-politics details[open] summary { color: var(--tone); }
++.oh-politics details[open] summary { color: #e1b35d; }
+ .oh-politics details { white-space: pre-line; }
+ .oh-politics .pol-controls { flex-wrap: wrap; gap: .4rem; }
+ .oh-politics button[aria-pressed=false] { border-color: #646a70; }
+-.oh-politics .pol-controls button[aria-pressed=true] { color: var(--tone); }
++.oh-politics .pol-controls button[aria-pressed=true] { color: #e1b35d; }
+ .oh-politics :focus-visible { outline: 2px solid #ffcf74; outline-offset: 2px; }
+ .oh-politics .pol-chart { text-align: center; }
+ .oh-politics svg { width: 100%; max-width: 24rem; color: #f4f1ea; }
+@@ -61,11 +64,20 @@
+   .oh-politics button, .oh-politics summary { min-height: 44px; box-sizing: border-box; }
+   .oh-politics .pol-controls button { padding-inline: .6rem; }
+ }
+-/* A sixth group won't fit the original five-column phone grid. Preserve
+-   the shell's scrollable page row, with all groups above it. */
++/* Native menus expose every available page without a horizontal swipe. */
++.ohc-nav .pol-menus { display: none; }
+ @media (max-width: 900px) {
+-  .ohc-nav.ohc-with-politics { display: flex; flex-flow: row wrap; justify-content: center; overflow-y: auto; max-height: 32vh; }
+-  .ohc-with-politics .ohc-group-name { flex: 1 0 30%; white-space: normal; overflow-wrap: anywhere; }
+-  .ohc-with-politics .ohc-pages { order: 1; flex: 0 0 100%; }
+-  .ohc-with-politics button { min-height: 44px; }
++  .ohc-nav.ohc-with-politics { display: block; }
++  .ohc-nav.ohc-with-politics .ohc-group { display: none; }
++  .ohc-with-politics .pol-menus { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
++  .pol-menus select {
++    min-width: 0; min-height: 44px; padding-inline: .45rem; font: inherit;
++    color: #f4f1ea; background: #101419; border: 1px solid #646a70; border-radius: 9px;
++  }
++  .pol-menus select:first-child { color: #ffcf74; border-color: #ac8649; }
++  .pol-menus select:focus-visible { outline: 2px solid #ffcf74; }
+ }
++@media (min-width: 901px) {
++  .ohc-nav.ohc-with-politics button { white-space: normal; overflow-wrap: anywhere; }
++}
++.oh-politics header :is(h2, button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

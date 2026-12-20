@@ -1,6 +1,8 @@
 # Plan: the three Mirrors (approved by the owner, 2026-12-20)
 
-Status: approved, not started. Trunk `fix-advisor-integration` at `adf75ecf`. Scenario changes ship as Fate London Roboticist 6.2 (built from 6.1 like 6.1 was from 6.0: only the fields named here change; every guidance passage within its editor limit, `src/runtime/roboticist61.test.js` shows how to check).
+Status (2026-12-20, 05:00): Parts 1, 2 and 3 (engine and page) done and in the trunk; the 6.2 scenario content waits on the owner's approval of the drafts sent in chat. After screenshots in `mirrors-after/` (rendered with the real page and a stand-in world, headless Chrome). End-to-end check: 68 of 68.
+
+Previously: approved, not started. Trunk `fix-advisor-integration` at `adf75ecf`. Scenario changes ship as Fate London Roboticist 6.2 (built from 6.1 like 6.1 was from 6.0: only the fields named here change; every guidance passage within its editor limit, `src/runtime/roboticist61.test.js` shows how to check).
 
 ## Part 1: Sophie (engine)
 

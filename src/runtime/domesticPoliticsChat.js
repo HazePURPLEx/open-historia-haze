@@ -1,9 +1,10 @@
 /*! Open Historia — main Advisor political proposals, AGPL-3.0-or-later (see LICENSE). */
 import { domesticContext } from "./domesticPoliticsIntegration.js";
-import { applyDomesticAction } from "./domesticPolitics.js";
+import { londonEligibilityReview } from "./domesticFacts.js";
+import { applyDomesticAction, domesticView } from "./domesticPolitics.js";
 
 // i18n-ignore: provider instructions. No raw tags are accepted from player input.
-export const POLITICS_RULE = 'For a decision to stand for election, canvass, withdraw, resign or fund an existing campaign, return only one line [POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}. Use kind stand, campaign, withdraw, resign or fund. Use who self or an exact existing full name. Offices council or commons. Default limit zero. Funding needs amount and source personal. Never charge or file these effects separately. The game asks for confirmation. Questions, drafts and quotes are discussion only.';
+export const POLITICS_RULE = 'For a decision to stand for election, canvass, withdraw, resign or fund an existing campaign, return only one line [POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}. Use kind stand, campaign, withdraw, resign, fund, join (party name in party), leave, motion (title), bill (title and text) or vote (bill title in title and choice yes or no). Do not infer consent, eligibility, official decisions or appointments. Use who self or an exact existing full name. Offices council or commons. Default limit zero. Funding needs amount and source personal. Never charge or file these effects separately. The game asks for confirmation. Questions, drafts and quotes are discussion only.';
 
 const fold = value => typeof value === "string" ? value.trim().toLowerCase() : "";
 export const acceptsPoliticalReview = value =>
@@ -17,6 +18,7 @@ export function politicalReview(world, game, session, answer, id) {
   if (!match || !id) return invalid();
   let raw;
   try { raw = JSON.parse(match[1]); } catch { return invalid(); }
+  if (!raw || typeof raw !== "object") return invalid();
   const c = domesticContext(world, game, session);
   if (!c) return blocked("I need the current home country before I can check this.");
   const people = c.people.filter(p => fold(raw.who) === "self" ? p.id === c.playerId : fold(p.name) === fold(raw.who));
@@ -40,14 +42,52 @@ export function politicalReview(world, game, session, answer, id) {
       action.amount = raw.amount;
       summary = "Pay " + action.amount + " from your personal Fortune to the campaign of " + p.name + ".";
       break;
+    case "join": {
+      const parties = domesticView(world,c).parties.filter(row => fold(row.name) && fold(row.name) === fold(raw.party));
+      if (parties.length !== 1 || !parties[0].id) return blocked("Which registered party do you mean?");
+      action.partyId = parties[0].id;
+      summary = p.name + " will join " + parties[0].name + ".";
+      break;
+    }
+    case "leave": summary = p.name + " will leave their current party."; break;
+    case "motion":
+    case "vote":
+    case "bill": {
+      if (typeof raw.title !== "string" || !raw.title.trim() || raw.title.length > 150) return invalid();
+      action.title = raw.title.trim();
+      if (action.kind === "motion") {
+        action.jurisdiction = p.district;
+        summary = "Table a motion in " + p.district + " for " + p.name + ": " + action.title;
+      } else if (action.kind === "bill") {
+        if (typeof raw.text !== "string" || !raw.text.trim() || raw.text.length > 150) return invalid();
+        action.text = raw.text.trim();
+        summary = "Introduce a bill as " + p.name + ": " + action.title + " — " + action.text;
+      } else {
+        const bills = domesticView(world,c).bills.filter(b => b.stage === "proposed" && fold(b.title) === fold(action.title));
+        if (bills.length !== 1 || !["yes","no"].includes(raw.choice)) return invalid();
+        action.billId = bills[0].id;
+        action.choice = raw.choice;
+        summary = "Vote " + action.choice + " as " + p.name + " on " + bills[0].title + " — " + bills[0].text;
+      }
+      break;
+    }
     case "withdraw": summary = "Withdraw the candidacy of " + p.name + "."; break;
     case "campaign": summary = "Record canvassing by " + p.name + "."; break;
     case "resign": summary = "Record the resignation of " + p.name + " from office."; break;
     default: return invalid();
   }
   const preview = applyDomesticAction(world,c,{...action,id});
+  const approval = {campaignId:c.campaignId, player:c.player, date:c.date, round:game.round,
+    polity:c.polity, name:p.name, action, basis:JSON.stringify(world.domesticPolitics ?? null),
+    facts:JSON.stringify(world.domesticEligibility ?? null)};
+  if (preview.outcome === "pending" && p.id === c.playerId && action.kind === "stand" && action.officeId === "council") {
+    const eligibility = londonEligibilityReview(world,c,id);
+    if (eligibility && (!p.eligible || world.domesticEligibility?.some?.(r => r?.personId === p.id && r.source === "london-review"))) {
+      const text = eligibility.question;
+      return {text, approval:{...approval, text, eligibility}};
+    }
+  }
   if (preview.outcome !== "saved") return blocked(preview.reason);
   const text = summary + " Country: " + c.polity + ". Confirm this decision? Nothing has changed yet.";
-  return {text, approval:{campaignId:c.campaignId, player:c.player, date:c.date, round:game.round,
-    polity:c.polity, name:p.name, action, text, basis:JSON.stringify(world.domesticPolitics ?? null)}};
+  return {text, approval:{...approval,text}};
 }

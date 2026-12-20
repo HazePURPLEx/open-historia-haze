@@ -5056,7 +5056,8 @@ async function sendCurrentMessage(userMessage, options, epoch) {
             await mutateWorldState(async world => {
                 const game = await readJson(JSON_URLS.game, {force:true});
                 if (!currentConversation() || world.activeInteractive || world.scene ||
-                    pendingPolitics.basis !== JSON.stringify(world.domesticPolitics ?? null)) return null;
+                    pendingPolitics.basis !== JSON.stringify(world.domesticPolitics ?? null) ||
+                    pendingPolitics.facts !== JSON.stringify(world.domesticEligibility ?? null)) return null;
                 outcome = commitDomesticDecision(world, game, {
                     campaignId:campaign, activeId:getLibraryState()?.activeGameId,
                     shared:isSharedMultiplayerSession(), busy:isSimulationBusy(), unseen:unseenEvents.unseenFor(world).size > 0,
@@ -5064,7 +5065,14 @@ async function sendCurrentMessage(userMessage, options, epoch) {
                 return outcome.outcome === "saved" ? outcome.world : null;
             }, playerWriteOptions(politics.game, campaign));
             assertConversation();
-            const receipt = outcome?.reason || "The situation changed. Please ask for a fresh review.";
+            let receipt = outcome?.reason || "The situation changed. Please ask for a fresh review.";
+            if (pendingPolitics.eligibility && outcome?.outcome === "saved") {
+                const action = {...pendingPolitics.action, who:"self"};
+                const next = politicalReview(outcome.world, politics.game, {campaignId:campaign, shared:false},
+                    "[POLITICS] " + JSON.stringify(action), opts.recordChangeId);
+                receipt += " " + next.text;
+                if (next.approval && !next.approval.eligibility) state.pendingPolitics = {...next.approval, text:receipt};
+            }
             state.history.push({role:"model",parts:[{text:receipt}]});
             return receipt;
         }

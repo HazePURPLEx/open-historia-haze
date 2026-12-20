@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {normalizeWorldState} from "./gameState.js";
 import {fortuneOf} from "./character.js";
-import {applyDomesticAction as act, domesticView as view, domesticPermission as can, advanceDomesticPolitics as skip} from "./domesticPolitics.js";
+import {domesticWriteAllowed,certifyDomesticReturn,applyDomesticAction as act, domesticView as view, domesticPermission as can, advanceDomesticPolitics as skip} from "./domesticPolitics.js";
 
 const polity="United Kingdom";
 const world={countryStats:{Alex:{customStats:{fortune:3000}}},character:{},politicalActors:{byPolity:{
@@ -71,7 +71,7 @@ test("budget ceiling, atomic ledger, retry and withdrawal",()=>{
   assert.equal(act(w,c,pay).world,w);
   assert.equal(fortuneOf(w,"Alex"),2920);
   assert.equal(w.character.ledger.length,1);
-  w=act(w,c,{id:"stop",kind:"withdraw",personId:"Sarah"}).world;
+  w=act(w,{...c,decisions:[{actionId:"stop",campaignId:c.campaignId,personId:"Sarah",kind:"withdraw",date:c.date,polity,decision:"accept"}]},{id:"stop",kind:"withdraw",personId:"Sarah"}).world;
   assert.equal(w.schedule.plans.length,0);
   assert.equal(act(w,c,stand).world,w);
   assert.equal(skip(w,later),w);
@@ -189,10 +189,144 @@ test("aggregate return reconciles named winner exactly once without inventing se
   const report={id:"return",officeId:"commons",polity,poll:"2016-04-01",parties:[{id:"a",seats:9},{id:"b",seats:9}],independent:0,vacancies:1};
   const a={id:"declare",kind:"certify",returnId:"return",personId:"Alex"};
   const ctx={...later,returns:[report]};
-  const next=act(w,ctx,a).world;
+  assert.equal(act(w,ctx,{...a,internal:true}).world,w);
+  const next=certifyDomesticReturn(w,ctx,a).world;
   assert.deepEqual(view(next,ctx).parties.map(p=>p.seats),[10,9]);
   assert.deepEqual(view(w,ctx).parties.map(p=>p.seats),[11,9]);
   assert.equal(view(next,ctx).chamber.vacantSeats,1);
-  assert.equal(act(next,ctx,{...a,id:"second"}).world,next);
-  assert.equal(act(w,{...ctx,returns:[{...report,vacancies:3}]},a).world,w);
+  assert.equal(certifyDomesticReturn(next,ctx,{...a,id:"second"}).world,next);
+  assert.equal(certifyDomesticReturn(w,{...ctx,returns:[{...report,vacancies:3}]},a).world,w);
+});
+
+test("standing consent cannot be reused to withdraw, resign or switch parties",()=>{
+  const candidate=act(world,c,stand).world;
+  const win=skip(candidate,later);
+  for(const [state,ctx,kind] of [[candidate,c,"withdraw"],[win,later,"resign"],[world,c,"join"]]){
+    const action={personId:"Sarah",kind,id:"choice",partyId:"a"};
+    const ask={...ctx,people:[{...people[1],membershipAllowed:true}]};
+    const consent={personId:"Sarah",kind,actionId:"choice",campaignId:c.campaignId,polity,date:ctx.date,
+      partyId:kind==="join"?"a":null,decision:"accept"};
+    assert.equal(act(state,ask,action).outcome,"pending");
+    for(const wrong of [{decision:"decline"},{kind:"stand"},{actionId:"old"},{date:"2015-12-31"},{campaignId:"other"},{personId:"Alex"}]){
+      assert.equal(act(state,{...ask,decisions:[{...consent,...wrong}]},action).world,state);
+    }
+    const changed=act(state,{...ask,decisions:[consent]},action);
+    assert.equal(changed.outcome,"saved",changed.reason);
+    if(kind==="join") assert.equal(act(changed.world,ask,{...action,id:"leave",kind:"leave"}).world,changed.world);
+  }
+});
+test("malformed legacy saves do not provide mandates or crash advancement",()=>{
+  const junk={polity,careers:[null,{personId:"Alex",stage:"candidate",due:c.date}],terms:[{},null],bills:[null],news:"oops"};
+  for(const countries of [[junk],null,[null,junk,junk],{}]){
+    const w={...world,domesticPolitics:{campaignId:"game",countries}};
+    assert.deepEqual(view(w,c).terms,[]);
+    assert.ok(!can(w,c,"Alex","motion","Hackney"));
+    assert.doesNotThrow(()=>skip(w,later));
+    assert.doesNotThrow(()=>act(w,c,myself));
+  }
+});
+test("simulation assumptions are visible even on a no-order skip",()=>{
+  const ctx={...c,people:[{...people[0],support:null,reputation:null}]};
+  const end=skip(act(world,ctx,myself).world,{...ctx,date:later.date});
+  const v=view(JSON.parse(JSON.stringify(end)),ctx);
+  assert.equal(v.results[0].inputs.baseline.support,30);
+  assert.equal(v.results[0].inputs.baseline.reputation,40);
+  assert.equal(v.careers[0].approval,null);
+});
+
+test("citizen cannot write official records, including by copying an internal report flag",()=>{
+  for(const kind of ["enact","amend","repeal","institution","government","certify","appoint","vote","bill","resolve","confidence"]){
+    assert.equal(domesticWriteAllowed(world,c,kind,polity),false);
+    assert.equal(act(world,c,{kind,id:"official",personId:"Alex",internal:true,approved:true,officeId:"pm"}).world,world);
+  }
+  const mp=parliament();
+  assert.ok(domesticWriteAllowed(mp,later,"bill",polity));
+  assert.ok(!domesticWriteAllowed(mp,later,"institution",polity));
+  assert.ok(!domesticWriteAllowed(mp,later,"enact",polity));
+});
+test("stale campaign, duplicate term, ambiguous people and expired evidence fail closed",()=>{
+  const win=skip(act(world,c,myself).world,later);
+  const dup=structuredClone(win);
+  const r=dup.domesticPolitics.countries[0];
+  r.terms.push({...r.terms[0]});
+  assert.ok(!can(dup,later,"Alex","motion","Hackney"));
+  for(const context of [{...later,campaignId:"other"},{...later,people:[people[0],people[0]]},
+    {...later,people:[{...people[0],expires:later.date}]}]){
+    assert.ok(!can(win,context,"Alex","motion","Hackney"));
+    assert.equal(act(win,context,{id:"m",kind:"motion",personId:"Alex",jurisdiction:"Hackney",title:"Paths"}).world,win);
+  }
+});
+test("tie is deterministic and the same people may contest a later election",()=>{
+  const enter=(w,ctx,first,second)=>act(act(w,ctx,first).world,ctx,second).world;
+  for(const order of [[stand,{...myself,id:"p"}],[{...myself,id:"p"},stand]]){
+    const w=skip(enter(world,c,...order),later);
+    assert.equal(view(w,later).terms[0].personId,"Alex");
+    const next={...later,date:"2021-01-01",elections:{council:"2021-03-01"}};
+    const expired=skip(w,next);
+    const second=skip(enter(expired,next,{...stand,id:"s2"},{...myself,id:"p2"}),{...next,date:"2021-04-01"});
+    assert.equal(view(second,next).results.length,4);
+    assert.equal(view(second,next).terms.length,2);
+  }
+});
+
+test("confirmed London facts are limited to the current home, office and evidence window",async()=>{
+  const {confirmLondonEligibility,londonEligibilityReview}=await import("./domesticFacts.js");
+  const ctx={...c,round:1,people:[{id:"Alex",name:"Alex",polity}],elections:{}};
+  const home={...world,person:{home:polity},character:{possessions:[{id:"lease",home:true,
+    location:"London",name:"Rented room in a shared house in Hackney"}]}};
+  const review=londonEligibilityReview(home,ctx,"facts");
+  assert.ok(review);
+  assert.equal(act(home,ctx,myself).outcome,"pending");
+  const yes={...review,confirmed:true};
+  for(const patch of [{confirmed:false},{campaignId:"other"},{personId:"Sarah"},{homeId:"old"},{round:2}]){
+    assert.equal(confirmLondonEligibility(home,ctx,{...yes,...patch}).world,home);
+  }
+  const w=confirmLondonEligibility(home,ctx,yes).world;
+  assert.equal(confirmLondonEligibility(w,ctx,yes).world,w);
+  assert.equal(act(w,ctx,{...myself,officeId:"commons"}).world,w);
+  const applied=act(w,ctx,myself);
+  assert.equal(applied.outcome,"saved");
+  const absent={...w,character:{possessions:[]}};
+  assert.equal(act(absent,ctx,myself).world,absent);
+  const clash={...w,domesticEligibility:[...w.domesticEligibility,{...w.domesticEligibility[0],eligible:false}]};
+  assert.equal(act(clash,ctx,myself).world,clash);
+  const end={...ctx,date:"2021-01-01"};
+  assert.equal(act(w,end,myself).world,w);
+  const long=skip(applied.world,end);
+  const split=skip(skip(applied.world,{...ctx,date:"2018-05-04"}),end);
+  assert.deepEqual(view(long,end).results,view(split,end).results);
+  assert.equal(view(long,end).results.length,1);
+});
+
+test("only a current executive and a matching approved operation can use the institution writer",()=>{
+  const appointment={kind:"appoint",personId:"Alex",officeId:"pm",id:"cabinet"};
+  const mandate={...later,round:3,appointments:[{...appointment,actionId:"cabinet",date:later.date,polity,coalition:["a"],approved:true}]};
+  const pm=act(parliament(),mandate,appointment).world;
+  const operation={op:"add",fields:{name:"Transport Council",kind:"council",powers:"Review routes"}};
+  const a={kind:"institution",id:"transport",personId:"Alex",jurisdiction:polity,operation};
+  const review={campaignId:c.campaignId,personId:"Alex",actionId:a.id,polity,date:later.date,
+    round:3,confirmed:true,approved:true,operation};
+  const ctx={...mandate,institutionReviews:[review]};
+  assert.equal(act(world,ctx,a).world,world);
+  assert.equal(act(pm,mandate,a).world,pm);
+  assert.equal(act(pm,ctx,{...a,operation:{op:"remove",fields:operation.fields}}).world,pm);
+  const saved=act(pm,ctx,a);
+  assert.equal(saved.outcome,"saved",saved.reason);
+  assert.equal(saved.world.government.institutions.length,1);
+  assert.equal(act(saved.world,ctx,a).world,saved.world);
+  const departed=act(pm,ctx,{kind:"resign",personId:"Alex",id:"out"}).world;
+  assert.equal(act(departed,ctx,a).world,departed);
+});
+
+test("a successor ends only the executive mandate and cannot be cleared by the former holder",()=>{
+  const a={kind:"appoint",personId:"Alex",officeId:"pm",id:"government"};
+  const ctx={...later,appointments:[{...a,actionId:a.id,date:later.date,polity,coalition:["a"],approved:true}]};
+  const w=structuredClone(act(parliament(),ctx,a).world);
+  w.politicalActors.byPolity[polity].government.headOfGovernment="Successor";
+  const after=skip(w,ctx);
+  assert.equal(view(after,ctx).careers[0].officeId,"commons");
+  assert.ok(can(after,ctx,"Alex","bill",polity));
+  assert.ok(!can(after,ctx,"Alex","government",polity));
+  const gone=act(after,ctx,{kind:"resign",personId:"Alex",id:"leave"}).world;
+  assert.equal(view(gone,ctx).government.headOfGovernment,"Successor");
 });

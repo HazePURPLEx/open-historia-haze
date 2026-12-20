@@ -28,7 +28,7 @@ import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "laws"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -41,6 +41,7 @@ const schedulePlan = (raw) => {
 };
 const NORMALIZE = {
   laws: normalizeLaws,
+  domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {} };
 // Journal existing contact metadata independently from messages, unread state,
@@ -75,6 +76,7 @@ const restorePhoneContacts = (phone, changes) => {
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
   laws: (_now, was) => normalizeLaws(was),
+  domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
   phone: restorePhoneContacts, sceneNights: (_now, was) => normalizeNights(was), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
@@ -487,6 +489,7 @@ const dealsNotes = (beforeRaw, afterRaw) => {
   return notes;
 };
 const NOTES_OF = {
+  domesticEligibility: () => ["Council eligibility confirmed"],
   domesticPolitics: () => ["Political career or office updated"],
   laws: () => ["Legislation updated"],
   sceneDrive: () => ["Drive and meeting history updated"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
@@ -641,6 +644,8 @@ export const undoPlanFor = (world, id) => {
   const first = entries[at];
   if (first.undone) return { entries: [], blocked: "Already undone." };
   const touched = new Set(first.sections);
+  // A later candidacy depends on the eligibility declaration even when it did not edit that row.
+  if (touched.has("domesticEligibility")) touched.add("domesticPolitics");
   const plan = [first];
   for (const entry of entries.slice(at + 1)) {
     if (entry.undone || !entry.sections.some((key) => touched.has(key))) continue;
