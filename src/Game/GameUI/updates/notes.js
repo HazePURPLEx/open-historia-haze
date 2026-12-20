@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-roboticist-elections",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Elections come round in Fate: London",
+      items: [
+        "Fate: London, Roboticist 6.3 knows when the next national election falls in 19 countries, as it stood on New Year's Day 2016: Britain, the United States, France, Germany, Russia, Japan and more.",
+        "When one falls due during a time skip, the skip plays it out as an event, records the result and sets when the next one is.",
+        "One a skip leaves unheld is raised again in the next, so none is quietly forgotten.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-no-spoilers-at-home",
     kind: "minor",
     date: "2026-12-20",
