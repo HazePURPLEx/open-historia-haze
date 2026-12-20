@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-roboticist-blue-gold",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Blue and gold",
+      items: [
+        "In Fate: London, Roboticist 6.5, the storm over Waterloo Bridge strikes in blue and gold lightning.",
+        "Your hero comes down out of it still wrapped in it, crackling all around him, his eyes burning gold, in front of thousands of cameras.",
+        "His Lightning power is blue and gold too, so the world can tell the bolt is his.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-roboticist-lightning",
     kind: "minor",
     date: "2026-12-20",
