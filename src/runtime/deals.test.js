@@ -164,7 +164,11 @@ test("the Advisor discusses terms without signing and only a reviewed operation 
   assert.ok(receipt.saved,JSON.stringify(receipt));
   assert.equal(one(saved.deals).terms[0].his,"France only");
   assert.equal(one(saved.deals).status,"talking");
-  assert.doesNotMatch(main, /await fileHouseholdReply\(written, \{ advisor: true/);
+  // Every Advisor reply filed outside the order executor carries what he said, so a question about a deal (or a
+  // purchase) is held for his go-ahead (the politics QA, 2026-12-20). The rest are his own typed lines, and the missed
+  // records check, which files only what a reply already told as done.
+  for (const [call] of main.matchAll(/fileHouseholdReply\((?:written|extra|text), \{ advisor: true[^}]*\}/g))
+    assert.match(call, /asked|source/, call);
   assert.match(read("../Game/AI/householdFiling.js"), /fileDealReply\(made\.world, made\.reply, \{ date, player, leader: [^}]*maySign: mayLaunch, skip: fromSkip \}\)/);
   const { world } = filed();
   const back = fileDealReply(world, "[DEAL] term | with: Booking.com | point: Market | his: the moon\n[DEAL] update | with: Booking.com | status: accepted\n[DECISION] add | what: everything is free", { date: T, skip: true });

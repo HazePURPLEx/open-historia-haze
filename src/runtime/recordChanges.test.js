@@ -146,7 +146,9 @@ test("the Advisor only files reviewed records, a check to tick, and the new name
   assert.match(main, /circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
   // His typed lines, a group chat's replies and the check for missed records file again (taken out by the order
   // executor, 2026-12-19; back on the owner's word, 2026-12-20). An identity worn is still never filed from the prompt.
-  assert.match(main, /await fileHouseholdReply\(said, \{ advisor: true, source: "You \(typed in the chat\)" \}\)/);
+  // Once per message, under its saved entry, so a retry or a reload never files it twice (the politics QA, 2026-12-20).
+  assert.match(main, /await fileHouseholdReply\(said, \{ advisor: true, source: "You \(typed in the chat\)", journalId: entry \}\)/);
+  assert.match(main, /const entry = opts\.recordChangeId \? `\$\{opts\.recordChangeId\}-typed` : "";/);
   assert.match(main, /await fileHouseholdReply\(text, \{ advisor: true, journalId: recordChangeId, source \}\)/);
   assert.match(main, /void autoCheckRecords\(written, String\(userMessage \?\? ""\), filingCampaign, String\(_changeId \|\| ""\)\);/);
   assert.doesNotMatch(main, /void fileRecordLines\(\{ lines: \[wearLine/);
