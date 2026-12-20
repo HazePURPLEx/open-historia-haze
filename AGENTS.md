@@ -2,6 +2,10 @@
 
 These apply to every agent working in this repository: Claude Code, Codex, Copilot and any other. Read them before you change anything. The repo's conventions are in [docs/conventions.md](docs/conventions.md), and the developer documentation starts at [docs/README.md](docs/README.md).
 
+## Gameplay through the main Advisor
+
+Before designing, changing or testing gameplay, read [Astra learning guide](docs/Astra-Learning.md). The main Advisor should carry a player's decisions through every affected system without requiring repeat entry in menus. Verify the saved outcome from chat, including what must stay unchanged.
+
 ## Standing order: every update players will notice ships with its update notice
 
 When the game opens after an update, the vault door opens onto a notice announcing what the update brings. The main menu's logo opens the history of every update. Both are written by whoever makes the update. **That is you: do it without being asked, in the same pull request as the change.** A player-facing change without its notice is unfinished.
