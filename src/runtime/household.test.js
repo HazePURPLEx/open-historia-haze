@@ -444,9 +444,11 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   // (Filed once the speakers are found still invited, into the campaign they were asked in: review, 2026-12-10.)
-  assert.match(main, /const rows = parseAdvisorGroupBatch\(raw, batch\);\n\s*await assertStillInvited\(batch\);\n\s*const parsed = await fileGroupReplies\(rows\);/);
-  assert.match(main, /await assertStillInvited\(\[speakerId\]\);\n\s*\[record\] = await fileGroupReplies\(\[record\]\);\n\s*const completed = await onSpeakerComplete\(record\);/);
-  assert.match(main, /text: discussionReply\(record\.text\)/);
+  // A group chat records what it changes, each reply under its speaker (back on the owner's word, 2026-12-20), and
+  // an order written in a meeting is never carried out.
+  assert.match(main, /const rows = parseAdvisorGroupBatch\(raw, batch\);\n\s*await assertStillInvited\(batch\);\n\s*const parsed = await fileGroupReplies\(rows, nameOf, campaign\);/);
+  assert.match(main, /await assertStillInvited\(\[speakerId\]\);\n\s*\[record\] = await fileGroupReplies\(\[record\], nameOf, campaign\);\n\s*const completed = await onSpeakerComplete\(record\);/);
+  assert.match(main, /const text = record\.text\.split\("\\n"\)\.filter\(\(line\) => !\/\^\\s\*\\\[ORDER\\\]\/i\.test\(line\)\)\.join\("\\n"\);/);
 });
 
 // "in the other tab with brides can you also add girlfriends" (HazePURPLEx, 2026-12-10).
@@ -724,11 +726,12 @@ test("her own chat is told to write a night report, and the report is taken out 
   assert.equal(filed.household.lovers[0].name, "Mia Stone");
 });
 
-test("the records checker keeps a night report whole, and ordinary Advisor discussion cannot auto-file", async () => {
+// (Its check for missed records runs on the Advisor's replies again where his records are kept: 2026-12-20.)
+test("the records checker keeps a night report whole, and runs on the Advisor's replies only where it is switched on", async () => {
   const src = (await import("node:fs")).readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(src, /nightReportsIn\(answer\)/);
   assert.match(src, /if \(!about\.length \|\| !autoRecordCheckOn\(\)\) return/);
-  assert.doesNotMatch(src, /autoCheckRecords\(written/);
+  assert.match(src, /if \(character \|\| !filesRecords \|\| !autoRecordCheckOn\(\)\) return;/);
   assert.match(src, /getActiveFeatures\(\)\?\.personalScreens\?\.autoRecordCheck === true/);
 });
 
