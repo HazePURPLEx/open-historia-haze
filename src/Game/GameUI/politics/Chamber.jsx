@@ -28,7 +28,7 @@ export function Chamber({ view }) {
     <h3>{government.legislature || "Parliament"}</h3>
     <div className="pol-grid">
       <div className="pol-chart">
-        <svg viewBox="0 0 320 170" aria-hidden="true">{arcs}
+        <svg viewBox="0 0 320 170" role="img" aria-label={active < 0 ? "Total seats · " + total : rows[active].name + " · " + rows[active].seats + " / " + total}>{arcs}
           <text x="160" y="116" textAnchor="middle" fill="currentColor" fontSize="32" fontWeight="800">{rows[active]?.seats ?? total}</text>
           <text x="160" y="138" textAnchor="middle" fill="currentColor" fontSize="13">{active < 0 ? "Total seats" : "of " + total + " seats"}</text>
         </svg>

@@ -160,10 +160,15 @@ const questions = {
   legislation: "How could I propose a change to the law in my current position?",
 };
 
-export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAsk }) {
+export function PoliticsPage({ page, openTab, view, playerId, fmt = String, restoreAsk = false, onAsk }) {
   const title = POLITICS_TABS.find(([id]) => id === page)?.[1];
   const heading = useRef(null);
+  const ask = useRef(null);
+  const returning = useRef(restoreAsk);
   useLayoutEffect(() => {
+    const target = returning.current && ask.current ? ask.current : heading.current;
+    target?.focus({ preventScroll: true });
+    returning.current = false;
     const panel = heading.current?.closest(".ohc-main");
     if (panel) {
       panel.scrollTop = 0;
@@ -174,13 +179,10 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAs
   const mine = view?.careers.find(c => c.personId === playerId);
   const network = view?.careers.filter(c => c.personId !== playerId);
   const active = view?.careers.filter(campaigning);
-  const go = (id, label) => <button type="button" onClick={() => {
-    openTab(id);
-    heading.current?.focus();
-  }}>{label}</button>;
+  const go = (id, label) => <button type="button" onClick={() => openTab(id)}>{label}</button>;
   return <section className="oh-politics" aria-label={title}>
     <header><h2 ref={heading} tabIndex={-1}>{title}</h2>
-      {onAsk && <button type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
+      {onAsk && <button ref={ask} type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
     {!view ? <p>Confirm your home country with the Advisor to see domestic politics.</p> : <>
       {page === "politics" && <Overview view={view} mine={mine} network={network} go={go} />}
       {page === "career" && <>

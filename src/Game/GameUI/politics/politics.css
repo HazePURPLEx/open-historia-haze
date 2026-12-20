@@ -64,11 +64,16 @@
   .oh-politics button, .oh-politics summary { min-height: 44px; box-sizing: border-box; }
   .oh-politics .pol-controls button { padding-inline: .6rem; }
 }
-/* A sixth group won't fit the original five-column phone grid. Preserve
-   the shell's scrollable page row, with all groups above it. */
+/* Native menus expose every available page without a horizontal swipe. */
+.ohc-nav .pol-menus { display: none; }
 @media (max-width: 900px) {
-  .ohc-nav.ohc-with-politics { display: flex; flex-flow: row wrap; justify-content: center; overflow-y: auto; max-height: 32vh; }
-  .ohc-with-politics .ohc-group-name { flex: 1 0 30%; white-space: normal; overflow-wrap: anywhere; }
-  .ohc-with-politics .ohc-pages { order: 1; flex: 0 0 100%; }
-  .ohc-with-politics button { min-height: 44px; }
+  .ohc-nav.ohc-with-politics { display: block; }
+  .ohc-nav.ohc-with-politics .ohc-group { display: none; }
+  .ohc-with-politics .pol-menus { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
+  .pol-menus select {
+    min-width: 0; min-height: 44px; padding-inline: .45rem; font: inherit;
+    color: #f4f1ea; background: #101419; border: 1px solid #646a70; border-radius: 9px;
+  }
+  .pol-menus select:first-child { color: #ffcf74; border-color: #ac8649; }
+  .pol-menus select:focus-visible { outline: 2px solid #ffcf74; }
 }
