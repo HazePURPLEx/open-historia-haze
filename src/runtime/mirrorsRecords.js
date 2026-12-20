@@ -54,7 +54,9 @@ const normalizeMirror = (raw) => {
     // say in front of people, and what it means; `asks`: what she texts him when it has been too long.
     ...(raw.craves ? { craves: oneLine(raw.craves, 120), fed: dateOf(raw.fed), feeds: oneLine(raw.feeds, 60), secret: oneLine(raw.secret, 900),
       code: list(raw.code).map((line) => ({ says: oneLine(line?.says, 160), means: oneLine(line?.means, 160) })).filter((line) => line.says && line.means).slice(0, 20),
-      asks: list(raw.asks).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30) } : {}),
+      asks: list(raw.asks).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30),
+      // What she texts that mentions her husband: only while she is married to him.
+      ...(list(raw.marriedAsks).length ? { marriedAsks: list(raw.marriedAsks).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30) } : {}) } : {}),
     ...(pickerOf(raw) ? { picks: [...new Map(list(raw.picks).map(normalizePick).filter(Boolean).map((pick) => [pick.name.toLowerCase(), pick])).values()].slice(-40) } : {}),
   };
 };

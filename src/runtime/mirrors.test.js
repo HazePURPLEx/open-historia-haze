@@ -180,3 +180,19 @@ test("her own chat files that she knows him, and nothing else: never his again, 
   assert.equal(fileHerRecognition(w, ["[LEDGER] mirror | name: Sophie Sterling | knows: suspects"], "Sophie", { date }).world.household.mirrors.find((m) => m.name === "Sophie Sterling").knows, "suspects");
   assert.equal(fileHerRecognition(knew.world, ["[LEDGER] mirror | name: Sophie Sterling | knows: no"], "Sophie Sterling", { date }).changed, false);
 });
+
+// The Mirrors check (2026-12-20): the same text for four weeks running, and Edmund mentioned after she had left him.
+test("she never sends the text she sent lately, and mentions her husband only while she is married", () => {
+  const texting = (left) => {
+    let w = three({ "Sophie Sterling": { knows: "yes", fed: "2016-01-02", asks: ["A", "B", "C", "D"], marriedAsks: ["Edmund is away"], husband: { name: "Edmund Harcastle", left } } });
+    w = { ...w, phone: { threads: [] } };
+    let day = "2016-01-02";
+    for (let week = 0; week < 8; week++) { const next = new Date(Date.parse(day) + 7 * 864e5).toISOString().slice(0, 10); w = settleMirrors(w, day, next).world; day = next; }
+    return w.phone.threads[0].messages.map((message) => message.text);
+  };
+  const married = texting(false);
+  assert.equal(married.length, 8);
+  for (let at = 1; at < married.length; at++) assert.notEqual(married[at], married[at - 1], "never the same twice running");
+  assert.ok(married.includes("Edmund is away"));
+  assert.ok(!texting(true).includes("Edmund is away"), "nothing of him once she has left");
+});

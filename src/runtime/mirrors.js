@@ -182,7 +182,14 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     // Too long without, and she asks, in the words only he understands.
     const crave = cravingOf(mirror, to);
     if (now.phone?.settings?.often !== "never" && mirror.knows === "yes" && mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
-      now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: mirror.asks[seedOf(`${mirror.name}${to}asks`) % mirror.asks.length], date: to, round }) };
+      // Never the one she sent lately: of everything she might say (and while she is married, what mentions him), those
+      // not among her last few texts; the rotation turned the same line out for weeks (the Mirrors check, 2026-12-20).
+      const said = list(textThreadWith(now.phone, mirror.name)?.messages).filter((message) => message.from === "them").map((message) => message.text);
+      const pool = [...new Set([...mirror.asks, ...(mirror.husband && !mirror.husband.left ? list(mirror.marriedAsks) : [])])];
+      const lately = new Set(said.slice(-Math.max(1, pool.length - 1)));
+      const fresh = pool.filter((line) => !lately.has(line));
+      const choices = fresh.length ? fresh : pool;
+      now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: choices[seedOf(`${mirror.name}${to}asks`) % choices.length], date: to, round }) };
       notes.push(`${mirror.name} texted him`);
     }
     if (mirror.back && mirror.knows === "yes" && card?.status === "active" && now.phone && now.phone.settings?.often !== "never"
