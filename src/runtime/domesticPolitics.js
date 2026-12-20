@@ -9,6 +9,7 @@ import {withPlan,withoutPlan,withPlanDone} from "./schedule.js";
 import {applyPoliticalActorOperation,POLITICAL_ACTOR_OPS} from "./politicalActorOps.js";
 import {isParliamentarySystem} from "./politicalActors.js";
 import {lawsOf,withProclaimedLaw,withRepealedLaw,withAmendedLaw} from "./laws.js";
+import {liveFact,withDomesticEvidence} from "./domesticFacts.js";
 import {findInstitution} from "./government.js";
 
 function governmentPatch(w,c,patch){
@@ -38,17 +39,53 @@ const person=(c,id)=> {
   const matches=c.people?.filter(p=>p.id===id);
   return matches?.length===1?matches[0]:null;
 };
-const valid=(w,c)=>clean(c.polity)&&clean(c.campaignId)&&clean(c.playerId)&&date(c.date)&&
+const valid=(w,c)=>clean(c?.polity)&&clean(c.campaignId)&&clean(c.playerId)&&date(c.date)&&
   !c.shared && c.life!==false && c.player!==c.polity && (!w.domesticPolitics || w.domesticPolitics.campaignId===c.campaignId);
-const records=(w,c)=>w.domesticPolitics?.countries.find(r=>r.polity===c.polity);
+// Keep legacy partial countries readable. Reject ambiguous authority and
+// retain receipts even when a balance or calendar entry has been undone.
+const rows=x=>Array.isArray(x)?x.filter(r=>r && typeof r==="object"&&!Array.isArray(r)):[];
+function unique(list,key="id",rejectDuplicates=false){
+  const byId=new Map();
+  for(const item of rows(list)){
+    const id=item[key];
+    if(!clean(id)) continue;
+    if(!byId.has(id)) byId.set(id,item);
+    else if(rejectDuplicates) byId.set(id,null);
+  }
+  return [...byId.values()].filter(Boolean);
+}
+function normalizeCountry(raw){
+  const r={...raw};
+  r.careers=unique(raw.careers,"personId",true).filter(k=>!active(k) ||
+    (clean(k.id)&&date(k.started)&&date(k.due)&&date(k.poll)&&
+     k.deadlines?.length===3&&Array.isArray(k.deadlines)&&k.deadlines.every(date)&&
+     Array.isArray(k.plans)&&k.plans.length===3&&k.plans.every(clean)&&
+     [k.spent,k.work,k.limit].every(n=>Number.isSafeInteger(n)&&n>=0)));
+  r.terms=unique(raw.terms,"id",true).filter(t=>clean(t.personId)&&clean(t.jurisdiction)&&
+    clean(t.officeId)&&date(t.start)&&date(t.end)&&compare(t.start,t.end)<0&&
+    Array.isArray(t.powers)&&t.powers.every(clean));
+  r.bills=unique(raw.bills).map(b=>({...b,votes:unique(b.votes,"personId")}));
+  for(const key of ["receipts","motions","results","certifications"]) r[key]=unique(raw[key]);
+  r.news=rows(raw.news).filter(n=>date(n.date)&&clean(n.text)).slice(0,80);
+  return r;
+}
+export function normalizeDomesticPolitics(raw){
+  if(!clean(raw?.campaignId)) return null;
+  return {campaignId:raw.campaignId,countries:unique(raw.countries,"polity",true).map(normalizeCountry)};
+}
+const records=(w,c)=>{
+  const country=unique(w.domesticPolitics?.countries,"polity",true).find(x=>x.polity===c.polity);
+  return country?normalizeCountry(country):null;
+};
+
 const empty=polity=>({polity,careers:[],terms:[],results:[],news:[],bills:[],receipts:[],motions:[]});
 const save=(w,c,r)=>({...w,domesticPolitics:{campaignId:c.campaignId,
-  countries:[...(w.domesticPolitics?.countries||[]).filter(x=>x.polity!==c.polity),r]}});
+  countries:[...rows(w.domesticPolitics?.countries).filter(x=>x.polity!==c.polity),r]}});
 const news=(r,date,text)=>{r.news=[{date,text},...r.news].slice(0,80);};
 const offices=c=>c.offices??(c.polity==="United Kingdom" && /^20[0-9]{2}-/.test(c.date)?uk:[]);
 const open=(w,c,o)=>!o.institution || findInstitution(w.government,o.institution,{polity:c.polity})?.status==="active";
 const current=(t,c)=>!t.departure && compare(t.start,c.date)<=0 && compare(t.end,c.date)>0;
-const qualified=(p,c,o)=>p?.polity===c.polity && p.eligible===true && (!o.local || clean(p.district)) &&
+const qualified=(p,c,o)=>p?.polity===c.polity && !p.removed && liveFact(p,c) && (!p.officeId || p.officeId===o.id) && p.eligible===true && (!o.local || clean(p.district)) &&
   (!o.minAge || p.age>=o.minAge) && (!o.qualification || p.qualifications?.includes(o.qualification));
 function deadline(actor,c,o,p) {
   const fixed=c.elections?.[o.id]??o.date;
@@ -99,6 +136,7 @@ function certify(w,c,r,actor,report){
 }
 
 export function domesticView(w,c){
+  c=withDomesticEvidence(w,c);
   const ok=valid(w,c);
   const actor=ok?buildPublicPoliticalView(w,c.polity):null;
   const r=(ok&&records(w,c))||empty(c.polity);
@@ -110,6 +148,7 @@ export function domesticView(w,c){
 }
 
 export function domesticPermission(w,c,id,power,jurisdiction){
+  c=withDomesticEvidence(w,c);
   if(!valid(w,c)) return false;
   const r=records(w,c);
   const p=person(c,id);
@@ -145,15 +184,29 @@ export function followerDecision(p,officeId){
 }
 
 // Context and evidence are supplied by the engine, never taken from a model proposal.
+// This entry point is for the engine election runner only. Keeping the
+// capability outside action/context data prevents a copied tag from using it.
+export function certifyDomesticReturn(world,c,a){
+  return dispatch(world,c,{...a,kind:"certify"},true);
+}
 export function applyDomesticAction(world,c,a){
+  return dispatch(world,c,a,false);
+}
+function dispatch(world,c,a,internal){
+  c=withDomesticEvidence(world,c);
   const fail=(reason,outcome="blocked")=>({world,outcome,reason,ids:[],due:null,next:reason});
-  if(!valid(world,c)||!clean(a.id)||!clean(a.personId)) return fail("Check the campaign, person and country.");
+  if(!valid(world,c)||!clean(a?.id)||!clean(a.personId)) return fail("Check the campaign, person and country.");
+  if(rows(world.domesticPolitics?.countries).filter(x=>x.polity===c.polity).length>1)
+    return fail("Reconcile duplicate country records.");
   const r=structuredClone(records(world,c)||empty(c.polity));
-  const prior=world.domesticPolitics?.countries.flatMap(country=>country.receipts).find(x=>x.id===a.id);
+  const prior=rows(world.domesticPolitics?.countries).map(country=>rows(country.receipts).find(x=>x.id===a.id)).find(Boolean);
   if(prior) return {...prior,world,outcome:"replay"};
   if(r.date && compare(r.date,c.date)>0) return fail("This request is out of date.");
   const p=person(c,a.personId);
   if(!p || p.polity!==c.polity) return fail("Confirm the person's country and identity.","pending");
+  if(p.invalidEvidence||!liveFact(p,c)) return fail("Recheck current eligibility.","pending");
+  if(a.kind==="certify" && !internal && !domesticPermission(world,c,c.playerId,"certify",c.polity))
+    return fail("Only the returning authority may certify an election.");
   let w=world;
   let k=r.careers.find(x=>x.personId===p.id);
   if(!k){
@@ -178,7 +231,13 @@ export function applyDomesticAction(world,c,a){
     return done("Parliamentary seats reconciled with the declared results.");
   }
   if(!own && a.kind!=="fund"){
-    const decision=followerDecision(p,a.officeId);
+    const specific=["withdraw","resign","join","leave","appoint"].includes(a.kind);
+    const target=a.kind==="join"?a.partyId:a.kind==="leave"?k.partyId:null;
+    const decisions=rows(c.decisions).filter(d=>d.actionId===a.id && d.personId===p.id &&
+      d.campaignId===c.campaignId && d.polity===c.polity && d.kind===a.kind &&
+      d.date===c.date && (d.partyId??null)===target && liveFact(d,c));
+    const decision=specific?(decisions.length===1?decisions[0].decision:"defer"):followerDecision(p,a.officeId);
+    if(specific && decision==="decline") return fail(p.name+" declined this change.");
     if(decision!=="accept"){
       if(a.kind!=="stand" || active(k) || k.stage==="serving") return fail("Ask for their agreement first.","pending");
       k.stage=decision==="decline"?"declined":"deferred";
@@ -337,7 +396,11 @@ export function applyDomesticAction(world,c,a){
 // Resolve named races in calendar order. No daily population loop or AI calls.
 function raceScore(k,p,actor){
   const party=actor?.parties?.find(x=>x.id===k.partyId);
-  const inputs={support:score(p.support)??30,reputation:score(k.reputation)??40,
+  const baseline={};
+  if(score(p.support)===null) baseline.support=30;
+  if(score(k.reputation)===null) baseline.reputation=40;
+  if(k.partyId && score(party?.support?.percent)===null) baseline.organisation=0;
+  const inputs={baseline,basis:Object.keys(baseline).length?"Simulation defaults (not polling)":"Campaign records",support:score(p.support)??30,reputation:score(k.reputation)??40,
     organisation:score(party?.support?.percent)??0,work:k.work,spent:k.spent,
     events:Math.max(-25,Math.min(25,Number(p.campaignImpact)||0)),
     routine:Math.min(12,Math.floor(diffGameDays(k.started,k.poll)/7))};
@@ -359,6 +422,7 @@ function settle(r,k,p,o,c,actor){
 }
 
 export function advanceDomesticPolitics(world,c){
+  c=withDomesticEvidence(world,c);
   if(!valid(world,c)) return world;
   // An already recorded independent ambition can mature without a pending
   // Advisor message. Bind it to its own date and ID, even across a long skip.
@@ -373,14 +437,14 @@ export function advanceDomesticPolitics(world,c){
     world=applyDomesticAction(world,{...c,date:a.date},{id,kind:"stand",personId:p.id,officeId:a.officeId,limit:0}).world;
   }
   const prior=records(world,c);
-  if(!prior || compare(prior.date,c.date)>0) return world;
+  if(!prior || (date(prior.date)&&compare(prior.date,c.date)>0)) return world;
   const r=structuredClone(prior);
   let w=world,changed=false;
   for(const k of r.careers){
     if(!active(k)&&k.stage!=="serving") continue;
     const p=person(c,k.personId);
     const o=offices(c).find(o=>o.id===k.officeId);
-    if(!o||!p) continue;
+    if(!o||!p||p.invalidEvidence) continue;
     if(p.eligible===false || (p.polity&&p.polity!==c.polity) || (o.local && p.district&&p.district!==k.jurisdiction) ||
        p.removed===true || (active(k)&&p.consent==="decline")){
       if(active(k)) w=closePlans(w,k);

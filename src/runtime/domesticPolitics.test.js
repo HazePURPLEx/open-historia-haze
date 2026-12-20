@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {normalizeWorldState} from "./gameState.js";
 import {fortuneOf} from "./character.js";
-import {applyDomesticAction as act, domesticView as view, domesticPermission as can, advanceDomesticPolitics as skip} from "./domesticPolitics.js";
+import {certifyDomesticReturn,applyDomesticAction as act, domesticView as view, domesticPermission as can, advanceDomesticPolitics as skip} from "./domesticPolitics.js";
 
 const polity="United Kingdom";
 const world={countryStats:{Alex:{customStats:{fortune:3000}}},character:{},politicalActors:{byPolity:{
@@ -71,7 +71,7 @@ test("budget ceiling, atomic ledger, retry and withdrawal",()=>{
   assert.equal(act(w,c,pay).world,w);
   assert.equal(fortuneOf(w,"Alex"),2920);
   assert.equal(w.character.ledger.length,1);
-  w=act(w,c,{id:"stop",kind:"withdraw",personId:"Sarah"}).world;
+  w=act(w,{...c,decisions:[{actionId:"stop",campaignId:c.campaignId,personId:"Sarah",kind:"withdraw",date:c.date,polity,decision:"accept"}]},{id:"stop",kind:"withdraw",personId:"Sarah"}).world;
   assert.equal(w.schedule.plans.length,0);
   assert.equal(act(w,c,stand).world,w);
   assert.equal(skip(w,later),w);
@@ -189,10 +189,47 @@ test("aggregate return reconciles named winner exactly once without inventing se
   const report={id:"return",officeId:"commons",polity,poll:"2016-04-01",parties:[{id:"a",seats:9},{id:"b",seats:9}],independent:0,vacancies:1};
   const a={id:"declare",kind:"certify",returnId:"return",personId:"Alex"};
   const ctx={...later,returns:[report]};
-  const next=act(w,ctx,a).world;
+  assert.equal(act(w,ctx,{...a,internal:true}).world,w);
+  const next=certifyDomesticReturn(w,ctx,a).world;
   assert.deepEqual(view(next,ctx).parties.map(p=>p.seats),[10,9]);
   assert.deepEqual(view(w,ctx).parties.map(p=>p.seats),[11,9]);
   assert.equal(view(next,ctx).chamber.vacantSeats,1);
-  assert.equal(act(next,ctx,{...a,id:"second"}).world,next);
-  assert.equal(act(w,{...ctx,returns:[{...report,vacancies:3}]},a).world,w);
+  assert.equal(certifyDomesticReturn(next,ctx,{...a,id:"second"}).world,next);
+  assert.equal(certifyDomesticReturn(w,{...ctx,returns:[{...report,vacancies:3}]},a).world,w);
+});
+
+test("standing consent cannot be reused to withdraw, resign or switch parties",()=>{
+  const candidate=act(world,c,stand).world;
+  const win=skip(candidate,later);
+  for(const [state,ctx,kind] of [[candidate,c,"withdraw"],[win,later,"resign"],[world,c,"join"]]){
+    const action={personId:"Sarah",kind,id:"choice",partyId:"a"};
+    const ask={...ctx,people:[{...people[1],membershipAllowed:true}]};
+    const consent={personId:"Sarah",kind,actionId:"choice",campaignId:c.campaignId,polity,date:ctx.date,
+      partyId:kind==="join"?"a":null,decision:"accept"};
+    assert.equal(act(state,ask,action).outcome,"pending");
+    for(const wrong of [{decision:"decline"},{kind:"stand"},{actionId:"old"},{date:"2015-12-31"},{campaignId:"other"},{personId:"Alex"}]){
+      assert.equal(act(state,{...ask,decisions:[{...consent,...wrong}]},action).world,state);
+    }
+    const changed=act(state,{...ask,decisions:[consent]},action);
+    assert.equal(changed.outcome,"saved",changed.reason);
+    if(kind==="join") assert.equal(act(changed.world,ask,{...action,id:"leave",kind:"leave"}).world,changed.world);
+  }
+});
+test("malformed legacy saves do not provide mandates or crash advancement",()=>{
+  const junk={polity,careers:[null,{personId:"Alex",stage:"candidate",due:c.date}],terms:[{},null],bills:[null],news:"oops"};
+  for(const countries of [[junk],null,[null,junk,junk],{}]){
+    const w={...world,domesticPolitics:{campaignId:"game",countries}};
+    assert.deepEqual(view(w,c).terms,[]);
+    assert.ok(!can(w,c,"Alex","motion","Hackney"));
+    assert.doesNotThrow(()=>skip(w,later));
+    assert.doesNotThrow(()=>act(w,c,myself));
+  }
+});
+test("simulation assumptions are visible even on a no-order skip",()=>{
+  const ctx={...c,people:[{...people[0],support:null,reputation:null}]};
+  const end=skip(act(world,ctx,myself).world,{...ctx,date:later.date});
+  const v=view(JSON.parse(JSON.stringify(end)),ctx);
+  assert.equal(v.results[0].inputs.baseline.support,30);
+  assert.equal(v.results[0].inputs.baseline.reputation,40);
+  assert.equal(v.careers[0].approval,null);
 });
