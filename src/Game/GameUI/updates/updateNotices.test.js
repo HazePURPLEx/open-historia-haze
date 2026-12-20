@@ -316,6 +316,8 @@ test("the company notice appears once in history, on upgrade and in preview",()=
   assert.equal(UPDATES.filter(x=>x.id===id).length,1);
   const at=NOTICE_UPDATES.findIndex(x=>x.id===id);
   assert.ok(at>=0);
-  assert.ok(pendingUpdates({seen:NOTICE_UPDATES[at+1].id,keeps:true}).some(x=>x.id===id));
-  assert.ok(!pendingUpdates({seen:id,keeps:true}).some(x=>x.id===id));
+  // On the upgrade that brought it (it was then the newest): later notices push it past the cap a returning player is shown.
+  const then=NOTICE_UPDATES.slice(at);
+  assert.ok(pendingUpdates({updates:then,seen:then[1].id,keeps:true}).some(x=>x.id===id));
+  assert.ok(!pendingUpdates({updates:then,seen:id,keeps:true}).some(x=>x.id===id));
 });
