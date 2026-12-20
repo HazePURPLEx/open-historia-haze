@@ -316,6 +316,17 @@ test("the company notice appears once in history, on upgrade and in preview",()=
   assert.equal(UPDATES.filter(x=>x.id===id).length,1);
   const at=NOTICE_UPDATES.findIndex(x=>x.id===id);
   assert.ok(at>=0);
-  assert.ok(pendingUpdates({seen:NOTICE_UPDATES[at+1].id,keeps:true}).some(x=>x.id===id));
-  assert.ok(!pendingUpdates({seen:id,keeps:true}).some(x=>x.id===id));
+  // Recreate the upgrade when this notice shipped. Later releases can push it
+  // past the four newest notices a returning player is shown.
+  const updates=NOTICE_UPDATES.slice(at);
+  assert.ok(pendingUpdates({updates,seen:updates[1].id,keeps:true}).some(x=>x.id===id));
+  assert.ok(!pendingUpdates({updates,seen:id,keeps:true}).some(x=>x.id===id));
+  const today=pendingUpdates({seen:updates[1].id,keeps:true});
+  assert.equal(today.some(x=>x.id===id),at<UPDATES_SHOWN_MOST && !today.some(x=>x.kind==="release"));
+});
+
+test("politics at home appears once in preview and in history", () => {
+  const id = "2026-12-politics-at-home";
+  assert.equal(previewedUpdates("?updateNotice=" + id)[0].id, id);
+  for (const entries of [UPDATES, NOTICE_UPDATES]) assert.equal(entries.filter(entry => entry.id === id).length, 1);
 });

@@ -312,6 +312,7 @@ import {
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
+import { advanceDomesticTurn } from "../../runtime/domesticPoliticsIntegration.js";
 import { directLawCountries } from "../../runtime/domesticPoliticsContext.js";
 
 const directLawRule = (world, game) => {
@@ -11498,6 +11499,11 @@ const applySimulationResult = async ({
   if (worldWithImpacts.simulationHistory?.length) {
     const [latestTurn, ...earlierTurns] = worldWithImpacts.simulationHistory;
     worldWithImpacts = { ...worldWithImpacts, simulationHistory: [{ ...latestTurn, recordEffectsApplied }, ...earlierTurns] };
+  }
+  if (worldWithImpacts.domesticPolitics && nextGame.country === baseGame.country) {
+    worldWithImpacts = advanceDomesticTurn(worldWithImpacts, nextGame, {
+      campaignId, activeId: activeCampaignId(), shared: hostingSharedGame() || inSharedGame(),
+    });
   }
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {

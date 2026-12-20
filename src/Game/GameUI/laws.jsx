@@ -15,6 +15,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { LAW_AREAS, LAW_SUMMARY_MOST, LAW_TEXT_MOST, LAW_TITLE_MOST, lawsOf, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "../../runtime/laws.js";
 import { directLawCountries, domesticHome } from "../../runtime/domesticPoliticsContext.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -178,7 +179,9 @@ const LawsPanel = ({ onClose }) => {
           refused = result.error;
           return null;
         }
-        return { ...world, laws: result.laws };
+        return withRecordChange(world, { ...world, laws: result.laws }, {
+          source: "You (Laws)", player: game.country, date: game.gameDate, round: game.round,
+        });
       });
       if (refused) throw new Error(refused);
       return true;
