@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-roboticist-lightning",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Lightning",
+      items: [
+        "Fate: London, Roboticist 6.4 gives your hero a new power of the First Ring: Lightning.",
+        "Chain Lightning leaps from one target to the next, as many as you choose, and passes over anyone you mean to spare.",
+        "Lightning Strike calls a bolt down from the sky onto anything you can see, from one man to a building, as hard as you want it.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-roboticist-elections",
     kind: "minor",
     date: "2026-12-20",
