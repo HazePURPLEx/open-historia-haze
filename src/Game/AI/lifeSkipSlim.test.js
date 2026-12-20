@@ -29,13 +29,13 @@ test("its answer has no country game's fields: politics and treaties always, war
     for (const key of [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS, ...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS]) assert.ok(!required.includes(key), key);
   }
   assert.ok(JSON.stringify(calm.schema).length < JSON.stringify(tool.schema).length / 2);
-  assert.match(gameplay, /const lived = life \? withoutCountryGame\(withoutPolityStats\(withLifeKinds\(shown, true\)\), \{ calm, orders \}\)/);
+  assert.match(gameplay, /const lived = life \? withoutCountryGame\(withoutPolityStats\(withLifeKinds\(shown, true\)\), \{ calm, orders, elections \}\)/);
 });
 
 test("its rules: no politics machinery, diplomacy ledger, laws or state spying; at peace no units, ground or war ledger", () => {
   // (Lifted only while he has orders this round: lifeOrderLevers.test.js.)
-  assert.match(gameplay, /const life = Boolean\(variables\?\.lifeMix\);[\s\S]{0,300}const orders = life && Boolean\(variables\?\.lifeOrders\);\n\s*const calm = Boolean\(variables\?\.lifeCalm\) && !orders;/);
-  assert.match(gameplay, /jumpLevers\(\{ calm, life, orders \}\)/);
+  assert.match(gameplay, /const life = Boolean\(variables\?\.lifeMix\);[\s\S]{0,300}const orders = life && Boolean\(variables\?\.lifeOrders\);[\s\S]{0,200}const elections = life && Boolean\(normalizeString\(variables\?\.electionObligationsContext\)\);\n\s*const calm = Boolean\(variables\?\.lifeCalm\) && !orders;/);
+  assert.match(gameplay, /jumpLevers\(\{ calm, life, orders, elections \}\)/);
   assert.match(gameplay, /const LIFE_LEVER_LINES = Object\.freeze\(\["\[Levers\]", "Every change to the map", "• polityChanges", "• groupOps", "• actionIds"\]\);/);
   assert.match(gameplay, /variables\?\.foldedSkip \? lifeConsequences\(FOLDED_SKIP_CONSEQUENCES, \{ life, calm \}\) : ""/);
   for (const line of ["calm ? \"\" : unitsOnTheMapBlock(", "calm ? \"\" : `[Military Feasibility]", "calm ? \"\" : TAKING_GROUND_BLOCK", "calm ? \"\" : `${WAR_LEDGER_RULES_HEADING}", "life && !orders ? \"\" : `${DIPLOMATIC_LEDGER_RULES_HEADING}", "life && !orders ? \"\" : `[Reading the Diplomatic Ledger]", "life && !orders ? \"\" : directLawRule(", "espionage && spiedOn && !life ? whoSpiesBlock("]) {

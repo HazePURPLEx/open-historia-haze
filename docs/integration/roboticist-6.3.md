@@ -2,7 +2,7 @@
 
 Built from 6.2 by `build_roboticist_63.py` (kept outside the repo with the earlier builds). The one change: the next national election of 27 countries, as it stood on 1 January 2016, in each government's `nextElection` (the schedule format in `src/runtime/electionSchedule.js`). 6.2 had none, so no skip was ever told an election was due.
 
-Before each time skip, `planElectionAttention` hands the skip the elections whose window falls in it (at most 10 a skip). The skip is told to hold each as an event with its result and set the next date (`describeElectionAttention`). Nothing enforces it afterwards: an election a skip leaves unheld is raised again as overdue in the next.
+Before each time skip, `planElectionAttention` hands the skip the elections whose window falls in it (at most 12 a skip). The skip is told to hold each as an event with its result and set the next date (`describeElectionAttention`). Nothing enforces it afterwards: an election a skip leaves unheld is raised again as overdue in the next.
 
 | Country | Kind | Date or window |
 |---|---|---|
@@ -40,4 +40,6 @@ Not included: Spain (its December 2015 result was unresolved on 1 January 2016),
 
 Astra 2's review (2026-12-20) corrected Austria, Ireland, France and Italy to what was known on 1 January 2016, and added Portugal, Peru, Vietnam, Kenya, Argentina, Colombia, Pakistan and Egypt.
 
-Tests: `src/runtime/roboticist63.test.js`.
+Astra 1's review (2026-12-20) found that in a one-person life the skip's held election was thrown away: a life skip keeps no country's politics unless an order of the player's causes it. Now an election handed to the skip is the one exception: its event's political record operations for that country stand (`lifeOrderLevers.js` LIFE_ELECTION_RULE), and the skip's answer format and levers keep them while one is due. Any other country's politics in a life skip still go. The same review corrected two starting heads of government: Taiwan's (Mao Chi-kuo) and Iceland's (Sigmundur Davíð Gunnlaugsson).
+
+Tests: `src/runtime/roboticist63.test.js`, `src/Game/AI/lifeOrderLevers.test.js`.

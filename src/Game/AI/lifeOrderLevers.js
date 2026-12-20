@@ -32,23 +32,45 @@ export const LIFE_ORDER_RULE = [
   "Every other event of his life carries none of these: the world's own news is told, never run, and no event of the world builds, strikes, moves a force, takes ground, starts a war or passes a law.",
 ].join("\n");
 
+// The one change to a state's politics a life records without an order of his: a national election that falls due in
+// the skip, held there ("Elections can appear in the news without updating the government's saved political records",
+// Astra 1's review of Roboticist 6.3, 2026-12-20). Only that country's political record, through its own operations.
+// i18n-ignore: model instructions.
+export const LIFE_ELECTION_RULE = [
+  "[Elections in His Life]",
+  "An election listed under [Election obligations] that this answer holds is the one exception to that: the event that holds it carries politicalActorOps for that country alone: its result (who now holds office, each party's seats and support), and its next election in set-government (electionResolution and patch.nextElection). Nothing else of the country game, and no other country's politics.",
+].join("\n");
+
 const hasAny = (object, keys) => keys.some((key) => {
   const value = object?.[key];
   return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== "";
 });
 const resolvesOrder = (event, orderIds) => list(event?.impacts?.actionIds).some((id) => orderIds.has(clean(id)));
+const fold = (value) => clean(value).toLowerCase();
+const opPolity = (op) => fold(op?.polityKey ?? op?.polity ?? op?.country);
+// An event's own political record operations for the countries whose election falls due: { kept, rest }.
+const electionOps = (impacts, due) => {
+  const ops = list(impacts?.politicalActorOps);
+  if (!due.size || !ops.length) return { kept: [], rest: ops };
+  return { kept: ops.filter((op) => due.has(opPolity(op))), rest: ops.filter((op) => !due.has(opPolity(op))) };
+};
 
 // Hold a life-sim skip's answer to the rule: { result, stripped: [{ title, keys }], dropped: [field] }. `orderIds`: his
 // orders resolved this round. An event without one of them loses its order levers; the answer's wars, peace, laws,
 // relations and agreements stand only when some event of it resolves one of his orders. The answer given is untouched.
-export const withLifeOrderLevers = (result, orderIds) => {
+// `elections`: the countries whose election this skip was handed (electionObligations.js): an event's politicalActorOps
+// for one of them stand (LIFE_ELECTION_RULE); for any other country they go, as before.
+export const withLifeOrderLevers = (result, orderIds, { elections = [] } = {}) => {
   const ids = new Set(list(orderIds).map(clean).filter(Boolean));
+  const due = new Set(list(elections).map(fold).filter(Boolean));
   const stripped = [];
   const events = list(result?.events).map((event) => {
     if (!event?.impacts || resolvesOrder(event, ids) || !hasAny(event.impacts, ORDER_IMPACTS)) return event;
-    const keys = ORDER_IMPACTS.filter((key) => hasAny(event.impacts, [key]));
-    stripped.push({ title: clean(event.title), keys });
-    return { ...event, impacts: Object.fromEntries(Object.entries(event.impacts).filter(([key]) => !ORDER_IMPACTS.includes(key))) };
+    const { kept, rest } = electionOps(event.impacts, due);
+    const keys = ORDER_IMPACTS.filter((key) => (key === "politicalActorOps" ? rest.length > 0 : hasAny(event.impacts, [key])));
+    if (keys.length) stripped.push({ title: clean(event.title), keys });
+    const impacts = Object.fromEntries(Object.entries(event.impacts).filter(([key]) => !ORDER_IMPACTS.includes(key)));
+    return { ...event, impacts: kept.length ? { ...impacts, politicalActorOps: kept } : impacts };
   });
   const ordered = list(result?.events).some((event) => resolvesOrder(event, ids));
   const dropped = ordered ? [] : ORDER_FIELDS.filter((key) => hasAny(result, [key]));

@@ -33,7 +33,41 @@ test("Roboticist 6.3: 27 elections survive loading, and each skip is told the on
   assert.equal(later.find((row) => row.polity === "Taiwan").status, "overdue");
   assert.equal(later.find((row) => row.polity === "Australia").status, "open-window");
   assert.match(describeElectionAttention(planElectionAttention(world, { originDate: "2016-10-01", targetDate: "2016-11-30" })), /United States: 2016-11-08 \(deadline in this segment; head-of-state/);
-  // Nothing else changed.
-  const strip = (pack) => { const copy = JSON.parse(JSON.stringify(pack)); for (const actor of Object.values(copy.data.world.politicalActors.byPolity)) delete actor?.government?.nextElection; delete copy.scenario; return copy; };
+  // Nothing else changed (the two heads of government are checked below).
+  const strip = (pack) => { const copy = JSON.parse(JSON.stringify(pack)); for (const actor of Object.values(copy.data.world.politicalActors.byPolity)) { delete actor?.government?.nextElection; if (actor?.government) delete actor.government.headOfGovernment; } delete copy.scenario; return copy; };
   assert.deepEqual(strip(next), strip(before));
+});
+
+// Astra 1's review (2026-12-20): in a life, a held election's result was stripped (it resolved no order of his), so
+// Ma Ying-jeou and Obama stayed. Now the skip's answer for a due election's country stands, through the real filter
+// and the real apply, on the 6.3 save; another country's politics in the same skip still go.
+import { withLifeOrderLevers } from "../Game/AI/lifeOrderLevers.js";
+import { electionObligationOf } from "./electionSchedule.js";
+import { applyEventImpactsToWorld } from "./gameState.js";
+test("Roboticist 6.3 in a life: a held election's result and next date are saved; nothing else political is", async () => {
+  const world = normalizeWorldState((await load("6.3")).data.world);
+  const plan = planElectionAttention(world, { originDate: "2016-01-01", targetDate: "2016-01-29" });
+  const id = electionObligationOf(world.politicalActors.byPolity.Taiwan.government).id;
+  const packed = ({ op, polityKey, ...args }) => ({ op, polityKey, argsJson: JSON.stringify(args) });
+  const held = { id: "taiwan-2016", date: "2016-01-16", title: "Tsai Ing-wen wins Taiwan's presidency", description: "The DPP wins the presidency and the Legislative Yuan.",
+    impacts: { politicalActorOps: [packed({ op: "set-government", polityKey: "Taiwan", patch: { headOfState: "Tsai Ing-wen", nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2020-01-11", latestDate: "2020-01-11" } },
+      electionResolution: { id, outcome: "held", kind: "head-of-state", reason: "Tsai Ing-wen won the presidential election of 16 January 2016." } })] } };
+  const coup = { id: "spain-pm", date: "2016-01-20", title: "Spain names a new prime minister", description: "News from Madrid.",
+    impacts: { politicalActorOps: [packed({ op: "set-government", polityKey: "Spain", patch: { headOfGovernment: "Pedro Sánchez" } })] } };
+  const answer = { lifeMix: true, electionAttention: plan.selected, events: [held, coup] };
+  const kept = withLifeOrderLevers(answer, [], { elections: answer.electionAttention.map((row) => row.polity) });
+  assert.deepEqual(kept.stripped, [{ title: "Spain names a new prime minister", keys: ["politicalActorOps"] }]);
+  const saved = JSON.parse(JSON.stringify(applyEventImpactsToWorld({ world, events: kept.result.events }).world));
+  const taiwan = saved.politicalActors.byPolity.Taiwan.government;
+  assert.match(JSON.stringify(taiwan.headOfState), /Tsai Ing-wen/);
+  assert.equal(taiwan.nextElection.earliestDate, "2020-01-11");
+  assert.match(JSON.stringify(saved.politicalActors.byPolity.Spain.government.headOfGovernment), /Rajoy/);
+  // With no election due, the same answer changes nobody's politics, as before.
+  assert.equal(withLifeOrderLevers({ ...answer, electionAttention: [] }, [], { elections: [] }).stripped.length, 2);
+});
+
+test("Roboticist 6.3 starts with the heads of government of 1 January 2016 (Astra 1's review)", async () => {
+  const by = (await load("6.3")).data.world.politicalActors.byPolity;
+  assert.equal(by.Taiwan.government.headOfGovernment, "Mao Chi-kuo");
+  assert.equal(by.Iceland.government.headOfGovernment, "Sigmundur Davíð Gunnlaugsson");
 });

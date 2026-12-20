@@ -90,14 +90,28 @@ test("the live skip: told the rule and the levers only with orders of his, held 
   const kept = gameplay.match(/const LIFE_ORDER_LEVER_LINES = Object\.freeze\(\[([^\]]*)\]\);/)[1].match(/"([^"]+)"/g).map((entry) => entry.slice(1, -1));
   assert.equal(kept.length, 6);
   for (const start of kept) assert.ok(levers.includes(`"${start}`), start);
-  assert.match(gameplay, /if \(life && orders\) \{[\s\S]{0,300}LIFE_ORDER_RULE\]\.join\("\\n"\);/);
+  assert.match(gameplay, /if \(life && orders\) \{[\s\S]{0,300}LIFE_ORDER_RULE, elections \? LIFE_ELECTION_RULE : ""\]\.filter\(Boolean\)\.join\("\\n"\);/);
   // The light prompt that cuts the levers out is not used while he has orders.
   assert.match(gameplay, /if \(jumpTask && variables\?\.lifeMix && variables\?\.lifeCalm && !variables\?\.lifeOrders\) systemPrompt = lightLifePrompt\(systemPrompt\);/);
   // Both ways in to the answer format pass it on.
   assert.equal((gameplay.match(/orders: JUMP_TASK_KEYS\.has\(taskKey\) && Boolean\(variables\?\.lifeOrders\)/g) || []).length, 2);
   // Held to it when applied, before anything of the answer is kept.
   const apply = gameplay.slice(gameplay.indexOf("const applySimulationResult = async"), gameplay.indexOf("const generatedEvents = normalizeArray(result.events)", gameplay.indexOf("const applySimulationResult = async")));
-  assert.match(apply, /if \(result\?\.lifeMix\) \{\n\s+const held = withLifeOrderLevers\(result, activeBaseActions\.filter\(\(action\) => action\.status === "planned"\)\.map\(\(action\) => action\.id\)\);/);
+  assert.match(apply, /if \(result\?\.lifeMix\) \{\n[\s\S]{0,200}const held = withLifeOrderLevers\(result, activeBaseActions\.filter\(\(action\) => action\.status === "planned"\)\.map\(\(action\) => action\.id\),/);
   assert.match(apply, /result = held\.result;/);
   assert.match(LIFE_ORDER_RULE, /rocket launch/);
+});
+
+// Astra 1's review of Roboticist 6.3 (2026-12-20): an election due in a life skip keeps its political record's lever.
+test("a life skip with an election due keeps the political record's operations, and nothing else of the country game", async () => {
+  const { withoutCountryGame } = await import("./gameplaySchemas.js");
+  const tool = { schema: { properties: { lawUpdates: {}, events: { items: { properties: { impacts: { properties: { politicalActorOps: {}, markerOps: {}, institutionLifecycleOps: {}, polityChanges: {} } } } } } } } };
+  const impactsOf = (shaped) => Object.keys(shaped.schema.properties.events.items.properties.impacts.properties).sort();
+  assert.deepEqual(impactsOf(withoutCountryGame(tool, {})), ["polityChanges"]);
+  assert.deepEqual(impactsOf(withoutCountryGame(tool, { elections: true })), ["politicalActorOps", "polityChanges"]);
+  assert.equal(withoutCountryGame(tool, { elections: true }).schema.properties.lawUpdates, undefined);
+  const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /const elections = life && Boolean\(normalizeString\(variables\?\.electionObligationsContext\)\);/);
+  assert.match(gameplay, /if \(life && elections\) \{[\s\S]{0,300}LIFE_ELECTION_RULE\]/);
+  assert.match(gameplay, /\{ elections: normalizeArray\(result\.electionAttention\)\.map\(\(row\) => row\?\.polity\) \}/);
 });
