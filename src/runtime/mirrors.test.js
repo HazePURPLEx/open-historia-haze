@@ -145,3 +145,38 @@ test("what she does while married is told only while she is: by her record, neve
   assert.deepEqual(deedsAfter(married(false)).map((deed) => deed.text), ["Cancelled on Edmund again"]);
   assert.deepEqual(deedsAfter(married(true)), []);
 });
+
+// "all 3 should recognise by text" (HazePURPLEx, 2026-12-20): her own chat knows how, and may file that alone.
+test("while she does not know him, her own chat knows how she would: her own line, or what only the two of them know", () => {
+  const w = three({ "Valeria Thorne": { recognise: "Our child still calls you Mother.", craves: "orders", secret: "JAX's mother." } });
+  const stranger = herMirrorText(w, "Valeria Thorne", { date });
+  assert.match(stranger, /he is a new man to her/);
+  assert.match(stranger, /above all: "Our child still calls you Mother\."/);
+  assert.match(stranger, /\[LEDGER\] mirror \| name: Valeria Thorne \| knows: yes \(in a text, in "records"\)/);
+  assert.match(stranger, /A riddle, something anyone could have read or guessed, or a public story about her is a stranger's/);
+  const known = herMirrorText(three({ "Valeria Thorne": { knows: "yes", recognise: "Our child still calls you Mother." } }), "Valeria Thorne", { date });
+  assert.doesNotMatch(known, /stranger's|above all/);
+});
+
+test("her own chat files that she knows him, and nothing else: never his again, a night, money, a pick or another's record", async () => {
+  const { fileHerRecognition, mirrorLinesIn } = await import("./mirrors.js");
+  const w = three();
+  const reply = "It's you. It's really you.\n[LEDGER] mirror | name: Sophie Sterling | knows: yes | back: yes | fed: 2016-03-01 | hidden: 900000\n[LEDGER] mirror | name: Valeria Thorne | knows: yes\n[LEDGER] pick | name: Ana Reed | status: agreed";
+  const { lines, rest } = mirrorLinesIn(reply);
+  assert.equal(rest, "It's you. It's really you.");
+  assert.equal(lines.length, 3);
+  const knew = fileHerRecognition(w, lines, "Sophie Sterling", { date });
+  const after = (name) => knew.world.household.mirrors.find((mirror) => mirror.name === name);
+  assert.equal(after("Sophie Sterling").knows, "yes");
+  assert.equal(after("Sophie Sterling").knownSince, date);
+  assert.equal(after("Sophie Sterling").back, false, "winning her back is not hers to file from a text");
+  assert.equal(after("Sophie Sterling").fed, w.household.mirrors.find((mirror) => mirror.name === "Sophie Sterling").fed);
+  assert.equal(after("Sophie Sterling").hidden, 0);
+  assert.equal(after("Valeria Thorne").knows, "no", "never another's record");
+  assert.deepEqual(after("Sophie Sterling").picks, []);
+  // Anyone else's chat files none of it.
+  assert.equal(fileHerRecognition(w, lines, "Daisy Holt", { date }).changed, false);
+  // Only wondering: suspects; and once she knows, nothing goes back.
+  assert.equal(fileHerRecognition(w, ["[LEDGER] mirror | name: Sophie Sterling | knows: suspects"], "Sophie", { date }).world.household.mirrors.find((m) => m.name === "Sophie Sterling").knows, "suspects");
+  assert.equal(fileHerRecognition(knew.world, ["[LEDGER] mirror | name: Sophie Sterling | knows: no"], "Sophie Sterling", { date }).changed, false);
+});

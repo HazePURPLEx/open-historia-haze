@@ -33,7 +33,7 @@ import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
 import { fileBookReply } from "../../runtime/dicksBook.js";
-import { fileMirrorsReply } from "../../runtime/mirrors.js";
+import { fileHerRecognition, fileMirrorsReply, mirrorLinesIn } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
@@ -64,7 +64,24 @@ const withoutOrderLines = (text) => String(text ?? "").split("\n").filter((line)
 // (runtime/advisorProposals.js): what would change something lasting while he was only discussing it is held as a
 // proposal he can confirm with "do it", repeats are filed once, and [ORDER] lines are done only through the game's own
 // parser (advisorCommands.js applyOrderLines). Without `asked`, filing is as it always was (a reply he ticked lines of).
-export const prepareHouseholdFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "" } = {}, game = {}) => {
+// One of the Mirrors in her own chat (a text, her chat window): the one change hers to make is that she knows him
+// (runtime/mirrors.js fileHerRecognition). Her Mirror lines are taken out of what is filed and shown either way.
+export const prepareHouseholdFiling = async (reply, options = {}, game = {}) => {
+  const speaker = String(options?.speaker ?? "").trim();
+  if (!options?.advisor && !options?.fromSkip && speaker) {
+    const { lines, rest } = mirrorLinesIn(reply);
+    if (lines.length) {
+      const apply = await prepareFiling(rest, options, game);
+      return (world) => {
+        const out = apply(world);
+        const knew = fileHerRecognition(out.world, lines, speaker, { date: String(game?.gameDate || "") });
+        return knew.changed ? { ...out, world: knew.world, notes: [...out.notes, ...knew.notes] } : out;
+      };
+    }
+  }
+  return prepareFiling(reply, options, game);
+};
+const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "" } = {}, game = {}) => {
   const original = String(reply ?? "");
   const vetted = advisor && !fromSkip && asked !== null && asked !== undefined ? vetAdvisorReply(withoutFences(original).text, { asked }) : null;
   const orders = vetted ? orderLinesIn(vetted.reply) : [];
