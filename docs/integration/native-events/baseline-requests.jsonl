@@ -1,0 +1,2 @@
+{"from":"2016-01-01","to":"2016-01-08","round":2,"nativeEvents":null,"calls":[{"task":"jumpForward","prompt":{"chars":101452,"sha":"e7b8484646c8642d"},"history":{"chars":7104,"sha":"03d8ace7e3a835c6"},"format":{"chars":15338,"sha":"e84f4de9c80baa9d"}}]}
+{"from":"2016-01-08","to":"2016-01-15","round":3,"nativeEvents":null,"calls":[{"task":"jumpForward","prompt":{"chars":102355,"sha":"f181a71d05fba433"},"history":{"chars":6745,"sha":"7a3c32e17ecb856e"},"format":{"chars":15338,"sha":"e84f4de9c80baa9d"}}]}
