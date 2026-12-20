@@ -329,6 +329,7 @@ import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
+import { withOfficeChanges } from "../../runtime/officeChanges.js";
 import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
@@ -1935,6 +1936,7 @@ const JUMP_LEVERS = [
   // Gemini wrote client states, wars and relations into an event's impacts, and the check cut them out).
   "Every change to the map, the units, the structures, a country or its politics rides in an event's impacts object, and no event's text may claim a change its impacts do not make. Wars, relations and agreements use the answer's own lines by event number. Client-state and storyline records belong directly on their causal event (puppetUpdates, storylineUpdates), outside impacts, with the event-number slot empty. Name the affected polities in concerns. Quiet storyline updates may be written at answer level with no event numbers. The output function describes each field; these need a word more, and every one of them is a list in an event's impacts:",
   "• polityChanges: after a rename the country IS the new name everywhere, so address the change to its current name, never the new one; stats carry only the fields that changed, tags the complete new list. A government overthrown across the whole country (a coup, a revolution or a movement that takes power, a new republic or regime proclaimed in its place) leaves the same country under a new regime: rename it to the name the event gives and replace its government, never create a second country beside it that holds no land. A country founded with land gets that land in the same event, as transfer or control entries to it; one that replaces another country outright takes all of it, with dissolve for the old one. A better intelligence service is built over time: open it as a project, never as an instant rating.",
+  "• officeChanges {\"polityKey\":\"<current full name>\",\"office\":\"headOfState|headOfGovernment|partyLeader\",\"name\":\"<who now holds it>\",\"party\":\"<the party, partyLeader only>\"}: every change of who holds one of these offices (a death, a resignation, a removal, an appointment, a succession, a party's new leader), one entry an office. Use it for those, never replace-leader or set-party-leader.",
   "• politicalActorOps {\"op\":\"<operation>\",\"polityKey\":\"<current full name; the new one if this event also renames it>\",\"argsJson\":\"<one JSON object, as a string>\"}: set-government, replace-leader, form-coalition / leave-coalition, create / update / set-party-*, create / update / set-power-bloc-*, set-political-system, set-strategy, set-traits, set-perceptions / remove-perception. Never guess the decoded argsJson shape: use the one given for the op below. Every change of government, leader or party carries these ops, or it changes only the story; stats.leader and stats.government never carry it.",
   "• On an event completing a national Political World change, write politicalClaims on the event itself: polity~effectsCSV, one line per polity. Use ONLY these effect names, comma-separated: " + POLITICAL_CLAIM_WIRE_EFFECTS.join(", ") + ". No arguments or descriptions in claims; empty if none. legislative-election-result means final legislative results; executive results use the office effect. government-formation means formation, replacement or a structural government change, not administrative activity. For an announced or changed vote date, use election-schedule and write nextElection/electionResolution only in politicalActorOps. Explicit party/bloc policy changes use party-policy and their own policy patch. Durable national strategic realignment uses strategy and set-strategy on changed goals, fears or ambitions; faction policy changes only if established separately. Government formation is separate from results; no claim for ordinary campaigning, routine policy, references or later consequences. Use the same polityKey as the causal event's operations. Claims never replace operations.",
   POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE,
@@ -3369,7 +3371,7 @@ const withoutEspionageWords = (template) => (typeof template === "string" && !is
 // The lines of [Levers] a life-sim skip keeps: what an event's impacts are, a country's change (a new leader), the
 // orders it resolves, and groups where on; the national-politics machinery, institutions, markers, strikes, civil
 // wars and claims a life's answer has no place for go (forActiveFeatures takes them out of its answer too).
-const LIFE_LEVER_LINES = Object.freeze(["[Levers]", "Every change to the map", "• polityChanges", "• groupOps", "• actionIds"]);
+const LIFE_LEVER_LINES = Object.freeze(["[Levers]", "Every change to the map", "• polityChanges", "• officeChanges", "• groupOps", "• actionIds"]);
 // The finishing rules a life-sim folded skip keeps: never its country stats; at peace, no land, units or structures.
 const lifeConsequences = (text, { life = false, calm = false } = {}) => (!life ? text : text.split("\n")
   .filter((line) => !line.startsWith("• Numbers.") && !(calm && (line.startsWith("• Land.") || line.startsWith("• Units.") || line.startsWith("• Structures."))))
@@ -3386,11 +3388,15 @@ const jumpLevers = ({ calm = false, life = false, orders = false, elections = fa
   const grouped = isActiveFeatureEnabled("groups") ? JUMP_LEVERS : withoutGroupOpsLines(JUMP_LEVERS);
   if (life && orders) {
     const kept = [...LIFE_LEVER_LINES, ...LIFE_ORDER_LEVER_LINES];
-    return [airShaped(grouped).split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), LIFE_ORDER_RULE, elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
+    return [airShaped(grouped).split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE, LIFE_ORDER_RULE, elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
   }
   if (life) {
     const kept = [...LIFE_LEVER_LINES, ...LIFE_ELECTION_LEVER_LINES];
-    return [grouped.split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
+    // The exact shape of each political operation (politicalActorOps.js): the filter above kept none of its lines, so a
+    // life skip's AI never saw them and guessed ("office must be headOfState or headOfGovernment" five times for
+    // Cameron's death, May's government as "primeMinister"), where a nation game's, told them, wrote every one right
+    // (the owner's 6.5 and Republic Imperial logs, 2026-12-20).
+    return [grouped.split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE, elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
   }
   if (calm) return grouped.split("\n").filter((line) => !line.startsWith("• strikes:")).join("\n");
   return airShaped(grouped);
@@ -8619,6 +8625,10 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
     event.impacts.politicalActorOps[operationIndex] = packed;
     noteReceipt(receipt,"adjusted",`${event.title}: completed the election resolution address from the current obligation.`);
   }
+  // Who now holds an office, typed (runtime/officeChanges.js): the record's own operations before any check reads them.
+  for (const row of withOfficeChanges(politicalWorld, containers.map(({ event, impacts }) => ({ ...event, impacts })))) {
+    noteReceipt(receipt, "withheld", `${row.title}: an office change was left out: it ${row.reason}.`, receiptPlayerNote("politicalRefused", {}, row.title));
+  }
   const politicalValidationSource = typeof structuredClone === "function"
     ? structuredClone(politicalWorld || {})
     : JSON.parse(JSON.stringify(politicalWorld || {}));
@@ -9726,6 +9736,8 @@ const applySimulationResult = async ({
   // A life-sim skip (its tally: lifeEvents.js lifeMix) held to what his orders may do (lifeOrderLevers.js): an event
   // that resolves none of his orders this round builds, strikes, moves a force, takes ground or changes a state's
   // politics not at all, and the answer's wars, peace, laws and agreements stand only beside an order of his.
+  // (An answer whose office changes no check converted: the same conversion, against the world it is applied to.)
+  withOfficeChanges(baseWorld, result?.events);
   if (result?.lifeMix) {
     // The elections this skip was handed (electionObligations.js): a held one's result stands in a life too.
     const held = withLifeOrderLevers(result, activeBaseActions.filter((action) => action.status === "planned").map((action) => action.id),

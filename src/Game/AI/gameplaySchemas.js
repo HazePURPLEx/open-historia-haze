@@ -877,6 +877,19 @@ const institutionLifecycleImpactOpSchema = {
   additionalProperties: false,
 };
 
+// Who now holds an office (runtime/officeChanges.js): typed, so the allowed offices are in the format the AI fills in.
+const officeChangeSchema = {
+  type: "object",
+  description: "One office and who now holds it.",
+  properties: {
+    polityKey: { type: "string", minLength: 1, description: "The country, by its current full name." },
+    office: { type: "string", enum: ["headOfState", "headOfGovernment", "partyLeader"] },
+    name: { type: "string", minLength: 1, description: "Who now holds it." },
+    party: { type: "string", description: "The party, by name; partyLeader only." },
+  },
+  required: ["polityKey", "office", "name"],
+  additionalProperties: false,
+};
 const politicalActorImpactOpSchema = {
   type: "object",
   description: "Political World change; args as JSON in argsJson.",
@@ -940,6 +953,11 @@ const impactsSchema = {
       type: "array",
       description: "Canonical government, leader, party and strategy mutations.",
       items: politicalActorImpactOpSchema,
+    },
+    officeChanges: {
+      type: "array",
+      description: "Who now holds an office, whenever the event changes it: a head of state, a head of government or a party's leader.",
+      items: officeChangeSchema,
     },
     regionTransfers: {
       type: "array",

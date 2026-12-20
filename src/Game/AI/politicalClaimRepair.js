@@ -516,6 +516,12 @@ export const completeGeneratedElectionAddresses = (candidate, world) => {
 // repair, but an invalid generated operation has no authority over its peers.
 // Work on detached actor maps; a failed write cannot leave an empty actor
 // behind. Explicit authored outcomes still have their separate exact receipts.
+// Whether a generated operation moves a chamber's seats: a transfer, a party dissolved with its seats, or any seat count
+// or chamber size in its arguments, by those fields' names. Read off the record's own field names, not the story.
+const SEAT_FIELDS=new Set(["seats","legislatureSeats","legislatureVacancies","legislatureIndependentSeats"]);
+const hasSeatField=value=>Array.isArray(value)?value.some(hasSeatField):
+  value&&typeof value==="object"?Object.entries(value).some(([k,v])=>SEAT_FIELDS.has(k)||hasSeatField(v)):false;
+export const movesSeats=packed=>["transfer-party-seats","dissolve-party","create-party"].includes(clean(packed?.op))||hasSeatField(parseArgs(packed).args);
 const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scriptedNativeOutcomes=[]}={}) => {
   let next={...world,politicalActors:{...world.politicalActors,byPolity:{...world.politicalActors?.byPolity}}};
   if(!next.politicalActors.schemaVersion)next.politicalActors=normalizePoliticalActors(next.politicalActors);
@@ -604,19 +610,35 @@ const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scrip
       attempt(pack("set-government",{patch:{form}}),true);
   }
   // Existing legislative validation is event-scoped, because a valid transfer
-  // may temporarily exceed the chamber. Roll back just the offending actor's
-  // generated batch, then keep exact authored writes if any.
+  // may temporarily exceed the chamber. Roll back the offending actor's
+  // generated batch, then keep exact authored writes if any. Only the changes
+  // that move seats are refused for the chamber's arithmetic: the rest of the
+  // batch (a new leader, a coalition, a party's leader) is tried again in its
+  // own order, so one wrong seat count no longer takes a government change
+  // with it (the politics stage, HazePURPLEx, 2026-12-20). If the chamber is
+  // still wrong without them, the whole generated batch goes, as before.
   for(const [key,prior] of before){
     const reason=validateExplicitLegislativeEvent(prior,next.politicalActors.byPolity[key]);
     if(!reason)continue;
     const related=accepted.filter(entry=>entry.key===key);
-    next={...next,politicalActors:{...next.politicalActors,byPolity:{...next.politicalActors.byPolity}}};
-    if(prior)next.politicalActors.byPolity[key]=prior;
-    else delete next.politicalActors.byPolity[key];
+    const restore=()=>{
+      next={...next,politicalActors:{...next.politicalActors,byPolity:{...next.politicalActors.byPolity}}};
+      if(prior)next.politicalActors.byPolity[key]=prior;
+      else delete next.politicalActors.byPolity[key];
+    };
+    restore();
     for(const entry of related)accepted.splice(accepted.indexOf(entry),1);
+    const kept=related.filter(entry=>!entry.authored&&!movesSeats(entry.packed));
+    const keptStart=accepted.length;
+    for(const entry of kept)attempt(entry.packed);
+    if(kept.length&&validateExplicitLegislativeEvent(prior,next.politicalActors.byPolity[key])){
+      restore();
+      accepted.splice(keptStart);
+      for(const entry of kept)refused.push({op:entry.packed.op,polityKey:entry.packed.polityKey,source:entry.source,reason});
+    }
     for(const entry of related){
       if(entry.authored)attempt(entry.packed,true);
-      else refused.push({op:entry.packed.op,polityKey:entry.packed.polityKey,source:entry.source,reason});
+      else if(movesSeats(entry.packed))refused.push({op:entry.packed.op,polityKey:entry.packed.polityKey,source:entry.source,reason});
     }
     // A genuinely impossible authored legislative outcome is still detected
     // by the unchanged exact authored-outcome verification.

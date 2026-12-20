@@ -1,0 +1,76 @@
+/*! Open Historia — who now holds an office, as the skip writes it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The politics stage of the engine rework (HazePURPLEx, 2026-12-20: "the political system is trash"). A change of who
+// holds an office was written as a Political World operation whose arguments are one opaque JSON string (argsJson),
+// so the answer's format could not tell the AI the allowed values. It guessed natural ones and every guess was
+// refused: "office must be headOfState or headOfGovernment" five times for Cameron's death, and May's government as
+// { "primeMinister": "Theresa May" }, emptied and refused (the owner's 6.5 game's log, 2026-12-20).
+//
+// officeChanges are typed in the answer's format: the country, the office (one of OFFICES, an enum the format shows),
+// the person now in it, and for a party leader the party by its name. Here each becomes the record's own operation,
+// replace-leader or set-party-leader, before the political checks run, so nothing about it is guessed. A party the
+// country's record does not have, by name, alias or id, is not guessed either: it comes back unresolved.
+//
+// Pure: no IO.
+
+import { getPoliticalProfile, politicalPartyMatches } from "./politicalActors.js";
+import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+
+export const OFFICES = Object.freeze(["headOfState", "headOfGovernment", "partyLeader"]);
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const list = (value) => (Array.isArray(value) ? value : []);
+const pack = (op, polityKey, args) => ({ op, polityKey, argsJson: JSON.stringify(args) });
+
+// { ops: [packed operation], unresolved: [{ change, reason }] } for an event's officeChanges, read against `world`.
+export const officeChangeOps = (world, changes) => {
+  const ops = [];
+  const unresolved = [];
+  for (const change of list(changes)) {
+    const polityKey = clean(change?.polityKey);
+    const office = clean(change?.office);
+    const name = clean(change?.name);
+    if (!polityKey || !name || !OFFICES.includes(office)) {
+      unresolved.push({ change, reason: "needs a country, one of the offices and the name of who now holds it" });
+      continue;
+    }
+    if (office !== "partyLeader") {
+      ops.push(pack("replace-leader", polityKey, { office, leader: { name } }));
+      continue;
+    }
+    const party = politicalPartyMatches(getPoliticalProfile(world, polityKey), clean(change?.party))[0];
+    if (!party) {
+      unresolved.push({ change, reason: `no party "${clean(change?.party)}" in ${polityKey}'s record` });
+      continue;
+    }
+    ops.push(pack("set-party-leader", polityKey, { partyId: party.id, leader: { name } }));
+  }
+  return { ops, unresolved };
+};
+
+// The same, on every event of an answer in place: each event's officeChanges join its politicalActorOps and are taken
+// off it. Returns the unresolved, each with its event's title.
+export const withOfficeChanges = (world, events) => {
+  const unresolved = [];
+  for (const event of list(events)) {
+    const impacts = event?.impacts;
+    if (!impacts || !Array.isArray(impacts.officeChanges)) continue;
+    const { ops, unresolved: left } = officeChangeOps(world, impacts.officeChanges);
+    if (ops.length) impacts.politicalActorOps = [...list(impacts.politicalActorOps), ...ops];
+    delete impacts.officeChanges;
+    for (const row of left) unresolved.push({ ...row, title: clean(event?.title) });
+  }
+  return unresolved;
+};
+
+// One change recorded by hand (GameUI/recordOfficeChange.jsx), applied to a copy of `world`: { world, error }. The
+// world given is untouched; on an error it comes back as it was.
+export const recordOfficeChange = (world, change) => {
+  const { ops, unresolved } = officeChangeOps(world, [change]);
+  if (unresolved.length) return { world, error: `It ${unresolved[0].reason}.` };
+  const next = { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors?.byPolity } } };
+  for (const packed of ops) {
+    const outcome = applyPoliticalActorOperation(next, { ...JSON.parse(packed.argsJson), op: packed.op, polityKey: packed.polityKey });
+    if (!outcome.applied) return { world, error: outcome.error || "The record refused it." };
+  }
+  return { world: next, error: "" };
+};

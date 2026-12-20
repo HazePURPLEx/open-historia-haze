@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-politics-records-follow",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Politics keeps up with the story",
+      items: [
+        "When a time skip's story changes who leads a country, its government or a party, the change is now recorded far more reliably, in nation games and when you play as one person.",
+        "When you play as one person, time skips are now shown exactly how to record each political change, as nation games always were, so far fewer are thrown away.",
+        "One wrong seat count in a report no longer throws away the government change beside it.",
+        "Under a report whose political changes were not all recorded, you can now record who holds an office yourself: the country, the office and the name.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-roboticist-blue-gold",
     kind: "minor",
     date: "2026-12-20",

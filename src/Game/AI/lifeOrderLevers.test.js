@@ -115,7 +115,7 @@ test("a life skip with an election due keeps the political record's operations, 
   assert.equal(withoutCountryGame(tool, { elections: true }).schema.properties.lawUpdates, undefined);
   const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const elections = life && Boolean\(normalizeString\(variables\?\.electionObligationsContext\)\);/);
-  assert.match(gameplay, /if \(life\) \{[\s\S]{0,300}elections \? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE\]/);
+  assert.match(gameplay, /if \(life\) \{[\s\S]{0,1200}elections \? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE\]/);
   assert.match(gameplay, /\{ elections: normalizeArray\(result\.electionAttention\)\.map\(\(row\) => row\?\.polity\) \}/);
 });
 
@@ -143,6 +143,6 @@ test("in a life, any event records who now holds an office, and nothing else of 
   assert.doesNotMatch(JSON.stringify(saved.government.form), /Emergency/);
   // The skip is told it, and keeps the lever, in every life skip.
   const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /if \(life\) \{\n\s*const kept = \[\.\.\.LIFE_LEVER_LINES, \.\.\.LIFE_ELECTION_LEVER_LINES\];[\s\S]{0,300}LIFE_OFFICE_RULE\]/);
+  assert.match(gameplay, /if \(life\) \{\n\s*const kept = \[\.\.\.LIFE_LEVER_LINES, \.\.\.LIFE_ELECTION_LEVER_LINES\];[\s\S]{0,1200}LIFE_OFFICE_RULE\]/);
   assert.ok(!LIFE_DROPPED_IMPACTS.includes("politicalActorOps"));
 });
