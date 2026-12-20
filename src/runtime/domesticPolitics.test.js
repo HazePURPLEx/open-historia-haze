@@ -152,3 +152,47 @@ test("proposals, duplicate votes, official division, assent, amendment and repea
   assert.equal(w.laws[0].status,"repealed");
   assert.equal(w.laws[0].text,"amend provision");
 });
+
+test("London archive, exact home profile, no inferred seats and an autonomous follower without orders",async()=>{
+  const {default:JSZip}=await import("jszip");
+  const {readFile}=await import("node:fs/promises");
+  const zip=await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-6.0-Scenario.zip",import.meta.url)));
+  const {data}=JSON.parse(await zip.file("scenario.json").async("string"));
+  const w=normalizeWorldState(data.world);
+  const ctx={...c,elections:{},people:[people[0],{...people[1],consent:null,ambition:{date:"2016-02-01",id:"goal",officeId:"council",proceed:true}}]};
+  const before=view(w,ctx);
+  assert.ok(before.parties.some(x=>x.id==="conservative-party"));
+  assert.equal(before.chamber.status,"unknown");
+  const stop={...ctx,date:"2019-01-01"};
+  const first=skip(w,{...ctx,date:"2016-03-01"});
+  const end=skip(w,stop);
+  const after=view(end,stop);
+  assert.equal(after.results[0].date,"2018-05-03");
+  assert.equal(after.terms[0].personId,"Sarah");
+  assert.equal(after.careers[0].approval,null);
+  assert.deepEqual(view(skip(first,stop),stop),after);
+  assert.equal(skip(end,stop),end);
+  assert.equal(w.character,end.character);
+});
+test("two named candidates compete for one seat and do not inherit each other's offices",()=>{
+  const ctx={...c,people:[{...people[0],support:70},people[1]]};
+  const one=act(world,ctx,{...myself,id:"p"}).world;
+  const both=act(one,ctx,stand).world;
+  const v=view(skip(both,{...ctx,date:later.date}),later);
+  assert.equal(v.results.length,2);
+  assert.equal(v.terms.length,1);
+  assert.equal(v.terms[0].personId,"Sarah");
+});
+
+test("aggregate return reconciles named winner exactly once without inventing seats from polling",()=>{
+  const w=parliament();
+  const report={id:"return",officeId:"commons",polity,poll:"2016-04-01",parties:[{id:"a",seats:9},{id:"b",seats:9}],independent:0,vacancies:1};
+  const a={id:"declare",kind:"certify",returnId:"return",personId:"Alex"};
+  const ctx={...later,returns:[report]};
+  const next=act(w,ctx,a).world;
+  assert.deepEqual(view(next,ctx).parties.map(p=>p.seats),[10,9]);
+  assert.deepEqual(view(w,ctx).parties.map(p=>p.seats),[11,9]);
+  assert.equal(view(next,ctx).chamber.vacantSeats,1);
+  assert.equal(act(next,ctx,{...a,id:"second"}).world,next);
+  assert.equal(act(w,{...ctx,returns:[{...report,vacancies:3}]},a).world,w);
+});
