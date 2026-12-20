@@ -77,3 +77,7 @@
   .pol-menus select:first-child { color: #ffcf74; border-color: #ac8649; }
   .pol-menus select:focus-visible { outline: 2px solid #ffcf74; }
 }
+@media (min-width: 901px) {
+  .ohc-nav.ohc-with-politics button { white-space: normal; overflow-wrap: anywhere; }
+}
+.oh-politics header :is(h2, button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

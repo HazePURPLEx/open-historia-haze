@@ -399,7 +399,7 @@ index 000000000..68a4acfc9
 +    ["Repealed", "Amended", "Enacted"]);
 +});
 diff --git a/src/Game/GameUI/politics/politics.css b/src/Game/GameUI/politics/politics.css
-index fc0ad2c84..d3e49e77f 100644
+index fc0ad2c84..d75e71637 100644
 --- a/src/Game/GameUI/politics/politics.css
 +++ b/src/Game/GameUI/politics/politics.css
 @@ -15,7 +15,7 @@
@@ -435,7 +435,7 @@ index fc0ad2c84..d3e49e77f 100644
  .oh-politics :focus-visible { outline: 2px solid #ffcf74; outline-offset: 2px; }
  .oh-politics .pol-chart { text-align: center; }
  .oh-politics svg { width: 100%; max-width: 24rem; color: #f4f1ea; }
-@@ -61,11 +64,16 @@
+@@ -61,11 +64,20 @@
    .oh-politics button, .oh-politics summary { min-height: 44px; box-sizing: border-box; }
    .oh-politics .pol-controls button { padding-inline: .6rem; }
  }
@@ -458,3 +458,7 @@ index fc0ad2c84..d3e49e77f 100644
 +  .pol-menus select:first-child { color: #ffcf74; border-color: #ac8649; }
 +  .pol-menus select:focus-visible { outline: 2px solid #ffcf74; }
  }
++@media (min-width: 901px) {
++  .ohc-nav.ohc-with-politics button { white-space: normal; overflow-wrap: anywhere; }
++}
++.oh-politics header :is(h2, button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
