@@ -26,7 +26,7 @@ const item = "[CHARACTER] item add | name: Navy suit | category: Wardrobe | slot
 const buy = "I buy the navy suit for £500 and wear it home.";
 const yes = "It fits.\n[RECORDS]\n"+item+"\nADVISOR_MEMORY: Likes navy";
 
-function route() {
+function route(over = {}) {
   let listener;
   const x = {id:"A",calls:0,writes:0,answer:yes,game:{country:"P1",gameDate:"2016-01-01",round:1},
     world:{countryStats:{P1:{customStats:{fortune:3000}}},character:{possessions:[]}},
@@ -62,6 +62,7 @@ function route() {
       x.during?.();
       return x.answer;
     },
+    ...over,
   };
   const api = Function(...Object.keys(deps), code+"\nreturn {sendMessage,fileGroupReplies}")( ...Object.values(deps));
   x.send = (text,opts={})=>api.sendMessage(text,{recordChangeId:"change-1",...opts});
@@ -566,4 +567,39 @@ test("panel reopens a pending opening and a charged purchase without duplicating
   const back=undoRecordChange(x.world,receipt.recordChangeId).world;
   assert.equal(fortuneOf(back,"P1")+back.character.cash,3000);
   assert.ok(back.character.possessions.some(i=>i.id==="london-coat" && i.wearing));
+});
+
+// An ordinary chat where his records are kept files what the Advisor wrote down, as before the order executor
+// ("i want to keep this feature", HazePURPLEx, 2026-12-20): only in the campaign it was asked in, and its lines stay
+// in the reply, unfiled, where it cannot be filed (a turn running, the campaign changed).
+test("an ordinary chat files the Advisor's record lines once, in its own campaign, and keeps them shown where it may not", async () => {
+  const filed = [];
+  let may = true;
+  const night = "Dinner went well.\n[HOUSEHOLD] contact add | name: Lena Park | met: at the gala";
+  const ordinary = {
+    buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null, askRecords: false }),
+    advisorRecipientType: () => "minister",
+    campaignIdentity: () => "campaign-A",
+    idleForFiling: async () => true,
+    mayFileReply: (campaign, text) => may && campaign === "campaign-A" && /\[HOUSEHOLD\]/.test(text),
+    fileHouseholdReply: async (text, opts) => { filed.push({ text, opts }); return text.split("\n").filter((line) => !/^\[HOUSEHOLD\]/.test(line)).join("\n"); },
+  };
+  const x = route(ordinary);
+  x.answer = night;
+  const reply = await x.send("How was the gala?");
+  assert.equal(filed.length, 1);
+  assert.equal(filed[0].opts.advisor, true);
+  assert.equal(filed[0].opts.journalId, "change-1", "shown under the reply in the history of changes, with its Undo");
+  assert.doesNotMatch(reply, /\[HOUSEHOLD\]/);
+  // A turn running (or the campaign changed): nothing filed, the lines kept in the reply.
+  may = false;
+  const kept = await x.send("And after?");
+  assert.equal(filed.length, 1);
+  assert.match(kept, /\[HOUSEHOLD\] contact add \| name: Lena Park/);
+  // Where his records are not kept, the reply is discussion only, as the order executor has it.
+  const plain = route({ ...ordinary, buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: false, actionContext: null }) });
+  plain.answer = night;
+  const discussed = await plain.send("How was the gala?");
+  assert.equal(filed.length, 1);
+  assert.doesNotMatch(discussed, /\[HOUSEHOLD\]/);
 });

@@ -4967,10 +4967,10 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
-    const filingCampaign = campaignIdentity();
     const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false } = await buildAdvisorSystemPrompt({
         actionRequest: campaign && opts.recordChangeId ? { startup } : null, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
+    // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
+    const filingCampaign = filesRecords ? campaignIdentity() : "";
     assertConversation();
     const steps = actionContext?.steps || [];
     const scope = steps.length ? recordCheckScope(actionContext.game, actionContext.world) : null;

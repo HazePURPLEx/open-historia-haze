@@ -131,7 +131,7 @@ test("the Advisor discusses terms without signing and only a reviewed operation 
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const main = read("../Game/AI/main.jsx");
-  assert.match(main, /powersLast, dealsDirective, settledLast, voicesLast, filingLast\]/);
+  assert.match(main, /powersLast, dealsDirective, settledLast, voicesLast\]/);
   // Conversation may now reach the transaction writer. Test authority at
   // that boundary instead of requiring every reply to be discussion-only.
   const { createAdvisorFiler } = await import("../Game/AI/householdFiling.js");
