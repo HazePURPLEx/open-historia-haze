@@ -8,10 +8,14 @@ import "./politics.css";
 const date = day => day && (formatGameDateReadable(day) || day);
 const holder = person => person?.name || (typeof person === "string" ? person : "");
 const named = (rows, id) => id && rows.find(row => row.id === id)?.name;
-const office = (v, c) => named(v.offices, c.officeId || c.requestedOffice);
+const office = (v, c) => named(v.offices, ["declined", "deferred"].includes(c.stage) ? c.requestedOffice : c.officeId);
 const stages = ["Selection", "Nomination", "Election"];
 const milestone = c => ({ selection: "Selection", nomination: "Nomination", candidate: "Election", serving: "Term ends" })[c.stage];
-const status = c => c?.stage ? c.stage[0].toUpperCase() + c.stage.slice(1) : "Private citizen";
+const status = c => {
+  if (!c?.stage) return "Private citizen";
+  return ({ selection: "Awaiting selection", nomination: "Awaiting nomination", candidate: "Candidate", serving: "In office" })[c.stage]
+    || c.stage[0].toUpperCase() + c.stage.slice(1);
+};
 const join = (...words) => words.filter(Boolean).join(" · ");
 const ruling = v => v.government.rulingParties?.join(", ") ||
   v.parties.filter(p => p.ruling || v.government.rulingPartyIds?.includes(p.id)).map(p => p.name).join(", ");
@@ -70,7 +74,9 @@ function Career({ view: v, person: c, fmt }) {
   return <article className="ohc-card" style={{ "--tone": colour(party?.color, "#66d8bd") }}>
     <small>{join(status(c), party?.name)}</small><h3>{c.name}</h3>
     <strong>{join(office(v, c), c.jurisdiction)}</strong>
-    {c.due && <p>{join(milestone(c), date(c.due))}</p>}
+    {c.due && !campaigning(c) && <p>{join(milestone(c), date(c.due))}</p>}
+    {c.started && campaigning(c) && <p>Applied · {date(c.started)}</p>}
+    <Meter label="Public approval" value={c.approval} suffix="%" />
     <Meter label="Reputation" value={c.reputation} />
     {campaigning(c) && <>
       <ol className="pol-steps">{stages.map((stage, i) => <li key={stage}
@@ -79,7 +85,8 @@ function Career({ view: v, person: c, fmt }) {
       </li>)}</ol>
       {Number.isFinite(c.work) && <div className="pol-line">Days canvassed<b>{c.work}</b></div>}
       {c.lastWork && <div className="pol-line">Last canvassed<b>{date(c.lastWork)}</b></div>}
-      {Number.isFinite(c.limit) && Number.isFinite(c.spent) &&
+      {c.limit === 0 && c.spent === 0 && <p>No spending authorised</p>}
+      {Number.isFinite(c.limit) && c.limit > 0 && Number.isFinite(c.spent) &&
         <div className="pol-line">Campaign spending<b>{fmt(c.spent)} / {fmt(c.limit)}</b></div>}
     </>}
     {terms.slice().reverse().map(t => <details key={t.id}><summary>{join(office(v, t), t.active ? "In office" : t.departure || "Inactive")}</summary>
@@ -105,7 +112,7 @@ function Parties({ view: v, mine }) {
 function Government({ view: v }) {
   const [tab, set] = useState("Institutions");
   const g = v.government;
-  const deeds = v.institutions.flatMap(i => (i.deeds || []).map(d => ({ ...d, name: i.name })))
+  const deeds = v.institutions.flatMap(i => (i.deeds || []).map(d => ({ ...d, name: i.name, polity: i.polity })))
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   return <>
     <article className="ohc-card"><h3>{g.form || v.polity}</h3>
@@ -120,7 +127,7 @@ function Government({ view: v }) {
         <h3>{i.name}</h3><p>{join(i.head, i.officials)}</p><p>{i.powers || "No remit recorded"}</p>
         {i.rules && <details><summary>Rules</summary>{i.rules}</details>}
       </article>) : <p>No institutions recorded in play.</p> :
-      deeds.length ? deeds.map((d, i) => <div key={i} className="pol-event"><time>{date(d.date)}</time>{join(d.name, d.text)}</div>) : <p>No institutional changes recorded.</p>}
+      deeds.length ? deeds.map((d, i) => <div key={i} className="pol-event"><time>{date(d.date)}</time>{join(d.name, d.polity || "Country unconfirmed", d.text)}</div>) : <p>No institutional changes recorded.</p>}
   </>;
 }
 
@@ -132,8 +139,10 @@ function Legislation({ view: v }) {
     <Choice items={["Proposals", "In force", "History"]} value={tab} change={set} label="Legislation records" />
     {!records.length && <p>{tab === "In force" ? "No laws in force recorded in play." : tab === "Proposals" ? "No proposals recorded." : "No dated law changes recorded."}</p>}
     {records.map((r, i) => <article className="ohc-card" key={r.id || i}>
-      <small>{join(r.action || r.stage || r.status, r.jurisdiction || r.country || v.polity, date(r.date || r.amended || r.enacted))}</small>
-      <h3>{r.title}</h3>{r.sponsor && <p>{holder(r.sponsor)}</p>}
+      <small>{join(r.action || r.stage || r.status, r.jurisdiction || r.country || v.polity, date(r.division?.date || r.date || r.amended || r.enacted))}</small>
+      <h3>{r.title}</h3>
+      {(r.sponsor || r.personId) && <p>Sponsor · {v.careers.find(c => c.personId === (r.sponsor || r.personId))?.name || holder(r.sponsor)}</p>}
+      {r.division && <p>{date(r.division.date)} · {r.division.yes} for · {r.division.no} against</p>}
       {r.summary && <p>{r.summary}</p>}{r.text && <details><summary>Read text</summary>{r.text}</details>}
     </article>)}
     <p>Changing a law requires the right office and any required votes.</p>
@@ -156,7 +165,10 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAs
   const heading = useRef(null);
   useLayoutEffect(() => {
     const panel = heading.current?.closest(".ohc-main");
-    if (panel) panel.scrollTop = 0;
+    if (panel) {
+      panel.scrollTop = 0;
+      panel.closest(".ohc-body")?.querySelector('.ohc-pages [aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }, [page]);
   if (!title) return null;
   const mine = view?.careers.find(c => c.personId === playerId);
@@ -178,6 +190,8 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAs
         <div className="pol-grid">{view.offices.map(o => <article className="ohc-card" key={o.id}>
           <small>{o.available === false ? "Unavailable" : o.route}</small><h3>{o.name}</h3>
           <p>{join(o.local ? "Local" : view.polity, o.months && o.months + " months")}</p>
+          {o.minAge > 0 && <p>Minimum age · {o.minAge}</p>}
+          {o.qualification && <p>{o.qualification}</p>}
           {o.requires && <p>Requires · {named(view.offices, o.requires) || o.requires}</p>}
           {o.powers?.length > 0 && <p>Remit · {o.powers.join(", ")}</p>}
         </article>)}</div>
@@ -193,7 +207,7 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, onAs
         {!view.results.length && <p>No election results recorded in play.</p>}
         {view.results.slice().reverse().map(r => <div className="pol-event" key={r.id}>
           <time>{date(r.date)}</time>{join(view.careers.find(c => c.personId === r.personId)?.name || r.personId,
-            named(view.offices, r.officeId), r.jurisdiction, r.won === true ? "Won" : r.won === false ? "Lost" : "Pending")}</div>)}
+            named(view.offices, r.officeId), r.constituency || r.jurisdiction, r.won === true ? "Won" : r.won === false ? "Lost" : "Pending")}</div>)}
       </>}
       {page === "parliament" && <Chamber view={view} />}
       {page === "government" && <Government view={view} />}
