@@ -574,7 +574,9 @@ export function advanceDomesticPolitics(world,c){
       due.splice(lo,0,k);
     }
   }
-  if(!changed) return world;
+  // Settled through this date even when nothing fell due, so one long skip and the same days in smaller skips leave
+  // the same record (the politics QA, 2026-12-20, P2). Never moved back.
+  if(!changed && (!r.careers.length || (date(r.date) && compare(r.date,c.date)>=0))) return world;
   r.date=c.date;
   return save(w,c,r);
 }

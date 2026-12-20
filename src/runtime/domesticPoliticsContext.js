@@ -41,8 +41,21 @@ export function domesticAdvisorContext(world, { player, life, chief, shared, uns
   const countries = world.domesticPolitics?.countries;
   const record = Array.isArray(countries) ? countries.find(row => row?.polity === data.home) : null;
   const updates = Array.isArray(record?.news) ? record.news.slice(0, 4).map(entry => label(entry?.text)) : [];
+  // Each campaign under way, and each seat held, with its saved dates: "What is my next council deadline?" had no date
+  // to answer from (the politics QA, 2026-12-20, P1). Dates as saved; nothing worked out here.
+  const STAGES = ["selection", "nomination", "candidate", "serving"];
+  const campaigns = (Array.isArray(record?.careers) ? record.careers : []).filter(career => STAGES.includes(career?.stage)).slice(0, 6).map(career => {
+    const serving = career.stage === "serving";
+    const row = {
+      who: label(career.name), office: label(career.officeId), stage: label(career.stage), where: label(career.jurisdiction || career.constituency),
+      nextDeadline: serving ? "" : label(career.due), poll: serving ? "" : label(career.poll), termEnds: serving ? label(career.due) : "",
+      spendingCeiling: Number.isSafeInteger(career.limit) ? career.limit : null, spent: Number.isSafeInteger(career.spent) ? career.spent : null,
+    };
+    return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== "" && value !== null));
+  });
   const publicFacts = {
     recentCareerUpdates: updates.filter(Boolean),
+    campaigns,
     home: label(data.home),
     government: label(government.form),
     headOfState: holder(government.headOfState),

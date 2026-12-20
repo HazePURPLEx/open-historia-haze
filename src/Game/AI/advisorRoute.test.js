@@ -564,7 +564,7 @@ test("panel reopens a pending opening and a charged purchase without duplicating
   let disk=[],loseAnswer=true;
   const messagesRef={current:[]};
   const deps={
-    ...setup, actorStamp,assertActorStamp,advisorIntent,executeAdvisorCommand,parseAdvisorReply,
+    ...setup, actorStamp,assertActorStamp,advisorIntent,executeAdvisorCommand,parseAdvisorReply,awaitingPoliticalReview:()=>false,
     reviewAdvisorActionProposals,extractProjectBlocks,completeAdvisorActionReply,stripAdvisorMemory,
     storySoFar,splitAdvisorMemory,messagesRef,sendMessage:x.send,actorGame:x.game,
     activeThreadIdRef:{current:"chief"},groups:[],CHIEF_ADVISOR_THREAD:"chief",
@@ -665,7 +665,7 @@ test("where the order executor still runs (the start form), what the reply recor
   assert.deepEqual(stray, ["[HOUSEHOLD] contact add | name: Mia Torres | met: at the cafe"], "the contact, never the order");
   // And the send files them under the reply's second entry in the history of changes.
   const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
-  assert.match(main, /await fileHouseholdReply\(extra, \{ advisor: true, journalId: checkChangeId\(_changeId\) \}\);/);
+  assert.match(main, /await fileHouseholdReply\(extra, \{ advisor: true, journalId: checkChangeId\(_changeId\), asked: String\(userMessage \?\? ""\) \}\);/);
 });
 
 // "The whole POINT of the advisor is he records your actions" (HazePURPLEx, 2026-12-20).
@@ -676,18 +676,24 @@ test("where his records are kept, every message's records are filed, orders incl
   assert.match(main, /filesRecords: keepsRecords,/);
 });
 
-test("record lines he types himself are filed once, and not in a turn or a typed request", async () => {
+test("record lines he types himself are filed once per message, under its saved entry, and not in a turn", async () => {
   const x = route({ advisorRecipientType: () => "minister", buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null }) });
   x.answer = "Noted.";
   const line = "[CHARACTER] item add | name: Watch | category: Accessories | price: 900";
-  await x.send(line, { threadId: "chief" });
-  await x.send(line, { threadId: "chief" });
-  const typed = (x.filed || []).filter((row) => row.opts.source === "You (typed in the chat)");
-  assert.equal(typed.length, 1, "filed once, the same message again is not filed twice");
-  assert.match(typed[0].text, /name: Watch/);
+  await x.send(line, { threadId: "chief", recordChangeId: "change-a" });
+  const typed = () => (x.filed || []).filter((row) => row.opts.source === "You (typed in the chat)");
+  assert.equal(typed().length, 1);
+  assert.match(typed()[0].text, /name: Watch/);
+  // Under the message's own entry, saved with the game: a retry or a reload of that message is refused by the filing.
+  assert.equal(typed()[0].opts.journalId, "change-a-typed");
+  // A deliberate repeat in a new message (the panel gives each its own entry) is a new purchase (the politics QA's
+  // review, 2026-12-20).
+  await x.send(line, { threadId: "chief", recordChangeId: "change-b" });
+  assert.equal(typed().length, 2);
+  assert.notEqual(typed()[0].opts.journalId, typed()[1].opts.journalId);
   x.busy = true;
-  await x.send(line + " | wearing: yes", { threadId: "chief" });
-  assert.equal((x.filed || []).filter((row) => row.opts.source === "You (typed in the chat)").length, 1, "not while a turn runs");
+  await x.send(line + " | wearing: yes", { threadId: "chief", recordChangeId: "change-c" });
+  assert.equal(typed().length, 2, "not while a turn runs");
 });
 
 test("an Advisor purchase is recorded where the game shows it: the item in his things, its price out of his Fortune", async () => {
@@ -727,9 +733,16 @@ test("a mixed political proposal cannot also charge, and a conditional reply is 
   Object.assign(x.world,{groups:{P1:{kind:"person"}},person:{home:polity},
     domesticEligibility:[{personId:"P1",polity,eligible:true,district:"Hackney"}]});
   const proposal='[POLITICS] {"kind":"stand","who":"self","officeId":"council"}';
+  // A mixed reply (the politics QA, 2026-12-20): the political line goes for review alone, and the rest is filed as
+  // ordinary life, once, judged by what he said; the political approval itself never charges.
   x.answer=proposal+"\n"+item;
-  assert.match(await x.send("Stand locally"),/Nothing was filed/);
-  assert.equal(x.filed,undefined);
+  const shown=await x.send("Stand locally and buy the navy suit.");
+  assert.match(shown,/Confirm this decision\?/);
+  assert.equal(x.filed.length,1);
+  assert.match(x.filed[0].text,/Navy suit/);
+  assert.doesNotMatch(x.filed[0].text,/POLITICS/);
+  assert.equal(x.filed[0].opts.asked,"Stand locally and buy the navy suit.","held while he only asked, by the filing");
+  assert.equal(x.writes,0,"no political write until he confirms");
   x.answer=proposal;
   await x.send("Apply for council");
   x.answer="I will wait.";

@@ -234,11 +234,14 @@ test("legacy person stats, home, government and Shadow Architect records reload 
     "[LEDGER] mirror | name: Sophie Sterling | knows: convinced"];
   const req=turn("personal",lines.map((line,i)=>step(String(i),"approved",[line])));
   const receipt=await file({...req,authorize:(s,l)=>lines[s.id]===l});
-  assert.ok(receipt.results.every(r=>r.status==="saved"),JSON.stringify(receipt));
+  // A person's own instruction cannot found a state institution (the politics guard, 2026-12-20): that step alone is
+  // refused, and the others are filed.
+  assert.deepEqual([0,1,3].map(i=>receipt.results[i].status),["saved","saved","saved"],JSON.stringify(receipt));
+  assert.notEqual(receipt.results[2].status,"saved");
   const w=await read();
   assert.equal(w.person.values.suspicion,25);
   assert.equal(w.person.home,"Japan");
-  assert.match(JSON.stringify(w.government),/The Foreign Office/);
+  assert.doesNotMatch(JSON.stringify(w.government||{}),/The Foreign Office/);
   assert.equal(w.household.mirrors[0].knows,"yes");
   const back=undoRecordChange(w,"personal").world;
   assert.equal(back.person.values.suspicion,10);

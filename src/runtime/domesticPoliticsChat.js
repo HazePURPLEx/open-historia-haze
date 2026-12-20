@@ -14,7 +14,8 @@ export function politicalReview(world, game, session, answer, id) {
   if (!/^\s*\[POLITICS\]/im.test(answer)) return null;
   const blocked = text => ({text});
   const match = String(answer).trim().match(/^\[POLITICS\]\s*(\{[^\r\n]{1,800}\})$/i);
-  const invalid = () => blocked("Please separate the political decision from other actions. Nothing was filed.");
+  // Only the political line is reviewed here: the rest of the reply is filed as ordinary life (main.jsx sendMessage).
+  const invalid = () => blocked("I could not read that political decision. Please ask for one decision at a time. That decision was not filed.");
   if (!match || !id) return invalid();
   let raw;
   try { raw = JSON.parse(match[1]); } catch { return invalid(); }

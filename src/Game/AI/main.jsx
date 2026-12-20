@@ -4971,6 +4971,10 @@ const withAskLast = (history, settled = "") => history.map((entry, at) => (entry
 // `catchUp` is the note the advisor panel wrote for this message when the world
 // moved on since the last exchange (conversationCatchUp.js). The model reads it
 // ahead of what the player typed; it goes no further than this history.
+// Whether these words answer a political decision waiting for his go-ahead, so the panel sends them here rather than
+// to the generic "go ahead" for a held proposal: "Go ahead" answered "Nothing is waiting" (the politics QA, 2026-12-20).
+export const awaitingPoliticalReview = (text, threadId = CHIEF_ADVISOR_THREAD) => Boolean(advisorState(threadId).pendingPolitics) && acceptsPoliticalReview(text);
+
 export async function sendMessage(userMessage, options) {
     const epoch = { current: 0 };
     const unsubscribe = observeAdvisorCampaign(epoch, getLibraryState, subscribeToLibraryState);
@@ -5029,15 +5033,20 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     if (state.conversation.isCurrent(conversation)) state.history = history;
     // Record lines he types himself are his word, filed as the Advisor's are, once: "<ai advisor take the actions ffs)"
     // (HazePURPLEx, 2026-12-18), after pasting in the lines the Advisor had put inside an Action card, where nothing
-    // files them. The same message again (a retry, or pasted twice) is not filed twice. Back after the order executor
-    // took it out (2026-12-20).
+    // files them. Back after the order executor took it out (2026-12-20). Once per message: filed under the message's
+    // own entry in the history of changes, which is saved with the game, so a retry or a reload never files it twice,
+    // and the same line typed again in a new message is filed again (the politics QA's review of this, 2026-12-20).
+    // Without a message entry, once per thread and words for as long as the game is open.
     {
         const said = String(userMessage ?? "");
+        const entry = opts.recordChangeId ? `${opts.recordChangeId}-typed` : "";
         const key = `${threadId}\u0001${said}`;
-        if (!character && !typed && hasRecordLines(said) && !TYPED_LINES_FILED.has(key) && mayFileReply(campaignIdentity(), said, "Advisor")) {
-            TYPED_LINES_FILED.add(key);
-            if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
-            await fileHouseholdReply(said, { advisor: true, source: "You (typed in the chat)" }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
+        if (!character && !typed && hasRecordLines(said) && (entry || !TYPED_LINES_FILED.has(key)) && mayFileReply(campaignIdentity(), said, "Advisor")) {
+            if (!entry) {
+                TYPED_LINES_FILED.add(key);
+                if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
+            }
+            await fileHouseholdReply(said, { advisor: true, source: "You (typed in the chat)", journalId: entry }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
         }
     }
     // Both halves of the exchange, in full, in detailed mode. The question is
@@ -5128,13 +5137,34 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
         const answered = await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
         assertConversation();
-        // A political proposal has no authority to debit or file anything. Mixed tags are rejected together.
-        if (politics && !scope && currentConversation()) {
-            const review = politicalReview(politics.world, politics.game, {campaignId:campaign, shared:isSharedMultiplayerSession()}, answered, _changeId);
+        // What the reply records as ordinary life, filed as the Advisor's: its record lines and reports, in the campaign it
+        // was asked in, after a running turn. With what he asked (`asked`), so that what would last (a purchase, money, a
+        // venture) is held for his "do it" while he only asked or discussed it ("Could I afford an £80 coat?", the
+        // politics QA, 2026-12-20, P0); what he says he does is filed as his doing.
+        const fileOrdinary = async (written) => {
+            if (hasRecordLines(written)) await idleForFiling();
+            assertConversation();
+            return mayFileReply(filingCampaign, written, "Advisor")
+                ? await fileHouseholdReply(written, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? "") })
+                : written;
+        };
+        // A political proposal has no authority to debit or file anything: its own [POLITICS] line goes for review alone.
+        // The rest of the reply is ordinary life, filed as any reply's would be: a purchase, a contact or a night told
+        // beside it was refused with it (the politics QA, 2026-12-20, P1), against "the whole POINT of the advisor is he
+        // records your actions" (HazePURPLEx).
+        if (politics && !scope && currentConversation() && /^\s*\[POLITICS\]/im.test(answered)) {
+            const lines = String(answered).split("\n");
+            const political = lines.filter((line) => /^\s*\[POLITICS\]/i.test(line)).join("\n").trim();
+            const rest = lines.filter((line) => !/^\s*\[POLITICS\]/i.test(line)).join("\n").trim();
+            const review = politicalReview(politics.world, politics.game, {campaignId:campaign, shared:isSharedMultiplayerSession()}, political, _changeId);
             if (review) {
-                if (review.approval) state.pendingPolitics = review.approval;
-                state.history.push({role:"model",parts:[{text:review.text}]});
-                return review.text;
+                const told = rest ? (!character && filesRecords ? await fileOrdinary(rest) : discussionReply(rest)) : "";
+                if (!currentConversation()) return "";
+                const shown = [told, review.text].filter((part) => String(part || "").trim()).join("\n\n");
+                // The go-ahead is matched against what he was shown last: the whole of it.
+                if (review.approval) state.pendingPolitics = { ...review.approval, text: shown };
+                state.history.push({role:"model",parts:[{text:shown}]});
+                return shown;
             }
         }
         let reply;
@@ -5151,9 +5181,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
             // An ordinary chat files what the Advisor wrote down: its record lines and its night and household reports
             // (householdFiling.js), taken out of the reply. Only in the campaign it was asked in, after a running turn
             // or the pre-game history has finished; otherwise they stay in the reply, shown.
-            if (hasRecordLines(answered)) await idleForFiling();
-            assertConversation();
-            reply = mayFileReply(filingCampaign, answered, "Advisor") ? await fileHouseholdReply(answered, { advisor: true, journalId: _changeId || "" }) : answered;
+            reply = await fileOrdinary(answered);
             missedRecordsCheck(answered);
         } else if (!scope) {
             reply = discussionReply(answered);
@@ -5190,7 +5218,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
             if (!character && filesRecords) {
                 const extra = stray.join("\n");
                 if (extra.trim() && mayFileReply(filingCampaign, extra, "Advisor")) {
-                    await fileHouseholdReply(extra, { advisor: true, journalId: checkChangeId(_changeId) });
+                    await fileHouseholdReply(extra, { advisor: true, journalId: checkChangeId(_changeId), asked: String(userMessage ?? "") });
                 }
                 missedRecordsCheck(answered);
             }

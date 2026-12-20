@@ -1,7 +1,7 @@
 /*! Open Historia — portions (drawer close/slide + mobile layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { Chart, registerables } from "chart.js";
-import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvisorActionCompleteness } from "../AI/main.jsx";
+import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvisorActionCompleteness, awaitingPoliticalReview } from "../AI/main.jsx";
 import { RecordChangeLine } from "./recordChanges.jsx";
 import { completedSilentGroupTurnIndices } from "../AI/advisorGroupMeetings.js";
 import { requestDiplomaticChat } from "./chat.jsx";
@@ -1686,7 +1686,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const moment = await readSeenMoment(gameDate);
         if (leftCampaign() || activeThreadIdRef.current !== threadId) return;
         const chiefChat = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession();
-        const localOrder = chiefChat && (replaceTrailingError ? Boolean(askedBefore?.commandRequest) : !opening && advisorIntent(text, moment.world));
+        // A political decision waiting for his go-ahead takes "Go ahead", "Confirm" or "Yes" first (main.jsx).
+        const localOrder = chiefChat && (replaceTrailingError ? Boolean(askedBefore?.commandRequest) : !opening && !awaitingPoliticalReview(text, threadId) && advisorIntent(text, moment.world));
         const token = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
         const pending = chiefChat && !localOrder
             ? (replaceTrailingError ? askedBefore?.advisorRequest : advisorRequest(null,commandGame,campaignId,opening || "change-"+token(),Boolean(opening)))

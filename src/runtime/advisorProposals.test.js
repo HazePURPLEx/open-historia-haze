@@ -12,7 +12,10 @@ test("what he said decides: orders, discussion, questions and chat", () => {
   assert.equal(classifyRequest("Imagine starting a robotics company."), "discussion");
   assert.equal(classifyRequest("Should I start a robotics company?"), "discussion");
   assert.equal(classifyRequest("How are the Mirrors doing?"), "question");
-  assert.equal(classifyRequest("“Buy the whole market,” Sophie joked."), "chat");
+  // Someone else's words, told: discussed, not done (the politics QA, 2026-12-20).
+  assert.equal(classifyRequest("“Buy the whole market,” Sophie joked."), "discussion");
+  assert.equal(classifyRequest("My friend said \"buy the winter coat for £80\"."), "discussion");
+  assert.equal(classifyRequest("I buy the winter coat for £80."), "chat");
   assert.equal(classifyRequest("Lovely evening."), "chat");
 });
 

@@ -55,7 +55,9 @@ test("records are settled against the events that happened, quiet marked only fr
   assert.match(settle, /if \(marksQuiet\) \{\n\s*const work = settleCircleWork/);
   // The government's quiet put back as filing alone left it, and its lines filed even when no day passed.
   assert.match(settle, /if \(!marksQuiet && worldWithImpacts\.government !== governmentBefore\)/);
-  assert.match(settle, /\} else if \(recordLines\.length\) \{[\s\S]*applyGovernmentOps\(worldWithImpacts\.government, readGovernmentLines\(recordLines\.join\("\\n"\), \{ tagged: false \}\)/);
+  // (Never for a person's own government in a solo life: personal instructions cannot found or change institutions,
+  // the politics work, 2026-12-20.)
+  assert.match(settle, /\} else if \(!personalGovernment && recordLines\.length\) \{[\s\S]*applyGovernmentOps\(worldWithImpacts\.government, readGovernmentLines\(recordLines\.join\("\\n"\), \{ tagged: false \}\)/);
 });
 
 test("a segment is told its own start and the skip's end; the player's records by his own name", () => {

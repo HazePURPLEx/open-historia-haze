@@ -32,6 +32,9 @@ export const classifyRequest = (text) => {
   if (orders.length) return "order";
   if (sentences.some((part) => HYPOTHETICAL.test(part))) return "discussion";
   if (sentences.some((part) => /\?$/.test(part) || /^(?:how|what|why|when|where|who|which|is|are|do|does|did|can|could|would|should)\b/i.test(part))) return "question";
+  // Someone else's words told, with no order of his own: what they said is discussed, not done ("My friend said
+  // "buy the winter coat"", the politics QA, 2026-12-20). By its quotation marks, not its words.
+  if (own !== said.trim()) return "discussion";
   return "chat";
 };
 
@@ -63,7 +66,9 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
     const key = oneLine(line).toLowerCase();
     if (seen.has(key)) { repeats.push(line); continue; }
     seen.add(key);
-    if ((kind === "discussion" || kind === "question" || kind === "chat") && isLastingLine(line)) { held.push(line); continue; }
+    // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
+    // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
+    if ((kind === "discussion" || kind === "question") && isLastingLine(line)) { held.push(line); continue; }
     kept.push(line);
   }
   return { reply: kept.join("\n"), held, repeats, kind };

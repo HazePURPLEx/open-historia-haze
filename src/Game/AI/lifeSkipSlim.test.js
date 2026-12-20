@@ -38,7 +38,7 @@ test("its rules: no politics machinery, diplomacy ledger, laws or state spying; 
   assert.match(gameplay, /jumpLevers\(\{ calm, life, orders \}\)/);
   assert.match(gameplay, /const LIFE_LEVER_LINES = Object\.freeze\(\["\[Levers\]", "Every change to the map", "• polityChanges", "• groupOps", "• actionIds"\]\);/);
   assert.match(gameplay, /variables\?\.foldedSkip \? lifeConsequences\(FOLDED_SKIP_CONSEQUENCES, \{ life, calm \}\) : ""/);
-  for (const line of ["calm ? \"\" : unitsOnTheMapBlock(", "calm ? \"\" : `[Military Feasibility]", "calm ? \"\" : TAKING_GROUND_BLOCK", "calm ? \"\" : `${WAR_LEDGER_RULES_HEADING}", "life && !orders ? \"\" : `${DIPLOMATIC_LEDGER_RULES_HEADING}", "life && !orders ? \"\" : `[Reading the Diplomatic Ledger]", "life && !orders ? \"\" : lawUpdatesRule(", "espionage && spiedOn && !life ? whoSpiesBlock("]) {
+  for (const line of ["calm ? \"\" : unitsOnTheMapBlock(", "calm ? \"\" : `[Military Feasibility]", "calm ? \"\" : TAKING_GROUND_BLOCK", "calm ? \"\" : `${WAR_LEDGER_RULES_HEADING}", "life && !orders ? \"\" : `${DIPLOMATIC_LEDGER_RULES_HEADING}", "life && !orders ? \"\" : `[Reading the Diplomatic Ledger]", "life && !orders ? \"\" : directLawRule(", "espionage && spiedOn && !life ? whoSpiesBlock("]) {
     assert.ok(gameplay.includes(line), line);
   }
   // Every line [Levers] keeps is still there to keep.
