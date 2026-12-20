@@ -14,6 +14,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { LAW_AREAS, LAW_SUMMARY_MOST, LAW_TEXT_MOST, LAW_TITLE_MOST, lawsOf, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "../../runtime/laws.js";
+import { directLawCountries, domesticHome } from "../../runtime/domesticPoliticsContext.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -145,13 +146,20 @@ const LawCard = ({ law, locked, onAmend, onRepeal, onStrike }) => {
 const LawsPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const all = useRuntimeState("world", selectLaws);
-  const laws = useMemo(() => lawsOf(all, game.country), [all, game.country]);
+  const shared = inSharedGame();
+  const home = useRuntimeState("world", world =>
+    directLawCountries(world, [game.country], shared).length ? null : domesticHome(world, game.country),
+    JSON.stringify([game.country, shared]));
+  const personal = typeof home === "string";
+  const jurisdiction = personal ? home : game.country;
+  const laws = useMemo(() => jurisdiction ? lawsOf(all, jurisdiction) : [], [all, jurisdiction]);
+  const legacy = useMemo(() => personal ? lawsOf(all, game.country) : [], [personal, all, game.country]);
   const inForce = laws.filter((law) => law.status === "in force").reverse();
   const repealed = laws.filter((law) => law.status === "repealed").reverse();
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const locked = inSharedGame();
+  const locked = shared || personal;
 
   // Every change is one write of the world's laws, refused while a turn is being worked out.
   const write = async (change) => {
@@ -161,6 +169,10 @@ const LawsPanel = ({ onClose }) => {
       assertNoTurnRunning();
       let refused = "";
       await mutateWorldState((world) => {
+        if (inSharedGame() || !directLawCountries(world, [game.country]).length) {
+          refused = "Only a government can change these laws.";
+          return null;
+        }
         const result = change(world?.laws);
         if (result.error) {
           refused = result.error;
@@ -210,14 +222,15 @@ const LawsPanel = ({ onClose }) => {
         <LawsDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Laws</div>
-          <div style={soft}><span data-no-translate>{game.country}</span></div>
+          <div style={soft}>{jurisdiction ? <span data-no-translate>{jurisdiction}</span> : "Home country unknown"}</div>
         </div>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <div style={{ overflowY: "auto", padding: "0.85rem 1.1rem 1.1rem" }}>
         <div style={{ ...soft, marginBottom: "0.75rem" }}>The laws your country has passed in play. Everyone in the world knows those in force, and the next time skip shows a new, amended or repealed law at work. Laws you agree in a chat, or that the story has your government pass, are filed here too.</div>
-        {locked ? <div style={{ ...soft, marginBottom: "0.75rem" }}>In a shared game the host keeps the laws.</div> : null}
-        {editing ? (
+        {shared ? <div style={{ ...soft, marginBottom: "0.75rem" }}>In a shared game the host keeps the laws.</div> : null}
+        {personal && <div style={{ ...soft, marginBottom: "0.75rem" }}>You can ask your Advisor about laws at home. Only a government can change them.</div>}
+        {!locked && editing ? (
           <LawForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} busy={busy} error={error} onSave={save} onCancel={() => { setEditing(null); setError(""); }} />
         ) : !locked ? (
           <button type="button" onClick={() => { setError(""); setEditing("new"); }} style={{ ...pill(true), display: "block", marginBottom: "0.85rem", padding: "0.55rem", width: "100%" }}>Proclaim a law</button>
@@ -241,6 +254,10 @@ const LawsPanel = ({ onClose }) => {
         {repealed.map((law) => (
           <LawCard key={law.id} law={law} locked={locked || busy} onAmend={() => {}} onRepeal={() => {}} onStrike={(chosen) => write((list) => withoutLaw(list, chosen.id))} />
         ))}
+        {legacy.length > 0 && <details>
+          <summary>Earlier records under your name</summary>
+          {legacy.map(law => <LawCard key={law.id} law={law} locked />)}
+        </details>}
       </div>
     </div>
   );

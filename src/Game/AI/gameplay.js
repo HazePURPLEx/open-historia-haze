@@ -312,6 +312,12 @@ import {
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
+import { directLawCountries } from "../../runtime/domesticPoliticsContext.js";
+
+const directLawRule = (world, game) => {
+  const countries = directLawCountries(world, humanCountriesOf(game), hostingSharedGame());
+  return countries.length ? lawUpdatesRule(countries) : "Leave lawUpdates empty. A person cannot enact a national law by giving an order.";
+};
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
@@ -3274,7 +3280,7 @@ const buildJumpStaticRules = async (variables = {}) => {
     espionage && spiedOn && !life ? whoSpiesBlock(humanCountriesOf(game)) : "",
     espionage ? buildSpyOrdersDirective(playerName) : "",
     // The laws the player's government passes (runtime/laws.js).
-    life && !orders ? "" : lawUpdatesRule(humanCountriesOf(game)),
+    life && !orders ? "" : directLawRule(world, game),
     // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js), or
     // any game with the Personal screens feature on.
     // By his own name, not his country's (review, 2026-12-10).
@@ -3714,7 +3720,7 @@ ${pending}`);
     blocks.push(unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)));
     blocks.push(TAKING_GROUND_BLOCK);
     // And how the laws the player's government passes are recorded (runtime/laws.js).
-    if (!amendRetry) blocks.push(lawUpdatesRule(humanCountriesOf(game)));
+    if (!amendRetry) blocks.push(directLawRule(world, game));
     if ((keepsCharacter(world) || personalScreensOn()) && !amendRetry) blocks.push(characterUpdatesRule(leaderName));
     if (keepsScience(world) && !amendRetry) blocks.push(scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }));
   }
@@ -11092,7 +11098,7 @@ const applySimulationResult = async ({
   // And the laws the players' governments passed, amended or repealed in the period (runtime/laws.js): filed in the
   // Laws panel as the story's, dated to the round they were passed in.
   if (normalizeArray(result.lawUpdates).length) {
-    const filedLaws = readLawUpdates(result.lawUpdates, { laws: worldWithImpacts.laws, countries: humanCountriesOf(baseGame), date: nextGame.gameDate, round: Number(baseGame?.round) || 0 });
+    const filedLaws = readLawUpdates(result.lawUpdates, { laws: worldWithImpacts.laws, countries: directLawCountries(baseWorld, humanCountriesOf(baseGame), hostingSharedGame()), date: nextGame.gameDate, round: Number(baseGame?.round) || 0 });
     if (filedLaws.changed) worldWithImpacts = { ...worldWithImpacts, laws: filedLaws.laws };
     logDebugEvent("turn", `Laws: ${filedLaws.changed} of ${normalizeArray(result.lawUpdates).length} filed from the period's lines.`, undefined, { verbose: true });
   }

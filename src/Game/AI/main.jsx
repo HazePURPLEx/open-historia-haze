@@ -238,6 +238,7 @@ import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
+import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
 import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
 import { describeWarsForAdvisor } from "./advisorWars.js";
@@ -4128,6 +4129,11 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
     const stays = (text) => { if (!lifeView) return text; if (text) standing.push(text); return ""; };
     const directives = [
         lifeView ? stays(ADVISOR_LIFE_LETTERS_DIRECTIVE) : advisorPoliticalDiplomacy.text,
+        domesticAdvisorContext(worldData, {
+            player: gameData?.country, life: lifeView, shared: isSharedMultiplayerSession(),
+            chief: !recipient && !meetingMode && !discussionOnly && threadId === CHIEF_ADVISOR_THREAD,
+            unseen: Boolean(hiddenFinanceEvents?.size),
+        }),
         // The government's reputation and intelligence rating, then its own
         // Stats sheet in full, as the Stats panel shows it and from the world as
         // the player has seen it (standingContext.js; the sheet is

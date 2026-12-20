@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-politics-at-home",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Politics at home",
+      items: [
+        "Ask your Advisor who governs your home country and which parties are on record.",
+        "In a one-person game, Laws shows your home country’s laws when your home is known.",
+        "Earlier laws under your own name stay available for reference. A personal order cannot proclaim a national law.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-life-goes-on",
     kind: "minor",
     date: "2026-12-20",
