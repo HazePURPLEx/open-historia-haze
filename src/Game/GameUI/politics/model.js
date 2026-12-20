@@ -28,7 +28,7 @@ export function politicsView(world, context, domestic) {
     careers, terms: list(local.terms), offices: list(local.offices), results: list(local.results),
     bills: [...list(local.bills), ...list(local.motions)], news: list(local.news),
     laws: lawsOf(world?.laws, home),
-    institutions: list(world?.government?.institutions).filter(i => i.polity === home),
+    institutions: list(world?.government?.institutions).filter(i => !i.polity || i.polity === home),
     influence: personStatValue(world, "Political influence"),
     approval: careers.find(c => c.personId === context.playerId)?.approval,
   };
