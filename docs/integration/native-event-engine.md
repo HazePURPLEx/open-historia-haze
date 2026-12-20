@@ -39,21 +39,62 @@ Read [AGENTS.md](../../AGENTS.md), the [Advisor gameplay guide](../Astra-Learnin
 
 ## Split the work
 
-Suggested workstreams. Each agent starts on a separate branch from the same agreed base. Add tests beside each module. Only the integrator edits shared integration points once the contracts below are agreed.
+Three builders can start in parallel. The fourth agent integrates their branches into the agreed trunk. Each builder owns the tests for their files. All paths below are proposed. Use the same base commit and Contract v1. The integrator checks the current trunk before work starts and records any change from `0d467a9e`. Use mock AI only.
 
-| Owner | Deliverable and proposed files | Can start now |
+| Assignment | Suggested branch | First handoff |
 | --- | --- | --- |
-| A1 · Engine | Under `src/runtime/nativeEvents/`, own `engine.js`, `registry.js`, `conditions.js` and `scheduler.js`. Validate packs, index triggers, select dated candidates and handle cooldowns. | Yes, with small fixtures |
-| A2 · Save and effects | Own `state.js`, `effects.js`, `choices.js` and `chains.js` in that folder. Supply pure adapters to existing game operations, migrations and replay checks. | Yes, agree IDs with A1 |
-| B · Interface | Own `src/Game/GameUI/nativeEvents/` and the local card renderer. Implement pending choices, history, private visibility and keyboard and phone layouts. | Yes, with fixture cards |
-| C · Roboticist | Own `src/runtime/nativeEvents/packs/roboticist/`. Write the first 15 definitions, authored text variants, eligibility tests and a balancing report. | Yes, use the sample schema |
-| D · Timeline | Own `src/runtime/nativeEvents/history/`. Read settled government records and map dependencies for the UK example. Test with synthetic political states. | Yes, as a standalone fixture |
-| QA · Independent verification | Own `scripts/demo/nativeEvents.mjs` and cross-system tests. Capture provider baselines, replay saves and compare different skip lengths. | Yes, record baseline first |
-| Integrator | Own the skip, state, Advisor, UI and scenario wiring, release notice, translation catalog and final combined tests. Publish the exact integration SHA and results. | First publish base SHA and contract version |
+| [1 · Astra High 6.3 · Core engine](#agent-1-core-engine) | `native-events/core` | Shared fixture, occurrence format and deterministic planner |
+| [2 · Astra High 6.3 · Saves and consequences](#agent-2-saves-and-consequences) | `native-events/effects` | One validated choice that books a test exactly once |
+| [3 · Claude Opus 5.5 · Cards and content](#agent-3-cards-and-content) | `native-events/cards` | One playable card and the first three event definitions |
+| [4 · Claude Opus 5.5 · Integration](#agent-4-integration) | `native-events/integration` | Pinned base SHA, baseline measurements and one combined build |
 
-**First shared fixture** · A1 and A2 publish one synthetic London save with a working arm, an active research project, a free workshop slot, a named reviewer and a fixed campaign seed that selects event 1. Include an alternative seed that leaves the week quiet. B renders that offer, C supplies the copy, and QA plays the same save through both outcomes. The fixture should be reproducible from source without distributing a real player save.
+### Agent 1 Core engine
 
-**Merge order** · A1 + A2 behind a disabled feature flag → B with one playable chain → C with 15 events → D with one alternate timeline. QA runs at each step. Agents can work against fixtures while another patch is in review. Keep pack definitions separate from engine code. Agree any contract changes with all affected owners before merging.
+**Astra High 6.3 · this session.** Own `src/runtime/nativeEvents/{engine,registry,conditions,scheduler}.js`, `history/`, `fixtures/` and their tests. Implement `plan`, trigger indexing, definition validation, deterministic selection, priorities, cooldowns and scheduled follow-ups. Read accepted dates from the existing game clock. Return candidate occurrences and due work without writing to saves.
+
+- Publish the shared fixture first. Supply one seed that selects the sensor fault and one that produces a quiet week. Supply a precomputed pending occurrence so the other builders can test without the planner.
+- Implement the read-only UK history checks for events 14–15 using the settled government record. Give Agent 3 the supported fact names and possible outcomes. Agent 3 writes the cards. Agent 2 persists the resulting memory state.
+- Prove the same opportunities occur across one 30-day skip and thirty daily skips with identical inputs. Cover early stops, duplicate triggers, cooldowns, retries, missing political facts and an unrelated scenario. Benchmark one year with 1,000 synthetic definitions.
+
+### Agent 2 Saves and consequences
+
+**Astra High 6.3 · second session.** Own `src/runtime/nativeEvents/{state,effects,choices,chains}.js`, `adapters/` and their tests. Implement `resolve`, `commit` and the saved shape of `world.nativeEvents`. Supply pure helpers for migration, accepted occurrences, pending choices, receipts, chain transitions, cancellation, pruning and rewind. Agent 4 connects them to the existing save writer.
+
+- Start with the three option IDs below. Publish an effect list to Agent 3 showing required facts, valid outcomes and disabled reasons. Reuse domain operations for schedules, research, relationships and finances. No second ledger for facts already owned elsewhere.
+- Revalidate the player, campaign, occurrence, option, prerequisites and resources at acceptance. Return the complete updated snapshot or leave it untouched. A successful receipt may request a follow-up. Agent 1 determines when it becomes due.
+- Prove that retries and double clicks create one booking. Cover a stale card, cancellation, no free slot, insufficient funds, reload, rewind, campaign switching and an old save with no feature data. Show the before and after records.
+
+### Agent 3 Cards and content
+
+**Claude Opus 5.5 · builder.** Own `src/Game/GameUI/nativeEvents/`, `src/runtime/nativeEvents/cards.js`, `src/runtime/nativeEvents/packs/roboticist/` and their tests. Implement `cardsFor`, the local template renderer, accessible card controls, pending and resolved views, and all 15 authored event definitions below. Keep scenario content out of the generic engine.
+
+- Start with a fixture-driven preview of events 1–3. Show enabled, unavailable, pending and resolved states. Use the same occurrence for the Advisor and timeline views. Send only the bound IDs through a callback. No typed-choice matching, prompt additions or model calls.
+- Expand to events 4–15 using the condition and effect lists from Agents 1 and 2. Submit unsupported operations as dependencies. Do not simulate a successful outcome in the UI. For events 14–15, display the comparison Agent 1 supplies without assigning leaders.
+- Provide eligibility, ineligibility, visibility and replay cases for each event, balancing notes, keyboard checks, desktop and phone screenshots, and a list of new interface strings for Agent 4.
+
+### Agent 4 Integration
+
+**Claude Opus 5.5 · integrator.** Own shared entry points, including `gameplay.js`, `gameState.js`, the existing timeline and Advisor containers, feature registration, scenario selection, update notice, translation catalog, `scripts/demo/nativeEvents.mjs` and combined tests. Only this agent promotes the combined candidate into trunk.
+
+1. Confirm the common base, record the baseline tests and capture mock provider payloads before wiring anything. Publish the builder SHAs used at each checkpoint.
+2. Connect Agents 1 and 2 behind a disabled flag. Verify preview, acceptance, save and rollback against the real skip path. Preserve early stops and the existing save boundary.
+3. Mount Agent 3’s card in both views. Play events 1–3 with the provider disconnected. Confirm one click produces one booking and both views update after reload. Verify the quiet seed produces no card.
+4. Load the remaining definitions. Test the UK pilot, unknown facts, privacy, non-Roboticist saves, unchanged multiplayer behaviour and the AI budget below. Coordinate fixes with the relevant owner. Merge only the verified candidate and report the resulting trunk SHA.
+
+### Shared handoff for day one
+
+Use this synthetic case while the other branches are in progress. These IDs are test data. Production IDs must come from the active campaign and records.
+
+| Field | Agreed fixture |
+| --- | --- |
+| Window | London, 1–15 January 2016, first weekly opportunity on 8 January |
+| Subject | Active robotics project `arm-01`, working prototype, Absolute Mind, one free workshop slot and one eligible reviewer |
+| Definition and occurrence | `roboticist.sensorDrift` v1 and fixture occurrence `demo-arm-01-week-1` |
+| Options → effect IDs | `test` → `scheduleCalibration`, `review` → `offerPeerReview`, `defer` → `dismiss` |
+| Interface callback | `onChoose({ occurrenceId, optionId })` with viewer and campaign taken from the trusted host |
+| Test result | The test option creates exactly one booking. Booking alone cannot complete the test. Deferral changes no schedule. An unavailable reviewer disables review. |
+
+Agent 1 owns the fixture source. Agents 2 and 3 can use the table immediately, then import the shared fixture at integration. Agent 3 supplies the authored definition, Agent 1 validates it and Agent 2 checks its effects. If the contract changes, agree on the revision before editing another branch’s files. No builder needs to wait for the full content pack.
 
 ## Contract v1
 
