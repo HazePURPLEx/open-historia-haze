@@ -5,8 +5,9 @@
 // refused: "office must be headOfState or headOfGovernment" five times for Cameron's death, and May's government as
 // { "primeMinister": "Theresa May" }, emptied and refused (the owner's 6.5 game's log, 2026-12-20).
 //
-// officeChanges are typed in the answer's format: the country, the office (one of OFFICES, an enum the format shows),
-// the person now in it, and for a party leader the party by its name. Here each becomes the record's own operation,
+// officeChanges are written in the answer one line each, "country~office~name~party" (compact, as the answer's other
+// ledgers are, so every skip's format still fits its ceiling): the country, the office (one of OFFICES, told in the
+// levers and read exactly), the person now in it, and for a party leader the party by its name. Here each becomes the record's own operation,
 // replace-leader or set-party-leader, before the political checks run, so nothing about it is guessed. A party the
 // country's record does not have, by name, alias or id, is not guessed either: it comes back unresolved.
 //
@@ -21,11 +22,20 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const list = (value) => (Array.isArray(value) ? value : []);
 const pack = (op, polityKey, args) => ({ op, polityKey, argsJson: JSON.stringify(args) });
 
+// An event's officeChanges as written: lines "country~office~name~party" (the answer's compact form), or objects
+// { polityKey, office, name, party }.
+export const readOfficeChanges = (value) => (typeof value === "string"
+  ? value.split(/\n|;/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const [polityKey, office, name, party] = line.split("~").map(clean);
+    return { polityKey, office, name, party };
+  })
+  : list(value));
+
 // { ops: [packed operation], unresolved: [{ change, reason }] } for an event's officeChanges, read against `world`.
 export const officeChangeOps = (world, changes) => {
   const ops = [];
   const unresolved = [];
-  for (const change of list(changes)) {
+  for (const change of readOfficeChanges(changes)) {
     const polityKey = clean(change?.polityKey);
     const office = clean(change?.office);
     const name = clean(change?.name);
@@ -53,7 +63,7 @@ export const withOfficeChanges = (world, events) => {
   const unresolved = [];
   for (const event of list(events)) {
     const impacts = event?.impacts;
-    if (!impacts || !Array.isArray(impacts.officeChanges)) continue;
+    if (!impacts || impacts.officeChanges === undefined) continue;
     const { ops, unresolved: left } = officeChangeOps(world, impacts.officeChanges);
     if (ops.length) impacts.politicalActorOps = [...list(impacts.politicalActorOps), ...ops];
     delete impacts.officeChanges;

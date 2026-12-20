@@ -31,6 +31,10 @@ test("1. typed office changes become the record's own operations, and May is rec
     { polityKey: "United Kingdom", office: "partyLeader", name: "Theresa May", party: conservatives.name },
   ] } };
   assert.deepEqual(withOfficeChanges(world, [typed]), []);
+  // The answer's compact form, one line an office.
+  const lines = { title: "lines", impacts: { officeChanges: `United Kingdom~headOfGovernment~Theresa May\nUnited Kingdom~partyLeader~Theresa May~${conservatives.name}` } };
+  assert.deepEqual(withOfficeChanges(world, [lines]), []);
+  assert.deepEqual(lines.impacts.politicalActorOps.map((op) => op.op), ["replace-leader", "set-party-leader"]);
   assert.equal(typed.impacts.officeChanges, undefined);
   const settled = settleGeneratedPoliticalEvent(world, typed);
   assert.deepEqual(settled.refused, []);
@@ -45,12 +49,12 @@ test("1. typed office changes become the record's own operations, and May is rec
 
 test("1. life skips are told the exact shape of every political operation, and the typed office line", () => {
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  const lifeBranches = gameplay.match(/if \(life && orders\) \{[\s\S]*?\n  if \(calm\)/)[0];
+  const lifeBranches = gameplay.match(/if \(life && orders\) \{[\s\S]*?\n {2}if \(calm\)/)[0];
   assert.equal((lifeBranches.match(/POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE/g) || []).length, 2);
   assert.match(gameplay, /const LIFE_LEVER_LINES = Object\.freeze\(\[.*"• officeChanges"/);
-  assert.match(gameplay, /"• officeChanges \{[^\n]*headOfState\|headOfGovernment\|partyLeader/);
+  assert.match(gameplay, /"• officeChanges \\"<country's current full name>~<headOfState\|headOfGovernment\|partyLeader>~<who now holds it>~<the party, partyLeader only>\\"/);
   const schemas = readFileSync(new URL("../Game/AI/gameplaySchemas.js", import.meta.url), "utf8");
-  assert.match(schemas, /office: \{ type: "string", enum: \["headOfState", "headOfGovernment", "partyLeader"\] \}/);
+  assert.match(schemas, /officeChanges: \{ type: "string" \}/);
 });
 
 test("3. a bad seat count no longer takes the event's leader change with it", async () => {

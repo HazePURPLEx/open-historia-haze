@@ -37,6 +37,8 @@ import { localPoliticalClaimRows, resolveAnnotatedScheduleClaim } from "./politi
 export const EVENT_IMPACT_KEYS = Object.freeze([
   "actionIds", "statementIds", "createdChats", "polityChanges", "politicalActorOps", "politicalPressureSignals", "regionTransfers", "regionControlOps",
   "unitOps", "markerOps", "spyOps", "institutionLifecycleOps", "reports", "regionClaims", "strikes", "groupOps", "projectOps",
+  // Who now holds an office (runtime/officeChanges.js): typed, and turned into politicalActorOps before the checks.
+  "officeChanges",
 ]);
 // The answer's ledgers whose readers take a record as a line or an object (nativeWarLedger.js
 // decodeWarUpdates, nativeDiplomaticDirector.js, nativeWorldDirector.js decodeWorldStorylineUpdates,

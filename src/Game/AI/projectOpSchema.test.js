@@ -136,6 +136,8 @@ test("the board no longer costs the jump anything", () => {
   // `reach` and `mentions`, a structure's `family` and `strategic` (about 340 characters) were paid for by the
   // stats patch's economy as numbers with one note for its units and its fields' repeated "only when it
   // changes", and Rostra's two shorter notes (28,429 to 28,404; the folded skip's worst case 30,398 to 30,324).
+  // Who now holds an office (officeChanges, the politics stage, 2026-12-20) was paid for by the political op item's
+  // own description, which only repeated the levers.
   assert.ok(jumpChars < 28450, `the jump schema grew back to ${jumpChars} chars`);
 
   // ...and the game master, which has no second pass to hand the board to, keeps
