@@ -1,3 +1,4 @@
+import { ORDER_FIELDS, ORDER_IMPACTS } from "./lifeOrderLevers.js";
 import { BECAUSE } from "../../runtime/lifeBecause.js";
 import { DEMAND_CHECK_OUTCOMES } from "../../runtime/demandCheck.js";
 import { validReadinessShift } from "../../runtime/militaryStats.js";
@@ -4269,13 +4270,16 @@ const withoutKeys = (node, keys) => {
     ...(Array.isArray(node.required) ? { required: node.required.filter((key) => !keys.includes(key)) } : {}),
   };
 };
-export const withoutCountryGame = (tool, { calm = false } = {}) => {
+// `orders`: he has orders this round (Game/AI/lifeOrderLevers.js), so the answer keeps what they may do: an event that
+// resolves one may carry them, and the answer is held to that when applied. Political pressure stays out regardless.
+export const withoutCountryGame = (tool, { calm = false, orders = false } = {}) => {
   const schema = tool?.schema;
   const events = schema?.properties?.events;
   const impacts = events?.items?.properties?.impacts;
   if (!schema?.properties) return tool;
-  const dropImpacts = calm ? [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS] : LIFE_DROPPED_IMPACTS;
-  const dropFields = calm ? [...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS] : LIFE_DROPPED_FIELDS;
+  const kept = new Set(orders ? [...ORDER_IMPACTS, ...ORDER_FIELDS] : []);
+  const dropImpacts = (calm ? [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS] : LIFE_DROPPED_IMPACTS).filter((key) => !kept.has(key));
+  const dropFields = (calm ? [...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS] : LIFE_DROPPED_FIELDS).filter((key) => !kept.has(key));
   const top = withoutKeys(schema, dropFields);
   const withImpacts = impacts ? {
     ...top,

@@ -321,6 +321,7 @@ import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBloc
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
+import { LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
@@ -1902,6 +1903,8 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   }
   // Not a template variable (kept off the keys the diagnostics and demand checks count): the skip's war parts left out.
   Object.defineProperty(variables, "lifeCalm", { value: lifeWithoutWar(bundle.world, variables.lifeCountries), enumerable: false });
+  // And whether he has orders this round (lifeOrderLevers.js): a life-sim skip is then given the levers his orders need.
+  Object.defineProperty(variables, "lifeOrders", { value: normalizeActions(playerActionsFor(bundle.actions, bundle.game, bundle.world)).some((action) => action.status === "planned"), enumerable: false });
   if (isContextDiagnosticsEnabled()) {
     console.info(
       `[context] ${taskKey || "task"}: ${Object.keys(variables).length} variable(s)` +
@@ -3230,7 +3233,10 @@ const buildJumpStaticRules = async (variables = {}) => {
   // A life-sim skip (lifeEvents.js lifeMix) keeps no country's politics, relations, laws or spying on him as a state;
   // one whose life's countries are at peace too (lifeCalm), no war's units, ground or ledger.
   const life = Boolean(variables?.lifeMix);
-  const calm = Boolean(variables?.lifeCalm);
+  // With orders of his this round, what his orders may do is told in full (lifeOrderLevers.js): the units, ground and
+  // war rules a peaceful life leaves out, and the diplomacy and law rules a life sim leaves out.
+  const orders = life && Boolean(variables?.lifeOrders);
+  const calm = Boolean(variables?.lifeCalm) && !orders;
   let world = {};
   let game = {};
   try {
@@ -3249,7 +3255,7 @@ const buildJumpStaticRules = async (variables = {}) => {
       "============================================================",
     ].join("\n"),
     // Groups switched off for this game: their lever goes with their rule.
-    jumpLevers({ calm, life }),
+    jumpLevers({ calm, life, orders }),
     // One request, so the events finish themselves.
     variables?.foldedSkip ? lifeConsequences(FOLDED_SKIP_CONSEQUENCES, { life, calm }) : "",
     calm ? "" : unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)),
@@ -3260,15 +3266,15 @@ const buildJumpStaticRules = async (variables = {}) => {
     `${JUMP_PROJECTS_RULES_HEADING}\n${buildJumpProjectsRules({ folded: Boolean(variables?.foldedSkip) && variables?.foldedBoard !== false })}`,
     isActiveFeatureEnabled("groups") ? `${GROUPS_RULE_HEADING}\n${GROUPS_RULE_WITH_DIPLOMACY}` : "",
     calm ? "" : `${WAR_LEDGER_RULES_HEADING}\n${warLedgerRules(playerName)}`,
-    life ? "" : `${DIPLOMATIC_LEDGER_RULES_HEADING}\n${diplomaticLedgerRules(playerName)}`,
-    life ? "" : `[Reading the Diplomatic Ledger]\n${DIPLOMATIC_SLICE_RULES}`,
+    life && !orders ? "" : `${DIPLOMATIC_LEDGER_RULES_HEADING}\n${diplomaticLedgerRules(playerName)}`,
+    life && !orders ? "" : `[Reading the Diplomatic Ledger]\n${DIPLOMATIC_SLICE_RULES}`,
     `${WHAT_CHATS_BIND_HEADING}\n${WHAT_CHATS_BIND} A thread's standing memory comes with its latest words below.`,
     // (Telling only the transports the Wars feature has on: FRONT_ORDER_LINES_BLOCK with all of them.)
     frontsOn() && !variables?.lifeCalm ? frontOrderLinesBlock(transportMediaOn()) : "",
     espionage && spiedOn && !life ? whoSpiesBlock(humanCountriesOf(game)) : "",
     espionage ? buildSpyOrdersDirective(playerName) : "",
     // The laws the player's government passes (runtime/laws.js).
-    life ? "" : lawUpdatesRule(humanCountriesOf(game)),
+    life && !orders ? "" : lawUpdatesRule(humanCountriesOf(game)),
     // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js), or
     // any game with the Personal screens feature on.
     // By his own name, not his country's (review, 2026-12-10).
@@ -3298,7 +3304,7 @@ const placeCountriesOf = (event) => normalizeArray(event?.places).flatMap((place
 const worldView = (bundle) => (bundle && Array.isArray(bundle.events) ? { ...bundle, events: publicEvents(bundle.events) } : bundle);
 // The skip's own values that are no template variables (kept off the keys the diagnostics count, so a spread copy of
 // the variables drops them): his life's countries and whether they are at peace (lifeFocus.js). Carried onto `to`.
-const LIFE_VALUES = Object.freeze(["lifeCountries", "lifeCalm", "lifeHome"]);
+const LIFE_VALUES = Object.freeze(["lifeCountries", "lifeCalm", "lifeHome", "lifeOrders"]);
 const withLifeValues = (to, from) => {
   for (const key of LIFE_VALUES) {
     if (from?.[key] !== undefined && to && !Object.prototype.hasOwnProperty.call(to, key)) Object.defineProperty(to, key, { value: from[key], enumerable: false });
@@ -3324,7 +3330,7 @@ const withoutFeaturesOff = (tool) => {
 };
 // `calm`: a one-person game whose life's countries are at peace (lifeWithoutWar): no fronts' parts. `life`: a life-sim
 // skip, whose events carry their kind and who was there (gameplaySchemas.js withLifeKinds).
-const forActiveFeatures = (tool, { calm = false, life = false } = {}) => {
+const forActiveFeatures = (tool, { calm = false, life = false, orders = false } = {}) => {
   // Who decided each event, read by the integrity screen in place of its words:
   // sent wherever it fits (gameplaySchemas.js withEventActors), which is every
   // game but a shared game's host.
@@ -3333,7 +3339,7 @@ const forActiveFeatures = (tool, { calm = false, life = false } = {}) => {
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
   // (And no country stats: a life-sim game keeps none.)
   // (And no country game's parts: its politics, relations and laws; at peace, its wars too: withoutCountryGame.)
-  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm }) : withLifeKinds(shown, false);
+  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders }) : withLifeKinds(shown, false);
   return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
@@ -3359,10 +3365,21 @@ const LIFE_LEVER_LINES = Object.freeze(["[Levers]", "Every change to the map", "
 const lifeConsequences = (text, { life = false, calm = false } = {}) => (!life ? text : text.split("\n")
   .filter((line) => !line.startsWith("• Numbers.") && !(calm && (line.startsWith("• Land.") || line.startsWith("• Units.") || line.startsWith("• Structures."))))
   .join("\n"));
-const jumpLevers = ({ calm = false, life = false } = {}) => {
+// `orders` (lifeOrderLevers.js): a life sim's skip with orders of his this round keeps the levers his orders need,
+// and the rule that only an event resolving one of them may use them.
+const LIFE_ORDER_LEVER_LINES = Object.freeze(["• markerOps", "• strikes", "• politicalActorOps", "• On an event completing a national Political", "• institutionLifecycleOps", "• regionClaims"]);
+const jumpLevers = ({ calm = false, life = false, orders = false } = {}) => {
   const grouped = isActiveFeatureEnabled("groups") ? JUMP_LEVERS : withoutGroupOpsLines(JUMP_LEVERS);
+  if (life && orders) {
+    const kept = [...LIFE_LEVER_LINES, ...LIFE_ORDER_LEVER_LINES];
+    return [airShaped(grouped).split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), LIFE_ORDER_RULE].join("\n");
+  }
   if (life) return grouped.split("\n").filter((line) => LIFE_LEVER_LINES.some((start) => line.startsWith(start))).join("\n");
   if (calm) return grouped.split("\n").filter((line) => !line.startsWith("• strikes:")).join("\n");
+  return airShaped(grouped);
+};
+// No aircraft among a strike's weapons without air units (frontsGate.js).
+const airShaped = (grouped) => {
   return airOn() ? grouped : grouped
     .replace("a missile launch or a bombing run the event tells of", "a missile launch the event tells of")
     .replace(" | nuclear bomber (these three are nuclear)", " (these two are nuclear)")
@@ -3943,7 +3960,7 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
   // (A spawned unit's unitType as the scenario's own unit types have it: buildTemplateVariables unitTypeNames.)
   const featureTool = withUnitTypeNames(forActiveFeatures(customFullStatSheet
     ? getGameplayToolForCustomStatSheet(taskKey, JUMP_TASK_KEYS.has(taskKey) ? flattenStatSheetRows(statSheetDefinition) : customStatRows, { custom: true, assessment: variables?.statsCustomAssessment })
-    : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm), life: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeMix) }), variables?.unitTypeNames);
+    : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm), life: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeMix), orders: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeOrders) }), variables?.unitTypeNames);
   // The scripted beat an event tells, by its id (worldDirection.js beatIsWritten): in a game whose scenario has
   // scripted events, on every skip of it, so the function stays the same from turn to turn.
   const beatTool = JUMP_TASK_KEYS.has(taskKey) && normalizeArray(getActiveWorldDirection()?.scriptedEvents).length ? withScriptedBeat(featureTool) : featureTool;
@@ -4439,7 +4456,7 @@ This live instruction supersedes older frozen country-stat prompts and all earli
   // skip's own event history and document is given once (promptDedupe.js).
   if (jumpTask) systemPrompt = collapseRepeatsInsideJob(systemPrompt, HISTORY_JOB_FENCES);
   // One person's life, at peace: without the parts for running countries (lifeSkipText.js).
-  if (jumpTask && variables?.lifeMix && variables?.lifeCalm) systemPrompt = lightLifePrompt(systemPrompt);
+  if (jumpTask && variables?.lifeMix && variables?.lifeCalm && !variables?.lifeOrders) systemPrompt = lightLifePrompt(systemPrompt);
 
   // Lookup functions: tell the model they exist and what they are for. Last,
   // so it stands next to the output contract rather than under the campaign.
@@ -4650,7 +4667,7 @@ const runJsonTask = async (taskKey, {
   if (!sync && typeof onBatchResult === "function" && batchBackgroundTasksEnabled()) {
     const batchTool = withUnitTypeNames(forActiveFeatures(customFullStatSheet
       ? getGameplayToolForCustomStatSheet(taskKey, JUMP_TASK_KEYS.has(taskKey) ? flattenStatSheetRows(statSheetDefinition) : customStatRows, { custom: true, assessment: variables?.statsCustomAssessment })
-      : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm), life: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeMix) }), variables?.unitTypeNames);
+      : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm), life: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeMix), orders: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeOrders) }), variables?.unitTypeNames);
     const requestedBatchTool = withRequestedStatSheetTool(taskKey, batchTool, variables, { customFullStatSheet, statIndexRows });
     if (requestedBatchTool && providerSupportsBatch(taskKey)) {
       const customId = `oh_${taskKey}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`.slice(0, 64);
@@ -9689,6 +9706,21 @@ const applySimulationResult = async ({
   // function a second time with the same arguments, and the tally must not count
   // the turn twice.
   const receipt = result.receipt ? mergeReceipts(createApplicationReceipt(), result.receipt) : null;
+  // A life-sim skip (its tally: lifeEvents.js lifeMix) held to what his orders may do (lifeOrderLevers.js): an event
+  // that resolves none of his orders this round builds, strikes, moves a force, takes ground or changes a state's
+  // politics not at all, and the answer's wars, peace, laws and agreements stand only beside an order of his.
+  if (result?.lifeMix) {
+    const held = withLifeOrderLevers(result, activeBaseActions.filter((action) => action.status === "planned").map((action) => action.id));
+    for (const { title, keys } of held.stripped) {
+      noteReceipt(receipt, "withheld", `"${title}" — its ${keys.join(", ")} were left out: in his life only an event that gives one of his orders its outcome builds, strikes, moves a force, takes ground or changes a state's politics.`,
+        receiptPlayerNote("withheldLifeOrder", {}, title));
+    }
+    if (held.dropped.length) {
+      noteReceipt(receipt, "withheld", `The answer's ${held.dropped.join(", ")} were left out: no event of it gave one of his orders its outcome.`,
+        receiptPlayerNote("withheldLifeOrder", {}, held.dropped.join(", ")));
+    }
+    result = held.result;
+  }
   const generatedEvents = normalizeArray(result.events)
     .map((entry, index) => {
       const normalized = normalizeGeneratedEvent({

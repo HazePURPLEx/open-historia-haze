@@ -1,0 +1,103 @@
+// "create a rocket, and Launch a satalie into space 'Ion Beam cannon'" (HazePURPLEx's Roboticist 6.0 game, 2026-12-19):
+// the life-sim skip told the launch and recorded nothing, because a life sim's answer, rules and levers had no
+// structures, strikes, units, ground, wars, laws, agreements or politics. His orders now may use them; the world still
+// may not. The events below are the skip's own (GLM-5.4), with what the order really did added to the launch's.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { LIFE_ORDER_RULE, ORDER_FIELDS, ORDER_IMPACTS, withLifeOrderLevers } from "./lifeOrderLevers.js";
+import { CALM_DROPPED_FIELDS, CALM_DROPPED_IMPACTS, LIFE_DROPPED_FIELDS, LIFE_DROPPED_IMPACTS, getGameplayToolForStatIndices, validateAgainstSchema, withoutCountryGame, withoutPolityStats } from "./gameplaySchemas.js";
+import { applyMarkerOps } from "../../runtime/gameState.js";
+import { spaceObjectsOf } from "../Map/spaceScene.js";
+
+const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
+const ORDER = "action-0-mxv0zogr-flk7etb";
+const satellite = { op: "build", marker: { name: "Ion Beam Cannon", kind: "satellite", ownerCode: "dave", at: "London", lng: -0.12071, lat: 51.52324, status: "active", note: "His own orbital particle weapon" } };
+const launch = "dave~rocket launch~London~London~1~0"; // from and target are both the launch site
+const answer = () => ({
+  stopDate: "2016-01-08",
+  lifeMix: { short: "", counts: {} },
+  events: [
+    { date: "2016-01-03", title: "Flooded towns in Yorkshire and Lancashire begin the cleanup", description: "…", life: "country", impacts: { regionControlOps: [], markerOps: [{ op: "build", marker: { name: "York flood barrier", kind: "infrastructure", ownerCode: "United Kingdom", at: "York" } }] } },
+    { date: "2016-01-04", title: "A rocket built in Hackney puts an 'ion beam cannon' satellite in orbit", description: "…", life: "life", impacts: { actionIds: [ORDER], markerOps: [satellite], strikes: [launch], regionControlOps: [] } },
+    { date: "2016-01-06", title: "North Korea announces its fourth nuclear test", description: "…", life: "world", scriptedBeat: "cal-2016-01-06-north-korea-s-fourth-nuclear-test", impacts: { strikes: ["North Korea~silo missile~Pyongyang~Sea of Japan~1~0"] } },
+  ],
+  warUpdates: [],
+  lawUpdates: [],
+});
+
+test("his order's event keeps what it really did; the world's own events lose theirs", () => {
+  const before = answer();
+  const { result, stripped, dropped } = withLifeOrderLevers(before, [ORDER]);
+  const [floods, rocket, korea] = result.events;
+  assert.deepEqual(rocket.impacts.markerOps, [satellite]);
+  assert.deepEqual(rocket.impacts.strikes, [launch]);
+  assert.equal(floods.impacts.markerOps, undefined);
+  assert.equal(korea.impacts.strikes, undefined);
+  assert.deepEqual(stripped.map((entry) => entry.keys), [["markerOps"], ["strikes"]]);
+  assert.deepEqual(dropped, []);
+  // The answer given is untouched.
+  assert.deepEqual(before, answer());
+});
+
+test("without an order of his resolved, the answer's wars, peace, laws and agreements are left out too", () => {
+  const raw = { ...answer(), warUpdates: [{ title: "A war" }], lawUpdates: [{ title: "A law" }] };
+  raw.events[1].impacts.actionIds = [];
+  const { result, stripped, dropped } = withLifeOrderLevers(raw, [ORDER]);
+  assert.deepEqual(dropped, ["warUpdates", "lawUpdates"]);
+  assert.deepEqual(result.warUpdates, []);
+  assert.equal(stripped.length, 3);
+  // An id that is not one of his orders this round does not count.
+  assert.equal(withLifeOrderLevers({ ...answer(), events: [{ ...answer().events[1], impacts: { ...answer().events[1].impacts, actionIds: ["made-up"] } }] }, [ORDER]).stripped.length, 1);
+  // Nothing to hold: the very same answer back.
+  const plain = { stopDate: "2016-01-08", events: [{ title: "x", impacts: { actionIds: [] } }] };
+  assert.equal(withLifeOrderLevers(plain, [ORDER]).result, plain);
+});
+
+test("the answer format keeps those fields only while he has orders; without, it is exactly as lean as before", () => {
+  const tool = withoutPolityStats(getGameplayToolForStatIndices("jumpForward", [], {}));
+  const impactsOf = (t) => Object.keys(t.schema.properties.events.items.properties.impacts.properties);
+  const calm = withoutCountryGame(tool, { calm: true });
+  const ordered = withoutCountryGame(tool, { calm: true, orders: true });
+  for (const key of ORDER_IMPACTS) assert.ok(impactsOf(ordered).includes(key) && !impactsOf(calm).includes(key), key);
+  for (const key of ORDER_FIELDS) assert.ok(key in ordered.schema.properties && !(key in calm.schema.properties), key);
+  // Political pressure stays out either way.
+  assert.ok(!impactsOf(ordered).includes("politicalPressureSignals"));
+  assert.deepEqual(withoutCountryGame(tool, { calm: true, orders: false }), calm);
+  for (const key of [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS]) assert.ok(!impactsOf(calm).includes(key), key);
+  for (const key of [...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS]) assert.ok(!(key in calm.schema.properties), key);
+  // The launch event validates with them; without, its satellite and launch are not allowed.
+  const impacts = (t) => t.schema.properties.events.items.properties.impacts;
+  const rocket = answer().events[1].impacts;
+  assert.equal(validateAgainstSchema(impacts(ordered), rocket, "$.events[1].impacts"), "");
+  assert.match(validateAgainstSchema(impacts(calm), rocket, "$.events[1].impacts"), /markerOps|strikes|not allowed/);
+});
+
+test("the satellite his order puts up is drawn in orbit on the globe", () => {
+  const markers = applyMarkerOps([], [satellite], {});
+  const up = spaceObjectsOf(markers);
+  assert.equal(up.length, 1);
+  assert.equal(up[0].name, "Ion Beam Cannon");
+  assert.equal(up[0].body, "orbit");
+});
+
+test("the live skip: told the rule and the levers only with orders of his, held to it when applied", () => {
+  // Whether he has orders this round, beside lifeCalm, carried where the life values go.
+  assert.match(gameplay, /Object\.defineProperty\(variables, "lifeOrders", \{ value: normalizeActions\(playerActionsFor\(bundle\.actions, bundle\.game, bundle\.world\)\)\.some\(\(action\) => action\.status === "planned"\), enumerable: false \}\);/);
+  assert.match(gameplay, /const LIFE_VALUES = Object\.freeze\(\[[^\]]*"lifeOrders"\]\);/);
+  // Each lever line kept for his orders is a line [Levers] has.
+  const levers = gameplay.slice(gameplay.indexOf("const JUMP_LEVERS = ["), gameplay.indexOf("].join(\"\\n\");", gameplay.indexOf("const JUMP_LEVERS = [")));
+  const kept = gameplay.match(/const LIFE_ORDER_LEVER_LINES = Object\.freeze\(\[([^\]]*)\]\);/)[1].match(/"([^"]+)"/g).map((entry) => entry.slice(1, -1));
+  assert.equal(kept.length, 6);
+  for (const start of kept) assert.ok(levers.includes(`"${start}`), start);
+  assert.match(gameplay, /if \(life && orders\) \{[\s\S]{0,300}LIFE_ORDER_RULE\]\.join\("\\n"\);/);
+  // The light prompt that cuts the levers out is not used while he has orders.
+  assert.match(gameplay, /if \(jumpTask && variables\?\.lifeMix && variables\?\.lifeCalm && !variables\?\.lifeOrders\) systemPrompt = lightLifePrompt\(systemPrompt\);/);
+  // Both ways in to the answer format pass it on.
+  assert.equal((gameplay.match(/orders: JUMP_TASK_KEYS\.has\(taskKey\) && Boolean\(variables\?\.lifeOrders\)/g) || []).length, 2);
+  // Held to it when applied, before anything of the answer is kept.
+  const apply = gameplay.slice(gameplay.indexOf("const applySimulationResult = async"), gameplay.indexOf("const generatedEvents = normalizeArray(result.events)", gameplay.indexOf("const applySimulationResult = async")));
+  assert.match(apply, /if \(result\?\.lifeMix\) \{\n\s+const held = withLifeOrderLevers\(result, activeBaseActions\.filter\(\(action\) => action\.status === "planned"\)\.map\(\(action\) => action\.id\)\);/);
+  assert.match(apply, /result = held\.result;/);
+  assert.match(LIFE_ORDER_RULE, /rocket launch/);
+});

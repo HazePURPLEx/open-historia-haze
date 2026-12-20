@@ -35,6 +35,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   withheldOther: "Kept off the timeline by the engine's checks.",
   withheldWordForWord: "Kept off the timeline: word for word an event already on the record.",
   withheldRetoldHeadline: "Kept off the timeline: told again under a headline already on the record.",
+  withheldLifeOrder: "Not recorded: in this life, only an event that carries out one of your orders can build, launch, fire, move forces or change a country.",
   interventionOne: "You stopped the time skip after \"{{title}}\" ({{date}}): the event after it never happened, and the world stands at {{closingDate}}.",
   interventionMany: "You stopped the time skip after \"{{title}}\" ({{date}}): the {{count}} events after it never happened, and the world stands at {{closingDate}}.",
   tempoOne: "1 territorial change was held back: this scenario limits how fast the map may change.",

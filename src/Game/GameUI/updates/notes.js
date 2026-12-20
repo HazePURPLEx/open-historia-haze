@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-your-orders-reach-the-world",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "In a one-person life, your orders now change the world",
+      items: [
+        "What you order built now appears: labs, factories and launch sites on the map, and satellites and stations in orbit on the globe.",
+        "Rocket launches, the weapons you fire and the forces you raise now play on the map, with their animations.",
+        "If you take ground, start a war, hold office or sign with a government by your orders, it is recorded as it would be for any country.",
+        "The world's own news in your life still never builds, strikes or starts a war by itself: only your orders do.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-world-roundup-kept",
     kind: "minor",
     date: "2026-12-19",

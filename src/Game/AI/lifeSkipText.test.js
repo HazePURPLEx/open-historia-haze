@@ -32,7 +32,8 @@ test("a board with something on it, or a war being fought, is still told; a prom
 
 test("only a life at peace is sent it, and its headings are the ones the prompt has", () => {
   const gameplay = read("./gameplay.js");
-  assert.match(gameplay, /if \(jumpTask && variables\?\.lifeMix && variables\?\.lifeCalm\) systemPrompt = lightLifePrompt\(systemPrompt\);/);
+  // (Not while he has orders this round: they keep the levers his orders need, lifeOrderLevers.js.)
+  assert.match(gameplay, /if \(jumpTask && variables\?\.lifeMix && variables\?\.lifeCalm && !variables\?\.lifeOrders\) systemPrompt = lightLifePrompt\(systemPrompt\);/);
   // A copy of the variables keeps the two values it is decided by, set apart from the rest.
   const copy = gameplay.slice(gameplay.indexOf("variables = withLifeValues({"), gameplay.indexOf("lightLifePrompt(systemPrompt);"));
   assert.match(copy, /^variables = withLifeValues\(\{\n\s*\.\.\.variables,[\s\S]*?\n\s*\}, variables\);/);
