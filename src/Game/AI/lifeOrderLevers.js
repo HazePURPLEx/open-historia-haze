@@ -41,6 +41,17 @@ export const LIFE_ELECTION_RULE = [
   "An election listed under [Election obligations] that this answer holds is the one exception to that: the event that holds it carries politicalActorOps for that country alone: its result (who now holds office, each party's seats and support), and its next election in set-government (electionResolution and patch.nextElection). Nothing else of the country game, and no other country's politics.",
 ].join("\n");
 
+// Who holds office, whatever causes it: a head of state or of government, or a party's leader, replaced in the story
+// (a death, a resignation, a succession) is recorded in a life too. Only those operations, by their own kind: nothing
+// else of a state's politics ("Prime Minister David Cameron Killed by Lightning in Whitehall" and May's ministry sworn
+// in, both told and neither recorded: the Politics tab kept Cameron; the owner's 6.5 game, 2026-12-20).
+export const LIFE_OFFICE_OPS = Object.freeze(["replace-leader", "set-party-leader"]);
+// i18n-ignore: model instructions.
+export const LIFE_OFFICE_RULE = [
+  "[Who Holds Office]",
+  "When an event of this answer changes who holds an office (a head of state or of government dies, resigns, is removed or is succeeded; a party chooses a new leader), it records that through politicalActorOps for that country: replace-leader (office headOfState or headOfGovernment, and leader, the person now in office) or set-party-leader. Any event may, whatever caused it. No other political change comes with it unless his orders or an election due in this answer bring it.",
+].join("\n");
+
 const hasAny = (object, keys) => keys.some((key) => {
   const value = object?.[key];
   return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== "";
@@ -48,11 +59,12 @@ const hasAny = (object, keys) => keys.some((key) => {
 const resolvesOrder = (event, orderIds) => list(event?.impacts?.actionIds).some((id) => orderIds.has(clean(id)));
 const fold = (value) => clean(value).toLowerCase();
 const opPolity = (op) => fold(op?.polityKey ?? op?.polity ?? op?.country);
-// An event's own political record operations for the countries whose election falls due: { kept, rest }.
+// An event's own political record operations that stand in a life without an order of his: those for a country whose
+// election falls due, and any that only change who holds an office (LIFE_OFFICE_OPS). { kept, rest }.
+const standing = (op, due) => due.has(opPolity(op)) || LIFE_OFFICE_OPS.includes(clean(op?.op).toLowerCase());
 const electionOps = (impacts, due) => {
   const ops = list(impacts?.politicalActorOps);
-  if (!due.size || !ops.length) return { kept: [], rest: ops };
-  return { kept: ops.filter((op) => due.has(opPolity(op))), rest: ops.filter((op) => !due.has(opPolity(op))) };
+  return { kept: ops.filter((op) => standing(op, due)), rest: ops.filter((op) => !standing(op, due)) };
 };
 
 // Hold a life-sim skip's answer to the rule: { result, stripped: [{ title, keys }], dropped: [field] }. `orderIds`: his

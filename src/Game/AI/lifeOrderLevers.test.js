@@ -59,7 +59,9 @@ test("the answer format keeps those fields only while he has orders; without, it
   const impactsOf = (t) => Object.keys(t.schema.properties.events.items.properties.impacts.properties);
   const calm = withoutCountryGame(tool, { calm: true });
   const ordered = withoutCountryGame(tool, { calm: true, orders: true });
-  for (const key of ORDER_IMPACTS) assert.ok(impactsOf(ordered).includes(key) && !impactsOf(calm).includes(key), key);
+  // (Except the political record's operations: who holds office is recorded in every life skip, LIFE_OFFICE_RULE.)
+  for (const key of ORDER_IMPACTS.filter((key) => key !== "politicalActorOps")) assert.ok(impactsOf(ordered).includes(key) && !impactsOf(calm).includes(key), key);
+  assert.ok(impactsOf(calm).includes("politicalActorOps") && impactsOf(ordered).includes("politicalActorOps"));
   for (const key of ORDER_FIELDS) assert.ok(key in ordered.schema.properties && !(key in calm.schema.properties), key);
   // Political pressure stays out either way.
   assert.ok(!impactsOf(ordered).includes("politicalPressureSignals"));
@@ -90,7 +92,7 @@ test("the live skip: told the rule and the levers only with orders of his, held 
   const kept = gameplay.match(/const LIFE_ORDER_LEVER_LINES = Object\.freeze\(\[([^\]]*)\]\);/)[1].match(/"([^"]+)"/g).map((entry) => entry.slice(1, -1));
   assert.equal(kept.length, 6);
   for (const start of kept) assert.ok(levers.includes(`"${start}`), start);
-  assert.match(gameplay, /if \(life && orders\) \{[\s\S]{0,300}LIFE_ORDER_RULE, elections \? LIFE_ELECTION_RULE : ""\]\.filter\(Boolean\)\.join\("\\n"\);/);
+  assert.match(gameplay, /if \(life && orders\) \{[\s\S]{0,300}LIFE_ORDER_RULE, elections \? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE\]\.filter\(Boolean\)\.join\("\\n"\);/);
   // The light prompt that cuts the levers out is not used while he has orders.
   assert.match(gameplay, /if \(jumpTask && variables\?\.lifeMix && variables\?\.lifeCalm && !variables\?\.lifeOrders\) systemPrompt = lightLifePrompt\(systemPrompt\);/);
   // Both ways in to the answer format pass it on.
@@ -107,11 +109,40 @@ test("a life skip with an election due keeps the political record's operations, 
   const { withoutCountryGame } = await import("./gameplaySchemas.js");
   const tool = { schema: { properties: { lawUpdates: {}, events: { items: { properties: { impacts: { properties: { politicalActorOps: {}, markerOps: {}, institutionLifecycleOps: {}, polityChanges: {} } } } } } } } };
   const impactsOf = (shaped) => Object.keys(shaped.schema.properties.events.items.properties.impacts.properties).sort();
-  assert.deepEqual(impactsOf(withoutCountryGame(tool, {})), ["polityChanges"]);
+  // (Since the owner's 6.5 game, every life skip keeps it, for who holds office: LIFE_OFFICE_RULE.)
+  assert.deepEqual(impactsOf(withoutCountryGame(tool, {})), ["politicalActorOps", "polityChanges"]);
   assert.deepEqual(impactsOf(withoutCountryGame(tool, { elections: true })), ["politicalActorOps", "polityChanges"]);
   assert.equal(withoutCountryGame(tool, { elections: true }).schema.properties.lawUpdates, undefined);
   const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const elections = life && Boolean\(normalizeString\(variables\?\.electionObligationsContext\)\);/);
-  assert.match(gameplay, /if \(life && elections\) \{[\s\S]{0,300}LIFE_ELECTION_RULE\]/);
+  assert.match(gameplay, /if \(life\) \{[\s\S]{0,300}elections \? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE\]/);
   assert.match(gameplay, /\{ elections: normalizeArray\(result\.electionAttention\)\.map\(\(row\) => row\?\.polity\) \}/);
+});
+
+// The owner's 6.5 game (2026-12-20): "Prime Minister David Cameron Killed by Lightning in Whitehall" and "May's
+// Caretaker Ministry Is Sworn In" were told, and the Politics tab kept Cameron: no event of the world could change a
+// government in a life. Now who holds office is recorded on any event; the rest of a state's politics is not.
+test("in a life, any event records who now holds an office, and nothing else of a state's politics", async () => {
+  const { applyEventImpactsToWorld, normalizeWorldState } = await import("../../runtime/gameState.js");
+  const JSZip = (await import("jszip")).default;
+  const { readFile } = await import("node:fs/promises");
+  const zip = await JSZip.loadAsync(await readFile(new URL("../../../scenarios/Fate-London-Roboticist-6.5-Scenario.zip", import.meta.url)));
+  const world = normalizeWorldState(JSON.parse(await zip.file("scenario.json").async("string")).data.world);
+  const packed = ({ op, polityKey, ...args }) => ({ op, polityKey, argsJson: JSON.stringify(args) });
+  const sworn = { id: "may", date: "2016-01-04", title: "May's Caretaker Ministry Is Sworn In", description: "Theresa May takes office.",
+    impacts: { politicalActorOps: [
+      packed({ op: "replace-leader", polityKey: "United Kingdom", office: "headOfGovernment", leader: { name: "Theresa May" } }),
+      packed({ op: "set-party-leader", polityKey: "United Kingdom", partyId: world.politicalActors.byPolity["United Kingdom"].parties[0].id, leader: "Theresa May" }),
+      packed({ op: "set-government", polityKey: "United Kingdom", patch: { form: "Emergency government" } }),
+    ] } };
+  const held = withLifeOrderLevers({ lifeMix: true, events: [sworn] }, [], { elections: [] });
+  assert.deepEqual(held.result.events[0].impacts.politicalActorOps.map((op) => op.op), ["replace-leader", "set-party-leader"]);
+  assert.deepEqual(held.stripped, [{ title: "May's Caretaker Ministry Is Sworn In", keys: ["politicalActorOps"] }]);
+  const saved = applyEventImpactsToWorld({ world, events: held.result.events }).world.politicalActors.byPolity["United Kingdom"];
+  assert.match(JSON.stringify(saved.government.headOfGovernment), /Theresa May/);
+  assert.doesNotMatch(JSON.stringify(saved.government.form), /Emergency/);
+  // The skip is told it, and keeps the lever, in every life skip.
+  const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /if \(life\) \{\n\s*const kept = \[\.\.\.LIFE_LEVER_LINES, \.\.\.LIFE_ELECTION_LEVER_LINES\];[\s\S]{0,300}LIFE_OFFICE_RULE\]/);
+  assert.ok(!LIFE_DROPPED_IMPACTS.includes("politicalActorOps"));
 });

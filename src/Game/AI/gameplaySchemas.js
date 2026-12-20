@@ -4258,7 +4258,9 @@ const COUNTRY_FIGURES = Object.freeze(["stats", "military"]);
 // treaties): `life`, no national-politics machinery, institutions, markers, claims, laws, relations or agreements;
 // `calm` (his life's countries at peace) too, no units, land, strikes, wars or peace. What an event and his life need
 // stays: its countries' changes (a new leader), chats, reports, spying, his orders and statements.
-export const LIFE_DROPPED_IMPACTS = Object.freeze(["politicalActorOps", "politicalPressureSignals", "institutionLifecycleOps", "markerOps", "regionClaims"]);
+// (politicalActorOps stays: who holds office is recorded in a life too, lifeOrderLevers.js LIFE_OFFICE_RULE; the rest of
+// a state's politics is held back when the answer is applied, withLifeOrderLevers.)
+export const LIFE_DROPPED_IMPACTS = Object.freeze(["politicalPressureSignals", "institutionLifecycleOps", "markerOps", "regionClaims"]);
 export const LIFE_DROPPED_FIELDS = Object.freeze(["lawUpdates", "relationUpdates", "agreementUpdates"]);
 export const CALM_DROPPED_IMPACTS = Object.freeze(["unitOps", "regionControlOps", "regionTransfers", "strikes"]);
 export const CALM_DROPPED_FIELDS = Object.freeze(["warUpdates", "peaceTreaties"]);

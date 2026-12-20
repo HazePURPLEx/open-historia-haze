@@ -93,6 +93,7 @@ const NEW_UPDATES = [
         "When one falls due during a time skip, the skip plays it out as an event, records the result and sets when the next one is.",
         "One a skip leaves unheld is raised again in the next, so none is quietly forgotten.",
         "Fate: London no longer calls your hero by a stock name in two of his descriptions: it is always your own character, whatever you named him.",
+        "When a time skip's story replaces a leader, whether a prime minister killed, a president resigning or a party choosing someone new, the Politics tab now shows who holds the office, even when you play as one person.",
       ],
     }],
   },

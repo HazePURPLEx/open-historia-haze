@@ -328,7 +328,7 @@ import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBloc
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
-import { LIFE_ELECTION_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
+import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
@@ -3380,17 +3380,18 @@ const LIFE_ORDER_LEVER_LINES = Object.freeze(["• markerOps", "• strikes", "�
 // `elections`: an election falls due in this skip: its political record's lever and the rule that only that country's
 // election may use it in a life (lifeOrderLevers.js LIFE_ELECTION_RULE).
 const LIFE_ELECTION_LEVER_LINES = Object.freeze(["• politicalActorOps", "• On an event completing a national Political"]);
+// Every life skip keeps the political record's lever and the rule of who holds office (LIFE_OFFICE_RULE): an office
+// changed in the story is recorded with or without an order of his.
 const jumpLevers = ({ calm = false, life = false, orders = false, elections = false } = {}) => {
   const grouped = isActiveFeatureEnabled("groups") ? JUMP_LEVERS : withoutGroupOpsLines(JUMP_LEVERS);
   if (life && orders) {
     const kept = [...LIFE_LEVER_LINES, ...LIFE_ORDER_LEVER_LINES];
-    return [airShaped(grouped).split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), LIFE_ORDER_RULE, elections ? LIFE_ELECTION_RULE : ""].filter(Boolean).join("\n");
+    return [airShaped(grouped).split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), LIFE_ORDER_RULE, elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
   }
-  if (life && elections) {
+  if (life) {
     const kept = [...LIFE_LEVER_LINES, ...LIFE_ELECTION_LEVER_LINES];
-    return [grouped.split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), LIFE_ELECTION_RULE].join("\n");
+    return [grouped.split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
   }
-  if (life) return grouped.split("\n").filter((line) => LIFE_LEVER_LINES.some((start) => line.startsWith(start))).join("\n");
   if (calm) return grouped.split("\n").filter((line) => !line.startsWith("• strikes:")).join("\n");
   return airShaped(grouped);
 };
