@@ -330,6 +330,8 @@ import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircl
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { withOfficeChanges } from "../../runtime/officeChanges.js";
+import { withHappenedWords } from "../../runtime/happenedWords.js";
+import { ownPlaceFor } from "../../runtime/ownPlace.js";
 import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
@@ -8260,7 +8262,11 @@ const createStrikePlaceReader = (world) => {
 // that the map does not have, is left out and nobody is told, since it is what
 // a card links to and no part of what happened. After the placements, so a
 // structure the event builds and a formation it moves are where it put them.
-const resolveEventPlaces = async (containers, world, { lookupContext = null } = {}) => {
+const resolveEventPlaces = async (containers, world, { lookupContext = null, player = "" } = {}) => {
+  const own = ownPlaceFor(world, player);
+  if (own) for (const { event, impacts } of normalizeArray(containers)) {
+    if (event && typeof event === "object" && event.places === undefined && normalizeArray(impacts?.actionIds).length) event.places = [own];
+  }
   const naming = normalizeArray(containers).filter(({ event }) => event && typeof event === "object" && event.places !== undefined);
   if (!naming.length) return;
   let gazetteer = null;
@@ -8592,7 +8598,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
   // The places each event says it is about, found on the map as the kind each
   // was given (eventPlaces.js). What a card links to and where the camera
   // goes; never an error, and nothing the receipt mentions.
-  if (!resolvedRegionIdsOnly && Array.isArray(candidate?.events)) await resolveEventPlaces(containers, world, { lookupContext });
+  if (!resolvedRegionIdsOnly && Array.isArray(candidate?.events)) await resolveEventPlaces(containers, world, { lookupContext, player: playerCountry });
   if (resolvedRegionIdsOnly) {
     const exactClaimError = validateExactApprovedRegionClaims(containers);
     if (exactClaimError) return exactClaimError;
@@ -9738,6 +9744,8 @@ const applySimulationResult = async ({
   // politics not at all, and the answer's wars, peace, laws and agreements stand only beside an order of his.
   // (An answer whose office changes no check converted: the same conversion, against the world it is applied to.)
   withOfficeChanges(baseWorld, result?.events);
+  // A record of what already happened keeps its own words (runtime/happenedWords.js).
+  if (Array.isArray(result?.events)) result.events = withHappenedWords(result.events, activeBaseActions).events;
   if (result?.lifeMix) {
     // The elections this skip was handed (electionObligations.js): a held one's result stands in a life too.
     const held = withLifeOrderLevers(result, activeBaseActions.filter((action) => action.status === "planned").map((action) => action.id),

@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-events-sharper",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Sharper events",
+      items: [
+        "Something you mark as \"It happened\" in Actions, or paste with its [EVENT SUMMARY] tag, now keeps your own words as its event, and the time skip spends its writing on what followed and what you didn't see.",
+        "Events about what you did or ordered now always say where they happened, so they can be found on the map.",
+        "A country named in an event is now placed in its main body of land: the United States is no longer put off the coast of Morocco.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-diary-travel",
     kind: "minor",
     date: "2026-12-20",

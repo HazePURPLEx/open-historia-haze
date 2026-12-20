@@ -1136,7 +1136,7 @@ export const buildHappenedOrdersBlock = (actions) => {
   if (!happened.length) return "";
   return [
     "[What Already Happened This Period — the player's records]",
-    "These are not his orders or attempts. Each already happened, exactly as written: write each as its own event, dated where it says (else early in the period), telling what it says, with its people saying and doing what it says, and list its id in impacts.actionIds. It never fails, is never only partly done, and is never undone or turned round in this period; the world reacts to it in other events.",
+    "These are not his orders or attempts. Each already happened, exactly as written: write each as its own event with its id, and only its id, in impacts.actionIds, dated where it says (else early in the period), with its places and every change it makes in impacts (who now holds an office, stats, records), and a description of one sentence: the game puts the record's own words in as the event's text. It never fails, is never only partly done, and is never undone or turned round in this period. Spend the period's other events on what followed from it and what he did not see: the world reacts to it there.",
     ...happened.map((action) => `- [${action.id}] ${action.title && action.title !== action.text ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
   ].join("\n");
 };
