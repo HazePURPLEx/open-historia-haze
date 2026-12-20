@@ -3,7 +3,8 @@ import {addGameMonths,compareGameDates,isCanonicalGameDate} from "./gameDates.js
 
 // A live home flag is required. A former lease or an investment is insufficient.
 export function hackneyResidence(world,polity){
-  const homes=world.character?.possessions?.filter(item=>item?.home===true)||[];
+  const items=world.character?.possessions;
+  const homes=Array.isArray(items)?items.filter(item=>item?.home===true):[];
   const home=homes[0];
   const town=world.schedule?.settings?.home;
   return polity==="United Kingdom" && world.person?.home===polity && homes.length===1 &&
@@ -11,12 +12,24 @@ export function hackneyResidence(world,polity){
     home.name==="Rented room in a shared house in Hackney" ? home.id : null;
 }
 
+// This preview comes from the save. It has no provider-controlled fields.
+// A separate affirmative answer, captured by the live review handler, is required.
+export function londonEligibilityReview(world,c,id){
+  const homeId=hackneyResidence(world,c?.polity);
+  if(!homeId || !c.campaignId || c.shared || c.life===false || !c.playerId ||
+     !c.player || c.player===c.polity || !isCanonicalGameDate(c.date) ||
+     typeof id!=="string" || !id.trim() || id.length>120 || !Number.isSafeInteger(c.round)) return null;
+  return {id,campaignId:c.campaignId,personId:c.playerId,player:c.player,round:c.round,
+    polity:c.polity,date:c.date,homeId,district:"Hackney",basis:"confirmed-council-eligibility",
+    question:"Your home is in Hackney. Can you confirm that you meet the citizenship and other eligibility requirements to stand for the local council? This records eligibility only."};
+}
+
 // Call only from a confirmed player fact review, never a provider record.
 // This is a scenario declaration, not a real-world citizenship determination.
 export function confirmLondonEligibility(world,c,review){
   const homeId=hackneyResidence(world,c?.polity);
   const refuse=reason=>({world,outcome:"blocked",reason});
-  if(!homeId || c.shared || c.life===false || !c.campaignId || c.player===c.polity ||
+  if(!londonEligibilityReview(world,c,review?.id) ||
      !isCanonicalGameDate(c.date) || !c.playerId || !c.player || !review?.id ||
      review.personId!==c.playerId || review.player!==c.player || review.campaignId!==c.campaignId ||
      review.date!==c.date || review.round!==c.round || review.homeId!==homeId ||
