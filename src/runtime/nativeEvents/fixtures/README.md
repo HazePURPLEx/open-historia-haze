@@ -1,0 +1,9 @@
+# Native events · shared fixture v1
+
+Import `londonFixture`, `pendingOccurrence`, `sensorDrift`, `FROM`, `TO`, `HIT_SEED` and `QUIET_SEED` from `fixtures/london.js`. No game, provider, filesystem or UI dependencies. Each fixture call creates independent records.
+
+- Planner · `plan(londonFixture(), FROM, TO, HIT_SEED)` returns `{ occurrences, blocking }`. Seed 4 selects 8 January, then cooldown suppresses 15 January. Numeric seed 1 is quiet on both dates. Blocking is the first blocking occurrence or null. Never persist a preview.
+- Effects and UI · `londonFixture({pending:true})` supplies the 15 January snapshot, including one pending offer using the agreed demo ID. The free slot is on 16 January. Set `reviewerAvailable:false` to test disabled review. Active records are in `world`. The project, calendar slot and reviewer lists are synthetic adapter inputs. Bind the campaign from the host. Click payload is exactly `{ occurrenceId, optionId }`. Option IDs are the choices' `id` values.
+- Live IDs · the fixture's short ID is for manual UI tests only. Treat generated occurrence IDs and cooldown keys as opaque. Persist the returned occurrence unchanged when accepted. Agent 2 owns persistence and receipts. Agent 3 owns labels and templates. Only the integrator wires shared files.
+- Opportunities · host supplies dated domain facts. Weekly rows use `eligibleFrom`, optional `eligibleThrough` and `priorActiveDays` for resumed intervals. One-shot rows use `date`. The definition's `subject` names the ID field on the row. The planner never scans player prose.
+- UK checks · `history/uk.js` will export `ukCheckpoints({from,to,records})`. Each exact-date record has `{date,world,referendumResult}`, with a validated result of `"leave"` or `"remain"` if known. Outputs are private comparisons with `status` of `matched`, `diverged` or `unresolved`. Never infer a vote or leadership change from a headline.
