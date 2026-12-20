@@ -1,0 +1,53 @@
+/*! Open Historia — main Advisor political proposals, AGPL-3.0-or-later (see LICENSE). */
+import { domesticContext } from "./domesticPoliticsIntegration.js";
+import { applyDomesticAction } from "./domesticPolitics.js";
+
+// i18n-ignore: provider instructions. No raw tags are accepted from player input.
+export const POLITICS_RULE = 'For a decision to stand for election, canvass, withdraw, resign or fund an existing campaign, return only one line [POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}. Use kind stand, campaign, withdraw, resign or fund. Use who self or an exact existing full name. Offices council or commons. Default limit zero. Funding needs amount and source personal. Never charge or file these effects separately. The game asks for confirmation. Questions, drafts and quotes are discussion only.';
+
+const fold = value => typeof value === "string" ? value.trim().toLowerCase() : "";
+export const acceptsPoliticalReview = value =>
+  /^(?:yes(?:,? please)?|confirm(?: it)?|go ahead|proceed|do it|i confirm|yes,? go ahead)[.!]?$/i.test(String(value).trim());
+
+export function politicalReview(world, game, session, answer, id) {
+  if (!/^\s*\[POLITICS\]/im.test(answer)) return null;
+  const blocked = text => ({text});
+  const match = String(answer).trim().match(/^\[POLITICS\]\s*(\{[^\r\n]{1,800}\})$/i);
+  const invalid = () => blocked("Please separate the political decision from other actions. Nothing was filed.");
+  if (!match || !id) return invalid();
+  let raw;
+  try { raw = JSON.parse(match[1]); } catch { return invalid(); }
+  const c = domesticContext(world, game, session);
+  if (!c) return blocked("I need the current home country before I can check this.");
+  const people = c.people.filter(p => fold(raw.who) === "self" ? p.id === c.playerId : fold(p.name) === fold(raw.who));
+  if (people.length !== 1) return blocked("Which person do you mean? Please use their full name.");
+  const p = people[0];
+  const action = {kind:raw.kind, personId:p.id};
+  let summary;
+  switch (action.kind) {
+    case "stand": {
+      if (!["council","commons"].includes(raw.officeId)) return invalid();
+      action.officeId = raw.officeId;
+      action.limit = raw.limit ?? 0;
+      if (!Number.isSafeInteger(action.limit) || action.limit < 0) return invalid();
+      summary = "Seek " + (action.officeId === "council" ? "a council seat" : "a Commons seat") +
+        " for " + p.name + " with a spending ceiling of " + action.limit + ". No payment now.";
+      break;
+    }
+    case "fund":
+      if (raw.source !== "personal" || !Number.isSafeInteger(raw.amount) || raw.amount <= 0) return invalid();
+      action.source = "personal";
+      action.amount = raw.amount;
+      summary = "Pay " + action.amount + " from your personal Fortune to the campaign of " + p.name + ".";
+      break;
+    case "withdraw": summary = "Withdraw the candidacy of " + p.name + "."; break;
+    case "campaign": summary = "Record canvassing by " + p.name + "."; break;
+    case "resign": summary = "Record the resignation of " + p.name + " from office."; break;
+    default: return invalid();
+  }
+  const preview = applyDomesticAction(world,c,{...action,id});
+  if (preview.outcome !== "saved") return blocked(preview.reason);
+  const text = summary + " Country: " + c.polity + ". Confirm this decision? Nothing has changed yet.";
+  return {text, approval:{campaignId:c.campaignId, player:c.player, date:c.date, round:game.round,
+    polity:c.polity, name:p.name, action, text, basis:JSON.stringify(world.domesticPolitics ?? null)}};
+}

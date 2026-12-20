@@ -2,11 +2,13 @@
 // "Do 1 2 3" (HazePURPLEx, 2026-12-17): some twenty pages in one list, swiped through on a phone. Grouped, none removed.
 // His companies on a page of their own, first in Business: "I'm thinking we movie business page to its own tab under
 // businsses"; "maybe call it coperation so we can add more to it" (HazePURPLEx, 2026-12-17). Was half of Wealth.
-export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
+import { POLITICS_GROUP, POLITICS_TABS } from "./politics/model.js";
+export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"], ...POLITICS_TABS];
 export const TAB_GROUPS = [
   ["you", "You", ["overview", "body", "work", "powers", "schedule", "decisions", "settings"]],
   ["money", "Money", ["wealth", "possessions", "properties"]],
   ["business", "Business", ["corporation", "ventures", "workshop", "press", "deals", "investors"]],
+  POLITICS_GROUP,
   ["women", "Women", ["mirrors", "hers", "book"]],
   ["secrets", "Secrets", ["identities", "shadow", "ledger", "paragon"]],
 ];

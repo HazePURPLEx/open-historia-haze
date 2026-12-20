@@ -238,6 +238,8 @@ import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
+import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
+import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
 import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
@@ -4063,6 +4065,9 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
     // a third of every message he paid for ("lot of the stuff is scuffed", HazePURPLEx, 2026-12-16). A typed request
     // keeps them: it asks for one of them by name.
     const lifeView = !typed && lifeFocusOn(worldData, gameData?.country || "");
+    const politics = lifeView && !recipient && !meetingMode && !discussionOnly && !isSharedMultiplayerSession()
+        && threadId === CHIEF_ADVISOR_THREAD && !hiddenFinanceEvents?.size && !actionRequest?.startup
+        ? {world: worldData, game: gameData} : null;
     const hasProjects = (worldData?.projects || []).length > 0;
     const variables = {
         ...(await buildPromptVariables({
@@ -4129,6 +4134,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
     const stays = (text) => { if (!lifeView) return text; if (text) standing.push(text); return ""; };
     const directives = [
         lifeView ? stays(ADVISOR_LIFE_LETTERS_DIRECTIVE) : advisorPoliticalDiplomacy.text,
+        politics ? POLITICS_RULE : "",
         domesticAdvisorContext(worldData, {
             player: gameData?.country, life: lifeView, shared: isSharedMultiplayerSession(),
             chief: !recipient && !meetingMode && !discussionOnly && threadId === CHIEF_ADVISOR_THREAD,
@@ -4347,7 +4353,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
     return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
-        filesRecords: keepsRecords,
+        filesRecords: keepsRecords, politics,
         actionContext, ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -5006,7 +5012,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false } = await buildAdvisorSystemPrompt({
+    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics } = await buildAdvisorSystemPrompt({
         actionRequest: campaign && opts.recordChangeId ? { startup } : null, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
     // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
     const filingCampaign = filesRecords ? campaignIdentity() : "";
@@ -5042,6 +5048,26 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     logDebugEvent("advisor", "Advisor prompt assembled.", conversationShape(systemPrompt, history), { verbose: true });
 
     try {
+        const pendingPolitics = state.pendingPolitics;
+        delete state.pendingPolitics;
+        if (politics && pendingPolitics && last?.role === "model" &&
+            last.parts?.[0]?.text === pendingPolitics.text && acceptsPoliticalReview(userMessage)) {
+            let outcome;
+            await mutateWorldState(async world => {
+                const game = await readJson(JSON_URLS.game, {force:true});
+                if (!currentConversation() || world.activeInteractive || world.scene ||
+                    pendingPolitics.basis !== JSON.stringify(world.domesticPolitics ?? null)) return null;
+                outcome = commitDomesticDecision(world, game, {
+                    campaignId:campaign, activeId:getLibraryState()?.activeGameId,
+                    shared:isSharedMultiplayerSession(), busy:isSimulationBusy(), unseen:unseenEvents.unseenFor(world).size > 0,
+                }, {...pendingPolitics, confirmed:true, id:opts.recordChangeId});
+                return outcome.outcome === "saved" ? outcome.world : null;
+            }, playerWriteOptions(politics.game, campaign));
+            assertConversation();
+            const receipt = outcome?.reason || "The situation changed. Please ask for a fresh review.";
+            state.history.push({role:"model",parts:[{text:receipt}]});
+            return receipt;
+        }
         if (typed) {
             const scope = actorStamp(typedContext.game);
             const assertCurrent = async () => {
@@ -5094,6 +5120,15 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
         const answered = await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
         assertConversation();
+        // A political proposal has no authority to debit or file anything. Mixed tags are rejected together.
+        if (politics && !scope && currentConversation()) {
+            const review = politicalReview(politics.world, politics.game, {campaignId:campaign, shared:isSharedMultiplayerSession()}, answered, _changeId);
+            if (review) {
+                if (review.approval) state.pendingPolitics = review.approval;
+                state.history.push({role:"model",parts:[{text:review.text}]});
+                return review.text;
+            }
+        }
         let reply;
         // "Check replies for missed records" (the Personal screens): a reply that changed things without its record
         // lines, or told of money changing hands without filing it, is read once more in the background and what it
@@ -5280,6 +5315,7 @@ export function loadHistory(savedMessages, threadId = "chief", { character = fal
     }));
     // Redact historical machine instructions BEFORE older turns are compacted
     // into a synthetic user-side summary. Characters do not have Action authority.
+    delete state.pendingPolitics;
     state.history = compactConversationHistory(character ? restoredHistory : sanitizeAdvisorModelHistory(restoredHistory));
     logDebugEvent("advisor",
         `Advisor history restored for ${threadId}: ${state.history.length} message(s) from a ${savedMessages.length}-message transcript.`,
@@ -5289,6 +5325,7 @@ export function loadHistory(savedMessages, threadId = "chief", { character = fal
 export function startChat(threadId = "chief") {
     const state = advisorState(threadId);
     state.conversation.replace();
+    delete state.pendingPolitics;
     state.history = [];
     state.memory = "";
     logDebugEvent("advisor", `Advisor chat started for ${threadId} — history cleared.`);

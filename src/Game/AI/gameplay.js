@@ -11290,6 +11290,11 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Market: ${listed.notes.join("; ")}.`, undefined, { verbose: true });
     }
   }
+  if ((worldWithImpacts.domesticPolitics || worldWithImpacts.domesticEligibility?.length) && nextGame.country === baseGame.country) {
+    worldWithImpacts = advanceDomesticTurn(worldWithImpacts, nextGame, {
+      campaignId, activeId: activeCampaignId(), shared: hostingSharedGame() || inSharedGame(),
+    });
+  }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
   // worked out into the diary, and the events that put him somewhere else than planned kept as clashes for the next
   // skip. Before the household, whose arranged nights are not logged on a day he was away.
@@ -11499,11 +11504,6 @@ const applySimulationResult = async ({
   if (worldWithImpacts.simulationHistory?.length) {
     const [latestTurn, ...earlierTurns] = worldWithImpacts.simulationHistory;
     worldWithImpacts = { ...worldWithImpacts, simulationHistory: [{ ...latestTurn, recordEffectsApplied }, ...earlierTurns] };
-  }
-  if (worldWithImpacts.domesticPolitics && nextGame.country === baseGame.country) {
-    worldWithImpacts = advanceDomesticTurn(worldWithImpacts, nextGame, {
-      campaignId, activeId: activeCampaignId(), shared: hostingSharedGame() || inSharedGame(),
-    });
   }
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {

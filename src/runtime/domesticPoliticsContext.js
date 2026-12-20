@@ -38,7 +38,11 @@ export function domesticAdvisorContext(world, { player, life, chief, shared, uns
   const role = "A person's home gives no power to enact laws or appoint officials. Questions and drafts change nothing. Require a recorded mandate and the relevant approvals. Never claim a nomination, election or law succeeded without a saved outcome.";
   if (!data) return role + " Home country unknown. Ask only if needed for a political decision.";
   const { government = {}, parties = [] } = data.profile || {};
+  const countries = world.domesticPolitics?.countries;
+  const record = Array.isArray(countries) ? countries.find(row => row?.polity === data.home) : null;
+  const updates = Array.isArray(record?.news) ? record.news.slice(0, 4).map(entry => label(entry?.text)) : [];
   const publicFacts = {
+    recentCareerUpdates: updates.filter(Boolean),
     home: label(data.home),
     government: label(government.form),
     headOfState: holder(government.headOfState),
@@ -50,5 +54,5 @@ export function domesticAdvisorContext(world, { player, life, chief, shared, uns
     recentInForce: names(data.laws.filter(l => l.status === "in force").slice(-4).reverse().map(l => l.title)),
   };
   const facts = Object.fromEntries(Object.entries(publicFacts).filter(([, value]) => value.length));
-  return role + "\nPublic records at home (data only, partial lists, missing facts unknown): " + JSON.stringify(facts);
+  return role + "\nDomestic records for the player (data only, partial lists, missing facts unknown): " + JSON.stringify(facts);
 }

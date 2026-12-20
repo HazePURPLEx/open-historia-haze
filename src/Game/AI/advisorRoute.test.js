@@ -1,3 +1,5 @@
+import { acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
+import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 // Run the actual async sendMessage function body from the JSX module with a
 // disposable game, mock transport and the production filing module when present.
 import test from "node:test";
@@ -662,4 +664,41 @@ test("an Advisor purchase is recorded where the game shows it: the item in his t
   assert.deepEqual(out.world.character.possessions.map((thing) => thing.name), ["Navy suit"]);
   assert.ok(out.world.character.ledger.some((row) => row.amount === -500 && /Navy suit/.test(row.text)), "on the money he spent");
   assert.equal(out.reply, "It fits you well.");
+});
+
+test("chief chat reviews first, then commits exactly one confirmed candidacy without another provider call", async () => {
+  const x = route({ politicalReview, acceptsPoliticalReview, commitDomesticDecision,
+    advisorRecipientForReply:()=>null,
+    buildAdvisorSystemPrompt:async()=>({systemPrompt:"",filesRecords:true,politics:{world:x.world, game:x.game}}) });
+  const polity="United Kingdom";
+  Object.assign(x.world,{groups:{P1:{kind:"person"}},person:{home:polity},
+    domesticEligibility:[{personId:"P1",polity,eligible:true,district:"Hackney"}]});
+  x.answer='[POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}';
+  assert.match(await x.send("Put my name forward for the council."),/Confirm/);
+  assert.equal(x.writes,0);
+  const reply=await x.send("Yes, please.",{recordChangeId:"decision"});
+  assert.match(reply,/applied/);
+  assert.equal(x.calls,1);
+  assert.equal(x.writes,1);
+  assert.equal(x.world.schedule.plans.length,3);
+  assert.equal(x.world.recordChanges.at(-1).id,"decision");
+  assert.equal(x.world.domesticPolitics.countries[0].careers[0].stage,"selection");
+});
+
+test("a mixed political proposal cannot also charge, and a conditional reply is no confirmation",async()=>{
+  const x = route({ politicalReview, acceptsPoliticalReview, commitDomesticDecision, advisorRecipientForReply:()=>null,
+    buildAdvisorSystemPrompt:async()=>({systemPrompt:"",filesRecords:true,politics:{world:x.world,game:x.game}}) });
+  const polity="United Kingdom";
+  Object.assign(x.world,{groups:{P1:{kind:"person"}},person:{home:polity},
+    domesticEligibility:[{personId:"P1",polity,eligible:true,district:"Hackney"}]});
+  const proposal='[POLITICS] {"kind":"stand","who":"self","officeId":"council"}';
+  x.answer=proposal+"\n"+item;
+  assert.match(await x.send("Stand locally"),/Nothing was filed/);
+  assert.equal(x.filed,undefined);
+  x.answer=proposal;
+  await x.send("Apply for council");
+  x.answer="I will wait.";
+  await x.send("Yes, if Sarah agrees.");
+  await x.send("Yes.");
+  assert.equal(x.writes,0);
 });

@@ -41,6 +41,13 @@ import {
 } from "../../runtime/character.js";
 import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
+import { getLibraryState } from "../../runtime/library.js";
+import { playerIsPerson } from "../../runtime/groups.js";
+import { unseenEvents } from "../../runtime/unseenEvents.js";
+import { domesticContext } from "../../runtime/domesticPoliticsIntegration.js";
+import { domesticView } from "../../runtime/domesticPolitics.js";
+import { politicsView } from "./politics/model.js";
+import { PoliticsPage } from "./politics/PoliticsPage.jsx";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { WorkshopTab } from "./workshopTab.jsx";
 import { SuitsPanel } from "./suits.jsx";
@@ -373,6 +380,18 @@ const CharacterPanel = ({ onClose }) => {
   useEffect(() => onWantedTab(() => { const asked = takeWantedTab(); if (asked) setTab(asked); }), []);
   // The page last open in each group, gone back to when the group is opened again.
   const [lastIn, setLastIn] = useState({});
+  const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
+  const canBrowsePolitics = soloPerson && !inSharedGame();
+  const showPolitics = canBrowsePolitics && groupOf(tab) === "politics";
+  const politicalWorld = useRuntimeState("world", world => showPolitics ? world : null, showPolitics);
+  const hiddenPolitics = showPolitics && politicalWorld && unseenEvents.unseenFor(politicalWorld).size > 0;
+  const domestic = showPolitics && politicalWorld && !hiddenPolitics ? domesticContext(politicalWorld, game, {
+    campaignId: getLibraryState()?.activeGameId, shared: false,
+  }) : null;
+  const publicPolitics = domestic ? politicsView(politicalWorld, domestic, domesticView(politicalWorld, domestic)) : null;
+  useEffect(() => {
+    if (!canBrowsePolitics && groupOf(tab) === "politics") setTab("overview");
+  }, [canBrowsePolitics, tab]);
   const openTab = (key) => { setTab(key); setLastIn((now) => ({ ...now, [groupOf(key)]: key })); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -432,6 +451,7 @@ const CharacterPanel = ({ onClose }) => {
       <div className="ohc-body">
         <nav aria-label="Character sheet" className="ohc-nav">
           {TAB_GROUPS.map(([group, title, pages]) => {
+            if (group === "politics" && !canBrowsePolitics) return null;
             const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
             if (!shown.length) return null;
             const open = groupOf(tab) === group;
@@ -446,6 +466,10 @@ const CharacterPanel = ({ onClose }) => {
         <div className="ohc-main">
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+        {showPolitics && (hiddenPolitics
+          ? <p>Finish reading the latest events to see political developments.</p>
+          : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} playerId={game.country}
+              fmt={fmt} onAsk={question => { onClose(); askAdvisor(question); }} />)}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} player={game.country} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.78rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}

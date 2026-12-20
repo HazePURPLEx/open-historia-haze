@@ -19,10 +19,11 @@ export function domesticContext(world, game, {campaignId, shared, mappedHome = "
     const matches = facts.filter(row => row?.personId === id && row.polity === polity);
     const row = matches.length === 1 ? matches[0] : {};
     return {id, name, polity: id === player ? polity : row.polity, district: row.district,
-      eligible: row.eligible, consent: row.consent, membershipAllowed: row.membershipAllowed,
+      eligible: row.eligible, consent: row.consent, ambition: row.ambition, politicalInterest: row.politicalInterest,
+      membershipAllowed: row.membershipAllowed, selected: row.selected, nominated: row.nominated, removed: row.removed,
       support: row.support, reputation: row.reputation};
   });
-  return { campaignId, player, playerId: player, polity, date: game.gameDate, people };
+  return { campaignId, player, playerId: player, polity, date: game.gameDate, round: game.round, people };
 }
 
 // The caller owns the confirmed snapshot. Recheck it against the live save inside the write.
@@ -48,7 +49,7 @@ export function commitDomesticDecision(world, game, session, approval) {
 }
 
 export function advanceDomesticTurn(world, game, session) {
-  if (!world?.domesticPolitics || !session.campaignId || session.campaignId !== session.activeId) return world;
+  if ((!world?.domesticPolitics && !world?.domesticEligibility?.length) || !session.campaignId || session.campaignId !== session.activeId) return world;
   const context = domesticContext(world, game, session);
   return context ? advanceDomesticPolitics(world, context) : world;
 }

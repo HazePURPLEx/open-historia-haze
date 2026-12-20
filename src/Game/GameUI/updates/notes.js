@@ -60,6 +60,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Politics at home",
       items: [
+        "Open Politics on your character sheet to follow parties, careers, elections and legislation.",
         "Ask your Advisor who governs your home country and which parties are on record.",
         "In a one-person game, Laws shows your home country’s laws when your home is known.",
         "Earlier laws under your own name stay available for reference. A personal order cannot proclaim a national law.",

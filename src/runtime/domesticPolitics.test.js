@@ -89,3 +89,110 @@ test("controlled loss, rejected nomination and removal",()=>{
   const moved={...later,people:[{...people[1],district:"Westminster"}]};
   assert.equal(view(skip(w,moved),moved).terms[0].departure,"removed");
 });
+
+test("appointed career needs evidence and a live institution, no UK fallback",()=>{
+  const ctx={...c,polity:"Island",people:[{...people[0],polity:"Island"}]};
+  assert.deepEqual(view(world,ctx).offices,[]);
+  const role={id:"envoy",name:"Envoy",institution:"Council",route:"appointment",months:12,powers:["brief"]};
+  ctx.offices=[role];
+  const appointment={kind:"appoint",officeId:"envoy",personId:"Alex",id:"job"};
+  const base={...world,government:{institutions:[{name:"Council",status:"active"}]}};
+  assert.equal(act(base,ctx,appointment).world,base);
+  ctx.appointments=[{...appointment,actionId:"job",approved:true,date:c.date,polity:ctx.polity}];
+  const w=act(base,ctx,appointment).world;
+  assert.ok(can(w,ctx,"Alex","brief","Island"));
+  assert.ok(!can({...w,government:{institutions:[{name:"Council",status:"suspended"}]}},ctx,"Alex","brief","Island"));
+});
+function parliament(){
+  const base=structuredClone(world);
+  base.politicalActors.byPolity[polity].politicalSystem={type:"parliamentary_republic"};
+  const ctx={...c,people:people.map(p=>({...p,membershipAllowed:true}))};
+  let w=act(base,ctx,{kind:"join",id:"j",partyId:"a",personId:"Alex"}).world;
+  w=act(w,ctx,{...myself,officeId:"commons"}).world;
+  return skip(w,later);
+}
+test("national mandate, party majority and independent appointment before executive power",()=>{
+  const w=parliament();
+  const action={kind:"appoint",personId:"Alex",officeId:"pm",id:"form"};
+  assert.equal(act(w,later,action).world,w);
+  assert.ok(!can(w,later,"Alex","government",polity));
+  const ctx={...later,appointments:[{...action,actionId:"form",date:later.date,polity,coalition:["a"],approved:true}]};
+  const result=act(w,ctx,action);
+  assert.equal(result.outcome,"saved",result.reason);
+  assert.ok(can(result.world,ctx,"Alex","government",polity));
+  assert.equal(view(result.world,ctx).government.headOfGovernment,"Alex");
+  assert.equal(view(w,ctx).government.headOfGovernment,undefined);
+  const gone=act(result.world,ctx,{kind:"resign",personId:"Alex",id:"quit"}).world;
+  assert.ok(!can(gone,ctx,"Alex","government",polity));
+  assert.ok(!view(gone,ctx).government.headOfGovernment);
+});
+test("proposals, duplicate votes, official division, assent, amendment and repeal share one law",()=>{
+  let w=parliament(), lawId;
+  for(const change of ["enact","amend","repeal"]){
+    const bill={personId:"Alex",kind:"bill",id:change,title:"Transit",text:change+" provision",lawId,change};
+    const before=w.laws;
+    w=act(w,later,bill).world;
+    assert.equal(w.laws,before);
+    const vote={kind:"vote",personId:"Alex",billId:change,id:"vote-"+change,choice:"yes"};
+    w=act(w,later,vote).world;
+    assert.equal(act(w,later,{...vote,id:"other"}).world,w);
+    const resolve={...vote,kind:"resolve",id:"close-"+change};
+    assert.equal(act(w,later,resolve).world,w);
+    const ctx={...later,round:2,divisions:[{billId:change,polity,date:later.date,yes:12,no:8,assent:true}]};
+    const result=act(w,ctx,resolve);
+    assert.equal(result.outcome,"saved",result.reason);
+    w=result.world;
+    assert.equal(act(w,ctx,resolve).world,w);
+    const v=view(w,later);
+    assert.equal(v.bills.at(-1).votes.length,1);
+    assert.equal(v.laws.length,1);
+    lawId=v.laws[0].id;
+    assert.equal(v.laws[0].country,polity);
+  }
+  assert.equal(w.laws[0].status,"repealed");
+  assert.equal(w.laws[0].text,"amend provision");
+});
+
+test("London archive, exact home profile, no inferred seats and an autonomous follower without orders",async()=>{
+  const {default:JSZip}=await import("jszip");
+  const {readFile}=await import("node:fs/promises");
+  const zip=await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-6.0-Scenario.zip",import.meta.url)));
+  const {data}=JSON.parse(await zip.file("scenario.json").async("string"));
+  const w=normalizeWorldState(data.world);
+  const ctx={...c,elections:{},people:[people[0],{...people[1],consent:null,ambition:{date:"2016-02-01",id:"goal",officeId:"council",proceed:true}}]};
+  const before=view(w,ctx);
+  assert.ok(before.parties.some(x=>x.id==="conservative-party"));
+  assert.equal(before.chamber.status,"unknown");
+  const stop={...ctx,date:"2019-01-01"};
+  const first=skip(w,{...ctx,date:"2016-03-01"});
+  const end=skip(w,stop);
+  const after=view(end,stop);
+  assert.equal(after.results[0].date,"2018-05-03");
+  assert.equal(after.terms[0].personId,"Sarah");
+  assert.equal(after.careers[0].approval,null);
+  assert.deepEqual(view(skip(first,stop),stop),after);
+  assert.equal(skip(end,stop),end);
+  assert.equal(w.character,end.character);
+});
+test("two named candidates compete for one seat and do not inherit each other's offices",()=>{
+  const ctx={...c,people:[{...people[0],support:70},people[1]]};
+  const one=act(world,ctx,{...myself,id:"p"}).world;
+  const both=act(one,ctx,stand).world;
+  const v=view(skip(both,{...ctx,date:later.date}),later);
+  assert.equal(v.results.length,2);
+  assert.equal(v.terms.length,1);
+  assert.equal(v.terms[0].personId,"Sarah");
+});
+
+test("aggregate return reconciles named winner exactly once without inventing seats from polling",()=>{
+  const w=parliament();
+  const report={id:"return",officeId:"commons",polity,poll:"2016-04-01",parties:[{id:"a",seats:9},{id:"b",seats:9}],independent:0,vacancies:1};
+  const a={id:"declare",kind:"certify",returnId:"return",personId:"Alex"};
+  const ctx={...later,returns:[report]};
+  const next=act(w,ctx,a).world;
+  assert.deepEqual(view(next,ctx).parties.map(p=>p.seats),[10,9]);
+  assert.deepEqual(view(w,ctx).parties.map(p=>p.seats),[11,9]);
+  assert.equal(view(next,ctx).chamber.vacantSeats,1);
+  assert.equal(act(next,ctx,{...a,id:"second"}).world,next);
+  assert.equal(act(w,{...ctx,returns:[{...report,vacancies:3}]},a).world,w);
+});
