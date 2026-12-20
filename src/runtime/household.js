@@ -2512,7 +2512,10 @@ const NOT_A_NAME = new Set(("send have tell call ask give take let get make brin
   + "prime monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december").split(" "));
 const TITLES = new Set("lady miss mrs ms mr dr doctor sir madam queen king princess prince lord dame duchess countess baroness president minister general captain agent officer judge senator governor chancellor premier ambassador professor detective sister brother mother father aunt uncle cousin".split(" "));
 // `knownText`: a long text whose names count as known too (the world's political actors), read for a whole name.
-export const newPeopleIn = (household, text, { known = [], knownText = "", most = 6 } = {}) => {
+// `self`: the player's own name: neither it nor a word of it alone ("Rowan" of Rowan Marsh) is a new person. It was the
+// stock name "Zandar", written in, which caught nobody else's (HazePURPLEx, 2026-12-20).
+export const newPeopleIn = (household, text, { known = [], knownText = "", most = 6, self = "" } = {}) => {
+  const selfWords = new Set(String(self ?? "").split(/\s+/).map((word) => foldName(word)).filter(Boolean));
   const lowerKnown = String(knownText ?? "").toLowerCase();
   const h = normalizeHousehold(household);
   const said = String(text ?? "");
@@ -2530,7 +2533,7 @@ export const newPeopleIn = (household, text, { known = [], knownText = "", most 
     if (whole && words.length < 2) return;
     if (words.some((word) => knownWords.has(foldName(word)) || people.some((person) => same(person, word)))) return;
     const name = words.join(" ");
-    if (!name || !/^\p{Lu}/u.test(name) || /^(him|her|his|she|he|you|me|zandar)$/i.test(name)) return;
+    if (!name || !/^\p{Lu}/u.test(name) || /^(him|her|his|she|he|you|me)$/i.test(name) || (!name.includes(" ") && selfWords.has(foldName(name)))) return;
     if (people.some((person) => same(person, name)) || (!name.includes(" ") && firsts.has(foldName(name)))) return;
     if (others.some((other) => other === foldName(name)) || (name.includes(" ") && (othersText.includes(foldName(name)) || lowerKnown.includes(name.toLowerCase())))) return;
     if (!found.some((other) => same(other, name))) found.push(name);

@@ -888,3 +888,13 @@ test("what he gives a woman he is only getting to know is kept too (a play-throu
   const kept = give({}, [{ item: "Silk robe", to: "daisy holt" }], { date: "2016-01-01", people: ["Daisy Holt"] });
   assert.deepEqual(kept.household.profiles.map((profile) => [profile.name, profile.gifts[0].item]), [["Daisy Holt", "Silk robe"]]);
 });
+
+// The stock name "Zandar" was the only one never offered as a new person; now the player's own name is (2026-12-20).
+test("the player's own first or last name alone is never offered as a new person, whatever it is", async () => {
+  const { newPeopleIn } = await import("./household.js");
+  const said = "Rowan walks into the bar, where Priya Shah is waiting. Marsh nods at her.";
+  const names = newPeopleIn({}, said, { known: ["Rowan Marsh"], self: "Rowan Marsh" });
+  assert.ok(!names.includes("Rowan") && !names.includes("Marsh"), JSON.stringify(names));
+  assert.ok(names.includes("Priya Shah"), JSON.stringify(names));
+  assert.ok(newPeopleIn({}, "Rowan walks into the bar, where Zandar Vale is waiting. Marsh nods at her.", { known: ["Rowan Marsh"], self: "Rowan Marsh" }).includes("Zandar Vale"), "Zandar is just another name");
+});

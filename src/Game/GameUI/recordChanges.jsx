@@ -251,7 +251,7 @@ const NewPeople = ({ msg }) => {
   const game = useRuntimeState("game", selectGameDate);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const names = useMemo(() => newPeopleIn(picked?.household, msg.text, { known: [...(picked?.known || []), game?.country].filter(Boolean), knownText: picked?.actorsText || "" }), [picked, msg.text, game?.country]);
+  const names = useMemo(() => newPeopleIn(picked?.household, msg.text, { known: [...(picked?.known || []), game?.country].filter(Boolean), knownText: picked?.actorsText || "", self: game?.country || "" }), [picked, msg.text, game?.country]);
   if (!names.length) return null;
   return (
     <div style={{ ...soft, marginTop: "0.3rem" }} data-oh-new-people="">

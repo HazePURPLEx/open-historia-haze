@@ -37,7 +37,11 @@ test("Roboticist 6.3: 27 elections survive loading, and each skip is told the on
   assert.match(describeElectionAttention(planElectionAttention(world, { originDate: "2016-10-01", targetDate: "2016-11-30" })), /United States: 2016-11-08 \(deadline in this segment; head-of-state/);
   // Nothing else changed (the two heads of government are checked below).
   const strip = (pack) => { const copy = JSON.parse(JSON.stringify(pack)); for (const [polity, actor] of Object.entries(copy.data.world.politicalActors.byPolity)) { if (CORRECTED.includes(polity)) { delete copy.data.world.politicalActors.byPolity[polity]; continue; } delete actor?.government?.nextElection; if (actor?.government) delete actor.government.headOfGovernment; } delete copy.scenario; return copy; };
-  assert.deepEqual(strip(next), strip(before));
+  // (6.2's stock name in two passages, now "he" and "him".)
+  const unnamed = (pack) => JSON.parse(JSON.stringify(pack).replace("When Zandar tells it", "When he tells it").replace("when Zandar says so", "when he says so")
+    .replace("and Zandar can join in", "and he can join in").replace("what it thinks of Zandar", "what it thinks of him"));
+  assert.deepEqual(strip(next), strip(unnamed(before)));
+  assert.doesNotMatch(JSON.stringify(next), /zandar/i, "the player's name is never written into the scenario");
 });
 
 // Astra 1's review (2026-12-20): in a life, a held election's result was stripped (it resolved no order of his), so

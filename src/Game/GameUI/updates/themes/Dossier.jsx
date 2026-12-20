@@ -29,9 +29,9 @@ const CaseFile = ({ still, narrow }) => {
         ))}
       </div>
       <div style={{ alignItems: "center", borderBottom: "1px solid rgba(244,241,234,0.1)", display: "flex", gap: "0.8rem", padding: "0.9rem 1rem" }}>
-        <span aria-hidden="true" style={{ alignItems: "center", border: `1px solid ${DOSSIER_BRASS}`, borderRadius: "4px", color: DOSSIER_BRASS, display: "inline-flex", fontFamily: DOSSIER_SERIF, fontSize: "1.2rem", fontWeight: 700, height: "3rem", justifyContent: "center", width: "2.6rem" }}>Z</span>
+        <span aria-hidden="true" style={{ alignItems: "center", border: `1px solid ${DOSSIER_BRASS}`, borderRadius: "4px", color: DOSSIER_BRASS, display: "inline-flex", fontFamily: DOSSIER_SERIF, fontSize: "1.2rem", fontWeight: 700, height: "3rem", justifyContent: "center", width: "2.6rem" }}>Y</span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ color: DOSSIER_IVORY, fontFamily: DOSSIER_SERIF, fontSize: "1.2rem", fontWeight: 700, letterSpacing: "0.06em" }}>ZANDAR</div>
+          <div style={{ color: DOSSIER_IVORY, fontFamily: DOSSIER_SERIF, fontSize: "1.2rem", fontWeight: 700, letterSpacing: "0.06em" }}>YOUR NAME</div>
           <div style={{ color: DOSSIER_SOFT, fontSize: "0.7rem" }}>27 · born 3 July 1988 · lives in London</div>
         </div>
         <div style={{ color: DOSSIER_BRASS, fontSize: "1rem", fontWeight: 800, marginLeft: "auto" }}>£5,000</div>

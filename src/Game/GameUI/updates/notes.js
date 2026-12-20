@@ -63,6 +63,7 @@ const NEW_UPDATES = [
         "Fate: London, Roboticist 6.3 knows when the next national election falls in 27 countries, as it stood on New Year's Day 2016: Britain, the United States, France, Germany, Russia, Japan and more.",
         "When one falls due during a time skip, the skip plays it out as an event, records the result and sets when the next one is.",
         "One a skip leaves unheld is raised again in the next, so none is quietly forgotten.",
+        "Fate: London no longer calls your hero by a stock name in two of his descriptions: it is always your own character, whatever you named him.",
       ],
     }],
   },
@@ -3218,7 +3219,7 @@ const NEW_UPDATES = [
       {
         title: "Your Own Breakthroughs",
         items: [
-          "When you play as one person, finishing an advance on the Science screen is now told as something you did yourself: \"Zandar completed Basic Fitness\".",
+          "When you play as one person, finishing an advance on the Science screen is now told as something you did yourself, under your own name.",
           "It used to say your scientists completed it, as if you were a country.",
           "Countries' breakthroughs are told as before.",
           "What your research costs is now listed under Money in and out on the Character sheet, after each time skip. It was always paid from your Fortune, but the sheet never showed where the money went.",
