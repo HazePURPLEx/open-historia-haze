@@ -30,6 +30,10 @@ Recognition lines (scenario 6.2, each on her record, e.g. a `recognise` field, a
 | Sophie | "The saint can come down from the balcony now." |
 | All three (once all are his) | "Blood, Shadows and Light. I came back for all of you." |
 
+## Before (owner's game, 2026-12-20)
+
+Screenshots in `mirrors-before/`: Sophie's page top and bottom, and the Mirrors page with all three. The Women section's tabs are The Mirrors, Sophie and Dick: the new pages go beside Sophie's. One layout fault to fix with the shared page: on Sophie's page the "Your secret" card stretches to the height of "In front of people" and stands mostly empty.
+
 ## Order and checks
 
 Part 1 items 1 to 3, then the page for all three, then 6.2 content once its drafts are approved, then recognition. Each step: tests, an update notice (minor cards; the page for all three may warrant a theme), the full suite (only the language packs and multiplayer key check are known failures), then fast-forward the trunk. No paid AI calls.
