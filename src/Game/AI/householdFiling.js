@@ -186,13 +186,15 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   };
 };
 
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null, typed = [] } = {}) => {
   const whole = String(reply ?? "");
   if (!HAS_SOMETHING.test(withoutFences(whole).text) && !(advisor && orderLinesIn(whole).length)) return whole;
   let outcome;
   try {
     const game = await readGameData({ force: true });
-    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip, asked, proposalId: messageId || journalId }, game);
+    // `typed`: his own typed lines, filed already this message: passed on, or the Advisor's repeat of them is filed
+    // again (Astra 1's retest, 2026-12-20: the watch bought twice through this wrapper).
+    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip, asked, typed, proposalId: messageId || journalId }, game);
     await mutateWorldState(async (world) => {
       if (guard && !await guard(world)) return null;
       // A legacy checker must not re-file a handled turn under another journal ID.
