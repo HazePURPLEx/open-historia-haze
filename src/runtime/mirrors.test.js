@@ -102,3 +102,46 @@ test("savings carry rounding across reload, ignore replay and start on recogniti
   assert.equal(sophie(tick(current, "2016-04-10")).hidden, 101);
   assert.deepEqual(tick(full, "2016-04-10"), full);
 });
+
+// The Mirrors plan (HazePURPLEx, 2026-12-20): what each is told, for any of the three who has a craving of her own.
+const three = (changes = {}) => {
+  const base = world();
+  const mirrors = base.household.mirrors.map((mirror) => ({ ...mirror, ...(changes[mirror.name] || {}) }));
+  return { ...base, household: normalizeHousehold({ ...base.household, mirrors }) };
+};
+const fullCode = [{ says: "Have you said your prayers?", means: "Do you need it tonight?" }, { says: "Shall we kneel together?", means: "Now. Find us a room." }, { says: "Bless you, you are too kind.", means: "I can still feel it." }];
+
+test("the Advisor is told every pick of hers, what each said, and never to ask one who refused", () => {
+  const w = three({ "Sophie Sterling": { knows: "yes", picks: [{ name: "Ana Reed", about: "a doctor at the gala", status: "agreed", said: "Yes, once" }, { name: "Bea Holt", about: "her assistant", status: "refused", said: "Not my thing" }] } });
+  const block = mirrorsBlock(w, { date });
+  assert.match(block, /So far: Ana Reed \(agreed; a doctor at the gala; said: "Yes, once"\), Bea Holt \(refused; her assistant; said: "Not my thing"\)\. One who refused is never asked again\./);
+});
+
+test("her own chat knows every one of their private words once she knows him, and none before", () => {
+  const known = herMirrorText(three({ "Sophie Sterling": { knows: "yes", code: fullCode } }), "Sophie Sterling", { date });
+  for (const line of fullCode) assert.ok(known.includes(`"${line.says}" (${line.means})`), line.says);
+  assert.match(known, /When he uses one, answer it as what it means\./);
+  const stranger = herMirrorText(three({ "Sophie Sterling": { code: fullCode } }), "Sophie Sterling", { date });
+  assert.doesNotMatch(stranger, /Shall we kneel|prayers/);
+});
+
+test("any of the three with a craving of her own gets her own lines; only the one who picks is told of picks", () => {
+  const w = three({
+    "Sophie Sterling": { knows: "yes" },
+    "Seraphina Gaskell": { knows: "yes", craves: "it rough, as hard as she gives it", feeds: "Rough", asks: ["Off the range too long."], code: [{ says: "Sparring tonight?", means: "Rough tonight?" }], offers: "Gaskell Group men and protection" },
+  });
+  const block = mirrorsBlock(w, { date });
+  assert.match(block, /Between him and Seraphina Gaskell alone: it rough, as hard as she gives it/);
+  assert.match(block, /What she puts at his disposal: Gaskell Group men and protection/);
+  assert.match(block, /"Sparring tonight\?" \(Rough tonight\?\)/);
+  assert.equal((block.match(/The women she picks out/g) || []).length, 1, "Sophie alone picks women");
+  assert.equal(w.household.mirrors.find((mirror) => mirror.name === "Seraphina Gaskell").picks, undefined);
+  assert.ok(Array.isArray(w.household.mirrors.find((mirror) => mirror.name === "Sophie Sterling").picks), "a record from before the field: the Paragon's Mirror who craves picks");
+});
+
+test("what she does while married is told only while she is: by her record, never by the words of a line", () => {
+  const married = (left) => three({ "Sophie Sterling": { doings: [], whileMarried: ["Cancelled on Edmund again"], husband: { name: "Edmund Harcastle", left } } });
+  const deedsAfter = (w) => settleMirrors(w, "2016-03-01", "2016-03-15").world.circle.people.find((person) => person.name === "Sophie Sterling").deeds || [];
+  assert.deepEqual(deedsAfter(married(false)).map((deed) => deed.text), ["Cancelled on Edmund again"]);
+  assert.deepEqual(deedsAfter(married(true)), []);
+});

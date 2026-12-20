@@ -3,7 +3,12 @@
 // (HazePURPLEx, 2026-12-17). household.mirrors, given by the scenario: one for each of his three forms.
 //
 //   { name, form, job, key, doings: [what she gets on with], knows: "no" | "suspects" | "yes", back, since,
-//     husband?: { name, about, left }, hidden, monthly, fed, picks: [{ name, date, status, said }] }
+//     husband?: { name, about, left }, hidden, monthly, fed, picks: [{ name, date, status, said }], offers, recognise }
+//
+// `offers`: what she puts at his disposal once she is his (Seraphina's men, Valeria's intelligence), told to the AI.
+// `recognise`: the line only she would know him by, said or texted (runtime/mirrors.js herMirrorText).
+// `picker`: she picks out women for the two of them (Sophie). A record from before the field: the Paragon's Mirror who
+// craves, as Sophie alone did.
 //
 // `knows`: whether she knows he is the man she lost. `back`: whether she is his again (what wins her, `key`, is given).
 // The last four are one woman's only: her husband, the money she is putting away from him, when he last gave her what she
@@ -23,6 +28,8 @@ const normalizePick = (raw) => {
   const name = oneLine(raw?.name, 80);
   return name ? { name, about: oneLine(raw.about, 240), date: dateOf(raw.date), status: PICK_STATUSES.find((status) => status === oneLine(raw.status, 12).toLowerCase()) || "picked", said: oneLine(raw.said, 200) } : null;
 };
+const pickerOf = (raw) => raw?.picker === true || list(raw?.picks).length > 0
+  || (raw?.picker === undefined && Boolean(raw?.craves) && oneLine(raw?.form, 12).toLowerCase() === "paragon");
 const normalizeMirror = (raw) => {
   const name = oneLine(raw?.name, 80);
   const form = MIRROR_FORMS.find((entry) => entry === oneLine(raw?.form, 12).toLowerCase());
@@ -30,7 +37,11 @@ const normalizeMirror = (raw) => {
   const husband = oneLine(raw.husband?.name, 80);
   return {
     name, form, job: oneLine(raw.job, 200), key: oneLine(raw.key, 240),
+    ...(oneLine(raw.offers, 300) ? { offers: oneLine(raw.offers, 300) } : {}),
+    ...(oneLine(raw.recognise, 200) ? { recognise: oneLine(raw.recognise, 200) } : {}),
     doings: list(raw.doings).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30),
+    // What she gets on with only while she is still married (her husband's in it): told only until she leaves him.
+    ...(list(raw.whileMarried).length ? { whileMarried: list(raw.whileMarried).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30) } : {}),
     ...(dateOf(raw.nextActivity) ? { nextActivity:dateOf(raw.nextActivity) } : {}),
     ...(dateOf(raw.settledThrough) ? { settledThrough: dateOf(raw.settledThrough) } : {}),
     ...(dateOf(raw.knownSince) ? { knownSince: dateOf(raw.knownSince) } : {}),
@@ -44,7 +55,7 @@ const normalizeMirror = (raw) => {
     ...(raw.craves ? { craves: oneLine(raw.craves, 120), fed: dateOf(raw.fed), feeds: oneLine(raw.feeds, 60), secret: oneLine(raw.secret, 900),
       code: list(raw.code).map((line) => ({ says: oneLine(line?.says, 160), means: oneLine(line?.means, 160) })).filter((line) => line.says && line.means).slice(0, 20),
       asks: list(raw.asks).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30) } : {}),
-    ...(raw.craves || list(raw.picks).length ? { picks: [...new Map(list(raw.picks).map(normalizePick).filter(Boolean).map((pick) => [pick.name.toLowerCase(), pick])).values()].slice(-40) } : {}),
+    ...(pickerOf(raw) ? { picks: [...new Map(list(raw.picks).map(normalizePick).filter(Boolean).map((pick) => [pick.name.toLowerCase(), pick])).values()].slice(-40) } : {}),
   };
 };
 export const normalizeMirrors = (raw) => [...new Map(list(raw).map(normalizeMirror).filter(Boolean).map((mirror) => [mirror.form, mirror])).values()].sort((a, b) => MIRROR_FORMS.indexOf(a.form) - MIRROR_FORMS.indexOf(b.form));

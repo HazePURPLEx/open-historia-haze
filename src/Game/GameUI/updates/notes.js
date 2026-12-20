@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-mirrors-three",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "The Mirrors know you better",
+      items: [
+        "Once Sophie knows who you are, she understands every one of your private phrases when you text her, not just a few.",
+        "Your Advisor now knows every woman Sophie has picked, what each said, and never asks one who said no again.",
+        "Once Sophie has left her husband, her news no longer mentions him.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-life-goes-on",
     kind: "minor",
     date: "2026-12-20",
