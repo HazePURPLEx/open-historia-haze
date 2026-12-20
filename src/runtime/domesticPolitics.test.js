@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {normalizeWorldState} from "./gameState.js";
+import {fortuneOf} from "./character.js";
+import {applyDomesticAction as act, domesticView as view, domesticPermission as can, advanceDomesticPolitics as skip} from "./domesticPolitics.js";
+
+const polity="United Kingdom";
+const world={countryStats:{Alex:{customStats:{fortune:3000}}},character:{},politicalActors:{byPolity:{
+  [polity]:{polityKey:polity,government:{legislatureSeats:20},parties:[{id:"a",name:"A",seats:11},{id:"b",name:"B",seats:9}]}
+}}};
+const people=["Alex","Sarah"].map(id=>({id,name:id,eligible:true,polity,district:"Hackney",consent:"accept",support:90,reputation:85}));
+const c={campaignId:"game",player:"Alex",playerId:"Alex",polity,people,date:"2016-01-01",elections:{council:"2016-03-01",commons:"2016-04-01"}};
+const stand={id:"s",kind:"stand",personId:"Sarah",officeId:"council",limit:0};
+const later={...c,date:"2016-05-01"};
+test("no-spend follower election, calendar, save, split skip and private authority",()=>{
+  const w=act(world,c,stand).world;
+  assert.equal(w.schedule.plans.length,3);
+  assert.equal(act(w,c,stand).world,w);
+  const mid=skip(w,{...c,date:"2016-02-01"});
+  assert.equal(view(mid,c).careers[0].stage,"candidate");
+  const end=skip(w,later);
+  assert.deepEqual(skip(mid,later),end);
+  assert.equal(skip(end,later),end);
+  const reopened=normalizeWorldState(JSON.parse(JSON.stringify(end)));
+  const v=view(reopened,later);
+  assert.equal(v.results.length,1);
+  assert.equal(v.terms.length,1);
+  assert.equal(fortuneOf(reopened,"Alex"),3000);
+  assert.ok(can(reopened,later,"Sarah","motion","Hackney"));
+  assert.ok(!can(reopened,later,"Alex","motion","Hackney"));
+  assert.ok(!can(reopened,later,"Sarah","enact",polity));
+});
+
+const myself={...stand,personId:"Alex"};
+test("known party, personal campaign and local motion only until departure",()=>{
+  const ctx={...c,people:people.map(p=>({...p,membershipAllowed:true}))};
+  let w=act(world,ctx,{id:"join",kind:"join",personId:"Alex",partyId:"a"}).world;
+  w=act(w,c,myself).world;
+  assert.equal(view(w,c).careers[0].partyId,"a");
+  assert.ok(!can(w,c,"Alex","motion","Hackney"));
+  w=skip(w,later);
+  const motion={id:"m",kind:"motion",personId:"Alex",title:"Extend library hours",jurisdiction:"Hackney"};
+  assert.equal(act(w,later,{...motion,jurisdiction:polity}).world,w);
+  w=act(w,later,motion).world;
+  assert.equal(view(w,later).motions.length,1);
+  assert.ok(!can(w,later,"Alex","enact",polity));
+  const gone=act(w,later,{id:"r",kind:"resign",personId:"Alex"}).world;
+  assert.ok(!can(gone,later,"Alex","motion","Hackney"));
+  const end={...later,date:"2021-01-01"};
+  assert.equal(view(skip(w,end),end).terms[0].departure,"expired");
+});
+test("missing facts, different residence, refusal, no transfer of loyalty",()=>{
+  for(const patch of [{eligible:null},{district:""},{polity:"Elsewhere"}]){
+    const ctx={...c,people:[{...people[1],...patch}]};
+    assert.equal(act(world,ctx,stand).world,world);
+  }
+  for(const consent of ["decline",undefined]){
+    const ctx={...c,people:[{...people[1],consent,loyalty:100}]};
+    const w=act(world,ctx,stand).world;
+    assert.equal(view(w,c).careers[0].stage,consent?"declined":"deferred");
+    assert.equal(skip(w,later),w);
+  }
+});
+test("budget ceiling, atomic ledger, retry and withdrawal",()=>{
+  const pay={kind:"fund",id:"pay",personId:"Sarah",amount:80,source:"personal"};
+  const free=act(world,c,stand).world;
+  assert.equal(act(free,c,pay).world,free);
+  let w=act(world,c,{...stand,limit:4000}).world;
+  assert.equal(act(w,c,{...pay,amount:3500}).world,w);
+  w=act(w,c,pay).world;
+  assert.equal(act(w,c,pay).world,w);
+  assert.equal(fortuneOf(w,"Alex"),2920);
+  assert.equal(w.character.ledger.length,1);
+  w=act(w,c,{id:"stop",kind:"withdraw",personId:"Sarah"}).world;
+  assert.equal(w.schedule.plans.length,0);
+  assert.equal(act(w,c,stand).world,w);
+  assert.equal(skip(w,later),w);
+});
+test("controlled loss, rejected nomination and removal",()=>{
+  for(const patch of [{support:0,reputation:0},{selected:false},{nominated:false}]){
+    const ctx={...c,people:[{...people[1],...patch}]};
+    const w=skip(act(world,ctx,stand).world,{...ctx,date:later.date});
+    const v=view(w,later);
+    assert.equal(v.terms.length,0);
+    assert.equal(v.results.length,patch.support===0?1:0);
+    assert.equal(fortuneOf(w,"Alex"),3000);
+  }
+  const w=skip(act(world,c,stand).world,later);
+  const moved={...later,people:[{...people[1],district:"Westminster"}]};
+  assert.equal(view(skip(w,moved),moved).terms[0].departure,"removed");
+});
