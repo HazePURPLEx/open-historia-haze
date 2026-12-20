@@ -17,7 +17,9 @@ test("she takes more of him the more used to him she is, to the whole of him, da
   assert.equal(withAllOf({ ease: 90, allOf: "2016-01-01" }, "2016-03-01").allOf, "2016-01-01");
   const left = withSceneLeft({ household: home(90) }, { with: ["Daisy Holt"], started: "2016-03-01", beats: [] }, [], { happened: true });
   assert.equal(left.household.profiles[0].allOf, "2016-03-01");
-  assert.match(sizeText({ with: ["Daisy Holt"] }, home(90), null), /first time she takes the whole of him/);
+  // (A guide to how much of him she is used to, written to respect how she responds now: 2026-12-19. The first
+  // time she took all of him is still dated on her profile, above.)
+  assert.match(sizeText({ with: ["Daisy Holt"] }, home(90), null), /Daisy Holt – established comfort guide only: all of him\./);
   assert.match(sizeText({ with: ["Daisy Holt"] }, home(30), null), /most of him|about half of him/);
 });
 

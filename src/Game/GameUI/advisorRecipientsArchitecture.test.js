@@ -23,7 +23,7 @@ test("Advisor runs each recipient using isolated AI conversation state and persi
   assert.match(ui, /sendMessage\(text, \{ threadId, recipient,/);
   assert.match(main, /createAdvisorSessionRegistry\(\)/);
   assert.match(main, /advisorState\(threadId\)/);
-  assert.match(main, /buildAdvisorSystemPrompt\(\{ recipient: storedRecipient, currentQuestion: userMessage, requestMode \}\)/);
+  assert.match(main, /buildAdvisorSystemPrompt\(\{\n\s*actionRequest: [^\n]*, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId \}\)/);
   assert.match(main, /recipient\.personality/);
   assert.match(main, /loadHistory\(savedMessages, threadId = "chief", \{ character = false \} = \{\}\)/);
   assert.match(main, /compactConversationHistory\(character \? restoredHistory : sanitizeAdvisorModelHistory\(restoredHistory\)\)/);
@@ -39,9 +39,13 @@ test("Chief and minister Actions require player review while both can auto-apply
   assert.match(ui, /await approveAdvisorAction\(/);
   assert.match(ui, /onDiscussAction=\{handleDiscussAction\}/);
   assert.match(ui, /onProceedAction=\{handleProceedAction\}/);
-  assert.match(ui, /canAdvisorApplyProjectOps\(threadId, recipient\)/);
-  assert.match(ui, /await applyAdvisorProjectProposal\(/);
-  assert.match(ui, /mutateWorldState,/);
+  // A one-to-one reply's Projects are shown for review and never applied (order executor, 2026-12-19); a group's
+  // spoken orders still apply them through the same gate (advisorGroupOrders.js).
+  assert.match(ui, /projectsApplied: "none, explicit review required"/);
+  const group = read("./advisorGroupOrders.js");
+  assert.match(group, /canAdvisorApplyProjectOps\(speakerId, recipient\)/);
+  assert.match(group, /await applyAdvisorProjectProposal\(/);
+  assert.match(group, /mutateWorldState,/);
   assert.doesNotMatch(ui, /applyAdvisorProjects\(/);
   assert.match(ui, /mutatePlayerAdvisorState\(\(stored\) => replaceAdvisorThread/);
   assert.match(ui, /recipientLocked/);

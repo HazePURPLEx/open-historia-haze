@@ -59,5 +59,5 @@ test("in a life sim an Action card is his to ask for: none offered, and no secon
   const life = main.slice(main.indexOf("const LIFE_ACTIONS_DIRECTIVE"), main.indexOf("// Lets the UI offer a real \"Send message"));
   assert.match(life, /Only when his latest message itself asks for one/);
   assert.doesNotMatch(life, /actively recommend/);
-  assert.match(advisor, /canPropose: canProposeActions && !lifeFocusOn\(moment\.world, actorGame\?\.country \|\| ""\)/);
+  assert.match(advisor, /canProposeActions && !lifeFocusOn\(moment\.world, actorGame\?\.country \|\| ""\)/);
 });

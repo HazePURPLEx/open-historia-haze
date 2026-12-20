@@ -108,7 +108,9 @@ test("ordinary Advisor budget recommendations require complete unambiguous JSON 
  assert.ok(typedProjectPresence(updated.world,replyId,draft));
  assert.throws(()=>planTypedProjectStart({...context,world:updated.world,draft,replyId}));
  const ui=readFileSync(new URL("../Game/GameUI/advisor.jsx",import.meta.url),"utf8");
- assert.match(ui,/canApplyProjects = !typedRequest && canAdvisorApplyProjectOps\(threadId, recipient\) && !budgetBlockPresent/);
+ // (No reply applies Projects by itself since the order executor, 2026-12-19: a budget is a draft to approve.)
+ assert.match(ui,/if \(budgetProposal && !typedRequest && permitsTypedAdvisorRequest\(threadId, recipient/);
+ assert.match(ui,/projectsApplied: "none, explicit review required"/);
 });
 test("shared host refuses budget authority fields without dropping the cap into an uncapped plan",()=>{
  for(const fields of [{monthlyCeilingMinor:0},{budgetRevision:1}]){

@@ -94,7 +94,7 @@ test("a player's typed order reaches their troops through the function the skip'
   const skip = read("./gameplay.js");
   assert.equal(skip.includes("actionsCommandTroops"), false);
   assert.equal(read("./frontApply.js").includes("COMMAND_WORDS"), false);
-  assert.match(skip, /const foughtBefore = await forecastTurnFronts\(\{\s*world: bundle\.world,/);
+  assert.match(skip, /const foughtBefore = mode === "auto" \? null : await forecastTurnFronts\(\{\s*world: bundle\.world,/);
   assert.match(skip, /if \(frontsForecast\) frontsForecast\.orderFunction = segmentCount === 1 && plannedActionCount > 0;/);
   // (Its lookups are declared as whoever pays for the round says: gameplay.js skipRules.)
   assert.match(skip, /const baseSegmentLookups = withFrontOrderFunction\(buildTaskLookups\(segmentBundle, \{ enabled: lookupsOn \}\), frontOrderCall\(context\)\);/);

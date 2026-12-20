@@ -47,7 +47,7 @@ test("the world keeps a scenario's form, and the Advisor's panel shows it until 
 
 test("the Advisor's record lines wait for a running turn or pre-game history before they are filed", () => {
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /if \(!character && hasRecordLines\(written\)\) await idleForFiling\(\);\n\s*const reply = character \|\| !mayFileReply\(filingCampaign, written, "Advisor"\)/);
+  assert.match(main, /if \(!scope && !character && filesRecords\) \{[\s\S]{0,400}?if \(hasRecordLines\(answered\)\) await idleForFiling\(\);\n\s*assertConversation\(\);\n\s*reply = mayFileReply\(filingCampaign, answered, "Advisor"\)/);
   assert.match(main, /\(\?:HOUSEHOLD\|CHARACTER\|LEDGER\|SCIENCE\|SCHEDULE\|CIRCLE\|VENTURES\?\|DEALS\?\|DECISIONS\?\|PRESS\|INVESTORS\?\|GOVERNMENT\|HOME\|STATS\?\)/);
 });
 

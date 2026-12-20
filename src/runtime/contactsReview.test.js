@@ -31,15 +31,17 @@ test("record lines in a code fence are shown, never filed", () => {
   const filing = read("../Game/AI/householdFiling.js");
   assert.match(filing, /const FENCED = \/```\[\\s\\S\]\*\?```\/g;/);
   assert.match(filing, /const \{ text, blocks \} = withoutFences\(whole\);/);
-  assert.match(filing, /return restored\(shown\);/);
+  assert.match(filing, /reply: restored\(shown\)/);
 });
 
 test("the Advisor's prompt: no private channel, the voices, the keeper's records in its own room, the filing checklist", () => {
   const main = read("../Game/AI/main.jsx");
-  const advisor = main.slice(main.indexOf("async function buildAdvisorSystemPrompt"), main.indexOf("const changeId = () =>"));
+  const advisor = main.slice(main.indexOf("async function buildAdvisorSystemPrompt"), main.indexOf("const campaignIdentity = () =>"));
   assert.match(advisor, /const chatData=Array\.isArray\(shownChats\) \? shownChats\.filter\(\(chat\) => !isPrivateChannelChat\(chat, worldData\?\.household\)\) : shownChats;/);
   assert.ok(advisor.indexOf("const chatData=") < advisor.indexOf("findPastTalks("), "filtered before the past talks are searched");
-  assert.match(advisor, /const filingLast = !typed && \(householdDirective \|\| characterDirective \|\| personDirective \|\| circleDirective \|\| scheduleDirective \|\| governmentDirective\) \? FILING_CHECKLIST : "";/);
+  // (An ordinary chat where his records are kept; a message carrying his orders has the order executor's own rule.)
+  assert.match(advisor, /const keepsRecords = !typed && !isSharedMultiplayerSession\(\)\n\s*&& Boolean\(householdDirective \|\| characterDirective \|\| personDirective \|\| circleDirective \|\| scheduleDirective \|\| governmentDirective\);/);
+  assert.match(advisor, /: keepsRecords \? FILING_CHECKLIST : "Discussion only\./);
   assert.match(advisor, /const voicesLast = householdDirective && !typed \?/);
   assert.match(advisor, /const sceneThread = meetingMode && threadId \? threadId :/);
   const leader = main.slice(main.indexOf("export async function buildDiplomaticSystemPrompt"), main.indexOf("const advisorSessions ="));
@@ -52,9 +54,10 @@ test("a reply's records are filed only in the campaign it was asked in, and not 
   const main = read("../Game/AI/main.jsx");
   assert.match(main, /const mayFileReply = \(campaign, text, who = "A reply"\) => \{/);
   assert.match(main, /isSimulationBusy\(\) \? "a turn is running"/);
-  assert.match(main, /const reply = character \|\| !mayFileReply\(filingCampaign, written, "Advisor"\) \? written : await fileHouseholdReply\(/);
+  assert.match(main, /reply = mayFileReply\(filingCampaign, answered, "Advisor"\) \? await fileHouseholdReply\(answered, \{ advisor: true, journalId: _changeId \|\| "" \}\) : answered;/);
   assert.match(main, /if \(mayFileReply\(filingCampaign, parsed\.reply, speakingAs\)\) parsed\.reply = await fileHouseholdReply\(/);
-  assert.match(main, /if \(!mayFileReply\(campaign, record\.text,/);
+  // A group chat files nothing: its record lines are taken out and it is discussion only (order executor, 2026-12-19).
+  assert.match(main, /record\?\.text && !record\.silent \? \{ \.\.\.record, text: discussionReply\(record\.text\) \} : record/);
 });
 
 test("the records line shows every entry saved for a message, and is offered wherever the Advisor carried records", () => {

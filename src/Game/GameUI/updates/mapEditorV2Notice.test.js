@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { NOTICE_UPDATES, UPDATES } from "./notes.js";
+import { UPDATES } from "./notes.js";
+// The list the opening notice really reads (updateNotices.js), the company notice included.
+import { NOTICE_UPDATES } from "./businessNotice.js";
 import { UPDATES_SHOWN_MOST, noticePages, pendingUpdates, previewedUpdates } from "./updateNotices.js";
 
 const UPDATE_ID = "2026-11-map-editor-v2";

@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-advisor-keeps-records",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Your Advisor keeps your records again",
+      items: [
+        "When you chat with your Advisor, what happens is written into your records again: people you meet, nights, gifts, purchases, plans and the rest of your household.",
+        "Anything you start, buy or found is set up whole in the same reply, and anything left half set up is finished in the next one.",
+        "A reply written while a time skip is running waits for it before anything is filed.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-your-orders-reach-the-world",
     kind: "minor",
     date: "2026-12-20",

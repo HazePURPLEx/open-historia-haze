@@ -30,5 +30,5 @@ test("trading is settled once even when there is no venture", () => {
   assert.equal(aiTakings(world.character, 14)[0].amount, 8000);
   const source = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(source, /if \(hasVentures \|\| tradingIncome.length\)/);
-  assert.equal(source.split("...settled.payments, ...tradingIncome").length, 2);
+  assert.equal(source.split("...settled.payments, ...(to === stop ? tradingIncome : [])").length, 2);
 });
