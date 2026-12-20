@@ -13,6 +13,8 @@ const load = async (version) => {
   const zip = await JSZip.loadAsync(await readFile(new URL(`../../scenarios/Fate-London-Roboticist-${version}-Scenario.zip`, import.meta.url)));
   return JSON.parse(await zip.file("scenario.json").async("string"));
 };
+// Governments corrected on Astra 2's review (checked below), left out of the "nothing else changed" comparison.
+const CORRECTED = ["Australia", "Brazil", "France", "India", "Indonesia", "Italy", "South Korea", "Bulgaria", "Croatia", "Ireland", "Latvia", "Luxembourg", "Romania", "Spain"];
 const due = (world, originDate, targetDate) => planElectionAttention(world, { originDate, targetDate, limit: 50 }).selected
   .filter((row) => row.status === "deadline").map((row) => row.polity).sort();
 
@@ -34,7 +36,7 @@ test("Roboticist 6.3: 27 elections survive loading, and each skip is told the on
   assert.equal(later.find((row) => row.polity === "Australia").status, "open-window");
   assert.match(describeElectionAttention(planElectionAttention(world, { originDate: "2016-10-01", targetDate: "2016-11-30" })), /United States: 2016-11-08 \(deadline in this segment; head-of-state/);
   // Nothing else changed (the two heads of government are checked below).
-  const strip = (pack) => { const copy = JSON.parse(JSON.stringify(pack)); for (const actor of Object.values(copy.data.world.politicalActors.byPolity)) { delete actor?.government?.nextElection; if (actor?.government) delete actor.government.headOfGovernment; } delete copy.scenario; return copy; };
+  const strip = (pack) => { const copy = JSON.parse(JSON.stringify(pack)); for (const [polity, actor] of Object.entries(copy.data.world.politicalActors.byPolity)) { if (CORRECTED.includes(polity)) { delete copy.data.world.politicalActors.byPolity[polity]; continue; } delete actor?.government?.nextElection; if (actor?.government) delete actor.government.headOfGovernment; } delete copy.scenario; return copy; };
   assert.deepEqual(strip(next), strip(before));
 });
 
@@ -70,4 +72,30 @@ test("Roboticist 6.3 starts with the heads of government of 1 January 2016 (Astr
   const by = (await load("6.3")).data.world.politicalActors.byPolity;
   assert.equal(by.Taiwan.government.headOfGovernment, "Mao Chi-kuo");
   assert.equal(by.Iceland.government.headOfGovernment, "Sigmundur Davíð Gunnlaugsson");
+});
+
+test("Roboticist 6.3 starts with the governments of 1 January 2016 (Astra 2's review), whole after loading", async () => {
+  const by = normalizeWorldState((await load("6.3")).data.world).politicalActors.byPolity;
+  const coalition = (polity) => by[polity].government.coalitionPartyIds;
+  assert.deepEqual(coalition("Australia"), ["liberal-party-of-australia", "national-party-of-australia"]);
+  assert.deepEqual(coalition("Ireland"), ["fine-gael", "labour-party"]);
+  assert.equal(coalition("Brazil").length, 9);
+  assert.equal(coalition("Italy").length, 7);
+  assert.equal(coalition("India").length, 6);
+  assert.ok(!coalition("Indonesia").includes("golkar"), "Golkar came over on 25 January 2016");
+  assert.deepEqual(coalition("Croatia"), ["sdp", "hns", "ids", "hsu"]);
+  assert.ok(!by["South Korea"].parties.some((row) => row.id === "people_party"), "founded 2 February 2016");
+  assert.deepEqual([by.Romania.government.rulingPartyIds, by.Romania.parties.some((row) => row.id === "technocrats")], [[], false]);
+  for (const polity of ["Spain", "Latvia", "Croatia"]) assert.equal(by[polity].government.status, "caretaker", polity);
+  assert.match(by.Luxembourg.government.coalitionName, /Bettel–Schneider/);
+  // Every party a government names is one of its parties, and each party's flags agree with the government's lists.
+  for (const polity of CORRECTED) {
+    const { government, parties } = by[polity];
+    const ids = new Set(parties.map((row) => row.id));
+    for (const pid of [...government.rulingPartyIds, ...government.coalitionPartyIds]) assert.ok(ids.has(pid), `${polity}: ${pid}`);
+    for (const row of parties) {
+      assert.equal(Boolean(row.ruling), government.rulingPartyIds.includes(row.id), `${polity} ${row.id} ruling`);
+      assert.equal(Boolean(row.coalition), government.coalitionPartyIds.includes(row.id), `${polity} ${row.id} coalition`);
+    }
+  }
 });

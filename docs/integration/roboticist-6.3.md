@@ -42,4 +42,6 @@ Astra 2's review (2026-12-20) corrected Austria, Ireland, France and Italy to wh
 
 Astra 1's review (2026-12-20) found that in a one-person life the skip's held election was thrown away: a life skip keeps no country's politics unless an order of the player's causes it. Now an election handed to the skip is the one exception: its event's political record operations for that country stand (`lifeOrderLevers.js` LIFE_ELECTION_RULE), and the skip's answer format and levers keep them while one is due. Any other country's politics in a life skip still go. The same review corrected two starting heads of government: Taiwan's (Mao Chi-kuo) and Iceland's (Sigmundur Davíð Gunnlaugsson).
 
+Astra 2's second review (2026-12-20) corrected the governments of 1 January 2016 in 14 countries: full coalitions for Australia, Brazil, France, India, Indonesia (without Golkar, which came over on 25 January; with PAN, which joined in September 2015), Italy, Bulgaria and Ireland; caretakers in Croatia (Milanović's coalition until 22 January), Latvia and Spain; Luxembourg's government named Bettel–Schneider; Romania's Cioloș cabinet with no governing party; and South Korea's People's Party taken out until its founding on 2 February 2016.
+
 Tests: `src/runtime/roboticist63.test.js`, `src/Game/AI/lifeOrderLevers.test.js`.
