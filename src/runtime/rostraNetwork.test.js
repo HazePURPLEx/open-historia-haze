@@ -159,3 +159,23 @@ test("a country's leader: replies, reactions and trends are asked for too, with 
   assert.ok(after.socialFeed[0].likes > 100000);
   assert.equal(after.person, undefined, "nothing of one person's is made for it");
 });
+
+// "why does the player start with 17million rostra followers" (HazePURPLEx, 2026-12-20): a Fate game's Rostra account
+// made before the player's person group existed was a leader's (22 million or so), and kept.
+test("one person starts with his own fame's following, whenever his group is made, and a leader's start kept is made again", async () => {
+  const { rostraAccounts } = await import("./rostraLife.js");
+  const name = "Zandar Zandarian";
+  const person = { stats: [{ key: "publicProfile", label: "Public profile", kind: "number" }], values: { publicProfile: 20 } };
+  const own = (world) => rostraAccounts(world, name)[0].followers;
+  // No person group yet, but his own sheet: one person.
+  const early = own({ person });
+  assert.ok(early < 1000, String(early));
+  // Kept already at the leader's start (17,839,663 for this name): made again from his fame.
+  const leaderStart = own({});
+  assert.ok(leaderStart > 1.6e7, String(leaderStart));
+  assert.equal(own({ person, rostra: { accounts: [{ key: "", followers: leaderStart }] } }), early);
+  // A number that has moved since is his own, kept as it is.
+  assert.equal(own({ person, rostra: { accounts: [{ key: "", followers: leaderStart + 5 }] } }), leaderStart + 5);
+  // A nation game's leader (no sheet of his own) keeps a leader's following.
+  assert.equal(own({ rostra: { accounts: [{ key: "", followers: leaderStart }] } }), leaderStart);
+});

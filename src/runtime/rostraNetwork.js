@@ -71,10 +71,16 @@ export const ownKey = (post) => (post?.ven ? `v:${clean(post.ven)}` : post?.co ?
 export const followersForFame = (fame) => Math.round(40 * 10 ** (Math.max(0, Math.min(100, Number(fame) || 0)) / 100 * 5.3));
 // His accounts now: himself, each identity he can still use, each venture that is out. `person` false: a country's
 // leader, with a leader's following.
+// A leader's start, as his own account is first made when he is not one person: 22 million or so.
+const leaderStart = (name) => whole(2.2e7 * (0.75 + seededLuck(`:${name}`) * 0.5));
 export const accountsOf = (world, { person = true, author = "", role = "", fame = 0, identities = [], ventures = [], companies = [] } = {}) => {
   const kept = new Map(list(world?.rostra?.accounts).map((account) => [account.key, account]));
+  // One person's own account kept at a leader's start exactly, never moved since: made before the game knew he was one
+  // person, and not his ("why does the player start with 17million rostra followers", HazePURPLEx, 2026-12-20). It is
+  // made again from his fame. Exactly that number, which no post or week can have left it at.
+  const wrong = person && kept.get("")?.followers === leaderStart(author);
   const made = (key, name, about, start, more = {}) => {
-    const account = kept.get(key);
+    const account = key === "" && wrong ? null : kept.get(key);
     return { key, name: clip(name, 60), role: clip(about, 90), bio: account?.bio || "", fans: account?.fans || [], followers: account ? account.followers : whole(start * (0.75 + seededLuck(`${key}:${name}`) * 0.5)), ...more };
   };
   return [

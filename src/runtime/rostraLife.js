@@ -24,8 +24,11 @@ const list = (value) => (Array.isArray(value) ? value : []);
 export const PUBLIC_PROFILE = "Public profile";
 
 // His accounts, in the game as it stands.
+// One person: his group says so, or the world has his own sheet (a nation game has none). The sheet comes with the
+// scenario; the group is made when the game starts, and a Rostra account made before it was a leader's, 17 million
+// followers strong (HazePURPLEx, 2026-12-20).
 export const rostraAccounts = (world, country) => {
-  const person = playerIsPerson(world, country);
+  const person = playerIsPerson(world, country) || list(world?.person?.stats).length > 0;
   const leader = leaderOf(world, country);
   return accountsOf(world, {
     person,

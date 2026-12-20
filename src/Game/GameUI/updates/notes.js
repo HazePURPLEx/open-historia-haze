@@ -122,6 +122,7 @@ const NEW_UPDATES = [
         "Once you have read them, it shows where you live now.",
         "Anything you buy by typing it yourself is charged once, however your Advisor repeats it back to you.",
         "The list of what changed shows your money in your own currency, not always in dollars.",
+        "When you play as one person, your Rostra account starts with the following your own fame earns, not a national leader's millions; one that started wrongly is corrected.",
       ],
     }],
   },
