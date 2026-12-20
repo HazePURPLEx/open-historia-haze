@@ -22,7 +22,7 @@ import { normalizeSchedule } from "./schedule.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
-import { normalizePerson } from "./person.js";
+import { normalizePerson, personStatRow } from "./person.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
@@ -115,11 +115,13 @@ const clip = (value, most) => {
   return said.length > most ? `${said.slice(0, most - 1).trimEnd()}…` : said;
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const money = (value) => {
+// In his fortune's own currency, as its stat writes it (£ in Fate: London); "$" only where his stats name none. It was
+// always "$" ("Fortune: −$30" in a pounds game, HazePURPLEx, 2026-12-20).
+const money = (value, { prefix = "$", suffix = "" } = {}) => {
   const n = Number(value) || 0;
   const abs = Math.abs(n);
   const short = abs >= 1e9 ? `${(abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}bn` : abs >= 1e6 ? `${(abs / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}m` : abs >= 1e3 ? `${Math.round(abs / 1e3)}k` : `${Math.round(abs)}`;
-  return `${n < 0 ? "−" : "+"}$${short.replace(/\.0(?=[a-z])/, "")}`;
+  return `${n < 0 ? "−" : "+"}${prefix}${short.replace(/\.0(?=[a-z])/, "")}${suffix}`;
 };
 
 // A collection's records compared by their key: those added, removed, and changed (before, after).
@@ -435,7 +437,7 @@ const personNotes = (before, after) => {
     const a = Object.hasOwn(was.values, stat.key) ? was.values[stat.key] : null;
     const b = Object.hasOwn(now.values, stat.key) ? now.values[stat.key] : null;
     if (a === b) continue;
-    notes.push(stat.kind === "currency" && Number.isFinite(a) && Number.isFinite(b) ? `${text(stat.label, 60)}: ${money(b - a)}` : `${text(stat.label, 60)}: ${number(a)} → ${number(b)}`);
+    notes.push(stat.kind === "currency" && Number.isFinite(a) && Number.isFinite(b) ? `${text(stat.label, 60)}: ${money(b - a, stat.prefix || stat.suffix ? { prefix: stat.prefix || "", suffix: stat.suffix || "" } : undefined)}` : `${text(stat.label, 60)}: ${number(a)} → ${number(b)}`);
   }
   return notes;
 };
@@ -527,9 +529,9 @@ const number = (value) => (value === null || value === undefined ? "none"
 // Never the growth engine's own bookkeeping (`continuity`: remainders, anchors, rates), which game 22's Changes tab
 // showed as "Anchor Value: none → 0" (HazePURPLEx, 2026-12-10). It is still kept with the change, so an undo puts it
 // back with the stats it moved.
-const statNotes = (stats, fortuneStat) => Object.entries(stats).filter(([key]) => !key.startsWith("continuity.")).map(([key, [was, now]]) => {
+const statNotes = (stats, fortuneStat, currency) => Object.entries(stats).filter(([key]) => !key.startsWith("continuity.")).map(([key, [was, now]]) => {
   const name = key.split(".").at(-1);
-  if (name === fortuneStat && Number.isFinite(was) && Number.isFinite(now)) return `Fortune: ${money(now - was)}`;
+  if (name === fortuneStat && Number.isFinite(was) && Number.isFinite(now)) return `Fortune: ${money(now - was, currency)}`;
   return `${statName(key)}: ${number(was)} → ${number(now)}`;
 });
 
@@ -551,7 +553,9 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
   const notes = sections.flatMap((key) => NOTES_OF[key](before?.[key], after?.[key]));
   const stats = sections.length ? statMoves(before, after, player) : {};
   const fortuneStat = normalizeCharacter(after?.character).settings.fortuneStat;
-  return { notes: [...notes, ...statNotes(stats, fortuneStat)].slice(0, NOTES_MOST), sections, stats };
+  const row = personStatRow(after?.person, fortuneStat);
+  const currency = row && (row.prefix || row.suffix) ? { prefix: row.prefix || "", suffix: row.suffix || "" } : undefined;
+  return { notes: [...notes, ...statNotes(stats, fortuneStat, currency)].slice(0, NOTES_MOST), sections, stats };
 };
 
 const newId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;

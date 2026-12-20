@@ -14,4 +14,11 @@ Four places change, so they all tell the same storm:
 
 The line is the one place the game speaks for him. The guidelines say his words are only what the player types, so the opening marks it as the scenario's own, said once, the one exception to that rule.
 
+## After the owner's first 6.5 game (2026-12-20)
+
+The opening played as written. Two fixes came out of it:
+
+- **The Emperor is a secret identity from the start.** His own Public profile went from 20 to 40 for things only the unidentified Emperor was known to have done. Now "The Emperor" is on his sheet as a secret identity: active, unidentified, fame 90. The storm rule says that until someone links them, what he does as the Emperor moves that identity's fame, never his own Public profile (rule 1.5). The Advisor sees it among his secret identities, and the time skip sees it as another person with its own fame.
+- **His voices wake with the merge.** The Warlord spoke on the ledge, before the man from 2115 arrived. Step 4 now says his voices wake with his powers, and none speaks before then.
+
 Tests: `src/runtime/roboticist65.test.js`.

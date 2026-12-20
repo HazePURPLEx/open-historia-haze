@@ -276,3 +276,17 @@ test("an ordinary phone message is not a contact metadata journal entry", () => 
   const after = { phone: { threads: [{ author: "Test contact", heat: 0, messages: [{ text: "Hello" }] }] } };
   assert.deepEqual(describeRecordChanges(before, after).sections, []);
 });
+
+// "Fortune: −$30" in a pounds game (HazePURPLEx, 2026-12-20): money in the change list is written in his fortune's own
+// currency, as its stat has it; "$" only where his stats name none.
+test("a change's money is written in his fortune's own currency", async () => {
+  const { describeRecordChanges } = await import("./recordChanges.js");
+  const pounds = { key: "fortune", label: "Fortune", kind: "currency", prefix: "£", suffix: "" };
+  const world = (fortune, stats = [pounds]) => ({ character: { settings: { fortuneStat: "fortune" }, possessions: [{ name: fortune > 2900 ? "Coat" : "Coat (worn)" }] },
+    person: { stats, values: { fortune } }, countryStats: { P1: { customStats: { fortune } } } });
+  const said = describeRecordChanges(world(2940), world(2910)).notes.join(" | ");
+  assert.match(said, /−£30/);
+  assert.doesNotMatch(said, /\$/);
+  const plain = [{ ...pounds, prefix: "" }];
+  assert.match(describeRecordChanges(world(2940, plain), world(2910, plain)).notes.join(" | "), /−\$30/);
+});

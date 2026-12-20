@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { normalizeWorldState } from "./gameState.js";
 import { powersLastBlock } from "./powersInPlay.js";
+import { advisorCharacterBlock, skipIdentitiesBlock } from "./character.js";
 
 const load = async (version) => {
   const zip = await JSZip.loadAsync(await readFile(new URL(`../../scenarios/Fate-London-Roboticist-${version}-Scenario.zip`, import.meta.url)));
@@ -29,11 +30,21 @@ test("Roboticist 6.5: the storm carries him into the sky, a hundred bolts, his o
   assert.match(world.simulationRules, /Everyone wants to know who the Emperor is;/);
   assert.doesNotMatch(world.simulationRules, /came down on his feet/);
   assert.match(powersLastBlock(world.character, { date: "2016-01-01", question: "chain lightning", world }), /- Lightning: Blue and gold lightning from his hands/);
+  // From the owner's first 6.5 game (2026-12-20). His voices wake with the merge, not on the ledge.
+  assert.match(world.chatRules, /his powers wake through him all at once, and his voices with them: none of his voices speaks before this moment\./);
+  // The Emperor is a secret identity of his from the start, unidentified and world-famous: what he does as the Emperor
+  // moves its fame, never his own Public profile (which went 20 to 40 in that game).
+  const [emperor] = world.character.identities;
+  assert.deepEqual([emperor.name, emperor.status, emperor.fame, emperor.knownBy], ["The Emperor", "active", 90, ""]);
+  assert.match(world.simulationRules, /Until someone links them, the Emperor is a secret identity of his \(1\.5, on his sheet\)[^.]*never his own Public profile\./);
+  assert.match(advisorCharacterBlock(world.character, { player: "Rowan Marsh", date: "2016-01-01" }), /Secret identities: The Emperor \(active, exposure unidentified[^)]*fame 90/);
+  assert.match(skipIdentitiesBlock(world.character), /- The Emperor: fame 90\/100\./);
   // The opening still stops on his choice, and nothing else changed.
   const plain = (pack) => {
     const copy = JSON.parse(JSON.stringify(pack)); delete copy.scenario;
     for (const key of ["chatRules", "simulationRules"]) delete copy.data.world[key];
     for (const power of copy.data.world.character.powers) if (power.name === "Lightning") delete power.does;
+    delete copy.data.world.character.identities;
     return copy;
   };
   assert.deepEqual(plain(next), plain(before));
