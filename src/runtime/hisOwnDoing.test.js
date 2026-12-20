@@ -10,12 +10,24 @@ const busy = { schedule: { plans: [{ id: "p", what: "Dinner", date: "2016-01-09"
 
 test("a skip has as many events of his life as there is matter for, and is told last what he did", () => {
   const nothing = hisDeeds({}, period);
-  assert.equal(lifeMostFor({}, nothing), 1);
+  // Three to start with: his home and city, his name and what he has made, and the people who know him live on.
+  assert.equal(lifeMostFor({}, nothing), 3);
   assert.match(hisDoingBlock(nothing, { player: "Zandar" }), /This and Nothing Else\]\n- Nothing: he ordered and planned nothing[\s\S]*slept with nobody new/);
   const deeds = hisDeeds(busy, { ...period, orders: 1 });
   assert.deepEqual(deeds, { orders: 1, plans: ["Dinner on 2016-01-09, with Daisy Holt"], routines: ["Boxing"] });
-  assert.equal(lifeMostFor(busy, deeds), 6);
+  assert.equal(lifeMostFor(busy, deeds), 8);
   assert.match(hisDoingBlock(deeds), /His orders under[\s\S]*Planned: Dinner on 2016-01-09[\s\S]*Routines: Boxing/);
+  // His household's people count as his circle's do, each name once (Daisy is in both), at most four.
+  const household = { ...busy, household: { contacts: [{ name: "Daisy Holt" }, { name: "Ida Lane" }], brides: [{ name: "Mia Torres" }], lovers: [{ name: "Ana Reed" }, { name: "Bea Holt" }] } };
+  assert.equal(lifeMostFor(household, deeds), 8 - 1 + 4);
+  // "why are events so basic" (HazePURPLEx, 2026-12-20): only he is held to his list; everyone else lives on in full,
+  // and only what reaches him waits at his door.
+  const told = hisDoingBlock(deeds, { player: "Zandar" });
+  assert.match(told, /Zandar did not buy, sell, rent, start, join[\s\S]*slept with nobody new\./);
+  assert.match(told, /Everyone else lives their own life, whether he is there or not\.[\s\S]*their steps happen in full/);
+  assert.match(told, /Only what reaches him stops at his door, waiting for his answer/);
+  assert.match(told, /Never fill it with something he did that is not on the list\./);
+  assert.doesNotMatch(told, /If that leaves few events of his life, write few/);
   const asked = lifeMixTargets({ min: 8, max: 12, spanDays: 31 });
   const quiet = lifeMixTargets({ min: 8, max: 12, spanDays: 31, most: 1 });
   assert.deepEqual([quiet.life, quiet.country, quiet.world, asked.total - quiet.total], [1, asked.country, asked.world, asked.life - 1]);

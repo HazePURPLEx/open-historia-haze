@@ -156,7 +156,7 @@ export const buildSegmentBriefing = (priorEvents) => {
 export const lifeSegmentMix = ({ life = 0, country = 0, world = 1, home = "" } = {}) => {
   const where = String(home || "").trim() || "the country he lives in";
   const roundups = Math.max(1, Number(world) || 1);
-  return `Of them: at most ${life} of his own life (what comes to him; nothing he did but what [What He Did This Period] lists), about ${country} of ${where}'s news, and exactly ${roundups} world roundup${roundups === 1 ? "" : "s"}. `
+  return `Of them: at most ${life} of his own life (what the people and things of his life did, and what came to him; nothing he did but what [What He Did This Period] lists), about ${country} of ${where}'s news, and exactly ${roundups} world roundup${roundups === 1 ? "" : "s"}. `
     + `Everything else abroad, every world storyline included, is told inside ${roundups === 1 ? "that roundup" : "those roundups"} and never in an event of its own: `
     + `a world storyline's storylineUpdates record goes on the roundup that tells it, which lists the country in its concerns.`;
 };

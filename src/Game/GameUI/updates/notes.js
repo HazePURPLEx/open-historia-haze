@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-life-goes-on",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "The people in your life get on with theirs",
+      items: [
+        "In a one-person life, the people around you now pursue their own plans while you are away: friends, staff, rivals, the press and the women in your life take real steps of their own.",
+        "Only what reaches you waits for your answer, and you still never do anything in a time skip that you did not order.",
+        "Your own life gets more room in each time skip, even early in a game when you know few people.",
+        "Fate: London, Roboticist 6.1 brings back fuller event writing: longer stories with the people quoted, and a world that answers back.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-advisor-keeps-records",
     kind: "minor",
     date: "2026-12-20",
