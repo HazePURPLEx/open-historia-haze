@@ -13,7 +13,7 @@ Plan: [../native-event-engine.md](../native-event-engine.md). This log records e
 | Command | Result |
 |---|---|
 | `node --test src/runtime/roboticist65.test.js src/runtime/lifeEvents.test.js src/runtime/unseenEvents.test.js src/runtime/recordChanges.test.js src/Game/AI/scriptedEventResolution.test.js src/Game/AI/scriptedEventBindings.test.js src/Game/AI/advisorRoute.test.js src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js` | 115 pass, 0 fail |
-| `npm test` | see below |
+| `npm test` | 13,655 tests: 13,628 pass, 24 fail, exactly the known 24 (22 language packs, institution translations, multiplayer projection) |
 
 ### What the AI is sent today (mock AI, no tokens)
 
@@ -32,6 +32,16 @@ Raw records: [baseline-requests.jsonl](baseline-requests.jsonl).
 
 | Builder | Branch | Commit | Checkpoint |
 |---|---|---|---|
-| Agent 1, engine | `native-events/core` | `528465e5` | reported complete, 175/175; to merge at checkpoint 1 |
-| Agent 2, state and choices | | | |
-| Agent 3, cards and events | | | |
+| Agent 1, engine | `native-events/core` | `528465e5` | merged at checkpoint 1 |
+| Agent 2, state and choices | `native-events/effects` | `073694d2` | not yet reported; trial merge only |
+| Agent 3, cards and events | `native-events/cards` | `2c720ea2` | merged at checkpoint 1 |
+
+## Checkpoint 1: Agents 1 and 3 merged
+
+- Both branches start from `0d467a9e`. No file is touched by two builders, so neither merge had a conflict.
+- Native events tests together: 26 pass, 0 fail. With a trial merge of Agent 2's `073694d2` as well: 39 pass, 0 fail.
+- Effect check: all 24 effects named by Agent 3's Roboticist pack are among the 31 Agent 2 provides. Seven are provided but not yet used: schedulePrivateDemo, scheduleFeedback, scheduleResponse, rescheduleInvitation, acknowledge, offerConversation, writtenReply.
+- Agent 3's 172 interface strings were added to `public/lang/catalog-en.json`. The catalog and no-gradients tests pass.
+- Nothing is connected to the game yet, so no provider request can have changed. The request comparison is run again once the cards are mounted.
+
+Next: once Agent 2 reports, merge `native-events/effects`, then mount the card in the Advisor and timeline behind a disabled flag. Register `world.nativeEvents` as private, then run events 1 to 3 with the provider disconnected.
