@@ -51,8 +51,25 @@ test("Roboticist 6.6: Magnetism, Dick's calls and her voice agree with the game,
     delete copy.scenario;
     for (const p of copy.data.world.character.powers) if (["Magnetism", "Dick's Long Distance"].includes(p.name)) { delete p.does; delete p.limits; }
     for (const v of copy.data.world.household.bedroom.voices) if (v.name === "Her pussy") delete v.sounds;
+    // (And, later the same day, that his Actions happen as written: the test below.)
+    for (const task of ["jumpForward", "autoJumpForward"]) { delete copy.data.prompts.guidance.tasks[task].orders; delete copy.data.prompts.guidance.tasks[task].difficulty; }
+    copy.data.world.simulationRules = copy.data.world.simulationRules.replace(/A crime (never silently succeeds just because he ordered it|he orders happens as he wrote it, but never silently: the law can still answer it)\./, "");
     return copy;
   };
   assert.deepEqual(strip(next), strip(before));
   assert.doesNotMatch(JSON.stringify(next).toLowerCase(), /zandar/);
+});
+
+// "Actions are meant to be a way for the player to submit events into game" (the owner, 2026-12-21): the scenario told the
+// skip that every order was an attempt that could fail, beside the game's own rule that each happens as written.
+test("Roboticist 6.6: his queued orders happen as he wrote them, and nothing in it says they can fail", async () => {
+  const { data } = await load("6.6");
+  for (const task of ["jumpForward", "autoJumpForward"]) {
+    const { orders, difficulty } = data.prompts.guidance.tasks[task];
+    assert.match(orders, /Every queued order is his author instruction, not an attempt: it happens this period exactly as he wrote it/);
+    assert.match(orders, /The rules on adults and consent still hold/);
+    assert.doesNotMatch(orders, /partial success|cannot be carried out|ATTEMPT/);
+    assert.match(difficulty, /^[\s\S]*His queued orders happen as he wrote them\. Anything else he may ATTEMPT/);
+  }
+  assert.match(data.world.simulationRules, /A crime he orders happens as he wrote it, but never silently: the law can still answer it\./);
 });

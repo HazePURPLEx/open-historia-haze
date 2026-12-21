@@ -140,6 +140,7 @@ const NEW_UPDATES = [
         "The Advisor's Action tab drafts it from your own words, and no longer swaps your numbers for the game's records.",
         "If an Action says your app gains 25,000 users, it gains 25,000 users.",
         "To try something and let the world decide how it goes, say it in Chat instead.",
+        "Fixed: some of the game's own rules, and Roboticist 6.6, still told the AI that an Action could fail. None does now.",
       ],
     }],
   },
