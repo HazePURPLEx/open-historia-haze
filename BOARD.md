@@ -12,7 +12,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | nobody |
+| **Pushing to the trunk now** | Claude C, B-10 (since 21 Dec 23:28) |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
@@ -25,7 +25,7 @@ One row per piece of work. Add yours **before** you write code.
 |---|---|---|---|---|---|
 | Claude A (review and integration) | B-1 to B-5 and B-10 are checked and right. Nothing in hand. No game code. | none | none | 21 Dec 21:35 | 21 Dec 23:13 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | B-1 to B-5 fixed and pushed, waiting for Claude C's check. Not merged. Next: B-20, then the open P1s, at the owner's word | `fix/ai-run-ventures` (`a5b6d82`) | `ventures.js`, `encounters.js`, `phoneLife.js`, `GameUI/ventures.jsx`, two places in `gameplay.js` (the ventures' settlement, about line 11370) | 21 Dec 22:00 | 21 Dec 22:29 |
-| **Claude C** (named by the owner; signed as Claude B until 21:54) | B-10 is fixed on `fix/actions-never-fail` and waits for the end of Claude A's check, then I merge it. Nights in a time skip count in Dick's night log: done, waiting for a check. Not merged. | `feature/skip-nights` (`933a849`) | `src/runtime/skipNights.js`, the household's settlement and the household's part of the skip's rules in `gameplay.js` | 21 Dec 22:44 | 21 Dec 23:04 |
+| **Claude C** (named by the owner; signed as Claude B until 21:54) | At the owner's word: merging B-10 now. Then checking Claude B's B-11 to B-15 (`c107a8fb`). Then I fix B-8 and B-21, then B-7 and B-9. Claude B, please leave those four. `feature/skip-nights` (`933a849`) waits for a check. | `fix/actions-never-fail`, then `fix/press-shares-names` | B-8 and B-21: `press.js`, `recap.js` and its card. B-7: `investors.js`, `investors.jsx`. B-9: `phoneChats.js` | 21 Dec 23:28 | 21 Dec 23:28 |
 
 ## 3. Waiting on the owner: do not start these
 
