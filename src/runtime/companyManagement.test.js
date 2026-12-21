@@ -114,6 +114,10 @@ test("shared marketing allowance, owner approval and no premature charge", () =>
   assert.equal(second.controls.b.marketing.maxSpend, 1500);
   assert.equal(bank(second.world), 5000);
   assert.equal(read(second.world).decisions.length, 0);
+  const stopped = withPolicyRevoked(reload(second.world), player, company);
+  const third = settleCompanyPolicies(stopped, player, "2016-01-16", "2016-01-23");
+  assert.equal(third.controls.b.marketing.maxSpend, 0);
+  assert.equal(third.controls.b.marketing.level, "none");
 });
 
 test("a site is reserved across sibling projects and owner approval never posts opening costs", () => {
@@ -232,4 +236,46 @@ test("an owner approval remains pending when the next review cannot fund it", ()
   const next = settleCompanyPolicies(reload(funded), player, "2016-01-16", "2016-01-23");
   assert.deepEqual(next.controls.v1.staff, { by: "player", target: 1 });
   assert.equal(read(next.world).decisions.length, 0);
+});
+
+test("one pinned review expires without cancelling a permanent manual campaign", () => {
+  const w = policy(base([app("a", { marketing: undefined }), app("b", { marketing: "light" })]));
+  const first = week(w);
+  const pinned = keepCompanyDecision(first.world, player, company, "a", "marketing");
+  const held = settleCompanyPolicies(reload(pinned), player, to, "2016-01-16");
+  assert.equal(held.controls.a.marketing.by, "player");
+  assert.equal(held.controls.a.marketing.level, "heavy");
+  const stopped = withPolicyRevoked(reload(held.world), player, company);
+  const next = settleCompanyPolicies(stopped, player, "2016-01-16", "2016-01-23");
+  assert.equal(next.controls.a.marketing.level, "none");
+  assert.equal(next.controls.b.marketing.level, "light");
+});
+
+test("an authorised opening budgets its team once and respects a staffing hold", () => {
+  const cafe = app("c", { kind: "cafe", audience: 800, staff: 6, sites: 1, siteRent: 0 });
+  const setup = bank => policy(base([cafe], bank), { scope: { expand: true }, ceiling: 100000 });
+  const w = setup(100000);
+  const opened = week(w);
+  assert.equal(opened.controls.c.staff.target, 12);
+  assert.equal(opened.world.ventures.ventures[0].staff, 12);
+  assert.equal(read(opened.world).review.actions[0].target, 12);
+  const held = week(keepCompanyDecision(w, player, company, "c", "staff"));
+  assert.deepEqual(held.controls.c.staff, { by: "player", target: 6 });
+  assert.equal(held.world.ventures.ventures[0].opening, 1);
+  const short = week(setup(65000));
+  assert.equal(short.world.ventures.ventures[0].opening || 0, 0);
+  assert.equal(short.controls.c.staff.target, 6);
+  assert.equal(read(short.world).decisions.at(-1).status, "waits");
+});
+
+test("a legacy site decision survives reload and approval reserves the opening without a debit", () => {
+  const cafe = app("c", { kind: "cafe", audience: 800, staff: 6, sites: 1, siteRent: 0 });
+  const decision = { id: "c-site-2", what: "Another site for Note c", cost: 60000, status: "approval" };
+  const w = policy(base([cafe], 100000), { scope: { expand: true }, ceiling: 1000, decisions: [decision] });
+  assert.equal(read(week(w).world).decisions.at(-1).ventureId, "c");
+  const approved = authoriseProject(reload(w), player, company, decision.id, { date: from });
+  assert.equal(bank(approved.world), 100000);
+  assert.equal(approved.world.ventures.ventures[0].opening, 1);
+  assert.equal(week(approved.world).controls.c.staff.target, 6);
+  assert.equal(week(withPolicy(approved.world, player, company, { ceiling: 10000 })).controls.c.staff.target, 12);
 });

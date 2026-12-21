@@ -1,5 +1,5 @@
 import { companyPeriod } from "./companyPeriod.js";
-import { pendingSiteCost, planCompany, withinTerm } from "./companyManagement.js";
+import { pendingSiteCost, planCompany, siteBudget, withinTerm } from "./companyManagement.js";
 
 /*! Open Historia — starting any business, and running companies under a standing management policy © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The Roboticist sprint, 9C ("Companies and autonomous operations"):
@@ -178,6 +178,18 @@ export const availableOf = (world, player, company) => {
 //   approval   it fits, but is beyond the manager's authority: a decision for him;
 //   done       it fits and is within authority (or he authorised it): charged to the company once, by its id.
 // { world, status, text }.
+// Older saves retained the generated project ID but omitted the site
+// fields. Restore those terms only for an exact venture and opening cost.
+function projectTerms(world, player, company, row) {
+  if (!row || row.routine || row.charge !== undefined || row.ventureId) return row;
+  const match = /^(.*)-site-([1-9]\d*)$/.exec(row.id);
+  if (!match) return row;
+  const v = normalizeVentures(world.ventures).ventures.find(v => v.id === match[1]);
+  if (!v || !isPlace(v) || !same(payerOf(v, venturesOwners(world, player)).company, company) ||
+      row.cost !== VENTURE_KINDS[v.kind].siteCost) return { ...row, invalidSite: true };
+  return { ...row, charge: false, ventureId: v.id, site: Number(match[2]) };
+}
+
 export const proposeProject = (world, player, company, project, { date = "", remaining = Infinity, limit = Infinity, manager } = {}) => {
   const firm = companyOf(world, company);
   if (!firm) fail("Choose one of your companies with an account.");
@@ -187,7 +199,8 @@ export const proposeProject = (world, player, company, project, { date = "", rem
   const policy = policyOf(world, player, company);
   const what = oneLine(project.what, 120) || id;
   if (list(policy.done).includes(id)) return { world, status: "done", text: `${what} was already approved.` };
-  const existing = list(policy.decisions).find(row => row.id === id);
+  const existing = projectTerms(world, player, company, list(policy.decisions).find(row => row.id === id));
+  if (existing?.invalidSite) fail("The site plan changed. Review the business before approving.");
   const approved = list(policy.authorised).includes(id) && existing?.cost === cost && existing.what === what;
   if (existing && (existing.cost !== cost || existing.what !== what || existing.charge !== project.charge ||
       existing.ventureId !== project.ventureId || existing.site !== project.site)) {
@@ -241,7 +254,7 @@ export const authoriseProject = (world, player, company, id, { date = "", apply 
     return { world: withPolicy(world, player, company, { decisions }), status: "approved", text };
   }
   const authorised = [...new Set([...list(policy.authorised), id])];
-  return proposeProject(withPolicy(world, player, company, { authorised }), player, company, { ...waiting, apply }, { date });
+  return proposeProject(withPolicy(world, player, company, { authorised }), player, company, { ...projectTerms(world, player, company, waiting), apply }, { date });
 };
 
 // --- Managers --------------------------------------------------------------------------------------------------------
@@ -290,8 +303,8 @@ export const managerPlan = (state, manager = {}, shock = 1) => {
   const cash = cents(state.cash + result);
   return { staff, marketing, spend, demand, result, cash, withinReserve: cash - state.reserve - state.committed >= 0 || free < 0, notes };
 };
-// A company's manager: its policy's, else its CEO (with the style he was recruited for), else an AI running it, else
-// the Advisor where it runs the company's ventures, else nobody.
+// A company's manager: its policy's, else its CEO (with the style he was recruited for), else nobody.
+// Auto-management on an individual venture stays scoped to that venture.
 export const managerOf = (world, player, company) => {
   const policy = policyOf(world, player, company);
   if (policy.manager.kind !== "none") return policy.manager;
@@ -357,15 +370,32 @@ export const settleCompanyPolicies = (world, player, from, to) => {
         const wanted = Math.min(kind.most - v.sites, SITE_PLAN_MOST, 1 + Math.floor(diffGameDays(from, to) / SITE_PLAN_DAYS));
         for (let k = 1; k <= wanted; k++) {
           const site = v.sites + k;
+          const current = normalizeVentures(next.ventures).ventures.find(row => row.id === v.id);
+          const lock = plan.controls[v.id]?.staff;
+          const action = plan.actions.find(row => row.ventureId === v.id && row.field === "staff");
+          const mayHire = action?.status === "done" && lock?.by !== "player";
+          const { staff, extra } = siteBudget(current, owners, diffGameDays(from, to), mayHire);
           const result = proposeProject(next, player, firm.name, {
             id: `${v.id}-site-${site}`, what: `Another site for ${v.name}`, cost: kind.siteCost,
             charge: false, ventureId: v.id, site,
-          }, { date: to, remaining: plan.remaining, limit: plan.limit, manager });
+          }, { date: to, remaining: plan.remaining - extra, limit: plan.limit - extra, manager });
           next = result.world;
           lines.push(result.text);
           if (result.status !== "done") break;
-          plan.remaining = cents(plan.remaining - kind.siteCost);
-          plan.limit = cents(plan.limit - kind.siteCost);
+          plan.remaining = cents(plan.remaining - kind.siteCost - extra);
+          plan.limit = cents(plan.limit - kind.siteCost - extra);
+          if (staff > current.staff) {
+            const opened = normalizeVentures(next.ventures).ventures.find(row => row.id === v.id);
+            next = { ...next, ventures: withVenture(next.ventures, { ...opened, staff }) };
+            lock.target = staff;
+            action.cost = cents(action.cost + extra);
+            action.target = staff;
+            action.id = JSON.stringify([v.id, "staff", staff, Math.round(action.cost * 100), from, to]);
+            action.what = `${v.name} · ${staff} staff`;
+            action.reason = "Staff and operating costs for the new site";
+            action.text = `${action.what} · ${pounds(action.cost)} · ${action.reason}`;
+            lines.push(action.text);
+          }
         }
       }
     }
