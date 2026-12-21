@@ -5,6 +5,7 @@
 // changed in the Household panel. Every change here is entered in the history of changes as the player's own, with
 // its Undo. Nothing is written while a turn is being worked out, nor in a shared game.
 
+import { NativeReminders } from "./nativeEvents/NativeEventsHost.jsx";
 import { monthSaid } from "../../runtime/tidyLife.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -186,6 +187,7 @@ export const ScheduleTab = ({ game, locked }) => {
 
   return (
     <>
+      <NativeReminders />
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
       <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the household's arrangements (Household panel).</div>
 

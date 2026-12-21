@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-event-cards",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Event cards",
+      items: [
+        "In the Roboticist game, look for private cards in the Advisor and on the timeline after a time skip.",
+        "Choose a button to book a test, ask a colleague for help or leave it for later. Your choice is saved in both views.",
+        "You can turn Event cards off under Personal screens in game setup.",
+      ],
+    }],
+  },
+  {
     // How people take him (runtime/powersInPlay.js presenceText) and the due powers in turn (powersDue).
     id: "2026-12-people-notice-you",
     kind: "minor",

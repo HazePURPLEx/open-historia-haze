@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect, useSyncExternalStore } from "react"
 import { Chart, registerables } from "chart.js";
 import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvisorActionCompleteness, awaitingPoliticalReview } from "../AI/main.jsx";
 import { RecordChangeLine } from "./recordChanges.jsx";
+import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
 import { completedSilentGroupTurnIndices } from "../AI/advisorGroupMeetings.js";
 import { requestDiplomaticChat } from "./chat.jsx";
 import { usesPhoneForChats } from "./hudDock.js";
@@ -2994,6 +2995,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 <button type="button" className="oh-tap" onClick={() => setSexOffer(null)} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.78rem", padding: "0.35rem 0.7rem" }}>No, carry on here</button>
             </div>
         ) : null}
+        {/* Native event cards (GameUI/nativeEvents): the chief Advisor's thread, the same cards as the timeline's. A click
+            is the choice: nothing goes into the chat or to the AI. */}
+        {activeThreadId === CHIEF_ADVISOR_THREAD && !scene && <NativeEventsHost />}
         {/* Input: mode is a per-message request, never execution authority. */}
         {canUseTypedModes && <AdvisorRequestToolbar mode={requestMode} onChange={setRequestMode}
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}

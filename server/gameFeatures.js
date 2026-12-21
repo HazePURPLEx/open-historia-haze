@@ -157,6 +157,16 @@ export const FEATURE_DEFINITIONS = Object.freeze([
         defaultValue: false,
         description: "In a game where you play one person, every time skip is your life: about half its events are your own, private to you and the people who were there unless you did them in front of the world; about a quarter are the news of the country you live in; and one to three, by the skip's length, are roundups of the rest of the world. Only the countries your life touches are simulated in full: where you live, where you are during the skip (a holiday or a trip abroad counts for its days), and where your homes, businesses, studies, work and people are. While none of them is at war the skip leaves out the fighting of wars abroad, and countries keep no stats. Playing a country switches it off.",
       }),
+      // "did you look at the ingame set up menu" (HazePURPLEx, 2026-12-21): native event cards, switched in the game's
+      // own setup instead of a hidden switch (src/runtime/nativeEvents/host/session.js). Only a scenario with a pack
+      // of its own (the Roboticist) ever gets cards; anywhere else this does nothing.
+      Object.freeze({
+        key: "nativeEvents",
+        type: "toggle",
+        label: "Event cards",
+        defaultValue: true,
+        description: "In a scenario with event cards of its own, such as the Roboticist, short moments come up from what you are doing, each a card with choices, in the Advisor and on the timeline. They are planned on your device: no AI request, and nothing about them is sent to the AI. Off: no new cards, and any waiting are hidden.",
+      }),
     ]),
   }),
   // "changing the play as group to a single person" (HazePURPLEx, 2026-12-11): who a new game's player may be,
