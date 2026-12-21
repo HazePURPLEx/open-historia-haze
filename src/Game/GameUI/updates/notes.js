@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Phone texts no longer thrown away for an empty field left out (Game/AI/gameplaySchemas.js withPhoneTextDefaults).
+    id: "2026-12-phone-texts-arrive",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Texts reach your phone again",
+      items: [
+        "With some AI models, every text to your phone was thrown away before you saw it, and you got nothing.",
+        "A text now arrives even when the AI leaves out a detail that has nothing to say, like a plan when there is none.",
+        "Replies to the texts you send come through the same way.",
+      ],
+    }],
+  },
+  {
     // Answered event cards clear after the next time skip (runtime/nativeEvents/host/session.js nativeEventCards).
     id: "2026-12-event-cards-tidy",
     kind: "minor",

@@ -6331,7 +6331,24 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   return candidate;
 };
 
+// A phone text's fields that only ever mean "nothing" when empty: a model left without strict tool schemas (GLM through
+// Command Code) leaves some out, and every text was refused for it (the owner's log, 2026-12-21: "$.role is required",
+// "$.memory is required", "$.planWhat is required", "$.feelingWhy is required", both attempts each time, so no text ever
+// came). Each takes its own empty value from the schema's own words before the check; a field it sent is never changed.
+const PHONE_TEXT_EMPTY = Object.freeze({
+  role: "", more: [], style: "", planAction: "none", planWhat: "", planDate: "", planTime: "", planWhere: "",
+  feeling: "same", feelingWhy: "", memory: "", photo: "", heat: 0, endsCall: false, records: [],
+});
+export const withPhoneTextDefaults = (value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  for (const [key, empty] of Object.entries(PHONE_TEXT_EMPTY)) {
+    if (!Object.hasOwn(value, key) || value[key] === null) value[key] = Array.isArray(empty) ? [] : empty;
+  }
+  return value;
+};
+
 export const validateGameplayPayload = (taskKey, value, { customTurnRows = null } = {}) => {
+  if (taskKey === "phoneText") withPhoneTextDefaults(value);
   const baseSchema = GAMEPLAY_SCHEMAS[taskKey];
   const schema = baseSchema && customTurnTask(taskKey) && Array.isArray(customTurnRows) ? checkedCustomTurnSchema(baseSchema,customTurnRows) : baseSchema;
   if (!schema) {
