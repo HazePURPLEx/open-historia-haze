@@ -26,9 +26,10 @@ function validate(d, effects, templates) {
   const chance = weekly ? d.chancePerWeek : d.chance;
   check(chance === undefined || (Number.isFinite(chance) && chance >= 0 && chance <= 1), "invalid probability");
   if (d.date !== undefined) {
-    check(validDate(d.date) && validId(d.subjectId) && !weekly && d.trigger === undefined, "invalid fixed date or subject");
+    check(validDate(d.date) && validId(d.subjectId) && !weekly && d.trigger === undefined && d.subject === undefined, "invalid fixed date or subject");
   } else {
     check(validId(d.trigger) && validId(d.subject), "missing trigger or subject");
+    check(d.subjectId === undefined || validId(d.subjectId), "invalid subject filter");
   }
   validateRequires(d.requires);
   check(Array.isArray(d.choices) && (!d.blocking || d.choices.length), "invalid choices");
@@ -78,16 +79,27 @@ export function createRegistry(definitions, { effectIds = baseEffects, templateI
     byId.set(d.id, Object.freeze(d));
     if (d.date) calendar.push({ day: gameDateDayNumber(d.date), definition: d });
     else {
-      if (!byTrigger.has(d.trigger)) byTrigger.set(d.trigger, []);
-      byTrigger.get(d.trigger).push(d);
+      // A trigger may carry different ID fields. Avoid visiting every named
+      // subject in a pack when just one of those subjects has changed.
+      if (!byTrigger.has(d.trigger)) byTrigger.set(d.trigger, new Map());
+      const fields = byTrigger.get(d.trigger);
+      if (!fields.has(d.subject)) fields.set(d.subject, new Map());
+      const subjects = fields.get(d.subject);
+      if (!subjects.has(d.subjectId)) subjects.set(d.subjectId, []);
+      subjects.get(d.subjectId).push(d);
     }
   }
   checkChains(byId);
   calendar.sort((a, b) => a.day - b.day);
-  for (const group of byTrigger.values()) Object.freeze(group);
   return Object.freeze({
     get: id => byId.get(id),
-    forTrigger: trigger => byTrigger.get(trigger) ?? [],
+    *forTrigger(row) {
+      for (const [field, subjects] of byTrigger.get(row.trigger) ?? []) {
+        if (!Object.hasOwn(row, field) || !validId(row[field])) continue;
+        yield* subjects.get(undefined) ?? [];
+        yield* subjects.get(row[field]) ?? [];
+      }
+    },
     *inWindow(start, end) {
       let lo = 0, hi = calendar.length;
       while (lo < hi) {

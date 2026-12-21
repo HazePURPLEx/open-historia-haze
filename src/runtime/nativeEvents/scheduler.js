@@ -41,8 +41,7 @@ function* dueRows(registry, snapshot, state, resolved, start, end) {
   }
   for (const row of snapshot.opportunities ?? []) {
     if (!row || (row.campaignId !== undefined && row.campaignId !== snapshot.campaignId)) continue;
-    for (const d of registry.forTrigger(row.trigger)) {
-      if (!Object.hasOwn(row, d.subject) || !validId(row[d.subject])) continue;
+    for (const d of registry.forTrigger(row)) {
       const common = { d, subjectId: row[d.subject], facts: row.facts ?? {} };
       if (d.chancePerWeek !== undefined) {
         for (const week of weeks(row, start, end)) yield { ...common, ...week };
@@ -56,12 +55,14 @@ function* dueRows(registry, snapshot, state, resolved, start, end) {
   // Only the effects owner can queue a dated child after accepting the parent.
   // A preview never starts its own chain or advances the clock.
   for (const row of state.followUps ?? []) {
-    if (!row || row.campaignId !== snapshot.campaignId || !resolved.has(row.parentId) ||
+    if (!row || row.campaignId !== snapshot.campaignId || typeof row.parentId !== "string" || !row.parentId || !resolved.has(row.parentId) ||
         !validId(row.subjectId) || !validDate(row.date) || !validDate(row.parentDate)) continue;
     const day = gameDateDayNumber(row.date);
     if (day <= start || day > end || day <= gameDateDayNumber(row.parentDate)) continue;
     const parent = registry.get(row.parentDefinitionId), d = registry.get(row.definitionId);
     if (!d || !parent?.followUps.includes(d.id) || row.version !== d.version) continue;
+    if (d.subjectId !== undefined && row.subjectId !== d.subjectId) continue;
+    if (d.date !== undefined && d.date !== row.date) continue;
     yield { d, day, date: row.date, subjectId: row.subjectId, parentId: row.parentId,
       facts: row.facts ?? {}, activeDays: row.activeDays };
   }

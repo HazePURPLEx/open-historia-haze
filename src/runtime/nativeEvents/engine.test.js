@@ -180,3 +180,30 @@ test("looks and Full Magnetism modify attention only with a verified audience", 
   assert.equal(probability({ ...d, chancePerWeek: 1 }, facts, ctx), 0.8);
   assert.equal(probability({ chance: 0.05 }, facts, ctx), 0.05);
 });
+
+test("dated domain triggers index subject filters and ignore unrelated rows", () => {
+  const w = londonFixture();
+  const demo = {
+    version: 1, category: "work", template: "demo", audience: "private", trigger: "demo.completed",
+    subject: "projectId", requires: { verifiedDemo: true },
+  };
+  w.registry = createRegistry([
+    { ...demo, id: "all" }, { ...demo, id: "specific", subjectId: "arm-01" },
+    { ...demo, id: "other", subjectId: "arm-02" }, { ...demo, id: "unrelated", trigger: "elsewhere" },
+    { ...demo, id: "missing", subject: "otherId" }, { ...demo, id: "impossible", chance: 0 },
+  ]);
+  const row = { trigger: demo.trigger, date: TO, projectId: "arm-01", facts: { verifiedDemo: true } };
+  w.opportunities = [row, row, { ...row, projectId: "arm-02", date: FROM }, { ...row, date: "2016-02-31" }];
+  assert.deepEqual(ids(run(w)), ["all", "specific"]);
+  w.opportunities = [{ ...row, facts: {} }];
+  assert.deepEqual(ids(run(w)), []);
+});
+
+test("the existing calendar handles leap-day opportunities and the BC boundary", () => {
+  const s = londonFixture();
+  s.definitions = [automatic];
+  s.opportunities[0].eligibleFrom = "2016-02-22";
+  assert.deepEqual(plan(s, "2016-02-28", "2016-03-01").occurrences.map(o => o.date), ["2016-02-29"]);
+  s.opportunities[0].eligibleFrom = "-0001-12-25";
+  assert.deepEqual(plan(s, "-0001-12-31", "0001-01-01").occurrences.map(o => o.date), ["0001-01-01"]);
+});
