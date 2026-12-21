@@ -269,6 +269,15 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Reproduce:** `normalizeCharacter({ regular: [{ name: "Rent", kind: "income", amount: 3000, every: "3 months" }] }).regular[0].every` gives `month`.
 - **Cause:** `character.js`, `REGULAR_EVERY_WORDS[...] || "month"`. `scheduleOf` in `deals.js` (B-6) reads a count and a unit.
 
+### B-25 · P2 · Telling the Advisor to take a night out of the log does nothing, or adds one
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December. The same on trunk `304b121a`, so older than the nights fix. **Confirmed by:** nobody else yet
+- **What happens:** `[HOUSEHOLD] night remove | name: <her> | date: <a night in the log>` leaves the log as it was. With a date she has no night on, or no date, it adds a night.
+- **What should happen:** the night of that day is taken out and her count goes down by one. With no such night, nothing changes.
+- **Reproduce:** `applyOps(household, readHouseholdLines("[HOUSEHOLD] night remove | name: Ada Example | date: 2016-01-09"), { date: "2016-02-01" })`. How often a real Advisor writes that line was not tested. The Household panel's own way of removing one was not tested either.
+- **Cause:** `applyOne` in `household.js`: the `night` branch never looks at `op`, so a removal is filed as an addition.
+- **Watch out:** a night a time skip logged (`FROM_SKIP`) must be removable too.
+
 ### Template: copy this
 
 ```markdown
