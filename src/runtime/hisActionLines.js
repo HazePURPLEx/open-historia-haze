@@ -49,14 +49,22 @@ const amountIn = (value) => { const found = String(value ?? "").replace(/[^\d.+-
 // A skip's lines apart: `his`, those that name one of his Actions, as his Advisor would write them ({ id, date, line }),
 // and `rest`, the story's own, without the mark. A venture's stays among the rest with its mark, as the ventures'
 // settlement files it with the period's sums (ventures.js applyVentureOps), and so do those a skip already files in
-// full (a move, a stat). `events`: a line is dated by the event that tells its Action. `stat`: whether a stat's name is
+// full (a move, a stat). `waiting`: his Actions no event carried out this skip, which stay queued for the next: their
+// lines are `held`, filed nowhere, or they would count now and again then. `events`: a line is dated by the event that tells its Action. `stat`: whether a stat's name is
 // his Fortune's: money he wins, is given or loses. `tag`: the one record all these lines are of (the skip's science lines).
-export const splitHisLines = (lines, { orders = [], events = [], date = "", tag = "", isFortune = () => false } = {}) => {
+export const splitHisLines = (lines, { orders = [], waiting = [], events = [], date = "", tag = "", isFortune = () => false } = {}) => {
   const dates = new Map(list(events).flatMap((event) => list(event?.impacts?.actionIds).map((id) => [id, event.date])));
   const his = [];
   const rest = [];
+  const held = [];
+  const seen = new Set();
   for (const raw of list(lines).map(String)) {
+    // (Filed when the Action is carried out, once: not now and again.)
+    if (markOf(raw, waiting).id) { held.push(raw); continue; }
     const { id, line } = markOf(raw, orders);
+    // The same line written twice for one Action is one change.
+    if (id && seen.has(`${id}|${line}`)) continue;
+    if (id) seen.add(`${id}|${line}`);
     if (!id || /^[^a-z[]*(?:\[ventures?\]|ventures?\b)/i.test(line)) { rest.push(id ? raw : line); continue; }
     const stat = line.match(wordLine("(?:\\[STATS?\\][ \\t]*)?stats?(?=\\s*\\|)"));
     const [, name = "", amount = "", why = ""] = stat ? line.split("|").map((part) => part.trim()) : [];
@@ -64,7 +72,7 @@ export const splitHisLines = (lines, { orders = [], events = [], date = "", tag 
     else if (asAdvisorLine(line, tag)) his.push({ id, date: dates.get(id) || date, line: asAdvisorLine(line, tag) });
     else rest.push(line);
   }
-  return { his: withoutPaidTwice(his), rest };
+  return { his: withoutPaidTwice(his), rest, held };
 };
 // Money told twice by one Action: what it bought, sold or signed for moves his Fortune by itself, so a line that only
 // moves money is left out where the same Action signs a deal, or gives a price of the same amount.

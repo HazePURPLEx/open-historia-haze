@@ -1486,6 +1486,7 @@ test("F6 live regression: misplaced mixed-lane fiscal effect is reviewed with it
 });
 
 
+// (A `false` too, since B-23: each order is settled by its own event, never by the answer's word on all of them.)
 test("F6C omitted clearActions uses the same fiscal review and commit semantics",async()=>{
  const {segmentClearsActions,mergeSegmentPayloads}=await import("./jumpSegments.js");
  const {normalizeGameplayPayload}=await import("./gameplaySchemas.js");
@@ -1502,7 +1503,7 @@ test("F6C omitted clearActions uses the same fiscal review and commit semantics"
   const clears=segmentClearsActions(input);
   assert.equal(clears,mergeSegmentPayloads([input]).clearActions);
   const review=buildFiscalConsequenceReview(input,{...context,clearActions:clears},{allowStandaloneReview:true});
-  assert.equal(review?.targets.length??0,value===false?0:1);
+  assert.equal(review?.targets.length??0,1);
  }
  assert.equal(segmentClearsActions(candidate,{clearActions:false}),false);
  assert.equal(segmentClearsActions({...candidate,clearActions:false},{clearActions:true}),true);

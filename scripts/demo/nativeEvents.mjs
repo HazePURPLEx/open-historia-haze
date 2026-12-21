@@ -71,7 +71,9 @@ globalThis.provider = async (prompt, history, opts) => {
   if (business) calls.at(-1).historyFold = JSON.stringify(opts.tool?.schema || {}).includes('"history"');
   if (opts.taskKey !== "jumpForward") return globalThis.unexpected(opts.taskKey);
   const characterUpdates = managed ? [`venture update | name: Wave | ${ordered ? "action: order-hire | staff: +20" : "staff: +1"} | audience: 210000 | marketing: heavy`] : [];
-  return { toolInput: { events: [], stopDate: target, summary: "A quiet week in London.", clearActions: true, characterUpdates, scienceUpdates: [], lawUpdates: [] } };
+  // (NE_CLEAR=0: the answer says the orders did not all resolve, though its event carries this one out. Once is once: B-23.)
+  const events = ordered ? [{ date: "2016-01-05", title: "Wave takes on twenty people", description: "Twenty new staff start at Wave, and its adverts are everywhere.", importance: "minor", kind: "world", tags: [], impacts: { actionIds: ["order-hire"] } }] : [];
+  return { toolInput: { events: calls.filter((call) => call.task === "jumpForward").length === 1 && target <= "2016-01-08" ? events : [], stopDate: target, summary: "A quiet week in London.", clearActions: process.env.NE_CLEAR !== "0", characterUpdates, scienceUpdates: [], lawUpdates: [] } };
 };
 
 if (mode === "seed") {
@@ -148,6 +150,10 @@ if (mode === "seed") {
     assert.equal(after.game.gameDate, target);
     const firm = after.world.character.businesses.find(b => b.name === "Nova Ltd");
     assert.equal(Math.round(firm.bank * 100), firm.books.reduce((s, row) => s + Math.round(row.amount * 100), 0));
+    if (ordered && days === 7) {
+      assert.deepEqual(after.actions.filter((action) => action.status === "planned"), [], "his Action is done, and done once");
+      assert.equal(after.world.ventures.ventures.find(row => row.id === "wave").staff, 60);
+    }
     if (managed && days === 7 && after.game.round === 2) {
       const v = after.world.ventures.ventures.find(row => row.id === "wave");
       assert.equal(v.staff, ordered ? 60 : 41);

@@ -262,16 +262,19 @@ export const buildSegmentInstruction = ({
 //   diplomaticOutreach  concatenated — every approach made during the round.
 //   ledger records      concatenated — war, relation, agreement, puppet and
 //                       storyline updates alike (see below).
-//   clearActions        the final segment's word, keeping the `!== false` default
-//                       (absent means resolved) the single-call path has always had.
+//   clearActions        always: each order is settled by its own event (below).
 const asLedgerRecords = (value) => {
   if (Array.isArray(value)) return value.filter(Boolean);
   if (typeof value !== "string") return [];
   return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 };
 
-// The same default applies in provisional review and final commitment.
-export const segmentClearsActions = (payload, amend) => (amend ?? payload)?.clearActions !== false;
+// A skip settles the player's orders, each by whether an accepted event carries it out (playerFocus.js settleOrders): one
+// left without an event stays queued, and is marked overdue. The answer's own word on it is not asked: a `false`, given
+// because one of several was left, kept them all, and the next skip carried out again what had already happened (one
+// Action's 60 staff became 120: B-23, 2026-12-21). `amend`: a retry of the player's failed events keeps what the skip it
+// adds to settled. The same holds in provisional review and final commitment.
+export const segmentClearsActions = (_payload, amend) => amend?.clearActions !== false;
 
 export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
   const segments = asArray(payloads).filter(Boolean);

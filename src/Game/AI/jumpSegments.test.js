@@ -232,10 +232,10 @@ test("every segment's ledger records ride into the merged round, in order", () =
   assert.deepEqual(mergeSegmentPayloads([{ events: [] }]).puppetUpdates, []);
 });
 
-test("the final segment has the last word on whether orders resolved", () => {
-  assert.equal(mergeSegmentPayloads([{ clearActions: true }, { clearActions: false }]).clearActions, false);
-  assert.equal(mergeSegmentPayloads([{ clearActions: false }, { clearActions: true }]).clearActions, true);
-  // Absent still means resolved, as it always has.
+test("a skip settles his orders whatever its answer says of them all: each stands by its own event (B-23)", () => {
+  // (Each order is settled by its own event, whatever the answer says of them all: B-23.)
+  assert.equal(mergeSegmentPayloads([{ clearActions: true }, { clearActions: false }]).clearActions, true);
+  assert.equal(mergeSegmentPayloads([{ clearActions: false }]).clearActions, true);
   assert.equal(mergeSegmentPayloads([{ events: [] }]).clearActions, true);
 });
 

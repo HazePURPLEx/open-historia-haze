@@ -11147,11 +11147,14 @@ const applySimulationResult = async ({
   // 2026-12-10).
   const recordEvents = [...freshEvents, ...timelineHiddenEvents];
   // The period's record lines apart: those that name one of his own Actions, and the story's (runtime/hisActionLines.js).
-  const hisOrders = plannedActionSnapshot.filter((action) => action.kind !== "chat").map((action) => action.id);
-  const splitOptions = { orders: hisOrders, events: recordEvents, date: normalizeString(nextGame.gameDate), isFortune: (name) => personStatRow(worldWithImpacts.person, name)?.key === normalizeCharacter(worldWithImpacts.character).settings.fortuneStat };
-  const { his: hisUpdates, rest: skipLines } = splitHisLines(result.characterUpdates, splitOptions);
-  const { his: hisScience, rest: scienceLines } = splitHisLines(result.scienceUpdates, { ...splitOptions, tag: "SCIENCE" });
+  const stillQueued = new Set(nextActions.filter((action) => action.status === "planned").map((action) => action.id));
+  const queuedIds = plannedActionSnapshot.filter((action) => action.kind !== "chat").map((action) => action.id);
+  const hisOrders = queuedIds.filter((id) => !stillQueued.has(id));
+  const splitOptions = { orders: hisOrders, waiting: queuedIds.filter((id) => stillQueued.has(id)), events: recordEvents, date: normalizeString(nextGame.gameDate), isFortune: (name) => personStatRow(worldWithImpacts.person, name)?.key === normalizeCharacter(worldWithImpacts.character).settings.fortuneStat };
+  const { his: hisUpdates, rest: skipLines, held: heldLines } = splitHisLines(result.characterUpdates, splitOptions);
+  const { his: hisScience, rest: scienceLines, held: heldScience } = splitHisLines(result.scienceUpdates, { ...splitOptions, tag: "SCIENCE" });
   const hisLines = [...hisUpdates, ...hisScience];
+  if (heldLines.length || heldScience.length) logDebugEvent("turn", "Held until their Action is carried out: no event of the period cites it.", [...heldLines, ...heldScience]);
   // Count only accepted direct record writes, not native period settlement or proposed lines.
   let recordEffectsApplied = false;
   // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the

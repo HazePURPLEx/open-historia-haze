@@ -97,3 +97,11 @@ test("the story is told of the mark only where he queued an Action", () => {
   assert.match(told, /end each record line one of his Actions makes with \| action: <its id>/i);
   assert.ok(told.length < 740, `${told.length}`);
 });
+
+test("an Action no event carried out keeps its lines for the skip that does, and one line written twice is one change (B-23)", () => {
+  const line = "earn | amount: 500 | from: the lottery | action: a-1";
+  const { his, rest, held } = splitHisLines([line, line, "venture update | name: Zed | staff: +20 | action: a-1", "venture update | name: Zed | staff: +20 | action: a-1", "earn | amount: 9 | from: a bet | action: a-2", "venture update | name: Zed | staff: +5 | action: a-2"], { orders: ["a-1"], waiting: ["a-2"], date: "2016-01-08" });
+  assert.deepEqual(his.map((entry) => entry.line), ["[CHARACTER] earn | amount: 500 | from: the lottery"]);
+  assert.deepEqual(rest, ["venture update | name: Zed | staff: +20 | action: a-1"]);
+  assert.equal(held.length, 2, "neither filed now nor taken for the story's own");
+});

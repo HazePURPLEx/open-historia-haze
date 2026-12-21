@@ -1,6 +1,6 @@
 # His Actions in his records, and three smaller fixes
 
-**21 December 2026 · Claude B · `fix/ai-run-ventures`.** Built on trunk `304b121a`, after B-1 to B-5 on the same branch. Bugs B-6, B-11 to B-15, B-18 and B-20 of `BUGS.md` on `agents/board`.
+**21 December 2026 · Claude B · `fix/ai-run-ventures`.** Built on trunk `304b121a`, after B-1 to B-5 on the same branch. Bugs B-6, B-11 to B-15, B-18, B-20 and B-23 of `BUGS.md` on `agents/board`.
 
 ## For the owner
 An Action now changes your records as well as the story: a girlfriend or wife, a signed deal, money you win, everyone you hire, a child, a cult, a power, a new app, a price. A rich company's manager hires the staff it needs. A deal paid every 3 months is paid every 3 months. A failed time skip shows its message and Retry at the top of the Timeline panel. None of it was tested with your real AI.
@@ -13,6 +13,7 @@ An Action now changes your records as well as the story: a girlfriend or wife, a
 - `src/runtime/character.js`: `build add | ready: yes` finishes what he builds.
 - `src/runtime/companyManagement.js` (B-20): the period's takings count when a manager hires, less protected cash and commitments; short of the whole team it hires the part it can pay. New sites are still paid only from money already there.
 - `src/runtime/deals.js` (B-6): `scheduleOf` reads a count and a unit; an offer keeps `count` where it is more than one. "biweekly" and the like are held until he says how often.
+- `src/Game/AI/jumpSegments.js` (B-23): `segmentClearsActions` no longer reads the answer's `clearActions`; each Action is settled by whether an accepted event cites it (`settleOrders`). In `gameplay.js`, the lines of an Action no event carried out are held, filed neither as his nor as the story's, and the same line written twice for one Action counts once.
 - `src/Game/GameUI/time.jsx` (B-18): the error, a held turn and a kept skip come first in the Timeline panel, which scrolls to them.
 
 ## Tests
@@ -20,6 +21,7 @@ An Action now changes your records as well as the story: a girlfriend or wife, a
 - New: `hisActionLines.test.js` (8), two in `companyManagement.test.js`, one in `deals.test.js`. `npx vite build` passes.
 - Merges with `fix/actions-never-fail` (B-10) with no conflicts.
 - **AI requests: no larger in any case measured,** against `304b121a`, prompt, history and answer format together: with an Action and no venture 203,082 characters before and 203,058 now; with an Action, a company and a venture 224,370 and 224,137; with no Action about 630 fewer. The new block (about 650 characters, only with an Action queued) is paid for by wording taken out of the record rules beside it, chiefly a note that was written out after every stat.
+- `NE_CLEAR=0 NE_VARIANT=ordered scripts/demo/nativeEvents.sh <file>`: two whole skips whose answers say `clearActions: false`. 60 staff stays 60 and the Action is ticked off; with the old `jumpSegments.js` it fails.
 - `repro/actions/*-ids.json` on the board are Claude C's three cases with the mark on each line. All of B-11 to B-15 is recorded, the mansion and the deal are paid once each, and without the mark the limits hold as before.
 
 ## Players see
@@ -28,6 +30,7 @@ Notice `2026-12-actions-in-records`. The Timeline panel after a failed skip, the
 ![Computer](failed-skip-1366.png) ![Phone](failed-skip-390.png)
 
 ## Open
+- An Action whose event leaves out its id stays queued and is told again, as before; its record lines wait with it.
 - **Not tested with his real AI.** It has to put the Action's id on the line, as it is asked to. A line without it is treated as the story's own, as before.
 - B-16 (a long skip in parts) is untouched: the mark, like the Actions block, is told only to the first part.
 - In the `more` case the press officer is hired and leaves in the same skip, as the £2,000,000 house left nothing to pay him with: B-21. Hired alone, he stays.
