@@ -1,5 +1,5 @@
 /*! Open Historia — portions (defensive date rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EARTH_RETURN_MS, getMapBody, setMapBody } from "../../runtime/mapBody.js";
 import "./eventsWorkspace.css";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
@@ -1699,6 +1699,11 @@ const TimelineSkipPanel = ({
         scheduleFrontsPrethink({ days: customDays, delay: 1500 });
         return undefined;
     }, [customDays, blocked]);
+    // Pressed from the bottom of the list, the panel is scrolled down to it when the notice comes.
+    const noticesRef = useRef(null);
+    useEffect(() => {
+        if (isOpen && (error || parkedHeld || held)) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
+    }, [isOpen, error, parkedHeld, held]);
     const jumpOptions = [
         { label: "6 hours", sublabel: jumpLandingLabel(currentDate, 0.25), days: 0.25 },
         { label: "1 day", sublabel: jumpLandingLabel(currentDate, 1), days: 1 },
@@ -1718,6 +1723,104 @@ const TimelineSkipPanel = ({
         title="Timeline"
         topOffset={topOffset}
         >
+        {/* A skip that failed, or is held or kept: first in the panel and brought into view, its buttons with it. They
+            stood below the whole list of dates, out of sight, so a failed skip looked as if nothing had happened. */}
+        {(error || parkedHeld || held) && (
+        <div ref={noticesRef} role="alert" style={{ display: "flex", flexDirection: "column", gap: "0.7rem", marginBottom: "0.8rem" }}>
+        {error && (
+            <div
+            style={{
+                background: "rgba(127,29,29,0.24)",
+                   border: "1px solid rgba(248,113,113,0.3)",
+                   borderRadius: "16px",
+                   color: "#fecaca",
+                   fontSize: "0.76rem",
+                   lineHeight: "1.5",
+                   padding: "0.85rem 0.9rem",
+            }}
+            >
+            {error}
+            </div>
+        )}
+
+        {/* A KEPT skip: it finished while another campaign was open, so it was
+            not written there, and it was kept for this one with everything it
+            cost. Amber like the held turns below, because nothing is lost and
+            nothing is written yet; Apply writes it without asking the model
+            again, Discard throws it away. */}
+        {parkedHeld && (
+            <div
+            style={{
+                background: "rgba(120,53,15,0.28)",
+                border: "1px solid rgba(251,191,36,0.35)",
+                borderRadius: "16px",
+                color: "#fde68a",
+                display: "flex",
+                flexDirection: "column",
+                fontSize: "0.76rem",
+                gap: "0.7rem",
+                lineHeight: "1.5",
+                padding: "0.85rem 0.9rem",
+            }}
+            >
+            <div>A time skip finished while another campaign was open, so nothing from it has been saved yet.</div>
+            <div>Apply it to write it into this campaign without asking the model again, or discard it.</div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+                <button
+                type="button"
+                className="oh-tap-row"
+                disabled={isApplyingParked}
+                onClick={onApplyParked}
+                style={{
+                    background: "rgba(251,191,36,0.18)",
+                    border: "1px solid rgba(251,191,36,0.4)",
+                    borderRadius: "12px",
+                    color: "#fde68a",
+                    cursor: isApplyingParked ? "default" : "pointer",
+                    flex: 1,
+                    fontSize: "0.76rem",
+                    opacity: isApplyingParked ? 0.6 : 1,
+                    padding: "0.5rem 0.7rem",
+                }}
+                >
+                {isApplyingParked ? "Applying the time skip…" : "Apply the time skip"}
+                </button>
+                <button
+                type="button"
+                className="oh-tap-row"
+                disabled={isApplyingParked}
+                onClick={onDiscardParked}
+                style={{
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.16)",
+                    borderRadius: "12px",
+                    color: "rgba(255,255,255,0.72)",
+                    cursor: isApplyingParked ? "default" : "pointer",
+                    flex: 1,
+                    fontSize: "0.76rem",
+                    opacity: isApplyingParked ? 0.6 : 1,
+                    padding: "0.5rem 0.7rem",
+                }}
+                >
+                Discard the time skip
+                </button>
+            </div>
+            </div>
+        )}
+
+        {held && (
+            <HeldTurnNotice
+            held={held}
+            isRetrying={isRetryingHeld}
+            progressLabel={progressLabel}
+            onRetry={onRetryHeld}
+            onRetryWholeSkip={onRetryWholeSkip}
+            onDiscard={onDiscardHeld}
+            onCancel={onCancel}
+            />
+        )}
+        </div>
+        )}
         <div
         style={{
             alignItems: "center",
@@ -1980,99 +2083,6 @@ const TimelineSkipPanel = ({
             label={progressLabel || (isRetryingHeld ? (HELD_NOTICE[held?.kind]?.retrying ?? "") : isApplyingParked ? "Applying the time skip…" : "")}
             onCancel={onCancel}
             startedAt={progressStartedAt}
-            />
-        )}
-
-        {error && (
-            <div
-            style={{
-                background: "rgba(127,29,29,0.24)",
-                   border: "1px solid rgba(248,113,113,0.3)",
-                   borderRadius: "16px",
-                   color: "#fecaca",
-                   fontSize: "0.76rem",
-                   lineHeight: "1.5",
-                   padding: "0.85rem 0.9rem",
-            }}
-            >
-            {error}
-            </div>
-        )}
-
-        {/* A KEPT skip: it finished while another campaign was open, so it was
-            not written there, and it was kept for this one with everything it
-            cost. Amber like the held turns below, because nothing is lost and
-            nothing is written yet; Apply writes it without asking the model
-            again, Discard throws it away. */}
-        {parkedHeld && (
-            <div
-            style={{
-                background: "rgba(120,53,15,0.28)",
-                border: "1px solid rgba(251,191,36,0.35)",
-                borderRadius: "16px",
-                color: "#fde68a",
-                display: "flex",
-                flexDirection: "column",
-                fontSize: "0.76rem",
-                gap: "0.7rem",
-                lineHeight: "1.5",
-                padding: "0.85rem 0.9rem",
-            }}
-            >
-            <div>A time skip finished while another campaign was open, so nothing from it has been saved yet.</div>
-            <div>Apply it to write it into this campaign without asking the model again, or discard it.</div>
-            <div style={{ display: "flex", gap: "0.5rem" }}>
-                <button
-                type="button"
-                className="oh-tap-row"
-                disabled={isApplyingParked}
-                onClick={onApplyParked}
-                style={{
-                    background: "rgba(251,191,36,0.18)",
-                    border: "1px solid rgba(251,191,36,0.4)",
-                    borderRadius: "12px",
-                    color: "#fde68a",
-                    cursor: isApplyingParked ? "default" : "pointer",
-                    flex: 1,
-                    fontSize: "0.76rem",
-                    opacity: isApplyingParked ? 0.6 : 1,
-                    padding: "0.5rem 0.7rem",
-                }}
-                >
-                {isApplyingParked ? "Applying the time skip…" : "Apply the time skip"}
-                </button>
-                <button
-                type="button"
-                className="oh-tap-row"
-                disabled={isApplyingParked}
-                onClick={onDiscardParked}
-                style={{
-                    background: "rgba(255,255,255,0.06)",
-                    border: "1px solid rgba(255,255,255,0.16)",
-                    borderRadius: "12px",
-                    color: "rgba(255,255,255,0.72)",
-                    cursor: isApplyingParked ? "default" : "pointer",
-                    flex: 1,
-                    fontSize: "0.76rem",
-                    opacity: isApplyingParked ? 0.6 : 1,
-                    padding: "0.5rem 0.7rem",
-                }}
-                >
-                Discard the time skip
-                </button>
-            </div>
-            </div>
-        )}
-
-        {held && (
-            <HeldTurnNotice
-            held={held}
-            isRetrying={isRetryingHeld}
-            progressLabel={progressLabel}
-            onRetry={onRetryHeld}
-            onRetryWholeSkip={onRetryWholeSkip}
-            onDiscard={onDiscardHeld}
-            onCancel={onCancel}
             />
         )}
 
