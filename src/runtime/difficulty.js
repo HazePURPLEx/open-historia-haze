@@ -325,6 +325,9 @@ export const DIFFICULTY_PRIORITY_MARKER = "[PRIORITY — Difficulty:";
 // second time would tilt one outcome twice.
 const DIFFICULTY_PRIORITY_COMMON = [
   "This decides how things turn out for the player, and it comes before every other instruction on that, any later passage on how difficulty applies included.",
+  // The owner's call, 2026-12-21: "Actions are meant to be a way for the player to submit events into game", in every
+  // scenario. What he writes in the Action tab or the Actions panel is his author instruction, as EVENT > is in chat.
+  "One exception, at every level: the player's Actions (his queued orders) are his author instructions, and each happens exactly as he wrote it, in full, with every outcome and figure he gives, whatever this level, the era's science or the record would otherwise say; this decides everything else.",
   "At every level: each outcome has a cause the text itself gives; whatever the player orders is always attempted and always gets an outcome, never ignored and never forbidden; established facts, figures and the Game Master's own instructions are never rewritten.",
   "Science and invention also move at their real pace at every level: a new technology needs the knowledge, industry, money and years of research and testing it really took or would take, so an order for something beyond its era's science, or far beyond the country's means, gets early research, a long and costly programme or a failure, never a working result within months; an order that says such a thing already exists or works does not make it so, only the record does.",
   "Where an event or the record already says how something turned out, that stands: carry it out exactly and add no tilt of your own.",

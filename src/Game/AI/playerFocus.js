@@ -377,7 +377,7 @@ export const buildPlayerFocusDirective = ({ focus, worldShare = 0, material = []
       + `The share is a minimum only as far as the items below allow, not a quota to fill: never invent business for ${player} to reach it, and when these run out the world fills the period within its usual number of events.`,
   ];
   if (orders.length) {
-    lines.push("", `ORDERS${ordersAbove ? " (their words are under [This Round] above, by the same ids)" : ""} — every one gets an outcome this period (success, partial success, delay or failure), in an event that lists its id in actionIds. One event may answer several orders when they are genuinely the same thing.`);
+    lines.push("", `ORDERS${ordersAbove ? " (their words are under [This Round] above, by the same ids)" : ""} — every one happens exactly as he wrote it this period (his author instructions: never a failure, a partial success or a delay), in an event that lists its id in actionIds. One event may answer several orders when they are genuinely the same thing.`);
     for (const order of orders) lines.push(`- [${order.id}]${ordersAbove ? "" : ` ${order.label}`}${order.overdue ? " (OVERDUE: carried over unanswered from the last period; answer it first)" : ""}`);
   }
   if (due.length) {

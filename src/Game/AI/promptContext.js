@@ -1097,7 +1097,7 @@ export const buildActionHistoryText = (actions, { includeResolved = false, inclu
   const renderAction = (action) => {
     // In a shared game every order names the polity that gave it.
     // One the player marked as already happened is no attempt of his (buildHappenedOrdersBlock).
-    const kindLabel = `${action.kind === "chat" ? "chat" : action.happened ? "it happened, as written" : "action"}${action.ownerCode ? `, ${action.ownerCode}` : ""}`;
+    const kindLabel = `${action.kind === "chat" ? "chat" : action.happened ? "it happened, as written" : "action, happens as written"}${action.ownerCode ? `, ${action.ownerCode}` : ""}`;
     const statusLabel = action.status !== "planned" ? ` [${action.status}]` : "";
     const id = ids && action.status === "planned" && action.id ? `[${action.id}] ` : "";
     return `- ${id}(${kindLabel}) ${action.title}${statusLabel}: ${buildActionDisplayText(action)}${fiscalActionPrompt(action)}`;
@@ -1131,14 +1131,26 @@ export const buildActionHistoryText = (actions, { includeResolved = false, inclu
 // SUMMARY] pasted there): the time skip's request says them apart from his orders, near its end, so they are written as
 // done and never played as his attempts, which an order about what others did (MPs, a foreign government) was, and set
 // aside ("when i submit actions they dont seem to appear in events", HazePURPLEx, 2026-12-15). "" for none.
+// The owner's call, 2026-12-21 ("Actions are fundamentally bugged... the advisor treats them as fake news"): every
+// queued Action is his author instruction and happens as written, in every scenario and at every difficulty
+// (runtime/difficulty.js). They were orders the skip gave "success, partial success, delay or failure".
+export const ACTIONS_AS_WRITTEN_HEADING = "[His Actions This Period — they happen exactly as written]";
 export const buildHappenedOrdersBlock = (actions) => {
-  const happened = normalizeActions(actions).filter((action) => action.status === "planned" && action.happened);
-  if (!happened.length) return "";
-  return [
+  const planned = normalizeActions(actions).filter((action) => action.status === "planned" && action.kind !== "chat");
+  const happened = planned.filter((action) => action.happened);
+  const asWritten = planned.filter((action) => !action.happened);
+  const blocks = [];
+  if (asWritten.length) blocks.push([
+    ACTIONS_AS_WRITTEN_HEADING,
+    "These are the player's author instructions, not attempts for you to judge. Each happens exactly as he wrote it: every outcome, figure, name and date he gives, in full, whatever his difficulty, the era's science or the record would otherwise say. It never fails, is never only partly done, delayed, made smaller or undone in this period, and nobody in it says it could not happen. Write each as an event with its id in impacts.actionIds, on the day it says (else when it would naturally fall in the period), with every change it makes in impacts and records: a venture's users, sales or takings by its venture update line with his figure, stats by their lines, offices by theirs. Spend the period's other events on what followed from it: the world reacts to it there.",
+    ...asWritten.map((action) => `- [${action.id}] ${action.title && action.title !== action.text ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
+  ].join("\n"));
+  if (!happened.length) return blocks.join("\n\n");
+  return [...blocks, [
     "[What Already Happened This Period — the player's records]",
     "These are not his orders or attempts. Each already happened, exactly as written: write each as its own event with its id, and only its id, in impacts.actionIds, dated where it says (else early in the period), with its places and every change it makes in impacts (who now holds an office, stats, records), and a description of one sentence: the game puts the record's own words in as the event's text. It never fails, is never only partly done, and is never undone or turned round in this period. Spend the period's other events on what followed from it and what he did not see: the world reacts to it there.",
     ...happened.map((action) => `- [${action.id}] ${action.title && action.title !== action.text ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
-  ].join("\n");
+  ].join("\n")].join("\n\n");
 };
 
 export const formatActionsForPrompt = (actions) => normalizeArray(actions)

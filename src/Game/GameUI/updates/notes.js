@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Every Action happens as written (runtime/difficulty.js, AI/promptContext.js buildHappenedOrdersBlock, AI/advisorRequestModes.js).
+    id: "2026-12-actions-as-written",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Actions happen as you write them",
+      items: [
+        "Anything you queue as an Action now happens exactly as you wrote it at the next time skip, figures and all, in every scenario and at every difficulty.",
+        "The Advisor's Action tab drafts it from your own words, and no longer swaps your numbers for the game's records.",
+        "If an Action says your app gains 25,000 users, it gains 25,000 users.",
+        "To try something and let the world decide how it goes, say it in Chat instead.",
+      ],
+    }],
+  },
+  {
     // An untitled time-skip event takes its title from its description (Game/AI/gameplaySchemas.js withEventTitles).
     id: "2026-12-skip-event-titles",
     kind: "minor",
