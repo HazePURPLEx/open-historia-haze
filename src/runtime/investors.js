@@ -18,6 +18,7 @@ import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./game
 import { fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { EARNING_STAGES, companyVentures, normalizeVentures, ownerOf, payerOf, venturesOwners, ventureWorth } from "./ventures.js";
 import { personStatValue } from "./person.js";
+import { resolveBusinessOffer } from "./businessOffers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -51,7 +52,9 @@ const normalizeOffer = (raw) => {
   const what = oneLine(raw?.what, 100);
   const who = oneLine(raw?.who, 100);
   if (!what || !who || !(Number(raw.money) > 0)) return null;
-  return { id: oneLine(raw.id, 60) || newId(), kind: raw.kind === "whole" ? "whole" : "slice", who, what, percent: raw.kind === "whole" ? 100 : Math.max(0.1, Math.min(100, Number(raw.percent) || 10)), money: cents(raw.money), status: ["offered", "accepted", "refused", "gone"].includes(raw.status) ? raw.status : "offered", date: dateOf(raw.date), until: dateOf(raw.until), ...(raw.final === true ? { final: true } : {}), ...(oneLine(raw.into, 100) ? { into: oneLine(raw.into, 100) } : {}), ...(Number(raw.share) > 0 ? { share: Math.round(Math.min(100, Number(raw.share)) * 100) / 100 } : {}) };
+  return { id: oneLine(raw.id, 60) || newId(), kind: raw.kind === "whole" ? "whole" : "slice", who, what, percent: raw.kind === "whole" ? 100 : Math.max(0.1, Math.min(100, Number(raw.percent) || 10)), money: cents(raw.money), status: ["offered", "accepted", "refused", "gone"].includes(raw.status) ? raw.status : "offered", date: dateOf(raw.date), until: dateOf(raw.until), ...(raw.final === true ? { final: true } : {}), ...(oneLine(raw.into, 100) ? { into: oneLine(raw.into, 100) } : {}), ...(Number(raw.share) > 0 ? { share: Math.round(Math.min(100, Number(raw.share)) * 100) / 100 } : {}),
+    // What its percent is of (businessOffers.js): "company", points of the whole; none, a part of his part, as kept before.
+    ...(raw.basis === "company" ? { basis: "company" } : {}), ...(["sale", "issue"].includes(raw.operation) ? { operation: raw.operation } : {}) };
 };
 const normalizeFloat = (raw) => (oneLine(raw?.company, 100) && Number(raw.price) > 0 ? { company: oneLine(raw.company, 100), base: cents(raw.base), marked: cents(raw.marked), mood: Math.max(0.4, Math.min(2.5, Number(raw.mood) || 1)), price: Math.round(Number(raw.price) * 10000) / 10000, since: dateOf(raw.since), history: list(raw.history).map((row) => ({ date: dateOf(row?.date), price: Math.round((Number(row?.price) || 0) * 10000) / 10000 })).filter((row) => row.date && row.price > 0).slice(-HISTORY_MOST) } : null);
 export const normalizeInvestors = (raw) => ({
@@ -112,7 +115,8 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
     const day = comesOn(seed, every / (known + hot));
     if (day > days || open(what)) return;
     const names = kind === "whole" ? BUYERS : INVESTORS;
-    coming.push({ id: `offer-${from}-${kind}-${fold(what).replace(/[^a-z0-9]+/g, "-")}`, kind, what, who: names[Math.floor(chance(`${seed}|who`) * names.length)], ...build((part) => chance(`${seed}|${part}`)), status: "offered", date: addGameDays(from, day), until: addGameDays(from, day + OPEN_DAYS), day });
+    // Priced on a part of the whole company's worth, and kept as that: points of the whole (businessOffers.js).
+    coming.push({ id: `offer-${from}-${kind}-${fold(what).replace(/[^a-z0-9]+/g, "-")}`, kind, ...(kind === "slice" ? { basis: "company" } : {}), what, who: names[Math.floor(chance(`${seed}|who`) * names.length)], ...build((part) => chance(`${seed}|${part}`)), status: "offered", date: addGameDays(from, day), until: addGameDays(from, day + OPEN_DAYS), day });
   };
   for (const company of companiesOf(world)) {
     if (company.value < SLICE_FROM || company.stake < 20 || floats.some((one) => fold(one.company) === fold(company.name))) continue;
@@ -172,10 +176,10 @@ export const acceptOffer = (world, id, { date = "", player = "", leader = "", in
   if (offer.kind === "slice") {
     const company = companyNamed(world, offer.what);
     if (!company) return changeOffer(world, id, { status: "gone" });
-    const own = into === "him" || !company.account;
-    // New money for the company is no profit of its; what he pockets is his to be taxed on.
-    const paid = withMoneyIn(world, player, { amount: offer.money, text: `${offer.who}: ${offer.percent}% of ${company.name}`, date, company: own ? "" : company.name, taxable: own });
-    return changeOffer(withStake(paid.world, company.name, (stake) => stake * (1 - offer.percent / 100)), id, { status: "accepted", into: own ? "him" : company.name, share: Math.round(company.stake * offer.percent) / 100 });
+    // Into him, a sale out of his own stake; into the company, new shares that dilute every holder alike, its money and
+    // its ownership together or neither (businessOffers.js). Where it keeps no account, the money is his, as before.
+    // (It had paid the company while only his stake shrank: 90/10 became 81/10 and the investor 9.)
+    return resolveBusinessOffer(world, { offerId: id, decision: "accept", date, player, leader, into: into === "him" || !company.account ? "him" : "company" }).world;
   }
   const venture = ventureForSale(world, offer.what, leader);
   if (!venture) return changeOffer(world, id, { status: "gone" });
@@ -186,7 +190,14 @@ export const acceptOffer = (world, id, { date = "", player = "", leader = "", in
   return changeOffer({ ...paid.world, deals: { ...paid.world.deals, deals, seeking: kept(world).seeking.filter((name) => fold(name) !== fold(venture.name)) },
     ventures: { ...ventures, ventures: ventures.ventures.map((one) => (one.id === venture.id ? { ...one, stage: "closed", soldTo: offer.who, soldFor: offer.money } : one)) } }, id, { status: "accepted", into: payer.company || "him" });
 };
-export const refuseOffer = (world, id) => (offerOf(world, id) ? changeOffer(world, id, { status: "refused" }) : world);
+// Refused, the deals that are its copy on the Deals tab (by its id, businessOffers.js) are declined with it.
+export const refuseOffer = (world, id, { date = "" } = {}) => {
+  if (!offerOf(world, id)) return world;
+  const refused = changeOffer(world, id, { status: "refused" });
+  const deals = list(refused.deals?.deals);
+  if (!deals.some((deal) => deal?.offerId === id && deal.status === "talking")) return refused;
+  return { ...refused, deals: { ...refused.deals, deals: deals.map((deal) => (deal?.offerId === id && deal.status === "talking" ? { ...deal, status: "declined", ready: false, history: [...list(deal.history), { date, text: "He refused the offer" }] } : deal)) } };
+};
 // He asks for more, once: they pay it if it is within what they had in mind, or stay where they are. Either is their last word.
 export const askMore = (world, id, money) => {
   const offer = offerOf(world, id);
@@ -249,7 +260,7 @@ export const applyInvestorOps = (world, ops, { date = "", player = "", leader = 
     const offer = kept(next).offers.filter((one) => one.status === "offered" && (fields.who ? bare(one.who) === bare(fields.who) : fold(one.what) === fold(name))).at(-1);
     const own = /^(him|me|his|my|himself)/i.test(fields.into || "") ? "him" : "company";
     if (op === "accept" && offer) { next = acceptOffer(next, offer.id, { date, player, leader, into: own }); notes.push(`${offer.who}: ${count(offer.money)} taken for ${offer.kind === "whole" ? offer.what : `${offer.percent}% of ${offer.what}`}`); }
-    else if (op === "refuse" && offer) { next = refuseOffer(next, offer.id); notes.push(`${offer.who}: refused`); }
+    else if (op === "refuse" && offer) { next = refuseOffer(next, offer.id, { date }); notes.push(`${offer.who}: refused`); }
     else if (op === "ask" && offer) { next = askMore(next, offer.id, amountOf(fields.money)); const now = kept(next).offers.find((one) => one.id === offer.id); if (next !== before) notes.push(`${offer.who}: ${now.money > offer.money ? `agreed to ${count(now.money)}` : `won't go past ${count(now.money)}`}`); }
     else if ((op === "seek" || op === "stop") && (companyNamed(next, name) || ventureForSale(next, name, leader))) { next = seekOffers(next, companyNamed(next, name)?.name || ventureForSale(next, name, leader).name, op === "seek"); notes.push(`${name}: ${op === "seek" ? "looking for offers" : "no longer looking for offers"}`); }
     else if (op === "float") { next = floatCompany(next, name, amountOf(fields.percent), { date, player, into: own }); notes.push(next !== before ? `${name} is on the stock market` : `${name}: not floated. It has to be worth ${count(FLOAT_FROM)}`); }

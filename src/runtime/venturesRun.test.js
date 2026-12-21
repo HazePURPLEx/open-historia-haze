@@ -167,6 +167,7 @@ test("six months: JAX runs a café and an app for a company with its own account
     assert.ok(cafe.last.lost <= cafe.audience * 0.2 * 7 / 7 + 1);
     assert.equal(unpaid, 0, `week ${week}: everything paid`);
     seen.push({ week, cafe: cafe.audience, staff: cafe.staff, app: app.audience, bank: companyAccountOf(world.character, "Zandarian Corpo").bank });
+    from = to;
   }
   // His own Fortune never moved: the company's account took it all.
   assert.equal(world.countryStats.Zandar.customStats.fortune, 2000);
@@ -448,7 +449,7 @@ test("price tiers: set in one line, kept with their people, and paid by each", a
 });
 
 test("a release brings what the story was told it would, and the word of it lasts", () => {
-  const app = (size, quality = 93) => ({ ventures: [{ name: "Z-Tutor", kind: "app", stage: "launched", audience: 18865, quality, tiers: [{ name: "Free", price: 0 }, { name: "Premium", price: 5, share: 4 }], releases: size ? [{ id: "rel-1", what: "Version 2", date: "2016-02-18", status: "planned", size }] : [] }] });
+  const app = (size, quality = 93) => ({ ventures: [{ name: "Z-Tutor", kind: "app", stage: "launched", audience: 18865, started: "2016-01-01", quality, tiers: [{ name: "Free", price: 0 }, { name: "Premium", price: 5, share: 4 }], releases: size ? [{ id: "rel-1", what: "Version 2", date: "2016-02-18", status: "planned", size }] : [] }] });
   const settle = (record, from = "2016-02-12", to = "2016-02-19") => settleVentures(record, from, to);
   const quiet = settle(app()).ventures.ventures[0];
   const fix = settle(app("fix")).ventures.ventures[0];

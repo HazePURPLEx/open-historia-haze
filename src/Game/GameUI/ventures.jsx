@@ -80,6 +80,24 @@ const count = (value) => Number(value || 0).toLocaleString("en-GB");
 const capital = (text) => String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1);
 
 // The audience over the last time skips, as a row of bars (no chart library: a handful of points).
+const PeriodBreakdown = ({ venture, fmt }) => {
+  const { last, history } = venture;
+  const period = history.at(-1);
+  const f = last?.flow;
+  if (!f || !Number.isFinite(period?.operatingResult) || f.closing !== period.audience) return null;
+  const adjustment = last.spent - last.fixed - last.wages - last.promotion - last.making - (last.rent || 0) - (last.opened || 0);
+  return (
+    <details style={{ ...soft, color: "#d1d5db", margin: "0.5rem 0" }}>
+      <summary style={{ cursor: "pointer" }}>Operating result {fmt(period.operatingResult)} · {period.from} – {period.date}</summary>
+      <div>Opening {count(f.opening)} · Organic +{count(f.organic)} · Campaign +{count(f.campaign)} · Launch +{count(f.launch)} · Releases +{count(f.release)}</div>
+      <div>Press, referrals and other additions +{count(f.referrals)} · Departures −{count(f.departures)} · Closing {count(f.closing)} · Paying subscribers {count(f.paying)}</div>
+      <div>Revenue {fmt(last.revenue)} · Payroll {fmt(last.wages)} · Promotion {fmt(last.promotion)} · Fixed costs {fmt(last.fixed)}</div>
+      <div>Production {fmt(last.making)} · Rent {fmt(last.rent || 0)} · New sites {fmt(last.opened || 0)} · Cost adjustment {fmt(Math.round(adjustment * 100) / 100)}</div>
+      <div>Total costs {fmt(last.spent)} · Daily result {fmt(period.operatingResult / period.days)}</div>
+    </details>
+  );
+};
+
 const Trend = ({ history }) => {
   const points = history.slice(-12);
   if (points.length < 2) return null;
@@ -487,6 +505,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           {beforeLaunch(venture) && <LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} />}
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
           <Tiers venture={venture} fmt={fmt} />
+          <PeriodBreakdown venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}

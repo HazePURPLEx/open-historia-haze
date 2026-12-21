@@ -8,11 +8,12 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { acceptOffer, askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeInvestors, refuseOffer, seekOffers, SHARES, SLICE_FROM, tradeShares, WHOLE_FROM } from "../../runtime/investors.js";
+import { offerPreview, resolveBusinessOffer } from "../../runtime/businessOffers.js";
+import { askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeInvestors, seekOffers, SHARES, SLICE_FROM, tradeShares, WHOLE_FROM } from "../../runtime/investors.js";
 import { EARNING_STAGES, normalizeVentures, ventureWorth } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
-const selectKept = (world) => JSON.stringify({ offers: world?.deals?.offers || [], floats: world?.deals?.floats || [], seeking: world?.deals?.seeking || [] });
+const selectKept = (world) => JSON.stringify({ offers: world?.deals?.offers || [], floats: world?.deals?.floats || [], seeking: world?.deals?.seeking || [], gifts: world?.deals?.gifts || [] });
 const selectVentures = (world) => world?.ventures ?? null;
 const soft = { color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.4rem 0.55rem" };
@@ -22,6 +23,24 @@ const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5
 const heading = { ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" };
 const numberIn = (value) => Number(String(value ?? "").replace(/[^\d.]/g, "")) || 0;
 const ENDED = { accepted: "You took it", refused: "You said no", gone: "It ran out" };
+// Why a yes or a no changed nothing (businessOffers.js resolveBusinessOffer's reasons).
+const NOT_DONE = {
+  noSuchOffer: "That offer is no longer there.", expired: "That offer has run out.", into: "Choose where the money goes first.",
+  noAccount: "That company has no account of its own to take the money. Take it yourself instead.", noCompany: "That company is no longer yours to sell a part of.",
+  noStake: "You hold none of it to sell.", noVenture: "That's no longer yours to sell.", payment: "The money could not be paid in, so nothing changed.", decision: "Nothing was decided.",
+};
+// What a yes does to who owns the company, worked out as the yes itself will be.
+const OwnershipAfter = ({ preview, company, fmt }) => {
+  if (!preview || preview.needs || !preview.him) return null;
+  const others = (preview.holders || []).map((one) => `${one.who} ${one.after}%`);
+  return (
+    <div style={{ ...soft, flexBasis: "100%" }}>
+      <span>{preview.operation === "issue" && preview.dilutes ? `New shares: everyone who owns ${company.name} now owns a little less of it.` : preview.operation === "issue" ? "An offer from before: it comes out of your part alone." : "You sell part of your own shares: nobody else's change."}</span>{" "}
+      <span data-no-translate>{`${[`You ${preview.him.before}% → ${preview.him.after}%`, ...others, `${preview.investor.who} ${preview.investor.percent}%`].join(" · ")}.`}</span>{" "}
+      <span>{preview.recipient === "him" ? `${fmt(preview.money)} to you, taxed.` : `${fmt(preview.money)} into ${company.name}'s account.`}</span>
+    </div>
+  );
+};
 
 // Whose pocket the money goes in: the company's, to spend on it, or his own, taxed.
 const Into = ({ company, value, onChange }) => (
@@ -30,30 +49,38 @@ const Into = ({ company, value, onChange }) => (
   </label>
 );
 
-const OfferCard = ({ offer, company, busy, locked, fmt, write, context }) => {
+const OfferCard = ({ offer, company, gifts, offers, busy, locked, fmt, write, context }) => {
   const [doing, setDoing] = useState("");
   const [into, setInto] = useState(company?.account ? "company" : "him");
   const [more, setMore] = useState("");
   const whole = offer.kind === "whole";
   const done = async (change) => { if (await write(change)) setDoing(""); };
+  // His yes or no, through the one decision both screens share: what it could not do is said, never done halfway.
+  const decide = (decision) => done((world) => {
+    const out = resolveBusinessOffer(world, { offerId: offer.id, decision, into: whole ? "" : into, ...context });
+    if (!["accepted", "refused"].includes(out.status)) throw new Error(NOT_DONE[out.reason] || NOT_DONE.decision);
+    return out.world;
+  });
+  const preview = !whole && company ? offerPreview({ character: { businesses: [company] }, deals: { offers, gifts } }, offer.id, { into }) : null;
   return (
     <div style={card} data-oh-offer="">
       <div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{offer.who}</div>
       <div style={{ fontSize: "0.84rem", margin: "0.15rem 0" }}><b data-no-translate style={{ color: "#86efac" }}>{fmt(offer.money)}</b> <span>{whole ? "to buy" : `for ${offer.percent}% of`}</span> <b data-no-translate>{offer.what}</b>{whole ? <span>, all of it</span> : null}</div>
-      <div style={soft}>{!whole && company ? `At that price ${company.name} is worth ${fmt((offer.money / offer.percent) * 100)}. You'd go from ${company.stake}% to ${Math.round(company.stake * (1 - offer.percent / 100) * 100) / 100}%. ` : whole ? "Its users and income go with it. " : ""}{offer.until ? `Open until ${offer.until}.` : ""}{offer.final ? " That's their last word." : ""}</div>
+      <div style={soft}>{!whole && company ? `At that price ${company.name} is worth ${fmt((offer.money / offer.percent) * 100)}. ` : whole ? "Its users and income go with it. " : ""}{offer.until ? `Open until ${offer.until}.` : ""}{offer.final ? " That's their last word." : ""}</div>
       {!locked && doing === "" && (
         <div style={{ ...row, marginTop: "0.5rem" }}>
           <button type="button" style={pill(true)} onClick={() => setDoing("take")}>{whole ? "Sell it" : "Take the money"}</button>
           {!offer.final && <button type="button" style={pill()} onClick={() => setDoing("more")}>Ask for more</button>}
-          <button type="button" disabled={busy} style={pill()} onClick={() => void done((world) => refuseOffer(world, offer.id))}>Refuse</button>
+          <button type="button" disabled={busy} style={pill()} onClick={() => void decide("refuse")}>Refuse</button>
         </div>
       )}
       {!locked && doing === "take" && (
         <div style={{ ...row, alignItems: "end", marginTop: "0.5rem" }}>
           {!whole && <Into company={company} value={into} onChange={setInto} />}
           {whole && <span style={soft}>Sell it for good?</span>}
-          <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((world) => acceptOffer(world, offer.id, { ...context, into }))}>{`Yes, take ${fmt(offer.money)}`}</button>
+          <button type="button" disabled={busy} style={pill(true)} onClick={() => void decide("accept")}>{`Yes, take ${fmt(offer.money)}`}</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Not yet</button>
+          {!whole && <OwnershipAfter preview={preview} company={company} fmt={fmt} />}
         </div>
       )}
       {!locked && doing === "more" && (
@@ -135,7 +162,7 @@ const CompanyCard = ({ company, float, seeking, busy, locked, fmt, fortune, writ
 
 export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
   const said = useRuntimeState("world", selectKept);
-  const { offers, floats, seeking } = useMemo(() => normalizeInvestors(JSON.parse(said || "{}")), [said]);
+  const { offers, floats, seeking, gifts } = useMemo(() => normalizeInvestors(JSON.parse(said || "{}")), [said]);
   const stored = useRuntimeState("world", selectVentures);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -167,7 +194,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       <div style={{ ...soft, marginBottom: "0.5rem" }}>When your company is worth enough, people offer money for a slice of it, or to buy one of your apps outright. Offers come with time skips, and only you can say yes.</div>
       <div style={heading}>Offers</div>
       {open.length === 0 && <div style={soft}>Nobody has made an offer yet.</div>}
-      {open.map((offer) => <OfferCard key={`${offer.id}${offer.money}${offer.final}`} offer={offer} company={named(companies, offer.what)} busy={busy} locked={locked} fmt={fmt} write={write} context={context} />)}
+      {open.map((offer) => <OfferCard key={`${offer.id}${offer.money}${offer.final}`} offer={offer} company={named(companies, offer.what)} gifts={gifts} offers={offers} busy={busy} locked={locked} fmt={fmt} write={write} context={context} />)}
       <div style={heading}>Your companies</div>
       {companies.length === 0 && <div style={soft}>You have no company yet.</div>}
       {companies.map((company) => <CompanyCard key={company.id || company.name} company={company} float={named(floats, company.name, "company")} seeking={sought(company.name)} busy={busy} locked={locked} fmt={fmt} fortune={fortune} write={write} context={context} />)}

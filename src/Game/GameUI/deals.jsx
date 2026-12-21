@@ -9,7 +9,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
+import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
 import { beforeLaunch, normalizeVentures, venturesOwners } from "../../runtime/ventures.js";
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -45,7 +45,7 @@ const count = (value) => Number(value || 0).toLocaleString("en-GB");
 const Money = ({ offer, fmt }) => (offer ? (
   <div>
     {offer.once > 0 && <div><span data-no-translate>{fmt(offer.once)}</span> <span>on signing</span></div>}
-    {offer.amount > 0 && <div><span data-no-translate>{fmt(offer.amount)}</span> <span>{EVERY_WORD[offer.every]}</span></div>}
+    {offer.amount > 0 && <div><span data-no-translate>{fmt(offer.amount)}</span> <span>{EVERY_WORD[offer.every] || "(how often not yet said)"}</span></div>}
     {offer.rate > 0 && <div data-no-translate>{fmt(offer.rate)}{offer.per ? ` / ${offer.per}` : ""}</div>}
     {offer.rate > 0 && offer.volume > 0 && <div style={soft}>{`About ${fmt(monthlyOf(offer))} a month, at ${count(offer.volume)}`}</div>}
   </div>
@@ -67,7 +67,7 @@ const dueIn = (date, today) => {
 
 const label = (text, control) => <label style={{ ...soft, display: "grid", flex: "1 1 130px", gap: "0.15rem", minWidth: 0 }}><span>{text}</span>{control}</label>;
 const row = { display: "flex", flexWrap: "wrap", gap: "0.5rem" };
-const blank = (offer) => ({ once: offer?.once || "", amount: offer?.amount || "", every: offer?.every || "month", rate: offer?.rate || "", per: offer?.per || "", volume: offer?.volume || "", out: offer?.out === true });
+const blank = (offer) => ({ once: offer?.once || "", amount: offer?.amount || "", every: EVERY[offer?.every] ? offer.every : "month", rate: offer?.rate || "", per: offer?.per || "", volume: offer?.volume || "", out: offer?.out === true });
 const numberIn = (value) => Number(String(value ?? "").replace(/[^\d.]/g, "")) || 0;
 const offerOf = (form) => ({ ...form, once: numberIn(form.once), amount: numberIn(form.amount), rate: numberIn(form.rate), volume: numberIn(form.volume) });
 
@@ -200,6 +200,8 @@ const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked,
       {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
       {waiting && <div style={{ ...soft, color: APART }}>{`Each one counts once ${deal.venture} is out. It isn't launched yet.`}</div>}
       {deal.notes && <div data-no-translate style={soft}>{deal.notes}</div>}
+      {deal.offerId && open && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>This is their offer on your Investors tab. Take it there; walking away here refuses it on both.</div>}
+      {!deal.offerId && open && needsSchedule({ deals: [deal] }, deal.id) && <div style={{ ...soft, color: APART }}>How often this money is paid hasn't been said. Edit it, or ask, before you sign.</div>}
       {!locked && open && asking === "counter" && <CounterForm deal={deal} busy={busy} onCancel={() => setAsking("")} onSend={(said) => void done((record) => counterDeal(record, deal.id, { ...said, date: today }))} />}
       {!locked && open && asking === "sign" && (
         <div style={{ marginTop: "0.5rem" }}>
@@ -218,8 +220,8 @@ const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked,
             <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((record) => walkAway(record, deal.id, { date: today }))}>{open ? "Walk away" : "End it"}</button>
             <button type="button" style={pill()} onClick={() => setAsking("")}>No</button>
           </>) : open ? (<>
-            <button type="button" style={pill(true)} onClick={() => setAsking("sign")}>{deal.ready ? "Sign it" : "Accept their terms"}</button>
-            <button type="button" style={pill()} onClick={() => setAsking("counter")}>Counter</button>
+            {!deal.offerId && !needsSchedule({ deals: [deal] }, deal.id) && <button type="button" style={pill(true)} onClick={() => setAsking("sign")}>{deal.ready ? "Sign it" : "Accept their terms"}</button>}
+            {!deal.offerId && <button type="button" style={pill()} onClick={() => setAsking("counter")}>Counter</button>}
             <button type="button" style={pill()} onClick={() => setAsking("walk")}>Walk away</button>
           </>) : <button type="button" style={pill()} onClick={() => setAsking("walk")}>End it</button>}
         </div>
