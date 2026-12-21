@@ -128,6 +128,7 @@ if (process.argv.includes("--cards")) {
     Object.assign(o,{definitionId:d.id,subjectId,template:d.template,audience:d.audience,
       choices:d.choices,cooldownDays:d.cooldownDays,cooldownKey:JSON.stringify([d.id,subjectId])});
     s.definitions=[d];
+    if (d.milestones) s.date=o.date=addGameDays(d.milestones[0].date,-d.requires.leadDays);
     s.world.character.powers.push({name:"The Talent Eye"});
     s.meetingSlots=s.workshopSlots;
     s.bindings={[o.occurrenceId]:{projectId:project.id}};

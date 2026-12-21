@@ -12,7 +12,9 @@ const reasons={projectPaused:"projectPaused",projectFinished:"projectFinished",b
 export function cardView(s) {
   if (guard(s) || !s.world.nativeEvents) return null;
   const state=readState(s);
-  const visible=o=>(o.identityId ?? "")===identity(s) && !later(o.date,s.date);
+  const active=identity(s);
+  const visible=o=>(o.identityId ?? "")===active && !later(o.date,s.date) &&
+    (o.campaignId===undefined || o.campaignId===s.campaignId) && (o.player===undefined || o.player===s.player);
   const pending=state.pending.filter(visible).map(o=>{
     const {facts,project}=liveFacts(s,o);
     if (o.choices?.some(c=>c.effect==="scheduleCalibration")) {

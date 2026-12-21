@@ -301,3 +301,49 @@ test("a booked time on a card must match the first actually free slot",()=>{
   assert.equal(slotOf(s).pending[0].facts.slot,text);
   assert.equal(slotOf(reload(choose(s))).resolved[0].facts.slot,text);
 });
+
+import { withMoment, backTo } from "../rewind.js";
+test("a paid booking cannot leave a hidden debit after same-day rewind",()=>{
+  const s=setup();
+  s.world.character.powers.push({name:"Back",act:"back"});
+  s.world=withMoment(s.world,{date:today,id:"before"});
+  assert.equal(s.world.moments.length,1);
+  s.workshopSlots[0].cost=80;
+  s.bindings={one:{slotId:"slot",effect:"scheduleCalibration",authorizedCost:80}};
+  const r=resolve(s,"one","test");
+  if (r.ok) {
+    const saved=choose(s);
+    const restored=backTo(saved.world,"before").world;
+    assert.equal(fortuneOf(restored,owner),100);
+    assert.equal(restored.schedule.plans.length,0);
+    assert.equal(restored.nativeEvents.pending.length,1);
+  } else {
+    assert.equal(r.reason,"rewind");
+    assert.equal(r.snapshot,s);
+    assert.equal(fortuneOf(s.world,owner),100);
+    assert.equal(s.world.schedule.plans.length,0);
+  }
+  s.workshopSlots[0].cost=0;
+  assert.ok(resolve(s,"one","test").ok);
+});
+
+test("paused and temporarily hidden checks survive until their owner returns",()=>{
+  const s=setup();
+  follow(s,{calibrationCompleted:true},[["view","acknowledge"]]);
+  s.projects[0].researchId="active";
+  s.world.science={research:[{tech:"A",id:"active",started:"2016-01-01"}]};
+  const done=reload(choose(s));
+  const id=done.world.schedule.plans[0].id;
+  done.world.schedule=withPlanDone(done.world.schedule,id);
+  done.date="2016-01-17";
+  done.world.science.research[0].stalled=true;
+  const paused=prepareChains(done);
+  assert.equal(paused.world.nativeEvents.checks.length,1);
+  paused.world.science.research[0].stalled=false;
+  Object.assign(paused.world.character,{wearing:"alias",identities:[{id:"alias",name:"Cover",status:"active"}]});
+  const hidden=prepareChains(paused);
+  assert.equal(hidden.world.nativeEvents.followUps.length,0);
+  assert.equal(hidden.world.nativeEvents.checks.length,1);
+  hidden.world.character.wearing="";
+  assert.equal(prepareChains(hidden).world.nativeEvents.followUps.length,1);
+});

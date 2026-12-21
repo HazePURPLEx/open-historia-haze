@@ -1,5 +1,6 @@
 import { diffGameDays, compareGameDates } from "../gameDates.js";
 import { adultsEligible, relationshipOf } from "../relationshipDecisions.js";
+import { MOMENT_SECTIONS, momentsToday } from "../rewind.js";
 import { PLAN_PARTS } from "../schedule.js";
 import { adult, free, pay, person, projectStatus, putBooking, remember, noteSkill } from "./adapters/domain.js";
 import { publish, story } from "./adapters/publicity.js";
@@ -32,8 +33,19 @@ export function liveFacts(s,o) {
   const row=only(s.opportunities,r=>r && d?.subject && r.trigger===d.trigger && r[d.subject]===o.subjectId &&
     (r.campaignId===undefined || r.campaignId===s.campaignId) && (!r.date || r.date===o.date));
   const binding=data(s.bindings,o.occurrenceId);
-  const {project,reason:projectReason}=projectStatus(s,d?.subject==="projectId" ? o.subjectId : binding.projectId ?? o.subjectId);
+  const parent=o.parentId && only(s.world.nativeEvents.receipts,r=>r.occurrenceId===o.parentId);
+  const projectId=d?.subject==="projectId" ? o.subjectId : o.projectId ?? binding.projectId ?? o.subjectId;
+  const {project,reason:projectReason}=projectStatus(s,projectId);
   const facts={...row?.facts,...data(s.factsBySubject,o.subjectId)};
+  if (d?.trigger==="history.checkpointSettled" && o.comparison) Object.assign(facts,o.comparison);
+  if (d?.trigger==="calendar.memoryApproaching") {
+    const m=only(d.milestones,m=>m.id===o.subjectId);
+    if (date(m?.date)) {
+      facts.date=m.date;
+      facts.milestone=m.id;
+      facts.leadDays=diffGameDays(o.date,m.date);
+    }
+  }
   // Never fall back to the current civilian identity on anonymous footage.
   if (d?.trigger==="media.emperorFootage" || d?.requires?.civilianIdentityHidden) delete facts.identity;
   if (d?.subject==="contactId") {
@@ -51,7 +63,6 @@ export function liveFacts(s,o) {
     facts.calibrationPassed=verifiedPass(s,project);
     if (project.calibration) facts.calibrationCompleted=only(s.world.schedule?.plans,p=>
       p.id===project.calibration.planId && !later(p.date,s.date))?.status==="done";
-    const parent=o.parentId && only(s.world.nativeEvents.receipts,r=>r.occurrenceId===o.parentId);
     if (["schedulePublicDemo","schedulePrivateDemo","schedulePrivateViewing"].includes(parent?.effect)) {
       const p=only(s.world.schedule?.plans,p=>p.id===parent.planId);
       facts.verifiedDemo=p?.status==="done" && !later(p.date,s.date);
@@ -66,10 +77,17 @@ export function liveFacts(s,o) {
   }
   if (o.parentId && o.contactId) {
     const decision=only(s.reviewDecisions,r=>r?.parentId===o.parentId && r.contactId===o.contactId &&
-      r.campaignId===s.campaignId && r.subjectId===o.subjectId && date(r.date) && !later(r.date,s.date));
+      r.campaignId===s.campaignId && r.subjectId===projectId && date(r.date) &&
+      parent && !later(parent.date,r.date) && !later(r.date,s.date));
     facts.reviewerAccepted=decision?.accepted===true;
+    if (parent?.effect==="offerPeerReview" && parent.contactId===o.contactId) {
+      facts.reviewOffered=true;
+      facts.contactAvailable=rows(s.reviewers).some(r=>r.id===o.contactId && r.available===true &&
+        (!r.projectId || r.projectId===projectId));
+    }
   }
   if (d?.subject==="bookingId") {
+    if (parent?.planId===o.subjectId && parent.subjectId===projectId) facts.bookingEffect=parent.effect;
     facts.result=recordedResult(s,project,o.subjectId);
     facts.testResultRecorded=!!facts.result;
   }
@@ -193,7 +211,18 @@ export function applyEffects(s,operations) {
   let world=s.world;
   for (const op of operations) {
     switch(op.type) {
-      case "pay": world=pay(world,s.player,op); if (!world) return {reason:"funds"}; break;
+      case "pay": {
+        const paid=pay(world,s.player,op);
+        if (!paid) return {reason:"funds"};
+        // Older moment snapshots omit the country balance. Do not allow a
+        // rewind to erase the delivery and ledger but keep the debit.
+        const last=momentsToday(world,op.date).at(-1);
+        if (last && paid.countryStats!==world.countryStats &&
+            (!MOMENT_SECTIONS.includes("countryStats") || !Object.hasOwn(last.sections ?? {},"countryStats")))
+          return {reason:"rewind"};
+        world=paid;
+        break;
+      }
       case "book": world=putBooking(world,op); if (!world) return {reason:"capacity"}; break;
       case "memory": world=remember(world,op); if (!world) return {reason:"contact"}; break;
       case "press": world=publish(world,op); if (!world) return {reason:"identity"}; break;

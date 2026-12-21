@@ -49,6 +49,13 @@ export function readState(s, raw=s.world.nativeEvents ?? {}) {
 // Keep all live parent IDs. Never trim an outstanding choice or check.
 export function prune(state) {
   const keep = new Set([...rows(state.checks),...state.followUps,...state.pending].map(r=>r.parentId).filter(Boolean));
+  // The host reconstructs a calibration result from its original booking
+  // receipt. Preserve that evidence through the decision about the demo.
+  const needed=new Set([...rows(state.checks),...state.pending].map(o=>o.projectId ?? o.subjectId));
+  for (let i=state.receipts.length-1; i>=0 && needed.size; i--) {
+    const r=state.receipts[i];
+    if (r.effect==="scheduleCalibration" && needed.delete(r.facts?.projectId ?? r.subjectId)) keep.add(r.occurrenceId);
+  }
   const receipts = state.receipts.filter((r,i,a)=>i>=a.length-128 || keep.has(r.occurrenceId) || (r.remindOn && !later(state.through,r.remindOn)));
   const recent = new Set(state.resolvedIds.slice(-512));
   const resolvedIds = [...new Set(state.resolvedIds)].filter(k=>keep.has(k) || recent.has(k));
@@ -103,6 +110,17 @@ export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
       cooldownKey:o.cooldownKey, cooldownDays:o.cooldownDays, priority:o.priority, blocking:o.blocking,
       identityId:actor, depth:parent ? parent.depth : 1, ...(parent ? {parentId:o.parentId} : {}),
       ...(parent?.contactId ? {contactId:parent.contactId} : {})};
+    if (parent?.projectId && parent.projectId!==offer.subjectId) offer.projectId=parent.projectId;
+    // A comparison is a dated observation. Do not re-read a later government
+    // or copy the entire planner row into the save.
+    const d=definition(s,o.definitionId);
+    if (d.trigger==="history.checkpointSettled" && d.audience==="private") {
+      offer.comparison={};
+      for (const k of ["status","remembered","current"]) {
+        const v=o.facts?.[k];
+        if (id(v) && v.length<=160) offer.comparison[k]=v;
+      }
+    }
     if (offer.choices.length) {
       pending.add(o.cooldownKey);
       n.pending.push(offer);
