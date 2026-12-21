@@ -5175,7 +5175,9 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const settled = askRecords ? actionDirective(steps) : "";
         const sent = askRecords ? withAskLast(history, settled) : history;
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
-        const answered = await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        // Its record lines as the readers know them, whatever label the model put before them (householdFiling.js).
+        const unlabel = Reflect.get(advisorFiling, "unlabelRecordLines") || ((said) => said);
+        const answered = unlabel(await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) }));
         assertConversation();
         // What the reply records as ordinary life, filed as the Advisor's: its record lines and reports, in the campaign it
         // was asked in, after a running turn. With what he asked (`asked`), so that what would last (a purchase, money, a

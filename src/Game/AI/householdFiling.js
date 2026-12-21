@@ -41,6 +41,17 @@ const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
+// A record line the model labelled ("Filed: [DEAL] update | …", "**Saved:** [VENTURE] …") is the record line it is: the
+// label in front of one of the tags above is taken off, so each record's reader (anchored to a line's start) reads it.
+// By the tag alone, never by the label's words: GLM 5.3 wrote "Filed: " before every record line it gave, and none of
+// them was filed by the reply (the Natalie Massenet contract, 4 March 2016: HazePURPLEx's 6.6 save, 2026-12-21).
+const LABELLED = new RegExp(`^([ \\t>]*)[*_]{0,2}[A-Za-z]{2,12}[*_]{0,2}:[*_]{0,2}[ \\t]*(?=${HAS_SOMETHING.source})`, "gim");
+// (Outside ``` fences: a block is shown as it was written.)
+export const unlabelRecordLines = (reply) => {
+  if (typeof reply !== "string") return reply;
+  const { text, blocks } = withoutFences(reply);
+  return withFences(text.replace(LABELLED, "$1"), blocks);
+};
 
 // A ``` fenced block is what the Advisor shows (an example of a line, an actions block), never a change: the readers
 // are given the reply with each block set aside behind a mark, and the block is put back in what is shown (review,
@@ -249,7 +260,8 @@ export async function confirmBusinessTransfer(before, command, { player, date, r
 }
 
 export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null, typed = [] } = {}) => {
-  const whole = String(reply ?? "");
+  reply = unlabelRecordLines(String(reply ?? ""));
+  const whole = reply;
   if (!HAS_SOMETHING.test(withoutFences(whole).text) && !(advisor && orderLinesIn(whole).length)) return whole;
   let outcome;
   try {
