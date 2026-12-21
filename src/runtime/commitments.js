@@ -1,4 +1,7 @@
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
+import { AIS_MOST, aisOf } from "./ais.js";
+import { canLeadResearch, researchPlan, researchWork } from "./researchOrders.js";
+import { withKnownTechs, foldName } from "./science.js";
 import { homeAction, homeRoutine, protectedPart } from "./homeLife.js";
 import { normalizeCircle } from "./circle.js";
 import { foundationProject } from "./personalLife.js";
@@ -318,6 +321,11 @@ export const applyCommitmentOp = (world, op, context) => {
     return done(next, `I'll remind you on ${at} at ${time}${target ? ` — ${ahead} before ${label}` : ` — ${item.text}`}.`, target ? null : item);
   }
   if (op.kind === "amend") {
+    if (op.researchFocus) {
+      const matches = commitmentsOf(world, player).filter(row => isLive(row) && row.domain === "research" && foldName(row.focus) === foldName(op.researchFocus));
+      if (matches.length !== 1) return no("I need one matching active research order. Nothing changed.");
+      return done(cancelled(world, matches[0], date, "revoked"), "Stopped the standing order for " + matches[0].focus + ". Projects already started keep their funding.", null);
+    }
     const ref = op.target ? findTarget(world, player, op.target) : { item: commitmentsOf(world, player).find((item) => item.id === (state.last || focusOf(world, player))) };
     if (ref.options) return no(`Which one: ${ref.options.join(" or ")}? Nothing moved.`);
     const target = ref.item;
@@ -448,17 +456,31 @@ const delegateOp = (world, op, context, stamp, done) => {
   if (domain === "research") {
     const who = assigneeOf(world, op.assignee || "research team", { advisor });
     if (who?.options || !who) return no("Who should carry the research on? Nothing changed.");
-    const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "research" && isLive(item) && same(item.focus || "", op.focus || ""));
+    if (!canLeadResearch(world, who)) return no("That AI is unavailable or lacks research permission.");
+    const plan = op.focus && researchPlan(withKnownTechs(world.science, { world, player }), op.focus, foldName);
+    if (plan?.error) return no(plan.error);
+    if (plan?.done) return no("You already know " + op.focus + ".");
+    const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "research" && isLive(item) && foldName(item.focus) === foldName(op.focus));
     if (already) return no(`${already.assignee.name} is already carrying your research on.`);
-    const item = { ...stamp, kind: "delegate", domain: "research", status: "active", assignee: who, focus: oneLine(op.focus, 80), task: `Research carried on${op.focus ? `: ${op.focus}` : ""}` };
+    const item = { ...stamp, kind: "delegate", domain: "research", status: "active", assignee: who, focus: plan?.name || "", ...(plan ? { goalMode:plan.mode } : {}), task: plan ? "Research " + plan.name : "Research carried on" };
     // The science goes on by itself from now, discovery after discovery, within each time skip (science.js carryOn).
     const science = world.science && typeof world.science === "object" ? { ...world.science, settings: { ...(world.science.settings || {}), carryOn: true } } : world.science;
+    if (plan) {
+      const detail = plan.mode === "tech" ? "I’ll work through its prerequisites and stop at the goal." : "I’ll keep this field moving as new work opens up.";
+      return done(putItem({ ...world, science }, { ...item, detail }), item.task + ". " + detail + " New projects use standard funding.", item);
+    }
     return done(putItem({ ...world, ...(science ? { science } : {}) }, item), `${who.kind === "team" ? "Your research team carries" : `${who.name} carries`} your research on${op.focus ? ` (${op.focus})` : ""} without you: an idle lab starts the next thing it can, and every project keeps moving at each time skip.`, item);
   }
   if (domain === "ai") {
     const item = { ...stamp, kind: "delegate", domain: "ai", status: "active", assignee: { kind: "advisor", name: advisor }, task: `Develop ${oneLine(op.what, 80) || "your advanced AI"}`, what: oneLine(op.what, 80) || "your advanced AI", target: op.target || "", progress: 0 };
+    if (op.researchBuild) {
+      if (aisOf(world.character).length >= AIS_MOST) return no("There is no room for another AI in the Workshop.");
+      item.researchBuild = true;
+      item.task = "Build an Advanced AI for research";
+    }
     const already = commitmentsOf(world, player).find((row) => row.kind === "delegate" && row.domain === "ai" && isLive(row));
     if (already) return no(`${already.task} is already under way (${Math.round(already.progress || 0)}%).`);
+    if (item.researchBuild) return done(putItem(world, item), "I’ll build a new Advanced AI and assign it to research when it’s ready. It will help existing projects and have research permission only.", item);
     return done(putItem(world, item), `${item.task} goes on under my watch. Its progress shows at every time skip, and what it unlocks is yours the day it is done.`, item);
   }
   if (domain === "company") {
@@ -680,6 +702,9 @@ const settleTask = (world, item, from, to, { player, caps, say }) => {
   const pace = caps.paceFor(item.assignee);
   if (item.domain === "research") {
     // Research is moved by the science settlement itself; here an idle lab is set to work, once, at the period's start.
+    // Science selects the next eligible prerequisite on every pass, including inside a long skip.
+    if (item.focus || researchWork(next, player).goals.length || !canLeadResearch(next, item.assignee))
+      return { world: putItem(next, { ...item, lastRun: to }) };
     const started = caps.startResearch(next, item.focus, from);
     if (started.started) {
       next = started.world;
@@ -690,12 +715,16 @@ const settleTask = (world, item, from, to, { player, caps, say }) => {
   const need = TASK_DAYS[item.domain] || TASK_DAYS.general;
   const before = Number(item.progress) || 0;
   if (item.domain === "ai") {
-    const result = caps.developAi(next, item, days, pace);
+    const result = caps.developAi(next, item, days, pace, from);
     next = result.world;
     const updated = { ...item, progress: result.progress, target: result.target || item.target };
+    if (result.blocked) {
+      if (item.detail !== result.blocked) say(to, item.id, item.assignee.name, result.blocked);
+      return { world: putItem(next, { ...updated, detail:result.blocked }) };
+    }
     if (result.finished) {
       say(result.date || to, item.id, item.assignee.name, result.text);
-      return { world: putItem(next, { ...updated, status: "done", ended: result.date || to, result: result.text }) };
+      return { world: putItem(next, { ...updated, ...(result.researchAiId ? { researchAiId:result.researchAiId } : {}), status: "done", ended: result.date || to, result: result.text }) };
     }
     if (result.progress > before) say(to, item.id, item.assignee.name, `${item.what}: ${Math.round(before)}% → ${Math.round(result.progress)}%${result.eta ? `, done about ${result.eta}` : ""}.`);
     return { world: putItem(next, updated) };
@@ -803,7 +832,7 @@ export const missedReport = (world, player, { since = "" } = {}) => {
 export const commitmentsReport = (world, player) => {
   const live = commitmentsOf(world, player).filter(isLive);
   if (!live.length) return "You have no standing orders with me right now.";
-  return live.map((item) => `• ${describe(item)}${item.kind === "invite" ? ` — ${item.answer === "accepted" ? "accepted" : "awaiting her reply"}` : ""}${item.kind === "delegate" && Number.isFinite(item.progress) && item.domain !== "research" ? ` — ${Math.round(item.progress)}%` : ""}${item.kind === "delegate" && item.eventDate ? ` — booked for ${item.eventDate}` : ""} (since ${item.created})`).join("\n");
+  return live.map((item) => `• ${describe(item)}${item.detail ? " — " + item.detail : ""}${item.kind === "invite" ? ` — ${item.answer === "accepted" ? "accepted" : "awaiting her reply"}` : ""}${item.kind === "delegate" && Number.isFinite(item.progress) && item.domain !== "research" ? ` — ${Math.round(item.progress)}%` : ""}${item.kind === "delegate" && item.eventDate ? ` — booked for ${item.eventDate}` : ""} (since ${item.created})`).join("\n");
 };
 // What the Advisor is told of his standing orders, a few lines at most (no model is asked to keep them).
 // i18n-ignore: the model's instructions, never shown.

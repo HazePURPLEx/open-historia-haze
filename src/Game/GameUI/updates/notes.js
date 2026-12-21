@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-research-orders",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Give your Advisor a research goal",
+      items: [
+        "Ask your Advisor to continue research on a technology in Science. Your team works through what it needs first and stops when it reaches the goal.",
+        "Name a field instead to keep your labs working as new projects become available.",
+        "Say “Build an advanced AI for research” to put a new AI to work as soon as it’s ready.",
+        "Ask “What are my standing orders?” to check progress, or revoke an order in the planner.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-events-sharper",
     kind: "minor",
     date: "2026-12-20",

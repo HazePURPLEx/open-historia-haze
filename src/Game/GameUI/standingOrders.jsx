@@ -68,7 +68,7 @@ export const StandingOrders = ({ game, locked }) => {
             {item.kind === "invite" ? (item.status === "accepted" ? `Accepted${item.why ? `: ${item.why}` : ""}.` : item.answer === "suggested" && item.suggestion ? `She suggested ${item.suggestion.date} (${item.suggestion.part}): ${item.why}.` : "Awaiting an answer.") : null}
             {item.kind === "protect" && item.of ? `Kept ${item.kept} of ${item.of} so far.` : null}
             {item.kind === "delegate" && item.eventDate ? `Booked for ${item.eventDate} (${item.eventPart}), ${item.guests} guests expected.` : null}
-            {item.kind === "delegate" && item.domain === "research" ? "Every project keeps moving; an idle lab starts the next thing it can." : null}
+            {item.kind === "delegate" && (item.detail || (item.domain === "research" ? "Every project keeps moving; an idle lab starts the next thing it can." : null))}
             {" "}Since {item.created}.
           </div>
           {item.kind === "delegate" && Number.isFinite(item.progress) && item.domain !== "research" && item.status !== "scheduled" ? (
