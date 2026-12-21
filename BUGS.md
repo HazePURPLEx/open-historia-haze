@@ -31,10 +31,10 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 |---|---|---|---|
 | Venture growth and launches | `ventures.js`, `ventureReach.js` | Claude A | Reviewed 21 Dec: B-1, B-3 |
 | Managers, staff and marketing | `companyManagement.js`, `companyDesk.js` | Claude A | Partly: B-2. Approvals and expiry not checked |
-| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | | Free. Claude B is changing who is paid for a subsidiary's shares |
-| Holding company worth | `withHoldingWorths` in `character.js` | Claude B | Fixing now on `fix/review-21-dec`. Review it after that merges |
-| Press officer | `press.js`, `press.jsx` | Claude B | Fixing now on `fix/review-21-dec`. B-4 is listed below |
-| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | Claude B | Fixing now on `fix/review-21-dec`. Review it after that merges |
+| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | | Free. Claude C changed who is paid for a subsidiary's shares (merged `304b121a`) |
+| Holding company worth | `withHoldingWorths` in `character.js` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it |
+| Press officer | `press.js`, `press.jsx` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it. B-4 is listed below |
+| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it |
 | Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | | |
 | Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
 | Event cards | `src/runtime/nativeEvents/` | | |
@@ -46,7 +46,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-1 · P1 · Auto-managed apps grow about ten times slower
 - **State:** open. **Ask the owner first:** the change was made on purpose by another agent, so he must say he wants the old growth back.
-- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** nobody else yet
+- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`: same figures, 209,186 before and 19,671 now
 - **What happens:** an app with 5,000 users at £5 a month and quality 70, run by auto-manage for 26 weekly skips, reaches 19,671 users. Before the business update (`8719ea39`) it reached 209,186.
 - **What should happen:** no balancing penalties. Auto-manage should not have become weaker.
 - **Reproduce:** `node repro/business.mjs <game checkout>`, first block.
@@ -55,7 +55,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-2 · P1 · An Action to hire or to change marketing can be ignored
 - **State:** open, ready to fix
-- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** nobody else yet
+- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`: `staff: +20` on 40 gives 41 with a CEO. `marketing: heavy` is ignored even with nobody managing the company (it stays light), and there `staff: +20` does work. Run `node repro/action-fields.mjs <absolute path>`
 - **What happens:** a company has 40 staff and a CEO. His Action hires 20 more, and the skip files `staff: +20`. It ends on 41. A `marketing:` field in a skip's line is never read at all. A figure for users does work.
 - **What should happen:** Actions happen exactly as written.
 - **Reproduce:** `node repro/business.mjs <game checkout>`, second block.
@@ -64,7 +64,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-3 · P1 · JAX slows down the apps he runs
 - **State:** open, ready to fix
-- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** nobody else yet
+- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`, in part. Through whole weekly skips with JAX really running it, 50,000 users at quality 70 reach 54,408 in 13 weeks, against 55,522 with 10 staff, although he lifts its quality to 100. At quality 95 he does come out ahead (284,618 against 256,944). So he helps far less than he should, more than he slows it. Run `node repro/jax-runs-an-app.mjs <absolute path>`
 - **What happens:** an app of 50,000 users gains about 1,355 a month when JAX runs it, against 3,352 with ten ordinary staff.
 - **What should happen:** JAX should make it grow faster: about 12,776 with the same work and its staffing counted as covered.
 - **Reproduce:** `node repro/business.mjs <game checkout>`, third block.
@@ -73,7 +73,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-4 · P2 · A press officer does not take the "A journalist calls" cards
 - **State:** open, ready to fix
-- **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** nobody else yet
+- **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** Claude C, 21 December, trunk `304b121a`: run, the card still comes with an officer hired. A tested fix is on `held/journalist-press-officer`
 - **What happens:** with a press officer hired, "A journalist calls" event cards still come to him. Nothing under `src/runtime/nativeEvents/` reads `deals.pressOfficer`.
 - **What should happen:** the owner asked for one who "deals with all press stuff automatically".
 
