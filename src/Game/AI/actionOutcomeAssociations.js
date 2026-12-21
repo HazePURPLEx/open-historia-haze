@@ -78,7 +78,7 @@ export const buildActionOutcomeAssociationPlan = ({ actions, events, maxEvents =
     "Your only job is to identify which candidate event, if any, genuinely gives each listed order an outcome.",
     "",
     "Rules:",
-    "- Associate an order only when the event actually answers that exact order: success, partial success, delay, refusal/failure, or the concrete launch/beginning of a longer operation all count.",
+    "- Associate an order only when the event actually carries out that exact order as it was written, or makes the concrete launch/beginning of a longer operation it orders. An event in which it fails, is refused or is put off does not.",
     "- A topical mention, adjacent development, intention, plan, or unrelated event does NOT answer an order.",
     "- Do not pretend a whole strategic objective succeeded when the event only says the operation began; the event may still be the valid outcome of the order to begin it.",
     "- One event may answer several orders only when it genuinely answers each one. One order should normally have one outcome event.",
