@@ -111,7 +111,7 @@ export const FADE_A_MONTH = 0.05;
 // "The game sets a launch size from quality" ("do 1 now", HazePURPLEx, 2026-12-18, after Z-ed, quality 100, sold 214,000
 // in the story and grew 820 in the game): what something out and earning, of 90 quality or more, draws at once, a
 // quarter more for each point (about 86,000 at 90, 264,000 at 95, 808,000 at 100), never past everyone it can reach.
-// Not for a place or client work. Once only, from the next time skip, for one out already too.
+// Not for a place or client work. Evaluate once at debut, before any subsequent releases.
 export const LAUNCH_CROWD_FROM = 90;
 export const launchCrowd = (venture) => (Number(venture?.quality) >= LAUNCH_CROWD_FROM && !isPlace(venture) && !isClientWork(venture)
   ? Math.min(reachOf(venture) > 0 ? reachOf(venture) : Infinity, Math.round(1000 * 1.25 ** (Number(venture.quality) - 70))) : 0);
@@ -368,10 +368,15 @@ const normalizeVenture = (raw) => {
     earned: cents(Number(raw.earned) || 0),
     releases,
     ...launch,
-    history: list(raw.history).map((row) => ({ date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0) })).filter((row) => row.date).slice(-VENTURES_MOST.history),
+    history: list(raw.history).map((row) => ({
+      date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0),
+      ...(isGameDate(row?.from) && whole(row.days) > 0 && Number.isFinite(row.operatingResult)
+        ? { from: row.from, days: whole(row.days), operatingResult: cents(row.operatingResult) } : {}),
+    })).filter((row) => row.date).slice(-VENTURES_MOST.history),
     ...withTiersPaid(tradeOf(raw, kind)),
     // A book from before every venture had its money lines earned 2 a month from each of its sales a month: kept so.
     ...(kind === "book" && raw.orders === undefined && raw.sale === undefined && !(Number.isFinite(rate) && String(raw.rate ?? "").trim() !== "") ? { rate: 2 } : {}),
+    ...(raw.adFree === true ? { rate: 0 } : {}),
     // What the old rule did to one nobody worked on (a falling momentum, "fading" after three skips) undone: that rule
     // is gone, and what was done only by it with it.
     ...(Number(raw.idle) > 0 ? {
@@ -418,6 +423,7 @@ const tradeOf = (raw, kind = "business") => {
     ...(raw.fractions && typeof raw.fractions === "object" ? { fractions: Object.fromEntries(
       Object.entries(raw.fractions).filter(([key, value]) => ["ordered","sold","ads","subs","making","rent","promo","fixed","payroll","stakeIn","stakeOut"].includes(key) && Number.isFinite(value) && Math.abs(value) <= 0.005001)) } : {}),
     carry: Math.min(0.999, Math.max(VENTURE_KINDS[kind]?.type === "client" ? -0.5 : 0, Number(raw.carry) || 0)),
+    ...(raw.launchChecked === true ? { launchChecked: true } : {}),
     // Its launch crowd has come (launchCrowd, once).
     ...(raw.crowd === true ? { crowd: true } : {}),
     // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
@@ -452,6 +458,10 @@ const tradeOf = (raw, kind = "business") => {
     // identities', none when it is someone else's: ownerOf).
     stake: String(raw.stake ?? "").trim() === "" || !Number.isFinite(Number(raw.stake)) ? null : Math.min(100, Math.max(0, Number(raw.stake))),
     last: last ? {
+      ...(last.flow ? {
+        flow: Object.fromEntries(["opening", "organic", "campaign", "referrals", "release", "launch", "departures", "closing", "paying"].map(key => [key, whole(last.flow[key])])),
+        fixed: cents(Number(last.fixed) || 0), promotion: cents(Number(last.promotion) || 0), making: cents(Number(last.making) || 0),
+      } : {}),
       orders: whole(last.orders), sales: whole(last.sales), lost: whole(last.lost), revenue: cents(Number(last.revenue) || 0), spent: cents(Number(last.spent) || 0), short: cents(Number(last.short) || 0), days: whole(last.days), share: Math.min(100, Math.max(0, Number(last.share ?? 100))),
       gained: Math.round(Number(last.gained) || 0), ads: cents(Number(last.ads) || 0), sold: cents(Number(last.sold) || 0), subs: cents(Number(last.subs) || 0), ordered: cents(Number(last.ordered) || 0), wages: cents(Number(last.wages) || 0),
       ...(Number(last.rent) > 0 ? { rent: cents(Number(last.rent)) } : {}), ...(Number(last.opened) > 0 ? { opened: cents(Number(last.opened)) } : {}),
@@ -786,7 +796,7 @@ const audienceAfter = (now, said) => {
 // stage and releases) and adds or removes none. { ventures, changed, notes, touched: [ids] }
 // `owners` (ownerOf): a skip may launch, and release for, one that is somebody else's; never one of his. `mayLaunch` false:
 // lines read back off a story by the records' check, which may neither launch one nor set its day.
-export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null, mayLaunch = true } = {}) => {
+export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null, controls = {}, mayLaunch = true } = {}) => {
   let v = normalizeVentures(record);
   const notes = [];
   const touched = new Set();
@@ -826,6 +836,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     // ("marketing: 500", from before levels: a spend a week.)
     if (fields.marketing !== undefined && fields.promospend === undefined && !marketingLevelOf(fields.marketing) && numberOf(String(fields.marketing)) !== null) fields.promospend = fields.marketing;
     for (const key of skip ? ["capacity", "market", "orders", "staff", "sites"] : ["sites", "siterent", "opening", "price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
+      if (skip && key === "staff" && controls?.[base.id]?.staff) continue;
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
       const field = { promospend: "promoSpend", unitcost: "unitCost", siterent: "siteRent" }[key] || key;
@@ -1022,11 +1033,32 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
 export const expectedMonthly = (venture, { routines = [], boost = NO_BOOST } = {}) => Math.round(growthOf(venture, 30, { work: workBoost(venture, 30, workOn(venture, 30, { routines })), boost }).monthly);
 
+export const payingUsers = v => v.tiers?.length
+  ? tierUsers(v.tiers, v.audience).reduce((sum, t) => sum + (t.price > 0 ? t.users : 0), 0)
+  : v.subscription > 0 ? Math.round(v.audience * v.paying / 100) : 0;
+
+// Allocate whole people within the realised audience limit. A stated total gives no evidence of gross churn.
+export const audienceFlow = (opening, v, { campaign, launch, release, churn, totalGiven, forecast, adjustment }) => {
+  const closing = v.audience;
+  const net = closing - opening;
+  const departures = totalGiven ? Math.max(0, -net)
+    : Math.min(opening, Math.max(-net, (forecast?.departures ?? (churn + Math.max(0, -release))) + Math.max(0, -adjustment)));
+  let remaining = net + departures;
+  const take = n => {
+    const count = Math.min(remaining, Math.max(0, Math.round(n)));
+    remaining -= count;
+    return count;
+  };
+  return { opening, departures, closing, paying: payingUsers(v),
+    referrals: take(totalGiven ? net : adjustment), release: take(forecast?.release ?? release),
+    campaign: take(forecast?.campaign ?? campaign), launch: take(forecast?.launch ?? launch), organic: remaining };
+};
+
 // Its manager's turn (JAX in Fate: settings.manager), before it grows: an update every AUTO_UPDATE_DAYS, a point of
 // quality each; staff for what its orders need and a fifth more, as many as the money it has (`funds`) and a month of
 // its takings can pay a month of; and an offer kept running at a tenth of what it takes. Its prices are his.
 // { venture, updates, hired, let, report }.
-const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_BOOST } = {}) => {
+const managed = (venture, from, to, { control, funds = null, manager = "JAX", boost = NO_BOOST } = {}) => {
   const next = { ...venture };
   const done = [];
   const since = venture.updated || venture.started || from;
@@ -1039,7 +1071,7 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
   } else if (!venture.updated && isGameDate(since)) next.updated = since;
   let hired = 0;
   let let_ = 0;
-  if (next.orders > 0 && !isPlace(next)) {
+  if (!control.staff && next.orders > 0 && !isPlace(next)) {
     const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: GROWTH.workMost }).change : 0);
     const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
     // What a month takes with the staff it needs: what they would earn pays for them.
@@ -1054,7 +1086,7 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
     next.staff = staff;
     // What it serves is then its staff's: a capacity set by hand would leave the people it hires serving nobody.
     next.capacity = 0;
-  } else {
+  } else if (!control.staff) {
     // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
     // takings can pay a month of; none past it, its manager's work being the most already.
     const has = Number(next.staff) || 0;
@@ -1077,14 +1109,14 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
   // Its marketing: the level he chose; else the manager's, a tenth of what it takes at most as it always ran: standard
   // where that covers standard's least, light where it covers light's, none for one taking too little (marketingWeekly).
   // The spend a week is the level's; the name the manager's campaign once took goes.
-  if (!next.marketing) {
+  if (!control.marketing && !next.marketing) {
     const takes = businessTrade({ ...next, marketing: "none", autoMarketing: "none", promoSpend: 0 }, 7).revenue * 0.1;
     next.autoMarketing = takes >= MARKETING_LEVELS.standard.floor ? "standard" : takes >= MARKETING_LEVELS.light.floor ? "light" : "none";
   }
-  next.promoSpend = 0;
-  if (next.promo === `${manager}'s marketing`) next.promo = "";
+  if (!control.marketing) next.promoSpend = 0;
+  if (!control.marketing && next.promo === `${manager}'s marketing`) next.promo = "";
   const weekly = businessTrade(next, 7).promo;
-  if (weekly > 0) done.push(`marketing ${money(weekly)} a week (${MARKETING_LEVELS[marketingOf(next)].label.toLowerCase()})`);
+  if (!control.marketing && weekly > 0) done.push(`marketing ${money(weekly)} a week (${MARKETING_LEVELS[marketingOf(next)].label.toLowerCase()})`);
   return { venture: next, updates, hired, let: let_, report: done.length ? `${manager}: ${done.join(", ")}` : "" };
 };
 
@@ -1095,12 +1127,17 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
 // whose money it is, paid where it goes: his Fortune, a company's account, an identity's. `funds(venture)`: what its
 // payer holds now, for a manager hiring. { ventures, notes, payments: [{ name, amount, days, company?, identity?, cash? }],
 // costs: [...] } — the money is paid by the caller (character.js withMoneyIn), as wages are.
-export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, funds = null } = {}) => {
+export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null } = {}) => {
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
   const before = normalizeVentures(record);
+  const settled = new Set(before.ventures.filter(v => days && v.history.some(h => h.from === from && h.date === to)).map(v => v.id));
+  if (settled.size && settled.size === before.ventures.length) {
+    return { ventures: before, notes: [], payments: [], costs: [], recordChanged: false };
+  }
   const manager = before.settings.manager || "Auto-manage";
   const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
-  const filed = applyVentureOps(before, read, { date: to, skip: true, owners });
+  const pending = read.filter(({ fields }) => !settled.has(findVenture(before, fields.name)?.id));
+  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls });
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
@@ -1108,13 +1145,22 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const months = days / 30;
   // Where the period takes each with no line of the skip's: the figure its story was told to use (skipVenturesReminder),
   // so a line that gives no number (a release, its quality) leaves it there, and moves the next period.
-  const foretold = read.length ? new Map(settleVentures(record, from, to, { plans, routines, owners, funds }).ventures.ventures.map((venture) => [venture.id, venture])) : null;
+  const foretold = read.length ? new Map(settleVentures(record, from, to, { plans, routines, owners, controls, funds }).ventures.ventures.map((venture) => [venture.id, venture])) : null;
   const notes = [...filed.notes];
   const payments = [];
   const costs = [];
   const ventures = filed.ventures.ventures.map((venture) => {
     const was = before.ventures.find((row) => row.id === venture.id) || venture;
     let next = { ...venture };
+    if (settled.has(venture.id)) return was;
+    const control = controls?.[venture.id] || {};
+    if (control.staff) next.staff = control.staff.target ?? was.staff;
+    if (control.marketing) {
+      next.marketing = control.marketing.level ?? was.marketing;
+      next.autoMarketing = was.autoMarketing;
+      next.promoSpend = was.promoSpend;
+      next.promo = was.promo;
+    }
     // Its launch day has come: out from that day, and its launch is a release like any other from here.
     const launchedNow = beforeLaunch(venture) && isGameDate(venture.launch) && diffGameDays(venture.launch, to) >= 0;
     // Development can take the whole skip, but trading and public growth only start on the actual launch day.
@@ -1183,11 +1229,11 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       const last = next.openedOn || next.started || "";
       const due = !isGameDate(last) || diffGameDays(last, to) >= SITE_EVERY_DAYS;
       const asked = next.opening || 0;
-      const wants = asked || (next.auto && due && monthlyIncome(next, boost) > next.costs && next.audience >= next.sites * kind.holds * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
+      const wants = asked || (next.auto && !control.staff && due && monthlyIncome(next, boost) > next.costs && next.audience >= next.sites * kind.holds * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
       const opens = Math.min(wants, kind.most - next.sites, has === Infinity ? wants : Math.floor((has * (asked ? 1 : SITE_FUNDS)) / kind.siteCost));
       if (opens > 0) {
         next.sites += opens;
-        next.staff = (Number(next.staff) || 0) + opens * kind.siteStaff;
+        if (!control.staff) next.staff = (Number(next.staff) || 0) + opens * kind.siteStaff;
         next.openedOn = to;
         openCost = opens * kind.siteCost;
         notes.push(`${venture.name}: opened ${opens} more location${opens === 1 ? "" : "s"} for ${money(openCost)}, ${next.sites} in all`);
@@ -1201,7 +1247,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // Do not ship a backlog of public updates or hire for the public before it has launched.
     if (launchedNow && next.auto && (!isGameDate(next.updated) || diffGameDays(next.updated, liveFrom) > 0)) next.updated = liveFrom;
     const beforeManager = next;
-    const run = next.auto && live && liveDays > 0 && next.stage !== "fading" ? managed(next, liveFrom, to, { funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
+    const run = next.auto && live && liveDays > 0 && next.stage !== "fading" ? managed(next, liveFrom, to, { control, funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
       next = run.venture;
       if (run.report) notes.push(`${venture.name}: ${run.report}`);
@@ -1213,19 +1259,37 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const work = Math.max(workBoost(next, days, workOn(next, days, { plans, routines })), ai?.cap || 0);
     // Run on AI alone ("even the staff claiming 10 when its meant to be run just on ai", HazePURPLEx, 2026-12-18): where an
     // AI runs it and it is not a place people visit, its staff are let go, and no wages are paid from here on.
-    if (ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
-    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, liveDays, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
+    if (!control.staff && ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
+    const totalGiven = totalled.has(fold(venture.name));
+    const options = { work, release: stirred.some(one => one.verdict !== "flop") || (run?.updates || 0) > 0, boost };
+    const openingChurn = GROWING_STAGES.includes(next.stage) ? Math.round(was.audience * churnOf(next) * liveDays / 30) : 0;
+    const grown = totalGiven ? { change: 0 } : growthOf(next, liveDays, options);
+    const cap = control.marketing?.maxSpend;
+    const ceiling = Number.isFinite(cap) ? Math.max(0, Math.floor(cap * 100 + 1e-9) / 100) : Infinity;
+    let campaign = 0;
+    if (!totalGiven && marketingOf(next) !== "none") {
+      const base = growthOf({ ...next, marketing: "none" }, liveDays, options).change;
+      // Scale only incremental acquisition against the opening campaign quote. Actual costs use realised trade.
+      const quote = ceiling < Infinity ? businessTrade(next, liveDays, next.audience, { boost }).promo * boost.costs : 0;
+      const fraction = ceiling === 0 ? 0 : quote > ceiling ? ceiling / quote : 1;
+      campaign = Math.max(0, grown.change - base) * fraction;
+      grown.change = base + campaign;
+    }
     if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
     // An explicit total includes launch. A quality-only edit takes effect next period:
     // keep the forecast's launch flag with its audience so a bonus cannot silently disappear.
     const told = foretold?.get(venture.id);
-    const totalGiven = totalled.has(fold(venture.name));
     const useForecast = told && told.stage === next.stage && !totalGiven && venture.market === was.market && !isClientWork(next);
-    const crowd = live && !next.crowd ? launchCrowd(next) : 0;
+    // Old live saves may have no flag. A release or manager update cannot qualify an existing audience.
+    const debut = launchedNow || (!was.last && !was.history.length && (!was.started || was.started >= from || !was.audience));
+    const crowd = live && debut && !next.launchChecked && !next.crowd ? launchCrowd({ ...next, quality: launchedNow ? next.quality : was.quality }) : 0;
+    if (live) next.launchChecked = true;
+    let launch = 0;
     if (useForecast) {
       if (told.crowd) next.crowd = true;
     } else if (crowd) {
       if (!totalGiven && crowd > next.audience + grown.change) {
+        launch = crowd - next.audience - grown.change;
         grown.change = crowd - next.audience;
         notes.push(`${next.name}: a launch crowd of ${crowd.toLocaleString("en-GB")}`);
       }
@@ -1283,13 +1347,17 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       else delete fractions[key];
       return paid;
     };
-    const trade = live ? businessTrade(next, liveDays, average, { gained, boost, post }) : null;
+    const cappedPost = (key, value) => key === "promo" && ceiling < Infinity
+      ? Math.min(Math.floor(ceiling * 100 / boost.costs + 1e-9) / 100, post(key, Math.min(value, ceiling / boost.costs)))
+      : post(key, value);
+    const trade = live ? businessTrade(next, liveDays, average, { gained, boost, post: cappedPost }) : null;
     const gross = trade ? trade.revenue : 0;
     // Existing development staff and fixed costs still apply before launch; new manager staffing applies from launch.
     const wageDue = (v, n) => (Number(v.staff) || 0) * (v.wage || 0) * n / 365;
     const wages = post("payroll", launchedNow && run && !(ai && !isPlace(next)) && beforeManager.staff !== next.staff
       ? wageDue(beforeManager, days - liveDays) + wageDue(next, liveDays) : wageDue(next, days));
-    const wholeCost = venture.stage === "closed" ? 0 : cents((post("fixed", next.costs * months) + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wages) * boost.costs + openCost);
+    const fixed = venture.stage === "closed" ? 0 : post("fixed", next.costs * months);
+    const wholeCost = venture.stage === "closed" ? 0 : cents((fixed + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wages) * boost.costs + openCost);
     // His part of it: all of a venture of his own, his share of one owned with or by someone else.
     const share = shareOf(next, owners);
     const income = post("stakeIn", gross * share);
@@ -1297,17 +1365,21 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (Object.keys(fractions).length) next.fractions = fractions;
     else delete next.fractions;
     if (live || wholeCost) {
-      next.last = { orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
+      const flow = audienceFlow(was.audience, next, {
+        campaign, launch, release: burst, churn: openingChurn, totalGiven, forecast: useForecast && told.last?.flow,
+        adjustment: venture.audience - was.audience,
+      });
+      next.last = { flow, fixed, promotion: trade?.promo || 0, making: trade?.making || 0, orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
         ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages, ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}),
         ...(moved ? { tiers: moved.rows.map(({ name, change }) => ({ name, change })), up: moved.up, down: moved.down } : {}) };
     }
     if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
     if (!isPlace(next) && !isClientWork(next) && reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
-    if (income > 0) payments.push({ name: venture.name, amount: income, days: liveDays, ...how });
-    if (cost > 0) costs.push({ name: venture.name, amount: cost, days, ...how });
+    if (income > 0) payments.push({ ventureId: next.id, name: venture.name, amount: income, days: liveDays, ...how });
+    if (cost > 0) costs.push({ ventureId: next.id, name: venture.name, amount: cost, days, ...how });
     next.earned = cents(income - cost);
-    next.history = [...next.history, { date: to, audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
+    next.history = [...next.history, { date: to, from, days, operatingResult: cents(gross - wholeCost), audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
     return next;
   });
   return { ventures: normalizeVentures({ ...filed.ventures, ventures }), notes, payments, costs, recordChanged: filed.changed };
@@ -1320,6 +1392,20 @@ export const companyVentures = (record, company) => normalizeVentures(record).ve
   .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
 // What one of them would be worth by itself, by the same rule (companyWorth).
 export const ventureWorth = (venture, date = "") => { const year = companyMonthly([venture]) * 12; return year > 0 ? Number((year * WORTH_YEARS * companyProven([venture], date)).toPrecision(3)) : 0; };
+// Comparison only. A projection still determines worth. Unknown or overlapping periods cannot be annualised.
+export const trailingDaily = (history) => {
+  let total = 0;
+  let days = 0;
+  let end;
+  for (const row of list(history)) {
+    if (!Number.isFinite(row?.operatingResult) || !(row.days > 0) || !isGameDate(row.from) || !isGameDate(row.date)
+      || diffGameDays(row.from, row.date) !== row.days || (end && end !== row.from)) return null;
+    total += row.operatingResult;
+    days += row.days;
+    end = row.date;
+  }
+  return days ? cents(total / days) : null;
+};
 export const companyMonthly = (owned, boost = NO_BOOST) => list(owned).reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture, boost) - venture.costs * (boost?.costs || 1) : -venture.costs * (boost?.costs || 1)), 0);
 
 // What a company is worth by what its ventures make it: WORTH_YEARS of their profit a year after the pay of its directors
@@ -1482,14 +1568,14 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
 // still were when the figure was "about" and the story might pass it ("the story doesn't seem to pull from the app and
 // just makes its own thing up": 23,400 users and a Version 1.3 told, 18,865 and none on the card, 2026-12-17). So they
 // are worked out here as settleVentures will, and nothing invites another.
-export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], owners = null, funds = null, days = 0, to = "" } = {}) => {
+export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], owners = null, controls = {}, funds = null, days = 0, to = "" } = {}) => {
   const v = normalizeVentures(record);
   const launching = (venture) => beforeLaunch(venture) && isGameDate(venture.launch) && isGameDate(to) && diffGameDays(venture.launch, to) >= 0;
   const counted = v.ventures.filter((venture) => GROWING_STAGES.includes(venture.stage) || launching(venture) || (venture.stage !== "closed" && !beforeLaunch(venture) && venture.audience > 0));
   const unmade = v.ventures.filter((venture) => venture.stage === "building" && !launching(venture) && ownerOf(venture, owners) !== "other");
   if (!counted.length && !unmade.length) return "";
   const from = days > 0 && isGameDate(to) ? addGameDays(to, -days) : "";
-  const after = new Map((from ? settleVentures(v, from, to, { plans, routines, owners, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
+  const after = new Map((from ? settleVentures(v, from, to, { plans, routines, owners, controls, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
   const count = (value) => value.toLocaleString("en-GB");
   const lines = counted.map((venture) => {
     const then = after.get(venture.id);

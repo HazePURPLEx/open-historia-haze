@@ -3,7 +3,7 @@
 // build on each other. A signed deal paid him and brought nobody; the Hackney Gazette helped as much as the BBC. Each of
 // those adds people here, after the venture's own growth of the period (ventures.js settleVentures). Pure.
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { EARNING_STAGES, GROWING_STAGES, VENTURE_KINDS, normalizeVentures, priceHold, reachOf } from "./ventures.js";
+import { EARNING_STAGES, GROWING_STAGES, VENTURE_KINDS, normalizeVentures, payingUsers, priceHold, reachOf } from "./ventures.js";
 import { BUZZ_MOST } from "./ventureTiers.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -21,7 +21,14 @@ export const withJoined = (record, id, people, { buzz = 0, date = "" } = {}) => 
     const audience = Math.max(0, Math.min(most, venture.audience + Math.round(people)));
     gained = audience - venture.audience;
     const history = venture.history.map((row, index) => (date && index === venture.history.length - 1 && row.date === date ? { ...row, audience } : row));
-    return { ...venture, audience, history, ...(venture.last && gained ? { last: { ...venture.last, gained: (Number(venture.last.gained) || 0) + gained } } : {}),
+    const flow = venture.last?.flow;
+    const samePeriod = date && history.at(-1)?.date === date;
+    const last = venture.last && gained && (!flow || samePeriod) ? {
+      ...venture.last, gained: venture.last.gained + gained,
+      ...(flow ? { flow: { ...flow, closing: audience, paying: payingUsers({ ...venture, audience }),
+        referrals: flow.referrals + Math.max(0, gained), departures: flow.departures + Math.max(0, -gained) } } : {}),
+    } : venture.last;
+    return { ...venture, audience, history, last,
       ...(buzz ? { buzz: Math.max(-1, Math.min(BUZZ_MOST, (Number(venture.buzz) || 0) + buzz)) } : {}), ...(gained > 0 && gained >= venture.audience * 0.05 ? { momentum: "rising" } : {}) };
   });
   return { ventures: normalizeVentures({ ...kept, ventures }), gained };
