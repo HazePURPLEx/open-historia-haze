@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { addGameDays } from "../../gameDates.js";
 import { normalizeSchedule } from "../../schedule.js";
 import { normalizeWorldState } from "../../gameState.js";
-import { activateNativeEvents, chooseNativeEvent, landNativeEvents, nativeEventCards, nativeEventsOn, roboticsTechs } from "./session.js";
+import { activateNativeEvents, chooseNativeEvent, landNativeEvents, nativeEventCards, nativeEventsOn, refusalText, roboticsTechs } from "./session.js";
 
 const opts = { campaignId: "native-events-baseline" };
 const player = "Rowan Marsh";
@@ -140,4 +140,28 @@ test("a missing research row alone never counts as finished", () => {
     const landed = landNativeEvents({ ...b, science: { ...b.science, research: [] } }, { ...game, gameDate: "2016-06-01" }, "2016-01-01", { ...o, before: b });
     assert.equal(landed.world.nativeEvents.pending.length, 0);
   }
+});
+
+test("no home city in the diary: the test choice says why, not 'no free time'", () => {
+  const p = play();
+  for (let i = 0; i < 40 && !p.pending(); i++) p.land(addGameDays(p.date, 7));
+  p.world = { ...p.world, schedule: { ...p.world.schedule, settings: { ...p.world.schedule.settings, home: "" } } };
+  const test = p.pending().options.find((o) => o.id === "test");
+  assert.equal(test.enabled, false);
+  assert.match(test.reasonText.english, /no home set/);
+});
+
+test("a refusal at save time has the player's words, and an unknown one the general words", () => {
+  assert.match(refusalText("resolved"), /already decided/);
+  assert.match(refusalText("slot"), /no free time/);
+  assert.match(refusalText("projectPaused"), /paused/);
+  assert.match(refusalText("something new"), /cannot be done right now/);
+});
+
+test("once the game is shared, its cards are not shown and a choice is refused", () => {
+  const p = play();
+  for (let i = 0; i < 40 && !p.pending(); i++) p.land(addGameDays(p.date, 7));
+  const occurrenceId = p.pending().occurrenceId;
+  assert.deepEqual(nativeEventCards(p.world, p.game, { ...opts, shared: true }).cards, []);
+  assert.equal(chooseNativeEvent(p.world, p.game, { occurrenceId, optionId: "defer" }, { ...opts, shared: true }).ok, false);
 });

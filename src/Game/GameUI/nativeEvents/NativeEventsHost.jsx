@@ -1,38 +1,58 @@
 /*! Open Historia — native event cards, connected to the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Integration (Agent 4). The same cards in the Advisor and on the timeline: built from the live world each render
 // (never saved), and a choice saved through the regular world writer. Shows nothing in a game that was not switched
-// on (runtime/nativeEvents/host/switch.js), and nothing in a shared game.
+// on (runtime/nativeEvents/host/switch.js), and nothing once the game is shared.
+//
+// A choice takes the turn lock first (enterSimulation): a click during a time skip waits for the skip to land and is
+// then checked against the world as it stands, so the skip's save can never undo it. A refusal is said on the card.
 import React, { useMemo, useState } from "react";
 import NativeEventCards from "./NativeEventCards.jsx";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { getLibraryState } from "../../../runtime/library.js";
-import { chooseNativeEvent, nativeEventCards, nativeEventsOn } from "../../../runtime/nativeEvents/host/session.js";
+import { uiString } from "../../../runtime/translator.js";
+import { hostingSharedGame } from "../../../runtime/humanPolities.js";
+import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
+import { enterSimulation, endSimulation } from "../../AI/simulationStatus.js";
+import { chooseNativeEvent, nativeEventCards, nativeEventsOn, refusalText } from "../../../runtime/nativeEvents/host/session.js";
 
 const campaign = () => {
   try { return String(getLibraryState()?.activeGameId ?? "").trim(); } catch { return ""; }
+};
+// The same campaign, active game and shared check the time skip uses (QA P2-3), read at render and again at save.
+const liveOptions = () => {
+  const campaignId = campaign();
+  return { campaignId, activeId: campaignId, shared: hostingSharedGame() || inSharedGame() };
 };
 
 export default function NativeEventsHost({ compact = false }) {
   const world = useRuntimeState("world");
   const game = useRuntimeState("game");
-  const [refused, setRefused] = useState("");
-  const options = useMemo(() => ({ campaignId: campaign() }), [game?.gameDate]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cards = useMemo(() => (nativeEventsOn(world) && game ? nativeEventCards(world, game, options).cards : []), [world, game, options]);
+  const [refused, setRefused] = useState(null);
+  const cards = useMemo(() => (nativeEventsOn(world) && game ? nativeEventCards(world, game, liveOptions()).cards : []), [world, game]);
   if (!cards.length) return null;
-  // The choice is taken again on the world as it stands when saved: the click carries the two ids only.
   const onChoose = async ({ occurrenceId, optionId }) => {
     let reason = "";
-    await mutateWorldState((latest) => {
-      const done = chooseNativeEvent(latest, game, { occurrenceId, optionId }, options);
-      reason = done.ok ? "" : done.reason;
-      return done.ok ? done.world : null;
-    });
-    setRefused(reason);
+    setRefused(null);
+    await enterSimulation();
+    try {
+      await mutateWorldState((latest) => {
+        const done = chooseNativeEvent(latest, game, { occurrenceId, optionId }, liveOptions());
+        reason = done.ok ? "" : done.reason || "unknown";
+        return done.ok ? done.world : null;
+      });
+    } catch (error) {
+      reason = "unknown";
+      console.error("Native events: the choice could not be saved.", error);
+    } finally {
+      endSimulation();
+    }
+    setRefused(reason ? { occurrenceId, reason } : null);
   };
   return (
-    <div data-native-events="" data-refused={refused || undefined}>
+    <div data-native-events="">
       <NativeEventCards cards={cards} onChoose={onChoose} compact={compact} />
+      {refused ? <p className="oh-ne-status oh-ne-refused" role="alert">{uiString(refusalText(refused.reason))}</p> : null}
     </div>
   );
 }

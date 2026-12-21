@@ -27,6 +27,8 @@ export const NATIVE_EVENT_REASON_TEXTS = Object.freeze({
   noReviewer: "Nobody you know is free to look at it.",
   projectCancelled: "The project was cancelled, so there is nothing to test.",
   projectFinished: "The project is finished, so there is nothing left to test.",
+  projectPaused: "The project is paused, so there is nothing to test right now.",
+  noWorkshop: "Your diary has no home set, so there is nowhere to book it.",
   insufficientFunds: "You do not have the money for it.",
   contactUnavailable: "They are not free for it.",
   contactDeclined: "They have already said no.",

@@ -24,8 +24,8 @@ import { effectIds } from "../effects.js";
 import { acceptPlan, initialize } from "../state.js";
 import { prepareChains } from "../chains.js";
 import { resolve, commit } from "../choices.js";
-import { cardView } from "../adapters/view.js";
-import { cardsFor } from "../cards.js";
+import { cardView, reasonTextKey } from "../adapters/view.js";
+import { cardsFor, NATIVE_EVENT_REASON_TEXTS } from "../cards.js";
 import { ROBOTICIST_PACK } from "../packs/roboticist/index.js";
 
 // i18n-ignore: engine ids, never shown.
@@ -169,14 +169,30 @@ export function landNativeEvents(world, game, from, options = {}) {
 }
 
 // The cards for both views (the Advisor and the timeline), the same occurrences in each.
+// Never throws: an error shows no cards (and is reported) rather than breaking the Advisor or the timeline.
 export function nativeEventCards(world, game, options = {}) {
-  if (!nativeEventsOn(world)) return { cards: [], reminders: [] };
-  const live = nativeEventSnapshot(world, game, options);
-  const view = cardView(live);
-  if (!view) return { cards: [], reminders: [] };
-  const packs = [NATIVE_EVENT_PACKS[world.nativeEvents.pack]];
-  return { cards: cardsFor(view.snapshot, { id: live.player, campaignId: live.campaignId }, live.date, { packs, check: view.check }), reminders: view.reminders };
+  const none = { cards: [], reminders: [] };
+  try {
+    if (!nativeEventsOn(world)) return none;
+    const live = nativeEventSnapshot(world, game, options);
+    const view = cardView(live);
+    if (!view) return none;
+    const packs = [NATIVE_EVENT_PACKS[world.nativeEvents.pack]];
+    // No home city in the diary: "no free time" would be wrong, so the card says why (QA P3-4).
+    const homeless = !live.workshopSlots.length;
+    const check = (...args) => {
+      const answer = view.check(...args);
+      return homeless && answer && !answer.ok && answer.reason === "noFreeSlot" ? { ...answer, reason: "noWorkshop" } : answer;
+    };
+    return { cards: cardsFor(view.snapshot, { id: live.player, campaignId: live.campaignId }, live.date, { packs, check }), reminders: view.reminders };
+  } catch (error) {
+    console.error("Native events: the cards could not be built.", error);
+    return none;
+  }
 }
+
+// The player's words for a refusal the engine gave when the choice was saved.
+export const refusalText = (reason) => NATIVE_EVENT_REASON_TEXTS[reasonTextKey(reason)] || NATIVE_EVENT_REASON_TEXTS.unknown;
 
 // A choice taken on a card: the two ids only. The world with its effects, or the engine's reason it can't be taken.
 export function chooseNativeEvent(world, game, { occurrenceId, optionId }, options = {}) {

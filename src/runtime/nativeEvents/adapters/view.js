@@ -9,6 +9,9 @@ const slotText=p=>[formatGameDateReadable(p.date),p.part].filter(Boolean).join("
 const reasons={projectPaused:"projectPaused",projectFinished:"projectFinished",booked:"alreadyBooked",slot:"noFreeSlot",funds:"insufficientFunds",project:"projectCancelled",
   contact:"contactUnavailable",identity:"identityHidden",resolved:"alreadyResolved",stale:"expired"};
 
+// The reason text key for an engine reason code, as the cards use it (integration: the host shows save-time refusals).
+export const reasonTextKey = (reason) => reasons[reason] ?? reason ?? "unknown";
+
 export function cardView(s) {
   if (guard(s) || !s.world.nativeEvents) return null;
   const state=readState(s);
