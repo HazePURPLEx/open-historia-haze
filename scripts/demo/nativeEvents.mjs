@@ -15,6 +15,7 @@ import { readGameStateBundle, normalizeWorldState, writeCanonicalTurnState } fro
 import { worldWithPlayerGroup } from "../../src/runtime/newGameWorld.js";
 import { normalizeStartForm, withPlayerName, startFormLines } from "../../src/runtime/startForm.js";
 import { prepareHouseholdFiling } from "../../src/Game/AI/householdFiling.js";
+import { withPolicy } from "../../src/runtime/companyDesk.js";
 import { simulateTimelineJump } from "../../src/Game/AI/gameplay.js";
 import { jumpTargetDate } from "../../src/runtime/jumpDates.js";
 import { activateNativeEvents, nativeEventsOn } from "../../src/runtime/nativeEvents/host/session.js";
@@ -26,7 +27,10 @@ const [mode, out] = process.argv.slice(2);
 const variant = process.env.NE_VARIANT || "baseline";
 // NE_VARIANT=business exercises 6.6 with a company and enough synthetic
 // public history to carry a summary in the skip. Never use a player's save.
-const business = variant === "business";
+// NE_VARIANT=managed is the combined Agents 1/2/3 regression case. A second
+// hire and marketing in the skip must not override the policy and player.
+const managed = variant === "managed";
+const business = variant === "business" || managed;
 const days = Number(process.env.NE_DAYS) || 7;
 const id = "native-events-baseline";
 const player = "Rowan Marsh";
@@ -63,7 +67,8 @@ globalThis.provider = async (prompt, history, opts) => {
   calls.push({ task: opts.taskKey, prompt: { chars: size(prompt), sha: sha(prompt) }, history: { chars: size(history), sha: sha(history) }, format: { chars: size(opts.tool?.schema), sha: sha(opts.tool?.schema) } });
   if (business) calls.at(-1).historyFold = JSON.stringify(opts.tool?.schema || {}).includes('"history"');
   if (opts.taskKey !== "jumpForward") return globalThis.unexpected(opts.taskKey);
-  return { toolInput: { events: [], stopDate: target, summary: "A quiet week in London.", clearActions: true, characterUpdates: [], scienceUpdates: [], lawUpdates: [] } };
+  const characterUpdates = managed ? ["venture update | name: Wave | staff: +1 | audience: 210000 | marketing: heavy"] : [];
+  return { toolInput: { events: [], stopDate: target, summary: "A quiet week in London.", clearActions: true, characterUpdates, scienceUpdates: [], lawUpdates: [] } };
 };
 
 if (mode === "seed") {
@@ -104,6 +109,17 @@ if (mode === "seed") {
     assert.equal(bundle.world.character.businesses.find(b => b.name === "Nova Ltd")?.bank, 200);
     bundle.world.ventures = { ventures: [{ id: "wave", name: "Wave", owner: "Nova Ltd", kind: "app",
       stage: "growing", quality: 70, audience: 100, subscription: 5, paying: 100, rate: 0 }] };
+    if (managed) {
+      const firm = bundle.world.character.businesses.find(b => b.name === "Nova Ltd");
+      firm.bank += 499800;
+      firm.books.unshift({ date: bundle.game.gameDate, text: "Opening balance", amount: 499800 });
+      Object.assign(bundle.world.ventures.ventures[0], {
+        staff: 40, wage: 36500, audience: 205000, auto: true, marketing: "none",
+      });
+      bundle.world = withPolicy(bundle.world, player, firm.name, {
+        mode: "delegate", manager: { kind: "ceo", name: "Lou", style: "ambitious" },
+      });
+    }
     bundle.events = Array.from({ length: 50 }, (_, i) => ({
       id: "public-" + i, createdAt: "2015-12-31T00:00:00.000Z", date: "2015-12-31",
       kind: "world", title: "Local business report " + i, description: "London firms report steady demand.",
@@ -123,6 +139,15 @@ if (mode === "seed") {
     assert.equal(after.game.gameDate, target);
     const firm = after.world.character.businesses.find(b => b.name === "Nova Ltd");
     assert.equal(Math.round(firm.bank * 100), firm.books.reduce((s, row) => s + Math.round(row.amount * 100), 0));
+    if (managed && days === 7 && after.game.round === 2) {
+      const v = after.world.ventures.ventures.find(row => row.id === "wave");
+      assert.equal(v.staff, 41);
+      assert.equal(v.last.wages, 28700);
+      assert.equal(v.last.spent, 28700);
+      assert.equal(v.audience, 210000);
+      assert.equal(v.marketing, "none");
+      assert.equal(firm.books.filter(row => row.amount === -28700).length, 1);
+    }
     console.log("COMPANY", firm.bank, firm.books.length);
   }
   const n = after.world.nativeEvents;

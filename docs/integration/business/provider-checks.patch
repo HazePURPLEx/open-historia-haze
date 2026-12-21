@@ -1,0 +1,156 @@
+diff --git a/src/runtime/personSkipIntegration.test.js b/src/runtime/personSkipIntegration.test.js
+index c90cae9..1386f42 100644
+--- a/src/runtime/personSkipIntegration.test.js
++++ b/src/runtime/personSkipIntegration.test.js
+@@ -31,7 +31,7 @@ test("overflow cannot reassign the last AI, and edits at capacity still work", (
+   assert.equal(aisOf(fileAiReply({ character }, "[AI] update | name: Bot0 | count: 3").world.character)[0].count, 3);
+ });
+ 
+-test("a forecast cannot consume a new launch bonus, and an explicit total already includes launch", () => {
++test("a later quality update cannot repeat launch, and an explicit total already includes launch", () => {
+   const app = (quality) => ({ ventures: [{ id: "v", name: "Test", kind: "app", stage: "launched", quality, audience: 820, subscription: 5, paying: 100 }] });
+   const run = (record, ...lines) => settleVentures(record, "2016-01-08", "2016-01-15", { lines });
+   const changed = run(app(89), "venture update | name: Test | quality: 95");
+@@ -39,8 +39,14 @@ test("a forecast cannot consume a new launch bonus, and an explicit total alread
+   assert.ok(!changed.ventures.ventures[0].crowd);
+   assert.ok(!changed.notes.some((note) => note.includes("launch crowd")));
+   const next = settleVentures(changed.ventures, "2016-01-15", "2016-01-22").ventures.ventures[0];
+-  assert.equal(next.audience, launchCrowd({ kind: "app", quality: 95 }));
+-  assert.equal(next.crowd, true);
++  assert.equal(changed.ventures.ventures[0].launchChecked, true);
++  assert.equal(next.launchChecked, true);
++  assert.ok(!next.crowd);
++  assert.ok(next.audience > changed.ventures.ventures[0].audience);
++  assert.ok(next.audience < launchCrowd({ kind: "app", quality: 95 }));
++  const debut = run(app(95)).ventures.ventures[0];
++  assert.equal(debut.audience, launchCrowd({ kind: "app", quality: 95 }));
++  assert.equal(debut.crowd, true);
+   const total = run(app(100), "venture update | name: Test | audience: 990").ventures;
+   assert.equal(total.ventures[0].audience, 990);
+   assert.equal(total.ventures[0].crowd, true);
+diff --git a/public/lang/catalog-en.json b/public/lang/catalog-en.json
+index 9d57a06..cad176b 100644
+--- a/public/lang/catalog-en.json
++++ b/public/lang/catalog-en.json
+@@ -14161,6 +14161,7 @@
+  "OpenAI",
+  "OpenAI Compatible",
+  "Opened:",
++ "Opening",
+  "Opening Stats while a new game's backstory is written now waits for it instead of asking the AI twice.",
+  "Opening a cult's channel no longer writes into the world's public knowledge that it's a secret cult or who leads it.",
+  "Opening a game swells into the piece's own dramatic build, timed to land as the map appears.",
+@@ -14182,12 +14183,15 @@
+  "Opening the suggestion…",
+  "Opening your shared game…",
+  "Opening {{count}} more in the next time skip, for {{fmt}}, as far as the money goes.",
++ "Opening {{count}} · Organic +{{count2}} · Campaign +{{count3}} · Launch +{{count4}} · Releases +{{count5}}",
+  "Opening…",
+  "Openly directed by a foreign overlord ({{value}}).",
+  "Openly known",
+  "Openly known or covert",
+  "Openness, decisiveness and hostility toward the player.",
+  "Opens the hub's flag form — drag your image in and submit",
++ "Operating result",
++ "Operating result {{fmt}} · {{from}} – {{date}}",
+  "Operation",
+  "Operational state:",
+  "Operational state: active",
+@@ -15539,6 +15543,8 @@
+  "Press a place to change what's in it",
+  "Press again to set the scene aside: the moves played in it are not kept",
+  "Press one to say it. Only the two of you know what it means.",
++ "Press, referrals and other additions +",
++ "Press, referrals and other additions +{{count}} · Departures −{{count2}} · Closing {{count3}} · Paying subscribers {{count4}}",
+  "Pressure (0-100)",
+  "Pretoria",
+  "Preveza",
+@@ -15633,7 +15639,9 @@
+  "Proclaim a law",
+  "Proclaim a law with a title, a one-line summary and what it says. It stays in force until you repeal it, and you can amend it at any time.",
+  "Proclaim it",
++ "Production",
+  "Production lead",
++ "Production {{fmt}} · Rent {{fmt2}} · New sites {{fmt3}} · Cost adjustment {{fmt4}}",
+  "Products",
+  "Products no company of yours owns. Move one into a company and it becomes that company's.",
+  "Profile",
+@@ -16930,6 +16938,7 @@
+  "Revaluation replaces the established economic baseline. Use it to correct valuation, not to reconcile territory.",
+  "Revenue",
+  "Revenue per 30 days",
++ "Revenue {{fmt}} · Payroll {{fmt2}} · Promotion {{fmt3}} · Fixed costs {{fmt4}}",
+  "Revert",
+  "Review",
+  "Review & publish",
+@@ -21771,6 +21780,8 @@
+  "Torzhok",
+  "Toshima",
+  "Tosno",
++ "Total costs",
++ "Total costs {{fmt}} · Daily result {{fmt2}}",
+  "Total elapsed",
+  "Total paid Project expense",
+  "Total places",
+@@ -27256,6 +27267,7 @@
+  "{{war}} is over.",
+  "{{watching}} is gone: you are watching. Take a free country under Players.",
+  "{{what}} since {{name}} became his Bride",
++ "{{what}} was already approved.",
+  "{{what}} with {{name}}",
+  "{{who}} ({{from}}) asks to play {{to}}.",
+  "{{who}} answered a breakthrough at {{at}} with a counter-offensive.",
+@@ -27296,12 +27308,17 @@
+  "· Backed",
+  "· CLAIM WITHDRAWN by {{value}}",
+  "· CLAIMED by {{value}}",
++ "· Campaign +",
+  "· Cash change",
+  "· Cavalry",
++ "· Closing",
+  "· Coalition",
+  "· Contract denomination:",
+  "· Cost",
++ "· Cost adjustment",
+  "· Costs",
++ "· Daily result",
++ "· Departures −",
+  "· Dividends",
+  "· ERROR",
+  "· EXACT WORDING",
+@@ -27314,6 +27331,7 @@
+  "· Expires",
+  "· External shares",
+  "· Fees",
++ "· Fixed costs",
+  "· GDP accounting shown in 2026-EUR-equivalent values.",
+  "· GDP accounting shown in 2026-USD-equivalent values.",
+  "· GDP display:",
+@@ -27329,19 +27347,27 @@
+  "· Joined",
+  "· Joined {{joined}}",
+  "· Last kept",
++ "· Launch +",
+  "· Liabilities",
+  "· Linked to {{value}}",
+  "· Loyalty:",
+  "· Member",
++ "· New sites",
+  "· No longer in office",
+  "· Opponents: {{opponents}}",
++ "· Organic +",
+  "· Original conversation",
+  "· Other plans",
+  "· Over limit",
++ "· Paying subscribers",
++ "· Payroll",
+  "· Pilot",
+  "· Political World",
+  "· Promoted",
+  "· Promoted {{promoted}}",
++ "· Promotion",
++ "· Releases +",
++ "· Rent",
+  "· Retired",
+  "· Rivals deterred",
+  "· Safety limit: {{ceiling}}",

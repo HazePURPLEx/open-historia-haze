@@ -12,10 +12,10 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 
 | Branch | Handoff | Integration status |
 |---|---|---|
-| business/growth | growth.md | Pending review |
-| business/management | management.md | Pending review |
-| business/finance | finance.md | Pending review |
-| business/integration | integration.md | Checkpoint 3 · ordinary reply guard |
+| business/growth | growth.md | bbb8fe01 tested locally, pending merge |
+| business/management | management.md | bd74b8c6 runtime tested locally, check for final UI and handoff |
+| business/finance | finance.md | No branch found at checkpoint 4 |
+| business/integration | integration.md | Checkpoint 4 · combined trial |
 
 ## Interface confirmation
 
@@ -23,7 +23,7 @@ Agent 1 accepts the four interfaces in the linked plan. Pass the per-venture con
 
 ## Work queue
 
-1. Reproduce an inconsistent company action on trunk, add a regression test and repair the shared path. Check held orders, confirmations, retries, reload and undo.
+1. Done for the local transfer approval and ordinary stale-reply paths. See checkpoints below.
 2. Verify and connect each available provider, recording exact SHAs. Finance, management, then growth. Reconcile the synthetic week in the plan.
 3. Run mock request comparisons including summaries, browser checks, legacy saves privately, build and suite. Integrate the notice, catalog and evidence with the combined candidate. Record any skipped paths or failures before release.
 
@@ -53,3 +53,30 @@ First code checkpoint [fcec80ef](https://github.com/HazePURPLEx/open-historia-ha
 - The same synthetic company payment in an ordinary reply could arrive after a time skip and post £200 on the wrong turn. The live solo chief now captures the turn before the provider call and checks it again inside the queued filing. The missed-records check verifies the originating turn before starting. Undo invalidates the saved scope even if the date and round have not changed. No new prompt fields.
 - 118 passed with `node --test src/Game/AI/{advisorRoute,recordCheckScope,skipRecordsCheck,businessConfirmation,advisorFiling,advisorFilingQueue,householdFilingProposals}.test.js src/runtime/{contactsReview,recordChanges,advisorProposals,advisorCommands,advisorSaveContinuity}.test.js`. The mock route tested an ordinary company transfer, advancing the turn, and undo, with the missed-records option both ways. It captured the checker scope, not a second real provider request. Checkpoint 2 [accf3fa1](https://github.com/HazePURPLEx/open-historia-haze/commit/accf3fa19ede16af1502cae83f7d81dacf55a239) contains the skip and recap changes.
 - Next review Agent 2's [bbb8fe01 handoff](https://github.com/HazePURPLEx/open-historia-haze/blob/bbb8fe01bc8dcd7ea9f62566d3888e1cf5195272/docs/integration/business/growth.md). Check launch regression and catalog, then recheck management and finance. No provider branch has been merged.
+
+### Checkpoint 4 · first combined trial, 21 December
+
+**Resume here.** First three code commits [fcec80ef](https://github.com/HazePURPLEx/open-historia-haze/commit/fcec80ef099ee74685df49f80f718f3317bd470c), [accf3fa1](https://github.com/HazePURPLEx/open-historia-haze/commit/accf3fa19ede16af1502cae83f7d81dacf55a239) and [64bf7056](https://github.com/HazePURPLEx/open-historia-haze/commit/64bf70564e13bf8d3228e4d01901a7a6850ca411). The test harness and fixed-week check are included with this report.
+
+**For the owner.** In a disposable 6.6 game, a company started with 40 staff. Its CEO chose 41. A second suggested hire and a heavy campaign in the skip did not override the decision. The game kept the updated customer count of 210,000 and posted one £28,700 payroll bill with no promotion cost. In the separate fixed week, personal funds ended at £300 and company cash at £1,410. Trading generated £210 of the £410 increase. Declining an investor kept ownership at 90%. The fixed example uses the existing investor screen's operation only. Cross-screen refusal still needs finance.
+
+**Reproduction.** On a disposable checkout of this checkpoint, overlay the changed source files from growth `bbb8fe01bc8dcd7ea9f62566d3888e1cf5195272` and management `bd74b8c676f4322cccdd0ee9919e447c56b984bf` relative to the shared base. Both were tested locally. Neither has been merged here. Apply `git apply docs/integration/business/provider-checks.patch` to that combination before testing. When integrating later heads, recheck for overlap and add any newer strings. Remove the patch once its fixes are in the actual source.
+
+- P1 · Growth changed the launch rule but personSkipIntegration still expected 264,698 users after a later quality edit. Reproduced 1,017. Patch checks ordinary growth, a real 95-quality debut and the explicit audience case.
+- P1 · The combined English catalog lacked 25 growth entries and one management entry. Patch adds only those 26. Rebuild the catalog after the remaining UI work.
+- P1 · Finance unavailable. Still need the shared offer resolver in chat and panels, refusal of both linked views, cashDeltaOf injection into the desk and evidence for equity, payment cadence and acquisition cases. Check Agent 3's final UI and the treasury interfaces before changing shared call sites.
+- P2 · Multi-window forecasts still project in a single interval. Compare forecast against monthly settlement after provider integration. New native business events remain in milestone 2.
+
+**Tests.** 301/301 targeted checks passed on the local combination with the patch. The earlier 300/301 run exposed the extra management string. Run from the root with Bash.
+
+```sh
+node --test --test-concurrency=2 src/Game/AI/{businessWeek,advisorRoute,recordCheckScope,skipRecordsCheck,businessConfirmation,advisorFiling,advisorFilingQueue,householdFilingProposals,projectOpSchema,foldedSkipSent}.test.js src/runtime/{contactsReview,recordChanges,advisorProposals,advisorCommands,advisorSaveContinuity,companyManagement,personSkipIntegration,ventureGrowth,ais,businessPeriod,recap,companyDesk,ventures,venturesRun,ventureLaunch,ventureTypes,staffing,tax,businessGaps,deals,companyWorth,investors,i18nCatalog}.test.js src/Game/GameUI/{companyAccount,companyDesk,updates/updateNotices}.test.js src/noGradients.test.js
+NE_VARIANT=managed bash scripts/demo/nativeEvents.sh /tmp/managed.jsonl
+NE_VARIANT=business bash scripts/demo/nativeEvents.sh /tmp/business.jsonl
+```
+
+The managed fixture needs both providers. Two weeks reconciled to the books. The ordinary business fixture again matched both baseline 6.6 request manifests including history folding. No real model calls. Private, read-only save replays checked retained books, ownership and audience, retry of the same period, launch behaviour and staffing. Do not copy the save into this repository.
+
+The first local build reached chunk rendering but Vite rejected a symlinked HTML entry outside the temporary checkout. Retest with ordinary files in the project root.
+
+**Still open.** Full-suite baseline comparison, final integrated build, desktop and phone checks, live main-composer tests with a mock provider, demand for any extra prompt tokens across all paths, notice, screenshots and release approval. Keep the owner’s trunk untouched. No provider branch changes.
