@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "See how many customers joined, how many pay and what changed your bank balance.",
         "Routine updates improve quality. Growth reflects the work you assign.",
         "Check who will own what before accepting an investment. Refuse it once on either screen.",
+        "A company with an investment offer open can still come to you with other deals.",
         "One-off payments happen once. A deal with no payment schedule waits for clarification.",
       ],
     }],

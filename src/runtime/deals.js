@@ -388,29 +388,39 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
   let kept = normalizeDeals(record);
   const notes = [];
   const all = list(ops);
+  // An investor's offer open now, or arriving in this skip (`incoming`), as the game keeps it.
+  const openOffers = [...list(kept.offers), ...list(incoming)].filter((o) => o?.status === "offered");
+  const opened = new Set();
   for (const { op, fields } of [...all.filter((one) => !closes(one)), ...all.filter(closes)]) {
-    // Canonical investor cards are projected on Deals. An unsolicited record for the same
-    // counterparty cannot invent a second payable negotiation or modify an unrelated one.
+    // Investor cards are shown on Deals by themselves (deals.jsx). A company with an open offer can still come to him
+    // with anything else (a licence, a client, other money): only a line that is that investment, by the exact
+    // company and the offer's exact amount, is the offer itself, and is linked to it rather than kept as a payable
+    // deal ("Fix it so companies can come back", HazePURPLEx, 2026-12-21; never linked by a name alone).
     const party = fold(fields.with);
-    const reserved = [...list(kept.offers), ...incoming].some(o => o.status === "offered" &&
-      (fold(o.who) === party || fold(o.who).split(",")[0] === party));
     const reference = fields.offer?.trim();
+    const said = numberOf(fields.amount ?? fields.once);
+    const theirs = (o) => fold(o.who) === party || fold(o.who).split(",")[0] === party;
+    const investment = reference ? openOffers.find((o) => o.id === reference && theirs(o))
+      : said > 0 ? openOffers.find((o) => theirs(o) && cents(o.money) === cents(said)) : null;
+    if (reference && !investment) continue;
     let found = findDeal(kept, fields);
-    if (reference) {
-      const source = list(kept.offers).find(o => o.id === reference && o.status === "offered");
-      if (!source || fold(source.who) !== party) continue;
-      const linked = kept.deals.find(d => d.offerId === reference);
-      const possible = kept.deals.filter(d => !d.offerId && OPEN(d) && fold(d.with) === party);
-      found = linked || (op === "update" && possible.length === 1 ? possible[0] : null);
-    } else if (reserved) {
-      const existing = kept.deals.filter(d => fold(d.with) === party && fields.about && fold(d.about) === fold(fields.about));
-      if (existing.length !== 1) {
-        if (!skip) notes.push(`Deal with ${fields.with}: decided on the investor's offer, not here`);
+    if (investment) {
+      // Its card already linked, or the deal this same reply opened for it; never another deal with them.
+      // Its card already linked; else the deal this same reply opened, or the one he named by the offer's id.
+      const linked = kept.deals.find((d) => d.offerId === investment.id);
+      const named = found && !found.offerId && OPEN(found) && (opened.has(found.id) || reference) ? found : null;
+      found = linked || named;
+      if (!found) {
+        const card = { id: newId("deal"), with: fields.with, about: oneLine(`${figure(investment.money)} for ${investment.kind === "whole" ? `all of ${investment.what}` : `${investment.percent}% of ${investment.what}`}`, 200), status: "talking", turn: "him", terms: [], offers: {}, history: [], started: date, offerId: investment.id };
+        kept = withDeal(kept, card, { date });
+        notes.push(`${fields.with}'s offer is on your Investors tab`);
         continue;
       }
-      found = existing[0];
-    }
-    if (op === "remove") {
+      if (!found.offerId) kept = withDeal(kept, { ...found, offerId: investment.id, offers: {} }, { date });
+      // Its money is the offer's, paid only when he takes it there (businessOffers.js).
+      if (op === "offer") continue;
+      found = normalizeDeals(kept).deals.find((d) => d.id === found.id);
+    }    if (op === "remove") {
       if (skip || !found) continue;
       kept = withoutDeal(kept, found.id);
       notes.push(`Deal with ${found.with} removed`);
@@ -454,7 +464,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
       }
     }
     kept = withDeal(kept, next, { date });
-    if (fresh) notes.push(`Deal opened with ${next.with}${next.about ? `: ${oneLine(next.about, 60)}` : ""}`);
+    if (fresh) { opened.add(next.id); notes.push(`Deal opened with ${next.with}${next.about ? `: ${oneLine(next.about, 60)}` : ""}`); }
     if (!skip && status && status !== "talking") {
       if (!maySign) notes.push(`Deal with ${next.with}: nothing signed or refused. Only you do that`);
       else if (status === "accepted") {

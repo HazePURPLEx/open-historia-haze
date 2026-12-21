@@ -128,13 +128,30 @@ import { settleInvestors } from "./investors.js";
 test("skip and chat echoes never create a payable copy or hijack another contract", () => {
   const w = world({deals:[other]});
   const text = "[DEAL] add | with: Example Capital | about: new proposal\n[DEAL] offer | with: Example Capital | amount: 50000 | every: once";
-  const chat = fileDealReply(w, text, at);
-  assert.equal(chat.changed, false);
-  const skip = applyDealOps({deals:[other]},readDealLines(text),{skip:true, incoming:w.deals.offers});
-  assert.equal(skip.changed,false);
+  for (const record of [fileDealReply(w, text, at).world.deals, applyDealOps({deals:[other], offers:w.deals.offers},readDealLines(text),{skip:true}).deals]) {
+    const copy = normalizeDeals(record).deals.find((deal) => deal.offerId === "offer-t1");
+    assert.ok(copy, "the echo is the offer's own card");
+    assert.deepEqual([copy.offers, copy.pay], [{}, undefined], "with no money of its own");
+    assert.equal(normalizeDeals(record).deals.find((deal) => deal.id === "deal-other").offerId, undefined, "the other contract untouched");
+  }
   const unrelated = fileDealReply(w, "[DEAL] update | with: Example Capital | about: a licence for Testapp | notes: revised", at);
   assert.equal(unrelated.world.deals.deals[0].notes,"revised");
   assert.equal(unrelated.world.deals.offers[0].status,"offered");
+});
+
+test("a company with an open offer can still come back with something else, and after it closes too", () => {
+  const w = world();
+  const licence = "[DEAL] add | with: Example Capital | about: a licence for Testapp in schools\n[DEAL] offer | with: Example Capital | from: them | amount: 2000 | every: month";
+  for (const record of [fileDealReply(w, licence, at).world.deals, applyDealOps(w.deals, readDealLines(licence), { skip: true, date: "2016-01-12" }).deals]) {
+    const deal = normalizeDeals(record).deals.find((one) => one.about === "a licence for Testapp in schools");
+    assert.ok(deal, "the new deal is kept");
+    assert.deepEqual([deal.offerId, deal.offers.theirs.amount, deal.offers.theirs.every], [undefined, 2000, "month"]);
+    assert.equal(normalizeInvestors(record).offers[0].status, "offered", "their investment offer still stands on its own");
+  }
+  const refused = resolveBusinessOffer(w, { offerId: "offer-t1", decision: "refuse", ...at }).world;
+  const again = fileDealReply(refused, "[DEAL] add | with: Example Capital | about: another try\n[DEAL] offer | with: Example Capital | from: them | amount: 50000 | every: once", at).world;
+  const back = normalizeDeals(again.deals).deals.find((one) => one.about === "another try");
+  assert.deepEqual([back.offerId, back.offers.theirs.once], [undefined, 50000], "once refused, the same money is an ordinary new deal");
 });
 
 test("ambiguous, expired and missing-recipient replies cannot announce or post a sale", () => {
