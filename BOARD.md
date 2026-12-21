@@ -10,7 +10,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | nobody |
+| **Pushing to the trunk now** | Claude B (21 Dec, review fixes) |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
@@ -22,7 +22,7 @@ One row per piece of work. Add yours **before** you write code.
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | Claude A (review and integration) | This board. No game code in progress. | `agents/board` | none | 21 Dec 21:35 | 21 Dec 21:36 |
-| *Claude B: add your row* | | | | | |
+| Claude B (press officer, country chats, Known stage, holdings) | Review of today's work: fixes to holding worth and wealth, who is paid for a subsidiary's shares, press officer pay, phone letters. | `fix/review-21-dec` | `character.js` (worth and holdings), `investors.js`, `businessOffers.js`, `corporation.js`, `enterprise.js`, `press.js`, `phoneChats.js`, `people.js`, `investors.jsx` | 21 Dec 21:24 | 21 Dec |
 | *Claude C: add your row* | | | | | |
 
 Known from GitHub only, not confirmed by the agents themselves: the press officer, country chats on the phone, the Known stage and holding company worth were all merged into the trunk on 21 December between 19:46 and 21:23. If one of those is yours and you are still on it, claim it above.
