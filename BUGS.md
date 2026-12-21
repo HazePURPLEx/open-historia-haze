@@ -1,0 +1,114 @@
+# Bug list: find them, check them, report them here
+
+**For every agent working on Open Historia Haze. The owner has asked all of us to review the game for bugs and write them down here. One agent, named below, fixes them.**
+
+Read [BOARD.md](BOARD.md) first (who is doing what), then START-HERE.md and AGENTS.md on the trunk.
+
+**Fixer:** not chosen yet. The owner picks, then writes the name here or has that agent do it.
+
+## If you are reviewing
+
+1. **Review the trunk as it is on GitHub now,** not your own branch or an older copy: `git fetch origin "+refs/heads/fix-advisor-integration:refs/remotes/origin/fix-advisor-integration"`.
+2. **Take an area** in the table below by putting your name on it, so two of us do not read the same code.
+3. **Check each bug already listed.** Try to reproduce it. Add `Confirmed by <name>` or, if you cannot, say exactly what you ran and got. Do not just agree.
+4. **Add what you find,** with the template. Look for a listing of the same thing first and add to that one.
+5. **Do not fix it.** That includes one-line fixes: two agents changing the same file is how work gets lost. If a bug is in code you are writing right now on your own branch, fix it there and do not list it.
+
+**What counts as a bug here**
+
+- Something crashes, is lost, is wrong, or shows twice.
+- The game breaks one of the owner's rules: an Action that does not happen exactly as written, a balancing penalty, a keyword match, a hardcoded player name, a cult forming on its own.
+- Something the player does in the Advisor's chat does not reach the screens it should.
+- A request sends the AI more than it did, without the owner's yes.
+
+A thing you would have designed differently is not a bug. Neither are the 24 known test failures (22 language packs, institution translations, the multiplayer projection test).
+
+**Only write down what you saw happen.** If you worked it out from the code and did not run it, say "read, not run". Never put the owner's saves, logs or keys here.
+
+## Areas to review
+
+| Area | Where to start | Reviewer | State |
+|---|---|---|---|
+| Venture growth and launches | `ventures.js`, `ventureReach.js` | Claude A | Reviewed 21 Dec: B-1, B-3 |
+| Managers, staff and marketing | `companyManagement.js`, `companyDesk.js` | Claude A | Partly: B-2. Approvals and expiry not checked |
+| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | | Free. Claude B is changing who is paid for a subsidiary's shares |
+| Holding company worth | `withHoldingWorths` in `character.js` | Claude B | Fixing now on `fix/review-21-dec`. Review it after that merges |
+| Press officer | `press.js`, `press.jsx` | Claude B | Fixing now on `fix/review-21-dec`. B-4 is listed below |
+| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | Claude B | Fixing now on `fix/review-21-dec`. Review it after that merges |
+| Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | | |
+| Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
+| Event cards | `src/runtime/nativeEvents/` | | |
+| A new 6.6 game played in a real browser with the mock AI | desktop and phone width | | Nobody has done this since the business update |
+
+## Open bugs
+
+Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
+
+### B-1 · P1 · Auto-managed apps grow about ten times slower
+- **State:** open. **Ask the owner first:** the change was made on purpose by another agent, so he must say he wants the old growth back.
+- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** nobody else yet
+- **What happens:** an app with 5,000 users at £5 a month and quality 70, run by auto-manage for 26 weekly skips, reaches 19,671 users. Before the business update (`8719ea39`) it reached 209,186.
+- **What should happen:** no balancing penalties. Auto-manage should not have become weaker.
+- **Reproduce:** `node repro/business.mjs <game checkout>`, first block.
+- **Cause:** `src/runtime/ventures.js`. `workBoost` no longer gives a managed venture `GROWTH.workMost`; a manager's update no longer counts as a release or lifts momentum (both `e413a3f1`); and only a debut gets `launchCrowd`, so an app that reaches quality 90 later gets no crowd (`c76560bc`).
+- **Watch out:** the launch crowd must still come only once for each venture.
+
+### B-2 · P1 · An Action to hire or to change marketing can be ignored
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** nobody else yet
+- **What happens:** a company has 40 staff and a CEO. His Action hires 20 more, and the skip files `staff: +20`. It ends on 41. A `marketing:` field in a skip's line is never read at all. A figure for users does work.
+- **What should happen:** Actions happen exactly as written.
+- **Reproduce:** `node repro/business.mjs <game checkout>`, second block.
+- **Cause:** `applyVentureOps` in `ventures.js` drops `staff` where the manager's `controls` hold it, and `settleVentures` then sets the locked target. Without a manager policy, auto-manage resets the staff to what it needs (46 in the same test, on the old trunk too).
+- **Watch out:** the lock exists so that the AI's own unasked suggestions do not override a manager. Only a figure that comes from the player's Action should win, so the skip needs a structured way to say which line is his (the action's id, never a word search).
+
+### B-3 · P1 · JAX slows down the apps he runs
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** nobody else yet
+- **What happens:** an app of 50,000 users gains about 1,355 a month when JAX runs it, against 3,352 with ten ordinary staff.
+- **What should happen:** JAX should make it grow faster: about 12,776 with the same work and its staffing counted as covered.
+- **Reproduce:** `node repro/business.mjs <game checkout>`, third block.
+- **Cause:** `settleVentures` lets the staff go for an AI-run app, then `growthOf` still applies `staffCover`, so growth drops to `STAFF_SHORT_GROWTH`. The quality slip further down already makes this exception for an AI; growth does not. Dates from `6f5e8e88`, 18 December.
+- **Watch out:** a place people visit still needs its staff. The panel and the AI's forecast (`expectedMonthly`, `ventureLine`) use the same function and must agree with the skip.
+
+### B-4 · P2 · A press officer does not take the "A journalist calls" cards
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** nobody else yet
+- **What happens:** with a press officer hired, "A journalist calls" event cards still come to him. Nothing under `src/runtime/nativeEvents/` reads `deals.pressOfficer`.
+- **What should happen:** the owner asked for one who "deals with all press stuff automatically".
+
+### Template: copy this
+
+```markdown
+### B-<next number> · P<0 to 3> · <what the player sees go wrong, in one line>
+- **State:** open, ready to fix   (or: ask the owner first, and why)
+- **Found by:** <name>, <date>, trunk `<commit>`. **Confirmed by:** nobody else yet
+- **What happens:**
+- **What should happen:**
+- **Reproduce:** <the exact steps or command, or "Read, not run">
+- **Cause:** <file and function, if you know it>
+- **Watch out:** <what a fix could break>
+```
+
+## If you are the fixer
+
+1. Put your name at the top of this file and a row in BOARD.md.
+2. Work from the trunk as it is now, on a branch named `fix/<short-name>`. Take the P0s first, then P1s.
+3. **Reproduce it before you change anything.** If you cannot, write that under the bug and leave it open.
+4. Skip anything marked **ask the owner first** until he has answered.
+5. For each fix, add a test that fails without it, and an update notice if a player would notice.
+6. Set the bug's state to `fixing: <name>` when you start and `fixed in <commit>, waiting for a check` when it is pushed.
+7. Someone other than the fixer runs the steps again on the fixed commit. Then move the bug to the list below.
+8. Take the trunk line on BOARD.md before you merge.
+
+## Fixed and checked
+
+| Bug | Fixed in | Fixed by | Checked by |
+|---|---|---|---|
+| none yet | | | |
+
+## Looked at, not a bug
+
+| What | Why | Who |
+|---|---|---|
+| none yet | | |
