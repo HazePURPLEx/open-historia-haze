@@ -13,7 +13,7 @@ import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
 import { withDateSeen } from "./phoneGroups.js";
 import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
-import { GROWING_STAGES, VENTURE_KINDS, boostOf, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners } from "./ventures.js";
+import { GROWING_STAGES, VENTURE_KINDS, boostOf, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -155,13 +155,15 @@ export const storiesAboutHim = (events, world, player = "") => {
 export const businessesOf = (world, player = "") => {
   const owners = venturesOwners(world, player);
   const character = normalizeCharacter(world?.character);
-  return normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => {
+  const routines = routinesOf(world);
+  return normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((saved) => {
+    const venture = withAiStaff(saved, routines);
     const boost = boostOf(venture, owners);
     const share = shareOf(venture, owners);
     const payer = payerOf(venture, owners);
     const month = (monthlyIncome(venture, boost) - venture.costs * boost.costs) * share;
     const growing = GROWING_STAGES.includes(venture.stage) || venture.stage === "fading";
-    const grows = growing ? expectedMonthly(venture, { boost }) : 0;
+    const grows = growing ? expectedMonthly(venture, { boost, routines }) : 0;
     const needed = staffNeeded(venture, boost);
     const alerts = [];
     if (venture.last?.short > 0) alerts.push("It couldn't pay all its bills last time.");

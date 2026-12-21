@@ -80,7 +80,7 @@ export const fairPrice = (venture) => {
 };
 export const priceOver = (venture) => (VENTURE_KINDS[venture?.kind]?.usual ? Math.max(1, askedPrice(venture) / fairPrice(venture)) : 1);
 // How many clients its people can handle, him among them: one at the least.
-export const clientRoom = (venture) => Math.max(1, Math.floor(((Number(venture?.staff) || 0) + 1) * (VENTURE_KINDS[venture?.kind]?.perStaff || 0)));
+export const clientRoom = (venture) => (venture?.aiRun ? Infinity : Math.max(1, Math.floor(((Number(venture?.staff) || 0) + 1) * (VENTURE_KINDS[venture?.kind]?.perStaff || 0))));
 // A place opens another by its manager when it is this full, this many days after the last, where it makes money, with no more
 // than this much of what its payer holds; and the most at once, a part of those it has.
 export const SITE_FULL = 0.85;
@@ -174,7 +174,10 @@ export const STAFF_SHORT_GROWTH = 0.2;
 // The quality a business loses for each time skip that finds its bills unpaid.
 export const UNPAID_QUALITY = 2;
 export const QUALITY_SLIP_A_MONTH = 3;
+// One an AI of his runs (`aiRun`, withAiStaff) needs nobody, however big it grows, and is short of nobody: the AI does the
+// work its staff would. Never a place people visit.
 export const staffNeeded = (venture, boost = NO_BOOST) => {
+  if (venture?.aiRun && !isPlace(venture)) return 0;
   const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0;
   // A place's locations each need their own; a client firm's clients, all it has but what he does himself.
   if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff) / (boost?.capacity || 1)) : 0;
@@ -417,6 +420,7 @@ const tradeOf = (raw, kind = "business") => {
     staff: staffSaid ? whole(raw.staff) : null,
     wage: cents(Math.max(0, number(raw.wage, VENTURE_KINDS[kind]?.wage ?? 25000))),
     // Run by JAX ("we have a quatum AI that should be uselful", HazePURPLEx, 2026-12-14): the game manages it each skip.
+    ...(raw.aiRun === true && VENTURE_KINDS[kind]?.type !== "place" ? { aiRun: true } : {}),
     ...(raw.auto === true || /^(yes|true|on)$/i.test(String(raw.auto ?? "").trim()) ? { auto: true } : {}),
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
     ...(dateOf(raw.updated) ? { updated: dateOf(raw.updated) } : {}),
@@ -578,10 +582,10 @@ export const NO_BOOST = Object.freeze(companyBoost([]));
 
 export const rateOf = (venture) => (venture.rate !== null && venture.rate !== undefined ? venture.rate : VENTURE_KINDS[venture.kind]?.rate ?? 0);
 // How many orders a week it can serve: as set; else, where it keeps staff, theirs (ORDERS_PER_STAFF each, or what he
-// can alone with none); else no limit (Infinity).
+// can alone with none); else no limit (Infinity). One an AI of his runs has no limit but one that is set.
 export const capacityOf = (venture, boost = NO_BOOST) => {
   if (venture.capacity > 0) return venture.capacity;
-  if (isPlace(venture)) return Infinity;
+  if (isPlace(venture) || venture.aiRun) return Infinity;
   if (venture.staff === null || venture.staff === undefined || !(venture.orders > 0)) return Infinity;
   return Math.floor((venture.staff > 0 ? venture.staff * ORDERS_PER_STAFF : SOLO_ORDERS) * (boost?.capacity || 1));
 };
@@ -991,9 +995,22 @@ export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
 // What its work makes of its growth: a quarter more for each session a week, to double at most.
 export const workBoost = (_venture, days, sessions = 0) =>
   Math.min(GROWTH.workMost, 1 + GROWTH.workEach * (Math.max(0, sessions) / (Math.max(1, days) / 7)));
+// The best of his AIs running it (ais.js aiRoutines), or null.
+const aiOn = (venture, routines) => list(routines).filter((one) => one?.ai && names(venture, one.what))
+  .reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
+// The venture marked as run by an AI of his (`aiRun`), or no longer, as his routines have it now. The mark is kept on the
+// venture, so whatever works out its growth, orders, clients or worth counts the AI as its staff: with the staff let go
+// and only the quality slip told of the AI, an app grew at a fifth of its pace and a shop of 4,513 orders served 214
+// (B-3 and B-5, 2026-12-21). No `routines` given: as it is kept.
+export const withAiStaff = (venture, routines = null) => {
+  if (!routines) return venture;
+  const run = Boolean(aiOn(venture, routines)) && !isPlace(venture);
+  if (run === Boolean(venture.aiRun)) return venture;
+  const { aiRun: _was, ...rest } = venture;
+  return run ? { ...rest, aiRun: true } : rest;
+};
 const assignedWork = (venture, days, plans, routines) => {
-  const ai = list(routines).filter(one => one?.ai && names(venture, one.what))
-    .reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
+  const ai = aiOn(venture, routines);
   return { ai, work: Math.max(workBoost(venture, days, workOn(venture, days, { plans, routines })), ai?.cap || 0) };
 };
 // What each new one pays to join, and how far that holds its growth back: nothing below PRICE_FREE; above it, by the
@@ -1035,7 +1052,10 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
-export const expectedMonthly = (venture, { routines = [], boost = NO_BOOST } = {}) => Math.round(growthOf(venture, 30, { work: assignedWork(venture, 30, [], routines).work, boost }).monthly);
+export const expectedMonthly = (saved, { routines = null, boost = NO_BOOST } = {}) => {
+  const venture = withAiStaff(saved, routines);
+  return Math.round(growthOf(venture, 30, { work: assignedWork(venture, 30, [], routines).work, boost }).monthly);
+};
 
 export const payingUsers = v => v.tiers?.length
   ? tierUsers(v.tiers, v.audience).reduce((sum, t) => sum + (t.price > 0 ? t.users : 0), 0)
@@ -1075,7 +1095,9 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
   } else if (!venture.updated && isGameDate(since)) next.updated = since;
   let hired = 0;
   let let_ = 0;
-  if (!control.staff && next.orders > 0 && !isPlace(next)) {
+  // (One an AI of his runs has its staff in the AI, and what it can serve stays as he set it.)
+  const staffs = !control.staff && !next.aiRun;
+  if (staffs && next.orders > 0 && !isPlace(next)) {
     const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: assignedWork(next, 7, plans, routines).work }).change : 0);
     const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
     // What a month takes with the staff it needs: what they would earn pays for them.
@@ -1090,7 +1112,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     next.staff = staff;
     // What it serves is then its staff's: a capacity set by hand would leave the people it hires serving nobody.
     next.capacity = 0;
-  } else if (!control.staff) {
+  } else if (staffs) {
     // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
     // takings can pay a month of; additional development work comes from assigned people and routines.
     const has = Number(next.staff) || 0;
@@ -1155,8 +1177,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const costs = [];
   const ventures = filed.ventures.ventures.map((venture) => {
     const was = before.ventures.find((row) => row.id === venture.id) || venture;
-    let next = { ...venture };
     if (settled.has(venture.id)) return was;
+    let next = withAiStaff({ ...venture }, routines);
     const control = controls?.[venture.id] || {};
     if (control.staff) next.staff = control.staff.target ?? was.staff;
     if (control.marketing) {
@@ -1318,7 +1340,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     // Organic gains alone are not a fresh momentum event. Keep the recorded momentum.
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
-    const cover = live && !(ai && !isPlace(next)) ? staffCover(next, boost) : 1;
+    const cover = live ? staffCover(next, boost) : 1;
     if (ai?.lift && next.quality < ai.top) next.quality = Math.min(ai.top, Math.round(next.quality + ai.lift * months * (30 / 7)));
     if (cover < 1 && liveDays > 0) {
       const wear = (next.wear || 0) + QUALITY_SLIP_A_MONTH * (1 - cover) * liveDays / 30;
@@ -1456,7 +1478,8 @@ const releaseSaid = (venture, rel) => `"${rel.what}"${rel.size ? ` (${sizeLabels
 // One venture as the AI is told it, by its numbers: what the story says it makes, loses or owes comes from these.
 // `days`: the period a skip is about, to say what the game grows it by in it on its own.
 const FEATURES_MOST = 1500;
-const ventureLine = (venture, { plans = [], routines = [], owners = null, days = 0, manager = "" } = {}) => {
+const ventureLine = (saved, { plans = [], routines = null, owners = null, days = 0, manager = "" } = {}) => {
+  const venture = withAiStaff(saved, routines);
   const out = venture.releases.filter((rel) => rel.status === "out" && !isLaunch(rel));
   const latest = out.slice(-2).map((rel) => `"${rel.what}"${rel.test ? " (a private test build)" : ""}${rel.result ? ` (${rel.result})` : ""}`);
   // Everything built into it before those: told of the last two alone, the Advisor lost the rest and offered them again.
@@ -1550,7 +1573,7 @@ const ADVISOR_GRAMMAR = [
 ].join("\n");
 
 // `date`: today's, so one whose numbers the time skip just brought is marked new, for the story to tell him how it did.
-export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = [] } = {}) => {
+export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = null } = {}) => {
   const v = normalizeVentures(record);
   const operations = v.enterprise?.firms.map(f => f.name + " (" + f.stage + "), " +
     f.orders.reduce((n,o)=>n+o.left,0) + " units outstanding, " + f.invoices.reduce((n,i)=>n+i.sum,0)/100 +
