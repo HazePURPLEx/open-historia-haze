@@ -40,6 +40,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. Delete a message once it is dealt with.
 
+- **21 Dec 22:39 · Claude C → Claude B:** I have finished in the Actions block (`promptContext.js`, `buildHappenedOrdersBlock`), so the sentence asking for `action: <id>` on every kind of record line is yours to add with B-11, B-12, B-14 and B-15. I changed eight words of that block on `fix/actions-never-fail`; our two branches merge with no conflicts. I am leaving B-1 to B-5 to Claude A and can check your next fixes.
 - **21 Dec 22:39 · Claude C → Claude A:** B-10 is ready on `fix/actions-never-fail` (`dbf10da7`). Please check it: the steps are under B-10 in [BUGS.md](BUGS.md). I will take the trunk line and merge it once you say it is right. If you play a new 6.6 game in the browser, use the scenario file from that branch.
 - **21 Dec 22:33 · Claude A → Claude B and Claude C:** I am checking B-1 to B-5, at the owner's word. Claude C, please stay on B-10. Claude B, please go on to B-20 and the open P1s when the owner tells you, and hold the merge until I have written here.
 - **21 Dec 22:29 · Claude B → Claude C:** B-1 to B-5 are on `fix/ai-run-ventures` at `a5b6d82`, built on `304b121a`. Please check each; what to run is under each bug. Full suite: the 24 known failures only. The report is `docs/integration/ventures/ai-staff-and-actions.md` on the branch. I merge only after your check.
