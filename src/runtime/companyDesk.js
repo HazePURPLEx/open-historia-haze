@@ -1,4 +1,6 @@
-import { addGameMonths } from "./gameDates.js";
+import { companyPeriod } from "./companyPeriod.js";
+import { pendingSiteCost, planCompany, withinTerm } from "./companyManagement.js";
+
 /*! Open Historia — starting any business, and running companies under a standing management policy © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The Roboticist sprint, 9C ("Companies and autonomous operations"):
 //
@@ -20,12 +22,12 @@ import { addGameMonths } from "./gameDates.js";
 //                   recommendation with its reason.
 // Decisions above a manager's authority wait for him; routine ones are taken and listed in one summary per period.
 // Stored in world.advisorOrders.companyPolicies (undoable with the rest of an order). Pure, and runs in bare node.
-import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, isPlace, normalizeVentures, payerOf, staffNeeded, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf } from "./ventures.js";
+import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, directorRoleOf, isPlace, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf } from "./ventures.js";
 import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
 import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
 import { aisOf, withAi } from "./ais.js";
-import { diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameMonths, diffGameDays, isGameDate } from "./gameDates.js";
 import { futureKnowledgeOf } from "./foresight.js";
 import { sectorOutlook } from "./marketRegistry.js";
 
@@ -133,10 +135,22 @@ export const withPolicy = (world, player, company, change) => {
   const now = policyOf(world, player, company);
   const made = { ...now, ...change, scope: { ...now.scope, ...(change.scope || {}) }, manager: { ...now.manager, ...(change.manager || {}) }, player, company: companyOf(world, company)?.name || company };
   if (!STRATEGIES.includes(made.mode)) made.mode = "conserve";
-  made.reserve = Math.max(0, Number(made.reserve) || 0);
-  made.ceiling = Math.max(0, Number(made.ceiling) || 0);
+  if (Object.hasOwn(change, "ceiling")) made.limitRoutine = true;
+  made.reserve = cents(Math.max(0, Number(made.reserve) || 0));
+  made.ceiling = cents(Math.max(0, Number(made.ceiling) || 0));
   const others = list(world.advisorOrders?.companyPolicies).filter((row) => !(row?.player === player && same(row.company, made.company)));
   return { ...world, advisorOrders: { ...(world.advisorOrders || {}), companyPolicies: [...others, made] } };
+};
+// Called only after a player has set a value through the ordinary venture
+// controls. Pin the saved value for one review, never a suggestion from a skip.
+export const keepCompanyDecision = (world, player, company, ventureId, field) => {
+  const v = normalizeVentures(world.ventures).ventures.find(row => row.id === ventureId);
+  if (!v || !same(payerOf(v, venturesOwners(world, player)).company, company) ||
+      !["staff", "marketing"].includes(field)) fail("Choose a current business and decision.");
+  const policy = policyOf(world, player, company);
+  const value = field === "staff" ? Number(v.staff) || 0 : marketingOf(v);
+  const instructions = { ...policy.instructions, [v.id]: { ...policy.instructions?.[v.id], [field]: value } };
+  return withPolicy(world, player, company, { instructions });
 };
 // Revoking: no more authority from today; signed commitments and what was done stay.
 export const withPolicyRevoked = (world, player, company) => withPolicy(world, player, company, { mode: "conserve", ceiling: 0, scope: { hire: false, market: false, expand: false } });
@@ -149,7 +163,7 @@ export const committedOf = (world, player, company) => {
   const plant = enterpriseOf(world)?.firms?.find((row) => row.id === firm?.id);
   const bills = plant ? list(plant.bills).reduce((sum, bill) => sum + (Number(bill?.sum) || 0), 0) / 100 : 0;
   const owners = venturesOwners(world, player);
-  const owed = normalizeVentures(world.ventures).ventures.filter((venture) => same(payerOf(venture, owners).company, company)).reduce((sum, venture) => sum + (Number(venture.owed) || 0), 0);
+  const owed = normalizeVentures(world.ventures).ventures.filter((venture) => same(payerOf(venture, owners).company, company)).reduce((sum, venture) => sum + (Number(venture.owed) || 0) + pendingSiteCost(venture), 0);
   return cents(signed + bills + owed);
 };
 // What a manager may spend now: the account less what is protected and what is committed (never below nothing).
@@ -164,39 +178,70 @@ export const availableOf = (world, player, company) => {
 //   approval   it fits, but is beyond the manager's authority: a decision for him;
 //   done       it fits and is within authority (or he authorised it): charged to the company once, by its id.
 // { world, status, text }.
-export const proposeProject = (world, player, company, project, { date = "" } = {}) => {
+export const proposeProject = (world, player, company, project, { date = "", remaining = Infinity, limit = Infinity, manager } = {}) => {
   const firm = companyOf(world, company);
   if (!firm) fail("Choose one of your companies with an account.");
-  const id = oneLine(project.id, 80);
-  const cost = Math.max(0, Number(project.cost) || 0);
-  if (!id || !(cost > 0)) fail("A project needs an id and its whole cost.");
-  let policy = policyOf(world, player, company);
-  if (list(policy.done).includes(id)) return { world, status: "done", text: `${project.what || id} was already paid.` };
-  const available = availableOf(world, player, company);
-  const decision = (status, text) => {
-    const decisions = [...list(policy.decisions).filter((row) => row.id !== id), { id, what: oneLine(project.what, 120) || id, cost, date, status, text }];
-    return { world: withPolicy(world, player, company, { decisions }), status, text };
+  const id = oneLine(project.id, 120);
+  const cost = cents(Number(project.cost));
+  if (!id || !Number.isFinite(cost) || !(cost > 0)) fail("A project needs an id and its whole cost.");
+  const policy = policyOf(world, player, company);
+  const what = oneLine(project.what, 120) || id;
+  if (list(policy.done).includes(id)) return { world, status: "done", text: `${what} was already approved.` };
+  const existing = list(policy.decisions).find(row => row.id === id);
+  const approved = list(policy.authorised).includes(id) && existing?.cost === cost && existing.what === what;
+  if (existing && (existing.cost !== cost || existing.what !== what || existing.charge !== project.charge ||
+      existing.ventureId !== project.ventureId || existing.site !== project.site)) {
+    fail("The project terms changed. Use a new decision for the revised terms.");
+  }
+  const available = Math.min(remaining, availableOf(world, player, company));
+  const reserved = project.charge === false;
+  const by = approved ? "player" : manager?.kind === "ceo" ? "ceo" : manager?.kind === "advisor" ? "jax" : "policy";
+  const detail = { id, what, cost, date, by, who: approved ? "You" : manager?.name || "Policy",
+    ...(reserved ? { charge: false, ventureId: project.ventureId, site: project.site } : {}) };
+  const save = (state, status, text) => {
+    const decisions = [...list(policy.decisions).filter(row => row.id !== id), { ...detail, status, text }];
+    const done = status === "done" ? [...list(policy.done), id] : policy.done;
+    return { world: withPolicy(state, player, company, { decisions, done }), status, text };
   };
-  if (cost > available) return decision("waits", `${project.what || "The project"} (${pounds(cost)}) waits: ${firm.name} can use ${pounds(Math.max(0, available))} now, after ${pounds(policy.reserve)} protected and ${pounds(committedOf(world, player, company))} committed.`);
-  const inAuthority = policy.mode === "delegate" && policy.scope.expand && cost <= policy.ceiling && (!policy.until || !isGameDate(date) || diffGameDays(date, policy.until) >= 0);
-  const authorised = list(policy.authorised).includes(id);
-  if (!inAuthority && !authorised) return decision("approval", `${project.what || "The project"} (${pounds(cost)}) fits what ${firm.name} can spend, but needs your approval.`);
-  // Charged once: to the company's account, never his. (A new site is paid by the business itself when it opens:
-  // `charge: false`, or it was paid twice.)
-  const businesses = project.charge === false ? list(world.character.businesses) : list(world.character.businesses).map((row) => (row.id === firm.id ? { ...row, bank: cents((Number(row.bank) || 0) - cost) } : row));
-  let next = { ...world, character: { ...world.character, businesses } };
-  policy = policyOf(next, player, company);
-  next = withPolicy(next, player, company, { done: [...list(policy.done), id], decisions: [...list(policy.decisions).filter((row) => row.id !== id), { id, what: oneLine(project.what, 120) || id, cost, date, status: "done", text: project.charge === false ? `Approved; ${pounds(cost)} is paid when it opens.` : `Paid ${pounds(cost)} from ${firm.name}.` }] });
-  if (project.apply) next = project.apply(next);
-  return { world: next, status: "done", text: `${project.what || "The project"} goes ahead: ${pounds(cost)} paid from ${firm.name}${authorised ? " on your approval" : " under its standing policy"}.` };
+  if (cost > available) return save(world, "waits", `${what} (${pounds(cost)}) waits. ${firm.name} can use ${pounds(Math.max(0, available))} after commitments and protected cash.`);
+  const used = list(policy.decisions).reduce((sum, d) => d.date === date && d.status === "done" && d.by !== "player" ? sum + d.cost : sum, 0);
+  const inAuthority = policy.mode === "delegate" && policy.scope.expand &&
+    cost <= Math.min(cents(policy.ceiling - used), limit) && withinTerm(policy, date);
+  if (!inAuthority && !approved) return save(world, "approval", `${what} (${pounds(cost)}) needs your approval.`);
+  let next = world;
+  if (reserved && project.ventureId) {
+    const v = normalizeVentures(world.ventures).ventures.find(row => row.id === project.ventureId);
+    if (!v || !isPlace(v) || !same(payerOf(v, venturesOwners(world, player)).company, company) ||
+        !GROWING_STAGES.includes(v.stage) || v.sites + (v.opening || 0) + 1 !== project.site ||
+        project.site > VENTURE_KINDS[v.kind].most || cost !== VENTURE_KINDS[v.kind].siteCost) {
+      fail("The site plan changed. Review the business before approving.");
+    }
+    next = { ...world, ventures: withVenture(world.ventures, { ...v, opening: (v.opening || 0) + 1 }) };
+  } else if (!reserved) {
+    const payment = withMoneyOut(world, player, { amount: cost, date, company: firm.name, text: what });
+    if (!payment.company || payment.paid !== cost) fail("Company funds changed. Nothing paid.");
+    next = payment.world;
+  }
+  const text = reserved ? `${what} approved. ${pounds(cost)} is due when it opens.`
+    : `${what} goes ahead: ${pounds(cost)} paid from ${firm.name}${approved ? " on your approval" : " under its standing policy"}.`;
+  const result = save(next, "done", text);
+  if (project.apply) result.world = project.apply(result.world);
+  return result;
 };
-// He approves a waiting decision: it goes ahead if the money is there, or keeps waiting for it.
+
 export const authoriseProject = (world, player, company, id, { date = "", apply = null } = {}) => {
   const policy = policyOf(world, player, company);
-  const waiting = list(policy.decisions).find((row) => row.id === id);
+  const waiting = list(policy.decisions).find(row => row.id === id);
   if (!waiting) fail("That decision is no longer waiting.");
-  const approved = withPolicy(world, player, company, { authorised: [...list(policy.authorised), id] });
-  return proposeProject(approved, player, company, { id, what: waiting.what, cost: waiting.cost, apply }, { date });
+  if (waiting.status === "done") return { world, status: "done", text: `${waiting.what} was already approved.` };
+  if (waiting.routine) {
+    if (waiting.approved) return { world, status: "approved", text: waiting.text };
+    const text = `${waiting.what} approved for the next review, up to ${pounds(waiting.cost)}. Nothing paid yet.`;
+    const decisions = policy.decisions.map(row => row === waiting ? { ...row, status: "approved", approved: true, approvedOn: date, text } : row);
+    return { world: withPolicy(world, player, company, { decisions }), status: "approved", text };
+  }
+  const authorised = [...new Set([...list(policy.authorised), id])];
+  return proposeProject(withPolicy(world, player, company, { authorised }), player, company, { ...waiting, apply }, { date });
 };
 
 // --- Managers --------------------------------------------------------------------------------------------------------
@@ -251,79 +296,104 @@ export const managerOf = (world, player, company) => {
   const policy = policyOf(world, player, company);
   if (policy.manager.kind !== "none") return policy.manager;
   const firm = companyOf(world, company);
-  const ceo = list(firm?.directors).find((director) => /^(ceo|chief executive)/i.test(String(director?.role || "")) && director.name !== "him");
+  const ceo = list(firm?.directors).find((director) => directorRoleOf(director?.role) === "ceo" && director.name !== "him" && director.name !== player);
   if (ceo) return { kind: "ceo", name: ceo.name, style: MANAGER_STYLES.includes(ceo.style) ? ceo.style : "balanced", rating: Number(ceo.rating) || 3 };
   return { kind: "none", name: "", style: "balanced", rating: 3 };
 };
 
 // --- A time skip -------------------------------------------------------------------------------------------------------
-// Each company under a delegate or grow policy: its manager sets staff and marketing for each of its businesses as its
-// plan says, within what may be spent; a full place proposes another site (waits, needs approval or goes ahead by the
-// policy). One summary a period. Once per period (settled keys). { world, notes }.
+// One company plan per window. The returned controls are already reflected in
+// the venture records. Only the normal growth and accounts pass posts costs.
 export const settleCompanyPolicies = (world, player, from, to) => {
   const key = `${player}|${from}|${to}`;
-  if (!isGameDate(from) || !isGameDate(to) || list(world.advisorOrders?.companySettled).includes(key)) return { world, notes: [] };
-  let next = world;
   const notes = [];
-  for (const policy of policiesOf(world, player)) {
-    if (policy.mode === "conserve" && policy.manager?.kind === "none") continue;
-    const firm = companyOf(next, policy.company);
+  let controls = {};
+  if (!(diffGameDays(from, to) > 0)) return { world, notes, controls };
+  const already = list(world.advisorOrders?.companySettled).includes(key);
+  const owners = venturesOwners(world, player);
+  const portfolio = normalizeVentures(world.ventures);
+  let next = world;
+  for (const saved of policiesOf(world, player)) {
+    const firm = companyOf(next, saved.company);
     if (!firm) continue;
-    const manager = { ...managerOf(next, player, policy.company), foresight: futureKnowledgeOf(next).known };
-    if (manager.kind === "none") continue;
-    const owners = venturesOwners(next, player);
+    const policy = policyOf(next, player, firm.name);
+    if (already || (policy.review && diffGameDays(from, policy.review.to) > 0)) {
+      if (policy.review?.key === key) controls = { ...controls, ...policy.review.controls };
+      continue;
+    }
+    const manager = { ...managerOf(next, player, firm.name), foresight: futureKnowledgeOf(next).known };
+    const ventures = portfolio.ventures.filter(v => v.stage !== "closed" && same(payerOf(v, owners).company, firm.name));
+    if (!ventures.length) continue;
+    const available = availableOf(next, player, firm.name);
+    const plan = planCompany({
+      policy, manager, ventures, owners, from, to, available, autoName: portfolio.settings.manager,
+      marketingPlan: (v, operator) => managerPlan({
+        customers: v.audience, staff: Number(v.staff) || 0, wage: v.wage,
+        margin: monthlyIncome(v) / Math.max(1, v.audience), cash: firm.bank,
+        reserve: policy.reserve, committed: firm.bank - available - policy.reserve, marketingCost: 500,
+      }, operator).marketing,
+    });
+    controls = { ...controls, ...plan.controls };
     const lines = [];
-    for (const venture of normalizeVentures(next.ventures).ventures.filter((row) => same(payerOf(row, owners).company, firm.name) && GROWING_STAGES.includes(row.stage))) {
-      const need = staffNeeded(venture, boostOf(venture, owners));
-      const plan = managerPlan({ customers: venture.audience, capacity: 0, staff: Number(venture.staff) || 0, wage: venture.wage, margin: monthlyIncome(venture) / Math.max(1, venture.audience), cash: firm.bank, reserve: policy.reserve, committed: committedOf(next, player, firm.name), marketingCost: 500 }, manager, 1);
-      const changes = {};
-      if (policy.scope?.hire !== false && policy.mode !== "conserve" && need > (Number(venture.staff) || 0)) {
-        const monthly = ((need - (Number(venture.staff) || 0)) * venture.wage) / 12;
-        if (monthly <= availableOf(next, player, firm.name)) { changes.staff = need; lines.push(`${venture.name}: hired to ${need} staff`); }
-        else lines.push(`${venture.name}: short of staff, waiting for cash`);
-      }
-      if (policy.scope?.market !== false && policy.mode !== "conserve" && venture.marketing !== plan.marketing) { changes.marketing = plan.marketing; lines.push(`${venture.name}: marketing ${plan.marketing}`); }
-      if (Object.keys(changes).length) next = { ...next, ventures: withVenture(next.ventures, { ...venture, ...changes }) };
-      // A full place: another site proposed, on its whole cost.
-      // A long period plans for the growth it will see: a site more for each SITE_PLAN_DAYS of it (the delegation stress
-      // run: a year in one skip filled its sites in the first months and then stood still).
-      if (isPlace(venture) && policy.scope?.expand && venture.audience >= SITE_FULL * (venture.sites || 1) * VENTURE_KINDS[venture.kind].holds && !venture.opening) {
-        const cost = VENTURE_KINDS[venture.kind].siteCost;
-        const wanted = Math.min(SITE_PLAN_MOST, 1 + Math.floor(Math.max(0, diffGameDays(from, to)) / SITE_PLAN_DAYS));
-        let opening = 0;
-        for (let k = 1; k <= wanted; k += 1) {
-          // Each site is its own project, within the ceiling; together they must fit what may be spent.
-          if (k > 1 && cost * k > availableOf(next, player, firm.name)) break;
-          const result = proposeProject(next, player, firm.name, { id: `${venture.id}-site-${(venture.sites || 1) + k}`, what: `Another site for ${venture.name}`, cost, charge: false }, { date: to });
+    for (const [id, change] of plan.changes) {
+      next = { ...next, ventures: withVenture(next.ventures, change) };
+      const v = ventures.find(one => one.id === id);
+      if (change.staff !== v.staff) lines.push(`${v.name}: hired to ${change.staff} staff`);
+      if (marketingOf(change) !== marketingOf(v)) lines.push(`${v.name}: marketing ${change.marketing}`);
+    }
+    for (const action of plan.actions) {
+      if (action.status === "approval" || action.status === "waits") lines.push(action.text);
+    }
+    const review = { key, from, to, controls: plan.controls, actions: plan.actions };
+    next = withPolicy(next, player, firm.name, { decisions: plan.decisions, instructions: {} });
+
+    // A site is paid when it opens. Reserve it here once, across all places
+    // sharing this account. A proposal never deducts cash.
+    if (plan.active && manager.kind !== "none" && policy.scope.expand) {
+      for (const v of ventures) {
+        if (!GROWING_STAGES.includes(v.stage) || !isPlace(v) || v.opening) continue;
+        const kind = VENTURE_KINDS[v.kind];
+        if (v.audience < SITE_FULL * v.sites * kind.holds) continue;
+        const wanted = Math.min(kind.most - v.sites, SITE_PLAN_MOST, 1 + Math.floor(diffGameDays(from, to) / SITE_PLAN_DAYS));
+        for (let k = 1; k <= wanted; k++) {
+          const site = v.sites + k;
+          const result = proposeProject(next, player, firm.name, {
+            id: `${v.id}-site-${site}`, what: `Another site for ${v.name}`, cost: kind.siteCost,
+            charge: false, ventureId: v.id, site,
+          }, { date: to, remaining: plan.remaining, limit: plan.limit, manager });
           next = result.world;
-          if (result.status !== "done") { lines.push(result.text); break; }
-          opening = k;
-        }
-        if (opening) {
-          next = { ...next, ventures: withVenture(next.ventures, { ...normalizeVentures(next.ventures).ventures.find((row) => row.id === venture.id), opening }) };
-          lines.push(`${venture.name}: ${opening} more site${opening > 1 ? "s" : ""} to open`);
+          lines.push(result.text);
+          if (result.status !== "done") break;
+          plan.remaining = cents(plan.remaining - kind.siteCost);
+          plan.limit = cents(plan.limit - kind.siteCost);
         }
       }
     }
-    if (lines.length) {
-      const summary = `${firm.name} (${manager.name || manager.kind}${manager.style ? `, ${manager.style}` : ""}): ${lines.join("; ")}.`;
-      next = withPolicy(next, player, firm.name, { summary: { from, to, text: summary } });
-      notes.push(summary);
-    }
+    const label = manager.name || (manager.kind === "none" ? portfolio.settings.manager || "Policy" : manager.kind);
+    const summary = lines.length ? { from, to, text: `${firm.name} (${label}${manager.style ? `, ${manager.style}` : ""}): ${lines.join("; ")}.` } : null;
+    const projectActions = list(policyOf(next, player, firm.name).decisions)
+      .filter(d => d.ventureId && !d.routine && d.date === to)
+      .map(d => ({ ...d, field: "site", reason: d.text }));
+    next = withPolicy(next, player, firm.name, { summary, review: { ...review, actions: [...plan.actions, ...projectActions] } });
+    if (summary) notes.push(summary.text);
   }
-  next = { ...next, advisorOrders: { ...(next.advisorOrders || {}), companySettled: [...list(next.advisorOrders?.companySettled), key].slice(-40) } };
-  return { world: next, notes };
+  if (!already) next = { ...next, advisorOrders: { ...(next.advisorOrders || {}), companySettled: [...list(next.advisorOrders?.companySettled), key].slice(-40) } };
+  return { world: next, notes, controls };
 };
 
 // --- The front page ----------------------------------------------------------------------------------------------------
 // { cash, result, change, bottleneck, recommendation, reason, available, decisions }.
-export const companySummary = (world, player, company) => {
+export const companySummary = (world, player, company, { cashDeltaOf } = {}) => {
   const firm = companyOf(world, company);
   if (!firm) return null;
   const owners = venturesOwners(world, player);
   const ventures = normalizeVentures(world.ventures).ventures.filter((venture) => same(payerOf(venture, owners).company, firm.name) && venture.stage !== "closed");
-  // The last period's operating result, and the one before, from each business's own history of what it earned.
-  const result = cents(ventures.reduce((sum, venture) => sum + (venture.last ? (venture.last.revenue || 0) - (venture.last.spent || 0) : Number(list(venture.history).at(-1)?.earned) || 0), 0));
+  // Read the unmodified rows too. Older normalisers discard optional period
+  // metadata. Only the existing venture IDs count towards this company's report.
+  const raw = new Map(list(world.ventures?.ventures).map(v => [v?.id, v]));
+  const period = companyPeriod(world, firm.name, ventures.map(v => raw.get(v.id) || v), cashDeltaOf);
+  // Preserve the older totals for callers comparing amounts per skip.
+  const result = period.operatingResult ?? cents(ventures.reduce((sum, venture) => sum + (venture.last ? (venture.last.revenue || 0) - (venture.last.spent || 0) : Number(list(venture.history).at(-1)?.earned) || 0), 0));
   const before = cents(ventures.reduce((sum, venture) => sum + (Number(list(venture.history).at(-2)?.earned) || 0), 0));
   const available = availableOf(world, player, firm.name);
   const committed = committedOf(world, player, firm.name);
@@ -358,7 +428,7 @@ export const companySummary = (world, player, company) => {
   // What he knows of the coming months, where the campaign keeps a market (marketRegistry.js sectorOutlook).
   const future = futureKnowledgeOf(world).known ? sectorOutlook(enterpriseOf(world), world?.ventures?.enterprise?.date || "", 180)[0] : null;
   if (future && bottleneck === "none") { recommendation = `Grow into ${future.label.toLowerCase()}.`; reason = `You know its demand rises about ${future.change}% over the next six months.`; }
-  return { company: firm.name, foresight: future, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, decisions: list(policy.decisions).filter((row) => ["waits", "approval"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
+  return { period, company: firm.name, foresight: future, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, decisions: list(policy.decisions).filter((row) => ["waits", "approval", "approved"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
 };
 
 // Reconsider staffing and expansion after each month's cash flows, up to five
