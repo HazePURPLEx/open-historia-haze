@@ -14,4 +14,4 @@
  {"date":"2016-01-05","title":"His interview airs","description":"A television interview makes him widely known.","importance":"major","kind":"world","tags":[],"impacts":{"actionIds":["a-5"]}},
  {"date":"2016-01-05","title":"Robot Rights Act passed","description":"Parliament passes the Robot Rights Act.","importance":"major","kind":"world","tags":["Politics"],"impacts":{"actionIds":["a-6"]}}],
  "lines":["circle update | name: Clemency Ashworth | stage: girlfriend","circle add | name: Ann Bell | group: circle | role: engineer","circle add | name: Bea Cole | group: circle | role: engineer","circle add | name: Cat Dunn | group: circle | role: engineer","circle add | name: Dee Eden | group: circle | role: engineer","circle add | name: Eve Frost | group: circle | role: engineer","deal update | with: Fenwick Labs | status: accepted | terms: theirs","stat | fortune | +5000000 | the lottery","stat | Public profile | 90 | the interview"],
- "laws":["law add | country: United Kingdom | name: Robot Rights Act | text: Robots have rights | status: in force"]}
+ "laws":["pass~United Kingdom~Robot Rights Act~Justice~Robots gain rights.~Robots have rights."]}
