@@ -51,7 +51,7 @@ The original change: `src/runtime/worldChanges.js` (new), its hooks in the event
 
 ## Tests
 - `node --test` on worldChanges, both answer-format budget tests, server gameplaySchemas, custom-stat schemas, jumpAnswerShelves, lifeSimTuneUp, lifeSkipSlim, advisorCommands, lifeEvents, i18nCatalog, noGradients and updateNotices: all pass (129 before the fixes; 32 of the schema and budget tests again after the last one).
-- Full suite: see "Full suite" below.
+- Full suite (`npm test`'s command, on `ecc5372e`): 13,744 tests, 13,717 pass, 24 fail, exactly the known 24 (22 language packs, institution translations, the multiplayer projection test). The last fix, the shorter answer-format note, landed while it ran; the 32 schema and budget tests were run again after it and pass.
 - AI requests: no new request. Growth measured locally:
   - life mix instructions: 2,566 to 2,851 characters;
   - life-sim answer format: 29,198 to 29,363 characters (folded, with every optional part: 12,580);
