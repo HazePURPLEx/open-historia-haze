@@ -207,3 +207,81 @@ test("the existing calendar handles leap-day opportunities and the BC boundary",
   s.opportunities[0].eligibleFrom = "-0001-12-25";
   assert.deepEqual(plan(s, "-0001-12-31", "0001-01-01").occurrences.map(o => o.date), ["0001-01-01"]);
 });
+
+test("parent edges, outcomes and option guards compile without mutating the authored data", () => {
+  const cold = {
+    id: "roboticist.coldStart", parent: sensorDrift.id, version: 1, audience: "private",
+    category: "intelligence", template: "coldStart", trigger: "schedule.bookingCompleted", subject: "bookingId",
+    requires: { bookingEffect: "scheduleCalibration", testResultRecorded: true },
+    choices: [{ id: "noted", effect: "dismiss", requires: { result: "passed" } },
+      { id: "retry", effect: "scheduleCalibration", requires: { result: "failed" } }],
+    outcomes: ["dismiss", "scheduleCalibration"],
+  };
+  const registry = createRegistry(freeze([cold, structuredClone(sensorDrift)]));
+  assert.deepEqual(registry.get(sensorDrift.id).followUps, [cold.id]);
+  assert.ok(Object.isFrozen(registry.get(cold.id).choices[0].requires));
+  for (const change of [
+    { parent: "missing" }, { parent: cold.id }, { trigger: "unknown" }, { subject: "contactId" },
+    { outcomes: ["dismiss", "dismiss"] }, { outcomes: ["inventMoney"] }, { chanceModifiers: {} },
+    { choices: [{ id: "x", effect: "dismiss", requires: { result: "maybe" } }], outcomes: ["dismiss"] },
+    { choices: [{ id: "x", effect: "dismiss", identity: "The Emperor" }], outcomes: ["dismiss"] },
+  ]) assert.throws(() => createRegistry([sensorDrift, { ...cold, ...change }]));
+  const w = londonFixture();
+  w.registry = registry;
+  const facts = { ...cold.requires, unrelated: "private", identity: "hidden" };
+  w.opportunities = [{ trigger: cold.trigger, date: TO, bookingId: "b", facts }];
+  for (const result of [undefined, "pending", "passed", "failed"]) {
+    facts.result = result;
+    const rows = run(w).occurrences;
+    if (["passed", "failed"].includes(result)) assert.deepEqual(rows.map(o => o.facts), [{ result }]);
+    else assert.deepEqual(rows, []);
+  }
+});
+
+test("authored attention scales once per factor and requires two adults at the same venue", () => {
+  const m = { looks: { 8: 1.5, 10: 3 }, magnetismFull: 2, socialGathering: 2, cap: 0.6 };
+  const facts = { contactFree: true, contactAdult: true, playerAdult: true, sharedVenue: true };
+  const d = { ...sensorDrift, id: "roboticist.familiarFace", trigger: "schedule.publicVenueAttended",
+    subject: "contactId", requires: facts, chancePerWeek: 0.05, chanceModifiers: m };
+  const compiled = createRegistry([d]).get(d.id);
+  assert.throws(() => createRegistry([{ ...d, chanceModifiers: { ...m, cap: 1 } }]));
+  m.looks[8] = 10;
+  const w = londonFixture();
+  const chance = extra => probability(compiled, { ...facts, ...extra }, conditionContext(w));
+  for (const [looks, expected] of [[7, 0.05], [8, 0.075], [9, 0.075], [10, 0.15]]) {
+    w.world.character.looks = looks;
+    assert.ok(Math.abs(chance() - expected) < 1e-9);
+  }
+  w.world.character.powers.push({ name: "Magnetism", always: true, setting: "Full" });
+  assert.ok(Math.abs(chance() - 0.3) < 1e-9);
+  assert.equal(chance({ socialGathering: true }), 0.6);
+  for (const key of Object.keys(facts)) assert.equal(chance({ [key]: false }), 0);
+});
+
+test("a settled discovery preserves earned weeks through completion without reopening the project", () => {
+  const w = londonFixture();
+  w.definitions = [automatic];
+  const last = "2016-01-15";
+  const end = "2016-02-01";
+  const earlier = plan(w, FROM, last);
+  assert.deepEqual(earlier.occurrences.map(o => o.date), ["2016-01-08", last]);
+  const project = w.projects[0], interval = w.opportunities[0];
+  Object.assign(project, { active: false, started: FROM, completedOn: last });
+  interval.eligibleThrough = last;
+  const settled = () => plan(w, FROM, end);
+  assert.deepEqual(settled(), earlier);
+  assert.deepEqual(plan(w, last, end).occurrences, []);
+  assert.equal(project.active, false);
+  interval.eligibleThrough = "2016-01-12";
+  assert.deepEqual(settled().occurrences, earlier.occurrences.slice(0, 1));
+  for (const through of [undefined, "2016-02-01", "bad"]) {
+    interval.eligibleThrough = through;
+    assert.deepEqual(settled().occurrences, []);
+  }
+  interval.eligibleThrough = last;
+  for (const change of [{ completedOn: undefined }, { started: "2016-01-04" }, { started: undefined },
+    { completedOn: "bad" }, { tag: "chemistry" }]) {
+    const invalid = { ...w, projects: [{ ...project, ...change }] };
+    assert.deepEqual(plan(invalid, FROM, end).occurrences, []);
+  }
+});
