@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // press.js pressOfficer (HazePURPLEx, 2026-12-21).
+    id: "2026-12-press-officer",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Hire a press officer",
+      items: [
+        "Hire a press officer on the Press tab, or ask your Advisor to hire one. They are paid from your Fortune.",
+        "They say yes to every interview and invitation for you, and pitch an outlet for you at each time skip.",
+        "Journalists go to them, not to you. You can still give an interview or go to an event yourself.",
+      ],
+    }],
+  },
+  {
     // circle.js STAGES "known", between met and talking (HazePURPLEx, 2026-12-21).
     id: "2026-12-people-known",
     kind: "minor",

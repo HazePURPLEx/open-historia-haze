@@ -9,7 +9,7 @@
 //   status  asked (they want him: his to accept); waiting; out; refused; declined
 //   date    the day it is answered and runs; `sure`: they asked him, so they will not refuse
 //
-// Only he pitches, shows or accepts. What comes of one is worked out by the game before the time skip that reaches its
+// Only he pitches, shows or accepts, or his press officer for him (below). What comes of one is worked out by the game before the time skip that reaches its
 // day, so the story tells what the numbers say. Pure.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -95,6 +95,46 @@ export const normalizePress = (raw) => {
 };
 const pressOf = (world) => normalizePress(world?.deals?.press);
 const withPress = (world, press) => ({ ...world, deals: { ...(world?.deals || {}), press: normalizePress(press) } });
+
+// --- His press officer ------------------------------------------------------------------------------------
+// "can you hire a press officer that automatically deals with press, make sure it deals with all press stuff
+// automatically so u don't need to manually" (HazePURPLEx, 2026-12-21). Kept with his deals (world.deals.pressOfficer):
+//   { name, salary (a year), since, paidThrough }
+// Every interview he is asked for and every big moment he is invited to is accepted for him the day it comes; each time
+// skip they may pitch one outlet for him, one likely to say yes; and the story sends the press to them, never to him.
+// Paid from his Fortune at each time skip, for the days since last paid; one he cannot pay leaves.
+export const PRESS_OFFICER_SALARY = 40000;
+export const normalizePressOfficer = (raw) => {
+  const name = oneLine(raw?.name, 60);
+  if (!name) return null;
+  const since = dateOf(raw.since);
+  return { name, salary: Math.max(0, Math.round(Number(raw.salary) || 0)), since, paidThrough: dateOf(raw.paidThrough) || since };
+};
+export const pressOfficerOf = (world) => normalizePressOfficer(world?.deals?.pressOfficer);
+// What he has been asked, answered yes by his officer. The world as it was where he has none or nothing is asked.
+export const withOfficerAnswers = (world, { date = "", player = "" } = {}) => {
+  if (!pressOfficerOf(world)) return world;
+  return pressOf(world).filter((entry) => entry.status === "asked").reduce((next, entry) => answerPress(next, entry.id, true, { date, player }), world);
+};
+// Hired (or another in their place) the day `date`; `null` lets them go.
+export const withPressOfficer = (world, officer, { date = "", player = "" } = {}) => {
+  const { pressOfficer: _gone, ...deals } = world?.deals || {};
+  const hired = officer ? normalizePressOfficer({ ...officer, since: date, paidThrough: date }) : null;
+  if (officer && !hired) return world;
+  return withOfficerAnswers({ ...world, deals: hired ? { ...deals, pressOfficer: hired } : deals }, { date, player });
+};
+// Their pay to `to`, from his Fortune. { world, notes }
+const payOfficer = (world, to, player) => {
+  const officer = pressOfficerOf(world);
+  if (!officer || !isGameDate(to) || !officer.paidThrough || diffGameDays(officer.paidThrough, to) <= 0) return { world, notes: [] };
+  const owed = Math.round((officer.salary * diffGameDays(officer.paidThrough, to)) / 365);
+  const paid = owed > 0 ? withMoneyOut(world, player, { amount: owed, text: `${officer.name}, press officer`, date: to }) : { world, paid: 0 };
+  if (owed > 0 && paid.paid < owed) {
+    const { pressOfficer: _gone, ...deals } = paid.world.deals || {};
+    return { world: { ...paid.world, deals }, notes: [`${officer.name} left: he could not pay them`] };
+  }
+  return { world: { ...paid.world, deals: { ...paid.world.deals, pressOfficer: { ...officer, paidThrough: to } } }, notes: owed > 0 ? [`${officer.name} paid ${count(owed)}`] : [] };
+};
 
 // --- How much of a story it is ---------------------------------------------------------------------------
 const buildNamed = (world, name) => (name ? list(world?.character?.builds).find((build) => fold(build?.name) === fold(name)) : null) || null;
@@ -240,7 +280,10 @@ export const settlePress = (world, to, { before = world, player = "" } = {}) => 
     next = withPress({ ...next, deals: { ...next.deals, moments: [...hadMoments(next), asked.size] } }, [...pressOf(next), asked]);
     notes.push(`${asked.outlet}: he is invited`);
   }
-  return { world: next, notes };
+  // His press officer: paid, then says yes to whatever asked him.
+  const paid = payOfficer(next, to, player);
+  next = withOfficerAnswers(paid.world, { date: to, player });
+  return { world: next, notes: [...notes, ...paid.notes] };
 };
 const markedName = (entry) => buildTitle({ name: entry.build, mark: entry.mark });
 const wentSaid = (entry, verdict) => (entry.told ? "ran" : entry.kind === "moment" ? momentTold(entry.size, verdict) : PRESS_VERDICTS[verdict]);
@@ -251,6 +294,8 @@ export const pressAbout = (entry) => [entry.build && entry.kind !== "show" ? mar
 //   [PRESS] pitch | outlet: Hackney Gazette | size: local | about: Regent | mention: Z-Call | angle: …
 //   [PRESS] show | build: Regent | place: stage | where: … | mention: Z-Call
 //   [PRESS] accept | outlet: …        decline | outlet: …        cancel | outlet: … (or build: …)
+//   [PRESS] officer | name: … | salary: <a year>        dismiss            (his press officer: hired, let go)
+//   a time skip's, where he has a press officer:  press pitch | outlet: … | size: … | about: …   (one, theirs)
 //   a time skip's:  press ran | outlet: … | headline: …        press ask | outlet: … | size: … | about: …
 //   either's:       press out | outlet: … | date: … | headline: …   (a piece about him the story ran, never arranged here)
 const TAGGED = taggedLine("PRESS");
@@ -264,7 +309,7 @@ export const readPressLines = (text, { tagged = true } = {}) => {
     const op = (head.trim().toLowerCase().match(/^[a-z]+/) || [""])[0];
     const fields = {};
     for (const part of parts) { const colon = part.indexOf(":"); if (colon > 0) fields[part.slice(0, colon).trim().toLowerCase().replace(/[^a-z]/g, "")] = part.slice(colon + 1).trim(); }
-    if (["pitch", "show", "accept", "decline", "cancel", "party", "ran", "ask", "out"].includes(op)) ops.push({ op, fields });
+    if (["pitch", "show", "accept", "decline", "cancel", "party", "ran", "ask", "out", "officer", "dismiss"].includes(op)) ops.push({ op, fields });
   }
   return ops;
 };
@@ -276,6 +321,7 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
   let next = world;
   const notes = [];
   let asked = 0;
+  let pitched = 0;
   for (const { op, fields } of list(ops)) {
     const press = pressOf(next);
     if (op === "out") {
@@ -298,6 +344,21 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
       asked += 1;
       next = withPress(next, [...press, { id: newId(), kind: "interview", outlet: fields.outlet, size: order[Math.min(order.indexOf(sizeOf(fields.size)), order.indexOf(most))], ...about, angle: fields.angle || "", status: "asked", made: date }]);
       notes.push(`${oneLine(fields.outlet, 80)} wants to interview him`);
+    } else if (op === "pitch" && skip && pressOfficerOf(next)) {
+      // His press officer's one pitch of the period, no bigger than one likely to say yes.
+      const about = fields.about || "";
+      const likely = Object.keys(PRESS_SIZES).filter((size) => pressOdds(next, size, subject(next, about, fields.mention || "")) >= 0.5);
+      const size = likely.includes(sizeOf(fields.size)) ? sizeOf(fields.size) : likely.at(-1);
+      const before = pressOf(next).length;
+      if (pitched || !size) continue;
+      next = pitchPress(next, { outlet: fields.outlet, size, about, mention: fields.mention, angle: fields.angle }, { date });
+      if (pressOf(next).length > before) { pitched += 1; notes.push(`${pressOfficerOf(next).name} pitched ${oneLine(fields.outlet, 80)}`); }
+    } else if (!skip && his && op === "officer") {
+      const hired = withPressOfficer(next, { name: fields.name, salary: Number(String(fields.salary ?? "").replace(/[^0-9.]/g, "")) || PRESS_OFFICER_SALARY }, { date, player });
+      if (hired !== next) { next = hired; notes.push(`${pressOfficerOf(next).name} hired as his press officer`); }
+    } else if (!skip && his && op === "dismiss") {
+      const officer = pressOfficerOf(next);
+      if (officer) { next = withPressOfficer(next, null, { date, player }); notes.push(`${officer.name} let go`); }
     } else if (!skip && his) {
       const size = pressOf(next).length;
       if (op === "pitch") { next = pitchPress(next, { outlet: fields.outlet, size: fields.size, about: fields.about, mention: fields.mention, angle: fields.angle }, { date }); if (pressOf(next).length > size) notes.push(`Pitched ${oneLine(fields.outlet, 80)}`); }
@@ -309,19 +370,25 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
       }
     }
   }
-  return { world: next, changed: JSON.stringify(pressOf(next)) !== JSON.stringify(pressOf(world)), notes };
+  // What asked him in these lines his press officer answers at once.
+  next = withOfficerAnswers(next, { date, player });
+  return { world: next, changed: JSON.stringify([pressOf(next), pressOfficerOf(next)]) !== JSON.stringify([pressOf(world), pressOfficerOf(world)]), notes };
 };
 
 // --- What the AI is told --------------------------------------------------------------------------------------
 const entryText = (entry) => `- ${pressTitle(entry)}${entry.kind === "interview" ? ` (${entry.size})` : entry.kind === "moment" ? ` (${MOMENTS[entry.size].sort})` : ""}${pressAbout(entry) ? `, ${entry.kind === "show" ? "mentioning" : "about"} ${pressAbout(entry)}` : ""}: ${entry.status === "asked" ? `${entry.kind === "moment" ? "he is invited" : "they want to interview him"}; he has not answered` : entry.status === "waiting" ? `${entry.kind === "show" || entry.kind === "party" ? "set for" : entry.sure ? "he said yes; it runs" : "pitched; their answer comes by"} ${entry.date}` : entry.status === "out" ? `${entry.date}, ${wentSaid(entry, entry.verdict)}${entry.users ? `, ${entry.users > 0 ? "+" : ""}${count(entry.users)} users` : ""}${entry.headline ? `, "${entry.headline}"` : ""}` : entry.status === "refused" ? "said no" : "he said no"}`;
 // i18n-ignore: the model's instructions, never shown.
+const officerSaid = (officer) => `His press officer, ${officer.name}, deals with all his press for him: every interview he is asked for and every invitation is accepted for him, they pitch outlets for him, and journalists, requests for comment and statements go to them, who answer in his name. Nobody from the press texts, calls or writes to him directly. He can still give an interview or go to an event himself, and the game keeps what is arranged.`;
+// i18n-ignore: the model's instructions, never shown.
 export const advisorPressBlock = (world, { player = "he" } = {}) => {
   const home = HOME_KINDS[homeKindOf(world?.character)];
   const press = pressOf(world);
   const shown = [...press.filter((entry) => ["asked", "waiting"].includes(entry.status)), ...press.filter((entry) => !["asked", "waiting"].includes(entry.status)).slice(-5)];
+  const officer = pressOfficerOf(world);
   return [
     `[${player}'s Press, Kept by the Game]`,
     shown.length ? shown.map(entryText).join("\n") : "None yet.",
+    officer ? officerSaid(officer) : "",
     "He wants press, an interview, or to show off something he has built: file it in the same reply, and it is done. Whether they say yes, how it goes, and the users and fame it brings are the game's, at the time skip that reaches its day: never write them, promise them or say they have said yes.",
     "[PRESS] pitch | outlet: <its name> | size: <local, online (a website, blog or podcast), national or global> | about: <his venture or build, by its exact name; nothing for himself> | mention: <one of his ventures it should bring people to> | angle: <the story, a few words>",
     "[PRESS] show | build: <its exact name> | place: <street or stage> | where: <where> | mention: <one of his ventures>",
@@ -329,7 +396,8 @@ export const advisorPressBlock = (world, { player = "he" } = {}) => {
     `[PRESS] party | mention: <one of his ventures>   (a party at his place, about ${home.party.guests} people, ${count(home.party.cost)} from his Fortune)`,
     "[PRESS] accept | outlet: <one that asked him>   (or decline; or cancel, for one he calls off)",
     "[PRESS] out | outlet: <its name> | date: <YYYY-MM-DD> | headline: <its headline>   (a piece about him that the story here has run, and that is not one of the above: the game keeps it, so it is never printed again)",
-  ].join("\n");
+    officer ? "[PRESS] dismiss   (he lets his press officer go)" : `[PRESS] officer | name: <their name> | salary: <a year, a number; ${count(PRESS_OFFICER_SALARY)} is usual>   (he hires a press officer, who deals with all his press for him)`,
+  ].filter(Boolean).join("\n");
 };
 // A time skip's: what of it falls in the period, and how it goes.
 // i18n-ignore: the model's instructions, never shown.
@@ -346,13 +414,17 @@ export const skipPressBlock = (world, { player = "the player", from = "", since 
   // What has run already, his arranged and the story's own: settled, never run again (HazePURPLEx, 2026-12-18: one
   // interview printed three skips running, then "pulled").
   const printed = pressOf(world).filter((entry) => entry.status === "out" && entry.kind !== "party" && (!later || diffGameDays(since, entry.date) <= 0)).slice(-8);
+  const officer = pressOfficerOf(world);
+  const likely = best ? Object.keys(PRESS_SIZES).filter((size) => pressOdds(world, size, best) >= 0.5).at(-1) || "" : "";
   return [
     `[${player}'s Press This Period]`,
+    officer ? officerSaid(officer) : "",
+    officer && likely && !later ? `${officer.name} may pitch one outlet for him this period, where there is something to tell (${likely} at the most): press pitch | outlet: <its name> | size: <local, online, national or global> | about: <his venture or build, by its exact name> | angle: <the story, a few words>. The game decides whether it says yes, when it comes.` : "",
     printed.length ? `Already out, and done with: ${printed.map((entry) => `${entry.date} ${pressTitle(entry)}${entry.headline ? `, "${entry.headline}"` : ""}`).join("; ")}. Each ran once and is settled: no event prints, airs, reruns, pulls or withdraws any of them again; a later event may only look back on one as already out.` : "",
     "Where an event of this period has a paper, site or channel run a piece about him that is not listed here, add in characterUpdates: press out | outlet: <its name> | date: <YYYY-MM-DD> | headline: <its headline>. The game keeps it, so it is never run again.",
     ...coming.map(({ entry, yes, verdict, users, fame, guests }) => `- ${entry.date}: ${pressTitle(entry)}${pressAbout(entry) ? `, ${entry.kind === "show" ? "mentioning" : "about"} ${pressAbout(entry)}` : ""}${entry.angle ? ` ("${entry.angle}")` : ""}: ${yes ? `${entry.played ? `he has ${entry.kind === "interview" ? "given the interview already, in the chat: what runs follows what he said and did there; tell" : "lived its night already, in the chat: tell"} only what came after it;` : entry.kind === "show" ? "he shows it as he planned, and it" : entry.kind === "party" ? `about ${count(guests)} come, people from his life among them; it` : entry.kind === "moment" ? "he goes, as he said he would;" : "they said yes; it runs, and"} ${wentSaid(entry, verdict)}${users ? ` (${users > 0 ? "+" : ""}${count(users)} for ${entry.venture})` : ""}${fame ? ", and more people know him" : ""}` : "they say no, politely"}.`),
     coming.length ? "Tell each on its day as it is given here, good or bad; a no needs a line, not an event. He arranged them himself. The game adds their users and his Public profile: write no venture audience and no stat line for them. For each that ran, in characterUpdates: press ran | outlet: <its name> (or build: <its name>) | headline: <its headline>" : "",
-    invited ? `In it he is invited to ${invited.outlet} (${MOMENTS[invited.size].sort === "list" ? "they are putting him on it" : MOMENTS[invited.size].sort}): tell the invitation reaching him, never an answer.` : "",
-    most ? `He is in the news enough that an outlet (${most} at the most) may ask to interview him, where the period gives it a reason, one at the most: press ask | outlet: <its name> | size: <local, online, national or global> | about: <his venture or build, by its exact name>. It only asks: he answers it himself.` : "",
+    invited ? `In it he is invited to ${invited.outlet} (${MOMENTS[invited.size].sort === "list" ? "they are putting him on it" : MOMENTS[invited.size].sort}): tell the invitation reaching him, never an answer${officer ? `; ${officer.name} accepts it for him` : ""}.` : "",
+    most ? `He is in the news enough that an outlet (${most} at the most) may ask to interview him, where the period gives it a reason, one at the most: press ask | outlet: <its name> | size: <local, online, national or global> | about: <his venture or build, by its exact name>. It only asks: ${officer ? `${officer.name} says yes for him` : "he answers it himself"}.` : "",
   ].filter(Boolean).join("\n");
 };

@@ -22,7 +22,7 @@ import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { withMoneyIn, withMoneyOut } from "./character.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { applyInvestorOps, isInvestorLine, normalizeInvestors, readInvestorLines } from "./investors.js";
-import { applyPressOps, isPressLine, normalizePress, readPressLines } from "./press.js";
+import { applyPressOps, isPressLine, normalizePress, normalizePressOfficer, readPressLines } from "./press.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -127,9 +127,11 @@ export const normalizeDeals = (raw) => {
   }
   return { deals: deals.slice(-DEALS_MOST.deals), decisions: decisions.slice(-DEALS_MOST.decisions), press: normalizePress(raw?.press),
     // The big moments that have come to him, each once (moments.js); his investors and his shares (investors.js).
-    ...(list(raw?.moments).length ? { moments: [...new Set(list(raw.moments).map((key) => oneLine(key, 40)))] } : {}), ...onlyKept(normalizeInvestors(raw)) };
+    ...(list(raw?.moments).length ? { moments: [...new Set(list(raw.moments).map((key) => oneLine(key, 40)))] } : {}), ...onlyKept(normalizeInvestors(raw)),
+    // His press officer (press.js).
+    ...(normalizePressOfficer(raw?.pressOfficer) ? { pressOfficer: normalizePressOfficer(raw.pressOfficer) } : {}) };
 };
-export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0 || kept.press.length > 0 || Boolean(kept.offers || kept.floats || kept.seeking); };
+export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0 || kept.press.length > 0 || Boolean(kept.offers || kept.floats || kept.seeking || kept.pressOfficer); };
 const OPEN = (deal) => deal.status === "talking";
 
 // --- What he does with one ---------------------------------------------------------------------------

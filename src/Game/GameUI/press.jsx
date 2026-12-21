@@ -12,11 +12,12 @@ import { HOME_KINDS, homeKindOf } from "../../runtime/homeRise.js";
 import { MOMENTS, momentWent } from "../../runtime/moments.js";
 import { fortuneOf } from "../../runtime/character.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
-import { answerPress, playedOut, throwParty, normalizePress, oddsWord, pitchPress, pressAbout, pressOdds, pressTitle, PRESS_SIZES, showBuild, SHOW_PLACES, withoutPress } from "../../runtime/press.js";
+import { answerPress, playedOut, throwParty, normalizePress, normalizePressOfficer, oddsWord, pitchPress, pressAbout, pressOdds, pressTitle, PRESS_OFFICER_SALARY, PRESS_SIZES, showBuild, SHOW_PLACES, withPressOfficer, withoutPress } from "../../runtime/press.js";
 import { normalizeVentures } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
 const selectPress = (world) => world?.deals?.press ?? null;
+const selectOfficer = (world) => JSON.stringify(world?.deals?.pressOfficer ?? null);
 // What the odds are worked out from, as one string so the tab draws again only when it changes.
 const selectStory = (world) => JSON.stringify({
   person: { stats: world?.person?.stats || [], values: world?.person?.values || {} },
@@ -106,6 +107,36 @@ const PartyForm = ({ story, kind, busy, fmt, fortune, onSend, onCancel }) => {
   );
 };
 
+// His press officer (runtime/press.js): hired here with a name and a salary, or let go.
+const Officer = ({ officer, locked, busy, fmt, onHire, onLetGo }) => {
+  const [hiring, setHiring] = useState(false);
+  const [values, setValues] = useState({ name: "", salary: String(PRESS_OFFICER_SALARY) });
+  const set = (key) => (event) => setValues((now) => ({ ...now, [key]: event.target.value }));
+  if (officer) return (
+    <div style={card} data-oh-press-officer>
+      <div style={{ ...row, alignItems: "center", justifyContent: "space-between" }}>
+        <div><div style={{ fontSize: "0.85rem", fontWeight: 700 }}><span data-no-translate>{officer.name}</span>, your press officer</div><div style={soft}>{fmt(officer.salary)} a year</div></div>
+        {!locked && <button type="button" disabled={busy} style={action} onClick={() => void onLetGo()}>Let them go</button>}
+      </div>
+      <div style={{ ...soft, marginTop: "0.35rem" }}>They say yes to every interview and invitation, pitch for you at each time skip, and answer journalists for you. You can still give an interview or go to an event yourself.</div>
+    </div>
+  );
+  if (locked) return null;
+  if (!hiring) return <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginLeft: "0.4rem" }} onClick={() => setHiring(true)}>Hire a press officer</button>;
+  return (
+    <form style={card} onSubmit={async (event) => { event.preventDefault(); if (values.name.trim() && await onHire({ name: values.name.trim(), salary: Number(values.salary) || PRESS_OFFICER_SALARY })) setHiring(false); }}>
+      <div style={row}>
+        {label("Their name", <input value={values.name} onChange={set("name")} placeholder="Priya Shah" maxLength={60} style={field} data-no-translate />)}
+        {label("Salary a year", <input type="number" min="0" step="1000" value={values.salary} onChange={set("salary")} style={field} />)}
+      </div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>Paid from your Fortune at each time skip. They deal with all your press for you.</div>
+      <div style={{ ...row, justifyContent: "flex-end", marginTop: "0.5rem" }}>
+        <button type="button" style={pill()} onClick={() => setHiring(false)}>Cancel</button>
+        <button type="submit" disabled={busy || !values.name.trim()} style={pill(true)}>Hire</button>
+      </div>
+    </form>
+  );
+};
 const PitchForm = ({ story, busy, onSend, onCancel }) => {
   const builds = story.character?.builds || [];
   const ventures = story.ventures?.ventures || [];
@@ -183,6 +214,8 @@ export const PressTab = ({ game, locked, fmt = count }) => {
   const [partying, setPartying] = useState(false);
   const stored = useRuntimeState("world", selectPress);
   const press = useMemo(() => normalizePress(stored), [stored]);
+  const officerSaid = useRuntimeState("world", selectOfficer);
+  const officer = useMemo(() => normalizePressOfficer(JSON.parse(officerSaid || "null")), [officerSaid]);
   const story = useStory();
   const { busy, error, date, write } = usePressWrite(game, "You (Press)");
   const [pitching, setPitching] = useState(false);
@@ -194,6 +227,7 @@ export const PressTab = ({ game, locked, fmt = count }) => {
       <div style={{ ...soft, marginBottom: "0.5rem" }}>Pitch yourself, your apps or what you've built. The more people know you and the better the story, the bigger the names that say yes. A good piece brings users and fame, a bad one costs you. You hear back at a time skip. As your numbers grow, award nights, magazine covers and rich lists will invite you too.</div>
       {!locked && !pitching && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setPitching(true)}>+ Pitch someone</button>}
       {!locked && !partying && !press.some((entry) => entry.kind === "party" && entry.status === "waiting") && <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginLeft: pitching ? 0 : "0.4rem" }} onClick={() => setPartying(true)}>Throw a party</button>}
+      <Officer officer={officer} locked={locked} busy={busy} fmt={fmt} onHire={(hired) => write((world) => withPressOfficer(world, hired, { date, player }))} onLetGo={() => write((world) => withPressOfficer(world, null, { date, player }))} />
       {!locked && partying && <PartyForm story={story} kind={kind} busy={busy} fmt={fmt} fortune={fortune} onCancel={() => setPartying(false)} onSend={async (values) => { if (await write((world) => throwParty(world, values, { date, player }))) setPartying(false); }} />}
       {!locked && pitching && <PitchForm story={story} busy={busy} onCancel={() => setPitching(false)} onSend={async (values) => { if (await write((world) => pitchPress(world, values, { date }))) setPitching(false); }} />}
       {press.length === 0 && <div style={soft}>No press yet.</div>}
