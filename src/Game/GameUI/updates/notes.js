@@ -54,7 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // hisActionLines.js, companyManagement.js, deals.js scheduleOf, time.jsx (BUGS.md B-6, B-11 to B-15, B-18, B-20, B-23; HazePURPLEx, 2026-12-21).
+    // jumpSegments.js, hisActionLines.js, hisActionFiling.js, Roboticist 6.6 (BUGS.md B-16, B-17, B-19, B-23; HazePURPLEx, 2026-12-21).
+    id: "2026-12-actions-once",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Actions happen once",
+      items: [
+        "Fixed: an Action that had already happened could happen again at the next time skip.",
+        "An Action that passes, changes or repeals a law now makes it law, even when you play one person.",
+        "In a very long time skip, an Action you dated for later now happens on its day.",
+        "New 6.6 games: real-world events no longer end with a note meant for the AI.",
+      ],
+    }],
+  },
+  {
+    // hisActionLines.js, companyManagement.js, deals.js scheduleOf, time.jsx (BUGS.md B-6, B-11 to B-15, B-18, B-20; HazePURPLEx, 2026-12-21).
     id: "2026-12-actions-in-records",
     kind: "minor",
     date: "2026-12-21",
@@ -62,7 +77,6 @@ const NEW_UPDATES = [
       title: "Your Actions change your records",
       items: [
         "An Action now changes your records as well as the story: a girlfriend or wife, a signed deal, money you win, people you hire, a child, a power, a new app.",
-        "Fixed: an Action that had already happened could happen again at the next time skip.",
         "A manager now counts what your company earns, so a rich company hires the staff it needs.",
         "A deal paid every 3 months, every 2 weeks or every half year is now paid on that schedule.",
         "When a time skip fails, the message and its Retry button are now at the top of the Timeline panel.",
