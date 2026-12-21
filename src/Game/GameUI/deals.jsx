@@ -9,6 +9,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { resolveBusinessOffer } from "../../runtime/businessOffers.js";
 import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
 import { beforeLaunch, normalizeVentures, venturesOwners } from "../../runtime/ventures.js";
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
@@ -272,6 +273,7 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
   const open = record.deals.filter((deal) => deal.status === "talking");
   const signed = record.deals.filter((deal) => deal.status === "accepted");
   const over = record.deals.filter((deal) => !["talking", "accepted"].includes(deal.status));
+  const investments = (record.offers || []).filter(o => o.status === "offered" && !open.some(d => d.offerId === o.id));
   const shown = [...open, ...signed, ...(showOver ? over.slice().reverse() : [])];
   return (
     <>
@@ -279,7 +281,15 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
       <div style={{ ...soft, marginBottom: "0.5rem" }}>Every deal you're talking about or have signed. Your Advisor fills it in as you talk terms, and reads it from here. Only you sign, counter or walk away: here, or by telling your Advisor.</div>
       {!locked && editing === "new" && <DealForm choices={choices} busy={busy} onSave={save} onCancel={() => setEditing("")} />}
       {!locked && editing !== "new" && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setEditing("new")}>+ Add a deal</button>}
-      {record.deals.length === 0 && <div style={soft}>No deals yet.</div>}
+      {investments.map(o => (
+        <div key={o.id} style={{ ...soft, padding: "0.5rem 0", overflowWrap: "anywhere" }}>
+          <strong data-no-translate>{o.who} · {fmt(o.money)} · {o.percent}% {o.what}</strong>
+          <div>Review ownership and accept on Investors. Refusing here closes the same offer.</div>
+          {!locked && <button type="button" style={action()} disabled={busy} onClick={() => write(now =>
+            resolveBusinessOffer({ deals: now }, { offerId: o.id, decision: "refuse", date }).world.deals)}>Refuse investment</button>}
+        </div>
+      ))}
+      {!investments.length && record.deals.length === 0 && <div style={soft}>No deals yet.</div>}
       {shown.map((deal) => (editing === deal.id && !locked
         ? <DealForm key={deal.id} initial={deal} choices={choices} busy={busy} onSave={save} onCancel={() => setEditing("")} />
         : <DealCard key={deal.id} deal={deal} brings={Math.round(joinsAMonth(deal, (choices.kept || []).find((one) => one.name.toLowerCase() === deal.venture.toLowerCase())))} waiting={Boolean((deal.pay || deal.offers.his || deal.offers.theirs)?.rate && ["talking", "accepted"].includes(deal.status) && (choices.waiting || []).some((name) => name.toLowerCase() === deal.venture.toLowerCase()))} today={date} fmt={fmt} busy={busy} locked={locked} write={write} onEdit={() => setEditing(deal.id)} />))}

@@ -8,6 +8,7 @@
 
 import React, { useMemo, useState } from "react";
 import { BusinessPanel } from "./enterprise.jsx";
+import { companyCashDelta } from "../../runtime/businessAccounts.js";
 import { CompanyDesk } from "./companyDesk.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -463,7 +464,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   return (
     <>
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <CompanyDesk game={game} locked={locked} fmt={fmt} />
+      <CompanyDesk cashDeltaOf={companyCashDelta} game={game} locked={locked} fmt={fmt} />
       <BusinessPanel game={game} locked={locked} fmt={fmt} />
       <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself every time skip, from its quality, momentum, offers and releases; your work, routines and staff make it grow faster, and it never fades for want of them. What it earns is paid to whoever owns it.</div>
       {going.length > 0 && (

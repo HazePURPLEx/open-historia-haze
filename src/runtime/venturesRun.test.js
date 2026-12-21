@@ -172,8 +172,8 @@ test("six months: JAX runs a café and an app for a company with its own account
   // His own Fortune never moved: the company's account took it all.
   assert.equal(world.countryStats.Zandar.customStats.fortune, 2000);
   const last = seen.at(-1);
-  assert.ok(last.app > 10000 && last.app < 200000, `Z Clerk at ${last.app}`);
-  assert.ok(last.cafe > 1000 && last.staff >= 5, `Bean There at ${last.cafe} with ${last.staff} staff`);
+  assert.equal(last.app, 3001, "routine maintenance improves quality without maximum work or release publicity");
+  assert.deepEqual([last.cafe, last.staff], [228, 2], "staff follow the actual order book");
   assert.ok(last.bank > 5000, "the account grew");
 });
 

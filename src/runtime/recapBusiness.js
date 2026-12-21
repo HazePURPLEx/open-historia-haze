@@ -61,7 +61,7 @@ export const businessRecap = (before = {}, after = {}, period = {}) => {
   const waiting = [
     ...list(a.offers).filter((offer) => offer.status === "offered").map((offer) => ({ tab: "investors", who: offer.who, kind: offer.kind === "whole" ? "buy" : "invest", what: offer.what, money: offer.money, percent: offer.percent, until: offer.until })),
     ...a.press.filter((entry) => entry.status === "asked").map((entry) => ({ tab: "press", who: entry.outlet, kind: entry.kind === "moment" ? "invite" : "interview" })),
-    ...a.deals.filter((deal) => deal.status === "talking" && (deal.ready || deal.turn === "him")).map((deal) => ({ tab: "deals", who: deal.with, kind: deal.ready ? "sign" : "deal", until: deal.next?.date || "" })),
+    ...a.deals.filter((deal) => !deal.offerId && deal.status === "talking" && (deal.ready || deal.turn === "him")).map((deal) => ({ tab: "deals", who: deal.with, kind: deal.ready ? "sign" : "deal", until: deal.next?.date || "" })),
   ];
   return normalizeBusinessRecap({ ventures, companies, news, waiting });
 };

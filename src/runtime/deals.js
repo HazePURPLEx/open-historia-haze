@@ -107,6 +107,7 @@ const normalizeDeal = (raw) => {
     ...(showsOf(raw.shows) ? { shows: showsOf(raw.shows) } : {}), ...(Number(raw.brought) ? { brought: Math.round(Number(raw.brought)) } : {}), ...(Number(raw.part) ? { part: Math.round(Number(raw.part) * 1000) / 1000 } : {}),
     notes: oneLine(raw.notes, 400),
     // An investor's offer this deal is the copy of (businessOffers.js): decided there, by its id, for both.
+    ...(dateOf(raw.settledThrough) ? { settledThrough: dateOf(raw.settledThrough) } : {}),
     ...(oneLine(raw.offerId, 80) ? { offerId: oneLine(raw.offerId, 80) } : {}),
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-DEALS_MOST.history),
   };
@@ -205,16 +206,16 @@ export const offerText = (offer, fmt = figure) => (offer ? [
 // `isOut(venture)`: whether the venture a deal is about is out yet, with nothing to pay by use until it is.
 // `joins(deal, days)`: the people it brought its venture in them, where it shows it to its customers: each counts once as
 // the use it is paid by, instead of the number guessed on the card.
-export const settleDeals = (record, from, to, { isOut = () => true, joins = () => null } = {}) => {
+export const settleDeals = (record, from, to, { isOut = () => true, joins = () => null, salaried = () => false } = {}) => {
   const kept = normalizeDeals(record);
   const payments = [];
   const notes = [];
   if (!isGameDate(from) || !isGameDate(to)) return { deals: kept, payments, notes };
   const later = (a, b) => (isGameDate(b) && diffGameDays(a, b) > 0 ? b : a);
   const deals = kept.deals.map((deal) => {
-    if (deal.status !== "accepted") return deal;
-    let next = { ...deal };
-    const start = later(later(from, deal.signed), deal.starts);
+    if (deal.status !== "accepted" || to < from || (deal.settledThrough && deal.settledThrough >= to)) return deal;
+    let next = { ...deal, settledThrough: to };
+    const start = later(later(later(from, deal.settledThrough), deal.signed), deal.starts);
     const end = isGameDate(deal.ends) && diffGameDays(deal.ends, to) > 0 ? deal.ends : to;
     const days = Math.max(0, diffGameDays(start, end) || 0);
     const started = !deal.starts || diffGameDays(deal.starts, to) >= 0;
@@ -227,7 +228,7 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
       if (next.pay?.rate) next.pay = { ...next.pay, volume: Math.round((came.gained * MONTH) / days) };
     }
     const byUse = came ? deal.pay?.rate * came.gained : isOut(deal.venture) ? (monthlyOf({ ...deal.pay, amount: 0 }) * days) / MONTH : 0;
-    const amount = deal.pay ? cents(first + (monthlyOf({ ...deal.pay, rate: 0 }) * days) / MONTH + byUse) : 0;
+    const amount = deal.pay && !salaried(deal.with) ? cents(first + (monthlyOf({ ...deal.pay, rate: 0 }) * days) / MONTH + byUse) : 0;
     if (first) next.once = true;
     if (amount > 0) {
       payments.push({ id: deal.id, with: deal.with, venture: deal.venture, amount, days, into: deal.into, out: deal.pay.out === true });
@@ -260,7 +261,7 @@ export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => 
     grown = joined.ventures;
     return { gained: joined.gained, part: people - Math.floor(people), venture: venture.name };
   };
-  const done = settleDeals(world.deals, from, to, { isOut: (name) => { const venture = named(name); return !venture || !beforeLaunch(venture); }, joins });
+  const done = settleDeals(world.deals, from, to, { salaried: name => onPayroll(world, name), isOut: (name) => { const venture = named(name); return !venture || !beforeLaunch(venture); }, joins });
   const notes = [...done.notes];
   let next = { ...world, deals: done.deals, ventures: grown };
   for (const entry of done.payments) {
@@ -383,12 +384,32 @@ const HIM = /^(him|he|his|me|mine|us|ours?|the player)$/i;
 // gives it: "status: accepted" written first had signed the deal before its terms were read, and they were dropped
 // from a deal no longer open (the Natalie Massenet contract: HazePURPLEx's 6.6 save, 2026-12-21).
 const closes = ({ fields }) => { const said = STATUS_SAID(fields?.status); return Boolean(said) && said !== "talking"; };
-export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true } = {}) => {
+export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true, incoming = [] } = {}) => {
   let kept = normalizeDeals(record);
   const notes = [];
   const all = list(ops);
   for (const { op, fields } of [...all.filter((one) => !closes(one)), ...all.filter(closes)]) {
-    const found = findDeal(kept, fields);
+    // Canonical investor cards are projected on Deals. An unsolicited record for the same
+    // counterparty cannot invent a second payable negotiation or modify an unrelated one.
+    const party = fold(fields.with);
+    const reserved = [...list(kept.offers), ...incoming].some(o => o.status === "offered" &&
+      (fold(o.who) === party || fold(o.who).split(",")[0] === party));
+    const reference = fields.offer?.trim();
+    let found = findDeal(kept, fields);
+    if (reference) {
+      const source = list(kept.offers).find(o => o.id === reference && o.status === "offered");
+      if (!source || fold(source.who) !== party) continue;
+      const linked = kept.deals.find(d => d.offerId === reference);
+      const possible = kept.deals.filter(d => !d.offerId && OPEN(d) && fold(d.with) === party);
+      found = linked || (op === "update" && possible.length === 1 ? possible[0] : null);
+    } else if (reserved) {
+      const existing = kept.deals.filter(d => fold(d.with) === party && fields.about && fold(d.about) === fold(fields.about));
+      if (existing.length !== 1) {
+        if (!skip) notes.push(`Deal with ${fields.with}: decided on the investor's offer, not here`);
+        continue;
+      }
+      found = existing[0];
+    }
     if (op === "remove") {
       if (skip || !found) continue;
       kept = withoutDeal(kept, found.id);
@@ -515,7 +536,7 @@ const DEAL_GRAMMAR = [
 ].join("\n");
 export const advisorDealsBlock = (record, { player = "he" } = {}) => {
   const { deals } = normalizeDeals(record);
-  const shown = told3(deals);
+  const shown = told3(deals.filter(deal => !deal.offerId));
   return [
     `[${player}'s Deals, Kept by the Game]`,
     shown.length ? shown.map(dealText).join("\n") : "None yet.",
@@ -540,7 +561,7 @@ export const decisionsBlock = (record, { player = "him", grammar = true } = {}) 
 // i18n-ignore: the model's instructions, never shown.
 export const skipDealsBlock = (record, { player = "the player", to = "", open = false } = {}) => {
   const { deals } = normalizeDeals(record);
-  const going = deals.filter((deal) => OPEN(deal) || deal.status === "accepted");
+  const going = deals.filter((deal) => !deal.offerId && (OPEN(deal) || deal.status === "accepted"));
   // Nothing going: somebody may still come to him with terms, where what he makes is out and known.
   if (!going.length) return open ? `[${player}'s Deals This Period]\nNone open. Where the period gives it a reason (what he makes is good, growing or in the news), a company may come to him with terms, one at the most: deal add | with: <who> | about: <what for> | venture: <his> | shows it to: <small, national, big or global, where they would put it in front of their own customers; none otherwise>, then their terms: deal term | with: <who> | point: <…> | theirs: <…>, and deal offer | with: <who> | amount: <…> | every: <…>. He answers it himself: he signs and refuses nothing in this period.` : "";
   const due = going.filter((deal) => deal.next?.date && isGameDate(to) && diffGameDays(deal.next.date, to) >= 0);

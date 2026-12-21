@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-company-week",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your company at the end of the week",
+      items: [
+        "Set hiring and marketing limits for your manager. See what needs your approval.",
+        "See how many customers joined, how many pay and what changed your bank balance.",
+        "Routine updates improve quality. Growth reflects the work you assign.",
+        "Check who will own what before accepting an investment. Refuse it once on either screen.",
+        "One-off payments happen once. A deal with no payment schedule waits for clarification.",
+      ],
+    }],
+  },
+  {
     // householdFiling.js unlabelRecordLines; deals.js applyDealOps order and onPayroll (HazePURPLEx's 6.6 save).
     id: "2026-12-advisor-records-kept",
     kind: "minor",

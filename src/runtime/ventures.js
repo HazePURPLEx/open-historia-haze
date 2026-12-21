@@ -981,7 +981,7 @@ export const routinesOf = (world) => [...list(world?.schedule?.entries)
 export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
 
 // The sessions of work on it over `days`: his plans naming it, his routines naming it (one a week each), and, where it
-// does not sell order by order, its staff (one a week each); a venture run by its manager has the most.
+// does not sell order by order, its staff (one a week each). Management alone supplies no sessions.
 export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   const weeks = Math.max(1, days) / 7;
   const staff = venture.orders > 0 || isPlace(venture) || isClientWork(venture) ? 0 : Math.max(0, (Number(venture.staff) || 0) - staffNeeded(venture));
@@ -989,9 +989,13 @@ export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   return workedOn(venture, plans).length + (routine + staff) * weeks;
 };
 // What its work makes of its growth: a quarter more for each session a week, to double at most.
-export const workBoost = (venture, days, sessions = 0) => (venture.auto
-  ? GROWTH.workMost
-  : Math.min(GROWTH.workMost, 1 + GROWTH.workEach * (Math.max(0, sessions) / (Math.max(1, days) / 7))));
+export const workBoost = (_venture, days, sessions = 0) =>
+  Math.min(GROWTH.workMost, 1 + GROWTH.workEach * (Math.max(0, sessions) / (Math.max(1, days) / 7)));
+const assignedWork = (venture, days, plans, routines) => {
+  const ai = list(routines).filter(one => one?.ai && names(venture, one.what))
+    .reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
+  return { ai, work: Math.max(workBoost(venture, days, workOn(venture, days, { plans, routines })), ai?.cap || 0) };
+};
 // What each new one pays to join, and how far that holds its growth back: nothing below PRICE_FREE; above it, by the
 // square root of how many times over ("Pythia", Fate London game 3: an invite-only club at £1,500 and £120 a month
 // grew as a free app did, 362 members and £548,070 in a week, its story 37 applications). A free app, a £2.99 game
@@ -1031,7 +1035,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
-export const expectedMonthly = (venture, { routines = [], boost = NO_BOOST } = {}) => Math.round(growthOf(venture, 30, { work: workBoost(venture, 30, workOn(venture, 30, { routines })), boost }).monthly);
+export const expectedMonthly = (venture, { routines = [], boost = NO_BOOST } = {}) => Math.round(growthOf(venture, 30, { work: assignedWork(venture, 30, [], routines).work, boost }).monthly);
 
 export const payingUsers = v => v.tiers?.length
   ? tierUsers(v.tiers, v.audience).reduce((sum, t) => sum + (t.price > 0 ? t.users : 0), 0)
@@ -1058,7 +1062,7 @@ export const audienceFlow = (opening, v, { campaign, launch, release, churn, tot
 // quality each; staff for what its orders need and a fifth more, as many as the money it has (`funds`) and a month of
 // its takings can pay a month of; and an offer kept running at a tenth of what it takes. Its prices are his.
 // { venture, updates, hired, let, report }.
-const managed = (venture, from, to, { control, funds = null, manager = "JAX", boost = NO_BOOST } = {}) => {
+const managed = (venture, from, to, { control, plans, routines, funds = null, manager = "JAX", boost = NO_BOOST } = {}) => {
   const next = { ...venture };
   const done = [];
   const since = venture.updated || venture.started || from;
@@ -1072,7 +1076,7 @@ const managed = (venture, from, to, { control, funds = null, manager = "JAX", bo
   let hired = 0;
   let let_ = 0;
   if (!control.staff && next.orders > 0 && !isPlace(next)) {
-    const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: GROWTH.workMost }).change : 0);
+    const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: assignedWork(next, 7, plans, routines).work }).change : 0);
     const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
     // What a month takes with the staff it needs: what they would earn pays for them.
     const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
@@ -1088,7 +1092,7 @@ const managed = (venture, from, to, { control, funds = null, manager = "JAX", bo
     next.capacity = 0;
   } else if (!control.staff) {
     // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
-    // takings can pay a month of; none past it, its manager's work being the most already.
+    // takings can pay a month of; additional development work comes from assigned people and routines.
     const has = Number(next.staff) || 0;
     // A client firm's manager hires ahead of the work, for a tenth more clients than it has and one over, no faster than
     // CLIENT_HIRES a month; with nobody to spare it could take on no one new.
@@ -1247,7 +1251,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // Do not ship a backlog of public updates or hire for the public before it has launched.
     if (launchedNow && next.auto && (!isGameDate(next.updated) || diffGameDays(next.updated, liveFrom) > 0)) next.updated = liveFrom;
     const beforeManager = next;
-    const run = next.auto && live && liveDays > 0 && next.stage !== "fading" ? managed(next, liveFrom, to, { control, funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
+    const run = next.auto && live && liveDays > 0 && next.stage !== "fading" ? managed(next, liveFrom, to, { control, plans, routines, funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
       next = run.venture;
       if (run.report) notes.push(`${venture.name}: ${run.report}`);
@@ -1255,13 +1259,13 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // It grows by itself; the skip's own lines (filed above) were what happened beyond that.
     // His AIs on it (ais.js aiRoutines): their tier lifts the most work can do past double ("Do 1 2 3", HazePURPLEx,
     // 2026-12-18), raises its quality each week, and covers its staff where it is not a place people go.
-    const ai = list(routines).filter((one) => one?.ai && names(next, one.what)).reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
-    const work = Math.max(workBoost(next, days, workOn(next, days, { plans, routines })), ai?.cap || 0);
+    const { ai, work } = assignedWork(next, days, plans, routines);
     // Run on AI alone ("even the staff claiming 10 when its meant to be run just on ai", HazePURPLEx, 2026-12-18): where an
     // AI runs it and it is not a place people visit, its staff are let go, and no wages are paid from here on.
     if (!control.staff && ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
     const totalGiven = totalled.has(fold(venture.name));
-    const options = { work, release: stirred.some(one => one.verdict !== "flop") || (run?.updates || 0) > 0, boost };
+    // Routine maintenance already raises quality. Only an actual release attracts release traffic.
+    const options = { work, release: stirred.some(one => one.verdict !== "flop"), boost };
     const openingChurn = GROWING_STAGES.includes(next.stage) ? Math.round(was.audience * churnOf(next) * liveDays / 30) : 0;
     const grown = totalGiven ? { change: 0 } : growthOf(next, liveDays, options);
     const cap = control.marketing?.maxSpend;
@@ -1312,7 +1316,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
         next.carry = told.carry;
       }
     }
-    if (run && next.audience > venture.audience) next.momentum = "rising";
+    // Organic gains alone are not a fresh momentum event. Keep the recorded momentum.
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
     const cover = live && !(ai && !isPlace(next)) ? staffCover(next, boost) : 1;
     if (ai?.lift && next.quality < ai.top) next.quality = Math.min(ai.top, Math.round(next.quality + ai.lift * months * (30 / 7)));
@@ -1478,7 +1482,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
         : `${venture.owner ? `owned by ${venture.owner}` : "his"}${share < 100 ? `; his share ${share}%` : ""}`;
   const capacity = capacityOf(venture);
   const month = monthlyIncome(venture) - venture.costs;
-  const grows = days ? growthOf(venture, days, { work: workBoost(venture, days, workOn(venture, days, { plans, routines })) }).change : 0;
+  const grows = days ? growthOf(venture, days, { work: assignedWork(venture, days, plans, routines).work }).change : 0;
   const typed = VENTURE_KINDS[venture.kind];
   const place = isPlace(venture);
   const parts = [

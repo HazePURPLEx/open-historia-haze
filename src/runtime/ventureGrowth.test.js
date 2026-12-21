@@ -100,3 +100,19 @@ test("two weeks replay exactly across a reload and do not ship an update twice",
   assert.deepEqual(mixed.payments.map(p=>p.ventureId),["v2"]);
   assert.deepEqual(mixed.ventures.ventures[0],first.ventures[0]);
 });
+
+test("automation improves quality without giving the app free staff, momentum or a release", () => {
+  const seed = { quality:70, marketing:"none", releases:[], staff:0, momentum:"steady" };
+  const controls = {v1:{staff:{target:0}}};
+  const managed = one({...seed,auto:true}, {controls});
+  assert.equal(managed.quality,71);
+  assert.equal(managed.momentum,"steady");
+  assert.equal(managed.last.flow.release,0);
+  assert.equal(managed.audience,one({...seed,quality:71}, {controls}).audience);
+  for (const options of [
+    {controls:{v1:{staff:{target:4}}}},
+    {controls, plans:[{date:"2016-01-10",what:"Work on Signal",status:"done"}]},
+    {controls, routines:[{what:"Signal",times:3}]},
+    {controls, routines:[{what:"Signal",ai:true,cap:3}]},
+  ]) assert.ok(one({...seed,auto:true}, options).audience > managed.audience);
+});

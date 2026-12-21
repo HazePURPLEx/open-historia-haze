@@ -143,6 +143,11 @@ export const settleInvestors = (world, from, to, { before = world, leader = "" }
   const fresh = offersComing(before, from, to, { leader }).filter((offer) => !now.offers.some((one) => one.id === offer.id) && (offer.kind === "whole" ? ventureForSale(world, offer.what, leader) : companyNamed(world, offer.what)));
   notes.push(...fresh.map((offer) => `${offer.who} offers ${count(offer.money)} for ${offer.kind === "whole" ? offer.what : `${offer.percent}% of ${offer.what}`}`));
   const offers = [...now.offers.map((offer) => (offer.status === "offered" && offer.until && diffGameDays(offer.until, to) > 0 ? { ...offer, status: "gone" } : offer)), ...fresh];
+  const expired = new Set(offers.filter(o => o.status === "gone").map(o => o.id));
+  if (expired.size && list(world.deals?.deals).some(d => expired.has(d.offerId) && d.status === "talking")) {
+    world = withKept(world, { deals: world.deals.deals.map(d => expired.has(d.offerId) && d.status === "talking"
+      ? { ...d, status: "off", ready: false } : d) });
+  }
   let next = offers.length || now.floats.length || now.seeking.length ? withKept(world, { offers }) : world;
   if (now.floats.length) {
     const days = Math.max(0, diffGameDays(from, to) || 0);
@@ -257,10 +262,22 @@ export const applyInvestorOps = (world, ops, { date = "", player = "", leader = 
     const before = next;
     const name = fields.company || fields.what || "";
     const bare = (value) => fold(value).split(",")[0];
-    const offer = kept(next).offers.filter((one) => one.status === "offered" && (fields.who ? bare(one.who) === bare(fields.who) : fold(one.what) === fold(name))).at(-1);
+    const candidates = kept(next).offers.filter(one => one.status === "offered"
+      && (!fields.offer || one.id === fields.offer)
+      && (!fields.who || bare(one.who) === bare(fields.who))
+      && (!name || fold(one.what) === fold(name)));
+    const offer = (fields.offer || fields.who || name) && candidates.length === 1 ? candidates[0] : null;
     const own = /^(him|me|his|my|himself)/i.test(fields.into || "") ? "him" : "company";
-    if (op === "accept" && offer) { next = acceptOffer(next, offer.id, { date, player, leader, into: own }); notes.push(`${offer.who}: ${count(offer.money)} taken for ${offer.kind === "whole" ? offer.what : `${offer.percent}% of ${offer.what}`}`); }
-    else if (op === "refuse" && offer) { next = refuseOffer(next, offer.id, { date }); notes.push(`${offer.who}: refused`); }
+    if (op === "accept" || op === "refuse") {
+      if (!offer) continue;
+      const into = /^(him|me|his|my|himself)$/i.test(fields.into || "") ? "him"
+        : fold(fields.into) === "company" || fold(fields.into) === fold(offer.what) ? "company" : "";
+      const result = resolveBusinessOffer(next, { decision: op, offerId: offer.id, date, player, leader, into });
+      next = result.world;
+      if (result.status === "accepted") notes.push(`${offer.who}: ${count(offer.money)} taken for ${offer.kind === "whole" ? offer.what : `${offer.percent}% of ${offer.what}`}`);
+      else if (result.status === "refused") notes.push(`${offer.who}: refused`);
+      else notes.push(`${offer.who}: no investment settled (${result.reason})`);
+    }
     else if (op === "ask" && offer) { next = askMore(next, offer.id, amountOf(fields.money)); const now = kept(next).offers.find((one) => one.id === offer.id); if (next !== before) notes.push(`${offer.who}: ${now.money > offer.money ? `agreed to ${count(now.money)}` : `won't go past ${count(now.money)}`}`); }
     else if ((op === "seek" || op === "stop") && (companyNamed(next, name) || ventureForSale(next, name, leader))) { next = seekOffers(next, companyNamed(next, name)?.name || ventureForSale(next, name, leader).name, op === "seek"); notes.push(`${name}: ${op === "seek" ? "looking for offers" : "no longer looking for offers"}`); }
     else if (op === "float") { next = floatCompany(next, name, amountOf(fields.percent), { date, player, into: own }); notes.push(next !== before ? `${name} is on the stock market` : `${name}: not floated. It has to be worth ${count(FLOAT_FROM)}`); }

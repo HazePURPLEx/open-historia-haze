@@ -31,7 +31,7 @@ test("overflow cannot reassign the last AI, and edits at capacity still work", (
   assert.equal(aisOf(fileAiReply({ character }, "[AI] update | name: Bot0 | count: 3").world.character)[0].count, 3);
 });
 
-test("a forecast cannot consume a new launch bonus, and an explicit total already includes launch", () => {
+test("a later quality update cannot repeat launch, and an explicit total already includes launch", () => {
   const app = (quality) => ({ ventures: [{ id: "v", name: "Test", kind: "app", stage: "launched", quality, audience: 820, subscription: 5, paying: 100 }] });
   const run = (record, ...lines) => settleVentures(record, "2016-01-08", "2016-01-15", { lines });
   const changed = run(app(89), "venture update | name: Test | quality: 95");
@@ -39,8 +39,14 @@ test("a forecast cannot consume a new launch bonus, and an explicit total alread
   assert.ok(!changed.ventures.ventures[0].crowd);
   assert.ok(!changed.notes.some((note) => note.includes("launch crowd")));
   const next = settleVentures(changed.ventures, "2016-01-15", "2016-01-22").ventures.ventures[0];
-  assert.equal(next.audience, launchCrowd({ kind: "app", quality: 95 }));
-  assert.equal(next.crowd, true);
+  assert.equal(changed.ventures.ventures[0].launchChecked, true);
+  assert.equal(next.launchChecked, true);
+  assert.ok(!next.crowd);
+  assert.ok(next.audience > changed.ventures.ventures[0].audience);
+  assert.ok(next.audience < launchCrowd({ kind: "app", quality: 95 }));
+  const debut = run(app(95)).ventures.ventures[0];
+  assert.equal(debut.audience, launchCrowd({ kind: "app", quality: 95 }));
+  assert.equal(debut.crowd, true);
   const total = run(app(100), "venture update | name: Test | audience: 990").ventures;
   assert.equal(total.ventures[0].audience, 990);
   assert.equal(total.ventures[0].crowd, true);

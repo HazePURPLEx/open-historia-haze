@@ -252,3 +252,12 @@ test("someone on his company's payroll is paid there, never by a signed deal as 
   assert.deepEqual(paid(firm(300000)), [], "her salary is the company's");
   assert.equal(paid(firm(0)).length, 1, "with no salary there, the deal pays as it always did");
 });
+
+test("a recurring payment covers only days not previously settled after reload", () => {
+  const deal = {id:"regular",with:"Studio",status:"accepted",signed:"2016-01-01",pay:{amount:70,every:"week"}};
+  const a = settleDeals({deals:[deal]},"2016-01-01","2016-01-08");
+  assert.equal(a.payments[0].amount,70);
+  const saved = JSON.parse(JSON.stringify(a.deals));
+  assert.deepEqual(settleDeals(saved,"2016-01-01","2016-01-08").payments,[]);
+  assert.equal(settleDeals(saved,"2016-01-01","2016-01-10").payments[0].amount,20);
+});

@@ -332,7 +332,7 @@ import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLev
 import { withOfficeChanges } from "../../runtime/officeChanges.js";
 import { withHappenedWords } from "../../runtime/happenedWords.js";
 import { ownPlaceFor } from "../../runtime/ownPlace.js";
-import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
+import { offersComing, settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
@@ -11409,7 +11409,8 @@ const applySimulationResult = async ({
   if (keepsDeals(worldWithImpacts) || normalizeArray(result.characterUpdates).length) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const to = normalizeString(nextGame.gameDate);
-    const moved = applyDealOps(worldWithImpacts.deals, readDealLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+    const incoming = offersComing(baseWorld, normalizeString(baseGame.gameDate), to, { leader: leaderOf(baseWorld, player) || player });
+    const moved = applyDealOps(worldWithImpacts.deals, readDealLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true, incoming });
     recordEffectsApplied ||= Boolean(moved.changed);
     if (moved.changed) worldWithImpacts = { ...worldWithImpacts, deals: moved.deals };
     const paid = withDealsPaid(worldWithImpacts, player, normalizeString(baseGame.gameDate), to, { leader: leaderOf(worldWithImpacts, player) || player });

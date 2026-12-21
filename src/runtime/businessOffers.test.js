@@ -121,3 +121,32 @@ test("new offers are priced, and kept, as points of the whole company", () => {
   assert.equal(slice.basis, "company");
   assert.equal(normalizeInvestors({ offers: [{ ...slice }] }).offers[0].basis, "company");
 });
+
+import { fileDealReply } from "./deals.js";
+import { settleInvestors } from "./investors.js";
+
+test("skip and chat echoes never create a payable copy or hijack another contract", () => {
+  const w = world({deals:[other]});
+  const text = "[DEAL] add | with: Example Capital | about: new proposal\n[DEAL] offer | with: Example Capital | amount: 50000 | every: once";
+  const chat = fileDealReply(w, text, at);
+  assert.equal(chat.changed, false);
+  const skip = applyDealOps({deals:[other]},readDealLines(text),{skip:true, incoming:w.deals.offers});
+  assert.equal(skip.changed,false);
+  const unrelated = fileDealReply(w, "[DEAL] update | with: Example Capital | about: a licence for Testapp | notes: revised", at);
+  assert.equal(unrelated.world.deals.deals[0].notes,"revised");
+  assert.equal(unrelated.world.deals.offers[0].status,"offered");
+});
+
+test("ambiguous, expired and missing-recipient replies cannot announce or post a sale", () => {
+  const w = world({deals:[copy]});
+  const say = (state, extra = "") => fileDealReply(state, "[INVESTOR] accept | who: Example Capital" + extra, at);
+  assert.equal(say(w).world,w);
+  const both = {...w, deals:{...w.deals, offers:[offer(),offer({id:"o2"})]}};
+  assert.equal(say(both, " | into: company").world, both);
+  const accepted = say(both, " | into: company | offer: o2").world;
+  assert.equal(bankOf(accepted),51000);
+  assert.equal(say(accepted," | into: company | offer: o2").world,accepted);
+  const expired = settleInvestors(w,"2016-02-08","2016-02-10").world;
+  assert.equal(expired.deals.deals[0].status,"off");
+  assert.equal(expired.deals.offers[0].status,"gone");
+});

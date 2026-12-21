@@ -92,7 +92,7 @@ test("nothing fades for want of his work: it grows by itself, faster with work; 
   assert.equal(workBoost(v, 7, 2), 1.5);
   assert.equal(workBoost(v, 7, 9), 2);
   assert.equal(workOn(v, 14, { routines: [{ what: "Edit Zandar Plays videos" }, { what: "Gym" }] }), 2);
-  assert.equal(workBoost({ ...v, auto: true }, 7, 0), 2);
+  assert.equal(workBoost({ ...v, auto: true }, 7, 0), 1);
   // Before it is out, or closed, it does not grow.
   assert.equal(growthOf({ ...v, stage: "building" }, 30).change, 0);
   assert.equal(growthOf({ ...v, stage: "closed" }, 30).change, 0);
