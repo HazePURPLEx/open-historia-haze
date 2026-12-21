@@ -26,12 +26,12 @@ Plan: [../native-event-engine.md](../native-event-engine.md). This log records e
 
 Raw records: [baseline-requests.jsonl](baseline-requests.jsonl).
 
-**The budget rule at integration:** with native events off, the same run must give the same hashes. With them on, a pending or resolved native event may add only its own short summary to the prompt. Every added character is listed here, with the reason for it.
+**The budget rule at integration (plan, "Acceptance target"): zero growth.** With native events off, the same run must give the same hashes. With them on, it must give the same hashes too: definitions, queues, private memories and card text never go into a prompt, history, summary or index. A card can sit beside an AI event without being fed back to the model. The only exception is a real change to a saved fact (a new appointment, say). That one is measured against a control in which the same fact was created the ordinary way, and any remaining difference is reported here.
 
 ### Builder commits used
 
 | Builder | Branch | Commit | Checkpoint |
 |---|---|---|---|
-| Agent 1, engine | | | |
+| Agent 1, engine | `native-events/core` | `528465e5` | reported complete, 175/175; to merge at checkpoint 1 |
 | Agent 2, state and choices | | | |
 | Agent 3, cards and events | | | |
