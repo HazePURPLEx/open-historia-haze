@@ -15,7 +15,7 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 | business/growth | growth.md | Pending review |
 | business/management | management.md | Pending review |
 | business/finance | finance.md | Pending review |
-| business/integration | integration.md | Checkpoint 0 · verified the shared base |
+| business/integration | integration.md | Checkpoint 1 · held transfers |
 
 ## Interface confirmation
 
@@ -29,4 +29,12 @@ Agent 1 accepts the four interfaces in the linked plan. Pass the per-venture con
 
 ## Tests and player impact
 
-Checkpoint 0 is documentation only. No gameplay tests yet. No visual change or AI requests. No merge to trunk.
+### Checkpoint 1 · held funding
+
+The first write of a confirmed £200 proposal originally saved the confirmation with the company still at £1,000. A quality change from the same hypothetical question had already applied. Three regression checks failed on that path.
+
+- In the local chief composer, a held transfer now goes through the existing filing and character writers in the same mutation as the approval. The proposal ID, date, amount, posting and both balances are checked. A failed transfer leaves the bundle held. Undo covers the proposal and recorded effects together.
+- Structured venture, deal and investor updates are held during discussion. A pending company payment puts its status before the model's prose. The model can still make unverified claims. No historical entries are rewritten.
+- Synthetic test with a product update and a company move, “Could I afford to do this?” then “Do it”. The company went from £1,000 to £1,200 and personal funds from £500 to £300 once. Reopening and undo restored the balances and product quality. Replaying the undone approval did nothing. An independent approval worked.
+- 103 passed with `node --test src/Game/AI/{businessConfirmation,advisorRoute,advisorFiling,advisorFilingQueue,householdFilingProposals}.test.js src/runtime/{advisorProposals,advisorCommands,advisorSaveContinuity,recordChanges}.test.js`. Mock and local tests, including a source check of the UI call site. Browser and combined checks still pending. Baseline nativeEvents.sh captured two mock requests.
+- Resume with the multi-window recap (a £70 month plus a £140 month showed £140), controls, arrears and provider review. Check ordinary delayed replies as well as explicit approval. Keep notice and visual evidence with the combined candidate. No trunk merge.

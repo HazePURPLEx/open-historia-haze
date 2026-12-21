@@ -24,7 +24,7 @@ import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identit
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import { londonForm, installKit, missingKit, finishKit, advisorRequest } from "../../runtime/advisorSetup.js";
-import { prepareHouseholdFiling } from "../AI/householdFiling.js";
+import { confirmBusinessTransfer, heldProposalId, prepareHouseholdFiling } from "../AI/householdFiling.js";
 import AdvisorRecovery from "./AdvisorRecovery.jsx";
 import StartFormPanel from "./startForm.jsx";
 import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdvisorThread } from "./phoneOpen.js";
@@ -1696,6 +1696,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const request = localOrder && (replaceTrailingError ? askedBefore?.commandRequest : {
             id: "order-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)),
             actor: actorStamp(commandGame), campaignId,
+            ...(localOrder.confirm ? { proposalId: heldProposalId(moment.world, playerCountry) } : {}),
         });
         const askedOn = moment.date || gameDate;
         const catchUp = localOrder ? { text: "", label: "" } : replaceTrailingError
@@ -1783,6 +1784,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                         player: playerCountry, date: gameDate, round: gameRound, id: request.id, chief: true, shared: false,
                     });
                     if (!outcome) throw new Error("The Advisor or order changed. Please check before sending again.");
+                    if (outcome.fileLines?.length) {
+                        outcome = await confirmBusinessTransfer(world, outcome, {
+                            player: playerCountry, date: gameDate, round: gameRound, id: request.id, proposalId: request.proposalId,
+                        });
+                        await ensureCurrent();
+                    }
                     return outcome.world === world ? null : outcome.world;
                 }, capturedOptions);
                 await ensureCurrent();

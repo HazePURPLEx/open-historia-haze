@@ -47,6 +47,9 @@ const LASTING_WORDS = /\b(add|buy|bought|purchase|sell|sold|launch|found|founded
 export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").replace(/\s+/g, " ").trim().toUpperCase();
 export const isLastingLine = (line) => {
   const tag = recordTagOf(line);
+  // These record types can change company state with just an ID and a value.
+  // Never let a quality update or a refusal bypass a held proposal.
+  if (["VENTURE", "VENTURES", "DEAL", "DEALS", "INVESTOR", "INVESTORS"].includes(tag)) return true;
   return Boolean(tag) && LASTING_TAGS.has(tag) && (tag === "ORDER" || LASTING_WORDS.test(String(line)));
 };
 
