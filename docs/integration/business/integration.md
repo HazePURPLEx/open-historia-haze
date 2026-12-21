@@ -15,7 +15,7 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 | business/growth | growth.md | Pending review |
 | business/management | management.md | Pending review |
 | business/finance | finance.md | Pending review |
-| business/integration | integration.md | Checkpoint 2 · company windows and mock comparisons |
+| business/integration | integration.md | Checkpoint 3 · ordinary reply guard |
 
 ## Interface confirmation
 
@@ -47,3 +47,9 @@ First code checkpoint [fcec80ef](https://github.com/HazePURPLEx/open-historia-ha
 - Forecast and actual settlement pass management controls. The full controls test needs Agents 2 and 3. Long forecasts still use one projection over the whole interval. Settlement uses monthly windows.
 - 147 passed with the plan's business, UI, catalog, gradient and notice checks plus businessPeriod, recap, projectOpSchema and foldedSkipSent. The shell demo against 6.5 matched the baseline. Run the same command with `NE_VARIANT=business` on both sides using this checkpoint's demo script to test 6.6. Two 7-day jumps per scenario. Prompt, history and schema hashes matched each of the four corresponding requests. Both 6.6 requests included the history field. Company books reconciled to £324.14 then £509.87. Mock transport and the existing stubbed map loader only. No claim about all prompts or gameplay under the pending provider branches.
 - Resume with the ordinary reply guard. Recheck all provider heads and reports. Cross-branch integration, UI evidence, update notice, build and final suite are open.
+
+### Checkpoint 3 · ordinary replies
+
+- The same synthetic company payment in an ordinary reply could arrive after a time skip and post £200 on the wrong turn. The live solo chief now captures the turn before the provider call and checks it again inside the queued filing. The missed-records check verifies the originating turn before starting. Undo invalidates the saved scope even if the date and round have not changed. No new prompt fields.
+- 118 passed with `node --test src/Game/AI/{advisorRoute,recordCheckScope,skipRecordsCheck,businessConfirmation,advisorFiling,advisorFilingQueue,householdFilingProposals}.test.js src/runtime/{contactsReview,recordChanges,advisorProposals,advisorCommands,advisorSaveContinuity}.test.js`. The mock route tested an ordinary company transfer, advancing the turn, and undo, with the missed-records option both ways. It captured the checker scope, not a second real provider request. Checkpoint 2 [accf3fa1](https://github.com/HazePURPLEx/open-historia-haze/commit/accf3fa19ede16af1502cae83f7d81dacf55a239) contains the skip and recap changes.
+- Next review Agent 2's [bbb8fe01 handoff](https://github.com/HazePURPLEx/open-historia-haze/blob/bbb8fe01bc8dcd7ea9f62566d3888e1cf5195272/docs/integration/business/growth.md). Check launch regression and catalog, then recheck management and finance. No provider branch has been merged.

@@ -55,7 +55,7 @@ test("a reply's records are filed only in the campaign it was asked in, and not 
   assert.match(main, /const mayFileReply = \(campaign, text, who = "A reply"\) => \{/);
   assert.match(main, /isSimulationBusy\(\) \? "a turn is running"/);
   // One helper files every ordinary reply, and the political one's ordinary lines (the politics QA, 2026-12-20).
-  assert.match(main, /return mayFileReply\(filingCampaign, written, "Advisor"\)\n\s*\? await fileHouseholdReply\(written, \{ advisor: true, journalId: _changeId \|\| "", asked: String\(userMessage \?\? ""\), typed: typedLines \}\)\n\s*: written;/);
+  assert.match(main, /return mayFileReply\(filingCampaign, written, "Advisor"\)\n\s*\? await fileHouseholdReply\(written, \{ advisor: true, journalId: _changeId \|\| "", asked: String\(userMessage \?\? ""\), typed: typedLines, guard: filingGuard \}\)\n\s*: written;/);
   assert.match(main, /reply = await fileOrdinary\(answered\);/);
   assert.match(main, /if \(mayFileReply\(filingCampaign, parsed\.reply, speakingAs\)\) parsed\.reply = await fileHouseholdReply\(/);
   // A group chat's replies too, each under its speaker (back after the order executor took it out, 2026-12-20).

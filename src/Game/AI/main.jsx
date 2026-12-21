@@ -4363,6 +4363,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,
+        filingScope: keepsRecords && soloChief ? recordCheckScope(savedGame, savedWorld) : null,
         actionContext, ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4415,12 +4416,12 @@ export const looksLikeAChange = (text) => {
     const found = new Set((said.match(new RegExp(CHANGE_WORDS.source, "gi")) || []).map((word) => word.toLowerCase()));
     return found.size >= 2;
 };
-const autoCheckRecords = async (text, question, campaign, recordChangeId = "") => {
+const autoCheckRecords = async (text, question, campaign, recordChangeId = "", filingScope = null) => {
     // The reply's own check waits while this runs, and what this files is shown under the reply (recordCheckState.js).
     startRecordCheck(recordChangeId);
     try {
         const basis = await readRecordCheckBasis(campaign);
-        if (!basis) return;
+        if (!basis || (filingScope && !recordCheckMatches(filingScope, basis.game, basis.world))) return;
         const lines = await proposeRecordsFromMessage({ text, question });
         if (!lines.length || campaignIdentity() !== campaign) return;
         // Waits out a running turn however long it takes (up to a quarter of an hour), as its lines are nowhere else
@@ -5025,7 +5026,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics, autonomy } = await buildAdvisorSystemPrompt({
+    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics, autonomy, filingScope } = await buildAdvisorSystemPrompt({
         actionRequest: campaign && opts.recordChangeId ? { startup } : null, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
     // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
     const filingCampaign = filesRecords ? campaignIdentity() : "";
@@ -5180,11 +5181,18 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         // was asked in, after a running turn. With what he asked (`asked`), so that what would last (a purchase, money, a
         // venture) is held for his "do it" while he only asked or discussed it ("Could I afford an £80 coat?", the
         // politics QA, 2026-12-20, P0); what he says he does is filed as his doing.
+        // A slow ordinary reply can arrive after undo, a skip or a campaign
+        // switch. Recheck inside the queued write, including after the read.
+        const filingGuard = filingScope ? async world => {
+            const live = await readJson(JSON_URLS.game, { force: true });
+            return currentConversation() && !isSimulationBusy() && !isSharedMultiplayerSession()
+                && campaignIdentity() === filingCampaign && recordCheckMatches(filingScope, live, world);
+        } : null;
         const fileOrdinary = async (written) => {
             if (hasRecordLines(written)) await idleForFiling();
             assertConversation();
             return mayFileReply(filingCampaign, written, "Advisor")
-                ? await fileHouseholdReply(written, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? ""), typed: typedLines })
+                ? await fileHouseholdReply(written, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? ""), typed: typedLines, guard: filingGuard })
                 : written;
         };
         // A political proposal has no authority to debit or file anything: its own [POLITICS] line goes for review alone.
@@ -5213,7 +5221,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const missedRecordsCheck = (written) => {
             if (character || !filesRecords || !autoRecordCheckOn()) return;
             if ((!hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written)) {
-                void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(_changeId || ""));
+                void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(_changeId || ""), filingScope);
             }
         };
         if (!scope && !character && filesRecords) {

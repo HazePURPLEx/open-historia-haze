@@ -815,3 +815,32 @@ test("a delayed command cannot move into a new turn or restore an undone researc
   assert.ok(!y.world.advisorOrders?.commitments?.length);
   assert.ok(!y.world.science.settings.carryOn);
 });
+
+test("ordinary business replies cannot fund a company after a turn change or undo, even with the record checker on", async () => {
+  for (const mode of ["turn", "undo", "same"]) for (const check of [false, true]) {
+    let checkedScope;
+    const x = route({
+      buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null,
+        filingScope: recordCheckScope(x.game, x.world) }),
+      autoRecordCheckOn: () => check, looksLikeAChange: () => true, spendsWithoutFiling: () => true,
+      autoCheckRecords: (...args) => { checkedScope = args[4]; },
+      fileHouseholdReply: async (text, options) => {
+        if (options.guard && !await options.guard(x.world)) return text;
+        const file = await filing.prepareHouseholdFiling(text, options, x.game);
+        const result = file(x.world);
+        x.world = result.world;
+        return result.reply;
+      },
+    });
+    x.world.character.businesses = [{ id: "c1", name: "Nova Ltd", account: true, bank: 0 }];
+    x.answer = "[CHARACTER] business money | name: Nova Ltd | amount: 200 | from: him";
+    x.during = () => {
+      if (mode === "turn") x.game = { ...x.game, round: 2 };
+      if (mode === "undo") x.world.recordChanges = [{ id: "earlier", undone: true, undoneAt: "today" }];
+    };
+    await x.send("I put £200 into Nova Ltd.");
+    assert.equal(x.world.character.businesses[0].bank, mode === "same" ? 200 : 0);
+    assert.equal(fortuneOf(x.world, "P1"), mode === "same" ? 2800 : 3000);
+    if (check) assert.equal(recordCheckMatches(checkedScope, x.game, x.world), mode === "same");
+  }
+});

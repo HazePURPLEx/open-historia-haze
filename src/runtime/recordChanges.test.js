@@ -150,7 +150,7 @@ test("the Advisor only files reviewed records, a check to tick, and the new name
   assert.match(main, /await fileHouseholdReply\(said, \{ advisor: true, source: "You \(typed in the chat\)", journalId: entry \}\)/);
   assert.match(main, /const entry = opts\.recordChangeId \? `\$\{opts\.recordChangeId\}-typed` : "";/);
   assert.match(main, /await fileHouseholdReply\(text, \{ advisor: true, journalId: recordChangeId, source \}\)/);
-  assert.match(main, /void autoCheckRecords\(written, String\(userMessage \?\? ""\), filingCampaign, String\(_changeId \|\| ""\)\);/);
+  assert.match(main, /void autoCheckRecords\(written, String\(userMessage \?\? ""\), filingCampaign, String\(_changeId \|\| ""\), filingScope\);/);
   assert.doesNotMatch(main, /void fileRecordLines\(\{ lines: \[wearLine/);
   // (`label`: what the text is, for a time skip's events read the same way: AI/main.jsx checkSkipForRecords)
   assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "", label = "" \} = \{\}\)/);
