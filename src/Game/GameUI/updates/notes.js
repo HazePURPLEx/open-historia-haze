@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Answered event cards clear after the next time skip (runtime/nativeEvents/host/session.js nativeEventCards).
+    id: "2026-12-event-cards-tidy",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Event cards tidy themselves",
+      items: [
+        "An event card you have answered now stays only for the rest of that day, and is gone after your next time skip.",
+        "Cards still waiting for your choice stay until you answer them.",
+        "What you chose is still kept: only the card goes.",
+      ],
+    }],
+  },
+  {
     // How people take his powers (runtime/powersInPlay.js powerReactionsText).
     id: "2026-12-people-take-your-powers",
     kind: "minor",

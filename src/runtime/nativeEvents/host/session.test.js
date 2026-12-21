@@ -354,3 +354,18 @@ test("resuming a project credits the partial week it earned before the pause",()
   }
   assert.ok(found);
 });
+
+// "how do i make this go away" (HazePURPLEx, 2026-12-21): an answered card stays only on the day it was answered.
+test("an answered card shows on the day it was answered and is gone after the next skip; a waiting one stays", () => {
+  const p = play();
+  for (let i = 0; i < 40 && !p.pending(); i++) p.land(addGameDays(p.date, 7));
+  const waiting = p.pending();
+  assert.ok(waiting);
+  p.land(addGameDays(p.date, 1));
+  assert.ok(p.cards().some((c) => c.occurrenceId === waiting.occurrenceId && c.status === "pending"), "still waiting: still shown");
+  p.take("defer");
+  assert.ok(p.cards().some((c) => c.occurrenceId === waiting.occurrenceId && c.status === "resolved"), "answered today: shown");
+  p.land(addGameDays(p.date, 1));
+  assert.ok(!p.cards().some((c) => c.occurrenceId === waiting.occurrenceId), "next skip: gone");
+  assert.ok(p.world.nativeEvents.receipts.some((r) => r.occurrenceId === waiting.occurrenceId), "the outcome is still on record");
+});

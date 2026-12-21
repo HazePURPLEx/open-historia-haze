@@ -214,7 +214,10 @@ export function nativeEventCards(world, game, options = {}) {
       const answer = view.check(...args);
       return homeless && answer && !answer.ok && answer.reason === "noFreeSlot" ? { ...answer, reason: "noWorkshop" } : answer;
     };
-    return { cards: cardsFor(view.snapshot, { id: live.player, campaignId: live.campaignId }, live.date, { packs, check }), reminders: view.reminders };
+    // An answered card stays only on the day it was answered: the next time skip clears it ("how do i make this go
+    // away", HazePURPLEx, 2026-12-21). One still waiting for a choice always stays. Its outcome is kept in the records.
+    const all = cardsFor(view.snapshot, { id: live.player, campaignId: live.campaignId }, live.date, { packs, check });
+    return { cards: all.filter((card) => card.status === "pending" || card.date === live.date), reminders: view.reminders };
   } catch (error) {
     console.error("Native events: the cards could not be built.", error);
     return none;
