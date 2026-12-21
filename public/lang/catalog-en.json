@@ -7218,6 +7218,7 @@
  "Fixed colour",
  "Fixed: a long form could fill the panel and run off the bottom, out of reach.",
  "Fixed: a scene opened from the chat could show the woman from your last night instead of the one you are with.",
+ "Fixed: letters from a council or an office no longer arrive as texts from your country, and your country no longer appears in People.",
  "Fixed: terms agreed in the same reply that signed a deal were lost. They are kept now.",
  "Fixed: the AI was still being asked to \"simulate everything that happens in the world\" at the end of every life-sim skip, which filled skips with world news. It is now asked for your life, your country's news and the world's roundups.",
  "Fixed: the dropdowns on your AIs and suits now keep what you pick, and a new AI starts as Advanced, so it is at work straight away.",

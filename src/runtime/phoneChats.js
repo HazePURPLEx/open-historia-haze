@@ -10,6 +10,7 @@
 import { isGameDate } from "./gameDates.js";
 import { GROUP_MEMBERS_MOST, groupOf, normalizeGroups, withNewGroup } from "./phoneGroups.js";
 import { normalizePhone, resolveTextName, textThreadWith, withText, withThreadKept } from "./phoneTexts.js";
+import { isRealCountryName, ownerIdentityKey } from "./ownerNames.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -33,6 +34,18 @@ const merged = (had, came) => {
   return { messages: rows.map((row) => row.message), upTo };
 };
 
+// Whether a chat's side is a country, by the world's own records: a real country's name, a polity of the game's, or his
+// own country. A country is no person: what it writes is kept as a conversation of its own under the chat's title,
+// marked with the country (`country`, as a leader's line is), so no card is made for it and two of its chats are never
+// one ("people text me under kingdom kingdom", HazePURPLEx, 2026-12-21: Hackney Council's letter, a note from "United
+// Kingdom", came as a text from "United Kingdom", with a card for them in People).
+const isCountry = (world, name) => {
+  const key = ownerIdentityKey(name);
+  if (!key) return false;
+  const records = [world?.polityOverrides, world?.countryStats].flatMap((map) => (map && typeof map === "object" ? Object.keys(map) : []));
+  return isRealCountryName(name) || [...records, world?.character?.settings?.country].some((one) => ownerIdentityKey(one) === key);
+};
+
 // { world, news: [{ from, text }] }: the world with every message not brought yet on his phone, and what came new. The
 // first time, what was in his chats is old and read; after that, what arrives waits to be read.
 export const withChatsOnPhone = (world, chats, { mine = [], round = 0 } = {}) => {
@@ -51,15 +64,16 @@ export const withChatsOnPhone = (world, chats, { mine = [], round = 0 } = {}) =>
     const from = Math.min(brought[id] || 0, every);
     if (from === every) { if (brought[id] > every) brought[id] = every; continue; }
     brought[id] = every;
-    const others = [...new Map(list(chat.countries).map((side) => clean(typeof side === "string" ? side : side?.name || side?.code)).filter((name) => name && !own.has(fold(name))).map((name) => [fold(name), name])).values()]
-      .map((name) => resolveTextName(world, name));
+    const sides = [...new Map(list(chat.countries).map((side) => clean(typeof side === "string" ? side : side?.name || side?.code)).filter((name) => name && !own.has(fold(name))).map((name) => [fold(name), name])).values()];
+    const country = sides.length === 1 && isCountry(world, sides[0]) ? sides[0] : "";
+    const others = country ? [clean(chat.title).slice(0, 60) || country] : sides.map((name) => resolveTextName(world, name));
     const rest = { ...chat, messages: list(chat.messages).slice(from) };
     if (others.length === 1) {
       const came = saidIn(rest, others[0]).map((message) => ({ from: message.from === "player" ? "player" : "them", text: message.text, date: message.date, round: first ? 0 : round }));
       if (!came.length) continue;
       const had = textThreadWith(phone, others[0]);
       const { messages, upTo } = first && had ? merged(had.messages, came) : { messages: [...(had?.messages || []), ...came], upTo: (count) => count };
-      phone = withText(phone, { author: others[0], role: had?.role || "" }, came.at(-1));
+      phone = withText(phone, { author: others[0], role: had?.role || "", ...(country ? { country } : {}) }, came.at(-1));
       phone = withThreadKept(phone, others[0], { messages, remembered: upTo(had?.remembered || 0), readTo: first ? (had && had.readTo < had.messages.length ? upTo(had.readTo) : messages.length) : had?.readTo || 0 });
       if (!first && came.at(-1).from === "them") news.push({ from: others[0], text: came.at(-1).text });
     } else if (others.length > 1) {

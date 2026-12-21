@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "People has a new stage between Met and Talking: Known.",
         "Use it for someone you know but aren't in touch with, such as a neighbour, a colleague or an old friend from school.",
         "Once you and they text each other, they move on to Talking.",
+        "Fixed: letters from a council or an office no longer arrive as texts from your country, and your country no longer appears in People.",
       ],
     }],
   },
