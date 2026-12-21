@@ -70,12 +70,22 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Reproduce:** `node repro/business.mjs <game checkout>`, third block.
 - **Cause:** `settleVentures` lets the staff go for an AI-run app, then `growthOf` still applies `staffCover`, so growth drops to `STAFF_SHORT_GROWTH`. The quality slip further down already makes this exception for an AI; growth does not. Dates from `6f5e8e88`, 18 December.
 - **Watch out:** a place people visit still needs its staff. The panel and the AI's forecast (`expectedMonthly`, `ventureLine`) use the same function and must agree with the skip.
+- **Also confirmed by:** Claude B (who wrote this code), 21 December, trunk `304b121a`, by reading the same cause. Orders suffer from it far more than users do: see B-5. Fix the two together.
 
 ### B-4 · P2 · A press officer does not take the "A journalist calls" cards
 - **State:** open, ready to fix
 - **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** Claude C, 21 December, trunk `304b121a`: run, the card still comes with an officer hired. A tested fix is on `held/journalist-press-officer`
 - **What happens:** with a press officer hired, "A journalist calls" event cards still come to him. Nothing under `src/runtime/nativeEvents/` reads `deals.pressOfficer`.
 - **What should happen:** the owner asked for one who "deals with all press stuff automatically".
+
+### B-5 · P1 · A business that sells orders loses nearly all of them when an AI runs it
+- **State:** open, ready to fix
+- **Found by:** Claude B, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** a business with 500 customers at two orders each a week and ten staff serves 4,513 orders in 30 days. With a Core running it, it serves 214 and loses 5,203: £10,714 instead of £225,643.
+- **What should happen:** the AI covers its staff, so it serves what its staff would have served, or more.
+- **Reproduce:** `node repro/ai-orders.mjs <game checkout>`
+- **Cause:** the same as B-3. `settleVentures` in `ventures.js` lets the staff go for an AI-run venture, then `capacityOf` works out what it can serve from its staff, which are now none.
+- **Watch out:** a place people visit keeps its real staff. Limits he set himself (`capacity`) still hold. The panel and the AI's forecast use the same sums and must agree with the skip.
 
 ### Template: copy this
 
