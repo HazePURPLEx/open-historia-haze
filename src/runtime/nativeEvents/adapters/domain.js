@@ -76,6 +76,7 @@ export function remember(world,op) {
   if (!c) return null;
   if (op.planId) {
     if (life.projects.some(p=>p.plan===op.planId)) return null;
+    // i18n-ignore: saved project enum consumed by settlePersonalLife.
     life.projects.push({key:op.planId,title:op.text,form:"invite",initiated:op.date,
       due:op.due,answer:"Joining",plan:op.planId});
   }
@@ -85,4 +86,12 @@ export function remember(world,op) {
   if (!saved || saved.memories.at(-1)?.source!==op.source ||
       (op.planId && !saved.projects.some(p=>p.plan===op.planId))) return null;
   return next;
+}
+
+export function noteSkill(world,op) {
+  const raw=only(world.circle?.people,c=>c?.id===op.contactId);
+  if (!raw || !id(raw.talent) || raw.talent!==op.skill) return null;
+  const notes=[...new Set([raw.notes,op.skill].filter(Boolean))].join(" · ");
+  if (notes.length>800) return null;
+  return {...world,circle:{...world.circle,people:world.circle.people.map(c=>c===raw?{...c,notes}:c)}};
 }

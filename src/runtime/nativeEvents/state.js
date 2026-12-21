@@ -49,7 +49,7 @@ export function readState(s, raw=s.world.nativeEvents ?? {}) {
 // Keep all live parent IDs. Never trim an outstanding choice or check.
 export function prune(state) {
   const keep = new Set([...rows(state.checks),...state.followUps,...state.pending].map(r=>r.parentId).filter(Boolean));
-  const receipts = state.receipts.filter((r,i,a)=>i>=a.length-128 || keep.has(r.occurrenceId));
+  const receipts = state.receipts.filter((r,i,a)=>i>=a.length-128 || keep.has(r.occurrenceId) || (r.remindOn && !later(state.through,r.remindOn)));
   const recent = new Set(state.resolvedIds.slice(-512));
   const resolvedIds = [...new Set(state.resolvedIds)].filter(k=>keep.has(k) || recent.has(k));
   const cooldowns = Object.fromEntries(Object.entries(state.cooldowns).filter(([,d]) =>

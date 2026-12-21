@@ -4,18 +4,20 @@ import { date, definition, guard, id, identity, later, only, prune, readState, r
 import { projectOf, person } from "./adapters/domain.js";
 
 const limits=16;
-const bookings=new Set(["scheduleCalibration","schedulePublicDemo","schedulePrivateDemo"]);
+const bookings=new Set(["scheduleCalibration","schedulePublicDemo","schedulePrivateDemo","schedulePrivateViewing"]);
 const gates={
   scheduleCalibration:"calibrationCompleted", offerPeerReview:"reviewerAccepted",
-  schedulePublicDemo:"publicDemo",schedulePrivateDemo:"verifiedDemo"
+  schedulePublicDemo:"publicDemo",schedulePrivateDemo:"verifiedDemo",schedulePrivateViewing:"verifiedDemo"
 };
 
 // Edges are allowed by the registry. With multiple destinations the host can
 // further restrict a particular effect using snapshot.routes[definitionId][effect].
 export function queueChecks(s,state,o,receipt) {
   const effect=receipt.effect;
-  if (["dismiss","declineInvitation"].includes(effect)) return state;
   const parent=definition(s,o.definitionId);
+  if (parent.recordedCalibration) {
+    if (effect!=="dismiss" || receipt.facts?.result!=="passed") return state;
+  } else if (["dismiss","declineInvitation"].includes(effect)) return state;
   const depth=(o.depth ?? 1)+1;
   const route=s.routes?.[o.definitionId]?.[effect];
   const checks=[];
@@ -26,7 +28,7 @@ export function queueChecks(s,state,o,receipt) {
     const needs=child.requires ?? {};
     if (route===undefined && gates[effect] && !needs[gates[effect]] &&
         !(effect==="schedulePublicDemo" && needs.verifiedDemo)) continue;
-    if (effect==="schedulePrivateDemo" && (needs.publicDemo || needs.publicCoverage)) continue;
+    if (["schedulePrivateDemo","schedulePrivateViewing"].includes(effect) && (needs.publicDemo || needs.publicCoverage)) continue;
     const booking=receipt.planId && only(s.world.schedule?.plans,p=>p?.id===receipt.planId);
     const earliest=addGameDays(s.date,1);
     if (!date(earliest) || !later(earliest,s.date)) continue;
@@ -64,6 +66,10 @@ function evidence(s,q,child) {
   }
   if (q.effect==="scheduleCalibration") {
     if (project.calibration?.planId && project.calibration.planId!==q.planId) return null;
+    if (child.recordedCalibration) {
+      if (!recordedResult(s,project,q.planId)) return {waiting:true};
+      if (later(project.calibration.date,when)) when=project.calibration.date;
+    }
     facts.calibrationCompleted=true;
     facts.calibrationPassed=verifiedPass(s,project,q.planId);
     if (child.requires?.calibrationPassed && !facts.calibrationPassed)
@@ -80,7 +86,7 @@ function evidence(s,q,child) {
     facts.reviewerAccepted=true;
     when=addGameDays(answer.date,1);
   }
-  if (q.effect==="schedulePrivateDemo") {
+  if (["schedulePrivateDemo","schedulePrivateViewing"].includes(q.effect)) {
     facts.publicDemo=false;
     facts.publicCoverage=false;
   }
@@ -101,10 +107,14 @@ function evidence(s,q,child) {
 }
 
 export function verifiedPass(s,project,planId=project?.calibration?.planId) {
+  return recordedResult(s,project,planId)==="passed";
+}
+
+export function recordedResult(s,project,planId) {
   const test=project?.calibration;
   const p=id(planId) && only(s.world.schedule?.plans,row=>row?.id===planId);
-  return !!(test && test.planId===planId && test.passed===true && p?.status==="done" &&
-    date(test.date) && !later(test.date,s.date) && !later(p.date,test.date));
+  if (test && test.planId===planId && typeof test.passed==="boolean" && p?.status==="done" &&
+    date(test.date) && !later(test.date,s.date) && !later(p.date,test.date)) return test.passed ? "passed" : "failed";
 }
 
 // Run on the settled world before the planner, even on a quiet skip. Persist

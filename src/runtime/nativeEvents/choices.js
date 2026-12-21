@@ -1,5 +1,5 @@
 import { queueChecks } from "./chains.js";
-import { applyEffects, buildEffects } from "./effects.js";
+import { applyEffects, buildEffects, liveFacts } from "./effects.js";
 import { date, failure, finish, guard, id, identity, later, matches, only, outcome, readState, updated } from "./state.js";
 
 function evaluate(s,occurrenceId,optionId) {
@@ -14,15 +14,26 @@ function evaluate(s,occurrenceId,optionId) {
   if ((offer.identityId ?? "")!==identity(s)) return failure(s,"identity");
   const choice=only(offer.choices,c=>c.id===optionId);
   if (!choice) return failure(s,"unavailable");
-  const built=buildEffects(s,offer,choice.effect);
+  const built=buildEffects(s,offer,optionId);
   if (built.reason) return failure(s,built.reason);
   const {operations}=built;
   const result=applyEffects(s,operations);
   if (result.reason) return failure(s,result.reason);
   const receipt={...outcome(offer,s.date,"resolved"),campaignId:s.campaignId,player:s.player,
     identityId:identity(s),optionId,effect:choice.effect};
+  // Keep only the small display values that would otherwise change when
+  // a host rotates its opportunities. Never copy free-form descriptions.
+  const {facts,project}=liveFacts(s,offer);
+  const display={};
+  for (const k of ["result","skill","outlet","venue","identity","milestone","date","status","remembered","current"]) {
+    if (id(facts[k]) && facts[k].length<=160) display[k]=facts[k];
+  }
+  if (project && project.id!==offer.subjectId) display.projectId=project.id;
+  if (Object.keys(display).length) receipt.facts=display;
   const booking=operations.find(op=>op.type==="book" || op.type==="reuse");
   const contact=operations.find(op=>op.contactId);
+  const reminder=operations.find(op=>op.type==="reminder");
+  if (reminder) receipt.remindOn=reminder.date;
   if (booking) receipt.planId=booking.id;
   if (contact) receipt.contactId=contact.contactId;
   return {ok:true,operations,receipt,world:result.world,offer,state:n};
