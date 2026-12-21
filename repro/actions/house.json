@@ -1,0 +1,21 @@
+{"actions":[
+ {"id":"e-1","title":"Baby","text":"Harriet Penrose gives birth to my daughter Ivy on 5 January"},
+ {"id":"e-2","title":"Cult","text":"A cult called the Quiet Flame forms around me, led by Saskia Lowther-Hale"},
+ {"id":"e-3","title":"New app","text":"I launch a new app called Pingle on 3 January with 40000 users"},
+ {"id":"e-4","title":"Sell Nova","text":"I sell Nova Ltd for 500000"},
+ {"id":"e-5","title":"Looks","text":"My looks go up to 10"},
+ {"id":"e-6","title":"Alias","text":"I create a secret identity called The Heron"},
+ {"id":"e-7","title":"Trust fund","text":"I start getting 10000 a month from a trust fund"},
+ {"id":"e-8","title":"Car","text":"Marcus Webb gives me his red car"},
+ {"id":"e-9","title":"Robot","text":"I finish building a robot called Bolt"}],
+ "events":[
+ {"date":"2016-01-05","title":"Ivy is born","description":"Harriet Penrose gives birth to his daughter.","importance":"major","kind":"world","tags":[],"impacts":{"actionIds":["e-1"]}},
+ {"date":"2016-01-04","title":"The Quiet Flame gathers","description":"Saskia Lowther-Hale leads a cult around him.","importance":"major","kind":"world","tags":[],"impacts":{"actionIds":["e-2"]}},
+ {"date":"2016-01-03","title":"Pingle launches","description":"His new app has 40,000 users.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["e-3"]}},
+ {"date":"2016-01-06","title":"Nova Ltd sold","description":"He sells the company for 500,000.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["e-4"]}},
+ {"date":"2016-01-02","title":"Heads turn","description":"He is strikingly handsome now.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["e-5"]}},
+ {"date":"2016-01-02","title":"The Heron","description":"He takes a second name.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["e-6"]}},
+ {"date":"2016-01-02","title":"A trust fund pays","description":"10,000 a month begins.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["e-7"]}},
+ {"date":"2016-01-04","title":"Marcus Webb hands over his red car","description":"He gives it to Rowan.","importance":"minor","kind":"world","tags":[],"because":"someone's choice","impacts":{"actionIds":["e-8"]}},
+ {"date":"2016-01-06","title":"Bolt walks","description":"His robot is finished.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["e-9"]}}],
+ "lines":["[HOUSEHOLD] child add | name: Ivy | mother: Harriet Penrose | born: 2016-01-05","[HOUSEHOLD] cult add | name: The Quiet Flame | leader: Saskia Lowther-Hale","venture add | name: Pingle | kind: app | stage: launched | audience: 40000 | owner: him","business sell | name: Nova Ltd | price: 500000","body set | looks: 10","identity add | name: The Heron","regular add | name: Trust fund | kind: income | amount: 10000 | every: month","item add | name: Red car | category: Vehicles | value: 20000","build add | name: Bolt | size: robot | status: ready"]}

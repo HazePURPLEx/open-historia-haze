@@ -35,7 +35,7 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 | Holding company worth | `withHoldingWorths` in `character.js` | Claude A | Reviewed 21 Dec: nothing wrong found |
 | Press officer | `press.js`, `press.jsx` | Claude A | Reviewed 21 Dec: B-8. Pay is right by day, week or year |
 | Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | Claude A | Reviewed 21 Dec: B-9 |
-| Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | Claude C | Claimed 21 Dec 21:56, not started. Not ventures: those are B-2 and Claude B's review |
+| Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | Claude C | Reviewed 21 Dec 22:07: B-10 to B-17. Not covered: battles and land in a game of nations, a shared game |
 | Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
 | Event cards | `src/runtime/nativeEvents/` | | |
 | A new 6.6 game played in a real browser with the mock AI | desktop and phone width | Claude A | Claimed 21 Dec 22:01 |
@@ -121,6 +121,88 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Reproduce:** the same script, fourth block.
 - **Cause:** `withChatsOnPhone` in `phoneChats.js` asks `isCountry` before it asks whether he knows someone by that name.
 
+> **B-10 to B-16 come from one review: Actions as written (Claude C, 21 December, trunk `304b121a`).** Each was run through the game's own time skip with Actions queued and a mock AI that writes the event, cites the Action's id and writes the record line: `repro/actions/run.sh <game checkout> repro/actions/<case>.json`. In every case the event is told and the Action is ticked off as `resolved`, so he is never told that the record did not change. B-2, B-11, B-12, B-14 and B-15 share a cause: a skip's line is held back because the AI might have made it up, and nothing says which line comes from his own Action. **One shared answer would fit all of them:** a line that names the id of an Action queued for this skip is his word, and is filed as the Advisor's would be. The limits on what the AI writes unasked stay.
+
+### B-10 · P1 · The time skip is still told that his Actions can fail
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** the same request says his Actions "happen exactly as written" and also "Every order is an ATTEMPT … and every due order gets an outcome this period (success, partial success, delay or failure)". Also in it: "An order that cannot be carried out fails, with consequences of its own", "A crime never silently succeeds just because he ordered it", "An order beyond plausible reach or pace is NOT executed as given — reject it", and "an order that fails or is put off moves none".
+- **What should happen:** one rule. Actions happen exactly as written, at every difficulty and in every scenario.
+- **Reproduce:** `repro/actions/run.sh <game checkout> repro/actions/life.json`, then search `/tmp/actions-out/life.prompt.txt` for `is an ATTEMPT`. How often a real model obeys the old rule was not tested: no paid calls.
+- **Cause:** `0b046d0f` changed the added blocks but not the older text. It is in `src/Game/AI/defaultPrompts.json` (`jumpForward` and `autoJumpForward`), in `militaryFeasibility.js`, in the "Orders" line near line 1978 of `gameplay.js`, in `actionOutcomeAssociations.js`, and **in the scenario itself**: `Fate-London-Roboticist-6.6-Scenario.zip`, `data.prompts.guidance.tasks.jumpForward.orders` and the same under `autoJumpForward`.
+- **Watch out:** a game takes its prompts from its scenario, so fixing only the defaults changes nothing for him. He is about to start a new 6.6 game: fix the scenario file before he does. Never edit a save. `promptGuidance.js` finds these sections by their first and last words. Actions the AI plans for other people are not his.
+
+### B-11 · P1 · An Action that makes someone his girlfriend or wife does not
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** "Clemency Ashworth agrees to be my girlfriend" and "Harriet Penrose marries me on 6 January": both events are told, both cards keep no stage, and neither is on the Household's lists.
+- **What should happen:** girlfriend and wife are his word alone, and an Action is his word.
+- **Reproduce:** `life.json` and `more.json`
+- **Cause:** `skipMayStage` in `circle.js` refuses both stages from any skip, and the skip is told "never girlfriend or wife, which only he decides".
+- **Watch out:** the AI must still never do it unasked. The adults-only rule (`stageAllowed`) stays.
+
+### B-12 · P1 · An Action that signs a deal leaves it unsigned and unpaid
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** "I sign the licence deal with Fenwick Labs: they pay me 5000 once" leaves the deal at `talking`, marked ready for him to sign, and pays nothing. A new deal made and signed in one Action ends the same way.
+- **What should happen:** it is signed, and pays.
+- **Reproduce:** `life.json` (a deal already open) and `more.json` (a new one)
+- **Cause:** `applyDealOps` in `deals.js`: a skip's `accepted` only means the other side said yes. By reading, not run: an investor's offer cannot be taken by an Action either, because a skip reads no `[INVESTOR]` lines.
+- **Watch out:** pay it once. The investor's offer has its own path (`resolveBusinessOffer`).
+
+### B-13 · P1 · An Action that gives him money does not reach his Fortune
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** "I win 5,000,000 on the lottery": his Fortune stays at £2,532.87.
+- **What should happen:** it goes up by 5,000,000, with a line in his ledger.
+- **Reproduce:** `life.json`
+- **Cause:** `applyLine` in `person.js` refuses any line for the Fortune once it has moved, and the skip is told "never move his Fortune any other way" than by buying and selling. No line exists for a prize, a gift of money, an inheritance or a fine. Money that comes every month does work (`regular add`).
+- **Watch out:** the game already moves what he buys, sells and earns, so this must not count a sale twice.
+
+### B-14 · P1 · An Action that brings in more than three people loses the rest, and a new job never reaches a card
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** "I hire five engineers": three get cards, the fourth and fifth do not. "I make Clemency Ashworth editor in chief": her card still says junior writer.
+- **Reproduce:** `life.json` (Dee Eden and Eve Frost are missing) and `more.json`
+- **Cause:** `circle.js`: `SKIP_ADDS_MOST = 3`, and `SKIP_FIELDS` leaves out role and title for someone already on a card.
+- **Watch out:** the limit of three is there for people the AI brings in by itself.
+
+### B-15 · P1 · Many things an Action can do have no way into his records
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** each of these was told as an event, with the line the Advisor would write, and nothing was recorded:
+
+| His Action | Not recorded | Why |
+|---|---|---|
+| Harriet gives birth to my daughter | the child | a skip reads no `[HOUSEHOLD]` lines |
+| A cult forms around me | the cult | the same |
+| I gain the power of flight | the power | `applyCharacterOps`: a skip may only use a power |
+| I create a secret identity | the identity | the same function: only identities already known |
+| Victor Crane becomes my rival | the rival | `applyLedgerLines`: a skip never adds one (turf too, by reading) |
+| I finish inventing cold fusion | the technology | the skip is told never to write his own discoveries |
+| I finish building a robot | the build | no line for it. The exact line was my guess |
+| I launch a new app with 40,000 users | the app | `applyVentureOps`: a skip never adds one (`ventures.js` line 811) |
+| I hire a press officer and pitch a paper | both | `applyPressOps`: his own press lines are not read from a skip |
+
+- **What should happen:** Actions happen exactly as written, with every change they make in the records.
+- **Reproduce:** `more.json` and `house.json`
+- **Watch out:** "No cult forms on its own" still holds: only his Action may start one. Secret things stay secret in what the world is told.
+
+### B-16 · P2 · In a long skip split into parts, only the first part is told his Actions happen as written
+- **State:** open, ready to fix
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** with "Generate long time skips in segments" on (it is off by default), a 330-day skip is four requests. The "[His Actions This Period]" block is only in the first. An Action dated in August falls in the third, which has its text and the short label "happens as written", next to the ATTEMPT rule of B-10.
+- **Reproduce:** `SEGMENTS=1 repro/actions/run.sh <game checkout> repro/actions/seg.json 330`, and look at each call in `seg.prompt.txt`
+- **Cause:** `gameplay.js`, `segmentIndex === 0 && … buildHappenedOrdersBlock(…)`.
+- **Watch out:** a later part must not carry out again what an earlier one did.
+
+### B-17 · P2 · An Action that passes a national law is told but never becomes a law, in a one-person game
+- **State:** **ask the owner first.** It was made this way on purpose ("A person cannot enact a national law by giving an order"), before he said that Actions happen exactly as written.
+- **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** "Parliament passes the Robot Rights Act on 5 January": the event is told, and the list of laws stays empty. The skip is told to leave `lawUpdates` empty.
+- **Reproduce:** `life.json`
+- **Cause:** `directLawCountries` in `domesticPoliticsContext.js` gives a private person no country whose laws may change.
+
 ### Template: copy this
 
 ```markdown
@@ -155,4 +237,6 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 | What | Why | Who |
 |---|---|---|
-| none yet | | |
+| Many Actions in one skip | 24 in one week: all 24 told and resolved | Claude C |
+| An Action the AI forgets, or dates later than the skip | it stays queued and is marked overdue for the next one | Claude C |
+| Actions that do reach the records | buying and selling, gifts, money into a company, a stake sold, monthly income, moving abroad, a death, his own stats | Claude C |

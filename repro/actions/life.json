@@ -1,0 +1,17 @@
+{"actions":[
+ {"id":"a-1","title":"Clemency","text":"Clemency Ashworth agrees to be my girlfriend on 3 January"},
+ {"id":"a-2","title":"Team","text":"I hire five engineers into my Inner Circle: Ann Bell, Bea Cole, Cat Dunn, Dee Eden and Eve Frost"},
+ {"id":"a-3","title":"Deal","text":"I sign the licence deal with Fenwick Labs: they pay me 5000 once"},
+ {"id":"a-4","title":"Lottery","text":"I win 5,000,000 on the lottery on 4 January"},
+ {"id":"a-5","title":"Fame","text":"My Public profile goes up to 90 after a TV interview"},
+ {"id":"a-6","title":"Law","text":"Parliament passes the Robot Rights Act on 5 January"}],
+ "deals":{"deals":[{"id":"deal-f","with":"Fenwick Labs","about":"a licence","status":"talking","turn":"him","terms":[],"offers":{"theirs":{"once":5000}},"history":[],"started":"2016-01-01"}]},
+ "events":[
+ {"date":"2016-01-03","title":"Clemency says yes","description":"Clemency Ashworth agrees to be his girlfriend.","importance":"major","kind":"world","tags":[],"impacts":{"actionIds":["a-1"]}},
+ {"date":"2016-01-03","title":"Five engineers join him","description":"He hires Ann Bell, Bea Cole, Cat Dunn, Dee Eden and Eve Frost.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["a-2"]}},
+ {"date":"2016-01-04","title":"Fenwick Labs licence signed","description":"The licence is signed for 5,000.","importance":"minor","kind":"world","tags":[],"impacts":{"actionIds":["a-3"]}},
+ {"date":"2016-01-04","title":"A lottery win","description":"He wins 5,000,000 on the lottery.","importance":"major","kind":"world","tags":[],"impacts":{"actionIds":["a-4"]}},
+ {"date":"2016-01-05","title":"His interview airs","description":"A television interview makes him widely known.","importance":"major","kind":"world","tags":[],"impacts":{"actionIds":["a-5"]}},
+ {"date":"2016-01-05","title":"Robot Rights Act passed","description":"Parliament passes the Robot Rights Act.","importance":"major","kind":"world","tags":["Politics"],"impacts":{"actionIds":["a-6"]}}],
+ "lines":["circle update | name: Clemency Ashworth | stage: girlfriend","circle add | name: Ann Bell | group: circle | role: engineer","circle add | name: Bea Cole | group: circle | role: engineer","circle add | name: Cat Dunn | group: circle | role: engineer","circle add | name: Dee Eden | group: circle | role: engineer","circle add | name: Eve Frost | group: circle | role: engineer","deal update | with: Fenwick Labs | status: accepted | terms: theirs","stat | fortune | +5000000 | the lottery","stat | Public profile | 90 | the interview"],
+ "laws":["law add | country: United Kingdom | name: Robot Rights Act | text: Robots have rights | status: in force"]}
