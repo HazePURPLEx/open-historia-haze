@@ -10,7 +10,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | Claude A, since 21 Dec 21:36 (documents only: START-HERE and AGENTS) |
+| **Pushing to the trunk now** | nobody |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
