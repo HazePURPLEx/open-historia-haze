@@ -1,13 +1,17 @@
+import { gameDateDayNumber, isCanonicalGameDate } from "../gameDates.js";
+
 // Only read the host's structured, dated facts. Missing facts never satisfy a negative check.
 const flags = [
+  "testResultRecorded", "reviewOffered", "knownContact", "contactAdult", "playerAdult",
+  "recordedSkill", "demoPublic", "demoVerified", "contactFree", "faceVisible",
+  "visibleIdentity", "footageInconclusive", "credibleLinkedEvidence",
   "workingPrototype", "calibrationCompleted", "calibrationPassed", "reviewerAccepted",
   "knownCandidate", "knownCompetitor", "publicDemo", "verifiedDemo", "suitableInvestor",
   "publicCoverage", "sharedVenue", "contactAvailable", "bothAdults", "mutualInterest",
   "boundariesClear", "eligibleAudience", "socialGathering", "publicPhoto", "visibleFace",
   "inconclusiveFootage", "linkedEvidence", "milestoneApproaching",
-  "testResultRecorded", "reviewOffered", "knownContact", "contactAdult", "playerAdult",
-  "recordedSkill", "demoPublic", "demoVerified", "contactFree", "playerFree", "faceVisible",
-  "visibleIdentity", "footageInconclusive", "civilianIdentityHidden", "credibleLinkedEvidence", "playerInformed",
+  // Integration: the Roboticist pack's remaining host facts (host/roboticistContract.js).
+  "civilianIdentityHidden", "playerInformed", "playerFree",
 ];
 const text = value => typeof value === "string" && value.trim().length > 0;
 
@@ -40,13 +44,25 @@ export function conditionContext(snapshot) {
   return { projects, powers, looks: Number(character?.looks) || 0 };
 }
 
-export function eligible(definition, subjectId, facts, activeDays, context) {
+// A project may have left active research by the landing. Only the scheduler's
+// bounded weekly intervals can attest to past work. Never reactivate it for a
+// booking, or infer a discovery from a missing, paused or cancelled project.
+function researchedDuring(project, interval) {
+  if (project.active === true) return true;
+  if (project.active !== false || !interval?.eligibleThrough ||
+      !isCanonicalGameDate(project.started) || !isCanonicalGameDate(project.completedOn)) return false;
+  const elapsed = gameDateDayNumber(interval.eligibleFrom) - gameDateDayNumber(project.started);
+  return elapsed >= (interval.priorActiveDays ?? 0) &&
+    gameDateDayNumber(interval.eligibleThrough) <= gameDateDayNumber(project.completedOn);
+}
+
+export function eligible(definition, subjectId, facts, activeDays, context, interval) {
   if (definition.requires.testResultRecorded && !["passed", "failed"].includes(facts.result)) return false;
   for (const [key, expected] of Object.entries(definition.requires)) {
     switch (key) {
       case "activeResearchTag": {
         const project = context.projects.get(subjectId);
-        if (project?.active !== true || project.tag !== expected || facts.activeResearchTag !== expected) return false;
+        if (project?.tag !== expected || facts.activeResearchTag !== expected || !researchedDuring(project, interval)) return false;
         break;
       }
       case "power":

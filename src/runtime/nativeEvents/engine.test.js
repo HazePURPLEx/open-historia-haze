@@ -257,3 +257,31 @@ test("authored attention scales once per factor and requires two adults at the s
   assert.equal(chance({ socialGathering: true }), 0.6);
   for (const key of Object.keys(facts)) assert.equal(chance({ [key]: false }), 0);
 });
+
+test("a settled discovery preserves earned weeks through completion without reopening the project", () => {
+  const w = londonFixture();
+  w.definitions = [automatic];
+  const last = "2016-01-15";
+  const end = "2016-02-01";
+  const earlier = plan(w, FROM, last);
+  assert.deepEqual(earlier.occurrences.map(o => o.date), ["2016-01-08", last]);
+  const project = w.projects[0], interval = w.opportunities[0];
+  Object.assign(project, { active: false, started: FROM, completedOn: last });
+  interval.eligibleThrough = last;
+  const settled = () => plan(w, FROM, end);
+  assert.deepEqual(settled(), earlier);
+  assert.deepEqual(plan(w, last, end).occurrences, []);
+  assert.equal(project.active, false);
+  interval.eligibleThrough = "2016-01-12";
+  assert.deepEqual(settled().occurrences, earlier.occurrences.slice(0, 1));
+  for (const through of [undefined, "2016-02-01", "bad"]) {
+    interval.eligibleThrough = through;
+    assert.deepEqual(settled().occurrences, []);
+  }
+  interval.eligibleThrough = last;
+  for (const change of [{ completedOn: undefined }, { started: "2016-01-04" }, { started: undefined },
+    { completedOn: "bad" }, { tag: "chemistry" }]) {
+    const invalid = { ...w, projects: [{ ...project, ...change }] };
+    assert.deepEqual(plan(invalid, FROM, end).occurrences, []);
+  }
+});

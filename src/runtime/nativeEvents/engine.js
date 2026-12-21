@@ -84,7 +84,7 @@ export function plan(snapshot, from, to, seed = snapshot.world?.nativeEvents?.se
     if (result.blocking && date !== result.blocking.date) break;
     const key = JSON.stringify([d.id, subjectId]);
     if (pending.has(key) || day < nextAllowed.get(key)) continue;
-    if (!eligible(d, subjectId, facts, activeDays, context)) continue;
+    if (!eligible(d, subjectId, facts, activeDays, context, row.interval)) continue;
     const chance = probability(d, facts, context);
     if (chance < 1 && opportunityRoll(seed, d.id, d.version, subjectId, date, parentId) >= chance) continue;
     const item = occurrence(snapshot.campaignId, row, key);

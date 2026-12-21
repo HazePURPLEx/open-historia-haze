@@ -44,7 +44,7 @@ function* dueRows(registry, snapshot, state, resolved, start, end) {
     for (const d of registry.forTrigger(row)) {
       const common = { d, subjectId: row[d.subject], facts: row.facts ?? {} };
       if (d.chancePerWeek !== undefined) {
-        for (const week of weeks(row, start, end)) yield { ...common, ...week };
+        for (const week of weeks(row, start, end)) yield { ...common, ...week, interval: row };
       } else if (validDate(row.date)) {
         const day = gameDateDayNumber(row.date);
         if (day > start && day <= end) yield { ...common, date: row.date, day, activeDays: row.activeDays };

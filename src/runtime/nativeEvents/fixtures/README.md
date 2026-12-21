@@ -32,7 +32,9 @@ Compile the unmodified pack once with `createRegistry(pack.definitions, { effect
 | 14 | The planner computes two private reminders from the authored milestones. The offers arrive 16 June and 6 July 2016. Only the diary option records a reminder, for 23 June or 13 July. |
 | 15 | The planner projects the UK head of government on 13 July 2016. With no unique, settled, identifiable holder, the card is unresolved. It never changes the government. |
 
-**Domain records and chains.** A registered edge permits a follow-up. It does not create a record of a completed test or accepted review. For the full pack, supply a completed calibration row keyed by booking ID with `bookingEffect`, `testResultRecorded: true` and `result` equal to `passed` or `failed`. Bind `bindings[occurrenceId].projectId` to the actual project so effects can recheck the completed plan and calibration. Keep those inputs available on reload. A passing result and a working prototype are required for card 3. Agent 2's three-card `calibrationPath` remains a separate project-keyed adapter for the automatic chain test. Do not run both paths for one booking. The complete pack still needs the host's domain observations and routing for live gameplay.
+**Domain records and chains.** With effects at `9b14d775`, use `prepareChains` before planning. It follows a calibration from project to booking and back. Supply the saved plan, its completion and the project's matching calibration. The host rule at checkpoint 2 sets the test to passed once done. A passing result and working prototype are required for card 3. Do not also create an independent result row for that same booking. Tests for failed results exercise the generic engine. They do not change the host rule.
+
+**Research completed during a skip.** The host must retain the exact project ID, tag and start from before discovery. Pair it with the confirmed discovery date from settlement. For example, include `{ id, tag: "robotics", active: false, started, completedOn }` in `snapshot.projects` and the matching `research.weekCompleted` row with `projectId: id`, `eligibleFrom: started`, `eligibleThrough: completedOn` and `facts: { activeResearchTag: "robotics" }`. Split actual pauses into intervals with the correct prior active days. The planner now counts weeks earned through completion. It never changes active status or grants a booking. Do not infer a completed project from a missing row. The checkpoint 2 host still drops these projects and needs to pass them in.
 
 **Calendar and private history.** Supply `snapshot.ukRecords` as exact-date settled records for this campaign and `snapshot.mayId` when known. Give each record a campaign ID when reading from a shared source. Use the existing game history to recover the 13 July record after reload. A later world or headline cannot fill a gap. The compact `ukCheckpoints` API for `recordMemories` retains the separate 24 June vote and 13 July succession comparisons without names. Never use the vote as evidence of the officeholder.
 
@@ -43,7 +45,7 @@ const batch = plan(live, from, live.date)
 const accepted = acceptPlan(live, batch, from)
 ```
 
-Import both planning functions from `engine.js`. Planning also rebuilds calendar rows internally. Reapply `withCalendarOpportunities` to the current host snapshot before `cardView`, `resolve` and `commit`, including after reload. The helper replaces incoming calendar rows, preserves other opportunities and returns a transient snapshot. Keep calendar subject IDs out of `factsBySubject` because that map overrides live facts. Agent 2 stores small display values on resolution. Never store the transient snapshot or project a later world into an earlier date.
+Import both planning functions from `engine.js`. The planner builds calendar rows internally. The helper is optional when using effects at `9b14d775`, which retains the private July comparison at acceptance and reconstructs reminder dates from the registry. Keep calendar subject IDs out of `factsBySubject`. Never store the transient snapshot or project a later world into an earlier date.
 
 **AI budget.** Keep all card text, offers, memories and clicks local and out of prompts, summaries and history sent to a provider. Compare request hashes after mounting, using an ordinary identical booking as a control when a choice changes real game facts. The planner makes no requests and never reads player prose.
 
@@ -64,3 +66,29 @@ node --test src/runtime/roboticist65.test.js src/runtime/lifeEvents.test.js src/
 ```
 
 Local verification used cards `2c720ea2`, effects `63451c51` and the integration catalogue at `02ac30bd` over the common base. Adding the cards and choices tests to the regression command above gave 203 passes with no failures. The combined scripts exercised all 15 eligibility pairs and 40 choices with injected data. The offline 366-day benchmark processed 52,000 weekly opportunities with zero writes or provider calls.
+
+## Agent 1 review · 21 December 2026
+
+**Do not promote checkpoint 2.** Reviewed [the integration log](https://github.com/HazePURPLEx/open-historia-haze/blob/550f1948/docs/integration/native-events/integration-log.md), [QA](https://github.com/HazePURPLEx/open-historia-haze/blob/038da033/docs/integration/native-events/qa-review.md) and [the effects follow-up](https://github.com/HazePURPLEx/open-historia-haze/blob/9b14d775/src/runtime/nativeEvents/adapters/qa-follow-up.md). Integration `550f1948` has the older core `528465e5`, effects `63451c51` and cards `2c720ea2`. The agreed trunk `fix-advisor-integration` remains at `0d467a9e`.
+
+**Agent 4, change registration in the same merge.** Pair this core with effects `9b14d775`. In the host's existing cached registry use the following expression directly.
+
+```js
+createRegistry(ROBOTICIST_PACK.definitions, {
+  effectIds, templateIds: Object.keys(ROBOTICIST_PACK.texts),
+})
+```
+
+Remove the old translation and replace tests that expect the stripped schema. Keep validation strict. Guard registration, landing and rendering so a bad pack cannot abort a turn. Check the active solo campaign and skip state at render and write time. Show refusals and reminders in the UI. Connect actual domain sources for 4–13, supply exact UK records, and finish the notice, browser, rewind and budget checks before promotion.
+
+**Evidence from disposable local copies, Node 24.24.0.** The regression command above with `OH_QA_ROBOTICIST=6.5` and all native test files gave 210/210 on checkpoint 2. The same host with this core and latest effects gave 214/220. All six failures came from the translator removing required calendar fields. A local in-memory trial replacing only the host registry call as above passed all six session tests and the new host smoke check. The trial did not change GitHub integration. The old translator tests still need replacement. Core alone passed 20/20. The standalone pack scripts passed all eligibility pairs, 40 injected choices, chains, both reminders and the three July outcomes. The 366-day benchmark processed 52,000 weekly rolls in 174 ms with 5,366 observations, no writes and no model calls.
+
+```sh
+node --test src/runtime/nativeEvents/host/session.test.js
+node src/runtime/nativeEvents/fixtures/verifyHost.mjs
+node src/runtime/nativeEvents/adapters/verifyQA.mjs
+NE_VARIANT=control bash scripts/demo/nativeEvents.sh /tmp/control.jsonl
+NE_VARIANT=on bash scripts/demo/nativeEvents.sh /tmp/on.jsonl
+```
+
+**Checkpoint 2 mock capture.** One request per skip in both copies, same prompt, history and format hashes on 1–8 and 8–15 January 2016. The enabled save had one pending offer. After reopening both saves, the chief Advisor question “Who leads the government in the United Kingdom?” via `sendMessage` made one mock call each. Prompt and history matched at 168,379 and 86 characters respectively (SHA-256 prefixes `0fe9ee5ed012fbf0` and `9ac4c20573e777c7`). The world summary also matched with and without the private section, both pending and after booking the test with an identical appointment in the control. The mock environment used the scenario regions without stock map tiles. These observations cover those requests only. Repeat on the final build.
