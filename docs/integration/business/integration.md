@@ -16,7 +16,7 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 | business/management | management.md | 76ccdb74 merged (checkpoint 6) |
 | business/finance | finance.md | 21d39313 merged (checkpoint 6) |
 | fix/advisor-filed-records | ../advisor-filed-records.md | f5be733a merged (checkpoint 6) |
-| business/integration | integration.md | Checkpoint 6 · all three providers and the records fix combined, full suite and build pass. Resume there |
+| business/integration | integration.md | Checkpoint 6 · combined, verified and **merged into the trunk** (21 December, owner's go-ahead). Resume there |
 
 ## Interface confirmation
 
@@ -133,9 +133,14 @@ P2 · Product balance for Agent 2. The venture manager adds quality every 14 day
   - **`managed`:** runs on this branch only, because it needs the providers. 2 calls; its assertions passed: 41 staff, one £28,700 payroll bill, 210,000 users, no marketing, books equal to the balance after both weeks.
   - **Not captured:** the 6.6 business chat, background checks and summaries.
 
-**Decisions for the owner** (noted by Agent 1 before it stopped, still open):
-1. **Deal copies of investor offers.** e413a3f1 now refuses a skip's or Advisor's `[DEAL]` line naming a party with an open investor offer, unless it matches an existing deal by exact `about`. That stops new duplicate copies. But it goes by the party's name, which the plan said never to link by: it blocks rather than links. It would also refuse a genuinely different new deal with that company while their offer is open. Keep it, or replace it with one of the options in [finance.md](finance.md) "Open", 1?
-2. **Old offers' ownership.** An offer saved before the finance change and taken into the company keeps its old result: only his stake shrinks, and the investor gets a part of his part (81/10/9 instead of 81/9/10). `corporation.test.js` pins it. Change it, or keep it?
+**Decisions for the owner:**
+1. **Deal copies of investor offers. Decided 19:10: "Fix it so companies can come back".** Done in [1654b0bc](https://github.com/HazePURPLEx/open-historia-haze/commit/1654b0bc), replacing e413a3f1's block on every line naming a company with an open offer:
+   - A company with an open investment offer can come to him with anything else (a licence, a client, other money), in chat and in a skip, and it is kept as an ordinary deal.
+   - A line that **is** that investment is linked to the offer and never kept as payable money. That means the exact company (whole name, or the part before its comma) and the offer's exact amount, or the offer's id. It is joined to the card this reply opened, or a card is made for it.
+   - Once the offer is refused or gone, the same company and the same money are an ordinary new deal.
+   - Investor cards still show on the Deals tab by themselves.
+   - Tests: `businessOffers.test.js` ("skip and chat echoes never create a payable copy…", rewritten for the link; "a company with an open offer can still come back…", new). A line was added to the `2026-12-company-week` notice.
+2. **Old offers' ownership.** Still open: An offer saved before the finance change and taken into the company keeps its old result: only his stake shrinks, and the investor gets a part of his part (81/10/9 instead of 81/9/10). `corporation.test.js` pins it. Change it, or keep it?
 
 **Still to do before release:**
 - the browser proof in the plan, on a disposable 6.6 game;
@@ -146,3 +151,10 @@ P2 · Product balance for Agent 2. The venture manager adds quality every 14 day
 - the owner's approval.
 
 No trunk merge.
+
+**Merged into the trunk.** At 19:10 the owner said "Yes, merge it". After 1654b0bc:
+- **Full suite:** 13,834 tests, 13,807 pass, exactly the 24 known failures by name.
+- **Build:** passed (2m 49s).
+- **The merge:** `fix-advisor-integration` was fast-forwarded from `8719ea39` to this branch's head, with no merge commit and no conflicts. `release` is untouched. START-HERE.md is updated.
+
+Still open after the merge: old offers' ownership (owner), the browser proof on a 6.6 game and a legacy save, the chat and summary mock captures, and combined screenshots.

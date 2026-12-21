@@ -4,7 +4,7 @@
 
 The integrator keeps this file up to date after every merge into the trunk. If something here is out of date, say so in your report; do not quietly work around it.
 
-*Last updated: 21 December 2026, after merging JAX autonomy into the trunk.*
+*Last updated: 21 December 2026, after merging the business overhaul (milestone 1) into the trunk.*
 
 ## The project
 
@@ -23,7 +23,11 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 | `native-events/core`, `/effects`, `/cards`, `/qa` | The native event builders' own branches: already merged into `native-events/integration`. |
 | `patches/attraction-prompt` | Integrated. Drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
 | `patches/roboticist-6.5-first-impressions` | **Not to be merged.** Reviewed 21 December: it decides by word lists. "How people take him" replaced it. |
-| `persistent-world-changes` | Left to its own agent. Do not touch it. |
+| `persistent-world-changes` | The original (19 Dec). Superseded by `persistent-world-changes-2`. |
+| `persistent-world-changes-2` | Reviewed, moved onto the trunk and fixed (Claude, 21 Dec). Ready for integration once the owner agrees to its prompt cost. Report: `docs/integration/persistent-world-changes/review.md`. |
+| `business/integration` | The Roboticist business overhaul, milestone 1: merged 21 December. Report: `docs/integration/business/integration.md` (checkpoint 6). |
+| `business/plan`, `/growth`, `/management`, `/finance` | The plan and its three workstreams: merged through `business/integration`. |
+| `fix/advisor-filed-records` | Merged 21 December, through `business/integration`. |
 | `feature/jax-autonomy` | Merged 21 December. |
 | `fix/skip-reply-recovery` | Merged 21 December. |
 | `experiment/skip-output-1b` | A report only (Codex): one-paragraph routine events cut replies 17–20%, but it advises keeping the current stories. Its `timing.py` reads an exported debug log and totals where skip time goes. |
@@ -32,6 +36,17 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 The other 70 or so branches are history, already merged or dropped. Ignore them. Branches cannot be deleted from an agent's sandbox (the proxy refuses it); the owner deletes them himself.
 
 ## In the trunk now (newest first)
+
+- **21 Dec · Business overhaul, milestone 1** (four agents; [integration report](docs/integration/business/integration.md)). A week in charge of a company adds up:
+  - A manager's hiring and marketing decisions hold through a skip.
+  - The company desk shows customers, payroll and cash by period.
+  - A one-off payment is paid once, and money with no schedule waits for him.
+  - An investor's offer is answered once on either screen, and shows who will own what before he says yes.
+  - A company with an open offer can still come to him with other deals.
+  - Company cash reconciles to its books.
+
+  Two items are open: old offers' ownership (the owner's decision) and a browser check on a 6.6 game.
+- **21 Dec · Advisor records kept.** A record line the model labels ("Filed: [DEAL] …") is filed. A deal's terms are read before the line that signs it. Nobody on his payroll is paid again by a deal. Report: `docs/integration/advisor-filed-records.md`.
 
 - **21 Dec · How people take his powers.** When someone sees a power at work, knows his secret or meets what the Emperor did: most are drawn in (some reach out like groupies, offering themselves; women of power seek him out), some are awed and think him a god, some are scared, and now and then an opportunist wants revenge, protection or a favour. No cult forms on its own. Code: `powerReactionsText` in `src/runtime/powersInPlay.js`.
 - **21 Dec · Dick on his own.** In ordinary conversation, Dick now and then rings the pussy of a woman who is plainly an adult and flirts with it uninvited, between the conversation's lines: wingman advice, heckling, gossip. Only talk; it changes nothing she says or does. Code: `bookBlock` in `src/runtime/dicksBook.js`.
