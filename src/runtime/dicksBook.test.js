@@ -94,3 +94,15 @@ test("a call sends the voices heard only in sex, his body and the acts' names, b
   const chat = bedroomBlock(bedroom, { scene: false });
   assert.ok(!chat.includes("BODY TEXT") && !chat.includes("- Her pussy"));
 });
+
+// "hes like a wingman working on his own ... i mean hes baasically flierting and just talking" (HazePURPLEx, 2026-12-21).
+test("Dick flirts with her pussy on his own in ordinary conversation: only talk, only grown women, now and then", () => {
+  const book = bookBlock(world());
+  assert.match(book, /Dick also does it on his own, uninvited, in ordinary conversation/);
+  assert.match(book, /about one reply in three that has a woman in it, and never in a serious moment/);
+  assert.match(book, /plays wingman with terrible advice, heckles him mid-sentence, or comes back with gossip/);
+  assert.match(book, /It is only talk: she hears none of it, it changes nothing she says or does/);
+  assert.match(book, /Never a woman whose age is not certainly 18 or over/);
+  assert.match(book, /\[LEDGER\] call \| name: <her full name> \| voice: <its voice> \| status: teasing/);
+  assert.equal(bookBlock({ household: normalizeHousehold({}) }), "");
+});

@@ -33,6 +33,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **21 Dec · Dick on his own.** In ordinary conversation, Dick now and then rings the pussy of a woman who is plainly an adult and flirts with it uninvited, between the conversation's lines: wingman advice, heckling, gossip. Only talk; it changes nothing she says or does. Code: `bookBlock` in `src/runtime/dicksBook.js`.
 - **21 Dec · Roboticist 6.6.** The scenario's own words agree with the game: Magnetism draws people in and sways their decisions (it no longer says it never makes anyone want him), Dick's calls are dirty talk, her voice is heard on his calls. The game side: a call says only what his power says she feels (the warm flutter), and ratings out of 10 are never said aloud.
 - **21 Dec · Skip reply recovery** (Codex). When the AI's skip reply repeats a label in an empty field and spreads it over several lines, the game now repairs that one glitch instead of asking for the whole skip again. Code: `src/Game/AI/jsonSalvage.js`. Notes: [docs/integration/skip-reply-recovery/README.md](docs/integration/skip-reply-recovery/README.md).
 - **21 Dec · JAX autonomy.** The chief Advisor takes research goals (a technology, worked through its prerequisites, or a whole field), builds a research AI and assigns it, and reports standing orders from the save with no AI call ("What are my standing orders?"). "What did I miss?" stays the Advisor's own catch-up, in character. Code: `src/runtime/researchOrders.js`, `localResearchRequest` in `src/runtime/advisorActions.js`. Guide: [docs/integration/jax-autonomy-guide.md](docs/integration/jax-autonomy-guide.md).
@@ -54,7 +55,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 - **The player's name is chosen at the start.** Never hardcode one. The stock name "Zandar" is gone from the 6.3+ scenarios.
 - **English only.** Language-pack test failures do not matter.
 - **Attractiveness has both sides.** People are interested in him, and it sways their decisions. About one time in four he is treated as a face, not a person. Their interest and choices are their own.
-- **Dick's calls are dirty talk** about what he will do, never a business deal.
+- **Dick's calls are dirty talk** about what he will do, never a business deal. Dick also flirts with a woman's pussy on his own, as an independent, chaotic wingman: talk only, never acting on her body beyond the flutter his power describes, never changing what she says or does.
 - **"What did I miss?"** after a skip is the Advisor's catch-up, in character, never a list from the records.
 - **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. Nobody can be asked to review yet: the owner switched reviewers off again after the final integration (21 December). Encounters are simulated locally from dated records. Buttons send choice IDs. Never parse the player's words for a choice.
 - **Adult content** follows one policy for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).

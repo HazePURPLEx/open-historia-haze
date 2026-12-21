@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Dick on his own (runtime/dicksBook.js bookBlock): flirting with her pussy uninvited in ordinary conversation.
+    id: "2026-12-dick-on-his-own",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Dick has a mind of his own",
+      items: [
+        "In ordinary conversations, Dick now and then rings the pussy of a woman you are talking to without being asked, and the two flirt between your lines.",
+        "He plays wingman with terrible advice, heckles you mid-sentence and comes back with gossip: whether she is into you, what she has been daydreaming about.",
+        "It is only talk: she hears none of it, and it never changes what she says or does.",
+      ],
+    }],
+  },
+  {
     // Fate: London, Roboticist 6.6 (build_roboticist_66.py): the scenario's words brought into line with the game.
     id: "2026-12-roboticist-6-6",
     kind: "minor",

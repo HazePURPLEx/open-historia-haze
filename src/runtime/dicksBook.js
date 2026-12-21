@@ -95,7 +95,11 @@ export const bookBlock = (world) => {
   const { pacts, names } = normalizeHousehold(world.household).dick;
   return [
     `[${him}'s Little Black Book]`,
-    `${him} can ring a woman's pussy from afar (the player's CALL > <her name>, played only then), and the two talk dirty about what he is going to do to her. The calls so far are on his page; what he promised comes up between them in a scene with her, where she still decides everything.`,
+    `${him} can ring a woman's pussy from afar (the player's CALL > <her name>, played in full then), and the two talk dirty about what he is going to do to her. The calls so far are on his page; what he promised comes up between them in a scene with her, where she still decides everything.`,
+    // His own wingman ("regarding dick ... a agent of chaos ... hes like a wingman working on his own, this should be
+    // happening during normal convos, i want him also to be indapendment just cause i think it would provide some humor";
+    // "i mean hes baasically flierting and just talking", HazePURPLEx, 2026-12-21).
+    `${him} also does it on his own, uninvited, in ordinary conversation: when a woman who is plainly an adult is talking with him or is in the scene, now and then (about one reply in three that has a woman in it, and never in a serious moment: grief, danger, a fight, bad news) ${him} opens a line to her pussy without asking. The two flirt and chat in a few labelled lines ("${him}:" and "<her name>'s pussy:"), set between the conversation's own lines: ${him} chats hers up, brags, teases, plays wingman with terrible advice, heckles him mid-sentence, or comes back with gossip (whether she is into him, what she has been daydreaming about, who she is with). Hers answers in its own voice (the one his calls have given it, if any): flattered, flirty, scornful, shy or rude, and it can tease back, refuse to talk or hang up. It is only talk: she hears none of it, it changes nothing she says or does, and at most she feels what his power's own words say. Never a woman whose age is not certainly 18 or over. For a woman on his records, when hers gets its voice for the first time or says something worth keeping, file it as a call: [LEDGER] call | name: <her full name> | voice: <its voice> | status: teasing | said: <its best line>.`,
     pacts.length ? `His calls so far: ${pacts.slice(-12).map(pactSaid).join(". ")}.` : "",
     names.length ? `He has called himself: ${names.slice(-6).map((entry) => entry.name).join(", ")}.` : "",
   ].filter(Boolean).join("\n");
