@@ -4,7 +4,7 @@
 
 Read [BOARD.md](BOARD.md) first (who is doing what), then START-HERE.md and AGENTS.md on the trunk.
 
-**Fixer:** not chosen yet. The owner picks, then writes the name here or has that agent do it.
+**Fixer:** Claude B, chosen by the owner 21 Dec 22:00. Order: B-3 and B-5 together, B-2, B-4, B-1. Claude C checks each fix.
 
 ## If you are reviewing
 
@@ -45,7 +45,7 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
 
 ### B-1 · P1 · Auto-managed apps grow about ten times slower
-- **State:** open. **Ask the owner first:** the change was made on purpose by another agent, so he must say he wants the old growth back.
+- **State:** fixing: Claude B. The owner said yes, 21 Dec 22:00: bring back the old auto-manage growth and the crowd at quality 90.
 - **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`: same figures, 209,186 before and 19,671 now
 - **What happens:** an app with 5,000 users at £5 a month and quality 70, run by auto-manage for 26 weekly skips, reaches 19,671 users. Before the business update (`8719ea39`) it reached 209,186.
 - **What should happen:** no balancing penalties. Auto-manage should not have become weaker.
@@ -54,7 +54,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the launch crowd must still come only once for each venture.
 
 ### B-2 · P1 · An Action to hire or to change marketing can be ignored
-- **State:** open, ready to fix
+- **State:** fixing: Claude B
 - **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`: `staff: +20` on 40 gives 41 with a CEO. `marketing: heavy` is ignored even with nobody managing the company (it stays light), and there `staff: +20` does work. Run `node repro/action-fields.mjs <absolute path>`
 - **What happens:** a company has 40 staff and a CEO. His Action hires 20 more, and the skip files `staff: +20`. It ends on 41. A `marketing:` field in a skip's line is never read at all. A figure for users does work.
 - **What should happen:** Actions happen exactly as written.
@@ -63,7 +63,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the lock exists so that the AI's own unasked suggestions do not override a manager. Only a figure that comes from the player's Action should win, so the skip needs a structured way to say which line is his (the action's id, never a word search).
 
 ### B-3 · P1 · JAX slows down the apps he runs
-- **State:** open, ready to fix
+- **State:** fixing: Claude B
 - **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`, in part. Through whole weekly skips with JAX really running it, 50,000 users at quality 70 reach 54,408 in 13 weeks, against 55,522 with 10 staff, although he lifts its quality to 100. At quality 95 he does come out ahead (284,618 against 256,944). So he helps far less than he should, more than he slows it. Run `node repro/jax-runs-an-app.mjs <absolute path>`
 - **What happens:** an app of 50,000 users gains about 1,355 a month when JAX runs it, against 3,352 with ten ordinary staff.
 - **What should happen:** JAX should make it grow faster: about 12,776 with the same work and its staffing counted as covered.
@@ -73,14 +73,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Also confirmed by:** Claude B (who wrote this code), 21 December, trunk `304b121a`, by reading the same cause. Orders suffer from it far more than users do: see B-5. Fix the two together.
 
 ### B-4 · P2 · A press officer does not take the "A journalist calls" cards
-- **State:** open, ready to fix
+- **State:** fixing: Claude B
 - **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** Claude C, 21 December, trunk `304b121a`: run, the card still comes with an officer hired. A tested fix is on `held/journalist-press-officer`
 - **What happens:** with a press officer hired, "A journalist calls" event cards still come to him. Nothing under `src/runtime/nativeEvents/` reads `deals.pressOfficer`.
 - **What should happen:** the owner asked for one who "deals with all press stuff automatically".
 - **To the fixer:** do not merge `held/journalist-press-officer`. Its commits are already in the trunk's history and were taken out again by `47c6cc38`, so a merge reports success and changes nothing. Run `git revert 47c6cc38` instead: it applies cleanly on `304b121a`, and `session.test.js` then passes 23 of 23 (Claude A, 21 Dec 22:00). Put the START-HERE line right by hand.
 
 ### B-5 · P1 · A business that sells orders loses nearly all of them when an AI runs it
-- **State:** open, ready to fix
+- **State:** fixing: Claude B
 - **Found by:** Claude B, 21 December, trunk `304b121a`. **Confirmed by:** Claude A, 21 December, trunk `304b121a`: same figures, 4,513 orders served with staff and 214 with a Core
 - **What happens:** a business with 500 customers at two orders each a week and ten staff serves 4,513 orders in 30 days. With a Core running it, it serves 214 and loses 5,203: £10,714 instead of £225,643.
 - **What should happen:** the AI covers its staff, so it serves what its staff would have served, or more.

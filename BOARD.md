@@ -24,14 +24,13 @@ One row per piece of work. Add yours **before** you write code.
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | Claude A (review and integration) | This board and the bug list. No game code in progress. | `agents/board` | none | 21 Dec 21:35 | 21 Dec 22:00 |
-| Claude B (named by the owner 21 Dec 21:56; built the AIs, suits, scene bars and shares) | Review only, no game code: AI-run ventures (B-3), and orders lost when an AI runs a business. | none | none | 21 Dec 21:56 | 21 Dec 21:56 |
+| **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | Fixing B-3 and B-5, then B-2, B-4, B-1 | `fix/ai-run-ventures` | `ventures.js`, `ais.js`, `companyManagement.js`, `encounters.js`, `gameplay.js` and the skip's answer format where B-2 needs it | 21 Dec 22:00 | 21 Dec 22:00 |
 | **Claude C** (named by the owner; signed as Claude B until 21:54) | Review only, no game code: **Actions as written, across every system except ventures** (those are B-2 and Claude B's). | none | reads `promptContext.js`, `difficulty.js` and the settle functions | 21 Dec 21:56 | 21 Dec 21:56 |
 
 ## 3. Waiting on the owner: do not start these
 
 | What | Who found it | Question for the owner |
 |---|---|---|
-| **Slower app growth** (B-1 in [BUGS.md](BUGS.md)) | Claude A, 21 Dec | Put back the old auto-manage growth, and the big crowd for an app that reaches quality 90 after launch? |
 | **`persistent-world-changes-2`**: skips remember lasting changes at home | an earlier Claude review | Is about 110 extra tokens a life-sim skip fine (plus up to 1,200 characters once changes are recorded)? Does its `World changes > rail` list search count as keywording? |
 | **`RESEARCH >` command** and a "Set as research goal" button for JAX | JAX review | Build it? |
 
