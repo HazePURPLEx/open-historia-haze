@@ -279,3 +279,29 @@ test("a legacy site decision survives reload and approval reserves the opening w
   assert.equal(week(approved.world).controls.c.staff.target, 6);
   assert.equal(week(withPolicy(approved.world, player, company, { ceiling: 10000 })).controls.c.staff.target, 12);
 });
+
+test("what the period takes pays for its team: a company making a fortune hires, the protected cash still protected (B-20)", () => {
+  const month = "2016-02-01";
+  const rich = app("z", { quality: 95, audience: 260000, subscription: 5, paying: 100, auto: true });
+  const setup = (attrs = {}, bank = 127066, change = {}) => policy(base([{ ...rich, ...attrs }], bank), { manager: { kind: "advisor", name: "JAX", style: "balanced" }, ...change });
+  const run = (w) => settleCompanyPolicies(w, player, from, month);
+  const staff = (w) => run(w).world.ventures.ventures[0].staff;
+  assert.equal(staff(setup()), 52);
+  assert.equal(read(run(setup()).world).decisions.length, 0);
+  // Nothing coming in: as many as the money there covers, not none at all.
+  const poor = { subscription: 0, paying: 0, rate: 0, marketing: "none" };
+  const some = staff(setup(poor, 60000));
+  assert.ok(some > 0 && some < 52, String(some));
+  assert.ok(some * 36500 * 30 / 365 <= 60000);
+  assert.equal(staff(setup(poor, 60000, { reserve: 60000 })), 0, "protected cash hires nobody");
+  // One paid in cash brings the account nothing.
+  assert.ok(staff(setup({ cash: true }, 60000)) < 52);
+});
+
+test("a new site is never paid from takings that have not come in yet (B-20)", () => {
+  const cafe = app("c", { kind: "cafe", audience: 800, staff: 6, wage: 0, sites: 1, siteRent: 0, orders: 5, price: 1000 });
+  const w = policy(base([cafe], 50000), { scope: { expand: true }, ceiling: 100000 });
+  const opened = week(w);
+  assert.equal(opened.world.ventures.ventures[0].opening || 0, 0);
+  assert.equal(read(opened.world).decisions.at(-1).status, "waits");
+});

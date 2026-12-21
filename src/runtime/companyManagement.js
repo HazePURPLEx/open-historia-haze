@@ -17,7 +17,9 @@ function forecast(v, owners, days) {
   const share = shareOf(v, owners);
   const factor = share * boost.costs;
   const base = trade.wages + v.costs * days / 30 + (live ? trade.rent + trade.making : 0);
-  return { base: pennies(base * factor), promo: live ? pennies(trade.promo * boost.costs) : 0, share };
+  // What it brings the account while the wages fall due: its takings, but for one paid in cash (into his pocket).
+  const takes = live && !v.cash ? pennies(trade.revenue * share) : 0;
+  return { base: pennies(base * factor), promo: live ? pennies(trade.promo * boost.costs) : 0, share, takes };
 }
 
 export function planCompany({ ventures, policy, owners, manager, autoName, from, to, available, marketingPlan }) {
@@ -30,6 +32,9 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
   const actions = [];
   const decisions = (policy.decisions || []).filter(d => !d.routine);
   let remaining = pennies(available);
+  // What the period's takings add: they pay its wages and marketing (HazePURPLEx's managers would not hire for a company
+  // making a fortune, B-20, 2026-12-21). Never a new site, which is paid from what is already there.
+  let takings = 0;
   // A legacy zero ceiling covers projects only. An explicit zero entered
   // for routine decisions also requires approval for any additional spend.
   let limit = policy.ceiling > 0 || policy.limitRoutine ? pennies(policy.ceiling) : Infinity;
@@ -43,7 +48,8 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
     const manual = pinned || Boolean(v.promoSpend || (v.marketing && !managed));
     const operating = v.opening ? { ...v, sites: v.sites + v.opening } : v;
     const fixed = forecast(operating, owners, days);
-    remaining -= fixed.base + (manual ? Math.round(fixed.promo * fixed.share) : 0);
+    takings += fixed.takes;
+    remaining += fixed.takes - fixed.base - (manual ? Math.round(fixed.promo * fixed.share) : 0);
     return { v, operating, manual, fixed, oneReview: pinned && (managed || !v.marketing) };
   });
   const reserve = (cost, approved = false) => {
@@ -95,9 +101,16 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
       locks.staff = { by: player ? "player" : "policy", target: before };
       record("staff", before, 0, player ? "Your staffing decision" : hold, "held", locks.staff.by);
     } else if (allowed) {
-      const target = Math.max(before, staffNeeded(operating, boostOf(v, owners)));
-      const cost = Math.max(0, forecast({ ...operating, staff: target }, owners, days).base - fixed.base);
-      const decision = decide("staff", target, cost, target === before ? "Keep the current team" : "Cover current demand");
+      const wanted = Math.max(before, staffNeeded(operating, boostOf(v, owners)));
+      const costOf = (staff) => Math.max(0, forecast({ ...operating, staff }, owners, days).base - fixed.base);
+      // Short of the whole team, as many as the money covers.
+      let target = wanted;
+      if (costOf(wanted) > remaining && remaining > 0) {
+        const part = before + Math.floor((wanted - before) * remaining / costOf(wanted));
+        if (part > before && costOf(part) <= remaining) target = part;
+      }
+      const cost = costOf(target);
+      const decision = decide("staff", target, cost, target === before ? "Keep the current team" : target < wanted ? `As many as the money covers, of ${wanted}` : "Cover current demand");
       locks.staff = { by: decision.by, target: decision.ok ? target : before };
       if (decision.ok && target > before) next = { ...next, staff: target };
     }
@@ -120,7 +133,7 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
     if (Object.keys(locks).length) controls.set(v.id, locks);
     if (next !== v) changes.set(v.id, next);
   }
-  return { controls: Object.fromEntries(controls), decisions, actions, changes, active, remaining: amount(remaining), limit: amount(limit) };
+  return { controls: Object.fromEntries(controls), decisions, actions, changes, active, remaining: amount(Math.min(remaining, remaining - takings)), limit: amount(limit) };
 }
 
 export const pendingSiteCost = v => (v.opening || 0) * (VENTURE_KINDS[v.kind]?.siteCost || 0);
