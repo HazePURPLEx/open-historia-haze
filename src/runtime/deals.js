@@ -384,7 +384,7 @@ const HIM = /^(him|he|his|me|mine|us|ours?|the player)$/i;
 // `skip`: lines of a time skip, which speak for the other side alone. `maySign` false: lines read back off a story.
 // A reply's lines in their order, except that what signs, refuses or ends a deal comes after the terms the same reply
 // gives it: "status: accepted" written first had signed the deal before its terms were read, and they were dropped
-// from a deal no longer open (the Natalie Massenet contract: HazePURPLEx's 6.6 save, 2026-12-21).
+// from a deal no longer open (a contract signed in the chat: HazePURPLEx, 2026-12-21).
 const closes = ({ fields }) => { const said = STATUS_SAID(fields?.status); return Boolean(said) && said !== "talking"; };
 export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true, incoming = [] } = {}) => {
   let kept = normalizeDeals(record);

@@ -65,3 +65,20 @@ test("the AI is told the officer deals with his press, and how to hire one", () 
   assert.match(advisorPressBlock(w, { player: "Test Player" }), /His press officer, Priya Shah, deals with all his press/);
   assert.match(skipPressBlock(w, { player: "Test Player", from: "2016-01-01", to: "2016-02-01" }), /Nobody from the press texts, calls or writes to him directly/);
 });
+
+test("where he keeps no Fortune the game moves, they stay: nothing is ever taken", () => {
+  const w = withPressOfficer({ person: { name: "Test Player" }, character: {}, deals: { press: [] } }, { name: "Priya Shah", salary: 36500 }, { date: "2016-01-01", player: "P" });
+  assert.equal(pressOfficerOf(settlePress(w, "2016-01-31", { before: w, player: "P" }).world)?.name, "Priya Shah");
+});
+
+test("a salary is read as money is anywhere else, and one it cannot read is the usual", () => {
+  for (const [said, salary] of [["£45k", 45000], ["45,000 a year", 45000], ["£40,000 (from 2016)", 40000], ["", 40000]]) {
+    assert.equal(pressOfficerOf(applyPressOps({ deals: { press: [] } }, readPressLines(`[PRESS] officer | name: Priya Shah | salary: ${said}`), { date: "2016-01-01", player: "P" }).world).salary, salary, said);
+  }
+});
+
+test("the same one written again is owed for every day still, and a new salary is only that", () => {
+  const w = withPressOfficer(world(), { name: "Priya Shah", salary: 36500 }, { date: "2016-01-01", player: "P" });
+  const again = applyPressOps(w, readPressLines("[PRESS] officer | name: Priya Shah | salary: 50000"), { date: "2016-01-20", player: "P" });
+  assert.deepEqual(pressOfficerOf(again.world), { name: "Priya Shah", salary: 50000, since: "2016-01-01", paidThrough: "2016-01-01" });
+});

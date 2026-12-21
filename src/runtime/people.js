@@ -219,10 +219,12 @@ export const syncPeople = (world, { date = "" } = {}) => {
     const profileIndex = profileAt.get(key);
     if (cardIndex === undefined) {
       if (people.length >= CIRCLE_MOST.people) continue;
-      const name = (contacts[contactIndex] || profiles[profileIndex] || recordAt.get(key)?.record)?.name
-        || threads.find((thread) => foldName(thread?.author) === key)?.author;
+      const texted = threads.find((thread) => foldName(thread?.author) === key && !line(thread?.country, 80));
+      const name = (contacts[contactIndex] || profiles[profileIndex] || recordAt.get(key)?.record)?.name || texted?.author;
       if (!line(name, 60)) continue;
-      people.push(normalizePerson({ name: line(name, 60), group: "people" }));
+      // (Who they said they were as they texted, "writes for the council", is what their new card says of them.)
+      const saidRole = line(texted?.role, 120);
+      people.push(normalizePerson({ name: line(name, 60), group: "people", ...(saidRole && !Object.values(GROUP_WORDS).includes(saidRole) ? { role: saidRole } : {}) }));
       cardIndex = people.length - 1;
       cardAt.set(key, cardIndex);
       cardsChanged = true;

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { withChatsOnPhone } from "./phoneChats.js";
-import { peopleOfHisLife, phoneTextsPromptBlock, waitingOnHim } from "./phoneTexts.js";
+import { peopleOfHisLife, phoneTextsPromptBlock, waitingOnHim, withSkipTexts } from "./phoneTexts.js";
 import { syncPeople } from "./people.js";
 
 const letter = (id, title, text, country = "United Kingdom") => ({ id, title, countries: [{ code: country, name: country }], messages: [{ role: "leader", speaker: country, text, time: "2016-02-22" }] });
@@ -32,4 +32,20 @@ test("every time skip tells the AI that anyone writing to him sends a text under
   const block = phoneTextsPromptBlock({ phone: {}, circle: { people: [] } }, { skip: true, player: "Test Player" });
   assert.match(block, /Nobody reaches him by a diplomatic note/);
   assert.match(block, /under their own name, with who they write for in its role/);
+});
+
+test("a letter titled with one of his people's names never joins their texts, nor another country's letter", () => {
+  const known = { ...world(), circle: { people: [{ id: "p1", name: "Imogen Hale", group: "people", stage: "talking" }] } };
+  const chats = [letter("c1", "Imogen Hale", "A letter about her visa."), letter("c2", "Notice", "One."), letter("c3", "Notice", "Two.", "France")];
+  const out = withChatsOnPhone(known, chats, { mine: ["Test Player"], round: 2 }).world;
+  assert.deepEqual(out.phone.threads.map((t) => t.author).sort(), ["Imogen Hale (United Kingdom)", "Notice", "Notice (France)"]);
+  const more = withChatsOnPhone(out, chats.map((c) => (c.id === "c3" ? { ...c, messages: [...c.messages, { role: "leader", speaker: "France", text: "Three.", time: "2016-02-23" }] } : c)), { mine: ["Test Player"], round: 3 }).world;
+  assert.deepEqual(more.phone.threads.map((t) => [t.author, t.messages.length]).sort(), [["Imogen Hale (United Kingdom)", 1], ["Notice (France)", 2], ["Notice", 1]], "the next message joins its own");
+});
+
+test("someone new who texts for an office keeps who they write for, on the phone and on their card", () => {
+  const texted = withSkipTexts(world(), ["text | from: Rowan Ellery | role: writes for Example Council | says: Your licence is due."], { date: "2016-01-08", round: 1 }).world;
+  const synced = syncPeople(texted, { date: "2016-01-08" });
+  assert.equal(synced.circle.people[0].role, "writes for Example Council");
+  assert.match(synced.phone.threads[0].role, /writes for Example Council/);
 });

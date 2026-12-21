@@ -18,7 +18,7 @@
 // 10"). An offer kept before this, with none, keeps what it always did (investors.js, corporation.test.js): a part of
 // his part, out of his stake alone, the money where he says (10% of his 90 is 9 points, leaving 81, nobody else's
 // changed). Kept as it was, and shown so before he says yes: never reread. Pure.
-import { normalizeCharacter, withMoneyIn, fortuneOf } from "./character.js";
+import { holderFirmOf, normalizeCharacter, withGroupWorths, withMoneyIn, fortuneOf } from "./character.js";
 import { acceptOffer, normalizeInvestors, refuseOffer } from "./investors.js";
 import { isGameDate, diffGameDays } from "./gameDates.js";
 
@@ -62,9 +62,8 @@ export const offerPreview = (world, offerId, { into = "" } = {}) => {
     const points = two(Math.min(firm.stake, offer.basis === "company" ? offer.percent : (firm.stake * offer.percent) / 100));
     if (!(points > 0)) return { needs: "noStake" };
     // A company under a holding of his is the holding's (character.js withHoldingWorths): its shares sold, the holding
-    // is paid, into its own account; never his pocket.
-    const holding = firm.parent ? firmOf(world, firm.parent) : null;
-    if (holding && !holding.account) return { needs: "noAccount" };
+    // is paid, into its own account. One that keeps no account has no money apart from his: he is paid.
+    const holding = holderFirmOf(world.character, firm.name);
     return { operation: "sale", money: offer.money, recipient: holding ? holding.name : "him", him: { before: firm.stake, after: two(firm.stake - points) }, investor: { who: offer.who, percent: points },
       holders: owned.holders.map((one) => ({ who: one.who, before: one.percent, after: one.percent })) };
   }
@@ -93,7 +92,7 @@ const withOwnership = (world, offer, preview) => {
     if (one.id === offer.id) return { ...one, status: "accepted", into: preview.recipient === "him" ? "him" : preview.recipient, share: preview.investor.percent, operation: preview.operation };
     return one.kind === "slice" && one.status === "accepted" && one.share > 0 && fold(one.what) === fold(offer.what) ? { ...one, share: two(one.share * kept) } : one;
   });
-  return { ...world, character, deals: { ...(world.deals || {}), gifts, offers } };
+  return withGroupWorths({ ...world, character, deals: { ...(world.deals || {}), gifts, offers } });
 };
 
 // The copies on the Deals tab follow the offer: refused, they are declined; taken, they are signed with no money of

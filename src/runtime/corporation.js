@@ -4,7 +4,7 @@
 // owns how much of each. Read off what the game keeps already: his businesses (character.js), his ventures and who owns
 // each (ventures.js), and the investors and the stock market (investors.js). Only `parent` is new: the company of his a
 // company sits under, set by him. It is how the page shows them, never who is paid: each keeps its own account. Pure.
-import { normalizeCharacter, withHoldingWorths } from "./character.js";
+import { normalizeCharacter, parentsAmong, withGroupWorths, withHoldingWorths } from "./character.js";
 import { companiesOf, normalizeInvestors } from "./investors.js";
 import { EARNING_STAGES, boostOf, companyVentures, monthlyIncome, normalizeVentures, ownerOf, venturesOwners } from "./ventures.js";
 
@@ -23,19 +23,8 @@ const productOf = (venture, owners) => ({ id: venture.id, name: venture.name, ki
 // His products no company of his owns: his own, by name or none ("Yours directly" on the page).
 const ownProducts = (record, owners) => normalizeVentures(record).ventures.filter(LIVE).filter((venture) => ownerOf(venture, owners) === "him" && ![...owners.him.slice(1), ...Object.keys(owners.held || {})].some((name) => companyVentures({ ventures: [venture] }, name).length));
 
-// The company each sits under, where that is another company of his and no loop comes of it; "" for the rest.
-const parentsOf = (companies) => {
-  const named = (name) => companies.find((b) => same(b.name, name)) || null;
-  return Object.fromEntries(companies.map((b) => {
-    let parent = named(b.parent);
-    const seen = new Set([fold(b.name)]);
-    for (let up = parent; up; up = named(up.parent)) {
-      if (seen.has(fold(up.name))) { parent = null; break; }
-      seen.add(fold(up.name));
-    }
-    return [b.name, parent && !same(parent.name, b.name) ? parent.name : ""];
-  }));
-};
+// The company each sits under, by the one rule their worth goes by (character.js parentsAmong); "" for the rest.
+const parentsOf = (companies) => Object.fromEntries([...parentsAmong(companies)].map(([b, parent]) => [b.name, parent?.name || ""]));
 
 // One company of his, as the page shows it.
 const companyRow = (world, b, owners, player) => {
@@ -58,6 +47,7 @@ export const companyTree = (world, player = "") => {
 // holds its share of the companies under it (character.js withHoldingWorths), so they are never counted twice.
 export const empireOf = (world, player = "") => {
   const owners = venturesOwners(world, player);
+  world = withGroupWorths(world);
   const parents = parentsOf(companiesOf(world));
   const companies = companiesOf(world).map((b) => companyRow(world, b, owners, player));
   const tops = companies.filter((row) => !parents[row.name]);

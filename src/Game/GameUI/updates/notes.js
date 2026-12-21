@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "Hire a press officer on the Press tab, or ask your Advisor to hire one. They are paid from your Fortune.",
         "They say yes to every interview and invitation for you, and pitch an outlet for you at each time skip.",
-        "Journalists go to them, not to you. You can still give an interview or go to an event yourself.",
+        "Journalists go to them, not to you, on event cards too. You can still give an interview or go to an event yourself.",
       ],
     }],
   },
@@ -95,7 +95,8 @@ const NEW_UPDATES = [
         "Check who will own what before accepting an investment. Refuse it once on either screen.",
         "A company with an investment offer open can still come to you with other deals.",
         "One-off payments happen once. A deal with no payment schedule waits for clarification.",
-        "A holding company is now worth its share of every company under it, and its totals count each company once.",
+        "A holding company is now worth its share of every company under it. Your totals and your wealth count each company once.",
+        "Shares sold in a company under a holding are the holding's, and so is the money.",
       ],
     }],
   },

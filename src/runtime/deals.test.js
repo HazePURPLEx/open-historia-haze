@@ -234,11 +234,11 @@ test("refusing an open deal pays nothing, and walking away twice changes nothing
 });
 
 test("a reply that signs before giving its terms: they are read first, then it signs (HazePURPLEx's 6.6 save)", () => {
-  const record = { deals: [{ id: "deal-n", with: "Natalie Massenet", status: "talking", turn: "him", terms: [], offers: {}, history: [] }] };
+  const record = { deals: [{ id: "deal-n", with: "Imogen Hale", status: "talking", turn: "him", terms: [], offers: {}, history: [] }] };
   const ops = readDealLines([
-    "[DEAL] update | with: Natalie Massenet | status: accepted | terms: theirs",
-    "[DEAL] term | with: Natalie Massenet | point: Equity | his: 10% of Zandarian AI Ltd | theirs: signed as offered",
-    "[DEAL] term | with: Natalie Massenet | point: Board | his: a separate board seat | theirs: she accepts it",
+    "[DEAL] update | with: Imogen Hale | status: accepted | terms: theirs",
+    "[DEAL] term | with: Imogen Hale | point: Equity | his: 10% of Example AI Ltd | theirs: signed as offered",
+    "[DEAL] term | with: Imogen Hale | point: Board | his: a separate board seat | theirs: she accepts it",
   ].join("\n"));
   const deal = normalizeDeals(applyDealOps(record, ops, { date: "2016-03-04" }).deals).deals[0];
   assert.equal(deal.status, "accepted");
@@ -246,9 +246,9 @@ test("a reply that signs before giving its terms: they are read first, then it s
 });
 
 test("someone on his company's payroll is paid there, never by a signed deal as well", () => {
-  const deals = { deals: [{ id: "deal-n", with: "Natalie Massenet", status: "accepted", signed: "2016-03-04", turn: "him", terms: [], offers: {}, pay: { amount: 300000, every: "year" }, history: [] }] };
-  const firm = (salary) => ({ businesses: [{ id: "biz-2", name: "Zandarian AI Ltd", stake: 90, account: true, bank: 1000, directors: [{ name: "Natalie Massenet", role: "CEO", salary }] }] });
-  const paid = (character) => withDealsPaid({ deals, character }, "Zandar Zandarian", "2016-03-04", "2016-03-11").notes.filter((note) => note.startsWith("Natalie"));
+  const deals = { deals: [{ id: "deal-n", with: "Imogen Hale", status: "accepted", signed: "2016-03-04", turn: "him", terms: [], offers: {}, pay: { amount: 300000, every: "year" }, history: [] }] };
+  const firm = (salary) => ({ businesses: [{ id: "biz-2", name: "Example AI Ltd", stake: 90, account: true, bank: 1000, directors: [{ name: "Imogen Hale", role: "CEO", salary }] }] });
+  const paid = (character) => withDealsPaid({ deals, character }, "Zandar Zandarian", "2016-03-04", "2016-03-11").notes.filter((note) => note.startsWith("Imogen"));
   assert.deepEqual(paid(firm(300000)), [], "her salary is the company's");
   assert.equal(paid(firm(0)).length, 1, "with no salary there, the deal pays as it always did");
 });

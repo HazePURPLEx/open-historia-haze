@@ -64,7 +64,8 @@ function coverage(s, people, opportunities) {
     appearances.push(seen);
     if (visible !== seen.identityId) continue;
     const outlet = r.outlet;
-    if (r.kind === "interview" && !cover) {
+    // (With a press officer, journalists go to them: no card. runtime/press.js.)
+    if (r.kind === "interview" && !cover && !world.deals?.pressOfficer) {
       const contactId = "desk-" + r.id;
       if (rows(world.circle?.people).some(c => c.id === contactId)) continue;
       pressDesks.set(contactId, outlet);

@@ -20,7 +20,7 @@ import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { HOME_KINDS, homeKindOf } from "./homeRise.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
-import { fortuneOf, livingHomeOf, netWorthOf, withMoneyIn, withMoneyOut } from "./character.js";
+import { fortuneOf, livingHomeOf, netWorthOf, parseAmount, withMoneyIn, withMoneyOut } from "./character.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -119,7 +119,10 @@ export const withOfficerAnswers = (world, { date = "", player = "" } = {}) => {
 // Hired (or another in their place) the day `date`; `null` lets them go.
 export const withPressOfficer = (world, officer, { date = "", player = "" } = {}) => {
   const { pressOfficer: _gone, ...deals } = world?.deals || {};
-  const hired = officer ? normalizePressOfficer({ ...officer, since: date, paidThrough: date }) : null;
+  // (The one he has, written again, is a change of their pay: hired when they were, and owed since they were last paid.)
+  const had = pressOfficerOf(world);
+  const kept = officer && had && fold(officer.name) === fold(had.name) ? had : null;
+  const hired = officer ? normalizePressOfficer({ ...officer, since: kept?.since || date, paidThrough: kept?.paidThrough || date }) : null;
   if (officer && !hired) return world;
   return withOfficerAnswers({ ...world, deals: hired ? { ...deals, pressOfficer: hired } : deals }, { date, player });
 };
@@ -129,11 +132,13 @@ const payOfficer = (world, to, player) => {
   if (!officer || !isGameDate(to) || !officer.paidThrough || diffGameDays(officer.paidThrough, to) <= 0) return { world, notes: [] };
   const owed = Math.round((officer.salary * diffGameDays(officer.paidThrough, to)) / 365);
   const paid = owed > 0 ? withMoneyOut(world, player, { amount: owed, text: `${officer.name}, press officer`, date: to }) : { world, paid: 0 };
-  if (owed > 0 && paid.paid < owed) {
+  // (Where he keeps no Fortune the game moves, nothing is ever taken, and nobody goes unpaid.)
+  const has = fortuneOf(world, player);
+  if (owed > 0 && paid.paid < owed && has !== null && Number.isFinite(has)) {
     const { pressOfficer: _gone, ...deals } = paid.world.deals || {};
     return { world: { ...paid.world, deals }, notes: [`${officer.name} left: he could not pay them`] };
   }
-  return { world: { ...paid.world, deals: { ...paid.world.deals, pressOfficer: { ...officer, paidThrough: to } } }, notes: owed > 0 ? [`${officer.name} paid ${count(owed)}`] : [] };
+  return { world: { ...paid.world, deals: { ...paid.world.deals, pressOfficer: { ...officer, paidThrough: to } } }, notes: paid.paid > 0 ? [`${officer.name} paid ${count(paid.paid)}`] : [] };
 };
 
 // --- How much of a story it is ---------------------------------------------------------------------------
@@ -354,8 +359,12 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
       next = pitchPress(next, { outlet: fields.outlet, size, about, mention: fields.mention, angle: fields.angle }, { date });
       if (pressOf(next).length > before) { pitched += 1; notes.push(`${pressOfficerOf(next).name} pitched ${oneLine(fields.outlet, 80)}`); }
     } else if (!skip && his && op === "officer") {
-      const hired = withPressOfficer(next, { name: fields.name, salary: Number(String(fields.salary ?? "").replace(/[^0-9.]/g, "")) || PRESS_OFFICER_SALARY }, { date, player });
-      if (hired !== next) { next = hired; notes.push(`${pressOfficerOf(next).name} hired as his press officer`); }
+      // (A salary it cannot read is the one they have, or the usual.)
+      const had = pressOfficerOf(next);
+      const same = had && fold(had.name) === fold(fields.name);
+      const salary = parseAmount(fields.salary);
+      const hired = withPressOfficer(next, { name: fields.name, salary: salary > 0 ? salary : same ? had.salary : PRESS_OFFICER_SALARY }, { date, player });
+      if (JSON.stringify(pressOfficerOf(hired)) !== JSON.stringify(had)) { next = hired; notes.push(same ? `${had.name} is on ${count(pressOfficerOf(next).salary)} a year` : `${pressOfficerOf(next).name} hired as his press officer`); }
     } else if (!skip && his && op === "dismiss") {
       const officer = pressOfficerOf(next);
       if (officer) { next = withPressOfficer(next, null, { date, player }); notes.push(`${officer.name} let go`); }

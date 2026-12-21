@@ -10,6 +10,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { offerPreview, resolveBusinessOffer } from "../../runtime/businessOffers.js";
 import { askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeInvestors, seekOffers, SHARES, SLICE_FROM, tradeShares, WHOLE_FROM } from "../../runtime/investors.js";
+import { holderFirmOf } from "../../runtime/character.js";
 import { EARNING_STAGES, normalizeVentures, ventureWorth } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
@@ -43,13 +44,13 @@ const OwnershipAfter = ({ preview, company, fmt }) => {
 };
 
 // Whose pocket the money goes in: the company's, to spend on it, or his own, taxed.
-const Into = ({ company, value, onChange }) => (
+const Into = ({ company, holder, value, onChange }) => (
   <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Where the money goes</span>
-    <select value={value} onChange={(event) => onChange(event.target.value)} style={field}>{company?.account && <option value="company">{`${company.name}'s account`}</option>}<option value="him">{company?.parent ? `${company.parent}'s account: it sells part of its share` : "Your own pocket, taxed"}</option></select>
+    <select value={value} onChange={(event) => onChange(event.target.value)} style={field}>{company?.account && <option value="company">{`${company.name}'s account`}</option>}<option value="him">{holder ? `${holder.name}'s account: it sells part of its share` : "Your own pocket, taxed"}</option></select>
   </label>
 );
 
-const OfferCard = ({ offer, company, gifts, offers, busy, locked, fmt, write, context }) => {
+const OfferCard = ({ offer, company, companies, holder, gifts, offers, busy, locked, fmt, write, context }) => {
   const [doing, setDoing] = useState("");
   const [into, setInto] = useState(company?.account ? "company" : "him");
   const [more, setMore] = useState("");
@@ -61,7 +62,7 @@ const OfferCard = ({ offer, company, gifts, offers, busy, locked, fmt, write, co
     if (!["accepted", "refused"].includes(out.status)) throw new Error(NOT_DONE[out.reason] || NOT_DONE.decision);
     return out.world;
   });
-  const preview = !whole && company ? offerPreview({ character: { businesses: [company] }, deals: { offers, gifts } }, offer.id, { into }) : null;
+  const preview = !whole && company ? offerPreview({ character: { businesses: companies }, deals: { offers, gifts } }, offer.id, { into }) : null;
   return (
     <div style={card} data-oh-offer="">
       <div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{offer.who}</div>
@@ -76,7 +77,7 @@ const OfferCard = ({ offer, company, gifts, offers, busy, locked, fmt, write, co
       )}
       {!locked && doing === "take" && (
         <div style={{ ...row, alignItems: "end", marginTop: "0.5rem" }}>
-          {!whole && <Into company={company} value={into} onChange={setInto} />}
+          {!whole && <Into company={company} holder={holder} value={into} onChange={setInto} />}
           {whole && <span style={soft}>Sell it for good?</span>}
           <button type="button" disabled={busy} style={pill(true)} onClick={() => void decide("accept")}>{`Yes, take ${fmt(offer.money)}`}</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Not yet</button>
@@ -105,7 +106,7 @@ const PriceLine = ({ history }) => {
   return <svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", height: "46px", margin: "0.35rem 0", width: "100%" }}><polyline points={points} fill="none" stroke={prices.at(-1) >= prices[0] ? "#4ade80" : "#fca5a5"} strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>;
 };
 
-const CompanyCard = ({ company, float, seeking, busy, locked, fmt, fortune, write, context }) => {
+const CompanyCard = ({ company, holder, float, seeking, busy, locked, fmt, fortune, write, context }) => {
   const [doing, setDoing] = useState("");
   const [part, setPart] = useState(20);
   const [shares, setShares] = useState("");
@@ -119,9 +120,9 @@ const CompanyCard = ({ company, float, seeking, busy, locked, fmt, fortune, writ
     <div style={card} data-oh-owned="">
       <div style={row}>
         <span data-no-translate style={{ flex: 1, fontSize: "0.9rem", fontWeight: 700 }}>{company.name}</span>
-        <span style={{ fontSize: "0.8rem" }}>{`You own ${company.stake}%`}</span>
+        <span style={{ fontSize: "0.8rem" }}>{company.parent ? `${company.parent} owns ${company.stake}%` : `You own ${company.stake}%`}</span>
       </div>
-      <div style={soft}>{`Worth ${fmt(company.value)}. Your part: ${fmt((company.value * company.stake) / 100)}.`}</div>
+      <div style={soft}>{company.parent ? `Worth ${fmt(company.value)}. ${company.parent}'s part: ${fmt((company.value * company.stake) / 100)}.` : `Worth ${fmt(company.value)}. Your part: ${fmt((company.value * company.stake) / 100)}.`}</div>
       {float && (<>
         <div style={{ fontSize: "0.95rem", fontWeight: 800, marginTop: "0.3rem" }}><span data-no-translate>{fmt(float.price, { pence: true })}</span> <span style={soft}>a share</span>{moved ? <span data-no-translate style={{ color: moved > 0 ? "#4ade80" : "#fca5a5", fontSize: "0.8rem" }}>{` ${moved > 0 ? "▲" : "▼"} ${Math.abs(moved)}%`}</span> : null}</div>
         <PriceLine history={float.history} />
@@ -142,7 +143,7 @@ const CompanyCard = ({ company, float, seeking, busy, locked, fmt, fortune, writ
       {!locked && doing === "float" && (
         <div style={{ ...row, alignItems: "end", marginTop: "0.5rem" }}>
           <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>How much to sell</span><select value={part} onChange={(event) => setPart(Number(event.target.value))} style={field}>{FLOAT_SOLD.map((percent) => <option key={percent} value={percent}>{`${percent}%: ${fmt((company.value * percent) / 100)}`}</option>)}</select></label>
-          <Into company={company} value={into} onChange={setInto} />
+          <Into company={company} holder={holder} value={into} onChange={setInto} />
           <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((world) => floatCompany(world, company.name, part, { ...context, into }))}>Float it</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Not yet</button>
           <span style={{ ...soft, flexBasis: "100%" }}>This can't be taken back. From then on anyone can buy its shares.</span>
@@ -151,9 +152,9 @@ const CompanyCard = ({ company, float, seeking, busy, locked, fmt, fortune, writ
       {!locked && (doing === "sell" || doing === "buy") && (
         <form style={{ ...row, marginTop: "0.5rem" }} onSubmit={(event) => { event.preventDefault(); void done((world) => tradeShares(world, company.name, doing === "sell" ? -wanted : wanted, context)); }}>
           <input aria-label="Percent of the company" placeholder="% of the company" inputMode="decimal" value={shares} onChange={(event) => setShares(event.target.value)} style={field} autoFocus />
-          <button type="submit" disabled={busy || !wanted || (doing === "sell" ? wanted > company.stake : wanted > 100 - company.stake || (typeof fortune === "number" && cost > fortune))} style={pill(true)}>{doing === "sell" ? `Sell for ${fmt(cost)}` : `Buy for ${fmt(cost)}`}</button>
+          <button type="submit" disabled={busy || !wanted || (doing === "sell" ? wanted > company.stake : wanted > 100 - company.stake || (holder ? cost > holder.bank : typeof fortune === "number" && cost > fortune))} style={pill(true)}>{doing === "sell" ? `Sell for ${fmt(cost)}` : `Buy for ${fmt(cost)}`}</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Cancel</button>
-          <span style={{ ...soft, flexBasis: "100%" }}>{doing === "sell" ? "The money is yours, and taxed." : "You pay from your own money."}</span>
+          <span style={{ ...soft, flexBasis: "100%" }}>{holder ? `${holder.name} trades them, through its own account.` : doing === "sell" ? "The money is yours, and taxed." : "You pay from your own money."}</span>
         </form>
       )}
     </div>
@@ -194,10 +195,10 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       <div style={{ ...soft, marginBottom: "0.5rem" }}>When your company is worth enough, people offer money for a slice of it, or to buy one of your apps outright. Offers come with time skips, and only you can say yes.</div>
       <div style={heading}>Offers</div>
       {open.length === 0 && <div style={soft}>Nobody has made an offer yet.</div>}
-      {open.map((offer) => <OfferCard key={`${offer.id}${offer.money}${offer.final}`} offer={offer} company={named(companies, offer.what)} gifts={gifts} offers={offers} busy={busy} locked={locked} fmt={fmt} write={write} context={context} />)}
+      {open.map((offer) => <OfferCard key={`${offer.id}${offer.money}${offer.final}`} offer={offer} company={named(companies, offer.what)} companies={companies} holder={holderFirmOf(sheet, offer.what)} gifts={gifts} offers={offers} busy={busy} locked={locked} fmt={fmt} write={write} context={context} />)}
       <div style={heading}>Your companies</div>
       {companies.length === 0 && <div style={soft}>You have no company yet.</div>}
-      {companies.map((company) => <CompanyCard key={company.id || company.name} company={company} float={named(floats, company.name, "company")} seeking={sought(company.name)} busy={busy} locked={locked} fmt={fmt} fortune={fortune} write={write} context={context} />)}
+      {companies.map((company) => <CompanyCard key={company.id || company.name} company={company} holder={holderFirmOf(sheet, company.name)} float={named(floats, company.name, "company")} seeking={sought(company.name)} busy={busy} locked={locked} fmt={fmt} fortune={fortune} write={write} context={context} />)}
       {ventures.length > 0 && <div style={heading}>Sell one of your apps or businesses</div>}
       {ventures.map((venture) => (
         <div key={venture.name} style={{ ...card, ...row }}>

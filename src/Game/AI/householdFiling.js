@@ -45,7 +45,7 @@ export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply)
 // A record line the model labelled ("Filed: [DEAL] update | …", "**Saved:** [VENTURE] …") is the record line it is: the
 // label in front of one of the tags above is taken off, so each record's reader (anchored to a line's start) reads it.
 // By the tag alone, never by the label's words: GLM 5.3 wrote "Filed: " before every record line it gave, and none of
-// them was filed by the reply (the Natalie Massenet contract, 4 March 2016: HazePURPLEx's 6.6 save, 2026-12-21).
+// them was filed by the reply (a contract signed in the chat: HazePURPLEx, 2026-12-21).
 const LABELLED = new RegExp(`^([ \\t>]*)[*_]{0,2}[A-Za-z]{2,12}[*_]{0,2}:[*_]{0,2}[ \\t]*(?=${HAS_SOMETHING.source})`, "gim");
 // (Outside ``` fences: a block is shown as it was written.)
 export const unlabelRecordLines = (reply) => {

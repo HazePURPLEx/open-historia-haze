@@ -6,14 +6,14 @@ import { hasRecordLines, prepareHouseholdFiling, unlabelRecordLines } from "./ho
 import { collectAdvisorReply } from "../../runtime/advisorActions.js";
 
 const game = { country: "Zandar Zandarian", gameDate: "2016-03-04", round: 14 };
-const world = { household: { contacts: [] }, circle: { people: [] }, deals: { deals: [{ id: "deal-1", with: "Natalie Massenet", about: "CEO of Zandarian AI Ltd", status: "talking", turn: "him", terms: [], offers: {}, history: [], started: "2016-02-29" }] } };
+const world = { household: { contacts: [] }, circle: { people: [] }, deals: { deals: [{ id: "deal-1", with: "Imogen Hale", about: "CEO of Example AI Ltd", status: "talking", turn: "him", terms: [], offers: {}, history: [], started: "2016-02-29" }] } };
 const asked = "Agree to final terms and appoint her CEO of Zandarian AI";
 const reply = [
   "I shake it. It's done.",
   "",
-  "Filed: [DEAL] update | with: Natalie Massenet | status: accepted | terms: theirs",
-  "Filed: [CIRCLE] update | name: Natalie Massenet | role: CEO of Zandarian AI Ltd",
-  "**Saved:** [DEAL] term | with: Natalie Massenet | point: Board | his: separate board seat | theirs: she accepts it",
+  "Filed: [DEAL] update | with: Imogen Hale | status: accepted | terms: theirs",
+  "Filed: [CIRCLE] update | name: Imogen Hale | role: CEO of Example AI Ltd",
+  "**Saved:** [DEAL] term | with: Imogen Hale | point: Board | his: separate board seat | theirs: she accepts it",
 ].join("\n");
 
 test("a label before a record tag is taken off; prose, voices and fenced examples are left as they are", () => {
@@ -26,7 +26,7 @@ test("a label before a record tag is taken off; prose, voices and fenced example
 test("the labelled contract is filed whole: signed, with the board seat it gave", async () => {
   const apply = await prepareHouseholdFiling(unlabelRecordLines(reply), { advisor: true, asked }, game);
   const out = apply(world);
-  const deal = out.world.deals.deals.find((one) => one.with === "Natalie Massenet");
+  const deal = out.world.deals.deals.find((one) => one.with === "Imogen Hale");
   assert.equal(deal.status, "accepted");
   assert.equal(deal.terms.find((term) => term.point === "Board")?.theirs, "she accepts it");
   assert.doesNotMatch(out.reply, /Filed:|\[DEAL\]/);
