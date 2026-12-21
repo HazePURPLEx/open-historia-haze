@@ -51,7 +51,7 @@ test("nothing reads an event's words to move the map: only its operations do, in
   const rules = gameplay.slice(gameplay.indexOf("const FOLDED_SKIP_CONSEQUENCES = ["), gameplay.indexOf("].join(\"\\n\");", gameplay.indexOf("const FOLDED_SKIP_CONSEQUENCES = [")));
   assert.match(rules, /What an event's impacts say is ALL that happens to the map/);
   assert.match(rules, /Aleppo falls\\" always carries the op that shows it, whoever took it\./);
-  assert.match(rules, /When that outcome moves land \(an annexation carried out, a region taken\), the same event carries the regionTransfers or regionControlOps that move it; an order that fails or is put off moves none\./);
+  assert.match(rules, /When the order moves land \(an annexation, a region taken\), the same event carries the regionTransfers or regionControlOps that move it\./);
 });
 
 test("a capture is a capture for the engine; a treaty's transfer is not", () => {
