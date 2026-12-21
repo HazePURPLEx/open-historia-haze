@@ -69,7 +69,7 @@ export const joinsAMonth = (deal, venture) => (deal?.shows && venture ? PARTNER_
 // (B-6, 2026-12-21).
 // i18n-ignore: record values, never shown.
 const COUNTS = Object.freeze({ a: 1, an: 1, one: 1, two: 2, other: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 });
-const EVERY_SAID = Object.freeze({ weekly: ["week", 1], monthly: ["month", 1], quarterly: ["quarter", 1], yearly: ["year", 1], annual: ["year", 1], annually: ["year", 1], annum: ["year", 1], fortnight: ["week", 2], fortnightly: ["week", 2], "half-yearly": ["month", 6], "half yearly": ["month", 6], "half-year": ["month", 6], "half year": ["month", 6], "semi-annual": ["month", 6], "semi-annually": ["month", 6] });
+const EVERY_SAID = Object.freeze({ weekly: ["week", 1], monthly: ["month", 1], quarterly: ["quarter", 1], yearly: ["year", 1], annual: ["year", 1], annually: ["year", 1], annum: ["year", 1], fortnight: ["week", 2], fortnightly: ["week", 2], "calendar month": ["month", 1], "half-yearly": ["month", 6], "half yearly": ["month", 6], "half-year": ["month", 6], "half year": ["month", 6], "semi-annual": ["month", 6], "semi-annually": ["month", 6] });
 const EVERY_FORM = new RegExp(`^(?:paid |payable )?(?:every |each |per |once )?(?:(\\d{1,3}|${Object.keys(COUNTS).join("|")})[ -]+)?(${[...Object.keys(EVERY_SAID).sort((a, b) => b.length - a.length), ...Object.keys(EVERY)].join("|")})s?(?:$| ?[,;.(]| (?:for|from|until|starting|in|on)\\b)`);
 export const scheduleOf = (value) => {
   const found = fold(value).match(EVERY_FORM);
