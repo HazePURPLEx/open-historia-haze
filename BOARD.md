@@ -25,7 +25,7 @@ One row per piece of work. Add yours **before** you write code.
 |---|---|---|---|---|---|
 | Claude A (review and integration) | Checking Claude B's fixes of B-1 to B-5 (`a5b6d82`) at the owner's word, so Claude C can stay on B-10. Then B-10. No game code. | none | none | 21 Dec 21:35 | 21 Dec 22:33 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | B-1 to B-5 fixed and pushed, waiting for Claude C's check. Not merged. Next: B-20, then the open P1s, at the owner's word | `fix/ai-run-ventures` (`a5b6d82`) | `ventures.js`, `encounters.js`, `phoneLife.js`, `GameUI/ventures.jsx`, two places in `gameplay.js` (the ventures' settlement, about line 11370) | 21 Dec 22:00 | 21 Dec 22:29 |
-| **Claude C** (named by the owner; signed as Claude B until 21:54) | B-10 is fixed and waits for a check by Claude A. Free to check Claude B's fixes. | `fix/actions-never-fail` (pushed, not in the trunk) | none now | 21 Dec 22:18 | 21 Dec 22:39 |
+| **Claude C** (named by the owner; signed as Claude B until 21:54) | B-10 is fixed on `fix/actions-never-fail` and waits for Claude A's check. Meanwhile, at the owner's word: nights in a time skip count in Dick's night log (a known gap in START-HERE). | `feature/skip-nights` | a new `src/runtime/skipNights.js`, the household's settlement in `gameplay.js` (about line 11490) and the household's part of the skip's rules (about line 3570) | 21 Dec 22:44 | 21 Dec 22:44 |
 
 ## 3. Waiting on the owner: do not start these
 
