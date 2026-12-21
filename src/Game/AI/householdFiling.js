@@ -26,6 +26,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { fileScheduleReply } from "../../runtime/schedule.js";
 import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
+import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileDealReply } from "../../runtime/deals.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
@@ -154,6 +155,9 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const own = advisor && keepsPerson(state.world) ? readPersonLines(state.world, state.reply, { date, player }) : { world: state.world, changed: false, notes: [], reply: state.reply };
       // And his ventures (runtime/ventures.js), the Advisor's too.
       const made = advisor ? fileVentureReply(own.world, own.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      if (made.changed && mayLaunch && !fromSkip && vetted) {
+        made.world = keepEditedCompanyDecisions(own.world, made.world, player);
+      }
       // And his deals, and what he has settled (runtime/deals.js), the Advisor's too: what is read back off a story
       // signs nothing, and off a time skip's speaks for the other side alone.
       const dealt = advisor ? fileDealReply(made.world, made.reply, { date, player, leader: leaderOf(made.world, player)?.name || player, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
@@ -228,7 +232,7 @@ export async function confirmBusinessTransfer(before, command, { player, date, r
   let draft = command.world;
   if (rest.length) {
     const apply = await prepareHouseholdFiling(rest.join("\n"), { advisor: true }, { country: player, gameDate: date, round });
-    draft = apply(draft).world;
+    draft = keepEditedCompanyDecisions(draft, apply(draft).world, player);
   }
   const invalid = () => refuse("Check the company, amount and available funds. Nothing was transferred.");
   const pennies = n => Math.round(Number(n) * 100);

@@ -8,6 +8,7 @@
 
 import React, { useMemo, useState } from "react";
 import { BusinessPanel } from "./enterprise.jsx";
+import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { companyCashDelta } from "../../runtime/businessAccounts.js";
 import { CompanyDesk } from "./companyDesk.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -433,7 +434,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, { ...world, ventures: change(normalizeVentures(world?.ventures)) }, { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, keepEditedCompanyDecisions(world, { ...world, ventures: change(normalizeVentures(world?.ventures)) }, game?.country || ""), { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));

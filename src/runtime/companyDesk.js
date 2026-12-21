@@ -152,6 +152,26 @@ export const keepCompanyDecision = (world, player, company, ventureId, field) =>
   const instructions = { ...policy.instructions, [v.id]: { ...policy.instructions?.[v.id], [field]: value } };
   return withPolicy(world, player, company, { instructions });
 };
+// Only pin actual player edits in an existing managed company. Background filings never call this.
+export const keepEditedCompanyDecisions = (before, after, player) => {
+  const policies = policiesOf(after, player);
+  if (!policies.length) return after;
+  const owners = venturesOwners(after, player);
+  const previous = new Map(normalizeVentures(before.ventures).ventures.map(v => [v.id, v]));
+  let next = after;
+  for (const v of normalizeVentures(after.ventures).ventures) {
+    const old = previous.get(v.id);
+    const company = payerOf(v, owners).company;
+    if (!old || !policies.some(policy => same(policy.company, company))) continue;
+    for (const field of ["staff", "marketing"]) {
+      if (v[field] !== old[field] && v[field] != null && v[field] !== "") {
+        next = keepCompanyDecision(next, player, company, v.id, field);
+      }
+    }
+  }
+  return next;
+};
+
 // Revoking: no more authority from today; signed commitments and what was done stay.
 export const withPolicyRevoked = (world, player, company) => withPolicy(world, player, company, { mode: "conserve", ceiling: 0, scope: { hire: false, market: false, expand: false } });
 

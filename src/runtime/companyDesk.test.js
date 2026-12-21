@@ -115,11 +115,29 @@ test("the chief sets a company's policy and approves a waiting decision in plain
   const { executeAdvisorCommand } = await import("./advisorCommands.js");
   const ctx = { player: "P1", date, round: 1, chief: true };
   const set = executeAdvisorCommand(controlled(), "Set Aldwych Holdings to delegate with £25k protected and a £50k ceiling", { ...ctx, id: "pol" });
-  assert.match(set.text, /runs on delegate: £25000 protected, up to £50000 a project/);
+  assert.match(set.text, /runs on delegate: £25000 protected, up to £50000 per review/);
   const waiting = proposeProject(set.world, "P1", "Aldwych Holdings", { id: "line", what: "A second production line", cost: 60000 }, { date });
   assert.equal(waiting.status, "approval");
   const approved = executeAdvisorCommand(waiting.world, "Approve the second production line", { ...ctx, id: "ok" });
   assert.match(approved.text, /goes ahead: £60,000 paid from Aldwych Holdings on your approval/);
   assert.equal(approved.world.character.businesses[0].bank, 40000);
   assert.equal(executeAdvisorCommand(approved.world, "Approve the second production line", { ...ctx, id: "ok2" }).world, approved.world);
+});
+
+test("changing a reserve does not reinstate restricted powers and a manual hold covers one review", async () => {
+  const {executeAdvisorCommand} = await import("./advisorCommands.js");
+  const {keepEditedCompanyDecisions,policyOf} = await import("./companyDesk.js");
+  const company = "Aldwych Holdings";
+  const scope = {hire:true, market:false, expand:false};
+  const before = withPolicy(controlled(), "P1", company, {mode:"delegate", scope});
+  const {world} = executeAdvisorCommand(before,"Set Aldwych Holdings to delegate with £30k protected and a £50k ceiling",
+    {player:"P1", date, round:1, chief:true, id:"edit-reserve"});
+  assert.equal(policyOf(world,"P1",company).reserve,30000);
+  assert.deepEqual(policyOf(world,"P1",company).scope,scope);
+  const app = {id:"v", owner:company, name:"Studio", kind:"app", audience:50000, stage:"launched", staff:3};
+  const at = staff => ({...world,ventures:{ventures:[{...app,staff}]}});
+  const edited = keepEditedCompanyDecisions(at(3),at(4),"P1");
+  const first = settleCompanyPolicies(edited,"P1","2016-01-06","2016-01-13");
+  assert.deepEqual(first.controls.v.staff,{by:"player",target:4});
+  assert.equal(policyOf(first.world,"P1",company).instructions?.v?.staff,undefined);
 });
