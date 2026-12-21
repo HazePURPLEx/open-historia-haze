@@ -1,7 +1,7 @@
 /*! Open Historia — native event cards, connected to the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Integration (Agent 4). The same cards in the Advisor and on the timeline: built from the live world each render
-// (never saved), and a choice saved through the regular world writer. Shows nothing in a game that was not switched
-// on (runtime/nativeEvents/host/switch.js), and nothing once the game is shared.
+// (never saved), and a choice saved through the regular world writer. Shows nothing with "Event cards" off in the
+// game's setup, in a game it never switched on, or once the game is shared.
 //
 // A choice takes the turn lock first (enterSimulation): a click during a time skip waits for the skip to land and is
 // then checked against the world as it stands, so the skip's save can never undo it. A refusal is said on the card.
@@ -15,6 +15,8 @@ import { hostingSharedGame } from "../../../runtime/humanPolities.js";
 import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
 import { enterSimulation, endSimulation } from "../../AI/simulationStatus.js";
 import { chooseNativeEvent, nativeEventCards, nativeEventsOn, refusalText } from "../../../runtime/nativeEvents/host/session.js";
+import { nativeEventsSwitchOn } from "../../../runtime/nativeEvents/host/switch.js";
+import { useActiveFeatures } from "../../../runtime/gameFeatures.js";
 
 const campaign = () => {
   try { return String(getLibraryState()?.activeGameId ?? "").trim(); } catch { return ""; }
@@ -28,8 +30,10 @@ const liveOptions = () => {
 export default function NativeEventsHost({ compact = false }) {
   const world = useRuntimeState("world");
   const game = useRuntimeState("game");
+  const features = useActiveFeatures();
   const [refused, setRefused] = useState(null);
-  const cards = useMemo(() => (nativeEventsOn(world) && game ? nativeEventCards(world, game, liveOptions()).cards : []), [world, game]);
+  // "Event cards" off in the game's setup: none shown.
+  const cards = useMemo(() => (nativeEventsSwitchOn() && nativeEventsOn(world) && game ? nativeEventCards(world, game, liveOptions()).cards : []), [world, game, features]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cards.length) return null;
   const onChoose = async ({ occurrenceId, optionId }) => {
     let reason = "";

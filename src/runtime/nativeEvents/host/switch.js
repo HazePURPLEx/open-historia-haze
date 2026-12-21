@@ -1,15 +1,12 @@
-/*! Open Historia — native events: the testing switch © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Native events are off for everyone until they are released. To try them on a game: open the game with
-// ?nativeEvents=on in the address once (it is remembered on this device; ?nativeEvents=off forgets it). The next time
-// skip of a Roboticist game then switches that game on, from that day. Nothing else turns it on.
-const KEY = "oh.nativeEvents";
+/*! Open Historia — native events: the game's setting © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Event cards" in the game's setup (server/gameFeatures.js, under Personal screens), on unless the scenario or the
+// game turns it off. Only a game whose player has a pack's powers (the Roboticist) is ever switched on by it.
+import { getActiveFeatures, isActiveFeatureEnabled } from "../../gameFeatures.js";
 
-export function nativeEventsSwitchOn() {
+export const nativeEventsSwitchOn = () => {
   try {
-    const asked = new URLSearchParams(globalThis.location?.search ?? "").get("nativeEvents");
-    if (asked === "on" || asked === "off") globalThis.localStorage?.setItem(KEY, asked);
-    return globalThis.localStorage?.getItem(KEY) === "on";
+    return isActiveFeatureEnabled("personalScreens") && getActiveFeatures()?.personalScreens?.nativeEvents !== false;
   } catch {
     return false;
   }
-}
+};

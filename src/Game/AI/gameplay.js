@@ -11563,8 +11563,10 @@ const applySimulationResult = async ({
     const nativeOptions = { campaignId, activeId: activeCampaignId(), shared: hostingSharedGame() || inSharedGame() };
     const from = normalizeString(baseGame.gameDate);
     let nativeWorld = worldWithImpacts;
-    if (nativeEventsSwitchOn() && !nativeWorld.nativeEvents) nativeWorld = activateNativeEvents(nativeWorld, { ...nextGame, gameDate: from }, nativeOptions);
-    const native = landNativeEvents(nativeWorld, nextGame, from, { ...nativeOptions, before: baseWorld });
+    const nativeOn = nativeEventsSwitchOn();
+    if (nativeOn && !nativeWorld.nativeEvents) nativeWorld = activateNativeEvents(nativeWorld, { ...nextGame, gameDate: from }, nativeOptions);
+    // The setting off: no new cards (the days pass unplanned; switched on again, planning starts from that day).
+    const native = nativeOn ? landNativeEvents(nativeWorld, nextGame, from, { ...nativeOptions, before: baseWorld }) : { world: nativeWorld, accepted: [] };
     worldWithImpacts = native.world;
     if (native.refused) logDebugEvent("turn", `Native events: landing refused (${native.refused}).`, undefined, { verbose: true });
     else if (native.accepted.length) logDebugEvent("turn", `Native events: ${native.accepted.length} card(s) from ${from} to ${normalizeString(nextGame.gameDate)}.`, undefined, { verbose: true });

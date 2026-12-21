@@ -128,3 +128,11 @@ Reviews: [integrator-review.md](integrator-review.md) (QA `038da033`, Agent 2 `9
 - A real save in the game window with screenshots, desktop and phone.
 - Facts for events 4 to 13 in a real game (each needs the owner's rules).
 - The update notice, at switch-on.
+
+### Checkpoint 3b: a real setting instead of a hidden switch
+
+The console and address switch is gone. "Event cards" is a toggle in the game's own setup, under Personal screens (`server/gameFeatures.js`, `personalScreens.nativeEvents`, on by default). It only ever switches on a game whose player has the pack's powers (the Roboticist); anywhere else it does nothing. Turned off, no new cards are planned and any waiting are hidden.
+
+The request comparison's control game sets it off when it is created. Control against on, two 7-day skips: the control stays off, the on game has a card pending, and every request is identical.
+
+Feature, catalog, notice, no-gradients and native tests: 201 pass. The pinned defaults in `gameFeaturesPersistence.test.js` now include `nativeEvents: true`.

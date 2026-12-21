@@ -71,7 +71,9 @@ if (mode === "seed") {
     if (asset.format === "base64") { asset.data = await file.async("base64"); asset.encoding = "base64"; } else asset.data = JSON.parse(await file.async("string"));
   }
   const scenario = db.importScenarioBundle(pack);
-  db.createGame({ id, name: id, scenarioId: scenario.scenario.id, setActive: true, gamePatch: { country: player } });
+  // The game's own "Event cards" setting (setup menu): off for the control, so only the "on" game ever plans cards.
+  db.createGame({ id, name: id, scenarioId: scenario.scenario.id, setActive: true, gamePatch: { country: player },
+    ...(variant === "on" ? {} : { features: { personalScreens: { nativeEvents: false } } }) });
   await refreshLibraryCatalog({ force: true });
   const bundle = await readGameStateBundle({ force: true });
   const world = normalizeWorldState(worldWithPlayerGroup(bundle.world, { name: player, kind: "person" }).world);
