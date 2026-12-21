@@ -35,7 +35,7 @@ const OwnershipAfter = ({ preview, company, fmt }) => {
   const others = (preview.holders || []).map((one) => `${one.who} ${one.after}%`);
   return (
     <div style={{ ...soft, flexBasis: "100%" }}>
-      <span>{preview.operation === "issue" ? `New shares: everyone who owns ${company.name} now owns a little less of it.` : "You sell part of your own shares: nobody else's change."}</span>{" "}
+      <span>{preview.operation === "issue" && preview.dilutes ? `New shares: everyone who owns ${company.name} now owns a little less of it.` : preview.operation === "issue" ? "An offer from before: it comes out of your part alone." : "You sell part of your own shares: nobody else's change."}</span>{" "}
       <span data-no-translate>{`${[`You ${preview.him.before}% → ${preview.him.after}%`, ...others, `${preview.investor.who} ${preview.investor.percent}%`].join(" · ")}.`}</span>{" "}
       <span>{preview.recipient === "him" ? `${fmt(preview.money)} to you, taxed.` : `${fmt(preview.money)} into ${company.name}'s account.`}</span>
     </div>

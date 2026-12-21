@@ -13,9 +13,11 @@
 //   into "him"      a SALE out of his own stake: he is paid, the investor holds what he gave up, nobody else changes.
 //   into "company"  an ISSUE of new shares: the company is paid, the investor holds the offer's percent of the company
 //                   after it, and every holder before (him, those he gave shares to, earlier investors) is diluted alike.
-// The offer's percent: `basis: "company"` is points of the whole company (selling 10 of his 90 leaves 80); with none,
-// as every offer before this was kept (investors.js), a part of his part (10% of his 90 is 9 points, leaving 81). An
-// issue is always of the whole company: "Issuing 10% new equity dilutes 90/10 to 81/9 plus the new 10." Pure.
+// The offer's percent: `basis: "company"` (every offer from now) is points of the whole company: sold, 10 of his 90
+// leaves 80; issued, 90/10 becomes 81/9 and the new 10 ("Issuing 10% new equity dilutes 90/10 to 81/9 plus the new
+// 10"). An offer kept before this, with none, keeps what it always did (investors.js, corporation.test.js): a part of
+// his part, out of his stake alone, the money where he says (10% of his 90 is 9 points, leaving 81, nobody else's
+// changed). Kept as it was, and shown so before he says yes: never reread. Pure.
 import { normalizeCharacter, withMoneyIn, fortuneOf } from "./character.js";
 import { acceptOffer, normalizeInvestors, refuseOffer } from "./investors.js";
 import { isGameDate, diffGameDays } from "./gameDates.js";
@@ -65,7 +67,12 @@ export const offerPreview = (world, offerId, { into = "" } = {}) => {
   if (into === "company") {
     if (!firm.account) return { needs: "noAccount" };
     const kept = 1 - offer.percent / 100;
-    return { operation: "issue", money: offer.money, recipient: firm.name, him: { before: firm.stake, after: two(firm.stake * kept) }, investor: { who: offer.who, percent: two(offer.percent) },
+    // An offer from before (no basis): out of his part alone, as it always was.
+    if (offer.basis !== "company") {
+      return { operation: "issue", dilutes: false, money: offer.money, recipient: firm.name, him: { before: firm.stake, after: two(firm.stake * kept) }, investor: { who: offer.who, percent: two((firm.stake * offer.percent) / 100) },
+        holders: owned.holders.map((one) => ({ who: one.who, before: one.percent, after: one.percent })) };
+    }
+    return { operation: "issue", dilutes: true, money: offer.money, recipient: firm.name, him: { before: firm.stake, after: two(firm.stake * kept) }, investor: { who: offer.who, percent: two(offer.percent) },
       holders: owned.holders.map((one) => ({ who: one.who, before: one.percent, after: two(one.percent * kept) })) };
   }
   return { needs: "into" };
@@ -75,7 +82,7 @@ export const offerPreview = (world, offerId, { into = "" } = {}) => {
 const withOwnership = (world, offer, preview) => {
   const c = normalizeCharacter(world.character);
   const character = { ...c, businesses: c.businesses.map((b) => (fold(b.name) === fold(offer.what) ? { ...b, stake: preview.him.after } : b)) };
-  const kept = preview.operation === "issue" ? 1 - offer.percent / 100 : 1;
+  const kept = preview.dilutes ? 1 - offer.percent / 100 : 1;
   const investors = normalizeInvestors(world.deals);
   const gifts = investors.gifts.map((one) => (fold(one.company) === fold(offer.what) ? { ...one, percent: two(one.percent * kept) } : one));
   const offers = investors.offers.map((one) => {

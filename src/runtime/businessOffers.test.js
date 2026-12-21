@@ -23,7 +23,7 @@ const holders = (w) => Object.fromEntries(ownershipOf(w, "Testco Ltd").holders.m
 const at = { date: "2016-01-12", player: P };
 
 test("issuing 10% new equity: 90/10 becomes 81/9 and the new 10, the money into the company, once", () => {
-  const before = world();
+  const before = world({ offerExtra: { basis: "company" } });
   const preview = offerPreview(before, "offer-t1", { into: "company" });
   assert.deepEqual({ op: preview.operation, him: preview.him.after, investor: preview.investor.percent, pat: preview.holders[0].after }, { op: "issue", him: 81, investor: 10, pat: 9 });
   const done = resolveBusinessOffer(before, { offerId: "offer-t1", decision: "accept", into: "company", ...at });
@@ -55,6 +55,13 @@ test("refused on either screen, the offer and its copy close together; another d
   const walked = walkAway(normalizeDeals(world({ deals: [copy, other] }).deals), "deal-copy", { date: "2016-01-12" });
   assert.equal(walked.offers.find((one) => one.id === "offer-t1").status, "refused");
   assert.equal(walked.deals.find((one) => one.id === "deal-other").status, "talking");
+});
+
+test("an offer kept before this, taken into the company, does what it always did: out of his part alone (81/10/9)", () => {
+  const done = resolveBusinessOffer(world(), { offerId: "offer-t1", decision: "accept", into: "company", ...at });
+  assert.equal(offerPreview(world(), "offer-t1", { into: "company" }).dilutes, false);
+  assert.deepEqual([done.status, stakeOf(done.world), holders(done.world)], ["accepted", 81, { "Pat Example": 10, "Example Capital": 9 }]);
+  assert.equal(bankOf(done.world), 51000);
 });
 
 test("taken, the copy is signed with no money of its own: it was paid once, on the offer", () => {
