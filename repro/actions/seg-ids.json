@@ -1,0 +1,105 @@
+{
+ "actions": [
+  {
+   "id": "c-1",
+   "title": "January",
+   "text": "I open a gym in Leeds on 10 January 2016"
+  },
+  {
+   "id": "c-2",
+   "title": "August",
+   "text": "On 20 August 2016 Harriet Penrose wins the national medical prize"
+  },
+  {
+   "id": "c-3",
+   "title": "Lottery",
+   "text": "I win 1000 on the lottery on 15 January 2016"
+  }
+ ],
+ "answers": [
+  {
+   "events": [
+    {
+     "date": "2016-01-10",
+     "title": "He opens a gym in Leeds",
+     "description": "He opens a gym in Leeds. It is told in full here.",
+     "importance": "minor",
+     "kind": "world",
+     "tags": [],
+     "impacts": {
+      "actionIds": [
+       "c-1"
+      ]
+     }
+    },
+    {
+     "date": "2016-01-15",
+     "title": "A small lottery win",
+     "description": "He wins 1,000. It is told in full here.",
+     "importance": "minor",
+     "kind": "world",
+     "tags": [],
+     "impacts": {
+      "actionIds": [
+       "c-3"
+      ]
+     }
+    }
+   ],
+   "lines": [
+    "earn | amount: 1000 | from: the lottery | action: c-3"
+   ]
+  },
+  {
+   "events": [
+    {
+     "date": "2016-05-10",
+     "title": "A quiet spring",
+     "description": "A quiet spring. It is told in full here.",
+     "importance": "minor",
+     "kind": "world",
+     "tags": [],
+     "impacts": {
+      "actionIds": []
+     }
+    }
+   ],
+   "lines": [
+    "earn | amount: 1000 | from: the lottery win | action: c-3"
+   ]
+  },
+  {
+   "events": [
+    {
+     "date": "2016-08-20",
+     "title": "Harriet Penrose wins the medical prize",
+     "description": "Harriet Penrose wins the medical prize. It is told in full here.",
+     "importance": "minor",
+     "kind": "world",
+     "tags": [],
+     "impacts": {
+      "actionIds": [
+       "c-2"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "date": "2016-10-10",
+     "title": "A quiet autumn",
+     "description": "A quiet autumn. It is told in full here.",
+     "importance": "minor",
+     "kind": "world",
+     "tags": [],
+     "impacts": {
+      "actionIds": []
+     }
+    }
+   ]
+  }
+ ],
+ "lines": []
+}
