@@ -1,17 +1,56 @@
 // Native events v1. Planning is a read. Only the existing turn writer can accept a plan.
-import { gameDateDayNumber } from "../gameDates.js";
+import { addGameDays, gameDateDayNumber } from "../gameDates.js";
+import { julyOpportunity } from "./history/uk.js";
 import { conditionContext, eligible, probability } from "./conditions.js";
 import { createRegistry, validDate, validId } from "./registry.js";
 import { opportunityRoll, scheduled, windowDays } from "./scheduler.js";
+
+// Rebuild these rows for pending cards too, including after a reload. Never
+// accept a caller's precomputed officeholder or a manually advanced milestone.
+export function withCalendarOpportunities(snapshot, asOf = snapshot.date, registry = snapshot.registry) {
+  if (!registry?.memories?.length && !registry?.julyCheckpoint) return snapshot;
+  if (!validDate(asOf)) throw new RangeError("Invalid calendar date");
+  const opportunities = (snapshot.opportunities ?? []).filter(r =>
+    r?.trigger !== "calendar.memoryApproaching" && r?.trigger !== "history.checkpointSettled");
+  const end = gameDateDayNumber(asOf);
+  for (const d of registry.memories) {
+    const { leadDays } = d.requires;
+    for (const m of d.milestones) {
+      const date = addGameDays(m.date, -leadDays);
+      if (!date || gameDateDayNumber(date) > end) continue;
+      opportunities.push({ trigger: d.trigger, campaignId: snapshot.campaignId, date, milestoneId: m.id,
+        facts: { leadDays, milestone: m.id, date: m.date } });
+    }
+  }
+  if (registry.julyCheckpoint) {
+    const row = julyOpportunity(snapshot, asOf);
+    if (row) opportunities.push(row);
+  }
+  return { ...snapshot, opportunities };
+}
+
+// Only these small display values may leave a domain record with an offer.
+const displayKeys = new Map([
+  ["schedule.bookingCompleted", ["result", "projectId"]],
+  ["people.weekCompleted", ["skill"]], ["schedule.publicVenueAttended", ["venue"]],
+  ["people.mutualInterestRecorded", ["date", "venue"]], ["press.coverageRecorded", ["outlet"]],
+  ["media.photoPublished", ["identity"]], ["calendar.memoryApproaching", ["milestone", "date"]],
+  ["history.checkpointSettled", ["status", "remembered", "current"]],
+]);
 
 function occurrence(campaignId, row, cooldownKey) {
   const { d, subjectId, date, parentId } = row;
   // Concatenate tuple strings rather than escaping a growing parent ID at each level.
   const occurrenceId = (parentId ?? "") + JSON.stringify([campaignId, d.id, d.version, subjectId, date]);
+  const facts = {};
+  for (const key of displayKeys.get(d.trigger) ?? []) {
+    if (validId(row.facts[key]) && row.facts[key].length <= 160) facts[key] = row.facts[key];
+  }
   return {
     occurrenceId, definitionId: d.id, version: d.version, campaignId, subjectId, date,
     priority: d.priority, blocking: d.blocking, audience: d.audience, template: d.template,
     choices: d.choices.map(c => ({ ...c })), cooldownKey, cooldownDays: d.cooldownDays,
+    ...(Object.keys(facts).length ? { facts } : {}),
     ...(parentId ? { parentId } : {}),
   };
 }
@@ -38,7 +77,8 @@ export function plan(snapshot, from, to, seed = snapshot.world?.nativeEvents?.se
   for (const [key, date] of Object.entries(state.cooldowns ?? {})) {
     if (validDate(date)) nextAllowed.set(key, gameDateDayNumber(date));
   }
-  for (const row of scheduled(registry, snapshot, state, resolved, start, end)) {
+  const dated = withCalendarOpportunities(snapshot, to, registry);
+  for (const row of scheduled(registry, dated, state, resolved, start, end)) {
     const { d, date, day, subjectId, facts, activeDays, parentId } = row;
     // Retain every other event at the landing date. A resumed (from,to] window excludes it.
     if (result.blocking && date !== result.blocking.date) break;

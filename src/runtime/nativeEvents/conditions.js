@@ -5,6 +5,9 @@ const flags = [
   "publicCoverage", "sharedVenue", "contactAvailable", "bothAdults", "mutualInterest",
   "boundariesClear", "eligibleAudience", "socialGathering", "publicPhoto", "visibleFace",
   "inconclusiveFootage", "linkedEvidence", "milestoneApproaching",
+  "testResultRecorded", "reviewOffered", "knownContact", "contactAdult", "playerAdult",
+  "recordedSkill", "demoPublic", "demoVerified", "contactFree", "playerFree", "faceVisible",
+  "visibleIdentity", "footageInconclusive", "civilianIdentityHidden", "credibleLinkedEvidence", "playerInformed",
 ];
 const text = value => typeof value === "string" && value.trim().length > 0;
 
@@ -14,6 +17,10 @@ export function validateRequires(requires) {
     if (flags.includes(key) && typeof value === "boolean") continue;
     if (["activeResearchTag", "power"].includes(key) && text(value)) continue;
     if (key === "minimumActiveDays" && Number.isSafeInteger(value) && value >= 0) continue;
+    if (key === "bookingEffect" && value === "scheduleCalibration") continue;
+    if (key === "lastTestResult" && ["passed", "failed"].includes(value)) continue;
+    if (key === "leadDays" && Number.isSafeInteger(value) && value > 0 && value <= 366) continue;
+    if (key === "checkpoint" && value === "ukJuly2016") continue;
     if (key === "historyStatus" && ["matched", "diverged", "unresolved"].includes(value)) continue;
     throw new Error("Unsupported condition or invalid value: " + key);
   }
@@ -34,6 +41,7 @@ export function conditionContext(snapshot) {
 }
 
 export function eligible(definition, subjectId, facts, activeDays, context) {
+  if (definition.requires.testResultRecorded && !["passed", "failed"].includes(facts.result)) return false;
   for (const [key, expected] of Object.entries(definition.requires)) {
     switch (key) {
       case "activeResearchTag": {
@@ -43,6 +51,7 @@ export function eligible(definition, subjectId, facts, activeDays, context) {
       }
       case "power":
         if (!context.powers.has(expected)) return false;
+        if (Object.hasOwn(facts, "powers") && !(Array.isArray(facts.powers) && facts.powers.includes(expected))) return false;
         break;
       case "minimumActiveDays":
         if (!Number.isSafeInteger(activeDays) || activeDays < expected) return false;
@@ -57,10 +66,16 @@ export function eligible(definition, subjectId, facts, activeDays, context) {
 // This changes the likelihood of being noticed, never a person's decision or consent.
 export function probability(definition, facts, context) {
   const base = definition.chancePerWeek ?? definition.chance ?? 1;
-  if (definition.modifier !== "attention") return base;
-  if (facts.eligibleAudience !== true) return 0;
-  const looks = context.looks === 10 ? 3 : context.looks >= 8 ? 1.5 : 1;
+  const modifiers = definition.chanceModifiers;
+  if (!modifiers && definition.modifier !== "attention") return base;
+  const audience = modifiers
+    ? facts.sharedVenue === true && facts.contactFree === true && facts.playerAdult === true && facts.contactAdult === true
+    : facts.eligibleAudience === true;
+  if (!audience) return 0;
+  const looks = context.looks === 10 ? (modifiers?.looks[10] ?? 3)
+    : context.looks >= 8 ? (modifiers?.looks[8] ?? 1.5) : 1;
   const power = context.powers.get("Magnetism");
-  const magnetism = power?.always && power.setting === "Full" ? 2 : 1;
-  return Math.min(0.8, base * looks * magnetism * (facts.socialGathering === true ? 2 : 1));
+  const magnetism = power?.always && power.setting === "Full" ? (modifiers?.magnetismFull ?? 2) : 1;
+  const social = facts.socialGathering === true ? (modifiers?.socialGathering ?? 2) : 1;
+  return Math.min(modifiers?.cap ?? 0.8, base * looks * magnetism * social);
 }
