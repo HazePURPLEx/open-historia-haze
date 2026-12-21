@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // householdFiling.js unlabelRecordLines; deals.js applyDealOps order and onPayroll (HazePURPLEx's 6.6 save).
+    id: "2026-12-advisor-records-kept",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Advisor's records are kept",
+      items: [
+        "Fixed: when the Advisor put a label such as \"Filed:\" in front of a record, nothing in it was saved. It is saved now.",
+        "Fixed: terms agreed in the same reply that signed a deal were lost. They are kept now.",
+        "Someone on your company's payroll is paid there only, never a second time through a deal.",
+      ],
+    }],
+  },
+  {
     // An answered event card can be put away (runtime/nativeEvents/host/dismissed.js).
     id: "2026-12-event-cards-close",
     kind: "minor",

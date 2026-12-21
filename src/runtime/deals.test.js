@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/deals.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, readDealLines, settleDeals, skipDealsBlock, walkAway } from "./deals.js";
+import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, readDealLines, settleDeals, skipDealsBlock, walkAway, withDealsPaid } from "./deals.js";
 
 // The Booking.com deal of HazePURPLEx's save (2026-12-17), as its two papers had it.
 const BOOKING = `JAX reads it out.
@@ -173,4 +173,24 @@ test("the Advisor discusses terms without signing and only a reviewed operation 
   const { world } = filed();
   const back = fileDealReply(world, "[DEAL] term | with: Booking.com | point: Market | his: the moon\n[DEAL] update | with: Booking.com | status: accepted\n[DECISION] add | what: everything is free", { date: T, skip: true });
   assert.deepEqual([one(back.world.deals).terms[0].his, one(back.world.deals).status, normalizeDeals(back.world.deals).decisions.length], ["UK only", "talking", 1]);
+});
+
+test("a reply that signs before giving its terms: they are read first, then it signs (HazePURPLEx's 6.6 save)", () => {
+  const record = { deals: [{ id: "deal-n", with: "Natalie Massenet", status: "talking", turn: "him", terms: [], offers: {}, history: [] }] };
+  const ops = readDealLines([
+    "[DEAL] update | with: Natalie Massenet | status: accepted | terms: theirs",
+    "[DEAL] term | with: Natalie Massenet | point: Equity | his: 10% of Zandarian AI Ltd | theirs: signed as offered",
+    "[DEAL] term | with: Natalie Massenet | point: Board | his: a separate board seat | theirs: she accepts it",
+  ].join("\n"));
+  const deal = normalizeDeals(applyDealOps(record, ops, { date: "2016-03-04" }).deals).deals[0];
+  assert.equal(deal.status, "accepted");
+  assert.deepEqual(deal.terms.map((term) => [term.point, term.his]), [["Equity", "signed as offered"], ["Board", "she accepts it"]]);
+});
+
+test("someone on his company's payroll is paid there, never by a signed deal as well", () => {
+  const deals = { deals: [{ id: "deal-n", with: "Natalie Massenet", status: "accepted", signed: "2016-03-04", turn: "him", terms: [], offers: {}, pay: { amount: 300000, every: "year" }, history: [] }] };
+  const firm = (salary) => ({ businesses: [{ id: "biz-2", name: "Zandarian AI Ltd", stake: 90, account: true, bank: 1000, directors: [{ name: "Natalie Massenet", role: "CEO", salary }] }] });
+  const paid = (character) => withDealsPaid({ deals, character }, "Zandar Zandarian", "2016-03-04", "2016-03-11").notes.filter((note) => note.startsWith("Natalie"));
+  assert.deepEqual(paid(firm(300000)), [], "her salary is the company's");
+  assert.equal(paid(firm(0)).length, 1, "with no salary there, the deal pays as it always did");
 });

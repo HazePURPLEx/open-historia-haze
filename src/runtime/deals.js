@@ -209,6 +209,9 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
   return { deals: normalizeDeals({ ...kept, deals }), payments, notes };
 };
 
+// By name, as his companies' directors are kept (character.js): a director with a salary.
+const onPayroll = (world, name) => list(world?.character?.businesses).some((firm) => list(firm?.directors).some((director) => fold(director?.name) === fold(name) && Number(director?.salary) > 0));
+
 // The same paid into his records: the account it names (a company's own, an identity's, his Fortune), else the one its
 // venture is paid into. { world, notes }
 export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => {
@@ -228,6 +231,9 @@ export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => 
   const notes = [...done.notes];
   let next = { ...world, deals: done.deals, ventures: grown };
   for (const entry of done.payments) {
+    // Someone on his companies' payroll is paid there, never by a deal as well: a CEO's "[DEAL] offer … CEO salary"
+    // would pay her twice, or pay him her salary where it does not say who pays (HazePURPLEx's 6.6 save, 2026-12-21).
+    if (onPayroll(world, entry.with)) continue;
     const venture = named(entry.venture);
     const owners = venturesOwners(next, leader || player);
     const account = entry.into ? payerOf({ owner: entry.into }, owners) : venture ? payerOf(venture, owners) : {};
@@ -246,7 +252,7 @@ export const dealsWorth = (world, company, { date = "", leader = "", years = 5, 
   const owners = venturesOwners(world, leader);
   let worth = 0;
   for (const deal of normalizeDeals(world?.deals).deals) {
-    if (deal.status !== "accepted" || !deal.pay) continue;
+    if (deal.status !== "accepted" || !deal.pay || onPayroll(world, deal.with)) continue;
     const venture = ventures.find((one) => fold(one.name) === fold(deal.venture));
     const payer = deal.into ? payerOf({ owner: deal.into }, owners) : venture ? payerOf(venture, owners) : {};
     if (!payer.company || fold(payer.company) !== fold(company)) continue;
@@ -337,10 +343,15 @@ const offerSaid = (fields, was) => {
 };
 const HIM = /^(him|he|his|me|mine|us|ours?|the player)$/i;
 // `skip`: lines of a time skip, which speak for the other side alone. `maySign` false: lines read back off a story.
+// A reply's lines in their order, except that what signs, refuses or ends a deal comes after the terms the same reply
+// gives it: "status: accepted" written first had signed the deal before its terms were read, and they were dropped
+// from a deal no longer open (the Natalie Massenet contract: HazePURPLEx's 6.6 save, 2026-12-21).
+const closes = ({ fields }) => { const said = STATUS_SAID(fields?.status); return Boolean(said) && said !== "talking"; };
 export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true } = {}) => {
   let kept = normalizeDeals(record);
   const notes = [];
-  for (const { op, fields } of list(ops)) {
+  const all = list(ops);
+  for (const { op, fields } of [...all.filter((one) => !closes(one)), ...all.filter(closes)]) {
     const found = findDeal(kept, fields);
     if (op === "remove") {
       if (skip || !found) continue;

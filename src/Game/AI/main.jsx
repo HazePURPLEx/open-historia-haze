@@ -214,7 +214,7 @@ import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { executeAdvisorCommand } from "../../runtime/advisorCommands.js";
 import { localResearchRequest, actionDirective, collectAdvisorReply, planAdvisorActions, settleAdvisorReply } from "../../runtime/advisorActions.js";
-import { fileHouseholdReply, hasRecordLines, noteHouseholdContact } from "./householdFiling.js";
+import { fileHouseholdReply, hasRecordLines, noteHouseholdContact, unlabelRecordLines } from "./householdFiling.js";
 // The chat messages whose record lines he typed have been filed (by thread and words), so none is filed twice.
 const TYPED_LINES_FILED = new Set();
 
@@ -5174,7 +5174,8 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const settled = askRecords ? actionDirective(steps) : "";
         const sent = askRecords ? withAskLast(history, settled) : history;
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
-        const answered = await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        // Its record lines as the readers know them, whatever label the model put before them (householdFiling.js).
+        const answered = unlabelRecordLines(await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) }));
         assertConversation();
         // What the reply records as ordinary life, filed as the Advisor's: its record lines and reports, in the campaign it
         // was asked in, after a running turn. With what he asked (`asked`), so that what would last (a purchase, money, a
