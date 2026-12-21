@@ -1,0 +1,77 @@
+# Open Historia Haze: start here
+
+**Every agent reads this file first, then [AGENTS.md](AGENTS.md).** This file says what the project is, what is being worked on and what the owner has decided. AGENTS.md says the rules every change must keep. [CONTEXT.md](CONTEXT.md) is the game's glossary: the words to use for its maps and settings, and the words to avoid.
+
+The integrator keeps this file up to date after every merge into the trunk. If something here is out of date, say so in your report; do not quietly work around it.
+
+*Last updated: 21 December 2026, trunk `4ba322f1`.*
+
+## The project
+
+Open Historia Haze is the owner's fork of Open Historia: a JavaScript, React and Vite game, played in the browser (`npm run dev`) and as a desktop app (`npm run electron`, which serves `dist/` and so needs `npm run build` after a pull). An AI Advisor and AI time skips play the world. The owner is **HazePURPLEx**. His git remote is called `haze`.
+
+The main campaign is **Fate: London, Roboticist 6.5** (`scenarios/Fate-London-Roboticist-6.5-Scenario.zip`). The player is one man from 2115 woken in London on 1 January 2016, with secret powers (Absolute Mind, Magnetism, Lightning and more), a voice of his own ("Dick", heard in every reply), and a secret identity, the Emperor. It is a life sim, a power fantasy and an adult game. Nation games, where the player runs a country, are played too and must keep working.
+
+The developer documentation starts at [docs/README.md](docs/README.md). Before any gameplay work, read [docs/Astra-Learning.md](docs/Astra-Learning.md): a feature works only once it carries a player's decision from the Advisor's chat into every screen it touches.
+
+## Where the work is
+
+| Branch | What it is |
+|---|---|
+| **`fix-advisor-integration`** | **The trunk.** Everything finished is here, and the owner plays it. Branch from it as it is on GitHub. |
+| `native-events/integration` | Native event cards for the Roboticist: being tested, not ready for the trunk (below). |
+| `native-events/core`, `/effects`, `/cards`, `/qa` | The native event builders' own branches: already merged into `native-events/integration`. |
+| `patches/attraction-prompt` | Waiting for review: drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
+| `patches/roboticist-6.5-first-impressions` | **Not to be merged.** Reviewed 21 December: it decides by word lists. "How people take him" replaced it. |
+| `persistent-world-changes` | Left to its own agent. Do not touch it. |
+
+The other 70 or so branches are history, already merged or dropped. Ignore them. Branches cannot be deleted from an agent's sandbox (the proxy refuses it); the owner deletes them himself.
+
+## In the trunk now (newest first)
+
+- **21 Dec · People notice him.** "How people take him" is the last thing the Advisor reads, and time skips get it too. The pull is shown most of the time: decisions sway his way and many people want him. The cost about one time in four: he is treated as a face, not a person. Interest goes on the person's Inner Circle card (`feels`). People rated 8 to 10 on their profile catch his eye, and Dick says so. His always-on powers are named in turn, the most overdue first. Code: `src/runtime/powersInPlay.js` (`presenceText`), `src/runtime/strikingPeople.js`.
+- **21 Dec · Dick's calls.** `CALL > <her name>` (sent from Dick's page) plays a dirty phone call between Dick and her pussy's voice about what he will do to her, built from her records. Her voice is set once and kept. It is talk, never a scene. Code: `src/runtime/dicksBook.js` (`callOf`, `callBlock`).
+- **20 Dec · Events.** An event filed as "It happened" keeps the player's own words, every event of his says where it happened, and a country's map point is in its main body of land.
+- **20 Dec · Phase 1B.** Plans, travel and household history stay consistent across time skips.
+- **20 Dec · Politics stage 1.** Records follow the story: office changes as compact lines, elections in a life skip, bad seat counts no longer sink a batch.
+- **20 Dec · Roboticist 6.3 to 6.5.** Election dates and the governments of 1 January 2016, the Lightning power, and the Emperor's opening (struck by a hundred blue and gold bolts on live television).
+
+## Being worked on
+
+**Native event cards** (`native-events/integration`; plan [docs/integration/native-event-engine.md](docs/integration/native-event-engine.md); log [docs/integration/native-events/integration-log.md](docs/integration/native-events/integration-log.md)). Small events planned on the device with no AI call and **zero growth in what is sent to the AI**, shown as cards with choices in the Advisor and on the timeline. A setting called "Event cards" sits in the game's setup, under Personal screens. 13 Roboticist events. Events 1 to 3 play end to end. Still to do:
+- a run with a real save, with screenshots;
+- the facts events 4 to 13 need, each by the owner's rules;
+- the update notice.
+
+## The owner's decisions to keep
+
+- **No keyword or word-list matching**, ever ("absolutely no keywording"). Decide by structured records, a command's exact form (`SEX >`, `CALL >`, `POWER >`) or the AI's own judgement, never by searching the player's words.
+- **Power fantasy.** No balancing penalties. A cost may change how people behave, never what he can do.
+- **The Advisor records what the player does** in every screen it touches (a purchase updates his money and purchases). That is the point of the Advisor.
+- **No paid AI calls** while building. Use the mock AI and tests.
+- **The player's name is chosen at the start.** Never hardcode one. The stock name "Zandar" is gone from the 6.3+ scenarios.
+- **English only.** Language-pack test failures do not matter.
+- **Attractiveness has both sides.** People are interested in him, and it sways their decisions. About one time in four he is treated as a face, not a person. Their interest and choices are their own.
+- **Dick's calls are dirty talk** about what he will do, never a business deal.
+- **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. No reviewers yet.
+- **Adult content** follows one policy for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).
+
+## Waiting on the owner
+
+- **Native events:** which facts make events 4 to 13 happen (contacts, demos, press, photos, footage, the June and July 2016 checkpoints, reviewers).
+- **Known gaps he has been told about, not yet started:**
+  - time skips do not add to Dick's night log, so his numbers and mood go stale;
+  - reviews only come from played scenes;
+  - nothing checks that time skips record what they tell, as the Advisor's chat is checked;
+  - skips do not know where the last scene ended;
+  - the map is bland next to Pax Historia;
+  - politics stage 2 (doing politics himself in a nation game) has not started;
+  - the Emperor has no Rostra account of his own.
+
+## How to work
+
+- **Before you start:** read this file and AGENTS.md. Check the trunk with `git ls-remote origin fix-advisor-integration`, because local copies of branches go stale. Branch from that commit.
+- **Testing:** `node --test`. Node tests cannot import `.jsx` files or `gameplay.js`, so put pure helpers in `src/runtime/*.js`. The full suite (`npm test`, about 25 minutes) has **24 known failures**: 22 language packs, institution translations, and the multiplayer projection test. Anything else failing is yours.
+- **AI requests without paying:** `scripts/demo/nativeEvents.sh` runs a fresh 6.5 game through time skips against a fixed mock AI and records the size and hash of every request. Use it to prove a change sends the AI nothing extra.
+- **Budgets:** the time skip's answer format must stay under 28,450 characters (`projectOpSchema.test.js`), and a folded skip under 30,400 (`foldedSkipSent.test.js`).
+- **When you finish:** write your report in the handoff format ([docs/agents/handoff.md](docs/agents/handoff.md)) under `docs/integration/<topic>/`, push your branch, and tell the owner in plain words. Only the integrator merges into the trunk.

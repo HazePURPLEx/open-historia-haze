@@ -2,6 +2,27 @@
 
 These apply to every agent working in this repository: Claude Code, Codex, Copilot and any other. Read them before you change anything. The repo's conventions are in [docs/conventions.md](docs/conventions.md), and the developer documentation starts at [docs/README.md](docs/README.md).
 
+**First read [START-HERE.md](START-HERE.md)**: what the project is, what is being worked on now, and what the owner has decided.
+
+## The owner's rules
+
+These hold for every change. Breaking one makes the change wrong, however well it works.
+
+- **No keyword or word-list matching.** Never decide what happens by searching the player's words or the AI's prose for words or phrases. Decide by structured records, a command's exact form (`SEX >`, `CALL >`, `POWER >`, a record line's tag) or the AI's own judgement in its prompt.
+- **Power fantasy.** No balancing penalties. A drawback may change how people behave, never what the player can do.
+- **No paid AI calls.** Build and test with the mock AI and tests. Nothing you add may send the AI more than it already gets unless the owner agrees: prove it with `scripts/demo/nativeEvents.sh` or an equivalent request capture.
+- **Never hardcode the player's name.** It is chosen at the start of every game.
+- **English only.** Failures in other language packs do not matter.
+- **Adult content** follows one policy, the same for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).
+
+## Where work goes
+
+- **The trunk is `fix-advisor-integration`.** Check it on GitHub (`git ls-remote origin fix-advisor-integration`) and branch from that commit, never from a local copy: local branches go stale.
+- **One branch per piece of work**, named `<topic>/<short-name>` (`native-events/cards`, `fix/skip-diary-travel`). Push it, and stay off branches other agents own.
+- **Only the integrator merges into the trunk.** Two agents building parts that meet agree the shape of what passes between them in writing first, in the plan, before either builds.
+- **The baseline:** the full suite (`npm test`) has 24 known failures (22 language packs, institution translations, the multiplayer projection test). Anything else failing is yours to fix or to report.
+- **Finish with a report** in the handoff format ([docs/agents/handoff.md](docs/agents/handoff.md)), in plain words, under `docs/integration/<topic>/`.
+
 ## Gameplay through the main Advisor
 
 Before designing, changing or testing gameplay, read [Astra learning guide](docs/Astra-Learning.md). The main Advisor should carry a player's decisions through every affected system without requiring repeat entry in menus. Verify the saved outcome from chat, including what must stay unchanged.

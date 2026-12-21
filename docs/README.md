@@ -4,6 +4,8 @@ Open Historia is an AI-driven, map-based alternate-history strategy game: player
 
 ## Start here
 
+**Agents:** read [START-HERE.md](../START-HERE.md) first (what is being worked on and the owner's decisions), then [AGENTS.md](../AGENTS.md) (the rules), [the handoff format](agents/handoff.md) and [the adult-content policy](agents/adult-content.md).
+
 New to the codebase? Read **[Architecture Overview](architecture.md)** first — it covers the tech stack, the three build variants and the `VITE_OH_WEB` flag, the boot sequence, the directory map, and the frontend↔`/api`↔storage data flow that every other page builds on. From there, follow the group that matches what you're working on.
 
 > **Editing AI prompts?** The **[Prompt-Making Guide](ai-prompts.md)** is the canonical reference — every placeholder/variable, all 13 tasks plus the advisor/leader roots, end-to-end prompt assembly, the override/frozen-prompt model, and recipes for adding a variable or a task. Start there before touching any prompt text.
