@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { boastsOf, bookBlock, fileBookReply, moodOf, pactsTonight, titlesOf } from "./dicksBook.js";
+import { boastsOf, bookBlock, callBlock, callOf, fileBookReply, moodOf, pactsTonight, titlesOf } from "./dicksBook.js";
+import { bedroomBlock } from "./bedroom.js";
+import { keptTonight } from "./sceneLedger.js";
 import { withSceneLeft } from "./sceneHer.js";
 import { normalizeHousehold } from "./household.js";
 
@@ -35,4 +37,59 @@ test("how he is doing, what he has earned, and what she had to say of him", () =
   const again = withSceneLeft(left, { with: ["Daisy Holt"], started: "2016-03-05", beats: [] }, [{ name: "Daisy Holt", verdict: "Again.", firstSight: "x" }], { happened: true });
   assert.deepEqual(again.household.dick.reviews.map(({ says, first }) => [says, first]), [["Again.", "Oh my God."]], "the latest verdict, and always her first words");
   assert.equal(withSceneLeft(world(), { with: ["Daisy Holt"], started: date, beats: [] }, [{ name: "Daisy Holt", verdict: "x" }], {}).household.dick.reviews.length, 0);
+});
+
+// "What the intent was for dick to talk dirty about what he is gonna do, it is sex act lol not a business deal"
+// (HazePURPLEx, 2026-12-21).
+test("a call is the command's own form, never guessed from words", () => {
+  assert.equal(callOf("CALL > Daisy Holt"), "Daisy Holt");
+  assert.equal(callOf("  call >  Daisy Holt  \nand more"), "Daisy Holt");
+  for (const words of ["Call Daisy", "I'll call her later", "Dick, call Daisy Holt's pussy", "SEX > Daisy Holt"]) assert.equal(callOf(words), "");
+});
+
+test("the call: dirty talk between the two voices, from her records, only with a grown woman's, and binding nothing", () => {
+  const w = world({ profiles: [{ name: "Daisy Holt", likes: "slow and loud", limits: "nothing rough" }, { name: "Kim Young" }] });
+  const call = callBlock(w, "Daisy Holt", { date });
+  assert.match(call, /This Message Is a Call/);
+  assert.match(call, /talks filthy about exactly what he is going to do to her/);
+  assert.match(call, /"Dick:" and "Daisy Holt's pussy:"/);
+  assert.match(call, /never a negotiation/);
+  assert.match(call, /What she likes: slow and loud/);
+  assert.match(call, /What she won't do: nothing rough/);
+  assert.match(call, /Never anything on what she won't do/);
+  assert.match(call, /nothing said binds her: in person she decides everything/);
+  assert.match(call, /no scene begins, there is no tally line/);
+  assert.match(call, /has not been heard before: give it a voice/);
+  assert.match(call, /\[LEDGER\] call \| name: Daisy Holt \|/);
+  assert.match(callBlock(w, "Kim Young", { date }), /age is not known to be 18 or over.*play no call/s);
+  assert.doesNotMatch(callBlock(w, "Kim Young", { date }), /talks filthy/);
+  assert.match(callBlock(w, "Nobody Here", { date }), /nobody called Nobody Here.*play no call/s);
+  assert.equal(callBlock({ household: normalizeHousehold({}) }, "Daisy Holt", { date }), "");
+});
+
+test("a call's line keeps her voice for ever after; the call's words map to the stored statuses", () => {
+  const w = world({ profiles: [{ name: "Daisy Holt" }] });
+  const first = fileBookReply(w, "[LEDGER] call | name: Daisy Holt | nick: The Duchess | voice: bratty, all dares | promised: he takes his time with her | wants: him slower | status: promised | said: Prove it", { date });
+  const [pact] = first.world.household.dick.pacts;
+  assert.deepEqual([pact.voice, pact.gives, pact.gets, pact.status, pact.said], ["bratty, all dares", "he takes his time with her", "him slower", "deal", "Prove it"]);
+  assert.equal(first.reply, "");
+  const again = fileBookReply(first.world, "[LEDGER] call | name: Daisy Holt | voice: shy | status: teasing", { date });
+  assert.equal(again.world.household.dick.pacts[0].voice, "bratty, all dares");
+  assert.equal(again.world.household.dick.pacts[0].status, "talking");
+  assert.match(callBlock(again.world, "Daisy Holt", { date }), /as it has always sounded: bratty, all dares\. Keep it\./);
+  assert.match(callBlock(again.world, "Daisy Holt", { date }), /Their last call: .*he promised: he takes his time with her/);
+  assert.equal(fileBookReply(again.world, "[LEDGER] call | name: Daisy Holt | status: done", { date }).world.household.dick.pacts[0].status, "paid");
+  // A scene settles it through its kept lines.
+  assert.deepEqual(keptTonight({ beats: [{ kept: ["call | name: Daisy Holt | status: done"] }] }), ["[LEDGER] call | name: Daisy Holt | status: done"]);
+  assert.match(pactsTonight(first.world, ["Daisy Holt"]), /promised hers what he would do to her/);
+});
+
+test("a call sends the voices heard only in sex, his body and the acts' names, but never how a scene is played", () => {
+  const bedroom = { rules: "RULES", scenes: "SCENE TEXT", body: "BODY TEXT", voices: [{ name: "Dick", when: "always", sounds: "A" }, { name: "Her pussy", when: "sex", sounds: "B" }], practices: [{ name: "Missionary" }] };
+  const call = bedroomBlock(bedroom, { scene: false, call: true });
+  assert.ok(call.includes("Her pussy") && call.includes("BODY TEXT") && call.includes("Missionary"));
+  assert.ok(!call.includes("SCENE TEXT"));
+  assert.doesNotMatch(call, /never describe or measure it here/);
+  const chat = bedroomBlock(bedroom, { scene: false });
+  assert.ok(!chat.includes("BODY TEXT") && !chat.includes("- Her pussy"));
 });

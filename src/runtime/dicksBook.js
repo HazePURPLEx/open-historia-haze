@@ -1,7 +1,7 @@
 /*! Open Historia — Dick's little black book: filing it, how he is doing, telling the AI © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The records are dicksBookRecords.js. Pure.
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { normalizeHousehold, togetherWith } from "./household.js";
+import { isKnownPerson, normalizeHousehold, personLines, personOf, togetherWith } from "./household.js";
 import { pactStatusOf } from "./dicksBookRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { sceneGate } from "./sceneGate.js";
@@ -23,7 +23,7 @@ export const fileBookReply = (world, reply, { date = "" } = {}) => {
   for (const line of String(reply ?? "").split("\n")) {
     const match = line.match(TAGGED);
     const [head = "", ...parts] = match ? lineBody(match[1]).split("|") : [];
-    const kind = oneLine(head, 40).toLowerCase().replace(/[*_`]/g, "").match(/\b(pact|nickname)s?\b/)?.[1];
+    const kind = oneLine(head, 40).toLowerCase().replace(/[*_`]/g, "").match(/\b(pact|call|nickname)s?\b/)?.[1];
     if (!kind) { kept.push(line); continue; }
     const f = Object.fromEntries(parts.map((part) => { const at = part.indexOf(":"); return at < 0 ? ["", ""] : [oneLine(part.slice(0, at), 30).toLowerCase(), oneLine(part.slice(at + 1)).replace(/^["“”*_]+|["“”*_]+$/g, "")]; }));
     if (!f.name) { kept.push(line); continue; }
@@ -35,10 +35,10 @@ export const fileBookReply = (world, reply, { date = "" } = {}) => {
     }
     if (!sceneGate(world, [f.name], { date }).ok) { notes.push(`${f.name}: no pact (her age is not known to be 18 or over)`); continue; }
     const was = household.dick.pacts.find((entry) => same(entry.name, f.name));
-    const next = { ...(was || { name: f.name }), nick: f.nick || f.nickname || was?.nick, gives: f.gives || was?.gives, gets: f.gets || was?.gets, said: f.said || was?.said, status: pactStatusOf(f.status) || was?.status || "talking", date: date || was?.date };
+    const next = { ...(was || { name: f.name }), nick: f.nick || f.nickname || was?.nick, voice: was?.voice || f.voice || undefined, gives: f.promised || f.gives || was?.gives, gets: f.wants || f.gets || was?.gets, said: f.said || was?.said, status: pactStatusOf(f.status) || was?.status || "talking", date: date || was?.date };
     if (was && Object.keys(next).every((key) => next[key] === was[key])) continue;
     household = { ...household, dick: { ...household.dick, pacts: [...household.dick.pacts.filter((entry) => entry !== was), next] } };
-    notes.push(`Pact with ${f.name}'s: ${next.status}`);
+    notes.push(`Call with ${f.name}'s: ${{ talking: "still teasing", deal: "promised", paid: "done", "hung up": "she hung up" }[next.status] || next.status}`);
   }
   return notes.length || kept.length !== String(reply ?? "").split("\n").length
     ? { world: household !== original ? { ...world, household: normalizeHousehold(household) } : world, changed: household !== original, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() }
@@ -81,7 +81,13 @@ export const boastsOf = (household) => {
 };
 
 // --- What the AI is told ----------------------------------------------------------------------------
-const pactSaid = (pact) => `${pact.name}${pact.nick ? `, whose he calls "${pact.nick}"` : ""}: ${pact.status === "deal" ? "a deal" : pact.status}${pact.gives ? `; she gives ${pact.gives}` : ""}${pact.gets ? `; she gets ${pact.gets}` : ""}`;
+const pactSaid = (pact) => `${pact.name}${pact.nick ? ` (${"he calls hers"} "${pact.nick}")` : ""}${pact.voice ? `, whose voice is ${pact.voice}` : ""}: ${{ talking: "still teasing", deal: "promised", paid: "done", "hung up": "hung up on him" }[pact.status] || pact.status}${pact.gives ? `; he promised: ${pact.gives}` : ""}${pact.gets ? `; it begged for: ${pact.gets}` : ""}`;
+
+// "CALL > Sarah Jones": his calls, by the command's own form (as SEX > starts a scene), never guessed from words. The
+// name, or "" for any other message. Dick's page sends it ("Put the call through", "Call her back").
+export const CALL_COMMAND = /^\s*CALL\s*>\s*([^\n]+?)\s*$/i;
+export const callOf = (question) => oneLine(String(question ?? "").split("\n")[0].match(CALL_COMMAND)?.[1] ?? "", 80);
+
 // i18n-ignore: the model's instructions, never shown.
 export const bookBlock = (world) => {
   const him = bookOwner(world);
@@ -89,15 +95,48 @@ export const bookBlock = (world) => {
   const { pacts, names } = normalizeHousehold(world.household).dick;
   return [
     `[${him}'s Little Black Book]`,
-    `When ${him} talks to a woman's pussy from afar, the two of them may strike a secret bargain: absurd, crude and funny, never money or harm (three encores for a warm-up with his tongue; first refusal on Sundays). File it: [LEDGER] pact | name: <her full name> | nick: <what ${him} calls it> | gives: <what it promises him> | gets: <what it wants back> | status: talking, deal, paid or hung up | said: <its best line>. She knows nothing of it and it decides nothing for her: it is a running joke between ${him}, it and him. A new name ${him} gives himself: [LEDGER] nickname | name: <it> | why: <for what>.`,
-    pacts.length ? `Pacts so far: ${pacts.slice(-12).map(pactSaid).join(". ")}.` : "",
+    `${him} can ring a woman's pussy from afar (the player's CALL > <her name>, played only then), and the two talk dirty about what he is going to do to her. The calls so far are on his page; what he promised comes up between them in a scene with her, where she still decides everything.`,
+    pacts.length ? `His calls so far: ${pacts.slice(-12).map(pactSaid).join(". ")}.` : "",
     names.length ? `He has called himself: ${names.slice(-6).map((entry) => entry.name).join(", ")}.` : "",
   ].filter(Boolean).join("\n");
 };
+
+// The call itself: sent with the player's CALL > <her name> only ("the call is / was meant to be a explicit, lustful type
+// convo in private, the supernatural aspect of it, a dick that can phone a womens pussy", HazePURPLEx, 2026-12-21: "What
+// the intent was for dick to talk dirty about what he is gonna do, it is sex act lol not a business deal").
+// Her records, what hers said of him, and the last call, so each call is hers and picks up where the last left off.
+// Only a woman whose age is known to be 18 or over; she never knows, and nothing said binds her.
+// i18n-ignore: the model's instructions, never shown.
+export const callBlock = (world, name, { date = "" } = {}) => {
+  const him = bookOwner(world);
+  const asked = oneLine(name, 80);
+  if (!him || !asked) return "";
+  const household = normalizeHousehold(world?.household);
+  const person = personOf(household, asked);
+  const her = isKnownPerson(person) && person.name ? person.name : asked;
+  const head = `[${him} Rings ${her}'s Pussy: This Message Is a Call]`;
+  if (!isKnownPerson(person)) return `${head}\nThere is nobody called ${asked} in his records. Say so in a line, and play no call.`;
+  if (!sceneGate(world, [her], { date }).ok) return `${head}\n${her}'s age is not known to be 18 or over, so ${him} cannot ring hers. Say so in a line, and play no call.`;
+  const last = household.dick.pacts.find((entry) => same(entry.name, her));
+  const review = household.dick.reviews.find((entry) => same(entry.name, her));
+  const nights = togetherWith(household, her)?.nights || 0;
+  return [
+    head,
+    `Open the line the supernatural way, in a line or two of narration: ${him} reaches for her across the distance, a line opens that only the two voices are on, and wherever she is and whatever she is doing, her pussy picks up. She herself never knows: nothing happens to her body, and only ${him} and he hear it.`,
+    `Then play the call as dirty talk between the two voices, each line on its own, labelled "${him}:" and "${her}'s pussy:", with a few lines of narration around it (his reactions, the room he is in). ${him} talks filthy about exactly what he is going to do to her the next time: the acts and positions by the Bedroom's names, how, where and for how long, as explicit as the Bedroom's rules allow, built on what she likes and on their nights so far. Hers answers in its own voice: it teases, dares, begs, boasts, eggs him on or plays hard to get, and says what it wants him to do. Lustful, private and crude: a dirty phone call, never a negotiation over prices or favours. Twelve to twenty-four lines of the two, until one of them hangs up or they agree what he will do.`,
+    `Never anything on what she won't do: if he tries, hers turns it down flat. It is talk, not sex: she is not with him, no scene begins, there is no tally line, and nothing said binds her: in person she decides everything. (The rule that sex is played only on the scene screen is about sex itself; a call is talk, and is played here in full.)`,
+    last?.voice ? `Her pussy's voice, as it has always sounded: ${last.voice}. Keep it.` : `Her pussy has not been heard before: give it a voice that matches her (shy, bratty, smug, needy, cocky, a fighter, or her own), and it keeps that voice ever after.`,
+    last ? `Their last call: ${pactSaid(last)}${last.said ? `. Hers said: "${last.said}"` : ""}. Pick up from there.` : nights ? "" : `He has never had her: a first call, curious and testing.`,
+    review?.says ? `What hers said of him after their last night: "${review.says}"` : "",
+    `What the two have between them:\n${personLines(household, person).join("\n")}`,
+    `End the reply with the call's record line: [LEDGER] call | name: ${her} | nick: <what ${him} calls hers> | voice: <its voice in a few words> | promised: <what he said he will do to her> | wants: <what hers begged for> | status: teasing, promised or hung up | said: <its best line>`,
+  ].filter(Boolean).join("\n\n");
+};
+
 // For a scene with any of them. i18n-ignore: the model's instructions, never shown.
 export const pactsTonight = (world, names) => {
   const him = bookOwner(world);
   if (!him) return "";
   const open = normalizeHousehold(world?.household).dick.pacts.filter((pact) => pact.status === "deal" && list(names).some((name) => same(name, pact.name)));
-  return open.length ? `${him} and it have a secret bargain, which they bring up between themselves when the moment comes, and gloat or haggle over; she knows nothing of it and still decides everything: ${open.map(pactSaid).join(". ")}. When it has been honoured, kept has the line: pact | name: <her> | status: paid.` : "";
+  return open.length ? `On a call, ${him} promised hers what he would do to her, and they bring it up between themselves when the moment comes, gloating and egging each other on; she knows nothing of it and still decides everything: ${open.map(pactSaid).join(". ")}. When he has done it, kept has the line: call | name: <her> | status: done.` : "";
 };

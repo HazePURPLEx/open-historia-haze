@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Dick's calls (runtime/dicksBook.js callBlock, CALL >): dirty talk, not a business deal (HazePURPLEx, 2026-12-21).
+    id: "2026-12-dick-calls",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Dick's calls",
+      items: [
+        "When Dick rings a woman's pussy from his page, the two now talk dirty about exactly what he is going to do to her, built on what she likes and on your nights together.",
+        "Each one answers in a voice of her own, the same voice every time, and picks up where your last call left off.",
+        "His page now keeps his calls: what he promised, what she begged for and her best line. \"Make good on it\" takes you straight to the scene.",
+        "She never knows about the call, and in person she still decides everything.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-events-sharper",
     kind: "minor",
     date: "2026-12-20",

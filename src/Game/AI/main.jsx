@@ -177,7 +177,7 @@ import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen, mutateWorldState } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { afterBlock } from "../../runtime/afterHim.js";
-import { bookBlock } from "../../runtime/dicksBook.js";
+import { bookBlock, callBlock, callOf } from "../../runtime/dicksBook.js";
 import { mirrorsBlock } from "../../runtime/mirrors.js";
 import { FORMS_GRAMMAR, formsBlock } from "../../runtime/threeForms.js";
 import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
@@ -4258,7 +4258,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const sceneThread = meetingMode && threadId ? threadId : recipient ? "" : CHIEF_ADVISOR_THREAD;
     const lastReply = sceneThread ? [...advisorMessagesFor(advisorData, sceneThread)].reverse().find((message) => message?.role === "advisor")?.text || "" : "";
     const scene = sceneUnderWay({ question: currentQuestion, lastReply });
-    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle }) : "";
+    // His call to a woman's pussy (runtime/dicksBook.js callOf): the command's own form only. No scene, but the Bedroom
+    // goes with its voices, his body and the practices, and the call's own block says how it is played.
+    const call = scene ? "" : callOf(currentQuestion);
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, call: Boolean(call), focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle }) : "";
     // His affairs, each as it stands, and how a line changes one (runtime/affairs.js).
     const affairsDirective = keepsHousehold(worldData) || personalScreens
         ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "" }), AFFAIR_GRAMMAR, shadowLedgerBlock(worldData?.household, { date: gameData?.gameDate || "" })].filter(Boolean).join("\n")
@@ -4277,7 +4280,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, his movements and their parties.
     const lightBook = paragonsLedgerBlock(worldData?.character, worldData);
     // And what his three forms keep of his women, with how devoted his cults' members are (runtime/threeForms.js).
-    const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "";
+    const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), ...(call ? [callBlock(worldData, call, { date: gameData?.gameDate || "" })] : []), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "";
     // Where the person the player plays lives, and his own stats (runtime/person.js), in a game that keeps them.
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.

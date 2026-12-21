@@ -246,14 +246,16 @@ export const sceneUnderWay = ({ question = "", lastReply = "" } = {}) =>
 // back, a line saying how one starts.
 // `screen`: for the scene screen's own beats (AI/gameplay.js playSceneBeat), which answer in a fixed form: without the
 // Advisor's note of how a scene is moved onto that screen.
-export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scene = true, screen = false } = {}) => {
+// `call`: the player's CALL > <her> (runtime/dicksBook.js callOf): no scene, but the two voices talk dirty, so the
+// voices heard only in sex, his body and the practices' names go with it (the call's own block says how it is played).
+export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scene = true, screen = false, call = false } = {}) => {
   const all = normalizeBedroom(raw);
   if (!keepsBedroom(all)) return "";
   const b = { ...all, rules: withoutMoments(all.rules), scenes: withoutMoments(all.scenes), body: withoutMoments(all.body) };
   const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
-  const held = audience === "advisor" && !scene;
-  if (audience === "advisor" && b.scenes && !held) parts.push(`How a sex scene is played out:\n${b.scenes}`);
+  const held = audience === "advisor" && !scene && !call;
+  if (audience === "advisor" && b.scenes && !held && !call) parts.push(`How a sex scene is played out:\n${b.scenes}`);
   // His body: to the Advisor always, and to a woman of his in her own chat; never to a keeper. Held back until a
   // scene was under way, a scene begun without SEX > had its first part written without it, and his body made up
   // ("the advisor then makes stuff up", HazePURPLEx, 2026-12-12).

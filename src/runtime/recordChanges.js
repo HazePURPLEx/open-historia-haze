@@ -212,7 +212,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
     notes.push(`${text(now.name, 60)} ${said.join(", ") || "updated"}`);
   }
   // The little black book (dicksBookRecords.js).
-  for (const pact of a.dick.pacts) { const was = b.dick.pacts.find((entry) => entry.name === pact.name); if (!was || !same(was, pact)) notes.push(`Pact with ${text(pact.name, 60)}'s: ${pact.status}`); }
+  for (const pact of a.dick.pacts) { const was = b.dick.pacts.find((entry) => entry.name === pact.name); if (!was || !same(was, pact)) notes.push(`Call with ${text(pact.name, 60)}'s: ${{ talking: "still teasing", deal: "promised", paid: "done", "hung up": "she hung up" }[pact.status] || pact.status}`); }
   for (const entry of a.dick.names) if (!b.dick.names.some((other) => other.name === entry.name)) notes.push(`New name: ${text(entry.name, 60)}`);
   const contacts = compare(b.contacts.map((r) => without(r, ["lastSpoke", "id"])), a.contacts.map((r) => without(r, ["lastSpoke", "id"])), (r) => fold(r.name));
   for (const r of contacts.added) notes.push(`Contact added: ${text(r.name, 60)}${r.card ? " (black card)" : ""}`);

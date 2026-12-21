@@ -24,7 +24,8 @@ const soft = { color: "rgba(245,236,216,0.64)", fontSize: "0.77rem", lineHeight:
 const leather = { background: "#171412", border: "1px solid rgba(227,179,65,0.28)", borderRadius: "6px", padding: "0.85rem 0.95rem" };
 const heading = { color: GILT, fontSize: "0.95rem", fontWeight: 800, margin: "0 0 0.4rem" };
 const button = (strong = false) => ({ background: strong ? RIBBON : "transparent", border: `1px solid ${strong ? RIBBON : "rgba(245,236,216,0.35)"}`, borderRadius: "4px", color: PAGE, cursor: "pointer", fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 700, minHeight: "2rem", padding: "0.3rem 0.85rem" });
-const STATUS = { talking: ["Still haggling", "#fde68a"], deal: ["Signed and sealed", "#86efac"], paid: ["Paid in full", GILT], "hung up": ["She hung up on him", "rgba(245,236,216,0.5)"] };
+// His calls ("it is sex act lol not a business deal", HazePURPLEx, 2026-12-21): the stored statuses, in a call's words.
+const STATUS = { talking: ["Still teasing", "#fde68a"], deal: ["Promised", "#86efac"], paid: ["Done", GILT], "hung up": ["She hung up on him", "rgba(245,236,216,0.5)"] };
 
 const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
@@ -96,27 +97,28 @@ export const DickTab = ({ date = "" }) => {
         </section>
       )}
 
-      <section style={leather} aria-label="Secret pacts">
-        <h3 style={heading}>Secret pacts</h3>
-        <div style={{ ...soft, marginBottom: "0.5rem" }}>Struck over his own long distance, behind their owners' backs. She knows nothing of it, and it decides nothing for her.</div>
+      <section style={leather} aria-label="His calls">
+        <h3 style={heading}>His calls</h3>
+        <div style={{ ...soft, marginBottom: "0.5rem" }}>He rings her pussy from afar and they talk dirty about what he is going to do to her. She never knows, and in person she still decides everything.</div>
         {women.length > 0 && (
-          <form onSubmit={(event) => { event.preventDefault(); if (who) askAdvisor(`${him}, call ${who}'s pussy and see what you can get out of her.`); }} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.6rem" }}>
+          <form onSubmit={(event) => { event.preventDefault(); if (who) askAdvisor(`CALL > ${who}`); }} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.6rem" }}>
             <select value={who} onChange={(event) => setWho(event.target.value)} aria-label="Whose to call" data-no-translate style={{ background: "#0c0a09", border: "1px solid rgba(245,236,216,0.25)", borderRadius: "4px", color: PAGE, flex: "1 1 11rem", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.5rem" }}><option value="">{"—"}</option>{women.map((name) => <option key={name} value={name}>{name}</option>)}</select>
             <button type="submit" disabled={!who} style={{ ...button(true), opacity: who ? 1 : 0.5 }}>Put the call through</button>
           </form>
         )}
-        {h.dick.pacts.length === 0 ? <div style={soft}>No pacts yet. He is keeping a page free.</div> : (
+        {h.dick.pacts.length === 0 ? <div style={soft}>No calls yet. He is warming up the line.</div> : (
           <div className="ohc-cards">
             {h.dick.pacts.slice().reverse().map((pact) => (
               <div key={pact.name} style={{ background: PAGE, borderRadius: "3px", color: "#1c1512", padding: "0.65rem 0.75rem" }} data-oh-pact={pact.status}>
                 <div data-no-translate style={{ fontSize: "0.92rem", fontWeight: 800 }}>{pact.nick || pact.name}</div>
                 {pact.nick && <div data-no-translate style={{ color: "rgba(28,21,18,0.66)", fontSize: "0.72rem" }}>{pact.name}</div>}
-                {pact.gives && <div style={{ fontSize: "0.78rem", marginTop: "0.3rem" }}><b>He gets: </b><span data-no-translate>{pact.gives}</span></div>}
-                {pact.gets && <div style={{ fontSize: "0.78rem" }}><b>She gets: </b><span data-no-translate>{pact.gets}</span></div>}
+                {pact.voice && <div style={{ color: "rgba(28,21,18,0.66)", fontSize: "0.72rem", fontStyle: "italic" }}><span data-no-translate>{pact.voice}</span></div>}
+                {pact.gives && <div style={{ fontSize: "0.78rem", marginTop: "0.3rem" }}><b>He promised: </b><span data-no-translate>{pact.gives}</span></div>}
+                {pact.gets && <div style={{ fontSize: "0.78rem" }}><b>Hers begged for: </b><span data-no-translate>{pact.gets}</span></div>}
                 {pact.said && <div data-no-translate style={{ fontSize: "0.78rem", marginTop: "0.25rem" }}>{`“${pact.said}”`}</div>}
                 <div style={{ alignItems: "center", borderTop: "1px solid rgba(28,21,18,0.18)", display: "flex", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.45rem", paddingTop: "0.35rem" }}>
                   <span style={{ background: "#1c1512", borderRadius: "3px", color: STATUS[pact.status][1], fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0.45rem" }}>{STATUS[pact.status][0]}</span>
-                  {pact.status !== "paid" && <button type="button" onClick={() => askAdvisor(pact.status === "deal" ? `SEX > ${pact.name}` : `${him}, call ${pact.name}'s pussy back.`)} style={{ background: "transparent", border: "none", color: RIBBON, cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 800 }}>{pact.status === "deal" ? "Collect" : "Call her back"}</button>}
+                  {pact.status !== "paid" && <button type="button" onClick={() => askAdvisor(pact.status === "deal" ? `SEX > ${pact.name}` : `CALL > ${pact.name}`)} style={{ background: "transparent", border: "none", color: RIBBON, cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 800 }}>{pact.status === "deal" ? "Make good on it" : "Call her back"}</button>}
                 </div>
               </div>
             ))}

@@ -2271,7 +2271,7 @@ const fullRecordsBlock = (h, text, known = null, reading = undefined) => {
 
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 // `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
-export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null } = {}) => {
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null, call = false } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   // Everyone read once, for their lines and for whoever this turn names.
@@ -2316,7 +2316,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
-    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene, screen })] : []),
+    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene, screen, call })] : []),
     ...(screen ? [] : bandsAndAttractionAsk(h)),
   ].join("\n");
 };

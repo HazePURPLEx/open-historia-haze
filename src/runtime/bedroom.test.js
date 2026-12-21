@@ -140,7 +140,7 @@ test("outside a sex scene the Advisor is sent the Bedroom without the scenes and
   assert.equal(bedroomBlock(BEDROOM, { for: "keeper", scene: false }), bedroomBlock(BEDROOM, { for: "keeper" }));
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /const scene = sceneUnderWay\(\{ question: currentQuestion, lastReply \}\);/);
-  assert.match(main, /advisorHouseholdBlock\(worldData\?\.household, \{ date: gameData\?\.gameDate \|\| "", scene, focus: `\$\{currentQuestion \|\| ""\}\\n\$\{lastReply\}`, circle: worldData\?\.circle \}\)/);
+  assert.match(main, /advisorHouseholdBlock\(worldData\?\.household, \{ date: gameData\?\.gameDate \|\| "", scene, call: Boolean\(call\), focus: `\$\{currentQuestion \|\| ""\}\\n\$\{lastReply\}`, circle: worldData\?\.circle \}\)/);
 });
 
 // Review, 2026-12-10: the age on any record of hers counts, not a Bride's alone.
