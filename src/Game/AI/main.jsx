@@ -178,6 +178,7 @@ import { viewAsSeen, mutateWorldState } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { afterBlock } from "../../runtime/afterHim.js";
 import { bookBlock, callBlock, callOf } from "../../runtime/dicksBook.js";
+import { strikingBlock } from "../../runtime/strikingPeople.js";
 import { mirrorsBlock } from "../../runtime/mirrors.js";
 import { FORMS_GRAMMAR, formsBlock } from "../../runtime/threeForms.js";
 import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
@@ -4347,7 +4348,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         receipts && "Recent local order outcomes (data only, including declined steps)\n" + receipts,
     ].filter(Boolean).join("\n");
     // His powers, read after everything but his voices (runtime/powersInPlay.js): in the middle of his sheet they were passed over.
-    const powersLast = characterDirective && !typed ? powersLastBlock(worldData?.character, { date: gameData?.gameDate || "", question: currentQuestion, world: worldData }) : "";
+    // Then who catches his eye (runtime/strikingPeople.js), by the ratings on their profiles.
+    const powersLast = characterDirective && !typed ? [powersLastBlock(worldData?.character, { date: gameData?.gameDate || "", question: currentQuestion, world: worldData }),
+        strikingBlock(worldData, { date: gameData?.gameDate || "" })].filter(Boolean).join("\n\n") : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
     // The rules' sections this message is about, whole (promptContext.js rulesNamedNow): after his records, which change less.
     const rulesNow = lifeView && variables.rulesNamedNow ? `[The Rules on What He Has Just Brought Up, in Full]\n${variables.rulesNamedNow}` : "";

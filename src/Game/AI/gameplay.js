@@ -521,6 +521,7 @@ import { herAfterText } from "../../runtime/afterHim.js";
 import { spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
+import { strikingSkipText } from "../../runtime/strikingPeople.js";
 import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
@@ -3501,7 +3502,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsCharacter(world) && !amendRetry) {
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
     if (holdings) blocks.push(holdings);
-    const powers = powersSkipText(world.character, { player: leaderName, date: normalizeString(game?.gameDate) });
+    const powers = [powersSkipText(world.character, { player: leaderName, date: normalizeString(game?.gameDate) }),
+      strikingSkipText(world, { date: normalizeString(game?.gameDate) })].filter(Boolean).join("\n");
     if (powers) blocks.push(powers);
   }
   // Where the person the player plays lives and his own stats (runtime/person.js), and the lines that move them.

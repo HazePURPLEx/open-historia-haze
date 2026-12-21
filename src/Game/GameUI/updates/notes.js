@@ -61,10 +61,11 @@ const NEW_UPDATES = [
     banners: [{
       title: "People notice you",
       items: [
-        "Your looks and the powers that show in your company, like Magnetism and a mind like yours, now come through in every conversation: people stare, lose their thread, compliment you, tease you or are stunned by how fast you think, and say so.",
-        "Time skips show it too: the people you meet react to you.",
-        "Your always-on powers now take turns to matter, so none is forgotten.",
-        "Nobody learns they are powers, and their attention never decides anything for them.",
+        "Your looks and the powers that show in your company, like Magnetism and a mind like yours, now come through in every conversation, and people say so.",
+        "Many are drawn to you and show it in their own way, and it quietly sways what they decide: doors open, rules bend, people say yes.",
+        "There is another side, as there is for the most beautiful people: now and then you are looked at instead of listened to, underestimated or resented.",
+        "The people you find striking, an 8, 9 or 10 on their card, catch your eye, and Dick says so.",
+        "Time skips show it too, and your always-on powers now take turns to matter.",
       ],
     }],
   },

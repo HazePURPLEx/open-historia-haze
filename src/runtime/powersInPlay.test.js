@@ -191,17 +191,23 @@ test("the most overdue always-on power comes first, so each takes its turn", () 
   assert.deepEqual(powersDue(c, "2016-01-10").map((p) => p.name), ["Kinetic Engine", "Absolute Mind", "Magnetism", "Fortune Thread"]);
 });
 
-test("how people take him: last in the Advisor's prompt and in a skip, seen by everyone, deciding nothing", () => {
+test("how people take him: last in the Advisor's prompt and in a skip, seen by everyone, both sides of it", () => {
   const c = { looks: 10, powers: [{ name: "Magnetism", always: true, every: 3, does: "People are drawn to him.", settings: ["Off", "Low", "Full"], setting: "Full", secret: true }, { name: "Absolute Mind", always: true, every: 2, does: "IQ 175.", secret: true }] };
   const last = powersLastBlock(c, { date: "2016-01-10" });
   assert.ok(last.trimEnd().endsWith(presenceText(c)), "last of all");
   assert.match(last, /\[How People Take Him: Every Reply\]/);
   assert.match(last, /the most beautiful man most of them will ever see \(10 out of 10\)/);
   assert.match(last, /Magnetism \(now Full\), Absolute Mind|Absolute Mind.*Magnetism \(now Full\)/);
-  assert.match(last, /shows at least one person reacting to it, and people say so in their own words/);
+  assert.match(last, /shows at least one person reacting to him, and people say so in their own words/);
   assert.match(last, /That they are powers is his secret; what they do, everyone sees/);
-  assert.match(last, /It decides nothing for anyone/);
-  assert.match(powersSkipText(c, { player: "Rowan", date: "2016-01-10" }), /How people take him: To look at he is .*Each event this period that has people meeting him shows at least one person reacting/);
+  // Both sides, as for the most beautiful people in real life: the pull (interest, decisions swayed) and the cost.
+  assert.match(last, /The pull, most of the time: it sways people's decisions without their knowing it/);
+  assert.match(last, /Many want him and show it/);
+  assert.match(last, /The cost, about one time in four: he is treated as a face, not a person/);
+  assert.match(last, /It changes how people behave, never what he can do/);
+  assert.match(last, /Their interest is their own: they truly want him, and what they do about it is their own choice\. Only adults/);
+  assert.match(last, /feels: <how they are drawn to him>/);
+  assert.match(powersSkipText(c, { player: "Rowan", date: "2016-01-10" }), /How people take him: To look at he is .*The pull.*The cost.*Each event this period that has people meeting him shows some of this/);
   assert.equal(presenceText({ powers: [{ name: "Teleportation", does: "x" }] }), "", "nothing to see: no block");
   assert.match(presenceText({ looks: 8, powers: [] }), /gorgeous \(8 out of 10\)/);
   assert.equal(presenceText({ looks: 8, powers: [{ name: "Magnetism", always: true, settings: ["Off", "Full"], setting: "Off" }] }).includes("Magnetism"), false, "a power switched off is not at work");
