@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fate: London, Roboticist 6.6 (build_roboticist_66.py): the scenario's words brought into line with the game.
+    id: "2026-12-roboticist-6-6",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Fate: London, Roboticist 6.6",
+      items: [
+        "Magnetism now says what it does: people are drawn to you, many want you, and it quietly sways what they decide.",
+        "Dick's Long Distance now plays as a dirty phone call about what he is going to do to her.",
+        "Start a new game on 6.6 to get it. In a game already under way, Magnetism keeps its old words unless you edit them on your Character sheet.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-skip-reply-recovery",
     kind: "minor",
     date: "2026-12-21",

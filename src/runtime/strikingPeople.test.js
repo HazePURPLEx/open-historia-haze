@@ -25,7 +25,8 @@ test("the striking ones are rated 8 to 10, by their profiles, most striking firs
   assert.match(block, /an 8 to 10 is striking, and he notices her on sight, and so does Dick/);
   assert.match(block, /Only someone whose age is known to be 18 or over/);
   assert.doesNotMatch(block, /Gia|Nell|Mia/);
-  assert.equal(strikingSkipText(w, { date }), "Who catches his eye (out of 10): Daisy Holt (10), Ava Klein (8). An event that has him with one of them lets him notice her.");
+  assert.match(block, /The numbers are for you alone: never say or show one\. Say what catches his eye in words/);
+  assert.equal(strikingSkipText(w, { date }), "Who catches his eye (out of 10): Daisy Holt (10), Ava Klein (8). An event that has him with one of them lets him notice her, in words, never by the number.");
 });
 
 test("with no voice the narration alone notices; with nothing on record there is nothing to say", () => {

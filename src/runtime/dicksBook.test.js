@@ -58,6 +58,7 @@ test("the call: dirty talk between the two voices, from her records, only with a
   assert.match(call, /What she won't do: nothing rough/);
   assert.match(call, /Never anything on what she won't do/);
   assert.match(call, /nothing said binds her: in person she decides everything/);
+  assert.match(call, /never knows of the call and hears nothing of it: at most she feels what his power's own words say/);
   assert.match(call, /no scene begins, there is no tally line/);
   assert.match(call, /has not been heard before: give it a voice/);
   assert.match(call, /\[LEDGER\] call \| name: Daisy Holt \|/);
