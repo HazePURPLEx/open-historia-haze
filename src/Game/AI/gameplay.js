@@ -311,13 +311,13 @@ import {
   withWarParts,
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
-import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
+import { lawUpdatesRule, ordersWithLaws, readLawUpdates } from "../../runtime/laws.js";
 import { advanceDomesticTurn } from "../../runtime/domesticPoliticsIntegration.js";
 import { directLawCountries } from "../../runtime/domesticPoliticsContext.js";
 
 const directLawRule = (world, game) => {
   const countries = directLawCountries(world, humanCountriesOf(game), hostingSharedGame());
-  return countries.length ? lawUpdatesRule(countries) : "Leave lawUpdates empty. A person cannot enact a national law by giving an order.";
+  return countries.length ? lawUpdatesRule(countries) : "Leave lawUpdates empty.";
 };
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
@@ -379,7 +379,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
-import { hisRecordsBlock, splitHisLines } from "../../runtime/hisActionLines.js";
+import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
@@ -11211,7 +11211,7 @@ const applySimulationResult = async ({
     // What his own Actions changed in his records, by the lines that name them (hisActionFiling.js): his word, so filed
     // as his Advisor's lines are, before the story's own.
     if (hisLines.length) {
-      const filed = await fileHisActionLines(worldWithImpacts, hisLines, nextGame);
+      const filed = await fileHisActionLines(worldWithImpacts, hisLines, nextGame, { lawRound: Number(baseGame?.round) || 0 });
       recordEffectsApplied ||= filed.notes.length > 0;
       worldWithImpacts = filed.world;
       logDebugEvent("turn", `His Actions, as he wrote them: ${filed.notes.join("; ") || "nothing changed"}.`, hisLines, { verbose: true });
@@ -20739,7 +20739,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         : segmentEventRange(safeDays, plannedActionCount, { pace: direction?.eventPace, life: Boolean(state.life) });
       // One person's life sim: no more events of his life than there is matter for (runtime/hisOwnDoing.js), so none is
       // made up for him to fill the count.
-      const deeds = state.life && !context.amend ? hisDeeds(bundle.world, { from: originDate, to: segmentTarget, orders: plannedActionShare }) : null;
+      // His Actions still to tell: all of them, but for those an earlier part of a long skip carried out.
+      const ordersLeft = actionsLeft(normalizeActions(playerActionsFor(bundle.actions, bundle.game, bundle.world)), state.generatedSoFar);
+      const deeds = state.life && !context.amend ? hisDeeds(bundle.world, { from: originDate, to: segmentTarget, orders: segmentIndex > 0 ? Math.min(plannedActionShare, ordersLeft.length) : plannedActionShare }) : null;
       const mixSpan = { spanDays: segmentCount > 1 ? spanDays : safeDays, totalDays: safeDays };
       const lifeMost = deeds ? lifeMostFor(bundle.world, deeds) : Infinity;
       const fewer = deeds ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan }).total - lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }).total : 0;
@@ -20856,6 +20858,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         ...(context.amend ? { amendRetry: true, playerRecords: { character: false, science: false } } : {}),
         ...(segmentCount > 1 ? { targetDate: segmentTarget, targetDateReadable: formatDateReadable(segmentTarget) } : {}),
         ...(segmentIndex > 0 ? {
+          // [This Round] lists what is left of his orders: one an earlier part told is among its events, not to be done again.
+          plannedActions: ordersWithLaws(buildActionHistoryText(ordersLeft, { ids: true }), bundle.world?.laws, { round: Number(bundle.game?.round) || 0 }),
           canonicalWarContext: buildCanonicalWarContext(ledgerWorld, { round: bundle.game.round }),
           canonicalDiplomaticContext: buildBoundedDiplomaticContext(ledgerWorld,
             diplomaticSliceOptions(normalizeString(bundle.game.country), { people: humanCountriesOf(bundle.game) })).text,
@@ -21028,9 +21032,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           life: segmentVariables.lifeMix ? { ...segmentVariables.lifeMix, player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), home: normalizeArray(variables?.lifeCountries)[0] || "" } : null,
         }),
           // What the player wrote as already happened, apart from his orders (promptContext.js buildHappenedOrdersBlock),
-          // in the first segment only: the round's first request carries the orders out.
-          segmentIndex === 0 && !context.amend ? buildHappenedOrdersBlock(playerActionsFor(bundle.actions, bundle.game, bundle.world)) : "",
-          segmentIndex === 0 && !context.amend ? hisRecordsBlock(normalizeActions(playerActionsFor(bundle.actions, bundle.game, bundle.world)), { ventures: keepsVentures(bundle.world) }) : "",
+          // in every part of a long skip that has some left to tell (B-16): the block stood in the first part alone.
+          !context.amend ? [buildHappenedOrdersBlock(ordersLeft), ordersLeft.some((action) => action.kind !== "chat") && !isFinalSegment ? laterPartRule(segmentTarget) : ""].filter(Boolean).join("\n") : "",
+          !context.amend ? hisRecordsBlock(ordersLeft, { ventures: keepsVentures(bundle.world) }) : "",
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).

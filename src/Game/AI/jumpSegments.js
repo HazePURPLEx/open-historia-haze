@@ -18,11 +18,12 @@
 // failed to answer, and punishes them for a silence they had no chance to break.
 //
 // Kept free of the game and separate from gameplay.js (which pulls in the whole
-// browser runtime and cannot be unit-tested) — its one import, worldDirection.js,
-// imports nothing, so this still runs under bare node — for the same reason as
+// browser runtime and cannot be unit-tested) — it imports only pure
+// modules, so this still runs under bare node — for the same reason as
 // jsonSalvage.js, providerErrors.js and geminiSchema.js — the arithmetic and the
 // merge rules are exactly what wants direct tests.
 
+import { namedAction } from "../../runtime/hisActionLines.js";
 import { scaleEventRange } from "./worldDirection.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
@@ -328,6 +329,9 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
   // cut before it, or kept from the events before a loop, says nothing of who was at work, and the apply marks nobody
   // quiet on its account (gameplay.js applySimulationResult).
   let recordsAnswered = segments.length > 0;
+  // His Actions whose record lines an earlier part wrote: what one Action changed is filed once (B-16).
+  const filed = new Set();
+  const once = (lines) => lines.filter((line) => !filed.has(namedAction(line)));
   let clearActions = true;
   let stopDate = "";
 
@@ -348,9 +352,11 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     socialPosts.push(...asArray(payload.socialPosts));
     pollResults.push(...asArray(payload.pollResults));
     lawUpdates.push(...asLedgerRecords(payload.lawUpdates));
-    characterUpdates.push(...asLedgerRecords(payload.characterUpdates));
+    const [hisRecords, hisScience] = [payload.characterUpdates, payload.scienceUpdates].map((lines) => once(asLedgerRecords(lines)));
+    characterUpdates.push(...hisRecords);
     if (payload.characterUpdates === undefined || payload.characterUpdates === null) recordsAnswered = false;
-    scienceUpdates.push(...asLedgerRecords(payload.scienceUpdates));
+    scienceUpdates.push(...hisScience);
+    for (const id of [...hisRecords, ...hisScience].map(namedAction).filter(Boolean)) filed.add(id);
     if (typeof payload.spiesOnPlayer === "string" || Array.isArray(payload.spiesOnPlayer)) {
       const named = (Array.isArray(payload.spiesOnPlayer) ? payload.spiesOnPlayer : String(payload.spiesOnPlayer).split(/[,\n;]/))
         .map(normalizeString)

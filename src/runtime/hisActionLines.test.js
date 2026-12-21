@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { applyCharacterOps, readCharacterLines } from "./character.js";
 import { fileCircleReply, fileCircleSkipLines, normalizeCircle } from "./circle.js";
 import { fileDealReply, normalizeDeals } from "./deals.js";
-import { asAdvisorLine, hisRecordsBlock, isHisOrder, markOf, splitHisLines } from "./hisActionLines.js";
+import { actionsLeft, asAdvisorLine, hisRecordsBlock, isHisOrder, laterPartRule, markOf, splitHisLines } from "./hisActionLines.js";
 import { applyVentureOps, readVentureLines } from "./ventures.js";
 
 const orders = ["a-1", "a-2"];
@@ -95,7 +95,7 @@ test("the story is told of the mark only where he queued an Action", () => {
   assert.equal(hisRecordsBlock([{ status: "planned", kind: "chat" }, { status: "resolved", kind: "action" }]), "");
   const told = hisRecordsBlock([{ status: "planned", kind: "action" }], { ventures: true });
   assert.match(told, /end each record line one of his Actions makes with \| action: <its id>/i);
-  assert.ok(told.length < 740, `${told.length}`);
+  assert.ok(told.length < 790, `${told.length}`);
 });
 
 test("an Action no event carried out keeps its lines for the skip that does, and one line written twice is one change (B-23)", () => {
@@ -104,4 +104,21 @@ test("an Action no event carried out keeps its lines for the skip that does, and
   assert.deepEqual(his.map((entry) => entry.line), ["[CHARACTER] earn | amount: 500 | from: the lottery"]);
   assert.deepEqual(rest, ["venture update | name: Zed | staff: +20 | action: a-1"]);
   assert.equal(held.length, 2, "neither filed now nor taken for the story's own");
+});
+
+test("a law is his Action's to pass, and never the story's (B-17)", () => {
+  const { his, rest } = split(["law pass | country: United Kingdom | title: Robot Rights Act | area: Justice | summary: Robots gain rights. | action: a-1", "law repeal | title: Old Act | action: a-2", "law pass | title: Story Act | summary: nobody ordered it"]);
+  assert.deepEqual(his.map(({ date, law }) => [date, law.op, law.country, law.title, law.text]), [["2016-01-03", "pass", "United Kingdom", "Robot Rights Act", "Robots gain rights."], ["2016-01-08", "repeal", "", "Old Act", ""]]);
+  assert.deepEqual(rest, ["law pass | title: Story Act | summary: nobody ordered it"], "which no reader of a skip's lines files");
+});
+
+test("a long skip in parts: what is left to tell, and what a later part is told to leave (B-16)", async () => {
+  const actions = [{ id: "a-1", status: "planned" }, { id: "a-2", status: "planned" }, { id: "a-3", status: "resolved" }];
+  assert.deepEqual(actionsLeft(actions).map((action) => action.id), ["a-1", "a-2"]);
+  assert.deepEqual(actionsLeft(actions, events).map((action) => action.id), ["a-2"]);
+  assert.match(laterPartRule("2016-03-24"), /on or after 2016-03-24 belongs to a later part/);
+  const { mergeSegmentPayloads } = await import("../Game/AI/jumpSegments.js");
+  const win = (from, id = "a-1") => `earn | amount: 1000 | from: ${from} | action: ${id}`;
+  const merged = mergeSegmentPayloads([{ events: [], characterUpdates: [win("the lottery"), win("a bet"), "stat | Charm | +1 | x"] }, { events: [], characterUpdates: [win("the lottery win"), win("a race", "a-2"), "stat | Charm | +1 | y"] }]);
+  assert.deepEqual(merged.characterUpdates, [win("the lottery"), win("a bet"), "stat | Charm | +1 | x", win("a race", "a-2"), "stat | Charm | +1 | y"], "one Action's lines are one part's; the story's own go on");
 });

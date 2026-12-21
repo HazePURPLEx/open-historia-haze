@@ -16,6 +16,16 @@ const isMark = (part) => ["action", "actionid"].includes(fieldOf(part)?.key);
 // Whether an id is one of his Actions', as he was shown it ("a-12", "[a-12]").
 const bareId = (said) => String(said ?? "").trim().replace(/[`*"”]+$/g, "").replace(/^[`*"“]+/g, "").replace(/^\[(.*)\]$/, "$1").trim();
 export const isHisOrder = (said, orders) => { const id = bareId(said); return Boolean(id) && list(orders).includes(id); };
+// The id a line names, whoever's it is; "" for none.
+export const namedAction = (line) => bareId(fieldOf(lineBody(String(line ?? "")).split("|").slice(1).find(isMark) ?? "")?.value);
+// His queued Actions no event so far carries out: what a later part of a long skip is still to tell (B-16, 2026-12-21).
+export const actionsLeft = (actions, events = []) => {
+  const done = new Set(list(events).flatMap((event) => list(event?.impacts?.actionIds)));
+  return list(actions).filter((action) => action?.status === "planned" && !done.has(action.id));
+};
+// For a part of a long skip that is not its last: an Action dated later is a later part's to tell. i18n-ignore: the
+// model's instructions, never shown.
+export const laterPartRule = (until) => `One he dates on or after ${until} belongs to a later part of this round: leave it out here.`;
 // The Action a line names, where it is one of his, and the line without the mark.
 export const markOf = (line, orders) => {
   const [head, ...parts] = lineBody(String(line ?? "")).split("|");
@@ -46,6 +56,15 @@ export const asAdvisorLine = (line, given = "") => {
 const headOf = (line) => { const [, word = ""] = String(line).replace(/^[^[]*\[[^\]]*\]\s*/, "").match(HEAD) || []; return word.toLowerCase(); };
 const amountIn = (value) => { const found = String(value ?? "").replace(/[^\d.+-]/g, ""); return Math.abs(Number(found)) || 0; };
 
+// The word after "law" is what is done to it, which laws.js reads (pass, amend, repeal).
+const lawOf = (line) => {
+  const [head, ...parts] = lineBody(line).split("|");
+  const op = head.match(wordLine("laws?"))?.[1].trim().toLowerCase();
+  if (op === undefined) return null;
+  const fields = Object.fromEntries(parts.map(fieldOf).filter(Boolean).map(({ key, value }) => [key, value]));
+  return { op: op || "pass", country: fields.country || "", title: fields.title || fields.name || "", area: fields.area || "", summary: fields.summary || "", text: fields.text || fields.summary || "" };
+};
+
 // A skip's lines apart: `his`, those that name one of his Actions, as his Advisor would write them ({ id, date, line }),
 // and `rest`, the story's own, without the mark. A venture's stays among the rest with its mark, as the ventures'
 // settlement files it with the period's sums (ventures.js applyVentureOps), and so do those a skip already files in
@@ -66,6 +85,9 @@ export const splitHisLines = (lines, { orders = [], waiting = [], events = [], d
     if (id && seen.has(`${id}|${line}`)) continue;
     if (id) seen.add(`${id}|${line}`);
     if (!id || /^[^a-z[]*(?:\[ventures?\]|ventures?\b)/i.test(line)) { rest.push(id ? raw : line); continue; }
+    // A law his Action passes, amends or repeals (B-17): "law pass | country: … | title: … | area: … | summary: …".
+    const law = lawOf(line);
+    if (law) { his.push({ id, date: dates.get(id) || date, law }); continue; }
     const stat = line.match(wordLine("(?:\\[STATS?\\][ \\t]*)?stats?(?=\\s*\\|)"));
     const [, name = "", amount = "", why = ""] = stat ? line.split("|").map((part) => part.trim()) : [];
     if (stat && isFortune(name)) his.push({ id, date: dates.get(id) || date, fortune: amount, why });
@@ -88,5 +110,5 @@ const withoutPaidTwice = (his) => his.filter((entry) => {
 // the AI no more than before (hisActionLines.test.js). i18n-ignore: the model's instructions, never shown.
 export const hisRecordsBlock = (actions, { ventures = false } = {}) => (list(actions).some((action) => action?.status === "planned" && action.kind !== "chat") ? [
   "[The Records of His Actions]",
-  `End each record line one of his Actions makes with | action: <its id>. It is then his own word, past any limit told elsewhere: stage: girlfriend or wife; a deal's status: accepted; any number of people, a new role${ventures ? "; a venture's price, wage, staff, marketing: light, standard, heavy or national" : ""}. Only so marked: earn or spend | amount | from or on (money no price or deal covers); child add | name | mother; cult add | name | leader; power add | name | note; identity add | name; rival add | name | who; build add | name | does | size | ready: yes; venture add | name | kind | stage | audience; press officer | name | salary; press pitch | outlet; in scienceUpdates, discovery add | name | field.`,
+  `End each record line one of his Actions makes with | action: <its id>. It is then his own word, past any limit told elsewhere: stage: girlfriend or wife; a deal's status: accepted; any number of people, a new role${ventures ? "; a venture's price, wage, staff, marketing: light, standard, heavy or national" : ""}. Only so marked: earn or spend | amount | from or on (money no price or deal covers); child add | name | mother; cult add | name | leader; power add | name | note; identity add | name; rival add | name | who; build add | name | does | size | ready: yes; venture add | name | kind | stage | audience; press officer | name | salary; press pitch | outlet; law pass, amend or repeal | country | title | area | summary; in scienceUpdates, discovery add | name | field.`,
 ].join("\n") : "");
