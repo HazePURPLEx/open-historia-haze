@@ -26,7 +26,7 @@ test("jump salvage preserves event addresses and valid sibling effects",()=>{
   assert.equal(Object.hasOwn(raw.events[0],"scriptedBeat"),false);
   assert.equal(Object.hasOwn(raw,"politicalClaims"),false);
   assert.ok(result.removed.length>=5);
-  for(const broken of [answer([event(),event({title:undefined})]),answer([event({date:undefined})]),answer([event()],{stopDate:undefined})]){
+  for(const broken of [answer([event(),event({title:undefined,description:""})]),answer([event({date:undefined})]),answer([event()],{stopDate:undefined})]){
    const before=structuredClone(broken);
    const held=salvageTaskAnswer(task,broken,v=>check(task,v));
    assert.equal(held.valid,false);
@@ -129,7 +129,7 @@ test("manual and automatic skips keep a complete storyline echo without retrying
    assert.deepEqual(repaired.merged.characterUpdates,[expected.characterUpdates]);
    assert.equal(repaired.merged.recordsAnswered,true);
   }
-  for(const invalid of [raw.slice(0,-1),echo({...expected,events:[{...expected.events[0],title:undefined},expected.events[1]]})]){
+  for(const invalid of [raw.slice(0,-1),echo({...expected,events:[{...expected.events[0],title:undefined,description:""},expected.events[1]]})]){
    const retried=readReplies([invalid,JSON.stringify(expected)]);
    assert.equal(retried.calls,2);
    assert.deepEqual(retried.merged,strict);

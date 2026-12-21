@@ -178,13 +178,22 @@ test("one malformed unit op costs that op, not the turn", () => {
     assert.ok(answer.events[0].impacts.unitOps.some((op) => op.unitId === "u-2"), "the sound op is kept");
 });
 
-test("an event with no title is left out and the rest of the turn stands", () => {
-    const broken = jumpEvent();
+test("an event with no title or description is left out and the rest of the turn stands", () => {
+    const broken = jumpEvent({ description: "" });
     delete broken.title;
     const answer = jumpAnswer([jumpEvent({ title: "Kept" }), broken]);
     const result = salvageBySchema(answer, (value) => validateGameplayPayload("jumpForward", value));
     assert.equal(result.valid, true, result.error);
     assert.deepEqual(answer.events.map((event) => event.title), ["Kept"]);
+});
+
+// The owner's call, 2026-12-21: an untitled event whose description says what happened is titled from it, not lost.
+test("an event with no title but a description keeps its place, titled from the description", () => {
+    const untitled = jumpEvent({ description: "Pilgrims gather at Waterloo Bridge. Police close the south side." });
+    delete untitled.title;
+    const answer = jumpAnswer([jumpEvent({ title: "Kept" }), untitled]);
+    assert.equal(validateGameplayPayload("jumpForward", answer).valid, true);
+    assert.deepEqual(answer.events.map((event) => event.title), ["Kept", "Pilgrims gather at Waterloo Bridge"]);
 });
 
 test("a jump with no stop date is not something removal can fix", () => {

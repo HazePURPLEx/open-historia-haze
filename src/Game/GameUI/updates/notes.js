@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // An untitled time-skip event takes its title from its description (Game/AI/gameplaySchemas.js withEventTitles).
+    id: "2026-12-skip-event-titles",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Fewer time skips asked twice",
+      items: [
+        "When the AI writes an event in a time skip but forgets its headline, the headline is now taken from what the event says.",
+        "Before, the whole skip was sent back to be written again, which took longer and used another request.",
+      ],
+    }],
+  },
+  {
     // Phone texts no longer thrown away for an empty field left out (Game/AI/gameplaySchemas.js withPhoneTextDefaults).
     id: "2026-12-phone-texts-arrive",
     kind: "minor",
