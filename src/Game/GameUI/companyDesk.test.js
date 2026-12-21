@@ -29,6 +29,28 @@ test("Start a business sits above the portfolio and a company shows its front pa
   assert.match(html, /Listed companies/);
   assert.match(html, /Trading mandates/);
   assert.match(html, /Give the mandate/);
+  assert.match(html, /Dates unavailable/);
+  assert.match(html, /Cash movement/);
+  assert.match(html, /Unavailable/);
+  const venture = fixture.world.ventures.ventures[0];
+  venture.history = [
+    { from: "2016-01-07", date: "2016-01-08", days: 1, operatingResult: 30 },
+    { from: "2016-01-08", date: "2016-01-15", days: 7, operatingResult: 210 },
+  ];
+  fixture.world.advisorOrders.companyPolicies[0].review = {
+    to: "2016-01-15", actions: [{ id: "hire", who: "Lou", what: "Bean There · 6 staff", date: "2016-01-15", cost: 70, reason: "Cover current demand" }],
+  };
+  const cashDeltaOf = (_, company, from, to) => {
+    assert.deepEqual([company, from, to], ["Aldwych Holdings", "2016-01-08", "2016-01-15"]);
+    return 410;
+  };
+  const report = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, {
+    game: { country: "A", gameDate: "2016-01-15" }, locked: false, fmt: String, cashDeltaOf,
+  }));
+  for (const value of ["2016-01-08", "2016-01-15", "7 days", "Operating result", ">210<", "Result per day",
+    ">30<", "Change per day", ">0<", "Cash movement", ">410<", "Management decisions", "Lou", "Cover current demand"]) {
+    assert.ok(report.includes(value), value);
+  }
   const locked = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, { game: { country: "A", gameDate: "2016-01-15" }, locked: true, fmt: String }));
   assert.doesNotMatch(locked, /Start a business|>Approve</);
 });
