@@ -11364,6 +11364,7 @@ const applySimulationResult = async ({
     for (const [from,to] of companyWindows(worldWithImpacts, player, normalizeString(baseGame.gameDate), stop)) {
       // Each company's manager under its standing policy (runtime/companyDesk.js): staff and marketing for the period set
       // before the ventures settle it, and what is beyond its authority left waiting for him.
+      const unmanaged = worldWithImpacts.ventures;
       const managed = settleCompanyPolicies(worldWithImpacts, player, from, to);
       if (managed.world !== worldWithImpacts) {
         recordEffectsApplied ||= managed.notes.length > 0;
@@ -11373,7 +11374,8 @@ const applySimulationResult = async ({
       // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
       // share of it is paid, into an identity's account where one owns it.
       const { owners, funds } = venturePayers(worldWithImpacts, player);
-      const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: to === stop ? normalizeArray(result.characterUpdates).map(String) : [], plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds, controls: managed.controls });
+      const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: to === stop ? normalizeArray(result.characterUpdates).map(String) : [], plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds, controls: managed.controls,
+        unmanaged, orders: plannedActionSnapshot.filter((action) => action.kind !== "chat").map((action) => action.id) });
       addWindowResults(ventureTotals, settled.ventures);
       // Then the people who came over from the one it is built on (ventureReach.js).
       const over = settleBuiltOn(settled.ventures, from, to);

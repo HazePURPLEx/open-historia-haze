@@ -421,6 +421,8 @@ const tradeOf = (raw, kind = "business") => {
     staff: staffSaid ? whole(raw.staff) : null,
     wage: cents(Math.max(0, number(raw.wage, VENTURE_KINDS[kind]?.wage ?? 25000))),
     // Run by JAX ("we have a quatum AI that should be uselful", HazePURPLEx, 2026-12-14): the game manages it each skip.
+    // The staff he ordered by an Action, whom no manager lets go while they are there (B-2).
+    ...(whole(raw.staffOrder) > 0 && whole(raw.staffOrder) <= whole(raw.staff) ? { staffOrder: whole(raw.staffOrder) } : {}),
     ...(raw.aiRun === true && VENTURE_KINDS[kind]?.type !== "place" ? { aiRun: true } : {}),
     ...(raw.auto === true || /^(yes|true|on)$/i.test(String(raw.auto ?? "").trim()) ? { auto: true } : {}),
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
@@ -753,7 +755,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { basedon: "builton", builtfrom: "builton", builtontop: "builton", launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { actionid: "action", basedon: "builton", builtfrom: "builton", builtontop: "builton", launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -796,12 +798,21 @@ const audienceAfter = (now, said) => {
   return /^[+-]/.test(text) ? whole(now + number) : whole(number);
 };
 
+// Whether a line names one of his own Actions, by its id as he was shown it ("a-12", "[a-12]").
+const isHisOrder = (said, orders) => {
+  const id = String(said ?? "").trim().replace(/^\[(.*)\]$/, "$1").trim();
+  return Boolean(id) && list(orders).includes(id);
+};
 // `skip`: the lines come from a time skip, which moves only ventures already kept (their audience, quality, momentum,
 // stage and releases) and adds or removes none. { ventures, changed, notes, touched: [ids] }
 // `owners` (ownerOf): a skip may launch, and release for, one that is somebody else's; never one of his. `mayLaunch` false:
-// lines read back off a story by the records' check, which may neither launch one nor set its day.
-export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null, controls = {}, mayLaunch = true } = {}) => {
+// lines read back off a story by the records' check, which may neither launch one nor set its day. `orders`: the ids of
+// his own Actions this period. A skip's line that names one of them (action: <id>) is his author instruction: its staff
+// and marketing are taken as he gave them, whoever manages it (B-2, 2026-12-21). Any other line is the story's, and a
+// manager's decisions stand over it. `unmanaged`: the ventures before their managers' turn. `ordered` in the answer: what he set so, by venture id.
+export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null } = {}) => {
   let v = normalizeVentures(record);
+  const ordered = {};
   const notes = [];
   const touched = new Set();
   for (const { op, fields } of list(ops)) {
@@ -840,11 +851,25 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     // ("marketing: 500", from before levels: a spend a week.)
     if (fields.marketing !== undefined && fields.promospend === undefined && !marketingLevelOf(fields.marketing) && numberOf(String(fields.marketing)) !== null) fields.promospend = fields.marketing;
     for (const key of skip ? ["capacity", "market", "orders", "staff", "sites"] : ["sites", "siterent", "opening", "price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
-      if (skip && key === "staff" && controls?.[base.id]?.staff) continue;
+      const own = skip && key === "staff" && isHisOrder(fields.action, orders);
+      if (skip && key === "staff" && controls?.[base.id]?.staff && !own) continue;
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
       const field = { promospend: "promoSpend", unitcost: "unitCost", siterent: "siteRent" }[key] || key;
-      next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(base[field]) || 0) + numberOf(said) : numberOf(said));
+      // (His +20 is on the staff he had, not on those its manager took on for the period.)
+      const had = own && ordered[base.id]?.staff === undefined ? list(unmanaged?.ventures).find((row) => row.id === base.id)?.staff ?? base.staff : base[field];
+      next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(had) || 0) + numberOf(said) : numberOf(said));
+      if (own) {
+        next.staff = whole(next.staff);
+        if (next.staff > (Number(had) || 0)) next.staffOrder = next.staff;
+        ordered[base.id] = { ...ordered[base.id], staff: next.staff };
+        notes.push(`${base.name}: ${next.staff} staff, as he ordered`);
+      }
+    }
+    if (skip && isHisOrder(fields.action, orders) && marketingLevelOf(fields.marketing)) {
+      next.marketing = marketingLevelOf(fields.marketing);
+      ordered[base.id] = { ...ordered[base.id], marketing: next.marketing };
+      notes.push(`${base.name}: ${MARKETING_LEVELS[next.marketing].label.toLowerCase()} marketing, as he ordered`);
     }
     // Its price tiers: the whole set ("tiers: Free 0, Premium 5, Pro 12"), or a price or a paying share given by itself,
     // which the tiers it has take up. A new app with no way to make money starts with the usual two.
@@ -944,7 +969,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
       ? `${found.name}${made.audience !== found.audience ? `: ${found.audience.toLocaleString("en-GB")} → ${made.audience.toLocaleString("en-GB")} ${unitOf(made)}` : " updated"}${what ? ` (${what})` : ""}`
       : `${made.name} started (${VENTURE_KINDS[made.kind].label})`);
   }
-  return { ventures: v, changed: notes.length > 0, notes, touched: [...touched].filter(Boolean) };
+  return { ventures: v, changed: notes.length > 0, notes, touched: [...touched].filter(Boolean), ordered };
 };
 
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
@@ -1098,6 +1123,8 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
   let let_ = 0;
   // (One an AI of his runs has its staff in the AI, and what it can serve stays as he set it.)
   const staffs = !control.staff && !next.aiRun;
+  // Those he ordered stay (staffOrder).
+  const least = Number(next.staffOrder) || 0;
   if (staffs && next.orders > 0 && !isPlace(next)) {
     const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: assignedWork(next, 7, plans, routines).work }).change : 0);
     const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
@@ -1107,7 +1134,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     const monthWage = (next.wage || 0) / 12;
     const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
     const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
-    const staff = Math.max(0, Math.min(needed, affordable));
+    const staff = Math.max(least, Math.min(needed, affordable));
     if (staff > has) { hired = staff - has; done.push(`hired ${hired}`); }
     if (staff < has) { let_ = has - staff; done.push(`let ${let_} go`); }
     next.staff = staff;
@@ -1127,7 +1154,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
       const monthWage = (next.wage || 0) / 12;
       const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
       const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
-      const staff = Math.max(0, Math.min(needed, affordable));
+      const staff = Math.max(least, Math.min(needed, affordable));
       if (staff > has) { hired = staff - has; done.push(`hired ${hired}`); }
       if (staff < has) { let_ = has - staff; done.push(`let ${let_} go`); }
       next.staff = staff;
@@ -1154,7 +1181,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
 // whose money it is, paid where it goes: his Fortune, a company's account, an identity's. `funds(venture)`: what its
 // payer holds now, for a manager hiring. { ventures, notes, payments: [{ name, amount, days, company?, identity?, cash? }],
 // costs: [...] } — the money is paid by the caller (character.js withMoneyIn), as wages are.
-export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null } = {}) => {
+export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null, orders = [], unmanaged = null } = {}) => {
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
   const before = normalizeVentures(record);
   const settled = new Set(before.ventures.filter(v => days && v.history.some(h => h.from === from && h.date === to)).map(v => v.id));
@@ -1164,7 +1191,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const manager = before.settings.manager || "Auto-manage";
   const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
   const pending = read.filter(({ fields }) => !settled.has(findVenture(before, fields.name)?.id));
-  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls });
+  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls, orders, unmanaged });
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
@@ -1180,7 +1207,11 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const was = before.ventures.find((row) => row.id === venture.id) || venture;
     if (settled.has(venture.id)) return was;
     let next = withAiStaff({ ...venture }, routines);
-    const control = controls?.[venture.id] || {};
+    // What his own Actions set this period stands in place of what its manager held.
+    const his = filed.ordered[venture.id];
+    const control = { ...controls?.[venture.id],
+      ...(his?.staff !== undefined ? { staff: { by: "player", target: his.staff } } : {}),
+      ...(his?.marketing ? { marketing: { by: "player", level: his.marketing } } : {}) };
     if (control.staff) next.staff = control.staff.target ?? was.staff;
     if (control.marketing) {
       next.marketing = control.marketing.level ?? was.marketing;
@@ -1195,7 +1226,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const liveDays = launchedNow ? Math.max(0, diffGameDays(liveFrom, to) ?? 0) : days;
     if (launchedNow) {
       // Preview and actual settlement must generate the same launch verdict: releaseEffect uses the release id.
-      next = goneLive(venture, venture.launch, `rel-launch-${venture.launch}-${venture.id.slice(0, 38)}`);
+      next = goneLive(withAiStaff(venture, routines), venture.launch, `rel-launch-${venture.launch}-${venture.id.slice(0, 38)}`);
       venture.releases = next.releases;
       notes.push(`${venture.name}: launched`);
     }
@@ -1285,7 +1316,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const { ai, work } = assignedWork(next, days, plans, routines);
     // Run on AI alone ("even the staff claiming 10 when its meant to be run just on ai", HazePURPLEx, 2026-12-18): where an
     // AI runs it and it is not a place people visit, its staff are let go, and no wages are paid from here on.
-    if (!control.staff && ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
+    // (Those he orders once it is there stay.)
+    if (!control.staff && ai && !isPlace(next) && (Number(next.staff) || 0) > 0 && !(was.aiRun && next.staffOrder)) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
     const totalGiven = totalled.has(fold(venture.name));
     // (An update its manager shipped is a release like any other.)
     const options = { work, release: stirred.some(one => one.verdict !== "flop") || (run?.updates || 0) > 0, boost };
@@ -1630,7 +1662,7 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
     ...unmade.map((venture) => `- ${venture.name}: NOT OUT, the whole period; ${launchText(venture)}. It is on no store and open to nobody: no users, buyers, reviews or press of it as something people can get, and nothing in the period launches it.${(() => { const due = venture.releases.filter((rel) => rel.status === "planned" && isGameDate(rel.date) && isGameDate(to) && diffGameDays(rel.date, to) >= 0); return due.length ? ` Ready in it: ${due.map((rel) => `${releaseSaid(venture, rel)}${rel.test ? " (a private test build)" : ""} on ${rel.date}`).join(", ")}; that is not a launch.` : ""; })()}`),
     "Any event that counts one's members, users, players, buyers, sales, staff, price or takings writes the figure above, exactly, never its own, never rounded up and never ahead of it; on a day in between, one between the two. A release not listed above has not come out: people may ask for it or work on it, no more. How well it goes shows in what people do and say, not in a bigger number.",
     "Only an event that is itself about something else moving the count (a ban, a scandal, a night on television, a waitlist that stops it) may give another, and only with its venture update line giving that same number as its new total (audience: <total>, and market: <total> where it stops there). No line, no other number.",
-    "One of his own Actions this period that gives one a figure (users up 25,000, a sale of so many) is his author instruction: it stands exactly as he gave it, in its event and in its venture update line (audience: +N for a rise, or the total he names).",
+    "One of his own Actions this period that gives one a figure stands exactly as he gave it, in its event and venture update line, which adds its id (action: <id> | audience: +N or the total | staff: +N | marketing: light, standard, heavy or national).",
   ].join("\n");
 };
 
