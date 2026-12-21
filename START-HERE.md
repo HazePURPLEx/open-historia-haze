@@ -4,7 +4,14 @@
 
 The integrator keeps this file up to date after every merge into the trunk. If something here is out of date, say so in your report; do not quietly work around it.
 
-*Last updated: 21 December 2026, after merging the business overhaul (milestone 1) into the trunk.*
+**Several agents work here at once. Read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md) next, and claim your work on it before you write code.** It says who is doing what right now, who is pushing to the trunk, and what waits on the owner:
+
+```bash
+git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board"
+git show origin/agents/board:BOARD.md
+```
+
+*Last updated: 21 December 2026, after the press officer, with the agent board added.*
 
 ## The project
 
@@ -19,6 +26,7 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 | Branch | What it is |
 |---|---|
 | **`fix-advisor-integration`** | **The trunk.** Everything finished is here, and the owner plays it. Branch from it as it is on GitHub. |
+| `agents/board` | The live board: one file, `BOARD.md`, no code. Never merged into the trunk. |
 | `native-events/integration` | Checkpoint 3b. Included in the [final integration](docs/integration/native-events/final-review.md). |
 | `native-events/core`, `/effects`, `/cards`, `/qa` | The native event builders' own branches: already merged into `native-events/integration`. |
 | `patches/attraction-prompt` | Integrated. Drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
@@ -53,6 +61,9 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
   One item is open: a browser check on a new 6.6 game. The owner is starting a new game, so old saves need no testing or migration.
 - **21 Dec · Advisor records kept.** A record line the model labels ("Filed: [DEAL] …") is filed. A deal's terms are read before the line that signs it. Nobody on his payroll is paid again by a deal. Report: `docs/integration/advisor-filed-records.md`.
 
+- **21 Dec · Actions happen as written.** A queued Action is an author instruction: the skip, the difficulty rule, the Advisor's Action tab and venture user figures all keep what it says. Not covered yet: staff and marketing figures (see the board). Code: `buildHappenedOrdersBlock` in `src/Game/AI/promptContext.js`, `src/runtime/difficulty.js`, `src/Game/AI/advisorRequestModes.js`.
+- **21 Dec · Fewer wasted AI replies.** A phone text missing a field that may be empty is kept (`withPhoneTextDefaults`), and a skip event with no title takes one from its description (`withEventTitles`). Both in `src/Game/AI/gameplaySchemas.js`.
+- **21 Dec · Event cards close.** An answered card has an × and otherwise clears after the next skip. Code: `src/runtime/nativeEvents/host/dismissed.js`.
 - **21 Dec · How people take his powers.** When someone sees a power at work, knows his secret or meets what the Emperor did: most are drawn in (some reach out like groupies, offering themselves; women of power seek him out), some are awed and think him a god, some are scared, and now and then an opportunist wants revenge, protection or a favour. No cult forms on its own. Code: `powerReactionsText` in `src/runtime/powersInPlay.js`.
 - **21 Dec · Dick on his own.** In ordinary conversation, Dick now and then rings the pussy of a woman who is plainly an adult and flirts with it uninvited, between the conversation's lines: wingman advice, heckling, gossip. Only talk; it changes nothing she says or does. Code: `bookBlock` in `src/runtime/dicksBook.js`.
 - **21 Dec · Roboticist 6.6.** The scenario's own words agree with the game: Magnetism draws people in and sways their decisions (it no longer says it never makes anyone want him), Dick's calls are dirty talk, her voice is heard on his calls. The game side: a call says only what his power says she feels (the warm flutter), and ratings out of 10 are never said aloud.
@@ -71,6 +82,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 - **No keyword or word-list matching**, ever ("absolutely no keywording"). Decide by structured records, a command's exact form (`SEX >`, `CALL >`, `POWER >`) or the AI's own judgement, never by searching the player's words.
 - **Power fantasy.** No balancing penalties. A cost may change how people behave, never what he can do.
+- **Actions happen exactly as written** (21 December), figures included, in every scenario and at every difficulty. They are how he puts events into the game. Nothing in a skip may shrink, cap, correct or override one. To try something and let the world decide, he uses Chat.
 - **The Advisor records what the player does** in every screen it touches (a purchase updates his money and purchases). That is the point of the Advisor.
 - **No paid AI calls** while building. Use the mock AI and tests.
 - **The player's name is chosen at the start.** Never hardcode one. The stock name "Zandar" is gone from the 6.3+ scenarios.
@@ -85,7 +97,8 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 ## Waiting on the owner
 
 - **JAX:** orders are recognised only in set phrasings ("Continue my research on X", "Build an advanced AI for research"); anything else goes to the Advisor as usual. The fix that fits the no-keyword rule is a `RESEARCH >` command and a "Set as research goal" button in Science. Not started.
-- **`persistent-world-changes`** (19 December): still unmerged; ask the owner whether its agent is still on it.
+- **`persistent-world-changes-2`:** reviewed and ready; it needs his yes to its small prompt cost.
+- **Business growth, Actions for staff and marketing, JAX-run apps, and journalist cards with a press officer:** four fixes found on 21 December, on the [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md). Do not start them until he says yes.
 - **Known gaps he has been told about, not yet started:**
   - time skips do not add to Dick's night log, so his numbers and mood go stale;
   - reviews only come from played scenes;
@@ -97,7 +110,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## How to work
 
-- **Before you start:** read this file and AGENTS.md. Check the trunk with `git ls-remote origin fix-advisor-integration`, because local copies of branches go stale. Branch from that commit.
+- **Before you start:** read this file, the agent board and AGENTS.md, and claim your work on the board. Check the trunk with `git ls-remote origin fix-advisor-integration`, because local copies of branches go stale. Branch from that commit.
 - **Testing:** `node --test`. Node tests cannot import `.jsx` files or `gameplay.js`, so put pure helpers in `src/runtime/*.js`. The full suite (`npm test`, about 25 minutes) has **24 known failures**: 22 language packs, institution translations, and the multiplayer projection test. Anything else failing is yours.
 - **AI requests without paying:** `scripts/demo/nativeEvents.sh` runs a fresh 6.5 game through time skips against a fixed mock AI and records the size and hash of every request. Use it to prove a change sends the AI nothing extra.
 - **Budgets:** the time skip's answer format must stay under 28,450 characters (`projectOpSchema.test.js`), and a folded skip under 30,400 (`foldedSkipSent.test.js`).
