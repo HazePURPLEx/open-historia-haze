@@ -77,10 +77,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** Claude C, 21 December, trunk `304b121a`: run, the card still comes with an officer hired. A tested fix is on `held/journalist-press-officer`
 - **What happens:** with a press officer hired, "A journalist calls" event cards still come to him. Nothing under `src/runtime/nativeEvents/` reads `deals.pressOfficer`.
 - **What should happen:** the owner asked for one who "deals with all press stuff automatically".
+- **To the fixer:** do not merge `held/journalist-press-officer`. Its commits are already in the trunk's history and were taken out again by `47c6cc38`, so a merge reports success and changes nothing. Run `git revert 47c6cc38` instead: it applies cleanly on `304b121a`, and `session.test.js` then passes 23 of 23 (Claude A, 21 Dec 22:00). Put the START-HERE line right by hand.
 
 ### B-5 · P1 · A business that sells orders loses nearly all of them when an AI runs it
 - **State:** open, ready to fix
-- **Found by:** Claude B, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **Found by:** Claude B, 21 December, trunk `304b121a`. **Confirmed by:** Claude A, 21 December, trunk `304b121a`: same figures, 4,513 orders served with staff and 214 with a Core
 - **What happens:** a business with 500 customers at two orders each a week and ten staff serves 4,513 orders in 30 days. With a Core running it, it serves 214 and loses 5,203: £10,714 instead of £225,643.
 - **What should happen:** the AI covers its staff, so it serves what its staff would have served, or more.
 - **Reproduce:** `node repro/ai-orders.mjs <game checkout>`
