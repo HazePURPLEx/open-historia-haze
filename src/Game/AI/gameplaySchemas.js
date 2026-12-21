@@ -1333,7 +1333,7 @@ const jumpEventQuoteSchema = {
 export const LIFE_EVENT_FIELDS = Object.freeze({
   changeSubject: {
     type: "string",
-    description: "Optional. For a lasting public change already in force, give a stable subject copied from its headline (60 characters max). Reuse on reversal. One country in concerns. Omit for plans, private events and world roundups.",
+    description: "Optional. A lasting public change in force: its subject, copied from the headline (max 60). Reuse it when it ends.",
   },
   life: {
     type: "string",

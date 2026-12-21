@@ -1,11 +1,11 @@
 # Persistent world changes
 
-Branch `persistent-world-changes` starts from rework-candidate `567e2d47b618668f9510f946005098fdd6f649bf`.
+Written for branch `persistent-world-changes` (from `567e2d47`). Ported onto the trunk as `persistent-world-changes-2`, reviewed and fixed: see [persistent-world-changes/review.md](persistent-world-changes/review.md).
 Integrate this branch as one feature. No new scenario, migration, scheduler, provider request or national statistics are required.
 
 ## Try it
 
-Use a single-person campaign with Life-sim time skips on and a recorded home country. The original Roboticist 5.4.1 ZIP has both. In the ordinary chief Advisor conversation send `World changes`. This reads the current timeline locally. Use `World changes > rail` to search older results by keyword. Up to twelve matching items are displayed.
+Use a single-person campaign with Life-sim time skips on and a recorded home country. Fate: London, Roboticist 6.5 (and the older 5.4.1) has both. In the ordinary chief Advisor conversation send `World changes`. This reads the current timeline locally. Use `World changes > rail` to search older results by keyword. Up to twelve matching items are displayed.
 
 For a reproducible demonstration without a provider, run from the repository root after installing project dependencies with Node 24.
 
@@ -13,7 +13,7 @@ For a reproducible demonstration without a provider, run from the repository roo
 node --test src/runtime/worldChanges.test.js
 ```
 
-The tests use the actual 5.4.1 archive, mock skip answers, the normal event reader and the local Advisor command. A UK report says London rail opened a new line. A later report closes it. Before the closure date, only the opening is current. After it, only the closure is current. Restore the opening timeline and the line is open again. The briefing stays scoped to the countries in play. A private or unrelated report contributes nothing.
+The tests use the actual 6.5 and 5.4.1 archives, mock skip answers, the normal event reader and the local Advisor command. A UK report says London rail opened a new line. A later report closes it. Before the closure date, only the opening is current. After it, only the closure is current. Restore the opening timeline and the line is open again. The briefing stays scoped to the countries in play. A private or unrelated report contributes nothing.
 
 ## Integration points
 
@@ -21,7 +21,7 @@ The tests use the actual 5.4.1 archive, mock skip answers, the normal event read
 - The event normaliser saves a qualifying subject with its source event. There is no duplicate world ledger. Keep the field on event copies, save/load, event editing and any future history compaction. Rejected events do not create lasting state. The event log, not the condensed history prompt, is the source of truth.
 - The next skip segment reads dated reports from the segment bundle, including earlier segments. The normal life Advisor uses the visible timeline and recorded home. Both use the same projection, capped at 1,200 characters for the report block. The schema and short tagging instruction also add a fixed cost. No extra event slots or daily work.
 - Public country news and explicitly public personal events qualify. The subject must occur in a headline of at most 200 characters, with one named country and no restricted audience. Private activities, roundups and multi-country news are excluded. No event body or private identity is copied. The Paragon ledger also supplies active released, spreading or world-changing adoptions from free, patented or licensed gifts. Adoption alone does not imply universal availability.
-- Keep the chief query on the local command path in advisor.jsx, passing the already visible events. Retain the separate update notice and four English catalogue entries or combine them with the integration notice.
+- Keep the chief query on the local command path in advisor.jsx, passing the already visible events. The update notice is `2026-12-world-changes` (three lines, in the catalog).
 
 ## Limits and follow-up
 
@@ -29,4 +29,4 @@ The provider chooses whether to tag a report. A missing tag leaves ordinary even
 
 The new facts guide later AI decisions and are directly searchable without AI. They do not grant legal power, move borders, modify prices or transfer cash. The prompt cap prioritises recent facts and may omit older ones. A provider may still contradict the briefing. Browser gameplay, actual provider quality, server rollback and the full application build need integration checks. Test an interrupted long jump and returning home after travel.
 
-Two existing checks in lifeSimTuneUp.test.js and lifeSkipSlim.test.js expect older source text for action proposals and city filtering. Both failed on the unmodified baseline as well. Keep those separate from this change.
+On the trunk, lifeSimTuneUp.test.js and lifeSkipSlim.test.js pass with this change.
