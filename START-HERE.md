@@ -37,6 +37,8 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **21 Dec · People: a Known stage** between Met and Talking, for someone he knows but is not in touch with. The Advisor, skips and the stage menus offer it; texting each other moves one on to Talking. Code: `STAGES` in `src/runtime/circle.js`; test `src/runtime/circleKnown.test.js`.
+- **21 Dec · Holding companies are valued from what they own.** A company is worth its own plus its share of each of his companies under it, down the tree (`held` keeps the part from below, so nothing counts twice). The empire totals count top companies only; a subsidiary's owner is its holding, which is paid when part of it is sold. Code: `withHoldingWorths` in `src/runtime/character.js`; test `src/runtime/holdingWorth.test.js`.
 - **21 Dec · Business overhaul, milestone 1** (four agents; [integration report](docs/integration/business/integration.md)). A week in charge of a company adds up:
   - A manager's hiring and marketing decisions hold through a skip.
   - The company desk shows customers, payroll and cash by period.
