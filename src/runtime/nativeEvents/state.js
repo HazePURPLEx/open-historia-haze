@@ -68,6 +68,7 @@ export function matches(s,o) {
   return !!d && (!d.subjectId || d.subjectId===o.subjectId) && (!d.date || d.date===o.date) &&
     id(o.occurrenceId) && id(o.subjectId) && o.campaignId===s.campaignId &&
     date(o.date) && !later(o.date,s.date) && o.version===d.version && o.template===d.template &&
+    (o.priority ?? 0)===(d.priority ?? 0) && (o.blocking ?? false)===(d.blocking ?? false) &&
     o.audience===d.audience && o.cooldownDays===(d.cooldownDays ?? 0) &&
     o.cooldownKey===JSON.stringify([d.id,o.subjectId]) && Array.isArray(o.choices) &&
     o.choices.length===rows(d.choices).length && o.choices.every((c,i)=>

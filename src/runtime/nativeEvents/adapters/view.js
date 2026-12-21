@@ -4,7 +4,7 @@ import { guard, identity, later, readState, updated } from "../state.js";
 import { resolve } from "../choices.js";
 import { liveFacts } from "../effects.js";
 
-const reasons={slot:"noFreeSlot",funds:"insufficientFunds",project:"projectCancelled",
+const reasons={booked:"alreadyBooked",slot:"noFreeSlot",funds:"insufficientFunds",project:"projectCancelled",
   contact:"contactUnavailable",identity:"identityHidden",resolved:"alreadyResolved",stale:"expired"};
 
 export function cardView(s) {

@@ -1,4 +1,5 @@
 import { diffGameDays, compareGameDates } from "../gameDates.js";
+import { adultsEligible, relationshipOf } from "../relationshipDecisions.js";
 import { PLAN_PARTS } from "../schedule.js";
 import { adult, free, pay, person, projectOf, putBooking, remember, noteSkill } from "./adapters/domain.js";
 import { publish, story } from "./adapters/publicity.js";
@@ -107,9 +108,9 @@ export function buildEffects(s,o,optionId) {
   if (!effectIds.includes(effect)) return {reason:"unavailable"};
   const live=liveFacts(s,o);
   if (Object.entries(choice.requires ?? {}).some(([k,v])=>live.facts[k]!==v)) return {reason:"requirements"};
-  if (effect==="dismiss") return {operations:[]};
   const reason=prerequisites(s,o,live);
   if (reason) return {reason};
+  if (effect==="dismiss") return {operations:[]};
   const {facts,project}=live;
   const spec=meetings[effect];
   const feedback=["scheduleFeedback","scheduleFeedbackSession"].includes(effect);
@@ -136,7 +137,9 @@ export function buildEffects(s,o,optionId) {
         (contact.life.busyUntil && !later(s.date,contact.life.busyUntil)) ||
         (social && (!adult(contact.c.born,s.date) || !adult(s.world.character?.born,s.date))) ||
         (!request && !review && effect!=="declineInvitation" && facts.contactAvailable!==true)) return {reason:"contact"};
-    if (social && effect!=="declineInvitation" && (facts.boundariesClear!==true ||
+    if (social && effect!=="declineInvitation" && (!adultsEligible(s.world,contact.c,s.date) ||
+        facts.boundariesClear!==true || facts.refused===true || facts.withdrawn===true ||
+        ["paused","ended"].includes(relationshipOf(s.world,{id:key},s.date)?.status) ||
         ["hostile","cold"].includes(contact.c.standing))) return {reason:"contact"};
     if (["logConversation","offerConversation"].includes(effect) && facts.sharedVenue!==true) return {reason:"requirements"};
   }
@@ -165,8 +168,12 @@ export function buildEffects(s,o,optionId) {
     if (p?.status!=="planned" || p.with!==contact.c.name || !later(p.date,s.date)) return {reason:"slot"};
     return {operations:[{type:"reuse",id:p.id,date:p.date,contactId:contact.c.id}]};
   }
+  if (feedback && rows(s.world.nativeEvents.receipts).some(r=>r.contactId===contact.c.id &&
+      ["scheduleFeedbackSession","scheduleFeedback"].includes(r.effect) &&
+      rows(s.world.schedule?.plans).some(p=>p.id===r.planId && p.status==="planned"))) return {reason:"booked"};
   const slots=rows(workspace?s.workshopSlots:s.meetingSlots);
   const slot=slots.filter(t=>t && (!t.subjectId || t.subjectId===o.subjectId) &&
+    (effect!=="acceptInvitation" || !facts.date || facts.date===t.date) &&
     (!t.contactId || t.contactId===contact?.c.id) && (!binding.slotId || binding.slotId===t.id) &&
     (!t.effect || t.effect===effect) && free(s,t,contact))
     .sort((a,b)=>compareGameDates(a.date,b.date) || PLAN_PARTS.indexOf(a.part)-PLAN_PARTS.indexOf(b.part) ||

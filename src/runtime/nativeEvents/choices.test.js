@@ -223,3 +223,33 @@ test("identity change invalidates the card and an authorized alias pays from its
   assert.equal(paid.world.character.identities[0].fortune,10);
   assert.equal(paid.world.nativeEvents.receipts[0].identityId,"alias");
 });
+
+import { cardView } from "./adapters/view.js";
+test("private projection is local, reloadable and scoped to the active owner",()=>{
+  const s=setup(), copy=structuredClone(s);
+  const v=cardView(s);
+  assert.equal(v.check({id:"one"},"test").ok,true);
+  assert.equal(cardView({...s,viewer:"other"}),null);
+  assert.equal(cardView({...s,shared:true}),null);
+  assert.deepEqual(s,copy);
+  const done=reload(choose(s));
+  const [row]=cardView(done).snapshot.world.nativeEvents.resolved;
+  assert.equal(row.receipt.optionId,"test");
+  assert.equal(row.facts.slot,"2016-01-16 morning");
+  assert.equal(done.world.nativeEvents.resolved,undefined);
+  assert.equal(done.world.nativeEvents.receipts.length,1);
+});
+test("a refusal or a different date invalidates a social preview before settlement",()=>{
+  const s=setup([["join","acceptInvitation"]]);
+  s.bindings={one:{contactId:"peer"}};
+  const facts={mutualInterest:true,contactAvailable:true,boundariesClear:true,date:tomorrow};
+  s.factsBySubject={arm:facts};
+  const r=resolve(s,"one","join");
+  assert.equal(r.ok,true);
+  for (const change of [{refused:true},{withdrawn:true},{date:"2016-01-17"}]) {
+    const live={...s,factsBySubject:{arm:{...facts,...change}}};
+    assert.equal(commit(live,r.operations,r.receipt).snapshot,live);
+    assert.equal(live.world.household,undefined);
+    assert.deepEqual(live.world.schedule.plans,[]);
+  }
+});
