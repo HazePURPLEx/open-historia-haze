@@ -13,7 +13,7 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 | Branch | Handoff | Integration status |
 |---|---|---|
 | business/growth | growth.md | bbb8fe01 tested locally, pending merge |
-| business/management | management.md | bd74b8c6 runtime tested locally, check for final UI and handoff |
+| business/management | management.md | 28bed685 runtime retested locally, check for final UI and handoff |
 | business/finance | finance.md | No branch found at checkpoint 4 |
 | business/integration | integration.md | Checkpoint 5 · combined trial and stress test |
 
@@ -93,3 +93,5 @@ Run `node scripts/demo/businessYears.mjs` after overlaying the growth and manage
 | Off | 572,389 | 67 | 111 | £58,639,042.50 |
 
 P2 · Product balance for Agent 2. The venture manager adds quality every 14 days and the growth formula compounds. This test shows a roughly 45-fold difference in final users with no paid marketing. Review automatic updates and quality progression before proposing a balance change. No new penalties or growth limits were added.
+
+**Management follow-up.** Replaced the earlier management runtime in the local trial with `28bed685748751415d2950f51fa66a3d81bd5d6e`. The same focused command passed 304/304. The three-year comparison was unchanged. The production build above was on the earlier runtime. Rebuild when all three providers are integrated. Continue from this branch, with no need to recreate completed Agent 1 fixes.
