@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { moodOf, boastsOf } from "./dicksBook.js";
-import { normalizeHousehold, stageOf } from "./household.js";
+import { applyOps, normalizeHousehold, stageOf } from "./household.js";
 import { nightsMayBeWith, skipNightsBlock, withSkipNights } from "./skipNights.js";
 
 const world = (household = {}, people = []) => ({
@@ -56,4 +56,27 @@ test("the skip is told the line only where there is someone it could be for", ()
   assert.match(skipNightsBlock(world(), { player: "Test Player", date: "2016-01-01" }), /with Ada Example, Cat Example, add one characterUpdates line for her: night \| with:/);
   assert.match(skipNightsBlock(world(), { date: "2016-01-01" }), /Her name and the days only, no detail/);
   assert.equal(skipNightsBlock({ character: { born: "1990-01-01" }, circle: { people: [] }, household: { contacts: [{ name: "Bea Example" }] } }, { date: "2016-01-01" }), "", "nobody: not a character more is sent");
+});
+
+test("her age is asked on the day of the night, never on the day the skip ends", () => {
+  const born = (day) => { const w = world(); w.circle.people = w.circle.people.map((one) => (one.name === "Ada Example" ? { ...one, born: day } : one)); return w; };
+  const lines = ["night | with: Ada Example | dates: 2016-01-09, 2016-01-19, 2016-01-20, 2016-01-25"];
+  assert.deepEqual(withSkipNights(born("1998-01-20"), lines, period).nights.map((night) => night.date), ["2016-01-20", "2016-01-25"], "nothing before her 18th birthday");
+  assert.doesNotMatch(skipNightsBlock(born("1998-01-20"), { date: "2016-01-01" }), /Ada Example/, "nor is the skip told of her before it");
+  const him = { ...world(), character: { born: "1998-01-20" } };
+  assert.deepEqual(withSkipNights(him, lines, period).nights.map((night) => night.date), ["2016-01-20", "2016-01-25"], "nor before his");
+});
+
+test("told of again more fully, a skip's night gives way: it is one night, and two reports are two", () => {
+  const after = withSkipNights(world(), ["night | with: Ada Example | dates: 2016-01-09, 2016-01-16"], period).world.household;
+  const add = (h, more) => applyOps(h, [{ kind: "night", op: "add", resolved: true, fields: { name: "Ada Example", date: "2016-01-09", ...more } }], { date: "2016-02-01" }).household;
+  const times = (h) => h.log.rows.find((row) => row.name === "Ada Example").times;
+  for (const more of [{}, { __report: "the kitchen" }, { __sceneId: "s-1" }]) {
+    const told = add(after, more);
+    assert.equal(times(told), 3, JSON.stringify(more));
+    assert.deepEqual(told.log.nights.filter((night) => night.date === "2016-01-09").map((night) => night.arrangement), [undefined]);
+    assert.equal(told.log.rows.find((row) => row.name === "Ada Example").lastNight, "2016-01-16");
+  }
+  assert.equal(times(add(add(after, { __report: "the kitchen" }), { __report: "the sea" })), 4);
+  assert.equal(times(add(after, { __arrangement: "arr-1" })), 3, "a standing arrangement's too");
 });

@@ -44,7 +44,7 @@ export const lifeMostFor = (world, deeds) => {
 // i18n-ignore: the model's instructions, never shown.
 export const hisDoingBlock = (deeds, { player = "he" } = {}) => [
   `[What ${player} Did This Period: This and Nothing Else]`,
-  deeds.orders ? "- His orders under [This Round], each with its outcome." : "",
+  deeds.orders ? "- His orders under [This Round], each as he wrote it." : "",
   ...deeds.plans.slice(0, 12).map((plan) => `- Planned: ${plan}.`),
   deeds.routines.length ? `- Routines: ${deeds.routines.slice(0, 8).join("; ")}.` : "",
   deeds.orders || deeds.plans.length || deeds.routines.length ? "" : "- Nothing: he ordered and planned nothing, so his days went by as usual.",

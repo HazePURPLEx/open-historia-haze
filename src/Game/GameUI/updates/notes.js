@@ -68,6 +68,21 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // ventures.js withAiStaff, workBoost, launchCrowd, staffOrder (BUGS.md B-1, B-2, B-3 and B-5; HazePURPLEx, 2026-12-21).
+    id: "2026-12-ventures-grow",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your ventures grow again",
+      items: [
+        "When JAX or another AI runs an app or an online business, it now does the work of the staff it replaces. The app grows faster and no orders are lost.",
+        "An app your manager runs grows by itself again, as fast as it used to. When it reaches quality 90, a crowd of new users arrives once.",
+        "An Action to hire staff or change marketing now happens as you wrote it, even with a CEO or JAX in charge.",
+        "Staff you hire with an Action stay. Your manager won't let them go.",
+      ],
+    }],
+  },
+  {
     // press.js pressOfficer (HazePURPLEx, 2026-12-21).
     id: "2026-12-press-officer",
     kind: "minor",
@@ -77,7 +92,7 @@ const NEW_UPDATES = [
       items: [
         "Hire a press officer on the Press tab, or ask your Advisor to hire one. They are paid from your Fortune.",
         "They say yes to every interview and invitation for you, and pitch an outlet for you at each time skip.",
-        "Journalists go to them, not to you. You can still give an interview or go to an event yourself.",
+        "Journalists go to them, not to you, on event cards too. You can still give an interview or go to an event yourself.",
       ],
     }],
   },
@@ -105,7 +120,6 @@ const NEW_UPDATES = [
       items: [
         "Set hiring and marketing limits for your manager. See what needs your approval.",
         "See how many customers joined, how many pay and what changed your bank balance.",
-        "Routine updates improve quality. Growth reflects the work you assign.",
         "Check who will own what before accepting an investment. Refuse it once on either screen.",
         "A company with an investment offer open can still come to you with other deals.",
         "One-off payments happen once. A deal with no payment schedule waits for clarification.",
@@ -154,6 +168,7 @@ const NEW_UPDATES = [
         "The Advisor's Action tab drafts it from your own words, and no longer swaps your numbers for the game's records.",
         "If an Action says your app gains 25,000 users, it gains 25,000 users.",
         "To try something and let the world decide how it goes, say it in Chat instead.",
+        "Fixed: some of the game's own rules, and Roboticist 6.6, still told the AI that an Action could fail. None does now.",
       ],
     }],
   },

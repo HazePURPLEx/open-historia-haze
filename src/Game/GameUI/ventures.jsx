@@ -15,7 +15,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
+  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
@@ -116,7 +116,9 @@ const Trend = ({ history }) => {
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
-const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
+const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
+  // As his AIs stand now, not at the last time skip.
+  const venture = withAiStaff(saved, routines);
   const premisesSaid = useRuntimeState("world", selectPremises);
   // What its owning company's directors do for it (ventures.js companyBoost).
   const boost = boostOf(venture, owners);

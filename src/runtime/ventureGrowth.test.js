@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {settleVentures,normalizeVentures,skipVenturesReminder} from "./ventures.js";
+import {settleVentures,normalizeVentures,skipVenturesReminder,workBoost} from "./ventures.js";
+import { addGameDays } from "./gameDates.js";
 const from="2016-01-08",to="2016-01-15";
 const app={id:"v1",name:"Signal",kind:"app",stage:"launched",audience:2000,quality:89,subscription:5,paying:100,rate:0,started:"2016-01-01",staff:2,wage:36500,
   releases:[{id:"r1",what:"Edition",status:"planned",size:"big",date:"2016-01-10"},{id:"r2",what:"Patch",status:"planned",size:"fix",date:"2016-01-11"}]};
 const run=(over={},opts={})=>settleVentures({ventures:[{...app,...over}]},from,to,opts);
 const one=(over,opts)=>run(over,opts).ventures.ventures[0];
 test("later releases preserve campaign growth",()=>{
-  const a=one({marketing:"none"}), b=one({marketing:"heavy"});
+  const a=one({marketing:"none",crowd:true}), b=one({marketing:"heavy",crowd:true});
   assert.deepEqual([a.quality,b.quality],[93,93]);
   assert.ok(a.audience<b.audience && b.audience<10000,JSON.stringify([a.audience,b.audience]));
 });
@@ -15,18 +16,20 @@ test("later releases preserve campaign growth",()=>{
 import { withJoined } from "./ventureReach.js";
 import { audienceFlow, trailingDaily } from "./ventures.js";
 
-test("a true launch gets its crowd once, old live records never relaunch", () => {
+test("a launch gets its crowd once, and one already out gets it once at quality 90", () => {
   const fresh = one({stage:"building", launch:to, quality:100, audience:0, releases:[]});
   assert.ok(fresh.crowd && fresh.audience > 500000);
   assert.equal(fresh.last.revenue, 0);
-  for (const crowd of [true, undefined]) {
-    const saved = one({crowd, quality:99, releases:[], history:[{date:from, audience:2000, earned:1}]});
-    assert.ok(saved.audience < 5000);
-    assert.equal(saved.history[0].operatingResult, undefined);
-  }
+  const had = one({crowd:true, quality:99, releases:[], history:[{date:from, audience:2000, earned:1}]});
+  assert.ok(had.audience < 5000, "it has had its crowd");
+  assert.equal(had.history[0].operatingResult, undefined);
+  const never = one({quality:99, releases:[], history:[{date:from, audience:2000, earned:1}]});
+  assert.ok(never.crowd && never.audience > 500000, "out for a while, and never had one");
   const old = one({releases:[]});
   const next = settleVentures({ventures:[{...old, quality:100}]}, to, "2016-01-22").ventures.ventures[0];
-  assert.ok(next.audience < 5000);
+  assert.ok(next.crowd && next.audience > 500000, "once it reaches the quality");
+  const later = settleVentures({ventures:[next]}, "2016-01-22", "2016-01-29");
+  assert.ok(!later.notes.some(note => note.includes("launch crowd")));
 });
 
 test("policy fields survive both skip edits and JAX, ceiling is not a debit", () => {
@@ -101,18 +104,19 @@ test("two weeks replay exactly across a reload and do not ship an update twice",
   assert.deepEqual(mixed.ventures.ventures[0],first.ventures[0]);
 });
 
-test("automation improves quality without giving the app free staff, momentum or a release", () => {
+test("a manager grows an app by itself: the most work there is, rising, its updates releases (B-1)", () => {
   const seed = { quality:70, marketing:"none", releases:[], staff:0, momentum:"steady" };
   const controls = {v1:{staff:{target:0}}};
   const managed = one({...seed,auto:true}, {controls});
   assert.equal(managed.quality,71);
-  assert.equal(managed.momentum,"steady");
-  assert.equal(managed.last.flow.release,0);
-  assert.equal(managed.audience,one({...seed,quality:71}, {controls}).audience);
-  for (const options of [
-    {controls:{v1:{staff:{target:4}}}},
-    {controls, plans:[{date:"2016-01-10",what:"Work on Signal",status:"done"}]},
-    {controls, routines:[{what:"Signal",times:3}]},
-    {controls, routines:[{what:"Signal",ai:true,cap:3}]},
-  ]) assert.ok(one({...seed,auto:true}, options).audience > managed.audience);
+  assert.equal(managed.momentum,"rising");
+  assert.ok(managed.audience > one({...seed,quality:71}, {controls}).audience);
+  assert.equal(workBoost({auto:true},7,0),2);
+  assert.equal(workBoost({},7,0),1);
+  // BUGS.md B-1: 5,000 users, half a year of weekly time skips, its crowd coming once as it reaches 90. It was 209,186
+  // before the business update, and 19,671 after it.
+  let record = {ventures:[{id:"v",name:"App",kind:"app",stage:"growing",started:"2015-06-01",audience:5000,quality:70,subscription:5,paying:100,staff:2,auto:true}]};
+  let day = from;
+  for (let week=0; week<26; week++) { const next = addGameDays(day,7); record = settleVentures(record,day,next,{}).ventures; day = next; }
+  assert.ok(record.ventures[0].audience > 200000, String(record.ventures[0].audience));
 });

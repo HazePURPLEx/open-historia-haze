@@ -31,7 +31,7 @@ test("overflow cannot reassign the last AI, and edits at capacity still work", (
   assert.equal(aisOf(fileAiReply({ character }, "[AI] update | name: Bot0 | count: 3").world.character)[0].count, 3);
 });
 
-test("a later quality update cannot repeat launch, and an explicit total already includes launch", () => {
+test("an app already out gets its crowd once when it reaches quality 90, and an explicit total already includes launch", () => {
   const app = (quality) => ({ ventures: [{ id: "v", name: "Test", kind: "app", stage: "launched", quality, audience: 820, subscription: 5, paying: 100 }] });
   const run = (record, ...lines) => settleVentures(record, "2016-01-08", "2016-01-15", { lines });
   const changed = run(app(89), "venture update | name: Test | quality: 95");
@@ -39,11 +39,11 @@ test("a later quality update cannot repeat launch, and an explicit total already
   assert.ok(!changed.ventures.ventures[0].crowd);
   assert.ok(!changed.notes.some((note) => note.includes("launch crowd")));
   const next = settleVentures(changed.ventures, "2016-01-15", "2016-01-22").ventures.ventures[0];
-  assert.equal(changed.ventures.ventures[0].launchChecked, true);
-  assert.equal(next.launchChecked, true);
-  assert.ok(!next.crowd);
-  assert.ok(next.audience > changed.ventures.ventures[0].audience);
-  assert.ok(next.audience < launchCrowd({ kind: "app", quality: 95 }));
+  // (B-1: "bring back the old auto-manage growth and the crowd at quality 90", HazePURPLEx, 2026-12-21.)
+  assert.equal(next.audience, launchCrowd({ kind: "app", quality: 95 }));
+  assert.equal(next.crowd, true);
+  const after = settleVentures({ ventures: [next] }, "2016-01-22", "2016-01-29");
+  assert.ok(!after.notes.some((note) => note.includes("launch crowd")), "once for each");
   const debut = run(app(95)).ventures.ventures[0];
   assert.equal(debut.audience, launchCrowd({ kind: "app", quality: 95 }));
   assert.equal(debut.crowd, true);

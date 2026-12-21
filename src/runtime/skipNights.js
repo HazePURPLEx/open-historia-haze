@@ -6,18 +6,18 @@
 //   night | with: <her name> | dates: 2016-01-09, 2016-01-16
 //
 // Only with a woman he has had a night with before: a first one waits for a scene she says yes to (powersInPlay.js), so
-// a skip never logs one, a girlfriend's neither; and only adults (sceneGate.js). One a woman a day, inside the period,
+// a skip never logs one, a girlfriend's neither; and only adults (sceneGate.js), both of them
+// on the day of the night itself, never as of the day the skip ends. One a woman a day, inside the period,
 // beside what the scenes and the arrangements logged. Marked as an arrangement's night is, so his stage, which goes by
 // the scenes he played (household.js scenesByPartner), never moves by it. Pure.
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { applyOps, keepsHousehold, normalizeHousehold } from "./household.js";
+import { applyOps, FROM_SKIP, keepsHousehold, normalizeHousehold } from "./household.js";
 import { lineBody, wordLine } from "./recordLine.js";
 import { sceneGate } from "./sceneGate.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
-const FROM_SKIP = "skip";
 const TOLD_MOST = 12;
 
 // Whom a night of the period may be with, by the log: [names], the latest night first.
@@ -60,7 +60,7 @@ export const withSkipNights = (world, lines, { from = "", to = "" } = {}) => {
       // (The day it lands on is his to play.)
       if (diffGameDays(from, date) < 0 || diffGameDays(date, to) <= 0) continue;
       const had = household.log.nights.some((night) => night.date === date && [night.name, ...list(night.with)].some((who) => fold(who) === fold(name)));
-      if (had) continue;
+      if (had || !sceneGate(world, [name], { date }).ok) continue;
       const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP } }], { date });
       if (!done.changed) continue;
       household = done.household;

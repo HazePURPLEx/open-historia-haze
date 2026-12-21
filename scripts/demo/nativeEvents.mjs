@@ -29,7 +29,10 @@ const variant = process.env.NE_VARIANT || "baseline";
 // public history to carry a summary in the skip. Never use a player's save.
 // NE_VARIANT=managed is the combined Agents 1/2/3 regression case. A second
 // hire and marketing in the skip must not override the policy and player.
-const managed = variant === "managed";
+// NE_VARIANT=ordered is the managed case with his own Action queued to hire 20 and advertise heavily: the skip's line
+// names the Action, so it wins over the CEO (BUGS.md B-2).
+const ordered = variant === "ordered";
+const managed = variant === "managed" || ordered;
 const business = variant === "business" || managed;
 const days = Number(process.env.NE_DAYS) || 7;
 const id = "native-events-baseline";
@@ -67,7 +70,7 @@ globalThis.provider = async (prompt, history, opts) => {
   calls.push({ task: opts.taskKey, prompt: { chars: size(prompt), sha: sha(prompt) }, history: { chars: size(history), sha: sha(history) }, format: { chars: size(opts.tool?.schema), sha: sha(opts.tool?.schema) } });
   if (business) calls.at(-1).historyFold = JSON.stringify(opts.tool?.schema || {}).includes('"history"');
   if (opts.taskKey !== "jumpForward") return globalThis.unexpected(opts.taskKey);
-  const characterUpdates = managed ? ["venture update | name: Wave | staff: +1 | audience: 210000 | marketing: heavy"] : [];
+  const characterUpdates = managed ? [`venture update | name: Wave | ${ordered ? "action: order-hire | staff: +20" : "staff: +1"} | audience: 210000 | marketing: heavy`] : [];
   return { toolInput: { events: [], stopDate: target, summary: "A quiet week in London.", clearActions: true, characterUpdates, scienceUpdates: [], lawUpdates: [] } };
 };
 
@@ -126,12 +129,16 @@ if (mode === "seed") {
     }));
   }
   assert.equal(nativeEventsOn(bundle.world), variant === "on");
+  if (ordered) bundle.actions = [{ id: "order-hire", kind: "action", status: "planned", title: "Hire for Wave", text: "Hire 20 more staff for Wave and start heavy marketing." }];
   await writeCanonicalTurnState({ ...bundle, colors: db.readRuntimeJsonAsset("colors").data }, { expectedGameId: id });
   console.log("SEEDED", bundle.game.gameDate);
 } else if (mode === "jump") {
   db.setActiveGame(id);
   await refreshLibraryCatalog({ force: true });
   const bundle = await readGameStateBundle({ force: true });
+  if (ordered && bundle.game.round === 1) {
+    assert.ok(bundle.actions.some((action) => action.id === "order-hire"), "his Action is queued");
+  }
   target = jumpTargetDate(bundle.game.gameDate, days);
   await simulateTimelineJump({ days, cannedTurn: false });
   const after = await readGameStateBundle({ force: true });
@@ -141,12 +148,14 @@ if (mode === "seed") {
     assert.equal(Math.round(firm.bank * 100), firm.books.reduce((s, row) => s + Math.round(row.amount * 100), 0));
     if (managed && days === 7 && after.game.round === 2) {
       const v = after.world.ventures.ventures.find(row => row.id === "wave");
-      assert.equal(v.staff, 41);
-      assert.equal(v.last.wages, 28700);
-      assert.equal(v.last.spent, 28700);
+      assert.equal(v.staff, ordered ? 60 : 41);
+      assert.equal(v.last.wages, ordered ? 42000 : 28700);
       assert.equal(v.audience, 210000);
-      assert.equal(v.marketing, "none");
-      assert.equal(firm.books.filter(row => row.amount === -28700).length, 1);
+      assert.equal(v.marketing, ordered ? "heavy" : "none");
+      if (!ordered) {
+        assert.equal(v.last.spent, 28700);
+        assert.equal(firm.books.filter(row => row.amount === -28700).length, 1);
+      }
     }
     console.log("COMPANY", firm.bank, firm.books.length);
   }
