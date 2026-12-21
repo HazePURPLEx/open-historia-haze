@@ -6,6 +6,30 @@ import { advisorIntent } from "./advisorCommands.js";
 import { reviseClauses, needsRevision } from "./advisorRevisions.js";
 import { classifyRequest } from "./advisorProposals.js";
 
+// Only a complete solo command with a known destination can skip ordinary
+// reply filing. The operation itself is parsed again on the guarded live world.
+export function localResearchRequest(text, world) {
+  const intent = advisorIntent(text, world);
+  // Keep broad catch-up questions with the narrator. Only explicit order
+  // reports belong here, and no diagnostic or quoted clause may be dropped.
+  if (intent?.query === "commitments" || (intent?.query === "missed" &&
+      /^what did i miss[?!.]*$/i.test(unaddress(String(text).trim())))) return "report";
+  if (contextOnly.test(text) || qualified.test(text) || /\bimagine\b/i.test(text)) return "";
+  if (!intent?.clauses?.length) return "";
+  const s = world?.science;
+  const targets = [s?.tree, s?.settings?.fields].filter(Array.isArray).flat();
+  const supported = intent.clauses.every(step => {
+    if (step.kind === "cancel") return Boolean(step.researchFocus) &&
+      world?.advisorOrders?.commitments?.some(row => row?.domain === "research" && row.focus?.toLowerCase() === step.researchFocus.toLowerCase());
+    if (step.kind !== "delegate") return false;
+    if (step.domain === "ai") return step.researchBuild === true;
+    if (step.domain !== "research") return false;
+    return step.focus ? targets.some(row => String(row?.name || "").toLowerCase().replace(/^the /, "") === step.focus.toLowerCase())
+      : step.assignee === "research team";
+  });
+  return supported ? "order" : "";
+}
+
 const contextOnly = /\b(?:ooc|out of character|diagnostic|example|pretend|simulate|hypothetically|role[ -]?play|just (?:testing|kidding))\b/i;
 const readOnly = /^(?:explain|describe|draft|write a draft|compare|suggest|consider|imagine|discuss|tell me|show me|quote|suppose|what|where|how|when|who|which|why|would|could|should|can|is|are|does|did|do I|do we|have you)\b/i;
 const qualified = /\b(?:not|never|don['’]t|didn['’]t|won['’]t|wouldn['’]t|can['’]t|cannot|unless|maybe|perhaps|might|would|could|should|instead of|thinking of|thinking about|considering|wondering|without|wish|plan to|want to|about to|going to)\b/i;

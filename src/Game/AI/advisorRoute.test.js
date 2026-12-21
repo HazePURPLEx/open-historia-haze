@@ -751,3 +751,67 @@ test("a mixed political proposal cannot also charge, and a conditional reply is 
   await x.send("Yes.");
   assert.equal(x.writes,0);
 });
+
+// Exercise both production gates with the ordinary life filing path enabled.
+// A neutral provider can't manufacture an order or a progress report.
+function researchRoute(over = {}) {
+  const getContext = Function("currentQuestion","actionRequest","savedGame","savedWorld","recipient","threadId","isSharedMultiplayerSession","localResearchRequest",`
+    const lifeView=true, worldData=savedWorld, gameData=savedGame, keepsRecords=true;
+    const typed=false, meetingMode=false, discussionOnly=false, CHIEF_ADVISOR_THREAD="chief", hiddenFinanceEvents=null;
+    ${section("const soloChief =", "const hasProjects =")}
+    ${section("const local = soloChief", "const receipts = !typed")}
+    return { systemPrompt:"", filesRecords:keepsRecords, actionContext, autonomy };
+  `);
+  const x = route({buildAdvisorSystemPrompt:async ({currentQuestion,actionRequest,recipient,threadId}) =>
+    getContext(currentQuestion, actionRequest, x.game, x.world, recipient, threadId, over.isSharedMultiplayerSession || (()=>false), actions.localResearchRequest),
+    ...over });
+  x.world.science={settings:{fields:[{name:"Craft"}]},tree:[{name:"Gears",field:"Craft",tier:1}]};
+  x.answer="Understood.";
+  return x;
+}
+
+test("record-keeping life chat accepts a research mandate, reports from saved orders and revokes it locally",async()=>{
+  const x=researchRoute();
+  const cmd="Build an advanced AI for research and continue my research on Gears.";
+  assert.match(await x.send(cmd),/Gears/);
+  assert.equal(x.world.advisorOrders.commitments.length,2);
+  assert.equal(x.world.science.settings.carryOn,true);
+  await x.send(cmd);
+  assert.equal(x.writes,1);
+  assert.match(await x.send("What are my standing orders?",{recordChangeId:"read"}),/Gears/);
+  assert.equal(x.writes,1);
+  await x.send("Cancel research on Gears",{recordChangeId:"cancel"});
+  assert.ok(!x.world.science.settings.carryOn);
+  assert.equal(x.world.advisorOrders.commitments.find(row=>row.domain==="ai").status,"active");
+  assert.equal(x.calls,0);
+  assert.equal(x.writes,2);
+});
+
+test("questions, quoted orders, ordinary life filing and other speakers stay outside local research",async()=>{
+  const x=researchRoute();
+  for(const words of ["Could I build an advanced AI for research?",'She said "Continue my research on Gears".',"Don't continue my research on Gears.", "Continue my research on Gears and buy a coat for £80."])
+    await x.send(words);
+  assert.equal(x.filed.length,4);
+  await x.send("Continue my research on Gears",{threadId:"other"});
+  assert.equal(x.calls,5);
+  assert.equal(x.writes,0);
+  for(const over of [{isSimulationBusy:()=>true},{isSharedMultiplayerSession:()=>true},{unseenEvents:{unseenFor:()=>new Set(["later"])}}]){
+    const y=researchRoute(over);
+    await y.send("Let my research team carry on with Gears.");
+    assert.equal(y.writes,0);
+  }
+});
+
+test("a delayed command cannot move into a new turn or restore an undone research mandate", async()=>{
+  const x=researchRoute({readJson: async()=>({country:"P",gameDate:"2016-01-02",round:2})});
+  await x.send("Let my research team carry on with Gears.");
+  assert.equal(x.writes,0);
+  const y=researchRoute();
+  await y.send("Let my research team carry on with Gears.");
+  assert.equal(y.world.advisorOrders.commitments.length,1);
+  y.world=normalizeWorldState(undoRecordChange(y.world,"change-1").world);
+  await y.send("Let my research team carry on with Gears.");
+  assert.equal(y.writes,1);
+  assert.ok(!y.world.advisorOrders?.commitments?.length);
+  assert.ok(!y.world.science.settings.carryOn);
+});

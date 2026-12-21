@@ -72,6 +72,9 @@ export const lifeClause = (source) => {
   if (m) return { kind: "delegate", domain: "research", assignee: m[1], focus: cleanWith(m[2]), said };
   m = s.match(/^(?:continue|keep|carry on)(?: with)? (?:my |the |our )?research(?: (?:on|into|in) (.{1,60}))?(?: going)?$/i);
   if (m) return { kind: "delegate", domain: "research", assignee: "research team", focus: cleanWith(m[1]), said };
+  // A new, dedicated researcher is distinct from upgrading an existing intelligence.
+  if (/^(?:build|develop|create) (?:a |an )?(?:new )?(?:advanced )?(?:research AI|AI for research|AI to (?:help with|work on) research)$/i.test(s))
+    return { kind:"delegate", domain:"ai", what:"Advanced AI", researchBuild:true, direct:true, said };
   // Developing his AI: "continue developing my advanced AI", "build a better AI", "upgrade my AI".
   m = s.match(/^(?:continue|keep|carry on)? ?(?:developing|building|improving|upgrading|working on|develop|build|improve|upgrade) (?:my |an? |the |our )?((?:advanced |core |better |more advanced |new )?(?:AI|artificial intelligence)(?: [\p{L}\d-]{1,20})?)$/iu);
   if (m) return { kind: "delegate", domain: "ai", what: m[1], said };
@@ -141,6 +144,8 @@ export const lifeClause = (source) => {
   if (m) return { kind: "ai", action: "permit", name: m[1], permission: m[2], said };
   m = s.match(/^make ([\p{L}][\p{L}\d-]{0,30}) (?:a|an|our|my) (research|management|finance|engineering|operations|marketing) specialist$/iu);
   if (m) return { kind: "ai", action: "specialise", name: m[1], specialty: m[2].toLowerCase(), said };
+  m = s.match(/^(?:cancel|revoke|stop) (?:my |the )?research (?:order )?(?:on|in|for) (.{1,60})$/i);
+  if (m) return { kind:"cancel", researchFocus:cleanWith(m[1]), revoke:true, direct:true, said };
   // Cancelling or revoking: "cancel it", "cancel Sophie's invitation", "call off the dinner", "revoke Atlas's authority",
   // "stop the research".
   m = s.match(/^(?:revoke|withdraw|end|stop|pause) ([\p{L}][\p{L}\d .-]{0,40}?)['’]s (?:authority|permissions?|access|delegation|task|work|mandate)$/iu)

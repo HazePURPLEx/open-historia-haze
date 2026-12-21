@@ -213,7 +213,7 @@ import * as advisorFiling from "./householdFiling.js";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { executeAdvisorCommand } from "../../runtime/advisorCommands.js";
-import { actionDirective, collectAdvisorReply, planAdvisorActions, settleAdvisorReply } from "../../runtime/advisorActions.js";
+import { localResearchRequest, actionDirective, collectAdvisorReply, planAdvisorActions, settleAdvisorReply } from "../../runtime/advisorActions.js";
 import { fileHouseholdReply, hasRecordLines, noteHouseholdContact } from "./householdFiling.js";
 // The chat messages whose record lines he typed have been filed (by thread and words), so none is filed twice.
 const TYPED_LINES_FILED = new Set();
@@ -4067,9 +4067,9 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
     // a third of every message he paid for ("lot of the stuff is scuffed", HazePURPLEx, 2026-12-16). A typed request
     // keeps them: it asks for one of them by name.
     const lifeView = !typed && lifeFocusOn(worldData, gameData?.country || "");
-    const politics = lifeView && !recipient && !meetingMode && !discussionOnly && !isSharedMultiplayerSession()
-        && threadId === CHIEF_ADVISOR_THREAD && !hiddenFinanceEvents?.size && !actionRequest?.startup
-        ? {world: worldData, game: gameData} : null;
+    const soloChief = !typed && !recipient && !meetingMode && !discussionOnly && !isSharedMultiplayerSession()
+        && threadId === CHIEF_ADVISOR_THREAD && !hiddenFinanceEvents?.size && !actionRequest?.startup;
+    const politics = lifeView && soloChief ? {world: worldData, game: gameData} : null;
     const hasProjects = (worldData?.projects || []).length > 0;
     const variables = {
         ...(await buildPromptVariables({
@@ -4333,6 +4333,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         && Boolean(householdDirective || characterDirective || personDirective || circleDirective || scheduleDirective || governmentDirective);
     // Only the live solo chief can interpret the current player's words. Where his records are kept, the executor
     // runs only the start form's possessions (its setup step); everything else is filed as a reply's records are.
+    const local = soloChief && actionRequest && keepsRecords && localResearchRequest(currentQuestion, worldData);
+    const autonomy = local ? { kind:local, world:savedWorld, game:savedGame } : null;
     const actionContext = actionRequest && !typed && !recipient && !meetingMode && !discussionOnly
         && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && (actionRequest.startup || !keepsRecords)
         ? { game: savedGame, world: savedWorld, steps: planAdvisorActions(currentQuestion, { world: worldData, startup: actionRequest.startup }) }
@@ -4360,7 +4362,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
     return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
-        filesRecords: keepsRecords, politics,
+        filesRecords: keepsRecords, politics, autonomy,
         actionContext, ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -5023,7 +5025,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics } = await buildAdvisorSystemPrompt({
+    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics, autonomy } = await buildAdvisorSystemPrompt({
         actionRequest: campaign && opts.recordChangeId ? { startup } : null, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
     // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
     const filingCampaign = filesRecords ? campaignIdentity() : "";
@@ -5093,6 +5095,33 @@ async function sendCurrentMessage(userMessage, options, epoch) {
                 if (next.approval && !next.approval.eligibility) state.pendingPolitics = {...next.approval, text:receipt};
             }
             state.history.push({role:"model",parts:[{text:receipt}]});
+            return receipt;
+        }
+        // The chief can answer from the save and take complete research orders
+        // without a provider. All mixed or conversational replies still file below.
+        if (autonomy && !typed && !startup && threadId === "chief" && campaign && opts.recordChangeId) {
+            const basis = recordCheckScope(autonomy.game, autonomy.world);
+            const { country:player, gameDate:date, round } = basis.actor;
+            const blocked = world => isSharedMultiplayerSession() || isSimulationBusy() ||
+                world.activeInteractive || world.scene || unseenEvents.unseenFor(world).size;
+            const execute = world => executeAdvisorCommand(world, userMessage, {
+                player, date, round, chief:true, shared:false, id:opts.recordChangeId,
+            });
+            let outcome;
+            if (!blocked(autonomy.world)) {
+                if (autonomy.kind === "report") outcome = execute(autonomy.world);
+                else await mutateWorldState(async world => {
+                    const game = await readJson(JSON_URLS.game, { force:true });
+                    if (!currentConversation() || blocked(world) || !recordCheckMatches(basis, game, world)
+                        || undoStamp(world) !== undoStamp(autonomy.world)
+                        || localResearchRequest(userMessage, world) !== "order") return null;
+                    outcome = execute(world);
+                    return outcome && outcome.world !== world ? outcome.world : null;
+                }, playerWriteOptions(autonomy.game, campaign));
+            }
+            assertConversation();
+            const receipt = outcome?.text || "Please finish the current turn and ask again.";
+            state.history.push({ role:"model", parts:[{text:receipt}] });
             return receipt;
         }
         if (typed) {

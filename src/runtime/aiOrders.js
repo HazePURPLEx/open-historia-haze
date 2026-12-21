@@ -5,7 +5,7 @@
 // its delegated tasks are revoked (runtime/commitments.js), its research boost and its trading stop. Nothing it already
 // did is taken back. Pure.
 import { AI_PERMISSIONS, AI_SPECIALTIES, aisOf, withAi, withAiMemory } from "./ais.js";
-import { commitmentsOf, isLive } from "./commitments.js";
+import { commitmentsOf, isLive, withCommitmentCancelled } from "./commitments.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -53,8 +53,7 @@ export const applyAiOrder = (world, op, { date = "" } = {}) => {
   if (op.action === "pause" || (op.action === "forbid" && ["manage", "research"].includes(PERMISSION_WORDS[fold(op.permission)]))) {
     const stopped = commitmentsOf(next).filter((item) => item.kind === "delegate" && isLive(item) && item.assignee?.kind === "ai" && item.assignee.id === ai.id);
     if (stopped.length) {
-      const ids = new Set(stopped.map((item) => item.id));
-      next = { ...next, advisorOrders: { ...(next.advisorOrders || {}), commitments: list(next.advisorOrders?.commitments).map((item) => (ids.has(item?.id) ? { ...item, status: "revoked", ended: date } : item)) } };
+      for (const item of stopped) next = withCommitmentCancelled(next, item.player, item.id, date);
       text += ` ${stopped.length} task${stopped.length > 1 ? "s" : ""} handed to it stopped.`;
     }
   }
