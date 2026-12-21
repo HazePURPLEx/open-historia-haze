@@ -48,7 +48,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 - **English only.** Language-pack test failures do not matter.
 - **Attractiveness has both sides.** People are interested in him, and it sways their decisions. About one time in four he is treated as a face, not a person. Their interest and choices are their own.
 - **Dick's calls are dirty talk** about what he will do, never a business deal.
-- **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. A working scientist the player knows can consider a review. Encounters are simulated locally from dated records. Buttons send choice IDs. Never parse the player's words for a choice.
+- **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. Nobody can be asked to review yet: the owner switched reviewers off again after the final integration (21 December). Encounters are simulated locally from dated records. Buttons send choice IDs. Never parse the player's words for a choice.
 - **Adult content** follows one policy for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).
 
 ## Waiting on the owner

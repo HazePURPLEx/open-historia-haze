@@ -5,7 +5,6 @@ import { stageSince } from "../../circle.js";
 import { wornIdentity } from "../../character.js";
 import { adultsEligible, relationshipOf } from "../../relationshipDecisions.js";
 import { adult, free, person } from "../adapters/domain.js";
-import { opportunityRoll } from "../scheduler.js";
 import { date as valid, id, only, rows } from "../state.js";
 
 function contacts(s) {
@@ -96,27 +95,20 @@ function coverage(s, people, opportunities) {
 }
 
 export function encounters(s) {
-  const {world, date, campaignId} = s;
+  const {world, date} = s;
   const people = contacts(s);
   const reviewers = [], reviewDecisions = [], opportunities = [], investors = [];
   const meetingSlots = s.workshopSlots.map(slot => ({...slot, id:"meeting-" + slot.id}));
-  const state = world.nativeEvents;
   for (const p of people) {
     const {c} = p;
     if (id(c.talent) && adult(c.born,c.since)) opportunities.push({trigger:"people.weekCompleted", contactId:c.id,
       eligibleFrom:c.since, facts:{knownContact:true, contactAdult:true, recordedSkill:true, skill:c.talent, contactAvailable:true}});
     invitation(s,p,opportunities,meetingSlots);
     if (!only(world.circle?.people, other => other?.name === c.name)) continue;
-    if (only(world.science?.scientists, r => r.name === c.name && r.status === "working")) {
-      reviewers.push({id:c.id, available:true});
-      for (const r of rows(state?.receipts)) {
-        if (r.effect !== "offerPeerReview" || r.contactId !== c.id || r.date < c.since) continue;
-        const answer = addGameDays(r.date,1);
-        if (answer > date) continue;
-        reviewDecisions.push({campaignId, parentId:r.occurrenceId, subjectId:r.facts?.projectId ?? r.subjectId,
-          contactId:c.id, date:answer, accepted:opportunityRoll(state.seed,"review",1,c.id,answer,r.occurrenceId) < 0.75});
-      }
-    }
+    // No reviewers: the owner's decision ("Nobody for now", 2026-12-21, kept on review the same day: "yeah switch it
+    // off"). The review choice stays unavailable ("Nobody you know is free to look at it"). To bring them back, a working
+    // scientist on his Science screen who is in his Circle was the reviewer, answering the next day (opportunityRoll
+    // seeded on the request, 75% yes): see this file's history.
     for (const offer of rows(world.deals?.offers)) {
       if (offer.who !== c.name || !valid(offer.date) || offer.date > date ||
           !(offer.status === "accepted" || (offer.status === "offered" && offer.until >= date))) continue;

@@ -221,26 +221,20 @@ function seeded(i) {
   p.world.circle.people=[colleague()];
   return p;
 }
-test("a real colleague answers once, and a working scientist can attend a feedback session",()=>{
-  const answers=new Set();
-  for(let i=0;i<50 && answers.size<2;i++) {
+// The owner's decision: nobody can be asked to review yet (2026-12-21), even a working scientist he knows.
+test("no reviewers: asking a colleague stays unavailable, even with a working scientist in his circle",()=>{
+  let seen=false;
+  for(let i=0;i<50 && !seen;i++) {
     const p=seeded(i);
     p.world.science.scientists=[{id:"s",name:"Alex Reed",status:"working"}];
     p.land("2016-04-01");
     if(!p.pending()) continue;
-    takeCard(p,"sensorDrift","review");
-    p.land("2016-04-02");
-    assert.ok(!p.pending());
-    p.land("2016-04-03");
-    const accepted=p.pending()?.definitionId==="roboticist.secondPairOfEyes";
-    answers.add(accepted);
-    if (accepted) {
-      takeCard(p,"secondPairOfEyes","session");
-      assert.equal(p.plans().at(-1).with,"Alex Reed");
-    }
-    assert.equal(p.world.nativeEvents.checks.length,0);
+    seen=true;
+    const review=p.pending().options.find(o=>o.id==="review");
+    assert.equal(review.enabled,false);
+    assert.equal(review.reason,"noReviewer");
   }
-  assert.equal(answers.size,2);
+  assert.ok(seen);
 });
 
 test("weekly skill checks respect known adults and exclude secret or unavailable contacts",()=>{

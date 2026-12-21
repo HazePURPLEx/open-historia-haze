@@ -11,7 +11,7 @@
 //   · a booked calibration test passes once its diary session is done (Absolute Mind; no failures);
 //   · a project has a working prototype from its first passed test;
 //   · a test or demonstration is booked at home, the first free morning or afternoon in the next two weeks;
-//   · a colleague may now consider a review locally (see encounters.js).
+//   · nobody can be asked to review yet (the review choice stays unavailable; encounters.js).
 // Robotics research is told by the science tree's own links (the Robotics technology or one that needs it), never
 // by the words of a name.
 

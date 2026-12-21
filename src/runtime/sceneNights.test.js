@@ -122,7 +122,7 @@ test("his looks reach a time skip with what they do", () => {
   const told = skipCharacterBlock({ body: "Six foot one.", looks: 10, possessions: [{ name: "Watch" }] }, { player: "Zandar" });
   assert.match(told, /Body: Six foot one\./);
   assert.match(told, /10 out of 10 \(One of a kind\)/);
-  assert.match(told, /their own choice/);
+  assert.match(told, /each person chooses how to respond/);
 });
 
 test("a marked paragraph goes out only at its moment, and only tonight's band line with it; the marks are never shown", () => {

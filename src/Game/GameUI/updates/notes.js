@@ -61,7 +61,7 @@ const NEW_UPDATES = [
       title: "Event cards",
       items: [
         "In the Roboticist game, look for private cards in the Advisor and on the timeline after a time skip.",
-        "Choose a button to book a test, ask a colleague for help or leave it for later. Your choice is saved in both views.",
+        "Choose a button to book a test or leave it for later. Your choice is saved in both views.",
         "You can turn Event cards off under Personal screens in game setup.",
       ],
     }],
