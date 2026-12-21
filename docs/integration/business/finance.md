@@ -1,6 +1,6 @@
 # Finance and ownership · Agent 4 handoff
 
-**21 December 2026 · Claude (Opus 5.5), Agent 4 · branch `business/finance` · built on trunk `8719ea39` (checked live before branching) · commit given in the push message.** Plan: [README](README.md) on `business/plan`. Mock AI only, invented test data only. Not merged anywhere.
+**21 December 2026 · Claude (Opus 5.5), Agent 4 · branch `business/finance` · built on trunk `8719ea39` (checked live before branching) · see the branch head for the commit.** Plan: [README](README.md) on `business/plan`. Mock AI only, invented test data only. Not merged anywhere.
 
 ## For Agent 1, in short
 - **One-off payments.** A single payment kept as `once` or `one-off` is now paid on signing and never again. On the base, £30,000 had paid £59,137.58 over two months.
@@ -89,7 +89,7 @@ The money functions in `character.js` are unchanged.
   - a refusal, with a second walk-away changing nothing.
 - **The plan's list on this branch** (the 18 files that exist): 143 pass, 1 fails. The failure is `i18nCatalog`, for the 25 strings below.
 - **`node --test src/Game/GameUI/*.test.js`:** 1,079 pass.
-- **Full suite:** in the push message.
+- **Full suite** (`npm test`'s command, on this branch's code at `10912bbb`): 13,788 tests, 13,760 pass, 25 fail. That is the 24 known failures by name (22 language packs, institution translations, the multiplayer projection test) plus `i18nCatalog`, for the strings in section 5. Before the change for old offers, `corporation.test.js` also failed; it passes now.
 - **AI requests:**
   - **Mock 6.5 skips:** `scripts/demo/nativeEvents.sh` on `8719ea39` (`/tmp/business-base.jsonl`) and on this branch (`/tmp/business-finance.jsonl`) give 2 calls each, with identical payload hashes (`963cc5f3cc63`, `7b12e70f99a6`) and sizes.
   - **Where the prompt text can differ:** the deal text the Advisor reads changes only for an offer whose schedule is `once`, which now reads "£30,000 on signing" instead of "£30,000 a month", or `unclear`. Same state, same prompt otherwise. No instruction text was added.
