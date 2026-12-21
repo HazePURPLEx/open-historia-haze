@@ -25,12 +25,15 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 | `patches/roboticist-6.5-first-impressions` | **Not to be merged.** Reviewed 21 December: it decides by word lists. "How people take him" replaced it. |
 | `persistent-world-changes` | Left to its own agent. Do not touch it. |
 | `feature/jax-autonomy` | Merged 21 December. |
+| `fix/skip-reply-recovery` | Merged 21 December. |
+| `experiment/skip-output-1b` | A report only (Codex): one-paragraph routine events cut replies 17–20%, but it advises keeping the current stories. Its `timing.py` reads an exported debug log and totals where skip time goes. |
 | `experiment/skip-prompt-1a` | A measurement report only (Codex): a quiet week's skip sends about 126,000 characters; a compact version saves about 9%. Nothing to merge yet. |
 
 The other 70 or so branches are history, already merged or dropped. Ignore them. Branches cannot be deleted from an agent's sandbox (the proxy refuses it); the owner deletes them himself.
 
 ## In the trunk now (newest first)
 
+- **21 Dec · Skip reply recovery** (Codex). When the AI's skip reply repeats a label in an empty field and spreads it over several lines, the game now repairs that one glitch instead of asking for the whole skip again. Code: `src/Game/AI/jsonSalvage.js`. Notes: [docs/integration/skip-reply-recovery/README.md](docs/integration/skip-reply-recovery/README.md).
 - **21 Dec · JAX autonomy.** The chief Advisor takes research goals (a technology, worked through its prerequisites, or a whole field), builds a research AI and assigns it, and reports standing orders from the save with no AI call ("What are my standing orders?"). "What did I miss?" stays the Advisor's own catch-up, in character. Code: `src/runtime/researchOrders.js`, `localResearchRequest` in `src/runtime/advisorActions.js`. Guide: [docs/integration/jax-autonomy-guide.md](docs/integration/jax-autonomy-guide.md).
 - **21 Dec · Native events.** The Roboticist has 13 private event cards in the Advisor and timeline. See the [handoff](docs/integration/native-events/final-review.md) for the local rules, tests and limits. The character description now agrees with the decisions rule for attractiveness.
 
