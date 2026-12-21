@@ -111,7 +111,8 @@ export const FADE_A_MONTH = 0.05;
 // "The game sets a launch size from quality" ("do 1 now", HazePURPLEx, 2026-12-18, after Z-ed, quality 100, sold 214,000
 // in the story and grew 820 in the game): what something out and earning, of 90 quality or more, draws at once, a
 // quarter more for each point (about 86,000 at 90, 264,000 at 95, 808,000 at 100), never past everyone it can reach.
-// Not for a place or client work. Evaluate once at debut, before any subsequent releases.
+// Not for a place or client work. Once for each (`crowd`): at its launch, or, for one already out, the first time skip
+// that finds it at that quality ("bring back the old auto-manage growth and the crowd at quality 90", 2026-12-21).
 export const LAUNCH_CROWD_FROM = 90;
 export const launchCrowd = (venture) => (Number(venture?.quality) >= LAUNCH_CROWD_FROM && !isPlace(venture) && !isClientWork(venture)
   ? Math.min(reachOf(venture) > 0 ? reachOf(venture) : Infinity, Math.round(1000 * 1.25 ** (Number(venture.quality) - 70))) : 0);
@@ -427,7 +428,6 @@ const tradeOf = (raw, kind = "business") => {
     ...(raw.fractions && typeof raw.fractions === "object" ? { fractions: Object.fromEntries(
       Object.entries(raw.fractions).filter(([key, value]) => ["ordered","sold","ads","subs","making","rent","promo","fixed","payroll","stakeIn","stakeOut"].includes(key) && Number.isFinite(value) && Math.abs(value) <= 0.005001)) } : {}),
     carry: Math.min(0.999, Math.max(VENTURE_KINDS[kind]?.type === "client" ? -0.5 : 0, Number(raw.carry) || 0)),
-    ...(raw.launchChecked === true ? { launchChecked: true } : {}),
     // Its launch crowd has come (launchCrowd, once).
     ...(raw.crowd === true ? { crowd: true } : {}),
     // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
@@ -985,7 +985,7 @@ export const routinesOf = (world) => [...list(world?.schedule?.entries)
 export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
 
 // The sessions of work on it over `days`: his plans naming it, his routines naming it (one a week each), and, where it
-// does not sell order by order, its staff (one a week each). Management alone supplies no sessions.
+// does not sell order by order, its staff (one a week each); a venture run by its manager has the most (workBoost).
 export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   const weeks = Math.max(1, days) / 7;
   const staff = venture.orders > 0 || isPlace(venture) || isClientWork(venture) ? 0 : Math.max(0, (Number(venture.staff) || 0) - staffNeeded(venture));
@@ -993,8 +993,9 @@ export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   return workedOn(venture, plans).length + (routine + staff) * weeks;
 };
 // What its work makes of its growth: a quarter more for each session a week, to double at most.
-export const workBoost = (_venture, days, sessions = 0) =>
-  Math.min(GROWTH.workMost, 1 + GROWTH.workEach * (Math.max(0, sessions) / (Math.max(1, days) / 7)));
+export const workBoost = (venture, days, sessions = 0) => (venture?.auto
+  ? GROWTH.workMost
+  : Math.min(GROWTH.workMost, 1 + GROWTH.workEach * (Math.max(0, sessions) / (Math.max(1, days) / 7))));
 // The best of his AIs running it (ais.js aiRoutines), or null.
 const aiOn = (venture, routines) => list(routines).filter((one) => one?.ai && names(venture, one.what))
   .reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
@@ -1114,7 +1115,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     next.capacity = 0;
   } else if (staffs) {
     // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
-    // takings can pay a month of; additional development work comes from assigned people and routines.
+    // takings can pay a month of; none past it, its manager's work being the most already.
     const has = Number(next.staff) || 0;
     // A client firm's manager hires ahead of the work, for a tenth more clients than it has and one over, no faster than
     // CLIENT_HIRES a month; with nobody to spare it could take on no one new.
@@ -1286,8 +1287,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // AI runs it and it is not a place people visit, its staff are let go, and no wages are paid from here on.
     if (!control.staff && ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
     const totalGiven = totalled.has(fold(venture.name));
-    // Routine maintenance already raises quality. Only an actual release attracts release traffic.
-    const options = { work, release: stirred.some(one => one.verdict !== "flop"), boost };
+    // (An update its manager shipped is a release like any other.)
+    const options = { work, release: stirred.some(one => one.verdict !== "flop") || (run?.updates || 0) > 0, boost };
     const openingChurn = GROWING_STAGES.includes(next.stage) ? Math.round(was.audience * churnOf(next) * liveDays / 30) : 0;
     const grown = totalGiven ? { change: 0 } : growthOf(next, liveDays, options);
     const cap = control.marketing?.maxSpend;
@@ -1306,10 +1307,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // keep the forecast's launch flag with its audience so a bonus cannot silently disappear.
     const told = foretold?.get(venture.id);
     const useForecast = told && told.stage === next.stage && !totalGiven && venture.market === was.market && !isClientWork(next);
-    // Old live saves may have no flag. A release or manager update cannot qualify an existing audience.
-    const debut = launchedNow || (!was.last && !was.history.length && (!was.started || was.started >= from || !was.audience));
-    const crowd = live && debut && !next.launchChecked && !next.crowd ? launchCrowd({ ...next, quality: launchedNow ? next.quality : was.quality }) : 0;
-    if (live) next.launchChecked = true;
+    const crowd = live && !next.crowd ? launchCrowd(next) : 0;
     let launch = 0;
     if (useForecast) {
       if (told.crowd) next.crowd = true;
@@ -1338,7 +1336,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
         next.carry = told.carry;
       }
     }
-    // Organic gains alone are not a fresh momentum event. Keep the recorded momentum.
+    // (Growing under its manager is what rising means.)
+    if (run && next.audience > venture.audience) next.momentum = "rising";
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
     const cover = live ? staffCover(next, boost) : 1;
     if (ai?.lift && next.quality < ai.top) next.quality = Math.min(ai.top, Math.round(next.quality + ai.lift * months * (30 / 7)));
