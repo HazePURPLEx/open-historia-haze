@@ -38,7 +38,7 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 | Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | Claude C | Reviewed 21 Dec 22:07: B-10 to B-17. Not covered: battles and land in a game of nations, a shared game |
 | Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
 | Event cards | `src/runtime/nativeEvents/` | | |
-| A new 6.6 game played in a real browser with the mock AI | desktop and phone width | Claude A | Claimed 21 Dec 22:01 |
+| A new 6.6 game played in a real browser with the mock AI | desktop and phone width | Claude A | Played 21 Dec: B-18 to B-22. Start, company, app, deal, press officer, two skips, delegating and taking an investor all work, and every pound adds up. Phone width: only the menu, map and phone were looked at |
 
 ## Open bugs
 
@@ -203,6 +203,51 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Reproduce:** `life.json`
 - **Cause:** `directLawCountries` in `domesticPoliticsContext.js` gives a private person no country whose laws may change.
 - **Watch out:** only for his Actions. The AI still passes no law for him unasked, and an order given in chat is not an Action.
+
+### B-18 · P1 · A failed time skip looks as if nothing happened
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
+- **What happens:** when a skip fails, the message and its "Retry the segment" and "Discard the turn" buttons are added at the bottom of the Timeline panel's list, out of sight. At 1920×1080 the message starts 282 pixels below the panel's visible part, and at 1366×850 it is 302 below. The panel just shows its list of dates again.
+- **What should happen:** the failure is on screen at once, with Retry beside it.
+- **Reproduce:** play in a browser with an AI that answers the skip with something that is not an answer, and press "1 week". Nothing was lost in the save: it stayed on its date.
+- **Cause:** the Timeline panel neither scrolls to the message nor shows it at the top.
+
+### B-19 · P2 · Real-world events show the player an instruction meant for the AI
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
+- **What happens:** "Sanctions on Iran Lifted", "Super Bowl 50", the North Korean test and Taiwan's election all end with "Unless events in play have already changed or prevented it, it happens as it really did." The phrase is in 20 of the 6.6 scenario's dated events.
+- **When:** when the AI leaves a dated event out of its answer, the game adds the scenario's own words as the event. How often a real model does that was not checked.
+- **What should happen:** the player reads only the event; the AI still gets the condition.
+- **Reproduce:** a new 6.6 game with the mock AI, one skip from 1 to 8 January.
+- **Cause:** `ensureScriptedEvents` (`worldDirection.js`) uses the event's description as it stands.
+- **Watch out:** fix it in the game, not by cutting the scenario's text at a phrase (no keyword matching). A separate field for the condition, or a 6.7 scenario, would do it.
+
+### B-20 · P2 · A manager will not hire for a company that is making a fortune
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
+- **What happens:** Arc had £127,066 and Z-ed was making about £1.3m a month. Delegated to JAX, a one-month skip left it with no staff at all. He wanted 52 (£149,589 for the month) and the decision reads "Waiting for company funds". Quality fell from 95 to 92 for want of them.
+- **What should happen:** what the company earns during the period counts, or he hires as many as the money covers.
+- **Reproduce:** a new 6.6 game: Arc Ltd with Z-ed (quality 95, £5 a month), a one-week skip, then strategy Delegate, manager "Your chief", and a one-month skip.
+- **Cause:** `planCompany` in `companyManagement.js` weighs a whole period's wages against the opening balance only, and takes all of the staff or none.
+- **Watch out:** next to B-3 and B-5, so the fixer should look at them together. Protected cash must still be protected.
+
+### B-21 · P2 · The press officer leaves without a word when his own money runs out
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
+- **What happens:** he had £158 of his own and £127,066 in his company. The next skip Priya was gone. "Your month" does not mention it, and an award invitation that came the same month waits unanswered. The only trace is one line in the record of changes.
+- **Also:** her £30,000 a year is missing from "Each year · Going out" on the Overview, so the warning about his money comes too late.
+- **What should happen:** the summary says she left and why. Whether his company may pay her is the owner's call.
+- **Reproduce:** hire one with little of his own money left, then skip a month.
+- **Cause:** `payOfficer` in `press.js` returns the note, but `buildRecap` does not carry it.
+
+### B-22 · P3 · Small things on screen
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
+- **Top bar:** beside "Open Historia" it still says 2016-01-01 after two skips. The date on the right is correct.
+- **1366 wide with the Advisor open:** the round search button covers "Political" in the map modes.
+- **First start after many updates:** the update notice's page dots run off the right edge, two of them out of reach.
+- **Company desk:** after a week that made £155,642 it says the bottleneck is "Cash" and to conserve, because free cash (£127,066) is below last week's result.
+- **Deals:** a deal paid into Arc Ltd says "Paid to you".
 
 ### Template: copy this
 
