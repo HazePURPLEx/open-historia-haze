@@ -35,9 +35,9 @@ const OwnershipAfter = ({ preview, company, fmt }) => {
   const others = (preview.holders || []).map((one) => `${one.who} ${one.after}%`);
   return (
     <div style={{ ...soft, flexBasis: "100%" }}>
-      <span>{preview.operation === "issue" && preview.dilutes ? `New shares: everyone who owns ${company.name} now owns a little less of it.` : preview.operation === "issue" ? "An offer from before: it comes out of your part alone." : "You sell part of your own shares: nobody else's change."}</span>{" "}
-      <span data-no-translate>{`${[`You ${preview.him.before}% → ${preview.him.after}%`, ...others, `${preview.investor.who} ${preview.investor.percent}%`].join(" · ")}.`}</span>{" "}
-      <span>{preview.recipient === "him" ? `${fmt(preview.money)} to you, taxed.` : `${fmt(preview.money)} into ${company.name}'s account.`}</span>
+      <span>{preview.operation === "issue" && preview.dilutes ? `New shares: everyone who owns ${company.name} now owns a little less of it.` : preview.operation === "issue" ? "An offer from before: it comes out of your part alone." : company.parent ? `${company.parent} sells part of its shares: nobody else's change.` : "You sell part of your own shares: nobody else's change."}</span>{" "}
+      <span data-no-translate>{`${[`${company.parent || "You"} ${preview.him.before}% → ${preview.him.after}%`, ...others, `${preview.investor.who} ${preview.investor.percent}%`].join(" · ")}.`}</span>{" "}
+      <span>{preview.recipient === "him" ? `${fmt(preview.money)} to you, taxed.` : `${fmt(preview.money)} into ${preview.recipient}'s account.`}</span>
     </div>
   );
 };
@@ -45,7 +45,7 @@ const OwnershipAfter = ({ preview, company, fmt }) => {
 // Whose pocket the money goes in: the company's, to spend on it, or his own, taxed.
 const Into = ({ company, value, onChange }) => (
   <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Where the money goes</span>
-    <select value={value} onChange={(event) => onChange(event.target.value)} style={field}>{company?.account && <option value="company">{`${company.name}'s account`}</option>}<option value="him">Your own pocket, taxed</option></select>
+    <select value={value} onChange={(event) => onChange(event.target.value)} style={field}>{company?.account && <option value="company">{`${company.name}'s account`}</option>}<option value="him">{company?.parent ? `${company.parent}'s account: it sells part of its share` : "Your own pocket, taxed"}</option></select>
   </label>
 );
 

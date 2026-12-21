@@ -168,6 +168,8 @@ const normalizeBusiness = (raw) => {
     // The worth the game last gave it from its ventures' profits (withCompanyWorths): one that still reads so is the
     // game's to move.
     ...(Number(raw.worthAuto) > 0 ? { worthAuto: amount(raw.worthAuto) } : {}),
+    // What of its `value` is its share of the companies under it (withHoldingWorths): the rest is its own.
+    ...(Number(raw.held) > 0 ? { held: amount(raw.held) } : {}),
     // Whether anyone has given its income (a line with an income field, the panel's form): a time skip is asked for
     // one only while nobody has, so one that truly earns nothing is not asked again every skip.
     incomeSet: yes(raw.incomeSet) || amount(raw.income) > 0 };
@@ -1838,22 +1840,64 @@ const withTaxable = (c, earned) => (earned > 0 ? { ...c, taxable: cents((Number(
 // £18,000 a month read "worth £100", its share capital (HazePURPLEx's Z-Corpo, 2026-12-16). The game's own figure goes
 // down as well as up; one he or the story set higher stays. { world, notes }
 // `deals(company)`: what his signed deals add to it (deals.js dealsWorth).
+// A holding company is worth what it owns ("Does a holding company correctly value based on its subsidiaries", "Yes do
+// it", HazePURPLEx, 2026-12-21): its own worth and, for each company of his under it (its `parent`), its share of that
+// one's whole worth, that company's `stake` being the holding's share of it. Worked from the bottom of the tree up, so a
+// company under a company under it counts through both; `held` keeps the part that came from below, so the next time
+// its own is `value - held` and nothing is counted twice. A loop of parents counts as no parent. Pure.
+export const withHoldingWorths = (character) => {
+  const c = normalizeCharacter(character);
+  const live = c.businesses.filter((b) => !["sold", "closed"].includes(b.status));
+  const named = (name) => live.find((b) => firmOf(b.name) && firmOf(b.name) === firmOf(name)) || null;
+  const parentOf = new Map(live.map((b) => {
+    const seen = new Set([firmOf(b.name)]);
+    for (let up = named(b.parent); up; up = named(up.parent)) {
+      if (seen.has(firmOf(up.name))) return [b, null];
+      seen.add(firmOf(up.name));
+    }
+    const parent = named(b.parent);
+    return [b, parent && parent !== b ? parent : null];
+  }));
+  const depth = (b) => { let n = 0; for (let up = parentOf.get(b); up && n < 50; up = parentOf.get(up)) n += 1; return n; };
+  const total = new Map();
+  for (const b of [...live].sort((a, z) => depth(z) - depth(a))) {
+    const own = Math.max(0, (Number(b.value) || 0) - (Number(b.held) || 0));
+    const held = live.filter((one) => parentOf.get(one) === b).reduce((sum, one) => sum + ((total.get(one)?.value || 0) * (Number(one.stake) || 0)) / 100, 0);
+    total.set(b, { own, held: Math.round(held), value: Math.round(own + held) });
+  }
+  let changed = false;
+  const businesses = c.businesses.map((b) => {
+    const worked = total.get(b);
+    if (!worked || (worked.value === b.value && worked.held === (b.held || 0))) return b;
+    changed = true;
+    const { held: _held, ...rest } = b;
+    return { ...rest, value: worked.value, ...(worked.held > 0 ? { held: worked.held } : {}) };
+  });
+  return changed ? { ...c, businesses } : c;
+};
 export const withCompanyWorths = (world, { date = "", deals = () => 0 } = {}) => {
-  if (!world?.character || (!list(world.ventures?.ventures).length && !list(world.deals?.deals).length)) return { world, notes: [] };
+  if (!world?.character) return { world, notes: [] };
   const c = normalizeCharacter(world.character);
   const notes = [];
+  const priced = list(world.ventures?.ventures).length || list(world.deals?.deals).length;
   const businesses = c.businesses.map((b) => {
-    const signed = deals(b.name);
-    if (["sold", "closed"].includes(b.status) || (!signed && !companyVentures(world.ventures, b.name).length)) return b;
+    const signed = priced ? deals(b.name) : 0;
+    if (!priced || ["sold", "closed"].includes(b.status) || (!signed && !companyVentures(world.ventures, b.name).length)) return b;
+    // Its own worth, apart from its share of the companies under it (`held`: withHoldingWorths adds that back).
+    const own = Math.max(0, (Number(b.value) || 0) - (Number(b.held) || 0));
     const worth = Math.max(0, Number((companyWorth(world.ventures, b.name, { directors: b.directors, account: Boolean(b.account), date }) + signed).toPrecision(3)));
-    const games = b.worthAuto > 0 && b.value === b.worthAuto;
-    if (worth === b.value || (!games && worth <= b.value)) return b;
+    const games = b.worthAuto > 0 && own === b.worthAuto;
+    if (worth === own || (!games && worth <= own)) return b;
     // One that makes nothing now has no figure of the game's: the last stands.
     if (!worth) return b;
-    notes.push(`${b.name} worth ${b.value} -> ${worth}`);
-    return { ...b, value: worth, worthAuto: worth };
+    return { ...b, value: worth + (Number(b.held) || 0), worthAuto: worth };
   });
-  return notes.length ? { world: { ...world, character: { ...c, businesses } }, notes } : { world, notes };
+  const grouped = withHoldingWorths({ ...c, businesses });
+  for (const b of grouped.businesses) {
+    const was = c.businesses.find((one) => one.id === b.id && one.name === b.name);
+    if (was && was.value !== b.value) notes.push(`${b.name} worth ${was.value} -> ${b.value}`);
+  }
+  return notes.length ? { world: { ...world, character: grouped }, notes } : { world, notes };
 };
 export const settleTaxes = (world, player, { date = "" } = {}) => {
   // Nothing to tax (no taxed money gathered, no company with an account): the world as it was, never a character

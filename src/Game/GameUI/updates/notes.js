@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "Check who will own what before accepting an investment. Refuse it once on either screen.",
         "A company with an investment offer open can still come to you with other deals.",
         "One-off payments happen once. A deal with no payment schedule waits for clarification.",
+        "A holding company is now worth its share of every company under it, and its totals count each company once.",
       ],
     }],
   },

@@ -49,7 +49,7 @@ const EmpireCard = ({ empire, fmt }) => (
 );
 
 // (3) Who owns how much of it, as a bar and a line each.
-const Shareholders = ({ holders, value, fmt, locked, busy, takeBack }) => (holders.length < 2 ? <div style={{ ...soft, marginTop: "0.35rem" }}>All yours.</div> : (
+const Shareholders = ({ holders, value, fmt, locked, busy, takeBack }) => (holders.length < 2 ? <div style={{ ...soft, marginTop: "0.35rem" }}>{holders[0]?.via ? <><span data-no-translate>{holders[0].via}</span> owns all of it.</> : "All yours."}</div> : (
   <div style={{ marginTop: "0.45rem" }} data-oh-shareholders="">
     <div aria-hidden="true" style={{ borderRadius: "999px", display: "flex", height: "8px", overflow: "hidden" }}>
       {holders.map((one) => <span key={one.who} style={{ background: OWNER_COLOUR[one.kind], width: `${one.percent}%` }} />)}
@@ -57,7 +57,7 @@ const Shareholders = ({ holders, value, fmt, locked, busy, takeBack }) => (holde
     {holders.map((one) => (
       <div key={one.who} style={{ ...row, ...soft, gap: "0.4rem", marginTop: "0.2rem" }}>
         <span aria-hidden="true" style={{ background: OWNER_COLOUR[one.kind], borderRadius: "2px", display: "inline-block", height: "8px", width: "8px" }} />
-        <span data-no-translate style={{ color: "white", flex: 1 }}>{one.kind === "him" ? "You" : one.who}</span>
+        <span data-no-translate style={{ color: "white", flex: 1 }}>{one.kind === "him" ? one.via || "You" : one.who}</span>
         <span data-no-translate>{percentText(one.percent)}</span>
         <span data-no-translate>{fmt((value * one.percent) / 100)}</span>
         {one.kind === "gift" && !locked ? <button type="button" disabled={busy} onClick={() => void takeBack(one.who)} title="Take these shares back" style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }}>Take back</button> : null}
@@ -119,7 +119,7 @@ const Company = ({ company, names, depth, world, player, date, locked, busy, fmt
         <div style={{ ...row, justifyContent: "space-between" }}>
           <div>
             <div data-no-translate style={{ fontSize: "0.92rem", fontWeight: 800 }}>{company.name}</div>
-            <div style={soft}>{[company.kind, `${fmt(company.value)} worth`, `you own ${percentText(company.stake)}`, company.account ? `${fmt(company.bank)} in its account` : ""].filter(Boolean).join(" · ")}</div>
+            <div style={soft}>{[company.kind, `${fmt(company.value)} worth`, company.parent ? `${company.parent} owns ${percentText(company.stake)}` : `you own ${percentText(company.stake)}`, company.account ? `${fmt(company.bank)} in its account` : ""].filter(Boolean).join(" · ")}</div>
           </div>
           {!locked && names.length > 1 && (
             <label style={{ ...soft, ...row, gap: "0.3rem" }}><span>Part of</span>

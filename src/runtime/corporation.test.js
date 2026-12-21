@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { companyTree, empireOf, shareholdersOf, withCompanyParent, withProductOwner } from "./corporation.js";
 import { acceptOffer } from "./investors.js";
-import { fileCharacterReply, normalizeCharacter } from "./character.js";
+import { fileCharacterReply, normalizeCharacter, withHoldingWorths } from "./character.js";
 
 const world = () => ({
   character: { businesses: [
@@ -39,7 +39,9 @@ test("a company under one that does not exist, or in a loop, shows at the top", 
 });
 
 test("the empire card adds up his companies: worth, his part, cash, staff and products", () => {
-  const e = empireOf(world(), "Zandar Zandarian");
+  // Worth by his top companies: the holding's worth holds Lorraine Labs (withHoldingWorths), counted once.
+  const w = world();
+  const e = empireOf({ ...w, character: withHoldingWorths(w.character) }, "Zandar Zandarian");
   assert.equal(e.companies, 2);
   assert.equal(e.worth, 1000000);
   assert.equal(e.yours, 1000000);
@@ -111,6 +113,6 @@ test("shares he gives someone come out of his stake, show by name, and can be ta
   assert.deepEqual(giftsOf(w), []);
   assert.equal(normalizeCharacter(w.character).businesses[0].stake, 100);
   const filed = applyInvestorOps(world(), readInvestorLines("[INVESTOR] give | company: Lorraine Labs | to: Marian Tulloch | percent: 20%"), { date: "2016-04-02" });
-  assert.deepEqual(shareholdersOf(filed.world, "Lorraine Labs").map((row) => [row.who, row.percent]), [["You", 80], ["Marian Tulloch", 20]]);
+  assert.deepEqual(shareholdersOf(filed.world, "Lorraine Labs").map((row) => [row.who, row.percent]), [["Zandarian", 80], ["Marian Tulloch", 20]], "a company under his holding is the holding's");
   assert.match(filed.notes[0], /20% given to Marian Tulloch/);
 });

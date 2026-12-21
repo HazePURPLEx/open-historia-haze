@@ -61,7 +61,11 @@ export const offerPreview = (world, offerId, { into = "" } = {}) => {
   if (into === "him") {
     const points = two(Math.min(firm.stake, offer.basis === "company" ? offer.percent : (firm.stake * offer.percent) / 100));
     if (!(points > 0)) return { needs: "noStake" };
-    return { operation: "sale", money: offer.money, recipient: "him", him: { before: firm.stake, after: two(firm.stake - points) }, investor: { who: offer.who, percent: points },
+    // A company under a holding of his is the holding's (character.js withHoldingWorths): its shares sold, the holding
+    // is paid, into its own account; never his pocket.
+    const holding = firm.parent ? firmOf(world, firm.parent) : null;
+    if (holding && !holding.account) return { needs: "noAccount" };
+    return { operation: "sale", money: offer.money, recipient: holding ? holding.name : "him", him: { before: firm.stake, after: two(firm.stake - points) }, investor: { who: offer.who, percent: points },
       holders: owned.holders.map((one) => ({ who: one.who, before: one.percent, after: one.percent })) };
   }
   if (into === "company") {
@@ -132,10 +136,11 @@ export const resolveBusinessOffer = (world, { offerId = "", decision = "", date 
   }
   // The money first: where it does not move exactly, nothing does.
   const text = preview.operation === "sale" ? `${offer.who}: ${preview.investor.percent}% of ${offer.what} sold` : `${offer.who}: ${preview.investor.percent}% of ${offer.what} in new shares`;
-  const paid = withMoneyIn(world, player, preview.operation === "sale"
+  const toHim = preview.recipient === "him";
+  const paid = withMoneyIn(world, player, toHim
     ? { amount: offer.money, text, date, taxable: true }
     : { amount: offer.money, text, date, company: preview.recipient, taxable: false });
-  if (cents(paid.paid) !== cents(offer.money) || (preview.operation === "issue" && !paid.company) || (preview.operation === "sale" && !paidHim(world, paid.world, player, offer.money))) {
+  if (cents(paid.paid) !== cents(offer.money) || (!toHim && !paid.company) || (toHim && !paidHim(world, paid.world, player, offer.money))) {
     return result(world, "blocked", offer.id, "payment");
   }
   const owned = withOwnership(paid.world, offer, preview);

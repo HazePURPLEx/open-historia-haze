@@ -288,7 +288,7 @@ export const applyInvestorOps = (world, ops, { date = "", player = "", leader = 
   return { world: next, changed: next !== world, notes };
 };
 const offerText = (offer) => `${offer.who} offers ${count(offer.money)} for ${offer.kind === "whole" ? `the whole of ${offer.what}` : `${offer.percent}% of ${offer.what}`}${offer.until ? `, open until ${offer.until}` : ""}${offer.final ? "; their last word" : ""}`;
-const standingText = (world) => companiesOf(world).filter((b) => b.value >= SLICE_FROM || b.stake < 100).map((b) => { const one = floatOf(world, b.name); return `- ${b.name}: worth ${count(b.value)}, his part ${b.stake}%${one ? `; on the stock market at ${one.price} a share` : ""}`; });
+const standingText = (world) => companiesOf(world).filter((b) => b.value >= SLICE_FROM || b.stake < 100).map((b) => { const one = floatOf(world, b.name); return `- ${b.name}: worth ${count(b.value)}, ${b.parent ? `${b.parent}'s part` : "his part"} ${b.stake}%${one ? `; on the stock market at ${one.price} a share` : ""}`; });
 // i18n-ignore: the model's instructions, never shown.
 export const advisorInvestorsBlock = (world, { player = "he" } = {}) => {
   const { offers, seeking } = kept(world);
