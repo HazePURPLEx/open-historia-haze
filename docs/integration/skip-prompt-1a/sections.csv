@@ -1,0 +1,808 @@
+case,request,part,heading,original,compact
+day,1,system,"Opening",217,217
+day,1,system,"What a Polity Is",289,289
+day,1,system,"Your Role",252,252
+day,1,system,"History as the Baseline",682,682
+day,1,system,"Difficulty",1491,1491
+day,1,system,"Player Agency — critical",786,786
+day,1,system,"What an Order Can Do",1237,1237
+day,1,system,"The World Answers Back",1619,1619
+day,1,system,"The World Beyond Him",1090,1090
+day,1,system,"Diplomacy",342,342
+day,1,system,"Reports — documents, not summaries",776,776
+day,1,system,"Who Holds Office",449,449
+day,1,system,"What Chats Bind",611,611
+day,1,system,"His Record Lines (characterUpdates)",2650,2650
+day,1,system,"How Science Is Recorded",785,785
+day,1,system,"How to Write an Event",1246,1246
+day,1,system,"The World Before Round 1",656,656
+day,1,system,"What Is True Now",773,773
+day,1,system,"Extra Simulation Rules for This Preset",127,127
+day,1,system,"Priority boundary",575,575
+day,1,system,"PRIORITY",20528,20528
+day,1,system,"What to Simulate",1079,1079
+day,1,system,"Output",913,913
+day,1,system,"City Coordinates",699,699
+day,1,system,"The Story So Far",158,158
+day,1,system,"Turns Premise",244,244
+day,1,system,"Event History of This Game",284,284
+day,1,system,"This Round",314,314
+day,1,system,"Game Map Description",10630,2971
+day,1,system,"Diplomacy So Far",189,189
+day,1,system,"Current Military Units",175,175
+day,1,system,"Structures Built During Play",452,452
+day,1,system,"This Game and Real History",616,616
+day,1,system,"Player Is One Person, Not a Country",1029,1029
+day,1,system,"Player's Holdings and Health",2533,2533
+day,1,system,"What Player Can Do",12990,12990
+day,1,system,"Player's Home and Personal Stats",9634,5445
+day,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+day,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+day,1,system,"The Three Mirrors, Kept by the Game",974,974
+day,1,system,"Names Already in Player's Life",450,450
+day,1,system,"Other People the Game Keeps",316,316
+day,1,system,"Player's Schedule This Period, Kept by the Game",522,522
+day,1,system,"Player's Science",505,505
+day,1,system,"What Is in Motion — 2016-01-01 to 2016-01-02",1256,1256
+day,1,system,"Storyline Records",1253,1253
+day,1,system,"Relations and Agreements",207,207
+day,1,system,"Social Media",2964,2964
+day,1,system,"Texts on His Phone",1465,1465
+day,1,system,"Standing",323,323
+day,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+day,1,system,"Today in the Game",880,880
+day,1,history,"Opening",0,0
+day,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+day,1,history,"Bounded Political Decision Context Set v5",326,326
+day,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+day,1,history,"Native bounded political capsule; lower-priority detail omitted",1940,1940
+day,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+day,1,history,"JSON and metadata",79,79
+day,1,tool,"events",11089,11089
+day,1,tool,"stopDate",55,55
+day,1,tool,"summary",57,57
+day,1,tool,"clearActions",88,88
+day,1,tool,"diplomaticOutreach",1663,1663
+day,1,tool,"storylineUpdates",45,45
+day,1,tool,"characterUpdates",364,364
+day,1,tool,"scienceUpdates",58,58
+day,1,tool,"pollResults",292,292
+day,1,tool,"socialPosts",474,474
+day,1,tool,"history",809,809
+day,1,tool,"Keys and envelope",485,485
+week,1,system,"Opening",217,217
+week,1,system,"What a Polity Is",289,289
+week,1,system,"Your Role",252,252
+week,1,system,"History as the Baseline",682,682
+week,1,system,"Difficulty",1491,1491
+week,1,system,"Player Agency — critical",786,786
+week,1,system,"What an Order Can Do",1237,1237
+week,1,system,"The World Answers Back",1619,1619
+week,1,system,"The World Beyond Him",1090,1090
+week,1,system,"Diplomacy",342,342
+week,1,system,"Reports — documents, not summaries",776,776
+week,1,system,"Who Holds Office",449,449
+week,1,system,"What Chats Bind",611,611
+week,1,system,"His Record Lines (characterUpdates)",2650,2650
+week,1,system,"How Science Is Recorded",785,785
+week,1,system,"How to Write an Event",1246,1246
+week,1,system,"The World Before Round 1",656,656
+week,1,system,"What Is True Now",773,773
+week,1,system,"Extra Simulation Rules for This Preset",127,127
+week,1,system,"Priority boundary",575,575
+week,1,system,"PRIORITY",20528,20528
+week,1,system,"What to Simulate",1079,1079
+week,1,system,"Output",913,913
+week,1,system,"City Coordinates",699,699
+week,1,system,"The Story So Far",158,158
+week,1,system,"Turns Premise",244,244
+week,1,system,"Event History of This Game",284,284
+week,1,system,"This Round",314,314
+week,1,system,"Game Map Description",10630,2971
+week,1,system,"Diplomacy So Far",189,189
+week,1,system,"Current Military Units",175,175
+week,1,system,"Structures Built During Play",452,452
+week,1,system,"This Game and Real History",616,616
+week,1,system,"Player Is One Person, Not a Country",1029,1029
+week,1,system,"Player's Holdings and Health",2533,2533
+week,1,system,"What Player Can Do",12990,12990
+week,1,system,"Player's Home and Personal Stats",9634,5445
+week,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+week,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+week,1,system,"The Three Mirrors, Kept by the Game",974,974
+week,1,system,"Names Already in Player's Life",450,450
+week,1,system,"Other People the Game Keeps",316,316
+week,1,system,"Player's Schedule This Period, Kept by the Game",714,714
+week,1,system,"Player's Science",505,505
+week,1,system,"What Is in Motion — 2016-01-01 to 2016-01-08",1256,1256
+week,1,system,"Storyline Records",1253,1253
+week,1,system,"Relations and Agreements",207,207
+week,1,system,"Social Media",2965,2965
+week,1,system,"Texts on His Phone",1465,1465
+week,1,system,"Standing",323,323
+week,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+week,1,system,"Today in the Game",876,876
+week,1,history,"Opening",0,0
+week,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+week,1,history,"Bounded Political Decision Context Set v5",326,326
+week,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+week,1,history,"Native bounded political capsule; lower-priority detail omitted",1709,1709
+week,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",1346,1346
+week,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+week,1,history,"JSON and metadata",83,83
+week,1,tool,"events",11089,11089
+week,1,tool,"stopDate",55,55
+week,1,tool,"summary",57,57
+week,1,tool,"clearActions",88,88
+week,1,tool,"diplomaticOutreach",1663,1663
+week,1,tool,"storylineUpdates",45,45
+week,1,tool,"characterUpdates",364,364
+week,1,tool,"scienceUpdates",58,58
+week,1,tool,"pollResults",292,292
+week,1,tool,"socialPosts",474,474
+week,1,tool,"history",809,809
+week,1,tool,"Keys and envelope",485,485
+month,1,system,"Opening",217,217
+month,1,system,"What a Polity Is",289,289
+month,1,system,"Your Role",252,252
+month,1,system,"History as the Baseline",682,682
+month,1,system,"Difficulty",1491,1491
+month,1,system,"Player Agency — critical",786,786
+month,1,system,"What an Order Can Do",1237,1237
+month,1,system,"The World Answers Back",1619,1619
+month,1,system,"The World Beyond Him",1090,1090
+month,1,system,"Diplomacy",342,342
+month,1,system,"Reports — documents, not summaries",776,776
+month,1,system,"Elections in His Life",418,418
+month,1,system,"Who Holds Office",449,449
+month,1,system,"What Chats Bind",611,611
+month,1,system,"His Record Lines (characterUpdates)",2650,2650
+month,1,system,"How Science Is Recorded",785,785
+month,1,system,"How to Write an Event",1246,1246
+month,1,system,"The World Before Round 1",656,656
+month,1,system,"What Is True Now",773,773
+month,1,system,"Extra Simulation Rules for This Preset",127,127
+month,1,system,"Priority boundary",575,575
+month,1,system,"PRIORITY",20528,20528
+month,1,system,"What to Simulate",1079,1079
+month,1,system,"Output",913,913
+month,1,system,"City Coordinates",699,699
+month,1,system,"The Story So Far",158,158
+month,1,system,"Turns Premise",244,244
+month,1,system,"Event History of This Game",284,284
+month,1,system,"This Round",315,315
+month,1,system,"Game Map Description",10630,2971
+month,1,system,"Diplomacy So Far",189,189
+month,1,system,"Current Military Units",175,175
+month,1,system,"Structures Built During Play",452,452
+month,1,system,"This Game and Real History",616,616
+month,1,system,"Player Is One Person, Not a Country",1029,1029
+month,1,system,"Player's Holdings and Health",2533,2533
+month,1,system,"What Player Can Do",12990,12990
+month,1,system,"Player's Home and Personal Stats",9634,5445
+month,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+month,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2570,2570
+month,1,system,"The Three Mirrors, Kept by the Game",974,974
+month,1,system,"Names Already in Player's Life",450,450
+month,1,system,"Other People the Game Keeps",316,316
+month,1,system,"Player's Schedule This Period, Kept by the Game",571,571
+month,1,system,"Player's Science",505,505
+month,1,system,"What Is in Motion — 2016-01-01 to 2016-01-29",1256,1256
+month,1,system,"Storyline Records",1253,1253
+month,1,system,"Relations and Agreements",207,207
+month,1,system,"Social Media",2966,2966
+month,1,system,"Texts on His Phone",1465,1465
+month,1,system,"Standing",323,323
+month,1,system,"Election obligations",1108,1108
+month,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+month,1,system,"Today in the Game",878,878
+month,1,history,"Opening",0,0
+month,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+month,1,history,"Bounded Political Decision Context Set v5",326,326
+month,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+month,1,history,"Native bounded political capsule; lower-priority detail omitted",1713,1713
+month,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",1902,1902
+month,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+month,1,history,"JSON and metadata",85,85
+month,1,tool,"events",11089,11089
+month,1,tool,"stopDate",55,55
+month,1,tool,"summary",57,57
+month,1,tool,"clearActions",88,88
+month,1,tool,"diplomaticOutreach",1663,1663
+month,1,tool,"storylineUpdates",45,45
+month,1,tool,"characterUpdates",364,364
+month,1,tool,"scienceUpdates",58,58
+month,1,tool,"pollResults",292,292
+month,1,tool,"socialPosts",474,474
+month,1,tool,"history",809,809
+month,1,tool,"Keys and envelope",485,485
+year,1,system,"Opening",217,217
+year,1,system,"What a Polity Is",289,289
+year,1,system,"Your Role",252,252
+year,1,system,"History as the Baseline",682,682
+year,1,system,"Difficulty",1491,1491
+year,1,system,"Player Agency — critical",786,786
+year,1,system,"What an Order Can Do",1237,1237
+year,1,system,"The World Answers Back",1619,1619
+year,1,system,"The World Beyond Him",1090,1090
+year,1,system,"Diplomacy",342,342
+year,1,system,"Reports — documents, not summaries",776,776
+year,1,system,"Elections in His Life",418,418
+year,1,system,"Who Holds Office",449,449
+year,1,system,"What Chats Bind",611,611
+year,1,system,"His Record Lines (characterUpdates)",2650,2650
+year,1,system,"How Science Is Recorded",785,785
+year,1,system,"How to Write an Event",1246,1246
+year,1,system,"The World Before Round 1",656,656
+year,1,system,"What Is True Now",773,773
+year,1,system,"Extra Simulation Rules for This Preset",127,127
+year,1,system,"Priority boundary",575,575
+year,1,system,"PRIORITY",20528,20528
+year,1,system,"What to Simulate",1079,1079
+year,1,system,"Output",913,913
+year,1,system,"City Coordinates",699,699
+year,1,system,"The Story So Far",158,158
+year,1,system,"Turns Premise",244,244
+year,1,system,"Event History of This Game",284,284
+year,1,system,"This Round",316,316
+year,1,system,"Game Map Description",10630,2971
+year,1,system,"Diplomacy So Far",189,189
+year,1,system,"Current Military Units",175,175
+year,1,system,"Structures Built During Play",452,452
+year,1,system,"This Game and Real History",616,616
+year,1,system,"Player Is One Person, Not a Country",1029,1029
+year,1,system,"Player's Holdings and Health",2533,2533
+year,1,system,"What Player Can Do",12990,12990
+year,1,system,"Player's Home and Personal Stats",9634,5445
+year,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+year,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2570,2570
+year,1,system,"The Three Mirrors, Kept by the Game",974,974
+year,1,system,"Names Already in Player's Life",450,450
+year,1,system,"Other People the Game Keeps",316,316
+year,1,system,"Player's Schedule This Period, Kept by the Game",572,572
+year,1,system,"Player's Science",505,505
+year,1,system,"What Is in Motion — 2016-01-01 to 2016-12-31",1256,1256
+year,1,system,"Storyline Records",1253,1253
+year,1,system,"Relations and Agreements",207,207
+year,1,system,"Social Media",2966,2966
+year,1,system,"Texts on His Phone",1465,1465
+year,1,system,"Standing",323,323
+year,1,system,"Election obligations",2373,2373
+year,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+year,1,system,"Today in the Game",884,884
+year,1,history,"Opening",0,0
+year,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+year,1,history,"Bounded Political Decision Context Set v5",326,326
+year,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+year,1,history,"Native bounded political capsule; lower-priority detail omitted",1714,1714
+year,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",6095,6095
+year,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+year,1,history,"JSON and metadata",102,102
+year,1,tool,"events",11089,11089
+year,1,tool,"stopDate",55,55
+year,1,tool,"summary",57,57
+year,1,tool,"clearActions",88,88
+year,1,tool,"diplomaticOutreach",1663,1663
+year,1,tool,"storylineUpdates",45,45
+year,1,tool,"characterUpdates",364,364
+year,1,tool,"scienceUpdates",58,58
+year,1,tool,"pollResults",292,292
+year,1,tool,"socialPosts",474,474
+year,1,tool,"history",809,809
+year,1,tool,"Keys and envelope",485,485
+split,1,system,"Opening",217,217
+split,1,system,"What a Polity Is",289,289
+split,1,system,"Your Role",252,252
+split,1,system,"History as the Baseline",682,682
+split,1,system,"Difficulty",1491,1491
+split,1,system,"Player Agency — critical",786,786
+split,1,system,"What an Order Can Do",1237,1237
+split,1,system,"The World Answers Back",1619,1619
+split,1,system,"The World Beyond Him",1090,1090
+split,1,system,"Diplomacy",342,342
+split,1,system,"Reports — documents, not summaries",776,776
+split,1,system,"Elections in His Life",418,418
+split,1,system,"Who Holds Office",449,449
+split,1,system,"What Chats Bind",611,611
+split,1,system,"His Record Lines (characterUpdates)",2650,2650
+split,1,system,"How Science Is Recorded",785,785
+split,1,system,"How to Write an Event",1246,1246
+split,1,system,"The World Before Round 1",656,656
+split,1,system,"What Is True Now",773,773
+split,1,system,"Extra Simulation Rules for This Preset",127,127
+split,1,system,"Priority boundary",575,575
+split,1,system,"PRIORITY",20528,20528
+split,1,system,"What to Simulate",1079,1079
+split,1,system,"Output",913,913
+split,1,system,"City Coordinates",699,699
+split,1,system,"The Story So Far",158,158
+split,1,system,"Turns Premise",244,244
+split,1,system,"Event History of This Game",284,284
+split,1,system,"This Round",312,312
+split,1,system,"Game Map Description",10630,2971
+split,1,system,"Diplomacy So Far",189,189
+split,1,system,"Current Military Units",175,175
+split,1,system,"Structures Built During Play",452,452
+split,1,system,"This Game and Real History",616,616
+split,1,system,"Player Is One Person, Not a Country",1029,1029
+split,1,system,"Player's Holdings and Health",2533,2533
+split,1,system,"What Player Can Do",12990,12990
+split,1,system,"Player's Home and Personal Stats",9634,5445
+split,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+split,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+split,1,system,"The Three Mirrors, Kept by the Game",974,974
+split,1,system,"Names Already in Player's Life",450,450
+split,1,system,"Other People the Game Keeps",316,316
+split,1,system,"Player's Schedule This Period, Kept by the Game",571,571
+split,1,system,"Player's Science",505,505
+split,1,system,"What Is in Motion — 2016-01-01 to 2016-04-02",1256,1256
+split,1,system,"Storyline Records",1253,1253
+split,1,system,"Relations and Agreements",207,207
+split,1,system,"Social Media",2966,2966
+split,1,system,"Texts on His Phone",1465,1465
+split,1,system,"Standing",323,323
+split,1,system,"Election obligations",1502,1502
+split,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+split,1,system,"Today in the Game",884,884
+split,1,history,"Opening",0,0
+split,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+split,1,history,"Bounded Political Decision Context Set v5",326,326
+split,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+split,1,history,"Native bounded political capsule; lower-priority detail omitted",731,731
+split,1,history,"One Round, Simulated In Segments",1102,1102
+split,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",2360,2360
+split,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+split,1,history,"JSON and metadata",95,95
+split,1,tool,"events",11089,11089
+split,1,tool,"stopDate",55,55
+split,1,tool,"summary",57,57
+split,1,tool,"clearActions",88,88
+split,1,tool,"diplomaticOutreach",1663,1663
+split,1,tool,"storylineUpdates",45,45
+split,1,tool,"characterUpdates",364,364
+split,1,tool,"scienceUpdates",58,58
+split,1,tool,"pollResults",292,292
+split,1,tool,"socialPosts",474,474
+split,1,tool,"history",809,809
+split,1,tool,"Keys and envelope",485,485
+split,2,system,"Opening",217,217
+split,2,system,"What a Polity Is",289,289
+split,2,system,"Your Role",252,252
+split,2,system,"History as the Baseline",682,682
+split,2,system,"Difficulty",1491,1491
+split,2,system,"Player Agency — critical",786,786
+split,2,system,"What an Order Can Do",1237,1237
+split,2,system,"The World Answers Back",1619,1619
+split,2,system,"The World Beyond Him",1090,1090
+split,2,system,"Diplomacy",342,342
+split,2,system,"Reports — documents, not summaries",776,776
+split,2,system,"Elections in His Life",418,418
+split,2,system,"Who Holds Office",449,449
+split,2,system,"What Chats Bind",611,611
+split,2,system,"His Record Lines (characterUpdates)",2650,2650
+split,2,system,"How Science Is Recorded",785,785
+split,2,system,"How to Write an Event",1246,1246
+split,2,system,"The World Before Round 1",656,656
+split,2,system,"What Is True Now",773,773
+split,2,system,"Extra Simulation Rules for This Preset",127,127
+split,2,system,"Priority boundary",575,575
+split,2,system,"PRIORITY",20528,20528
+split,2,system,"What to Simulate",1079,1079
+split,2,system,"Output",913,913
+split,2,system,"City Coordinates",699,699
+split,2,system,"The Story So Far",158,158
+split,2,system,"Turns Premise",244,244
+split,2,system,"Event History of This Game",284,284
+split,2,system,"This Round",311,311
+split,2,system,"Game Map Description",10630,2971
+split,2,system,"Diplomacy So Far",189,189
+split,2,system,"Current Military Units",175,175
+split,2,system,"Structures Built During Play",452,452
+split,2,system,"This Game and Real History",616,616
+split,2,system,"Player Is One Person, Not a Country",1029,1029
+split,2,system,"Player's Holdings and Health",2533,2533
+split,2,system,"What Player Can Do",12990,12990
+split,2,system,"Player's Home and Personal Stats",9634,5445
+split,2,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+split,2,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+split,2,system,"The Three Mirrors, Kept by the Game",974,974
+split,2,system,"Names Already in Player's Life",450,450
+split,2,system,"Other People the Game Keeps",316,316
+split,2,system,"Player's Schedule This Period, Kept by the Game",571,571
+split,2,system,"Player's Science",505,505
+split,2,system,"What Is in Motion — 2016-04-02 to 2016-07-02",1256,1256
+split,2,system,"Storyline Records",1253,1253
+split,2,system,"Relations and Agreements",207,207
+split,2,system,"Social Media",2966,2966
+split,2,system,"Texts on His Phone",1465,1465
+split,2,system,"Standing",323,323
+split,2,system,"Election obligations",1999,1999
+split,2,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+split,2,system,"Today in the Game",884,884
+split,2,history,"Opening",0,0
+split,2,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+split,2,history,"Bounded Political Decision Context Set v5",326,326
+split,2,history,"Political Decision Context v5 — United Kingdom",1802,1802
+split,2,history,"Native bounded political capsule; lower-priority detail omitted",731,731
+split,2,history,"One Round, Simulated In Segments",1126,1126
+split,2,history,"What Has Already Happened This Round",1907,1907
+split,2,history,"Scripted events this period — set by this scenario's author, checked by the engine",2839,2839
+split,2,history,"What Player Did This Period: This and Nothing Else",1791,1791
+split,2,history,"JSON and metadata",106,106
+split,2,tool,"events",11089,11089
+split,2,tool,"stopDate",55,55
+split,2,tool,"summary",57,57
+split,2,tool,"clearActions",88,88
+split,2,tool,"diplomaticOutreach",1663,1663
+split,2,tool,"storylineUpdates",45,45
+split,2,tool,"characterUpdates",364,364
+split,2,tool,"scienceUpdates",58,58
+split,2,tool,"pollResults",292,292
+split,2,tool,"socialPosts",474,474
+split,2,tool,"history",809,809
+split,2,tool,"Keys and envelope",485,485
+split,3,system,"Opening",217,217
+split,3,system,"What a Polity Is",289,289
+split,3,system,"Your Role",252,252
+split,3,system,"History as the Baseline",682,682
+split,3,system,"Difficulty",1491,1491
+split,3,system,"Player Agency — critical",786,786
+split,3,system,"What an Order Can Do",1237,1237
+split,3,system,"The World Answers Back",1619,1619
+split,3,system,"The World Beyond Him",1090,1090
+split,3,system,"Diplomacy",342,342
+split,3,system,"Reports — documents, not summaries",776,776
+split,3,system,"Elections in His Life",418,418
+split,3,system,"Who Holds Office",449,449
+split,3,system,"What Chats Bind",611,611
+split,3,system,"His Record Lines (characterUpdates)",2650,2650
+split,3,system,"How Science Is Recorded",785,785
+split,3,system,"How to Write an Event",1246,1246
+split,3,system,"The World Before Round 1",656,656
+split,3,system,"What Is True Now",773,773
+split,3,system,"Extra Simulation Rules for This Preset",127,127
+split,3,system,"Priority boundary",575,575
+split,3,system,"PRIORITY",20528,20528
+split,3,system,"What to Simulate",1079,1079
+split,3,system,"Output",913,913
+split,3,system,"City Coordinates",699,699
+split,3,system,"The Story So Far",158,158
+split,3,system,"Turns Premise",244,244
+split,3,system,"Event History of This Game",284,284
+split,3,system,"This Round",314,314
+split,3,system,"Game Map Description",10630,2971
+split,3,system,"Diplomacy So Far",189,189
+split,3,system,"Current Military Units",175,175
+split,3,system,"Structures Built During Play",452,452
+split,3,system,"This Game and Real History",616,616
+split,3,system,"Player Is One Person, Not a Country",1029,1029
+split,3,system,"Player's Holdings and Health",2533,2533
+split,3,system,"What Player Can Do",12990,12990
+split,3,system,"Player's Home and Personal Stats",9634,5445
+split,3,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+split,3,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+split,3,system,"The Three Mirrors, Kept by the Game",974,974
+split,3,system,"Names Already in Player's Life",450,450
+split,3,system,"Other People the Game Keeps",316,316
+split,3,system,"Player's Schedule This Period, Kept by the Game",571,571
+split,3,system,"Player's Science",505,505
+split,3,system,"What Is in Motion — 2016-07-02 to 2016-10-01",1256,1256
+split,3,system,"Storyline Records",1253,1253
+split,3,system,"Relations and Agreements",207,207
+split,3,system,"Social Media",2966,2966
+split,3,system,"Texts on His Phone",1465,1465
+split,3,system,"Standing",323,323
+split,3,system,"Election obligations",2131,2131
+split,3,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+split,3,system,"Today in the Game",882,882
+split,3,history,"Opening",0,0
+split,3,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+split,3,history,"Bounded Political Decision Context Set v5",326,326
+split,3,history,"Political Decision Context v5 — United Kingdom",1802,1802
+split,3,history,"Native bounded political capsule; lower-priority detail omitted",731,731
+split,3,history,"One Round, Simulated In Segments",1126,1126
+split,3,history,"What Has Already Happened This Round",3449,3449
+split,3,history,"Scripted events this period — set by this scenario's author, checked by the engine",2238,2238
+split,3,history,"What Player Did This Period: This and Nothing Else",1791,1791
+split,3,history,"JSON and metadata",111,111
+split,3,tool,"events",11089,11089
+split,3,tool,"stopDate",55,55
+split,3,tool,"summary",57,57
+split,3,tool,"clearActions",88,88
+split,3,tool,"diplomaticOutreach",1663,1663
+split,3,tool,"storylineUpdates",45,45
+split,3,tool,"characterUpdates",364,364
+split,3,tool,"scienceUpdates",58,58
+split,3,tool,"pollResults",292,292
+split,3,tool,"socialPosts",474,474
+split,3,tool,"history",809,809
+split,3,tool,"Keys and envelope",485,485
+split,4,system,"Opening",217,217
+split,4,system,"What a Polity Is",289,289
+split,4,system,"Your Role",252,252
+split,4,system,"History as the Baseline",682,682
+split,4,system,"Difficulty",1491,1491
+split,4,system,"Player Agency — critical",786,786
+split,4,system,"What an Order Can Do",1237,1237
+split,4,system,"The World Answers Back",1619,1619
+split,4,system,"The World Beyond Him",1090,1090
+split,4,system,"Diplomacy",342,342
+split,4,system,"Reports — documents, not summaries",776,776
+split,4,system,"Elections in His Life",418,418
+split,4,system,"Who Holds Office",449,449
+split,4,system,"What Chats Bind",611,611
+split,4,system,"His Record Lines (characterUpdates)",2650,2650
+split,4,system,"How Science Is Recorded",785,785
+split,4,system,"How to Write an Event",1246,1246
+split,4,system,"The World Before Round 1",656,656
+split,4,system,"What Is True Now",773,773
+split,4,system,"Extra Simulation Rules for This Preset",127,127
+split,4,system,"Priority boundary",575,575
+split,4,system,"PRIORITY",20528,20528
+split,4,system,"What to Simulate",1079,1079
+split,4,system,"Output",913,913
+split,4,system,"City Coordinates",699,699
+split,4,system,"The Story So Far",158,158
+split,4,system,"Turns Premise",244,244
+split,4,system,"Event History of This Game",284,284
+split,4,system,"This Round",316,316
+split,4,system,"Game Map Description",10630,2971
+split,4,system,"Diplomacy So Far",189,189
+split,4,system,"Current Military Units",175,175
+split,4,system,"Structures Built During Play",452,452
+split,4,system,"This Game and Real History",616,616
+split,4,system,"Player Is One Person, Not a Country",1029,1029
+split,4,system,"Player's Holdings and Health",2533,2533
+split,4,system,"What Player Can Do",12990,12990
+split,4,system,"Player's Home and Personal Stats",9634,5445
+split,4,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+split,4,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+split,4,system,"The Three Mirrors, Kept by the Game",974,974
+split,4,system,"Names Already in Player's Life",450,450
+split,4,system,"Other People the Game Keeps",316,316
+split,4,system,"Player's Schedule This Period, Kept by the Game",571,571
+split,4,system,"Player's Science",505,505
+split,4,system,"What Is in Motion — 2016-10-01 to 2016-12-31",1256,1256
+split,4,system,"Storyline Records",1253,1253
+split,4,system,"Relations and Agreements",207,207
+split,4,system,"Social Media",2966,2966
+split,4,system,"Texts on His Phone",1465,1465
+split,4,system,"Standing",323,323
+split,4,system,"Election obligations",2203,2203
+split,4,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+split,4,system,"Today in the Game",888,888
+split,4,history,"Opening",0,0
+split,4,history,"One Round, Simulated In Segments",1222,1222
+split,4,history,"What Has Already Happened This Round",4530,4530
+split,4,history,"Scripted events this period — set by this scenario's author, checked by the engine",1856,1856
+split,4,history,"What Player Did This Period: This and Nothing Else",1791,1791
+split,4,history,"JSON and metadata",88,88
+split,4,tool,"events",11089,11089
+split,4,tool,"stopDate",55,55
+split,4,tool,"summary",57,57
+split,4,tool,"clearActions",88,88
+split,4,tool,"diplomaticOutreach",1663,1663
+split,4,tool,"storylineUpdates",45,45
+split,4,tool,"characterUpdates",364,364
+split,4,tool,"scienceUpdates",58,58
+split,4,tool,"pollResults",292,292
+split,4,tool,"socialPosts",474,474
+split,4,tool,"history",809,809
+split,4,tool,"Keys and envelope",485,485
+travel,1,system,"Opening",217,217
+travel,1,system,"What a Polity Is",289,289
+travel,1,system,"Your Role",252,252
+travel,1,system,"History as the Baseline",682,682
+travel,1,system,"Difficulty",1491,1491
+travel,1,system,"Player Agency — critical",786,786
+travel,1,system,"What an Order Can Do",1237,1237
+travel,1,system,"The World Answers Back",1619,1619
+travel,1,system,"The World Beyond Him",1090,1090
+travel,1,system,"Diplomacy",342,342
+travel,1,system,"Reports — documents, not summaries",776,776
+travel,1,system,"Elections in His Life",418,418
+travel,1,system,"Who Holds Office",449,449
+travel,1,system,"What Chats Bind",611,611
+travel,1,system,"His Record Lines (characterUpdates)",2650,2650
+travel,1,system,"How Science Is Recorded",785,785
+travel,1,system,"How to Write an Event",1246,1246
+travel,1,system,"The World Before Round 1",656,656
+travel,1,system,"What Is True Now",773,773
+travel,1,system,"Extra Simulation Rules for This Preset",127,127
+travel,1,system,"Priority boundary",575,575
+travel,1,system,"PRIORITY",20528,20528
+travel,1,system,"What to Simulate",1079,1079
+travel,1,system,"Output",913,913
+travel,1,system,"City Coordinates",699,699
+travel,1,system,"The Story So Far",158,158
+travel,1,system,"Turns Premise",244,244
+travel,1,system,"Event History of This Game",284,284
+travel,1,system,"This Round",315,315
+travel,1,system,"Game Map Description",10630,10630
+travel,1,system,"Diplomacy So Far",189,189
+travel,1,system,"Current Military Units",175,175
+travel,1,system,"Structures Built During Play",452,452
+travel,1,system,"This Game and Real History",616,616
+travel,1,system,"Player Is One Person, Not a Country",1029,1029
+travel,1,system,"Player's Holdings and Health",2533,2533
+travel,1,system,"What Player Can Do",12990,12990
+travel,1,system,"Player's Home and Personal Stats",9634,5445
+travel,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+travel,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2570,2570
+travel,1,system,"The Three Mirrors, Kept by the Game",974,974
+travel,1,system,"Names Already in Player's Life",450,450
+travel,1,system,"Other People the Game Keeps",316,316
+travel,1,system,"Player's Schedule This Period, Kept by the Game",2049,2049
+travel,1,system,"Player's Science",505,505
+travel,1,system,"What Is in Motion — 2016-01-01 to 2016-01-29",1256,1256
+travel,1,system,"Storyline Records",1253,1253
+travel,1,system,"Relations and Agreements",207,207
+travel,1,system,"Social Media",2966,2966
+travel,1,system,"Texts on His Phone",1465,1465
+travel,1,system,"Standing",323,323
+travel,1,system,"Election obligations",1108,1108
+travel,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+travel,1,system,"Today in the Game",878,878
+travel,1,history,"Opening",0,0
+travel,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+travel,1,history,"Bounded Political Decision Context Set v5",326,326
+travel,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+travel,1,history,"Native bounded political capsule; lower-priority detail omitted",2140,2140
+travel,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",1902,1902
+travel,1,history,"What Player Did This Period: This and Nothing Else",1789,1789
+travel,1,history,"JSON and metadata",90,90
+travel,1,tool,"events",11089,11089
+travel,1,tool,"stopDate",55,55
+travel,1,tool,"summary",57,57
+travel,1,tool,"clearActions",88,88
+travel,1,tool,"diplomaticOutreach",1663,1663
+travel,1,tool,"storylineUpdates",45,45
+travel,1,tool,"characterUpdates",364,364
+travel,1,tool,"scienceUpdates",58,58
+travel,1,tool,"pollResults",292,292
+travel,1,tool,"socialPosts",474,474
+travel,1,tool,"history",809,809
+travel,1,tool,"Keys and envelope",485,485
+gift,1,system,"Opening",217,217
+gift,1,system,"What a Polity Is",289,289
+gift,1,system,"Your Role",252,252
+gift,1,system,"History as the Baseline",682,682
+gift,1,system,"Difficulty",1491,1491
+gift,1,system,"Player Agency — critical",786,786
+gift,1,system,"What an Order Can Do",1237,1237
+gift,1,system,"The World Answers Back",1619,1619
+gift,1,system,"The World Beyond Him",1090,1090
+gift,1,system,"Diplomacy",342,342
+gift,1,system,"Reports — documents, not summaries",776,776
+gift,1,system,"Who Holds Office",449,449
+gift,1,system,"What Chats Bind",611,611
+gift,1,system,"His Record Lines (characterUpdates)",2650,2650
+gift,1,system,"How Science Is Recorded",785,785
+gift,1,system,"How to Write an Event",1246,1246
+gift,1,system,"The World Before Round 1",656,656
+gift,1,system,"What Is True Now",773,773
+gift,1,system,"Extra Simulation Rules for This Preset",127,127
+gift,1,system,"Priority boundary",575,575
+gift,1,system,"PRIORITY",20528,20528
+gift,1,system,"What to Simulate",1079,1079
+gift,1,system,"Output",913,913
+gift,1,system,"City Coordinates",699,699
+gift,1,system,"The Story So Far",158,158
+gift,1,system,"Turns Premise",244,244
+gift,1,system,"Event History of This Game",284,284
+gift,1,system,"This Round",314,314
+gift,1,system,"Game Map Description",10630,2971
+gift,1,system,"Diplomacy So Far",189,189
+gift,1,system,"Current Military Units",175,175
+gift,1,system,"Structures Built During Play",452,452
+gift,1,system,"This Game and Real History",616,616
+gift,1,system,"Player Is One Person, Not a Country",1029,1029
+gift,1,system,"Player's Holdings and Health",2533,2533
+gift,1,system,"What Player Can Do",12990,12990
+gift,1,system,"Player's Home and Personal Stats",9634,5445
+gift,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8259,8259
+gift,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2571,2571
+gift,1,system,"The Three Mirrors, Kept by the Game",974,974
+gift,1,system,"Names Already in Player's Life",450,450
+gift,1,system,"Other People the Game Keeps",316,316
+gift,1,system,"Player's Schedule This Period, Kept by the Game",714,714
+gift,1,system,"Player's Science",505,505
+gift,1,system,"What Is in Motion — 2016-01-01 to 2016-01-08",1256,1256
+gift,1,system,"Storyline Records",1253,1253
+gift,1,system,"Relations and Agreements",207,207
+gift,1,system,"Social Media",2965,2965
+gift,1,system,"Texts on His Phone",1465,1465
+gift,1,system,"Standing",323,323
+gift,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+gift,1,system,"Today in the Game",876,876
+gift,1,history,"Opening",0,0
+gift,1,history,"PRIVATE POLITICAL DECISION CONTEXT - ENGINE DATA",51,51
+gift,1,history,"Bounded Political Decision Context Set v5",326,326
+gift,1,history,"Political Decision Context v5 — United Kingdom",1802,1802
+gift,1,history,"Native bounded political capsule; lower-priority detail omitted",1709,1709
+gift,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",1346,1346
+gift,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+gift,1,history,"JSON and metadata",83,83
+gift,1,tool,"events",11089,11089
+gift,1,tool,"stopDate",55,55
+gift,1,tool,"summary",57,57
+gift,1,tool,"clearActions",88,88
+gift,1,tool,"diplomaticOutreach",1663,1663
+gift,1,tool,"storylineUpdates",45,45
+gift,1,tool,"characterUpdates",364,364
+gift,1,tool,"scienceUpdates",58,58
+gift,1,tool,"pollResults",292,292
+gift,1,tool,"socialPosts",474,474
+gift,1,tool,"history",809,809
+gift,1,tool,"Keys and envelope",485,485
+july,1,system,"Opening",217,217
+july,1,system,"What a Polity Is",289,289
+july,1,system,"Your Role",252,252
+july,1,system,"History as the Baseline",682,682
+july,1,system,"Difficulty",1491,1491
+july,1,system,"Player Agency — critical",786,786
+july,1,system,"What an Order Can Do",1237,1237
+july,1,system,"The World Answers Back",1619,1619
+july,1,system,"The World Beyond Him",1090,1090
+july,1,system,"Diplomacy",342,342
+july,1,system,"Reports — documents, not summaries",776,776
+july,1,system,"Elections in His Life",418,418
+july,1,system,"Who Holds Office",449,449
+july,1,system,"What Chats Bind",611,611
+july,1,system,"His Record Lines (characterUpdates)",2650,2650
+july,1,system,"How Science Is Recorded",785,785
+july,1,system,"How to Write an Event",1246,1246
+july,1,system,"The World Before Round 1",656,656
+july,1,system,"What Is True Now",773,773
+july,1,system,"Extra Simulation Rules for This Preset",127,127
+july,1,system,"Priority boundary",575,575
+july,1,system,"PRIORITY",20528,20528
+july,1,system,"What to Simulate",1079,1079
+july,1,system,"Output",913,913
+july,1,system,"City Coordinates",699,699
+july,1,system,"The Story So Far",158,158
+july,1,system,"Turns Premise",241,241
+july,1,system,"Event History of This Game",3110,3110
+july,1,system,"This Round",312,312
+july,1,system,"Game Map Description",10672,3013
+july,1,system,"Diplomacy So Far",183,183
+july,1,system,"Current Military Units",175,175
+july,1,system,"Structures Built During Play",452,452
+july,1,system,"This Game and Real History",652,652
+july,1,system,"Player Is One Person, Not a Country",1029,1029
+july,1,system,"Player's Holdings and Health",2467,2467
+july,1,system,"What Player Can Do",12990,12990
+july,1,system,"Player's Home and Personal Stats",9630,5441
+july,1,system,"Player's Inner Circle, Friends, Secret Agents and the People in His Life",8571,8571
+july,1,system,"A Life-Sim Time Skip: the Mix — counted by the engine",2719,2719
+july,1,system,"The Three Mirrors, Kept by the Game",1440,1440
+july,1,system,"Names Already in Player's Life",450,450
+july,1,system,"Other People the Game Keeps",316,316
+july,1,system,"Player's Schedule This Period, Kept by the Game",571,571
+july,1,system,"Player's Science",505,505
+july,1,system,"What Is in Motion — 2016-07-01 to 2016-07-29",1256,1256
+july,1,system,"Storyline Records",1253,1253
+july,1,system,"Relations and Agreements",207,207
+july,1,system,"Social Media",2966,2966
+july,1,system,"Texts on His Phone",1465,1465
+july,1,system,"Standing",323,323
+july,1,system,"Election obligations",1897,1897
+july,1,system,"PRIORITY RULES — set by this scenario's author",1992,1992
+july,1,system,"Today in the Game",866,866
+july,1,history,"Opening",0,0
+july,1,history,"APPLICATION RESULT FROM YOUR LAST TURN",5601,5601
+july,1,history,"Scripted events this period — set by this scenario's author, checked by the engine",2030,2030
+july,1,history,"What Player Did This Period: This and Nothing Else",1791,1791
+july,1,history,"JSON and metadata",112,112
+july,1,tool,"events",11089,11089
+july,1,tool,"stopDate",55,55
+july,1,tool,"summary",57,57
+july,1,tool,"clearActions",88,88
+july,1,tool,"diplomaticOutreach",1663,1663
+july,1,tool,"storylineUpdates",45,45
+july,1,tool,"characterUpdates",364,364
+july,1,tool,"scienceUpdates",58,58
+july,1,tool,"pollResults",292,292
+july,1,tool,"socialPosts",474,474
+july,1,tool,"history",809,809
+july,1,tool,"Keys and envelope",485,485

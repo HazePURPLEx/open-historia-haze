@@ -1,0 +1,75 @@
+[
+  {
+    "label": "day",
+    "calls": 1,
+    "original": 124525,
+    "compact": 112677,
+    "map": 7659,
+    "stats": 4189,
+    "repeated": 0
+  },
+  {
+    "label": "week",
+    "calls": 1,
+    "original": 125833,
+    "compact": 113985,
+    "map": 7659,
+    "stats": 4189,
+    "repeated": 0
+  },
+  {
+    "label": "month",
+    "calls": 1,
+    "original": 127781,
+    "compact": 115933,
+    "map": 7659,
+    "stats": 4189,
+    "repeated": 0
+  },
+  {
+    "label": "year",
+    "calls": 1,
+    "original": 133265,
+    "compact": 121417,
+    "map": 7659,
+    "stats": 4189,
+    "repeated": 0
+  },
+  {
+    "label": "split",
+    "calls": 4,
+    "original": 523919,
+    "compact": 476527,
+    "map": 30636,
+    "stats": 16756,
+    "repeated": 0,
+    "sharedPrefix": 40608
+  },
+  {
+    "label": "travel",
+    "calls": 1,
+    "original": 129689,
+    "compact": 125500,
+    "map": 0,
+    "stats": 4189,
+    "repeated": 0
+  },
+  {
+    "label": "gift",
+    "calls": 1,
+    "original": 125833,
+    "compact": 113985,
+    "map": 7659,
+    "stats": 4189,
+    "repeated": 0
+  },
+  {
+    "label": "july",
+    "calls": 1,
+    "original": 134171,
+    "compact": 122323,
+    "map": 7659,
+    "stats": 4189,
+    "repeated": 0
+  }
+]
