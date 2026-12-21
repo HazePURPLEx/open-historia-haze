@@ -5,6 +5,8 @@ const flags = [
   "publicCoverage", "sharedVenue", "contactAvailable", "bothAdults", "mutualInterest",
   "boundariesClear", "eligibleAudience", "socialGathering", "publicPhoto", "visibleFace",
   "inconclusiveFootage", "linkedEvidence", "milestoneApproaching",
+  // Integration: the Roboticist pack's remaining host facts (host/roboticistContract.js).
+  "civilianIdentityHidden", "playerInformed", "playerFree",
 ];
 const text = value => typeof value === "string" && value.trim().length > 0;
 
