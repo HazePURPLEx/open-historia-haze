@@ -62,7 +62,31 @@ const showsOf = (value) => {
   return /giant|global|world/.test(said) ? "global" : /big|large|many|international/.test(said) ? "big" : /national|country|medium/.test(said) ? "national" : "small";
 };
 export const joinsAMonth = (deal, venture) => (deal?.shows && venture ? PARTNER_SIZES[deal.shows].joins * takeUp(venture) : 0);
-const everyOf = (value) => { const said = fold(value); return Object.keys(EVERY).find((key) => said.includes(key)) || (/annual/.test(said) ? "year" : ""); };
+// How often it is paid: a count and a unit, in the one form a schedule is written in ("month", "a month", "monthly",
+// "every 3 months", "six months", "fortnightly"), and nothing else in the value but what follows a comma, a bracket or
+// "for", "from", "until", "starting". { every, count } or null for one it cannot read, which is held (UNCLEAR), as is one
+// that could mean two things ("biweekly"). It took the first unit found anywhere, so "3 months" was paid every month
+// (B-6, 2026-12-21).
+// i18n-ignore: record values, never shown.
+const COUNTS = Object.freeze({ a: 1, an: 1, one: 1, two: 2, other: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 });
+const EVERY_SAID = Object.freeze({ weekly: ["week", 1], monthly: ["month", 1], quarterly: ["quarter", 1], yearly: ["year", 1], annual: ["year", 1], annually: ["year", 1], annum: ["year", 1], fortnight: ["week", 2], fortnightly: ["week", 2], "half-yearly": ["month", 6], "half yearly": ["month", 6], "half-year": ["month", 6], "half year": ["month", 6], "semi-annual": ["month", 6], "semi-annually": ["month", 6] });
+const EVERY_FORM = new RegExp(`^(?:paid |payable )?(?:every |each |per |once )?(?:(\\d{1,3}|${Object.keys(COUNTS).join("|")})[ -]+)?(${[...Object.keys(EVERY_SAID).sort((a, b) => b.length - a.length), ...Object.keys(EVERY)].join("|")})s?(?:$| ?[,;.(]| (?:for|from|until|starting|in|on)\\b)`);
+export const scheduleOf = (value) => {
+  const found = fold(value).match(EVERY_FORM);
+  if (!found) return null;
+  const [every, each] = EVERY_SAID[found[2]] || [found[2], 1];
+  const count = each * (found[1] ? COUNTS[found[1]] || Number(found[1]) : 1);
+  return count > 0 ? { every, count } : null;
+};
+// The same as an offer keeps it: `count` only where it is more than one, so one saved before counts reads as it did.
+const scheduleKept = (value, count = 1) => {
+  const found = scheduleOf(value);
+  const each = found ? found.count * (Number(count) > 1 ? Math.round(Number(count)) : 1) : 1;
+  return { every: found?.every || UNCLEAR, ...(each > 1 ? { count: each } : {}) };
+};
+// The days between two payments, and how it is said ("a month", "every 3 months"). 0 for one unclear.
+export const everyDays = (offer) => (EVERY[offer?.every] ? EVERY[offer.every] * (offer.count || 1) : 0);
+export const everyText = (offer) => (offer?.count > 1 ? `every ${offer.count} ${offer.every}s` : `a ${offer?.every}`);
 // The record values for one payment ("once", "one-off"): paid on signing, never again. By the value, never its prose.
 // i18n-ignore: record values, never shown.
 const ONCE = new Set(["once", "one-off", "one off", "oneoff"]);
@@ -78,7 +102,7 @@ const normalizeOffer = (raw) => {
   // A single payment kept as an amount with `every: "once"` (or "one-off") is that much on signing, never a month's pay:
   // £30,000 "once" had paid £59,137.58 over two months (the business plan, 2026-12-21).
   const single = isOnce(raw.every) ? number(raw.amount) : 0;
-  const offer = { once: cents(number(raw.once) + single), amount: single ? 0 : number(raw.amount), every: everyOf(raw.every) || (fold(raw.every) === UNCLEAR ? UNCLEAR : "month"), rate: Math.max(0, Math.round((Number(raw.rate) || 0) * 10000) / 10000), per: oneLine(raw.per, 60), volume: Math.max(0, Math.round(Number(raw.volume) || 0)), ...(raw.out === true ? { out: true } : {}) };
+  const offer = { once: cents(number(raw.once) + single), amount: single ? 0 : number(raw.amount), ...(single || !oneLine(raw.every, 60) ? { every: "month" } : scheduleKept(raw.every, raw.count)), rate: Math.max(0, Math.round((Number(raw.rate) || 0) * 10000) / 10000), per: oneLine(raw.per, 60), volume: Math.max(0, Math.round(Number(raw.volume) || 0)), ...(raw.out === true ? { out: true } : {}) };
   return offer.once || offer.amount || offer.rate ? offer : null;
 };
 const normalizeTerms = (raw) => {
@@ -195,12 +219,12 @@ export const withoutDecision = (record, id) => { const kept = normalizeDeals(rec
 // --- Its money ----------------------------------------------------------------------------------------
 const figure = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 });
 // What an offer is worth a month, its one-off payment apart.
-export const monthlyOf = (offer) => (offer ? cents((offer.amount && EVERY[offer.every] ? (offer.amount * MONTH) / EVERY[offer.every] : 0) + offer.rate * offer.volume) : 0);
+export const monthlyOf = (offer) => (offer ? cents((offer.amount && everyDays(offer) ? (offer.amount * MONTH) / everyDays(offer) : 0) + offer.rate * offer.volume) : 0);
 // Whether its money waits on how often it is paid: an amount with no schedule the game can read.
 export const unclearOffer = (offer) => Boolean(offer?.amount) && !EVERY[offer.every];
 export const offerText = (offer, fmt = figure) => (offer ? [
   offer.once ? `${fmt(offer.once)} on signing` : "",
-  offer.amount ? (EVERY[offer.every] ? `${fmt(offer.amount)} a ${offer.every}` : `${fmt(offer.amount)} (how often not yet said)`) : "",
+  offer.amount ? (EVERY[offer.every] ? `${fmt(offer.amount)} ${everyText(offer)}` : `${fmt(offer.amount)} (how often not yet said)`) : "",
   offer.rate ? `${fmt(offer.rate)} per ${offer.per || "use"}${offer.volume ? `, about ${figure(offer.volume)} a month` : ""}` : "",
 ].filter(Boolean).join(" + ") : "");
 // A period of it: what each signed deal pays, for the days it stood in it, and one that ran out marked so.
@@ -374,7 +398,7 @@ const offerSaid = (fields, was) => {
   for (const key of ["once", "amount", "rate", "volume"]) if (fields[key] !== undefined && numberOf(fields[key]) !== null) offer[key] = Math.max(0, numberOf(fields[key]));
   // How often: one of the schedules, or one payment; said some other way, or never said for a new amount, it is unclear
   // (no longer a month's: a £300,000 investment written with no "every" had become £300,000 a month).
-  if (fields.every !== undefined) offer.every = isOnce(fields.every) ? "once" : everyOf(fields.every) || UNCLEAR;
+  if (fields.every !== undefined) { delete offer.count; Object.assign(offer, isOnce(fields.every) ? { every: "once" } : scheduleKept(fields.every)); }
   else if (!offer.every) offer.every = fields.amount !== undefined ? UNCLEAR : "month";
   if (fields.per !== undefined) offer.per = fields.per;
   if (fields.out !== undefined) offer.out = yes(fields.out);

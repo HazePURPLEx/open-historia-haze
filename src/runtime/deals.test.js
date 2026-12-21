@@ -261,3 +261,20 @@ test("a recurring payment covers only days not previously settled after reload",
   assert.deepEqual(settleDeals(saved,"2016-01-01","2016-01-08").payments,[]);
   assert.equal(settleDeals(saved,"2016-01-01","2016-01-10").payments[0].amount,20);
 });
+
+test("a schedule is a count and a unit: every 3 months is paid every 3 months (B-6)", () => {
+  const signedAt = (every) => applyDealOps({ deals: [] }, readDealLines(`[DEAL] add | with: Bupa\n[DEAL] offer | with: Bupa | from: them | amount: 3000 | every: ${every}\n[DEAL] update | with: Bupa | status: accepted`), { date: "2016-01-01" }).deals;
+  const inAYear = (every) => Math.round(fortuneOf(paidTo(signedAt(every), "2016-01-01", "2017-01-01").world, "P") / 3000);
+  for (const [every, times] of [["month", 12], ["3 months", 4], ["every 3 months", 4], ["quarterly", 4], ["six months", 2], ["half-yearly", 2], ["2 weeks", 26], ["two weeks", 26], ["fortnight", 26], ["every other week", 26], ["a week", 52], ["annually", 1], ["monthly for 12 months", 12], ["month (in arrears)", 12]]) assert.equal(inAYear(every), times, every);
+  // One that could mean two things, or says no unit, is held and never signed.
+  for (const every of ["biweekly", "twice a month", "every 1st of the month", "0 weeks"]) {
+    const [deal] = normalizeDeals(signedAt(every)).deals;
+    assert.deepEqual([deal.status, deal.offers.theirs.every], ["talking", "unclear"], every);
+  }
+  // Kept through a save, said in words, and changed by a later line.
+  const kept = normalizeDeals(JSON.parse(JSON.stringify(normalizeDeals(signedAt("3 months")))));
+  assert.deepEqual([kept.deals[0].pay.every, kept.deals[0].pay.count, monthlyOf(kept.deals[0].pay)], ["month", 3, 1000]);
+  assert.match(advisorDealsBlock(kept), /3,000 every 3 months/);
+  const open = applyDealOps({ deals: [] }, readDealLines("[DEAL] add | with: Bupa\n[DEAL] offer | with: Bupa | from: them | amount: 3000 | every: 3 months\n[DEAL] offer | with: Bupa | from: them | every: month"), { date: "2016-01-01" }).deals;
+  assert.equal(monthlyOf(normalizeDeals(open).deals[0].offers.theirs), 3000);
+});

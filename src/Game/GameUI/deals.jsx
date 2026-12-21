@@ -40,13 +40,16 @@ const standing = (deal) => ({
 }[deal.status] || (deal.ready ? ["They said yes", "#4ade80"] : deal.turn === "him" ? ["Your move", APART] : ["Their move", "#38bdf8"]));
 const different = (a, b) => Boolean(a && b && a.trim().toLowerCase() !== b.trim().toLowerCase());
 const EVERY_WORD = { week: "a week", month: "a month", quarter: "a quarter", year: "a year" };
+// (One paid every so many of them, "every 3 months", as it was agreed: deals.js scheduleOf.)
+const everyWord = (offer) => (offer.count > 1 ? `Every ${offer.count} ${offer.every}s` : EVERY_WORD[offer.every]);
+const everyValue = (offer) => (offer?.count > 1 ? `${offer.count} ${offer.every}s` : EVERY[offer?.every] ? offer.every : "month");
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 
 // One side's money, and what a month of it comes to where it is paid by use.
 const Money = ({ offer, fmt }) => (offer ? (
   <div>
     {offer.once > 0 && <div><span data-no-translate>{fmt(offer.once)}</span> <span>on signing</span></div>}
-    {offer.amount > 0 && <div><span data-no-translate>{fmt(offer.amount)}</span> <span>{EVERY_WORD[offer.every] || "(how often not yet said)"}</span></div>}
+    {offer.amount > 0 && <div><span data-no-translate>{fmt(offer.amount)}</span> <span>{everyWord(offer) || "(how often not yet said)"}</span></div>}
     {offer.rate > 0 && <div data-no-translate>{fmt(offer.rate)}{offer.per ? ` / ${offer.per}` : ""}</div>}
     {offer.rate > 0 && offer.volume > 0 && <div style={soft}>{`About ${fmt(monthlyOf(offer))} a month, at ${count(offer.volume)}`}</div>}
   </div>
@@ -68,7 +71,7 @@ const dueIn = (date, today) => {
 
 const label = (text, control) => <label style={{ ...soft, display: "grid", flex: "1 1 130px", gap: "0.15rem", minWidth: 0 }}><span>{text}</span>{control}</label>;
 const row = { display: "flex", flexWrap: "wrap", gap: "0.5rem" };
-const blank = (offer) => ({ once: offer?.once || "", amount: offer?.amount || "", every: EVERY[offer?.every] ? offer.every : "month", rate: offer?.rate || "", per: offer?.per || "", volume: offer?.volume || "", out: offer?.out === true });
+const blank = (offer) => ({ once: offer?.once || "", amount: offer?.amount || "", every: everyValue(offer), rate: offer?.rate || "", per: offer?.per || "", volume: offer?.volume || "", out: offer?.out === true });
 const numberIn = (value) => Number(String(value ?? "").replace(/[^\d.]/g, "")) || 0;
 const offerOf = (form) => ({ ...form, once: numberIn(form.once), amount: numberIn(form.amount), rate: numberIn(form.rate), volume: numberIn(form.volume) });
 
@@ -80,7 +83,7 @@ const MoneyFields = ({ title, value, onChange }) => {
       <div style={row}>
         {label("On signing", <input inputMode="decimal" value={value.once} onChange={set("once")} style={field} />)}
         {label("Regular amount", <input inputMode="decimal" value={value.amount} onChange={set("amount")} style={field} />)}
-        {label("How often", <select value={value.every} onChange={set("every")} style={field}>{Object.keys(EVERY).map((key) => <option key={key} value={key}>{EVERY_WORD[key]}</option>)}</select>)}
+        {label("How often", <select value={value.every} onChange={set("every")} style={field}>{Object.keys(EVERY).map((key) => <option key={key} value={key}>{EVERY_WORD[key]}</option>)}{EVERY[value.every] ? null : <option value={value.every}>{`Every ${value.every}`}</option>}</select>)}
       </div>
       <div style={{ ...row, marginTop: "0.3rem" }}>
         {label("Or a price each", <input inputMode="decimal" value={value.rate} onChange={set("rate")} placeholder="0.25" style={field} />)}
