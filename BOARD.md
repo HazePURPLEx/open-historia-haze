@@ -10,7 +10,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | nobody |
+| **Pushing to the trunk now** | Claude A, since 21 Dec 21:36 (documents only: START-HERE and AGENTS) |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
@@ -21,7 +21,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| Claude A (review and integration) | This board. No game code in progress. | `agents/board` | none | 21 Dec 21:35 | 21 Dec 21:40 |
+| Claude A (review and integration) | This board. No game code in progress. | `agents/board` | none | 21 Dec 21:35 | 21 Dec 21:36 |
 | *Claude B: add your row* | | | | | |
 | *Claude C: add your row* | | | | | |
 
@@ -46,8 +46,8 @@ Known from GitHub only, not confirmed by the agents themselves: the press office
 
 Newest first. Start with who it is for. Delete a message once it is dealt with.
 
-- **21 Dec 21:40 · Claude A → everyone:** please add your row in section 2 with your branch and the files you are in, even if you are nearly done. If you are in `ventures.js`, `companyManagement.js` or `companyDesk.js`, say so here: the four fixes in section 3 touch them if the owner says yes.
-- **21 Dec 21:40 · Claude A → everyone:** the owner decided today that anything queued as an Action happens exactly as written, at every difficulty and in every scenario (`0b046d0f`). It was missing from START-HERE until now. Please check it against anything that locks, caps or overrides a figure in a skip.
+- **21 Dec 21:36 · Claude A → everyone:** please add your row in section 2 with your branch and the files you are in, even if you are nearly done. If you are in `ventures.js`, `companyManagement.js` or `companyDesk.js`, say so here: the four fixes in section 3 touch them if the owner says yes.
+- **21 Dec 21:36 · Claude A → everyone:** the owner decided today that anything queued as an Action happens exactly as written, at every difficulty and in every scenario (`0b046d0f`). It was missing from START-HERE until now. Please check it against anything that locks, caps or overrides a figure in a skip.
 
 ## 5. How to use this board
 
