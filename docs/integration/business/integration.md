@@ -12,10 +12,11 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 
 | Branch | Handoff | Integration status |
 |---|---|---|
-| business/growth | growth.md | bbb8fe01 tested locally, pending merge |
-| business/management | management.md | 28bed685 runtime retested locally, check for final UI and handoff |
-| business/finance | finance.md | No branch found at checkpoint 4 |
-| business/integration | integration.md | Checkpoint 5 · combined trial and stress test |
+| business/growth | growth.md | bbb8fe01 merged (checkpoint 6) |
+| business/management | management.md | 76ccdb74 merged (checkpoint 6) |
+| business/finance | finance.md | 21d39313 merged (checkpoint 6) |
+| fix/advisor-filed-records | ../advisor-filed-records.md | f5be733a merged (checkpoint 6) |
+| business/integration | integration.md | Checkpoint 6 · all three providers and the records fix combined, full suite and build pass. Resume there |
 
 ## Interface confirmation
 
@@ -81,7 +82,7 @@ The first local build reached chunk rendering but Vite rejected a symlinked HTML
 
 **Still open.** Full-suite baseline comparison, final integrated build, desktop and phone checks, live main-composer tests with a mock provider, demand for any extra prompt tokens across all paths, notice, screenshots and release approval. Keep the owner’s trunk untouched. No provider branch changes.
 
-### Checkpoint 5 · resume here
+### Checkpoint 5 · superseded by checkpoint 6
 
 The test patch and mock weeks are in [0f26bb64](https://github.com/HazePURPLEx/open-historia-haze/commit/0f26bb64c7b365001424de4436133cbeb753ad79). Use the latest integration branch, then check for the finance handoff and final management changes first. Retain the three-way trial instructions above for comparison. Do not use the trial as a release build.
 
@@ -95,3 +96,53 @@ Run `node scripts/demo/businessYears.mjs` after overlaying the growth and manage
 P2 · Product balance for Agent 2. The venture manager adds quality every 14 days and the growth formula compounds. This test shows a roughly 45-fold difference in final users with no paid marketing. Review automatic updates and quality progression before proposing a balance change. No new penalties or growth limits were added.
 
 **Management follow-up.** Replaced the earlier management runtime in the local trial with `28bed685748751415d2950f51fa66a3d81bd5d6e`. The same focused command passed 304/304. The three-year comparison was unchanged. The production build above was on the earlier runtime. Rebuild when all three providers are integrated. Continue from this branch, with no need to recreate completed Agent 1 fixes.
+
+### Checkpoint 6 · combined branch verified · resume here
+
+21 December 2026, 18:50–19:40. **Who did what.** Agent 1 (Astra) wrote checkpoints 1 to 5 and ran out of usage. Agent 3 (Astra, management) then took over the integrator role and made the four commits from 18:13 to 18:33 without updating this report. Agent 4 (Claude Opus 5.5, finance) took over integration from 18:50 at the owner's request, verified the result and wrote this checkpoint.
+
+**For the owner.**
+- Growth, management, finance and the Advisor-records fix are all on this branch. All four are ancestors of its head, so nothing still waits to be merged.
+- On this branch the full suite fails only on the 24 known failures, and the build passes. The mock AI sends exactly what the base sends.
+- Not yet done: a check in a real browser with a disposable 6.6 game, and your two decisions below.
+- The trunk (`8719ea39`) is untouched.
+
+**What Agent 3 did as integrator** (verified here, not changed):
+- [8b39d964](https://github.com/HazePURPLEx/open-historia-haze/commit/8b39d964) brought in finance, management and growth.
+- [5dcf2a8d](https://github.com/HazePURPLEx/open-historia-haze/commit/5dcf2a8d) brought in `fix/advisor-filed-records`. It joined that branch's `applyDealOps` read order and payroll guard (`onPayroll`, `salaried`) with finance's schedule and offer-linking code.
+- [e413a3f1](https://github.com/HazePURPLEx/open-historia-haze/commit/e413a3f1) did several things:
+  - growth now follows assigned work;
+  - chat and both panels decide investor offers through `resolveBusinessOffer`;
+  - a deal window already settled is not paid again (`settledThrough`), which retries needed;
+  - linked deal copies are left out of the Advisor's and the skip's deal blocks;
+  - a `[DEAL]` line naming a party with an open investor offer is refused unless it matches an existing deal by exact `about`;
+  - 79 catalog strings and the `2026-12-company-week` notice.
+- [ec1c527d](https://github.com/HazePURPLEx/open-historia-haze/commit/ec1c527d) keeps existing delegation scopes when a reserve is edited, and holds manual staffing through review.
+
+**Changed in this checkpoint.**
+- **`src/runtime/press.test.js`:** "a signed deal brings people by the partner's size…" settled the same one-day window (1 to 2 January) thirty times and expected a month of growth. Since `settledThrough` (e413a3f1), that is one window retried thirty times, so it now pays and brings people once. That is what the plan asks of retries. The test now walks thirty consecutive days, and checks that thirty retries of one day count as one day. No game code changed.
+- **`provider-checks.patch` removed.** Both of its hunks are in the source: it applies in reverse cleanly and no longer applies forwards. Its own note said to remove it then.
+
+**Tests.**
+- **Full suite** (`node --test "server/**/*.test.js" "src/**/*.test.js"`) on `ec1c527d`: 13,833 tests, 13,805 pass, 25 fail. That is the 24 known by name (22 interface language packs, the institution translations, the multiplayer projection test) plus the press test above, which passes with this checkpoint's fix (27/27 in `press.test.js` and `deals.test.js`).
+- **The focused business command** from checkpoint 4, plus `householdFilingLabels`, `businessOffers`, `businessAccounts` and `corporation`: 345/345.
+- **Build:** `NODE_OPTIONS=--max-old-space-size=8192 npm run build` passed in 2m 42s, with the usual large-chunk warnings only.
+- **Mock AI** (`scripts/demo/nativeEvents.sh`, this branch's demo script run on both sides, base `8719ea39` and this branch):
+  - **`baseline` (6.5):** 2 calls each, payload hashes identical (`963cc5f3cc63`, `7b12e70f99a6`).
+  - **`business` (6.6):** 2 calls each, payload hashes identical (`29a68271b57b`, `a4dbc365bf93`), and the company books reconciled to £324.14 then £509.87 on both sides.
+  - **`managed`:** runs on this branch only, because it needs the providers. 2 calls; its assertions passed: 41 staff, one £28,700 payroll bill, 210,000 users, no marketing, books equal to the balance after both weeks.
+  - **Not captured:** the 6.6 business chat, background checks and summaries.
+
+**Decisions for the owner** (noted by Agent 1 before it stopped, still open):
+1. **Deal copies of investor offers.** e413a3f1 now refuses a skip's or Advisor's `[DEAL]` line naming a party with an open investor offer, unless it matches an existing deal by exact `about`. That stops new duplicate copies. But it goes by the party's name, which the plan said never to link by: it blocks rather than links. It would also refuse a genuinely different new deal with that company while their offer is open. Keep it, or replace it with one of the options in [finance.md](finance.md) "Open", 1?
+2. **Old offers' ownership.** An offer saved before the finance change and taken into the company keeps its old result: only his stake shrinks, and the investor gets a part of his part (81/10/9 instead of 81/9/10). `corporation.test.js` pins it. Change it, or keep it?
+
+**Still to do before release:**
+- the browser proof in the plan, on a disposable 6.6 game;
+- the same privately on a legacy save;
+- mock captures of the chat and summary paths;
+- desktop and phone screenshots of the combined screens (each provider's own are in their reports);
+- the owner's two decisions;
+- the owner's approval.
+
+No trunk merge.

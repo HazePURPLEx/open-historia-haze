@@ -1,6 +1,7 @@
 /*! Open Historia — his press, showing off builds, deals that bring users, apps built on each other: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: node --test src/runtime/press.test.js
 import test from "node:test";
+import { addGameDays } from "./gameDates.js";
 import assert from "node:assert/strict";
 import { advisorPressBlock, answerPress, applyPressOps, normalizePress, playedOut, pitchPress, pressComing, pressOdds, readPressLines, settlePress, showBuild, skipPressBlock } from "./press.js";
 import { acceptDeal, applyDealOps, dealsWorth, fileDealReply, normalizeDeals, readDealLines, skipDealsBlock, withDealsPaid } from "./deals.js";
@@ -107,8 +108,11 @@ test("a signed deal brings people by the partner's size, pays by them, and count
   const worth = (w, date) => withCompanyWorths(w, { date, deals: (company) => dealsWorth(w, company, { date }) }).world.character.businesses[0].value;
   assert.equal(worth(small, "2016-02-01"), 60000);
   assert.ok(worth({ ...small, deals: { deals: [{ ...small.deals.deals[0], ends: "2016-08-01" }] } }, "2016-02-01") < 6100, "half a year left of it");
-  const steady = Array.from({ length: 30 }, (_, at) => at).reduce((w) => withDealsPaid(w, "Zandar", "2016-01-01", "2016-01-02").world, signed("small"));
+  // Thirty days one after another (the same day thirty times is one retried window now, paid once: deals.js settledThrough).
+  const steady = Array.from({ length: 30 }, (_, at) => at).reduce((w, at) => withDealsPaid(w, "Zandar", addGameDays("2016-01-01", at), addGameDays("2016-01-01", at + 1)).world, signed("small"));
   assert.ok(users(steady) > 1025, "day by day brings what a month does");
+  const retried = Array.from({ length: 30 }).reduce((w) => withDealsPaid(w, "Zandar", "2016-01-01", "2016-01-02").world, signed("small"));
+  assert.equal(users(retried), users(withDealsPaid(signed("small"), "Zandar", "2016-01-01", "2016-01-02").world), "one day retried thirty times is one day");
 });
 
 test("one built on another starts close behind it, and its people come over once both are out", () => {
