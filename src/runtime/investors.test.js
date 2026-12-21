@@ -2,9 +2,10 @@
 // Run: node --test src/runtime/investors.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptOffer, askMore, floatCompany, floatOf, offersComing, refuseOffer, seekOffers, settleInvestors, SHARES, skipInvestorsBlock, tradeShares } from "./investors.js";
+import { acceptOffer, askMore, floatCompany, floatOf, offersComing, publicPart, refuseOffer, seekOffers, settleInvestors, SHARES, skipInvestorsBlock, tradeShares } from "./investors.js";
 import { answerPress, momentComing, playedOut, pressComing, settlePress, showBuild, skipPressBlock, throwParty } from "./press.js";
 import { momentDue, MOMENTS } from "./moments.js";
+import { shareholdersOf } from "./corporation.js";
 import { HOME_KINDS, homeFits, homeKindOf } from "./homeRise.js";
 import { fileDealReply, normalizeDeals } from "./deals.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, withCompanyWorths } from "./character.js";
@@ -127,4 +128,25 @@ test("a better home: bigger parties, bigger builds, and more from his people", (
   const needs = (home) => staffNeeded(big, boostOf(big, venturesOwners(world({ home }), P)));
   assert.deepEqual([needs(""), needs("warehouse"), needs("tower")], [10, 8, 6]);
   assert.equal(showBuild(world({ builds: [{ name: "Goliath", size: "giant", mark: 1, status: "ready" }] }), { build: "Goliath", place: "stage" }, { date: D }).deals.press.length, 1);
+});
+
+test("he buys back only what the public holds: a gift and an investor's slice are never taken (B-7)", () => {
+  const start = world({ value: 10000000, fortune: 50000000, deals: { gifts: [{ company: "Z Corpo", who: "Sophie Test", percent: 20 }], offers: [{ id: "o1", kind: "slice", who: "Example Capital", what: "Z Corpo", percent: 10, share: 10, money: 1000, status: "accepted", date: D }] } });
+  start.character.businesses[0].stake = 70;
+  const of = (w) => Object.fromEntries(shareholdersOf(w, "Z Corpo", P).map((row) => [row.kind, row.percent]));
+  // New shares, the company paid: everyone's part shrinks alike, and the public has what was paid for.
+  const listed = floatCompany(start, "Z Corpo", 20, { date: D, player: P });
+  assert.deepEqual(of(listed), { him: 56, public: 20, gift: 16, investor: 8 });
+  assert.equal(company(listed).bank, 2000000);
+  assert.equal(publicPart(listed.deals, company(listed)), 20);
+  const bought = tradeShares(listed, "Z Corpo", 100, { date: D, player: P });
+  assert.deepEqual(of(bought), { him: 76, gift: 16, investor: 8 });
+  assert.equal(tradeShares(bought, "Z Corpo", 5, { date: D, player: P }), bought, "nothing left to buy");
+  // For his own pocket: that much of the whole, out of his part alone.
+  const own = floatCompany(start, "Z Corpo", 20, { date: D, player: P, into: "him" });
+  assert.deepEqual(of(own), { him: 50, public: 20, gift: 20, investor: 10 });
+  assert.equal(Math.round(fortuneOf(own, P)), 52000000);
+  start.character.businesses[0].stake = 15;
+  const small = floatCompany(start, "Z Corpo", 40, { date: D, player: P, into: "him" });
+  assert.deepEqual([company(small).stake, Math.round(fortuneOf(small, P))], [0, 51500000], "never more than he has");
 });

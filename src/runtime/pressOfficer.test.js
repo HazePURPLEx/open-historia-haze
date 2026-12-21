@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { advisorPressBlock, applyPressOps, pressOfficerOf, readPressLines, settlePress, skipPressBlock, withPressOfficer } from "./press.js";
 import { fileDealReply, normalizeDeals } from "./deals.js";
+import { yearlyMoney } from "./character.js";
+import { buildRecap } from "./recap.js";
 
 const world = (extra = {}) => ({
   countryStats: { P: { customStats: { fortune: 100000 } } },
@@ -81,4 +83,27 @@ test("the same one written again is owed for every day still, and a new salary i
   const w = withPressOfficer(world(), { name: "Priya Shah", salary: 36500 }, { date: "2016-01-01", player: "P" });
   const again = applyPressOps(w, readPressLines("[PRESS] officer | name: Priya Shah | salary: 50000"), { date: "2016-01-20", player: "P" });
   assert.deepEqual(pressOfficerOf(again.world), { name: "Priya Shah", salary: 50000, since: "2016-01-01", paidThrough: "2016-01-01" });
+});
+
+test("his no wins over the yes his officer gave, and nothing runs (B-8)", () => {
+  const hired = withPressOfficer(world(), { name: "Priya Shah", salary: 36500 }, { date: "2016-01-02", player: "P" });
+  const no = fileDealReply(hired, "[PRESS] decline | outlet: Example Times", { date: "2016-01-03", player: "P" }).world;
+  assert.equal(no.deals.press[0].status, "declined");
+  const after = settlePress(no, "2016-02-01", { before: no, player: "P" }).world;
+  assert.equal(after.deals.press[0].status, "declined");
+  // A pitch of his own, still waiting on their answer, is called off and never declined.
+  const pitched = applyPressOps(world({ deals: { press: [] } }), readPressLines("[PRESS] pitch | outlet: Example Post"), { date: "2016-01-02" }).world;
+  assert.equal(applyPressOps(pitched, readPressLines("[PRESS] decline | outlet: Example Post"), { date: "2016-01-03" }).world.deals.press[0].status, "waiting");
+});
+
+test("one he can't pay leaves, his summary says so, and one he let go is never told that way (B-21)", () => {
+  const poor = { ...withPressOfficer(world({ deals: { press: [] } }), { name: "Priya Shah", salary: 36500 }, { date: "2016-01-01", player: "P" }), countryStats: { P: { customStats: { fortune: 158 } } } };
+  const after = settlePress(poor, "2016-01-31", { before: poor, player: "P" }).world;
+  assert.equal(pressOfficerOf(after), null);
+  const told = (before, now, to) => (buildRecap({ before, after: now, from: "2016-01-01", to })?.business?.news || []).filter((row) => row.what === "Priya Shah").map((row) => row.went);
+  assert.deepEqual(told(poor, after, "2016-01-31"), ["Left: you couldn't pay them"]);
+  assert.deepEqual(told(after, after, "2016-02-29"), [], "once, for the period it happened in");
+  assert.deepEqual(told(poor, withPressOfficer(poor, null, { date: "2016-01-20" }), "2016-01-31"), []);
+  assert.equal(withPressOfficer(after, { name: "Sam Poe", salary: 100 }, { date: "2016-02-01" }).deals.pressOfficerLeft, undefined);
+  assert.equal(yearlyMoney({}, "P", { press: 30000 }).out - yearlyMoney({}, "P").out, 30000, "her salary is part of what goes out");
 });

@@ -47,6 +47,8 @@ export const businessRecap = (before = {}, after = {}, period = {}) => {
     if (entry.status === "out" && was?.status !== "out") news.push({ kind: "press", what: pressTitle(entry), went: entry.kind === "moment" ? momentWent(entry.size, entry.verdict) : { bad: "Went badly", fine: "Went fine", good: "Went well", great: "Huge" }[entry.verdict], good: entry.verdict !== "bad", users: entry.users, venture: entry.venture, fame: entry.fame, headline: entry.headline || "" });
     else if (entry.status === "refused" && was?.status !== "refused") news.push({ kind: "press", what: pressTitle(entry), went: "Said no", good: false });
   }
+  // His press officer gone because he could not pay them (press.js).
+  if (a.pressOfficerLeft && a.pressOfficerLeft.date === period.to) news.push({ kind: "press", what: a.pressOfficerLeft.name, went: "Left: you couldn't pay them", good: false });
   const dealsWas = byId(b.deals);
   for (const deal of a.deals) {
     const was = dealsWas.get(deal.id);

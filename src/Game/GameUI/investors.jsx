@@ -9,7 +9,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { offerPreview, resolveBusinessOffer } from "../../runtime/businessOffers.js";
-import { askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeInvestors, seekOffers, SHARES, SLICE_FROM, tradeShares, WHOLE_FROM } from "../../runtime/investors.js";
+import { askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeInvestors, publicPart, seekOffers, SHARES, SLICE_FROM, tradeShares, WHOLE_FROM } from "../../runtime/investors.js";
 import { holderFirmOf } from "../../runtime/character.js";
 import { EARNING_STAGES, normalizeVentures, ventureWorth } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -106,13 +106,16 @@ const PriceLine = ({ history }) => {
   return <svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", height: "46px", margin: "0.35rem 0", width: "100%" }}><polyline points={points} fill="none" stroke={prices.at(-1) >= prices[0] ? "#4ade80" : "#fca5a5"} strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>;
 };
 
-const CompanyCard = ({ company, holder, float, seeking, busy, locked, fmt, fortune, write, context }) => {
+const CompanyCard = ({ company, holder, free, float, seeking, busy, locked, fmt, fortune, write, context }) => {
   const [doing, setDoing] = useState("");
   const [part, setPart] = useState(20);
   const [shares, setShares] = useState("");
   const [into, setInto] = useState(company.account ? "company" : "him");
   const done = async (change) => { if (await write(change)) { setDoing(""); setShares(""); } };
   const wanted = numberIn(shares);
+  // For his own pocket he sells out of his own part: never more than he has.
+  const sizes = FLOAT_SOLD.filter((percent) => into !== "him" || percent <= company.stake);
+  const sold = sizes.includes(part) ? part : sizes.at(-1);
   const cost = float ? (wanted / 100) * float.price * SHARES : 0;
   const before = float?.history.at(-2)?.price;
   const moved = before ? Math.round(((float.price - before) / before) * 1000) / 10 : 0;
@@ -132,7 +135,7 @@ const CompanyCard = ({ company, holder, float, seeking, busy, locked, fmt, fortu
         <div style={{ ...row, marginTop: "0.5rem" }}>
           {float ? (<>
             {company.stake > 0 && <button type="button" style={pill()} onClick={() => setDoing("sell")}>Sell shares</button>}
-            {company.stake < 100 && <button type="button" style={pill()} onClick={() => setDoing("buy")}>Buy shares</button>}
+            {free > 0 && <button type="button" style={pill()} onClick={() => setDoing("buy")}>Buy shares</button>}
           </>) : (<>
             {company.value >= SLICE_FROM && <button type="button" disabled={busy} style={pill(seeking)} onClick={() => void write((world) => seekOffers(world, company.name, !seeking))}>{seeking ? "Looking for investors ✓" : "Look for investors"}</button>}
             {company.value >= FLOAT_FROM && <button type="button" style={pill(true)} onClick={() => setDoing("float")}>Float it on the stock market</button>}
@@ -142,9 +145,9 @@ const CompanyCard = ({ company, holder, float, seeking, busy, locked, fmt, fortu
       {!float && company.value < FLOAT_FROM && <div style={{ ...soft, marginTop: "0.3rem" }}>{company.value < SLICE_FROM ? `Investors get interested at ${fmt(SLICE_FROM)}. ` : ""}{`It can go on the stock market at ${fmt(FLOAT_FROM)}.`}</div>}
       {!locked && doing === "float" && (
         <div style={{ ...row, alignItems: "end", marginTop: "0.5rem" }}>
-          <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>How much to sell</span><select value={part} onChange={(event) => setPart(Number(event.target.value))} style={field}>{FLOAT_SOLD.map((percent) => <option key={percent} value={percent}>{`${percent}%: ${fmt((company.value * percent) / 100)}`}</option>)}</select></label>
+          <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>How much to sell</span><select value={sold} onChange={(event) => setPart(Number(event.target.value))} style={field}>{sizes.map((percent) => <option key={percent} value={percent}>{`${percent}%: ${fmt((company.value * percent) / 100)}`}</option>)}</select></label>
           <Into company={company} holder={holder} value={into} onChange={setInto} />
-          <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((world) => floatCompany(world, company.name, part, { ...context, into }))}>Float it</button>
+          <button type="button" disabled={busy || !sold} style={pill(true)} onClick={() => void done((world) => floatCompany(world, company.name, sold, { ...context, into }))}>Float it</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Not yet</button>
           <span style={{ ...soft, flexBasis: "100%" }}>This can't be taken back. From then on anyone can buy its shares.</span>
         </div>
@@ -152,9 +155,9 @@ const CompanyCard = ({ company, holder, float, seeking, busy, locked, fmt, fortu
       {!locked && (doing === "sell" || doing === "buy") && (
         <form style={{ ...row, marginTop: "0.5rem" }} onSubmit={(event) => { event.preventDefault(); void done((world) => tradeShares(world, company.name, doing === "sell" ? -wanted : wanted, context)); }}>
           <input aria-label="Percent of the company" placeholder="% of the company" inputMode="decimal" value={shares} onChange={(event) => setShares(event.target.value)} style={field} autoFocus />
-          <button type="submit" disabled={busy || !wanted || (doing === "sell" ? wanted > company.stake : wanted > 100 - company.stake || (holder ? cost > holder.bank : typeof fortune === "number" && cost > fortune))} style={pill(true)}>{doing === "sell" ? `Sell for ${fmt(cost)}` : `Buy for ${fmt(cost)}`}</button>
+          <button type="submit" disabled={busy || !wanted || (doing === "sell" ? wanted > company.stake : wanted > free || (holder ? cost > holder.bank : typeof fortune === "number" && cost > fortune))} style={pill(true)}>{doing === "sell" ? `Sell for ${fmt(cost)}` : `Buy for ${fmt(cost)}`}</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Cancel</button>
-          <span style={{ ...soft, flexBasis: "100%" }}>{holder ? `${holder.name} trades them, through its own account.` : doing === "sell" ? "The money is yours, and taxed." : "You pay from your own money."}</span>
+          <span style={{ ...soft, flexBasis: "100%" }}><span>{holder ? `${holder.name} trades them, through its own account.` : doing === "sell" ? "The money is yours, and taxed." : "You pay from your own money."}</span>{doing === "buy" && <> <span>{`The public has ${free}% to sell.`}</span></>}</span>
         </form>
       )}
     </div>
@@ -198,7 +201,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       {open.map((offer) => <OfferCard key={`${offer.id}${offer.money}${offer.final}`} offer={offer} company={named(companies, offer.what)} companies={companies} holder={holderFirmOf(sheet, offer.what)} gifts={gifts} offers={offers} busy={busy} locked={locked} fmt={fmt} write={write} context={context} />)}
       <div style={heading}>Your companies</div>
       {companies.length === 0 && <div style={soft}>You have no company yet.</div>}
-      {companies.map((company) => <CompanyCard key={company.id || company.name} company={company} holder={holderFirmOf(sheet, company.name)} float={named(floats, company.name, "company")} seeking={sought(company.name)} busy={busy} locked={locked} fmt={fmt} fortune={fortune} write={write} context={context} />)}
+      {companies.map((company) => <CompanyCard key={company.id || company.name} company={company} holder={holderFirmOf(sheet, company.name)} free={publicPart({ gifts, offers }, company)} float={named(floats, company.name, "company")} seeking={sought(company.name)} busy={busy} locked={locked} fmt={fmt} fortune={fortune} write={write} context={context} />)}
       {ventures.length > 0 && <div style={heading}>Sell one of your apps or businesses</div>}
       {ventures.map((venture) => (
         <div key={venture.name} style={{ ...card, ...row }}>

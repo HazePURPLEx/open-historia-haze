@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // press.js, investors.js publicPart, phoneChats.js isHisPerson (BUGS.md B-7, B-8, B-9 and B-21; HazePURPLEx, 2026-12-21).
+    id: "2026-12-press-shares-friends",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your press officer and your shares",
+      items: [
+        "Turn an interview down and it's off, even if your press officer already said yes.",
+        "If you can't pay your press officer and they leave, your summary after the time skip says so.",
+        "Their salary now counts in what goes out each year, so you're warned in time.",
+        "Buying your company's shares back never takes the ones you gave someone or sold to an investor.",
+        "Putting a company on the stock market now shrinks everyone's part alike when the company gets the money.",
+        "A friend called Georgia, Jordan or Chad texts you as herself or himself, not as the country.",
+      ],
+    }],
+  },
+  {
     // ventures.js withAiStaff, workBoost, launchCrowd, staffOrder (BUGS.md B-1, B-2, B-3 and B-5; HazePURPLEx, 2026-12-21).
     id: "2026-12-ventures-grow",
     kind: "minor",
