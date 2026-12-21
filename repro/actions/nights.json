@@ -1,0 +1,93 @@
+{
+ "circle": {
+  "people": [
+   {
+    "id": "n-1",
+    "name": "Ada Example",
+    "group": "people",
+    "stage": "girlfriend",
+    "status": "active",
+    "born": "1990-04-01"
+   },
+   {
+    "id": "n-2",
+    "name": "Bea Example",
+    "group": "people",
+    "stage": "met",
+    "status": "active",
+    "born": "1990-05-01"
+   },
+   {
+    "id": "n-3",
+    "name": "Dee Example",
+    "group": "people",
+    "stage": "girlfriend",
+    "status": "active"
+   },
+   {
+    "id": "n-4",
+    "name": "Gia Example",
+    "group": "people",
+    "stage": "girlfriend",
+    "status": "active",
+    "born": "1990-06-01"
+   }
+  ]
+ },
+ "actions": [
+  {
+   "id": "n-a",
+   "title": "Weekend",
+   "text": "I take Ada Example to Brighton for the weekend of 9 January"
+  }
+ ],
+ "events": [
+  {
+   "date": "2016-01-09",
+   "title": "A weekend in Brighton",
+   "description": "He and Ada Example take the train down and stay the weekend by the sea.",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "n-a"
+    ]
+   }
+  }
+ ],
+ "lines": [
+  "night | with: Ada Example | dates: 2016-01-09, 2016-01-10, 2016-01-31, 2016-03-01",
+  "night | with: Bea Example | dates: 2016-01-12",
+  "night | with: Dee Example | dates: 2016-01-13",
+  "night | with: Gia Example | dates: 2016-01-14"
+ ],
+ "household": {
+  "log": {
+   "rows": [
+    {
+     "name": "Ada Example",
+     "times": 1,
+     "counts": {},
+     "lastNight": "2015-12-30"
+    },
+    {
+     "name": "Dee Example",
+     "times": 1,
+     "counts": {},
+     "lastNight": "2015-12-30"
+    }
+   ],
+   "nights": [
+    {
+     "name": "Ada Example",
+     "date": "2015-12-30"
+    },
+    {
+     "name": "Dee Example",
+     "date": "2015-12-30"
+    }
+   ]
+  }
+ }
+}

@@ -132,7 +132,7 @@ if (mode === "seed") {
   }
   { const CASE = JSON.parse(fs.readFileSync(process.env.CASE, "utf8")); bundle.actions = (CASE.actions || []).map((a) => ({ kind: "action", status: "planned", source: "manual", ...a }));
     if (CASE.difficulty) bundle.game.difficulty = CASE.difficulty;
-    for (const key of ["deals", "circle", "laws", "science"]) if (CASE[key]) bundle.world[key] = { ...(bundle.world[key] || {}), ...CASE[key], ...(key === "circle" ? { people: [...(bundle.world.circle?.people || []), ...CASE.circle.people] } : {}) }; }
+    for (const key of ["deals", "circle", "laws", "science", "household"]) if (CASE[key]) bundle.world[key] = { ...(bundle.world[key] || {}), ...CASE[key], ...(key === "circle" ? { people: [...(bundle.world.circle?.people || []), ...CASE.circle.people] } : {}) }; }
   await writeCanonicalTurnState({ ...bundle, colors: db.readRuntimeJsonAsset("colors").data }, { expectedGameId: id });
   console.log("SEEDED", bundle.game.gameDate);
 } else if (mode === "jump") {
