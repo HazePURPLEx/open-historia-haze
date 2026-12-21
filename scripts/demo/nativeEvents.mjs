@@ -129,6 +129,8 @@ if (mode === "seed") {
     }));
   }
   assert.equal(nativeEventsOn(bundle.world), variant === "on");
+  // (NE_VARIANT=plain-order: an Action queued by a man with no venture and no deal, for the size of what is sent.)
+  if (variant === "plain-order") bundle.actions = [{ id: "order-win", kind: "action", status: "planned", title: "Lottery", text: "I win 5000000 on the lottery." }];
   if (ordered) bundle.actions = [{ id: "order-hire", kind: "action", status: "planned", title: "Hire for Wave", text: "Hire 20 more staff for Wave and start heavy marketing." }];
   await writeCanonicalTurnState({ ...bundle, colors: db.readRuntimeJsonAsset("colors").data }, { expectedGameId: id });
   console.log("SEEDED", bundle.game.gameDate);

@@ -106,5 +106,6 @@ test("every Action is an author instruction: the skip, the difficulty, the Advis
   const { readFileSync } = await import("node:fs");
   const ventures = readFileSync(new URL("../../runtime/ventures.js", import.meta.url), "utf8");
   assert.match(ventures, /an EVENT > or an Action of his/);
-  assert.match(ventures, /One of his own Actions this period that gives one a figure/);
+  // (Said once for every record, his ventures among them: hisActionLines.js hisRecordsBlock.)
+  assert.match(readFileSync(new URL("../../runtime/hisActionLines.js", import.meta.url), "utf8"), /It is then his own word, past any limit told elsewhere/);
 });

@@ -1322,11 +1322,21 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (list(c.builds).some((build) => same(build.name, name))) { c = { ...c, builds: c.builds.filter((build) => !same(build.name, name)) }; notes.push(`${name}: taken apart`); }
         continue;
       }
+      // One he finishes ("ready: yes": an Action of his that says it is done, hisActionLines.js) is done that day, its
+      // parts paid for once, wherever he lives.
+      const finished = yes(fields.ready);
+      const making = finished ? list(c.builds).find((build) => same(build.name, name) && build.status === "building") : null;
+      if (making) {
+        c = withBuildsDone({ ...c, builds: c.builds.map((build) => (build === making ? { ...build, ready: date } : build)) }, date);
+        notes.push(`${buildTitle(making)} finished`);
+        continue;
+      }
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
-      if (!homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
+      if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
       const begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
+      if (finished) begun.build = { ...begun.build, ready: date };
       const holder = holderOfLine();
       throughBank(holder, -begun.cost, `Parts for ${buildTitle(begun.build)}`);
       c = { ...c, builds: [...list(c.builds).filter((build) => !same(build.name, begun.build.name)), begun.build] };
@@ -2386,15 +2396,15 @@ export const characterUpdatesRule = (player = "the player") => [
   "[His Record Lines (characterUpdates)]",
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
   "<business|item|injury|health|study|job|regular> <add|update|remove|sell|give|use|lose|set> | field: value | field: value",
-  "- A power of his (only those listed above) that an event of this period has him call on (one always at work needs no line): power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
-  "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off; outfit wear | name: <it> for a saved outfit a plan of his names; item carry | name: <it> for what he takes with him, and item leave | name: <it> | at: <where> for what he leaves somewhere.",
+  "- A power of his (only those listed above) that an event has him call on (one always at work needs no line): power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
+  "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off; outfit wear | name: <it> for a saved outfit a plan of his names; item carry | name: <it> for what he takes with him, item leave | name: <it> | at: <where> for what he leaves.",
   // ("I appointed a CEO but it does not seem to work until I asked my advisor", HazePURPLEx, 2026-12-16: a hire the
   // period told of was never filed, so the company had no CEO.) His own hire only: a skip made a stranger a director on
   // 35k a year, paid from his company, with no word from him ("who the fark is Eleanora Vickery", 2026-12-18).
-  "- Someone he himself hires, promotes or appoints this period to run part of one of his companies, by his own order or plan (never one the story brings in on its own: nobody is made a director of his and paid from his company unless he said so), or one of his directors who leaves: business update | name: <the company> | director: <who> | role: <CEO, CMO, CFO, CTO, COO, or Director> | salary: <a year: the pay agreed; where the story named no figure, what such a hire was paid then; 0 only for one who works unpaid> | rating: <1-5, how good they are: a junior 1-2, a solid hire 3, a proven name 4-5>, or business update | name: <the company> | remove director: <who>. Their rating may move when the period shows them shine or fail.",
-  "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
-  "- business: name, kind, location, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity (a property also let, tenant, residents, home: yes). injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
-  "Leave characterUpdates empty only when no line applies: no holdings or health line here, and no inner circle, government or away line asked for elsewhere.",
+  "- Someone he himself hires, promotes or appoints to run part of one of his companies, by his own order or plan (never one the story brings in on its own), or a director of his who leaves: business update | name: <the company> | director: <who> | role: <CEO, CMO, CFO, CTO, COO, or Director> | salary: <a year: the pay agreed, else what such a hire was paid then; 0 only for one who works unpaid> | rating: <1-5: a junior 1-2, a solid hire 3, a proven name 4-5>, or business update | name: <the company> | remove director: <who>. Their rating may move when the period shows them shine or fail.",
+  "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use or item lose. Each takes one off its stack; quantity: <how many> for more.",
+  "- business: name, kind, location, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity (a property also let, tenant, residents, home: yes). injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
+  "Leave characterUpdates empty only when no line applies, here or elsewhere.",
 ].join("\n");
 
 // --- The panel's own edits -------------------------------------------------------------------------

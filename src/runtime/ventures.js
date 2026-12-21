@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { isHisOrder } from "./hisActionLines.js";
 import { aiDirectorsFor, aiRoutines } from "./ais.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { homeOf } from "./homeRise.js";
@@ -798,11 +799,6 @@ const audienceAfter = (now, said) => {
   return /^[+-]/.test(text) ? whole(now + number) : whole(number);
 };
 
-// Whether a line names one of his own Actions, by its id as he was shown it ("a-12", "[a-12]").
-const isHisOrder = (said, orders) => {
-  const id = String(said ?? "").trim().replace(/^\[(.*)\]$/, "$1").trim();
-  return Boolean(id) && list(orders).includes(id);
-};
 // `skip`: the lines come from a time skip, which moves only ventures already kept (their audience, quality, momentum,
 // stage and releases) and adds or removes none. { ventures, changed, notes, touched: [ids] }
 // `owners` (ownerOf): a skip may launch, and release for, one that is somebody else's; never one of his. `mayLaunch` false:
@@ -810,12 +806,15 @@ const isHisOrder = (said, orders) => {
 // his own Actions this period. A skip's line that names one of them (action: <id>) is his author instruction: its staff
 // and marketing are taken as he gave them, whoever manages it (B-2, 2026-12-21). Any other line is the story's, and a
 // manager's decisions stand over it. `unmanaged`: the ventures before their managers' turn. `ordered` in the answer: what he set so, by venture id.
-export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null } = {}) => {
+export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null } = {}) => {
   let v = normalizeVentures(record);
   const ordered = {};
   const notes = [];
   const touched = new Set();
   for (const { op, fields } of list(ops)) {
+    // (His own Action's line is filed as his Advisor's would be: a new venture, its price, its wage.)
+    const own = fromSkip && isHisOrder(fields.action, orders);
+    const skip = fromSkip && !own;
     const found = findVenture(v, fields.name);
     if (op === "remove") {
       if (skip || !found) continue;
@@ -851,22 +850,22 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     // ("marketing: 500", from before levels: a spend a week.)
     if (fields.marketing !== undefined && fields.promospend === undefined && !marketingLevelOf(fields.marketing) && numberOf(String(fields.marketing)) !== null) fields.promospend = fields.marketing;
     for (const key of skip ? ["capacity", "market", "orders", "staff", "sites"] : ["sites", "siterent", "opening", "price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
-      const own = skip && key === "staff" && isHisOrder(fields.action, orders);
-      if (skip && key === "staff" && controls?.[base.id]?.staff && !own) continue;
+      if (skip && key === "staff" && controls?.[base.id]?.staff) continue;
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
       const field = { promospend: "promoSpend", unitcost: "unitCost", siterent: "siteRent" }[key] || key;
       // (His +20 is on the staff he had, not on those its manager took on for the period.)
-      const had = own && ordered[base.id]?.staff === undefined ? list(unmanaged?.ventures).find((row) => row.id === base.id)?.staff ?? base.staff : base[field];
+      const hires = own && found && key === "staff";
+      const had = hires && ordered[base.id]?.staff === undefined ? list(unmanaged?.ventures).find((row) => row.id === base.id)?.staff ?? base.staff : base[field];
       next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(had) || 0) + numberOf(said) : numberOf(said));
-      if (own) {
+      if (hires) {
         next.staff = whole(next.staff);
         if (next.staff > (Number(had) || 0)) next.staffOrder = next.staff;
         ordered[base.id] = { ...ordered[base.id], staff: next.staff };
         notes.push(`${base.name}: ${next.staff} staff, as he ordered`);
       }
     }
-    if (skip && isHisOrder(fields.action, orders) && marketingLevelOf(fields.marketing)) {
+    if (own && found && marketingLevelOf(fields.marketing)) {
       next.marketing = marketingLevelOf(fields.marketing);
       ordered[base.id] = { ...ordered[base.id], marketing: next.marketing };
       notes.push(`${base.name}: ${MARKETING_LEVELS[next.marketing].label.toLowerCase()} marketing, as he ordered`);
@@ -912,7 +911,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     // (Calling it launched is no launch: only "launch: now" is. "Can we confirm it will never launch" by itself,
     // HazePURPLEx, 2026-12-17.)
     else if (stage) {
-      if (!his) launched = true;
+      if (!his || own) launched = true;
       else if (!skip) notes.push(`${found.name}: not launched. ${base.launch === "hold" ? "It is on hold. " : ""}Press Launch now on its card, or tell the Advisor to launch it now`);
     }
     if (!found && !mayLaunch && !beforeLaunch(next)) next.stage = "building";
@@ -950,7 +949,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     // (A skip tells how one he planned did. It makes none of its own for one of his.)
     if (what && (at >= 0 || !skip || !his)) {
       const result = oneLine(fields.result, 240);
-      const told = skip || Boolean(result);
+      const told = fromSkip || Boolean(result);
       // A new one its own id: one made from its words alone could be another's ("rel-invitation-email-and-private-
       // application" twice in Fate London game 3).
       const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what: at >= 0 ? releases[at].what : what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : ""), size: fields.size || (at >= 0 ? releases[at].size : ""), test: fields.test ?? (at >= 0 ? releases[at].test : false), did: at >= 0 ? releases[at].did : undefined, due: at >= 0 ? releases[at].due : undefined });
@@ -1662,7 +1661,6 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
     ...unmade.map((venture) => `- ${venture.name}: NOT OUT, the whole period; ${launchText(venture)}. It is on no store and open to nobody: no users, buyers, reviews or press of it as something people can get, and nothing in the period launches it.${(() => { const due = venture.releases.filter((rel) => rel.status === "planned" && isGameDate(rel.date) && isGameDate(to) && diffGameDays(rel.date, to) >= 0); return due.length ? ` Ready in it: ${due.map((rel) => `${releaseSaid(venture, rel)}${rel.test ? " (a private test build)" : ""} on ${rel.date}`).join(", ")}; that is not a launch.` : ""; })()}`),
     "Any event that counts one's members, users, players, buyers, sales, staff, price or takings writes the figure above, exactly, never its own, never rounded up and never ahead of it; on a day in between, one between the two. A release not listed above has not come out: people may ask for it or work on it, no more. How well it goes shows in what people do and say, not in a bigger number.",
     "Only an event that is itself about something else moving the count (a ban, a scandal, a night on television, a waitlist that stops it) may give another, and only with its venture update line giving that same number as its new total (audience: <total>, and market: <total> where it stops there). No line, no other number.",
-    "One of his own Actions this period that gives one a figure stands exactly as he gave it, in its event and venture update line, which adds its id (action: <id> | audience: +N or the total | staff: +N | marketing: light, standard, heavy or national).",
   ].join("\n");
 };
 

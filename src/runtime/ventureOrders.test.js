@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { aiRoutines } from "./ais.js";
 import { settleCompanyPolicies, withPolicy } from "./companyDesk.js";
 import { addGameDays } from "./gameDates.js";
-import { normalizeVentures, settleVentures, skipVenturesReminder, venturesOwners } from "./ventures.js";
+import { normalizeVentures, settleVentures, venturesOwners } from "./ventures.js";
 
 const FROM = "2016-01-02";
 const TO = "2016-01-09";
@@ -75,10 +75,4 @@ test("two Actions add up, a total is a total, and letting people go happens too"
   assert.equal(skip(w, ["venture update | name: Zed | action: a-1 | staff: +20", "venture update | name: Zed | action id: [a-2] | staff: +5"]).one.staff, 65);
   assert.equal(skip(w, ["venture update | name: Zed | action: a-1 | staff: 75"]).one.staff, 75);
   assert.equal(skip(w, ["venture update | name: Zed | action: a-1 | staff: -15"]).one.staff, 25);
-});
-
-test("the story is told to name the Action, in no more words than before", () => {
-  const told = skipVenturesReminder(world().ventures, { days: 7, to: TO }).split("\n").at(-1);
-  assert.match(told, /adds its id \(action: <id>/);
-  assert.ok(told.length <= 249, `${told.length}`);
 });

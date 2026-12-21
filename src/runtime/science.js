@@ -1092,7 +1092,7 @@ export const skipScienceBlock = (science, { player = "", round = 0, world = null
 export const scienceUpdatesRule = (player = "the player", { shield = false } = {}) => [
   "[How Science Is Recorded]",
   shield ? `${player}'s technology is shielded: no power steals it, so never write a stolen line.` : "",
-  `When an event of this period has another power make a scientific breakthrough, ${player}'s spies steal a technology${shield ? "" : ` or a power steal one of ${player}'s`}, or one of ${player}'s labs or scientists change (a lab founded, bombed or closed; a scientist hired, killed, missing or defected), write a scienceUpdates line, one line a change:`,
+  `When an event has another power make a scientific breakthrough, ${player}'s spies steal a technology${shield ? "" : ` or a power steal one of ${player}'s`}, or one of ${player}'s labs or scientists change (a lab founded, bombed or closed; a scientist hired, killed, missing or defected), write a scienceUpdates line, one line a change:`,
   "rival add | country: <power> | name: <breakthrough> | field: <field>  ·  steal | name: <technology> | from: <power>  ·  stolen | name: <technology> | by: <power>  ·  lab add|update|remove | name: … | location: …  ·  scientist add|update | name: … | lab: … | status: working, missing, defected, dead or retired",
   `- ${player}'s own research and discoveries are the game's to work out: never write them. Empty if none.`,
 ].filter(Boolean).join("\n");
