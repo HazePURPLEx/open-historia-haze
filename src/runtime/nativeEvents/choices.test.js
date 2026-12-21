@@ -235,7 +235,7 @@ test("private projection is local, reloadable and scoped to the active owner",()
   const done=reload(choose(s));
   const [row]=cardView(done).snapshot.world.nativeEvents.resolved;
   assert.equal(row.receipt.optionId,"test");
-  assert.equal(row.facts.slot,"2016-01-16 morning");
+  assert.equal(row.facts.slot,"16 January 2016, morning");
   assert.equal(done.world.nativeEvents.resolved,undefined);
   assert.equal(done.world.nativeEvents.receipts.length,1);
 });
@@ -252,4 +252,98 @@ test("a refusal or a different date invalidates a social preview before settleme
     assert.equal(live.world.household,undefined);
     assert.deepEqual(live.world.schedule.plans,[]);
   }
+});
+
+test("a stale research card still closes once without buying or promising anything",()=>{
+  for (const [row,reason] of [[{stalled:true},"projectPaused"],[{progress:100},"projectFinished"],[null,"projectCancelled"]]) {
+    const s=setup();
+    s.projects[0].researchId="science";
+    s.projects[0].active=false;
+    s.world.science={research:row?[{id:"science",tech:"Arm",started:"2016-01-01",...row}]:[]};
+    const open=reload(s);
+    const {check}=cardView(open);
+    for (const option of ["test","review"]) assert.deepEqual(check({id:"one"},option),{ok:false,reason});
+    assert.equal(check({id:"one"},"defer").ok,true);
+    const done=reload(choose(open,"defer"));
+    assert.equal(done.world.nativeEvents.pending.length,0);
+    assert.equal(done.world.nativeEvents.receipts.length,1);
+    assert.equal(done.world.nativeEvents.checks.length,0);
+    assert.equal(resolve(done,"one","defer").reason,"resolved");
+    for (const field of ["schedule","countryStats","character","household","science"])
+      assert.deepEqual(done.world[field],open.world[field]);
+    assert.equal(resolve({...open,shared:true},"one","defer").ok,false);
+    assert.equal(resolve({...open,activeId:"other"},"one","defer").ok,false);
+  }
+});
+
+test("hidden footage cannot disclose a civilian even when a registry drops the choice identity",()=>{
+  const s=setup([["statement","recordStatement"],["watch","watchStory"]]);
+  const [d]=s.definitions;
+  d.trigger="media.emperorFootage";
+  d.subject="footageId";
+  d.requires={civilianIdentityHidden:true,footageInconclusive:true};
+  s.factsBySubject={arm:{...d.requires,identity:"Civilian",outlet:"Gazette"}};
+  assert.equal(resolve(s,"one","statement").reason,"identity");
+  d.choices[0].identity="The Emperor";
+  const saved=reload(choose(s,"statement"));
+  assert.equal(saved.world.deals.press[0].headline,"Statement from The Emperor");
+  for (const data of [saved.world.deals.press,saved.world.nativeEvents.receipts,
+    cardView(s).snapshot.world.nativeEvents.pending,choose(s,"watch").world.nativeEvents.receipts])
+    assert.equal(JSON.stringify(data).includes("Civilian"),false);
+});
+
+test("a booked time on a card must match the first actually free slot",()=>{
+  const s=setup();
+  s.world.schedule.plans.push({...slot,what:"Other"});
+  s.workshopSlots.push({...slot,id:"later",part:"afternoon"});
+  const slotOf=s=>cardView(s).snapshot.world.nativeEvents;
+  const text="16 January 2016, afternoon";
+  assert.equal(slotOf(s).pending[0].facts.slot,text);
+  assert.equal(slotOf(reload(choose(s))).resolved[0].facts.slot,text);
+});
+
+import { withMoment, backTo } from "../rewind.js";
+test("a paid booking cannot leave a hidden debit after same-day rewind",()=>{
+  const s=setup();
+  s.world.character.powers.push({name:"Back",act:"back"});
+  s.world=withMoment(s.world,{date:today,id:"before"});
+  assert.equal(s.world.moments.length,1);
+  s.workshopSlots[0].cost=80;
+  s.bindings={one:{slotId:"slot",effect:"scheduleCalibration",authorizedCost:80}};
+  const r=resolve(s,"one","test");
+  if (r.ok) {
+    const saved=choose(s);
+    const restored=backTo(saved.world,"before").world;
+    assert.equal(fortuneOf(restored,owner),100);
+    assert.equal(restored.schedule.plans.length,0);
+    assert.equal(restored.nativeEvents.pending.length,1);
+  } else {
+    assert.equal(r.reason,"rewind");
+    assert.equal(r.snapshot,s);
+    assert.equal(fortuneOf(s.world,owner),100);
+    assert.equal(s.world.schedule.plans.length,0);
+  }
+  s.workshopSlots[0].cost=0;
+  assert.ok(resolve(s,"one","test").ok);
+});
+
+test("paused and temporarily hidden checks survive until their owner returns",()=>{
+  const s=setup();
+  follow(s,{calibrationCompleted:true},[["view","acknowledge"]]);
+  s.projects[0].researchId="active";
+  s.world.science={research:[{tech:"A",id:"active",started:"2016-01-01"}]};
+  const done=reload(choose(s));
+  const id=done.world.schedule.plans[0].id;
+  done.world.schedule=withPlanDone(done.world.schedule,id);
+  done.date="2016-01-17";
+  done.world.science.research[0].stalled=true;
+  const paused=prepareChains(done);
+  assert.equal(paused.world.nativeEvents.checks.length,1);
+  paused.world.science.research[0].stalled=false;
+  Object.assign(paused.world.character,{wearing:"alias",identities:[{id:"alias",name:"Cover",status:"active"}]});
+  const hidden=prepareChains(paused);
+  assert.equal(hidden.world.nativeEvents.followUps.length,0);
+  assert.equal(hidden.world.nativeEvents.checks.length,1);
+  hidden.world.character.wearing="";
+  assert.equal(prepareChains(hidden).world.nativeEvents.followUps.length,1);
 });
