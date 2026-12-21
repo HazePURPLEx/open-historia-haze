@@ -197,11 +197,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a later part must not carry out again what an earlier one did.
 
 ### B-17 · P2 · An Action that passes a national law is told but never becomes a law, in a one-person game
-- **State:** **ask the owner first.** It was made this way on purpose ("A person cannot enact a national law by giving an order"), before he said that Actions happen exactly as written.
+- **State:** open, ready to fix. The owner said yes, 21 Dec 22:14: an Action that passes a law really makes the law, in a one-person game too. (It was blocked on purpose before: "A person cannot enact a national law by giving an order".)
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "Parliament passes the Robot Rights Act on 5 January": the event is told, and the list of laws stays empty. The skip is told to leave `lawUpdates` empty.
 - **Reproduce:** `life.json`
 - **Cause:** `directLawCountries` in `domesticPoliticsContext.js` gives a private person no country whose laws may change.
+- **Watch out:** only for his Actions. The AI still passes no law for him unasked, and an order given in chat is not an Action.
 
 ### Template: copy this
 
