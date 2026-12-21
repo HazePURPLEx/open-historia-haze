@@ -1,3 +1,4 @@
+import { queueChecks } from "./chains.js";
 import { applyEffects, buildEffects } from "./effects.js";
 import { date, failure, finish, guard, id, identity, later, matches, only, outcome, readState, updated } from "./state.js";
 
@@ -41,6 +42,7 @@ export function commit(snapshot,operations,receipt) {
   if (!result.ok) return result;
   if (JSON.stringify(result.receipt)!==JSON.stringify(receipt) ||
       JSON.stringify(result.operations)!==JSON.stringify(operations)) return failure(snapshot,"stale");
-  const state=finish(result.state,result.offer,result.receipt);
+  const queued=queueChecks({...snapshot,world:result.world},result.state,result.offer,result.receipt);
+  const state=finish(queued,result.offer,result.receipt);
   return {ok:true,receipt:result.receipt,snapshot:updated(snapshot,state,result.world)};
 }

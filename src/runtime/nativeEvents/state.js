@@ -27,7 +27,9 @@ export function guard(s) {
       (n?.through && later(n.through,s.date))) return "stale";
   if (s.world.character?.wearing && !identity(s)) return "identity";
   if (n && (typeof n !== "object" || Array.isArray(n) || (n.version !== undefined && n.version !== 1) ||
-      ["pending","resolvedIds","followUps","receipts"].some(k => n[k] !== undefined && !Array.isArray(n[k])))) return "version";
+      ["pending","resolvedIds","followUps","receipts","checks"].some(k => n[k] !== undefined && (!Array.isArray(n[k]) ||
+        n[k].some(v=>k==="resolvedIds" ? !id(v) : !v || typeof v!=="object"))) ||
+      (n.cooldowns!==undefined && (!n.cooldowns || typeof n.cooldowns!=="object")))) return "version";
   return null;
 }
 
@@ -40,13 +42,13 @@ export function initialize(snapshot, seed, packVersion=1) {
 
 export function readState(s, raw=s.world.nativeEvents ?? {}) {
   return {version:1,packVersion:1,player:s.player,campaignId:s.campaignId,
-    pending:[],resolvedIds:[],receipts:[],cooldowns:{},followUps:[],memories:{},...raw};
+    pending:[],resolvedIds:[],receipts:[],cooldowns:{},checks:[],followUps:[],memories:{},...raw};
 }
 
 // A monotonically accepted time boundary rejects old plans even after ID eviction.
 // Keep all live parent IDs. Never trim an outstanding choice or check.
 export function prune(state) {
-  const keep = new Set([...state.followUps,...state.pending].map(r=>r.parentId).filter(Boolean));
+  const keep = new Set([...rows(state.checks),...state.followUps,...state.pending].map(r=>r.parentId).filter(Boolean));
   const receipts = state.receipts.filter((r,i,a)=>i>=a.length-128 || keep.has(r.occurrenceId));
   const recent = new Set(state.resolvedIds.slice(-512));
   const resolvedIds = [...new Set(state.resolvedIds)].filter(k=>keep.has(k) || recent.has(k));
@@ -63,7 +65,8 @@ export function finish(state,offer,receipt) {
 
 export function matches(s,o) {
   const d = definition(s,o?.definitionId);
-  return !!d && id(o.occurrenceId) && id(o.subjectId) && o.campaignId===s.campaignId &&
+  return !!d && (!d.subjectId || d.subjectId===o.subjectId) && (!d.date || d.date===o.date) &&
+    id(o.occurrenceId) && id(o.subjectId) && o.campaignId===s.campaignId &&
     date(o.date) && !later(o.date,s.date) && o.version===d.version && o.template===d.template &&
     o.audience===d.audience && o.cooldownDays===(d.cooldownDays ?? 0) &&
     o.cooldownKey===JSON.stringify([d.id,o.subjectId]) && Array.isArray(o.choices) &&
@@ -75,7 +78,9 @@ export function matches(s,o) {
 export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
   const error = guard(s);
   if (error) return failure(s,error);
-  let n = readState(s);
+  const saved=readState(s);
+  const n={...saved,pending:[...saved.pending],resolvedIds:[...saved.resolvedIds],
+    receipts:[...saved.receipts],cooldowns:{...saved.cooldowns}};
   if (!date(from) || !later(s.date,from) || n.through!==from || !Array.isArray(plan?.occurrences) ||
       (plan.blocking && plan.blocking.date!==s.date)) return failure(s,"stale");
   const seen = new Set([...n.resolvedIds,...n.pending.map(p=>p.occurrenceId)]);
@@ -83,7 +88,7 @@ export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
   const actor = identity(s);
   let previous = from;
   for (const o of plan.occurrences) {
-    if (!matches(s,o) || !later(o.date,from) || later(previous,o.date) || seen.has(o.occurrenceId) ||
+    if (!o || !matches(s,o) || !later(o.date,from) || later(previous,o.date) || seen.has(o.occurrenceId) ||
         pending.has(o.cooldownKey) || (o.blocking && o.date!==s.date) ||
         (n.cooldowns[o.cooldownKey] && later(n.cooldowns[o.cooldownKey],o.date))) return failure(s,"stale");
     const parent = o.parentId && only(n.followUps,q=>q.parentId===o.parentId &&
@@ -95,13 +100,20 @@ export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
       campaignId:s.campaignId, subjectId:o.subjectId, date:o.date, audience:o.audience,
       template:o.template, choices:o.choices.map(({id,effect})=>({id,effect})),
       cooldownKey:o.cooldownKey, cooldownDays:o.cooldownDays, priority:o.priority, blocking:o.blocking,
-      identityId:actor, depth:parent ? parent.depth : 1, ...(parent ? {parentId:o.parentId} : {})};
+      identityId:actor, depth:parent ? parent.depth : 1, ...(parent ? {parentId:o.parentId} : {}),
+      ...(parent?.contactId ? {contactId:parent.contactId} : {})};
     if (offer.choices.length) {
       pending.add(o.cooldownKey);
-      n={...n,pending:[...n.pending,offer]};
-    } else n=finish(n,offer,outcome(offer,o.date,"observed"));
+      n.pending.push(offer);
+    } else {
+      n.receipts.push(outcome(offer,o.date,"observed"));
+      n.resolvedIds.push(o.occurrenceId);
+    }
+    n.cooldowns[offer.cooldownKey]=addGameDays(offer.date,offer.cooldownDays);
   }
+  const delivered=new Set(n.followUps.filter(q=>!later(q.date,s.date)).map(q=>JSON.stringify([q.parentId,q.definitionId])));
   return {ok:true,snapshot:updated(s,prune({...n,through:s.date,
+    checks:rows(n.checks).filter(q=>!delivered.has(JSON.stringify([q.parentId,q.definitionId]))),
     followUps:n.followUps.filter(q=>later(q.date,s.date))}))};
 }
 

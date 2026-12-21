@@ -1,6 +1,7 @@
 import { diffGameDays, compareGameDates } from "../gameDates.js";
 import { PLAN_PARTS } from "../schedule.js";
 import { adult, free, pay, person, projectOf, putBooking, remember } from "./adapters/domain.js";
+import { verifiedPass } from "./chains.js";
 import { date, definition, id, later, only, rows } from "./state.js";
 
 const meetings = {
@@ -21,13 +22,27 @@ export const effectIds=Object.freeze([...Object.keys(meetings),"offerPeerReview"
 const data=(map,key)=>map && Object.hasOwn(map,key) ? map[key] : {};
 export function liveFacts(s,o) {
   const d=definition(s,o.definitionId);
-  const row=only(s.opportunities,r=>r?.trigger===d?.trigger && r[d.subject]===o.subjectId &&
+  const row=only(s.opportunities,r=>r && d?.subject && r.trigger===d.trigger && r[d.subject]===o.subjectId &&
     (r.campaignId===undefined || r.campaignId===s.campaignId) && (!r.date || r.date===o.date));
   const project=projectOf(s,o.subjectId);
   const facts={...row?.facts,...data(s.factsBySubject,o.subjectId)};
   if (project) {
     facts.workingPrototype=project.workingPrototype===true;
     facts.activeResearchTag=project.tag;
+    facts.calibrationPassed=verifiedPass(s,project);
+    if (project.calibration) facts.calibrationCompleted=only(s.world.schedule?.plans,p=>
+      p.id===project.calibration.planId && !later(p.date,s.date))?.status==="done";
+    const parent=o.parentId && only(s.world.nativeEvents.receipts,r=>r.occurrenceId===o.parentId);
+    if (parent?.effect==="scheduleCalibration") {
+      const plan=only(s.world.schedule?.plans,p=>p.id===parent.planId);
+      facts.calibrationCompleted=plan?.status==="done" && !later(plan.date,s.date);
+      facts.calibrationPassed=verifiedPass(s,project,parent.planId);
+    }
+  }
+  if (o.parentId && o.contactId) {
+    const decision=only(s.reviewDecisions,r=>r?.parentId===o.parentId && r.contactId===o.contactId &&
+      r.campaignId===s.campaignId && r.subjectId===o.subjectId && date(r.date) && !later(r.date,s.date));
+    facts.reviewerAccepted=decision?.accepted===true;
   }
   const start=project?.started || row?.eligibleFrom;
   const activeDays=date(start) ? diffGameDays(start,s.date)+(row?.priorActiveDays ?? 0) : project?.activeDays ?? row?.activeDays;
@@ -78,7 +93,7 @@ export function buildEffects(s,o,effect) {
   let contact;
   if (review || social || (spec && !workspace && effect!=="scheduleResponse")) {
     const reviewer=review && only(s.reviewers,r=>r && (!r.projectId || r.projectId===o.subjectId) &&
-      (!binding.contactId || binding.contactId===r.id) && r.available===true);
+      (!binding.contactId || binding.contactId===r.id) && (!o.contactId || o.contactId===r.id) && r.available===true);
     const key=review ? reviewer?.id : binding.contactId ?? o.subjectId;
     contact=id(key) && person(s,key);
     if (!contact || contact.c.group==="secret" || contact.life.paused ||

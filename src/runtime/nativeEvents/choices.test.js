@@ -137,3 +137,89 @@ test("old saves activate today, unknown versions remain untouched, memory correc
   const ids=Array.from({length:600},(_,i)=>String(i));
   assert.equal(prune({...n,resolvedIds:ids,followUps:[{parentId:"0"}]}).resolvedIds.length,513);
 });
+
+import { prepareChains } from "./chains.js";
+import { withoutPlan } from "../schedule.js";
+
+function follow(s,requires,choices) {
+  s.definitions[0].followUps=["next"];
+  s.definitions.push({id:"next",version:1,template:"second",audience:"private",
+    requires,choices:choices.map(([id,effect])=>({id,effect}))});
+}
+function deliver(s) {
+  const [q]=s.world.nativeEvents.followUps;
+  const d=s.definitions[1];
+  const o={...d,definitionId:d.id,campaignId:s.campaignId,parentId:q.parentId,occurrenceId:"child",
+    subjectId:q.subjectId,date:q.date,cooldownKey:'["next","arm"]',cooldownDays:0};
+  const result=acceptPlan(s,{occurrences:[o]});
+  assert.ok(result.ok,result.reason);
+  assert.equal(result.snapshot.world.nativeEvents.checks.length,0);
+  return result.snapshot;
+}
+test("only a completed calibration unlocks a result, only a recorded pass opens a demo",()=>{
+  const s=setup();
+  follow(s,{calibrationCompleted:true},[["show","schedulePublicDemo"]]);
+  const booked=reload(choose(s));
+  const [{id:planId}]=booked.world.schedule.plans;
+  booked.date="2016-01-17";
+  assert.equal(prepareChains(booked).world.nativeEvents.followUps.length,0);
+  assert.equal(prepareChains({...booked,world:{...booked.world,
+    schedule:withoutPlan(booked.world.schedule,planId)}}).world.nativeEvents.checks.length,0);
+  booked.world.schedule=withPlanDone(booked.world.schedule,planId);
+  const prepared=prepareChains(booked);
+  assert.deepEqual(prepareChains(prepared),prepared);
+  const child=deliver(prepared);
+  child.workshopSlots=[{...slot,date:"2016-01-18"}];
+  assert.equal(resolve(child,"child","show").reason,"requirements");
+  child.projects[0].calibration={planId,date:tomorrow,passed:true};
+  child.projects[0].workingPrototype=false;
+  assert.equal(resolve(child,"child","show").reason,"requirements");
+  child.projects[0].workingPrototype=true;
+  const done=reload(choose(child,"show","child"));
+  assert.equal(done.world.schedule.plans.length,2);
+  assert.equal(done.world.schedule.plans[1].status,"planned");
+  assert.equal(resolve(done,"child","show").reason,"resolved");
+});
+test("a reviewer can refuse, or accept and reuse their existing appointment",()=>{
+  const s=setup();
+  follow(s,{reviewerAccepted:true},[["meet","scheduleFeedback"]]);
+  const offered=reload(choose(s,"review"));
+  offered.date="2016-01-17";
+  const answer={parentId:"one",subjectId:"arm",contactId:"peer",campaignId:"save",date:tomorrow,accepted:false};
+  assert.equal(prepareChains({...offered,reviewDecisions:[answer]}).world.nativeEvents.checks.length,0);
+  assert.equal(prepareChains(offered).world.nativeEvents.followUps.length,0);
+  offered.reviewDecisions=[{...answer,accepted:true}];
+  const s2=deliver(prepareChains(offered));
+  s2.world.schedule.plans=[{id:"linked",what:"Feedback",date:"2016-01-19",with:"Test Partner",status:"planned"}];
+  s2.bindings={child:{planId:"linked"}};
+  const result=choose(s2,"meet","child");
+  assert.equal(result.world.schedule.plans.length,1);
+  assert.equal(result.world.nativeEvents.receipts.at(-1).planId,"linked");
+});
+test("science cancellation and insufficient calendar capacity do not partially debit",()=>{
+  const s=setup();
+  s.projects[0].researchId="active";
+  s.world.science={research:[{tech:"A",id:"active",started:"2016-01-01"}]};
+  assert.ok(resolve(s,"one","test").ok);
+  s.world.science.research=[];
+  assert.equal(resolve(s,"one","test").reason,"project");
+  delete s.projects[0].researchId;
+  s.workshopSlots[0].cost=80;
+  s.bindings={one:{slotId:"slot",effect:"scheduleCalibration",authorizedCost:80}};
+  s.world.schedule.plans=Array.from({length:300},(_,i)=>({id:String(i),date:today,what:"Busy"}));
+  assert.equal(resolve(s,"one","test").reason,"capacity");
+  assert.equal(fortuneOf(s.world,owner),100);
+  assert.equal(s.world.character.ledger,undefined);
+});
+test("identity change invalidates the card and an authorized alias pays from its own money",()=>{
+  const s=setup();
+  Object.assign(s.world.character,{wearing:"alias",identities:[{id:"alias",name:"Cover",status:"active",fortune:90}]});
+  assert.equal(resolve(s,"one","test").reason,"identity");
+  s.world.nativeEvents.pending[0].identityId="alias";
+  s.workshopSlots[0].cost=80;
+  s.bindings={one:{slotId:"slot",effect:"scheduleCalibration",authorizedCost:80}};
+  const paid=reload(choose(s));
+  assert.equal(fortuneOf(paid.world,owner),100);
+  assert.equal(paid.world.character.identities[0].fortune,10);
+  assert.equal(paid.world.nativeEvents.receipts[0].identityId,"alias");
+});
