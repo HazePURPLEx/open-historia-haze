@@ -372,9 +372,15 @@ const settingText = (power) => (!power?.settings ? "" : powerIsOff(power) ? "swi
 // HazePURPLEx, 2026-12-16): the words are the ones he rates other people in (GameUI/circleKit.jsx).
 export const LOOKS_LABEL = Object.freeze({ 1: "Average", 2: "Average", 3: "Average", 4: "Average", 5: "Average", 6: "Cute", 7: "Hot", 8: "Gorgeous", 9: "Breathtaking", 10: "One of a kind" });
 const looksRating = (value) => { const n = Math.trunc(Number(value)); return n >= 1 && n <= 10 ? n : 0; };
-const looksText = (c) => (!c.looks ? "" : `How good-looking he is: ${c.looks} out of 10 (${LOOKS_LABEL[c.looks]}).${c.looks >= 8
-  ? " People who see him react to it as people really do to someone like that, each in their own way: a second look, a stumble over words, a stranger finding a reason to talk, a friend's teasing, another man's dislike. It gets him noticed, and nothing more: what comes of it is his charm, what he does, and their own choice."
-  : c.looks >= 6 ? " Some people notice." : ""}`);
+// The Advisor and skips already get the full reaction rules from powersInPlay
+// when powers are told separately. Keep a short cue for standalone descriptions.
+const looksText = (c, { separateReactions = false } = {}) => {
+  if (!c.looks) return "";
+  const rating = `How good-looking he is: ${c.looks} out of 10 (${LOOKS_LABEL[c.looks]}).`;
+  if (c.looks >= 8) return separateReactions ? rating
+    : `${rating} His looks can sway decisions, but each person chooses how to respond.`;
+  return c.looks >= 6 ? `${rating} Some people notice.` : rating;
+};
 // How often a power may be used, from its limits: { count, days } or null. "once a day", "twice a night", "3 times a
 // week", "two per month", "every 3 days", "once a year".
 const WORD_COUNT = { once: 1, one: 1, twice: 2, two: 2, thrice: 3, three: 3, four: 4, five: 5 };
@@ -2078,7 +2084,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   // (The time skip's too: it was never told what he looks like, so no event of his days ever showed it. HazePURPLEx,
   // 2026-12-16.)
   if (c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
-  if (looksText(c)) lines.push(looksText(c));
+  if (c.looks) lines.push(looksText(c, { separateReactions: powersToldLast(c) }));
   if (powers.length) lines.push(powersText(powers, { date, mark }));
   if (list(c.builds).length) lines.push(buildsText(c.builds));
   if (suitsText(c)) lines.push(suitsText(c));
@@ -2196,7 +2202,7 @@ export const presenceCharacterBlock = (character, { player = "", date = "", to =
   const lines = [];
   if (c.born && ageOn(c.born, date) !== null) lines.push(`Age: ${ageOn(c.born, date)}`);
   if (c.body) lines.push(`Body:\n${c.body.trim()}`);
-  if (looksText(c)) lines.push(looksText(c));
+  if (c.looks) lines.push(looksText(c));
   const powers = c.powers.filter((power) => !power.secret);
   if (powers.length) lines.push(`Powers:\n${powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}`).join("\n")}`);
   const worn = c.possessions.filter((item) => seenOn(item) && item.slot !== "scent").map((item) => `${item.name}${to && item.from && same(item.from, to) ? " (you gave him this)" : ""}`);

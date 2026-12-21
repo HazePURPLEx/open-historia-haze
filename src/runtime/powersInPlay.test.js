@@ -212,3 +212,26 @@ test("how people take him: last in the Advisor's prompt and in a skip, seen by e
   assert.match(presenceText({ looks: 8, powers: [] }), /gorgeous \(8 out of 10\)/);
   assert.equal(presenceText({ looks: 8, powers: [{ name: "Magnetism", always: true, settings: ["Off", "Full"], setting: "Off" }] }).includes("Magnetism"), false, "a power switched off is not at work");
 });
+
+test("the Advisor and skips use the new reaction rules without a conflicting limit on the sheet", () => {
+  for (const looks of [8, 9, 10]) {
+    const c = { looks, powers: [{ name: "Magnetism", always: true }] };
+    for (const [sheet, reactions] of [
+      [advisorCharacterBlock(c), powersLastBlock(c)],
+      [skipCharacterBlock(c), powersSkipText(c)],
+    ]) {
+      assert.ok(sheet.includes(`How good-looking he is: ${looks} out of 10`));
+      assert.ok(!sheet.includes("It gets him noticed, and nothing more"));
+      assert.ok(reactions.includes("it sways people's decisions"));
+      assert.ok(reactions.includes("their own choice"));
+    }
+  }
+});
+
+test("high looks can still influence decisions on a sheet without a powers block", () => {
+  const c = { looks: 10, powers: [] };
+  for (const sheet of [advisorCharacterBlock(c), skipCharacterBlock(c)]) {
+    assert.ok(sheet.includes("His looks can sway decisions"));
+  }
+  assert.ok(!advisorCharacterBlock({ looks: 5 }).includes("His looks can sway decisions"));
+});
