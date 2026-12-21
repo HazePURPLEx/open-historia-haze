@@ -89,7 +89,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a place people visit keeps its real staff. Limits he set himself (`capacity`) still hold. The panel and the AI's forecast use the same sums and must agree with the skip.
 
 ### B-6 · P1 · A deal paid "every 3 months" is paid every month
-- **State:** open, ready to fix
+- **State:** fixed in `cbea1148` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude A. Not in the trunk. `repro/deals-shares-press.mjs`, first block: 3 months pays 2,759.76, six months 1,379.88 and 2 weeks 6,000 over the 12 weeks. "biweekly" is held as unclear, as it can mean two things.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. Not new: the reader is older than today. **Confirmed by:** nobody else yet
 - **What happens:** `amount: 3000 | every: 3 months` pays 8,279 over 12 weeks instead of 2,760, three times too much. `six months` pays the same 8,279, six times too much. `2 weeks`, `two weeks` and `biweekly` are paid every week. Where he is the one paying, it takes that much from him.
 - **What should happen:** the schedule that was agreed. One the game cannot read is held as unclear, as "fortnight" already is.
@@ -135,7 +135,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **To check it:** on that branch run `repro/actions/run.sh <game checkout> repro/actions/life.json` and search the prompt for `is an ATTEMPT`, `partial success`, `cannot be carried out`: none is left. The request is 20 characters longer than before (196,501 to 196,521). Full suite: only the 24 known failures. Not tested with a real model. "A person cannot enact a national law by giving an order" is still sent: that is B-17.
 
 ### B-11 · P1 · An Action that makes someone his girlfriend or wife does not
-- **State:** open, ready to fix
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: girlfriend and wife. Someone under 18 is still refused, by his Action too (`hisActionLines.test.js`).
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "Clemency Ashworth agrees to be my girlfriend" and "Harriet Penrose marries me on 6 January": both events are told, both cards keep no stage, and neither is on the Household's lists.
 - **What should happen:** girlfriend and wife are his word alone, and an Action is his word.
@@ -144,7 +144,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the AI must still never do it unasked. The adults-only rule (`stageAllowed`) stays.
 
 ### B-12 · P1 · An Action that signs a deal leaves it unsigned and unpaid
-- **State:** open, ready to fix
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: signed, and paid once.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "I sign the licence deal with Fenwick Labs: they pay me 5000 once" leaves the deal at `talking`, marked ready for him to sign, and pays nothing. A new deal made and signed in one Action ends the same way.
 - **What should happen:** it is signed, and pays.
@@ -153,7 +153,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** pay it once. The investor's offer has its own path (`resolveBusinessOffer`).
 
 ### B-13 · P1 · An Action that gives him money does not reach his Fortune
-- **State:** open, ready to fix
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>`: 5,000,000 with a line in his ledger. A price and a money line of the same sum in one Action count once.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "I win 5,000,000 on the lottery": his Fortune stays at £2,532.87.
 - **What should happen:** it goes up by 5,000,000, with a line in his ledger.
@@ -162,7 +162,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the game already moves what he buys, sells and earns, so this must not count a sale twice.
 
 ### B-14 · P1 · An Action that brings in more than three people loses the rest, and a new job never reaches a card
-- **State:** open, ready to fix
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: all five, and the new role.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "I hire five engineers": three get cards, the fourth and fifth do not. "I make Clemency Ashworth editor in chief": her card still says junior writer.
 - **Reproduce:** `life.json` (Dee Eden and Eve Frost are missing) and `more.json`
@@ -170,7 +170,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the limit of three is there for people the AI brings in by itself.
 
 ### B-15 · P1 · Many things an Action can do have no way into his records
-- **State:** open, ready to fix
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/house-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: every row of the table below, and a venture's price and wage. In `more-ids.json` the press officer leaves the same skip because the house took all his money (B-21); hired alone she stays.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** each of these was told as an event, with the line the Advisor would write, and nothing was recorded:
 
@@ -208,7 +208,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** only for his Actions. The AI still passes no law for him unasked, and an order given in chat is not an Action.
 
 ### B-18 · P1 · A failed time skip looks as if nothing happened
-- **State:** open, ready to fix
+- **State:** fixed in `e6bc6180` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude A. Not in the trunk. The message and Retry come first in the panel, which scrolls to them. I drew the real panel by itself in Chrome at 1920, 1366 and 390 wide and failed a skip in it; not in a whole game, so please do that.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** when a skip fails, the message and its "Retry the segment" and "Discard the turn" buttons are added at the bottom of the Timeline panel's list, out of sight. At 1920×1080 the message starts 282 pixels below the panel's visible part, and at 1366×850 it is 302 below. The panel just shows its list of dates again.
 - **What should happen:** the failure is on screen at once, with Retry beside it.
@@ -226,7 +226,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** fix it in the game, not by cutting the scenario's text at a phrase (no keyword matching). A separate field for the condition, or a 6.7 scenario, would do it.
 
 ### B-20 · P2 · A manager will not hire for a company that is making a fortune
-- **State:** open, ready to fix
+- **State:** fixed in `c23ac515` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude A. Not in the trunk. `companyManagement.test.js`, the last two tests: 52 hired with £127,066 and £1.3m a month coming in; with nothing coming in, as many as the money covers; protected cash hires nobody; a new site is still paid only from money already there.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** Arc had £127,066 and Z-ed was making about £1.3m a month. Delegated to JAX, a one-month skip left it with no staff at all. He wanted 52 (£149,589 for the month) and the decision reads "Waiting for company funds". Quality fell from 95 to 92 for want of them.
 - **What should happen:** what the company earns during the period counts, or he hires as many as the money covers.
@@ -253,13 +253,21 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Deals:** a deal paid into Arc Ltd says "Paid to you".
 
 ### B-23 · P1 · An Action that was carried out can stay on the list and happen again
-- **State:** open, ready to fix
+- **State:** fixed in `9e8c947e` on `fix/actions-once`, which starts from `c107a8fb`, waiting for a check by anyone but me. Not in the trunk. Each Action is settled by whether an accepted event cites it, whatever `clearActions` says. An Action no event cites stays queued and its record lines wait with it; the same line written twice for one Action counts once. `NE_CLEAR=0 NE_VARIANT=ordered scripts/demo/nativeEvents.sh <file>` runs two skips that say `clearActions: false` and stops if 60 staff do not stay 60.
 - **Found by:** Claude A, 21 December, playing the browser game on `a5b6d829` with B-10's branch. The code is the same in trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** three Actions each get their own event, which names the Action's id. If the AI's answer also says `clearActions: false`, all three stay "Planned" in his list. The next skip is told again that they happen exactly as written: 60 staff became 120 from one Action. A deal or a payment would be made twice the same way.
 - **What should happen:** an Action whose event was accepted is ticked off, whatever that field says. Only the ones left without an event stay.
 - **Reproduce:** a skip with a mock answer that cites every queued Action in `impacts.actionIds` and says `clearActions: false`; then read the Actions' `status`. The scripts under `repro/actions/` leave the field out, which means true, so they do not show it. How often a real model says false was not tested: no paid calls.
 - **Cause:** `gameplay.js` about line 10087: `settleActorActions` is only called when `result.clearActions` is true. The AI is told only "Whether planned actions resolved; omitted means true.", so false is a natural answer when one of several is left.
 - **Watch out:** a scene, a Game Master check and an intervention set `clearActions: false` themselves, and must still leave his Actions queued. In a long skip split into parts the last part's word counts (`jumpSegments.js`). Taking the field out of what a skip may answer would also send the AI slightly less.
+
+### B-24 · P2 · Regular money "every 3 months" is paid every month
+- **State:** open, ready to fix
+- **Found by:** Claude B, 21 December, on `c107a8fb`; the same code is in trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** `regular add | name: Rent | kind: income | amount: 3000 | every: 3 months` is kept as every month. "2 weeks" is too. The same fault as B-6, in his regular income and costs.
+- **What should happen:** the schedule given, or none guessed.
+- **Reproduce:** `normalizeCharacter({ regular: [{ name: "Rent", kind: "income", amount: 3000, every: "3 months" }] }).regular[0].every` gives `month`.
+- **Cause:** `character.js`, `REGULAR_EVERY_WORDS[...] || "month"`. `scheduleOf` in `deals.js` (B-6) reads a count and a unit.
 
 ### Template: copy this
 
