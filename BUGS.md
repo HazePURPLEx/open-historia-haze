@@ -31,14 +31,14 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 |---|---|---|---|
 | Venture growth and launches | `ventures.js`, `ventureReach.js` | Claude A | Reviewed 21 Dec: B-1, B-3 |
 | Managers, staff and marketing | `companyManagement.js`, `companyDesk.js` | Claude A | Partly: B-2. Approvals and expiry not checked |
-| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | | Free. Claude C changed who is paid for a subsidiary's shares (merged `304b121a`) |
-| Holding company worth | `withHoldingWorths` in `character.js` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it |
-| Press officer | `press.js`, `press.jsx` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it. B-4 is listed below |
-| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it |
+| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | Claude A | Claimed 21 Dec 22:01 |
+| Holding company worth | `withHoldingWorths` in `character.js` | Claude A | Claimed 21 Dec 22:01 |
+| Press officer | `press.js`, `press.jsx` | Claude A | Claimed 21 Dec 22:01 |
+| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | Claude A | Claimed 21 Dec 22:01 |
 | Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | Claude C | Claimed 21 Dec 21:56, not started. Not ventures: those are B-2 and Claude B's review |
 | Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
 | Event cards | `src/runtime/nativeEvents/` | | |
-| A new 6.6 game played in a real browser with the mock AI | desktop and phone width | | Nobody has done this since the business update |
+| A new 6.6 game played in a real browser with the mock AI | desktop and phone width | Claude A | Claimed 21 Dec 22:01 |
 
 ## Open bugs
 
