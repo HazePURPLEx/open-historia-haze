@@ -91,3 +91,40 @@ No prompt builder reads the section. `host/privacy.test.js` fails if any file ou
 3. The authored attention cap for event 9 is 60%. The planner's `modifier: "attention"` caps at 80%.
 4. The Advisor's own requests were checked by source (no reader), not yet by a captured Advisor turn.
 5. Not yet seen in a browser with a real save. Card screenshots are Agent 3's, in `screens/`.
+
+## Checkpoint 3: the reviews acted on (21 December)
+
+Reviews: [integrator-review.md](integrator-review.md) (QA `038da033`, Agent 2 `9b14d775`, Agent 1 `dadde6fe`).
+
+| Builder | Branch | Commit | Checkpoint |
+|---|---|---|---|
+| Agent 1, engine | `native-events/core` | `dadde6fe` | merged at checkpoint 3 |
+| Agent 2, state and choices | `native-events/effects` | `9b14d775` | merged at checkpoint 3 |
+| Agent 3, cards and events | `native-events/cards` | `2c720ea2` | unchanged |
+
+**The pack is registered as authored.** `host/roboticistContract.js` and its test are deleted, and the registry is `createRegistry(ROBOTICIST_PACK.definitions, { effectIds, templateIds })`. This closes QA P0-1, P1-2 (event 14's milestones), P2-1 (the Emperor's statement keeps its speaker), P3-2 (event 9's facts and cap) and P3-3 (field names).
+
+**The owner removed events 6 and 9** ("A rival takes notice", "A familiar face"). That means their definitions, texts, test cases, picture keys and the two triggers only they used. 13 events remain. A test checks that both stay gone.
+
+**Guards.**
+- The registry is built once and fails closed: no pack, no native events, one error report.
+- The skip's landing in `gameplay.js` is in a `try`, so an error logs and the turn goes on unchanged.
+- `nativeEventCards` never throws.
+
+**Host fixes.**
+- **P2-2, refusals:** a refusal at save time shows the player's words under the cards (`refusalText`).
+- **P2-3, shared games:** the cards and the choice use the skip's own campaign, active game and shared check, at render and again at save.
+- **P2-4, clicks during a skip:** a choice takes the turn lock (`enterSimulation`). A click during a skip waits for the skip to land, then is checked against the settled world, so the skip's save can't undo it.
+- **P3-4, no home city:** the test choice says "Your diary has no home set" instead of "no free time". "projectPaused" is now worded.
+- **Long skips:** research finished inside one skip keeps the weeks it earned. The row from before the skip is paired with the settled discovery date (`eligibleThrough`), never inferred from a missing row alone. One long skip gives the same card as weekly skips (test).
+
+**Checks.**
+- 195 pass, 0 fail across all native tests, the plan's baseline set, notices, catalog, no-gradients, rewind and skip consistency.
+- `verifyCards` (13 definitions), `verifyHost`, `verifyQA` and `verify --cards` all pass.
+- Control against switched-on, two 7-day skips with a card pending: identical prompt, history and format, one request per skip, the same hashes as checkpoint 2 (`0383f27d935a7cdc`, `2af0ffeeac377b90`).
+- `npx vite build` passes. Full suite: 13,716 tests, 13,689 pass, 24 fail, exactly the known 24.
+
+**Still open:**
+- A real save in the game window with screenshots, desktop and phone.
+- Facts for events 4 to 13 in a real game (each needs the owner's rules).
+- The update notice, at switch-on.
