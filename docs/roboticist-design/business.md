@@ -1,5 +1,5 @@
 # Business | B1–B3
-Design ready for independent tests. Source 54cfec19 on space-layer. [Shared brief](../roboticist-rework.md). London Roboticist 5.4.1 is the scenario baseline. The examples below are synthetic. No game changes.
+Design ready for independent tests. Source 54cfec19 on space-layer. [Shared brief](../roboticist-rework.md). London Roboticist 5.6 is the scenario baseline. The examples below are synthetic. No game changes.
 
 ## B1 | From the player's instruction to the first sale
 

@@ -1,6 +1,6 @@
 # Roboticist independent testing and resume sheet
 
-**Checkpoint 19 December 2026.** All 11 design steps drafted. Gameplay implementation awaits owner approval. Resume at 07:34 UK time on 19 December for the scheduled independent review. Read current space-layer HEAD and other agents' results first. The design baseline is 54cfec19. Use London Roboticist 5.4.1. The original Fate document is obsolete. Use disposable saves and simulated providers. Keep private data out of Git.
+**Checkpoint 19 December 2026.** All 11 design steps drafted. Gameplay implementation awaits owner approval. Resume at 07:34 UK time on 19 December for the scheduled independent review. Read current space-layer HEAD and other agents' results first. The design baseline is 54cfec19. Use London Roboticist 5.6. The original Fate document is obsolete. Use disposable saves and simulated providers. Keep private data out of Git.
 
 ## Assign one row per tester
 
@@ -57,7 +57,7 @@ Recreate with normalizeVentures, unique names and IDs, kind business, stage laun
 
 ## 19 December 2026 | Follow-up review of all 11 steps
 
-At review start space-layer was acc442a5784ec9484f27ec0cc148e3e277a7946a, unchanged since the five drafts. No subsequent tester commits were visible on this branch. This section supersedes the earlier resume queue where evidence overlaps. London Roboticist 5.4.1 remains the design reference. Synthetic tests only, no scenario export used.
+At review start space-layer was acc442a5784ec9484f27ec0cc148e3e277a7946a, unchanged since the five drafts. No subsequent tester commits were visible on this branch. This section supersedes the earlier resume queue where evidence overlaps. London Roboticist 5.6 remains the design reference. Synthetic tests only, no scenario export used.
 
 **V1.** In an isolated partial checkout on Node 24.24.0, all 55 tests passed in the six suites below. These overlap earlier coverage. Do not add the totals together.
 

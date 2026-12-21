@@ -1,5 +1,7 @@
 # Fate London Roboticist development handoff · 18 December 2026
 
+**Superseded:** the current scenario is **Fate: London, Roboticist 5.6** (owner, 21 December 2026). All of its prompt passages are within their limits, so the 5.4.1 shortening described at the end is not needed there.
+
 **Follow-up, 18 December:** The pending parser repair described below has now been implemented in `space-layer`. It only accepts a single exact echo proven to be an event's direct `impacts.storylineUpdates`; duplicate keys, ambiguous locations, marker collisions and incomplete JSON are rejected by this repair. The regression and mocked manual/automatic jump pipeline tests pass, including the retry of invalid replies and preservation of each accepted event and record. The player-facing notice and its four English catalogue strings are included. The draft and original resume steps below are retained for historical context, not instructions to apply a second patch. Full-build, live-provider and browser verification are separate checks; the branch already had 286 unrelated missing catalogue strings before this change.
 
 Work on `space-layer` in HazePURPLEx/open-historia-haze. The last verified gameplay commit before the original handoff was `e0bbaa4a4fd232f02c70aa12970fe58fefbb1b88`. The original draft is retained below to explain the investigation; the implemented repair supersedes it.

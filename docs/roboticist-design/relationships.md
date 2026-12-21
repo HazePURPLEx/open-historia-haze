@@ -1,5 +1,5 @@
 # Relationships and Mirrors | R1–R2
-Ready for review. Use London Roboticist 5.4.1, never the original Fate document. [Owner direction](../roboticist-rework.md). Evidence from space-layer 54cfec19. Outcomes below are design fixtures.
+Ready for review. Use London Roboticist 5.6, never the original Fate document. [Owner direction](../roboticist-rework.md). Evidence from space-layer 54cfec19. Outcomes below are design fixtures.
 
 ## R1 | One crisis, three distinct responses
 

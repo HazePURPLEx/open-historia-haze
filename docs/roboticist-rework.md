@@ -12,7 +12,7 @@ All eleven planning steps have first drafts. Start with the [independent tests a
 
 ## Start here
 
-**Fate: London, Roboticist 5.4.1 is the main scenario. The original Fate document is obsolete.** Do not import old rules, personalities or starting conditions from it. Use the owner's latest requirements below for desired behaviour, the latest owner-supplied Roboticist export for authored facts and the current space-layer code for existing mechanics. Report disagreements. If the export is unavailable, flag scenario-dependent claims as unverified. Never substitute the original Fate document or publish private saves, prompts or logs.
+**Fate: London, Roboticist 5.6 is the main scenario (confirmed by the owner, 21 December 2026). It replaces 5.4.1, which earlier drafts named. The original Fate document is obsolete.** Do not import old rules, personalities or starting conditions from it. Use the owner's latest requirements below for desired behaviour, the latest owner-supplied Roboticist export for authored facts and the current space-layer code for existing mechanics. Report disagreements. If the export is unavailable, flag scenario-dependent claims as unverified. Never substitute the original Fate document or publish private saves, prompts or logs.
 
 Design baseline 2dd24548ccb3d9d1b8461b94a0dd9af0a7f462dc. Check current HEAD and [the continuity audit](continuity-live-audit.md) before starting. The audit contains historical findings followed by fixes. Preserve the newer fixes. One campaign must support changing direction, including a player who leaves robotics behind. Keep reusable mechanics in the engine and names, powers, starting assets and route tuning in scenario data.
 

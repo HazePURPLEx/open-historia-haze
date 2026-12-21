@@ -5,7 +5,7 @@ Read this first if Haze asks you to pick up where the last Claude session stoppe
 ## Who you're working for
 
 Haze (GitHub: HazePURPLEx) is a QA tester and scenario author for this fork of Open Historia. He plays his own Fate scenarios as Zandar Zandarian.
-- **Now (from 18 December 2026):** a new game of **Fate: London, Roboticist**, scenario version **5.4**. Zandar is born 19 March 1997, a master roboticist, and **JAX** is his Advisor. See "The Roboticist scenario" below.
+- **Now (from 18 December 2026):** a new game of **Fate: London, Roboticist**, scenario version **5.6**. Zandar is born 19 March 1997, a master roboticist, and **JAX** is his Advisor. See "The Roboticist scenario" below.
 - **Before that:** the older **Fate: London** ("A New Life: London") game. There his holding company was **Z Corpo Ltd** (Z-Bills, Z-Bills Help, Z-Gym), with **Natalie Massenet** as CEO. In the new game he was weighing names like "Zandarian Corpo"; ask what he settled on.
 
 **His setup:**
@@ -65,7 +65,7 @@ You can't run the game in a cloud session.
 
 ## The Roboticist scenario (Fate: London, Roboticist)
 
-The scenario is a zip file that Haze imports. It is not in this repo: he has the latest, **5.4**. If he asks for changes, ask him to upload his current zip, unpack it in its own folder, edit `scenario.json`, and re-zip it in the same file order. Bump the version in `scenario.eyebrow`, `heroTitle`, `name` and `id` (`fate-london-roboticist-5-4` style), and set `exportedAt`. Each start-form line must be at most 600 characters.
+The scenario is a zip file that Haze imports. It is not in this repo: he has the latest, **5.6**. If he asks for changes, ask him to upload his current zip, unpack it in its own folder, edit `scenario.json`, and re-zip it in the same file order. Bump the version in `scenario.eyebrow`, `heroTitle`, `name` and `id` (`fate-london-roboticist-5-6` style), and set `exportedAt`. Each start-form line must be at most 600 characters.
 
 **The story, as he set it up:**
 - **His parents.** His mother died of a rare blood disease, because the drug that would have saved her was priced out of reach by **Haverstock Pryce** (CEO **Julian Marchbank**). His father died after weeks on life support. Because the son was already known as a genius, their deaths were a national story in 2015, and some people remember it. He is never blamed. It is meant as a tragic, Dr Doom-style start without copying Doom.
@@ -82,6 +82,8 @@ The scenario is a zip file that Haze imports. It is not in this repo: he has the
 | 4.2–5.2 | Parents' backstory and the national story, the "too late" line, Delphine Marchbank, the shock at his robots, then the Waterloo Bridge storm as the opening scene, made a five-beat set piece, and JAX's "Day Zero" line removed |
 | 5.3 | An EVENT > happens straight away with its record lines (never an Action card, never record lines inside a card); JAX makes things the way he asks (a separate app means a separate app); what he makes with his own hands works exactly as he says, with no side effects, trials, licences or testing raised by anyone |
 | 5.4 | Arousal bars in numbers, because sex lasted far too long. Foreplay 5–15 a beat. Once he is inside her, her bar goes up 20–30 a beat (30–40 deep, rough or harder), so she usually comes within 3–4 beats. His bar goes up 10–20 a beat (25–35 in the Virgin Phase). |
+| 5.5 | Bar speeds handed to the game itself (`src/runtime/sceneBars.js`), so the 5.4 numbers came out of the scenario |
+| 5.6 | One line added: the AIs he builds are his own work, JAX only sets them up on his word, and they work openly in his companies and ventures |
 
 ## What was built on 17–18 December 2026
 
@@ -186,7 +188,7 @@ All of it is on space-layer, with update notices.
 4. **Shares he gives people pay nothing yet.** They are ownership on paper only. Asked him whether they should take a share of the profits; no answer yet.
 5. **A hint where Attractiveness is hidden.** The setting only shows for someone with a birth date who is 18 or over (`canRateLooks`). Offered a line like "Add their date of birth to rate their looks"; no answer yet.
 6. **Scenes end on their own only after his 3rd finish** in the Virgin Phase (his stamina tiers: "Virgin Phase 0 x3"). Asked whether a scene should end after one finish instead; no answer yet. The count also depends on the AI marking a finish as his in the beat.
-7. **Bar speeds in 5.4 are a first guess** (see below). Ask him after a few scenes whether climaxes now come at the right time.
+7. **The game's bar speeds (`src/runtime/sceneBars.js`) are a first guess**. Ask him after a few scenes whether climaxes now come at the right time.
 
 ## Reading his debug logs
 
