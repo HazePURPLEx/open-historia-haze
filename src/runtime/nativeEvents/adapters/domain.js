@@ -9,18 +9,21 @@ import { date, id, later, only, rows } from "../state.js";
 
 // A host can map a science research ID to a verified category without parsing
 // its name. Re-read the actual row even if an older projection is still present.
-export function projectOf(s,key) {
+export function projectStatus(s,key) {
   const project=only(s.projects,p=>p?.id===key);
-  if (project?.active!==true) return null;
-  if (project.researchId !== undefined) {
-    if (!id(project.researchId)) return null;
-    const raw=only(s.world.science?.research,p=>p?.id===project.researchId);
-    const live=raw && normalizeScience({research:[raw]}).research[0];
-    if (!live || live.stalled || live.progress>=100 || (live.started && later(live.started,s.date)) ||
-        (project.started && live.started!==project.started)) return null;
-    return {...project,started:live.started};
-  }
-  return project;
+  if (!project) return {reason:"project"};
+  if (project.researchId === undefined) return project.active===true ? {project} : {reason:"project"};
+  const raw=id(project.researchId) && only(s.world.science?.research,p=>p?.id===project.researchId);
+  const live=raw && normalizeScience({research:[raw]}).research[0];
+  if (!live || (project.started && live.started!==project.started)) return {reason:"project"};
+  if (live.progress>=100) return {reason:"projectFinished"};
+  if (live.stalled) return {reason:"projectPaused"};
+  if (project.active!==true || (live.started && later(live.started,s.date))) return {reason:"requirements"};
+  return {project:{...project,started:live.started}};
+}
+
+export function projectOf(s,key) {
+  return projectStatus(s,key).project ?? null;
 }
 
 export function person(s,key) {

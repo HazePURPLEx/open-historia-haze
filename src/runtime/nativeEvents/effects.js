@@ -1,7 +1,7 @@
 import { diffGameDays, compareGameDates } from "../gameDates.js";
 import { adultsEligible, relationshipOf } from "../relationshipDecisions.js";
 import { PLAN_PARTS } from "../schedule.js";
-import { adult, free, pay, person, projectOf, putBooking, remember, noteSkill } from "./adapters/domain.js";
+import { adult, free, pay, person, projectStatus, putBooking, remember, noteSkill } from "./adapters/domain.js";
 import { publish, story } from "./adapters/publicity.js";
 import { verifiedPass, recordedResult } from "./chains.js";
 import { date, definition, id, later, only, rows } from "./state.js";
@@ -32,8 +32,10 @@ export function liveFacts(s,o) {
   const row=only(s.opportunities,r=>r && d?.subject && r.trigger===d.trigger && r[d.subject]===o.subjectId &&
     (r.campaignId===undefined || r.campaignId===s.campaignId) && (!r.date || r.date===o.date));
   const binding=data(s.bindings,o.occurrenceId);
-  const project=projectOf(s,d?.subject==="projectId" ? o.subjectId : binding.projectId ?? o.subjectId);
+  const {project,reason:projectReason}=projectStatus(s,d?.subject==="projectId" ? o.subjectId : binding.projectId ?? o.subjectId);
   const facts={...row?.facts,...data(s.factsBySubject,o.subjectId)};
+  // Never fall back to the current civilian identity on anonymous footage.
+  if (d?.trigger==="media.emperorFootage" || d?.requires?.civilianIdentityHidden) delete facts.identity;
   if (d?.subject==="contactId") {
     const c=person(s,o.subjectId)?.c;
     facts.contactAdult=!!c && adult(c.born,s.date);
@@ -74,11 +76,13 @@ export function liveFacts(s,o) {
   if (project?.calibration) facts.lastTestResult=facts.calibrationPassed?"passed":"failed";
   const start=project?.started || row?.eligibleFrom;
   const activeDays=date(start) ? diffGameDays(start,s.date)+(row?.priorActiveDays ?? 0) : project?.activeDays ?? row?.activeDays;
-  return {facts,activeDays,project};
+  return {facts,activeDays,project,projectReason};
 }
 
 export function prerequisites(s,o,live) {
-  for (const [k,v] of Object.entries(definition(s,o.definitionId).requires ?? {})) {
+  const needs=definition(s,o.definitionId).requires ?? {};
+  if (needs.activeResearchTag && !live.project) return live.projectReason;
+  for (const [k,v] of Object.entries(needs)) {
     if (k==="power") {
       if (!rows(s.world.character?.powers).some(p=>p?.name===v && p.active!==false &&
           String(p.setting).toLowerCase()!=="off")) return "requirements";
@@ -108,9 +112,11 @@ export function buildEffects(s,o,optionId) {
   if (!effectIds.includes(effect)) return {reason:"unavailable"};
   const live=liveFacts(s,o);
   if (Object.entries(choice.requires ?? {}).some(([k,v])=>live.facts[k]!==v)) return {reason:"requirements"};
+  // Dismissals must still match the offered choice and any result guard.
+  // Losing the underlying opportunity only blocks actions that depend on it.
+  if (effect==="dismiss") return {operations:[]};
   const reason=prerequisites(s,o,live);
   if (reason) return {reason};
-  if (effect==="dismiss") return {operations:[]};
   const {facts,project}=live;
   const spec=meetings[effect];
   const feedback=["scheduleFeedback","scheduleFeedbackSession"].includes(effect);
@@ -120,7 +126,7 @@ export function buildEffects(s,o,optionId) {
   if (effect==="keepPrototypeSecret" && !facts.calibrationPassed) return {reason:"project"};
   const social=["acceptInvitation","rescheduleInvitation","offerConversation","logConversation","proposeOtherTime","declineInvitation"].includes(effect);
   const workspace=spec?.[1]==="project";
-  if ((workspace || review) && !project) return {reason:"project"};
+  if ((workspace || review) && !project) return {reason:live.projectReason};
   if (spec?.slice(2).some(k=>facts[k]!==true) || (effect==="writtenReply" && facts.publicCoverage!==true))
     return {reason:"requirements"};
   const binding=data(s.bindings,o.occurrenceId);
@@ -171,14 +177,8 @@ export function buildEffects(s,o,optionId) {
   if (feedback && rows(s.world.nativeEvents.receipts).some(r=>r.contactId===contact.c.id &&
       ["scheduleFeedbackSession","scheduleFeedback"].includes(r.effect) &&
       rows(s.world.schedule?.plans).some(p=>p.id===r.planId && p.status==="planned"))) return {reason:"booked"};
-  const slots=rows(workspace?s.workshopSlots:s.meetingSlots);
-  const slot=slots.filter(t=>t && (!t.subjectId || t.subjectId===o.subjectId) &&
-    (effect!=="acceptInvitation" || !facts.date || facts.date===t.date) &&
-    (!t.contactId || t.contactId===contact?.c.id) && (!binding.slotId || binding.slotId===t.id) &&
-    (!t.effect || t.effect===effect) && free(s,t,contact))
-    .sort((a,b)=>compareGameDates(a.date,b.date) || PLAN_PARTS.indexOf(a.part)-PLAN_PARTS.indexOf(b.part) ||
-      (a.id<b.id?-1:a.id>b.id?1:0))[0];
-  if (!slot || !only(slots,t=>t?.id===slot.id)) return {reason:"slot"};
+  const slot=firstSlot(s,o,effect,contact,facts);
+  if (!slot) return {reason:"slot"};
   const fee=slot.cost ?? 0;
   if (!Number.isSafeInteger(fee) || fee<0 || (fee && (binding.authorizedCost!==fee ||
       binding.slotId!==slot.id || binding.effect!==effect))) return {reason:"funds"};
@@ -204,4 +204,18 @@ export function applyEffects(s,operations) {
     }
   }
   return {world};
+}
+
+// Same selection for pending cards and acceptance, including occupied
+// sessions, protected time and explicit per-offer slot bindings.
+export function firstSlot(s,o,effect,contact,facts) {
+  const binding=data(s.bindings,o.occurrenceId);
+  const slots=rows(meetings[effect]?.[1]==="project" ? s.workshopSlots : s.meetingSlots);
+  const slot=slots.filter(t=>t && (!t.subjectId || t.subjectId===o.subjectId) &&
+    (effect!=="acceptInvitation" || !facts.date || facts.date===t.date) &&
+    (!t.contactId || t.contactId===contact?.c.id) && (!binding.slotId || binding.slotId===t.id) &&
+    (!t.effect || t.effect===effect) && free(s,t,contact))
+    .sort((a,b)=>compareGameDates(a.date,b.date) || PLAN_PARTS.indexOf(a.part)-PLAN_PARTS.indexOf(b.part) ||
+      (a.id<b.id?-1:a.id>b.id?1:0))[0];
+  return slot && only(slots,t=>t?.id===slot.id);
 }

@@ -2,9 +2,11 @@
 // history is the receipts. Only the active owner may request the projection.
 import { guard, identity, later, readState, updated } from "../state.js";
 import { resolve } from "../choices.js";
-import { liveFacts } from "../effects.js";
+import { formatGameDateReadable } from "../../gameDates.js";
+import { firstSlot, liveFacts } from "../effects.js";
 
-const reasons={booked:"alreadyBooked",slot:"noFreeSlot",funds:"insufficientFunds",project:"projectCancelled",
+const slotText=p=>[formatGameDateReadable(p.date),p.part].filter(Boolean).join(", ");
+const reasons={projectPaused:"projectPaused",projectFinished:"projectFinished",booked:"alreadyBooked",slot:"noFreeSlot",funds:"insufficientFunds",project:"projectCancelled",
   contact:"contactUnavailable",identity:"identityHidden",resolved:"alreadyResolved",stale:"expired"};
 
 export function cardView(s) {
@@ -13,13 +15,17 @@ export function cardView(s) {
   const visible=o=>(o.identityId ?? "")===identity(s) && !later(o.date,s.date);
   const pending=state.pending.filter(visible).map(o=>{
     const {facts,project}=liveFacts(s,o);
+    if (o.choices?.some(c=>c.effect==="scheduleCalibration")) {
+      const slot=firstSlot(s,o,"scheduleCalibration",null,facts);
+      facts.slot=slot ? slotText(slot) : "";
+    }
     return {...o,facts:{...facts,...(project ? {projectId:project.id} : {})}};
   });
   const resolved=state.receipts.filter(r=>visible(r) && r.status!=="cancelled").map(r=>{
     const plan=r.planId && s.world.schedule?.plans?.find(p=>p.id===r.planId);
     const reviewer=s.world.circle?.people?.find(p=>p.id===r.contactId);
     const facts={...r.facts};
-    if (plan) facts.slot=[plan.date,plan.part].join(" ");
+    if (plan) facts.slot=slotText(plan);
     if (reviewer) facts.reviewer=reviewer.name;
     return {...r,status:"resolved",facts,receipt:{optionId:r.optionId,facts}};
   });
