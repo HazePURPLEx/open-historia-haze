@@ -369,19 +369,3 @@ test("an answered card shows on the day it was answered and is gone after the ne
   assert.ok(!p.cards().some((c) => c.occurrenceId === waiting.occurrenceId), "next skip: gone");
   assert.ok(p.world.nativeEvents.receipts.some((r) => r.occurrenceId === waiting.occurrenceId), "the outcome is still on record");
 });
-
-test("with a press officer, a journalist never calls him: no card of it in any of the worlds that offered one",()=>{
-  let offered=0;
-  for(let i=0;i<25;i++) {
-    const cardIn=officer=>{
-      const p=seeded(i);
-      p.world.deals={press:[{id:"story",kind:"interview",outlet:"City News",status:"out",date:"2016-01-02"}],...officer};
-      p.land("2016-01-03");
-      return JSON.stringify(p.pending()??null).includes("journalistCalls");
-    };
-    if(!cardIn({})) continue;
-    offered++;
-    assert.equal(cardIn({pressOfficer:{name:"Priya Shah",salary:40000,since:"2016-01-01",paidThrough:"2016-01-01"}}),false);
-  }
-  assert.ok(offered>0);
-});

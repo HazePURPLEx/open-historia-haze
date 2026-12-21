@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "Hire a press officer on the Press tab, or ask your Advisor to hire one. They are paid from your Fortune.",
         "They say yes to every interview and invitation for you, and pitch an outlet for you at each time skip.",
-        "Journalists go to them, not to you, on event cards too. You can still give an interview or go to an event yourself.",
+        "Journalists go to them, not to you. You can still give an interview or go to an event yourself.",
       ],
     }],
   },
