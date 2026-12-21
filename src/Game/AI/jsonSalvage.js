@@ -27,12 +27,15 @@ const lenientJsonParse = (value) => {
   // scriptedBeat. Keep the closing brace and every other byte of the answer.
   // A marker proves the exact repaired slot is an event's direct impacts
   // field, rather than an unrelated object beside a perfectly valid event.
-  const echo = ',"storylineUpdates":"storylineUpdates":"},"scriptedBeat":';
-  const at = value.indexOf(echo);
-  if (at !== -1) {
+  // Accept compact and indented replies. Only match JSON whitespace between
+  // tokens. Never strip spaces from a description or a record to find a match.
+  const echo = /[{,][ \t\r\n]*"storylineUpdates"[ \t\r\n]*:[ \t\r\n]*("storylineUpdates"[ \t\r\n]*:[ \t\r\n]*")(?=[ \t\r\n]*\}[ \t\r\n]*,[ \t\r\n]*"scriptedBeat"[ \t\r\n]*:)/g;
+  const match = echo.exec(value);
+  if (match) {
     const marker = "__oh_empty_storyline_echo__";
-    if (value.indexOf(echo, at + echo.length) !== -1 || value.includes(marker)) return null;
-    const fixed = value.replace(echo, `,"storylineUpdates":"${marker}"},"scriptedBeat":`);
+    const end = echo.lastIndex;
+    if (echo.test(value) || value.includes(marker)) return null;
+    const fixed = value.slice(0, end - match[1].length) + JSON.stringify(marker) + value.slice(end);
     let jump, seen = 0;
     try {
       jump = JSON.parse(fixed, (key, item) => {

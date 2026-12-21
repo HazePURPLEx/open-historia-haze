@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-skip-reply-recovery",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Fewer repeat requests during time skips",
+      items: [
+        "Sometimes the AI repeats a label in an otherwise complete reply.",
+        "The game can now read that reply even when the AI spreads it over several lines.",
+        "If the reply passes the usual checks, your skip finishes without waiting for a rewrite.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-research-orders",
     kind: "minor",
     date: "2026-12-21",

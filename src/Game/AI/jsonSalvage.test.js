@@ -650,12 +650,30 @@ test("a single empty storyline echo keeps the entire skip and its trailing recor
   assert.deepEqual(extractJsonPayload(JSON.stringify(expected)), expected);
 });
 
+test("a single empty storyline echo survives JSON formatting, including a first field", () => {
+  for (const impacts of [{ puppetUpdates: "", storylineUpdates: "" }, { storylineUpdates: "" }]) {
+    const expected = {
+      events: [{ title: 'Quoted "storylineUpdates" and braces }}', impacts, scriptedBeat: "", tags: ["News"] }],
+      characterUpdates: ["keep this record"], summary: "Complete.",
+    };
+    const pretty = JSON.stringify(expected, null, 2).replaceAll("\n", "\r\n");
+    const broken = pretty.replace('"storylineUpdates": ""', '"storylineUpdates" \t: "storylineUpdates" : "');
+    assert.deepEqual(parseLooseJson(broken), expected);
+    assert.deepEqual(extractJsonPayload(broken, { prefer: value => value.events?.length }), expected);
+    assert.equal(parseLooseJson(broken.slice(0, -1)), null);
+    assert.equal(parseLooseJson(broken.replace(' : "', ' : "unfinished')), null);
+    assert.equal(parseLooseJson(broken.replace('"tags":', '"\\u0074ags": [], "tags":')), null);
+  }
+});
+
 test("the storyline echo repair refuses unrelated slots, ambiguity and marker collisions", () => {
   const malformed = '{"impacts":{"puppetUpdates":"","storylineUpdates":"storylineUpdates":"},"scriptedBeat":""}';
   const valid = '{"impacts":{"storylineUpdates":""},"scriptedBeat":""}';
   for (const raw of [
     '{"events":[' + valid + '],"other":' + malformed + '}',
     '{"events":[' + malformed + ',' + malformed + ']}',
+    '{"events":[' + malformed + ',' + malformed.replaceAll(":", " : ") + ']}',
+    '{"events":[' + valid + '],"other":' + malformed.replaceAll(":", " : ") + '}',
     '{"events":[' + malformed + '],"record":"__oh_empty_storyline_echo__"}',
     '{"events":[' + malformed + '],"record":"\\u005f_oh_empty_storyline_echo__"}',
     '{"events":[' + malformed + '],"\\u005f_oh_empty_storyline_echo__":"record"}',
