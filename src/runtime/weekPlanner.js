@@ -46,7 +46,7 @@ export const planSuggestions = (world) => {
     // Whoever his cards say he is talking to, dating or with; of the household's, those the cards say nothing else of
     // (an ex or a friend is no date: runtime/circle.js STAGES).
     ["Dates", [...circle.people.filter((person) => DATED.has(person.stage) && person.status !== "dead"), ...[...household.girlfriends, ...household.brides, ...household.lovers, ...household.contacts]
-      .filter((woman) => { const card = circle.people.find((person) => named(person.name).toLowerCase() === named(woman.name).toLowerCase()); return !card?.stage || (card.stage === "met" && household.lovers.some((lover) => lover.name === woman.name)); })].map((woman) => named(woman.name)).filter(Boolean)
+      .filter((woman) => { const card = circle.people.find((person) => named(person.name).toLowerCase() === named(woman.name).toLowerCase()); return !card?.stage || (["met", "known"].includes(card.stage) && household.lovers.some((lover) => lover.name === woman.name)); })].map((woman) => named(woman.name)).filter(Boolean)
       .filter((name, at, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === at)
       .map((name) => ({ what: `Date with ${name}`, kind: "date", with: name }))],
     // (Not those only for a scene: "Train The Grip" read as work in his workshop.)

@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // circle.js STAGES "known", between met and talking (HazePURPLEx, 2026-12-21).
+    id: "2026-12-people-known",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "People you know",
+      items: [
+        "People has a new stage between Met and Talking: Known.",
+        "Use it for someone you know but aren't in touch with, such as a neighbour, a colleague or an old friend from school.",
+        "Once you and they text each other, they move on to Talking.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-company-week",
     kind: "minor",
     date: "2026-12-21",

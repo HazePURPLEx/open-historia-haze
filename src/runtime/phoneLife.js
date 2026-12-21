@@ -188,7 +188,7 @@ export const companyAccounts = (world) => normalizeCharacter(world?.character).b
 // Him and one person, oldest first, from what the records date: when they met, each thing they have been to each other,
 // what has happened (their card's deeds), gifts, plans that came off, and the household's chronicle where it names her.
 // [{ date, kind, text }]; what has no day stands first.
-const STAGE_MEMORY = { met: "You met", talking: "You started talking", dating: "You started dating", girlfriend: "She became your girlfriend", wife: "You married", ex: "It ended", friend: "You became friends", family: "" };
+const STAGE_MEMORY = { met: "You met", known: "You got to know each other", talking: "You started talking", dating: "You started dating", girlfriend: "She became your girlfriend", wife: "You married", ex: "It ended", friend: "You became friends", family: "" };
 export const memoriesOf = (world, name) => {
   const card = normalizeCircle(world?.circle).people.find((person) => fold(person.name) === fold(name));
   if (!card) return [];

@@ -2196,7 +2196,7 @@ const knownPeopleIn = (h, reading = readingOf(h)) => peopleIn(h).map((name) => p
 export const advisorPeopleLines = (household, { most = 40 } = {}) => peopleLinesOf(knownPeopleIn(normalizeHousehold(household)), most);
 // `circle`: the cards, for what each one he knows is to him (runtime/circle.js STAGES); without them, a contact is
 // someone he is talking to.
-const STAGE_SAID = { met: "", talking: "talking to", dating: "dating", ex: "his ex", friend: "a friend", family: "family" };
+const STAGE_SAID = { met: "", known: "someone he knows", talking: "talking to", dating: "dating", ex: "his ex", friend: "a friend", family: "family" };
 const peopleLinesOf = (known, most = 40, circle = null) => {
   const stages = new Map((Array.isArray(circle?.people) ? circle.people : []).filter((card) => card?.stage).map((card) => [foldName(card.name), card.stage]));
   const people = [...known];

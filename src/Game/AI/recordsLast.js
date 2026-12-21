@@ -28,7 +28,7 @@ export const recordsAsk = () => [
   "[PRESS] pitch | outlet: <its name> | size: <local, online, national or global> | about: <his venture or build>   (or show | build: <its name> | place: <street or stage>; mention: <one of his ventures>)",
   "[INVESTOR] accept | who: <who made the offer> | into: <company, or him>   (or refuse; ask | money: <more>; seek | what: <his company, or a venture to sell>)",
   "[DECISION] add | what: <what he settled for good, in his own words>",
-  "[CIRCLE] add | name: <full name> | group: people | role: <job> | age: <number> | met: <where, and the day> | stage: met, talking, dating or girlfriend | notes: <looks, manner>",
+  "[CIRCLE] add | name: <full name> | group: people | role: <job> | age: <number> | met: <where, and the day> | stage: met, known, talking, dating or girlfriend | notes: <looks, manner>",
   "[CIRCLE] update | name: <as on the card> | <field>: <new>",
   "[HOUSEHOLD] profile add | name: <her> | looks: <…> | personality: <…> | likes: <…>",
   "[CHARACTER] item add | name: <it> | category: <Gear, Wardrobe, Properties, Cars…> | price: <what he paid>",

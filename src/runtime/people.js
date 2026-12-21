@@ -119,8 +119,8 @@ const settleStage = ({ card, record, was, relationship, talks, met, kin }) => {
   else if (recordMoved && !cardMoved) stage = "ex";
   // How things stand, written as one of a stage's own words ("dating"), moves one not more than that already.
   const said = stageNamed(relationship);
-  if (stage === now && !cardMoved && (first || relationship !== was.relationship) && ["talking", "dating", "ex"].includes(said) && ["", "met", "talking", "dating"].includes(stage)) stage = said;
-  let talked = was?.talked === true || !["", "met"].includes(stage);
+  if (stage === now && !cardMoved && (first || relationship !== was.relationship) && ["talking", "dating", "ex"].includes(said) && ["", "met", "known", "talking", "dating"].includes(stage)) stage = said;
+  let talked = was?.talked === true || !["", "met", "known"].includes(stage);
   if (talks && !talked) { stage = "talking"; talked = true; }
   if (!stage && kin) stage = "family";
   if (!stage && met) stage = "met";

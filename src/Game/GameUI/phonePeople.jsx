@@ -16,7 +16,7 @@ import { Act, AppBar, Avatar, Empty, FONT, INK, INK_FAINT, INK_SOFT, INPUT, LINE
 const STAGE_ORDER = [["Wives", "wife"], ["Girlfriends", "girlfriend"], ["Dating", "dating"], ["Talking", "talking"], ["Family and friends", "family", "friend"]];
 const groupsOf = (circle, household) => {
   const at = (...stages) => circle.people.filter((person) => stages.includes(person.stage));
-  const rest = circle.people.filter((person) => !person.stage || person.stage === "met");
+  const rest = circle.people.filter((person) => !person.stage || person.stage === "met" || person.stage === "known");
   const carded = new Set(circle.people.map((person) => person.name.toLowerCase()));
   return [
     ...STAGE_ORDER.map(([title, ...stages]) => [title, at(...stages)]),
