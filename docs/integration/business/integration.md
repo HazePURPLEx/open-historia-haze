@@ -140,7 +140,7 @@ P2 · Product balance for Agent 2. The venture manager adds quality every 14 day
    - Once the offer is refused or gone, the same company and the same money are an ordinary new deal.
    - Investor cards still show on the Deals tab by themselves.
    - Tests: `businessOffers.test.js` ("skip and chat echoes never create a payable copy…", rewritten for the link; "a company with an open offer can still come back…", new). A line was added to the `2026-12-company-week` notice.
-2. **Old offers' ownership.** Still open: An offer saved before the finance change and taken into the company keeps its old result: only his stake shrinks, and the investor gets a part of his part (81/10/9 instead of 81/9/10). `corporation.test.js` pins it. Change it, or keep it?
+2. **Old offers' ownership. Decided 19:32: "Forget saves, we will start a new game."** No change: every offer in a new game carries `basis: "company"` and works the new way (an issue dilutes everyone, 81/9/10). The old rule stays only for offers in old saves, which the owner will not use. Background, for the record: An offer saved before the finance change and taken into the company keeps its old result: only his stake shrinks, and the investor gets a part of his part (81/10/9 instead of 81/9/10). `corporation.test.js` pins it. Change it, or keep it?
 
 **Still to do before release:**
 - the browser proof in the plan, on a disposable 6.6 game;
@@ -157,4 +157,4 @@ No trunk merge.
 - **Build:** passed (2m 49s).
 - **The merge:** `fix-advisor-integration` was fast-forwarded from `8719ea39` to this branch's head, with no merge commit and no conflicts. `release` is untouched. START-HERE.md is updated.
 
-Still open after the merge: old offers' ownership (owner), the browser proof on a 6.6 game and a legacy save, the chat and summary mock captures, and combined screenshots.
+Still open after the merge: the browser proof on a new 6.6 game (no legacy save: the owner starts a new game), the chat and summary mock captures, and combined screenshots.

@@ -45,7 +45,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
   - A company with an open offer can still come to him with other deals.
   - Company cash reconciles to its books.
 
-  Two items are open: old offers' ownership (the owner's decision) and a browser check on a 6.6 game.
+  One item is open: a browser check on a new 6.6 game. The owner is starting a new game, so old saves need no testing or migration.
 - **21 Dec · Advisor records kept.** A record line the model labels ("Filed: [DEAL] …") is filed. A deal's terms are read before the line that signs it. Nobody on his payroll is paid again by a deal. Report: `docs/integration/advisor-filed-records.md`.
 
 - **21 Dec · How people take his powers.** When someone sees a power at work, knows his secret or meets what the Emperor did: most are drawn in (some reach out like groupies, offering themselves; women of power seek him out), some are awed and think him a god, some are scared, and now and then an opportunist wants revenge, protection or a favour. No cult forms on its own. Code: `powerReactionsText` in `src/runtime/powersInPlay.js`.
