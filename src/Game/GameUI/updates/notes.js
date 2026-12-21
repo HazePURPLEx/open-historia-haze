@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // An answered event card can be put away (runtime/nativeEvents/host/dismissed.js).
+    id: "2026-12-event-cards-close",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Close event cards you've answered",
+      items: [
+        "An event card you have answered, or that passed, now has an × in its corner to hide it.",
+        "What you chose is still kept: only the card goes.",
+        "Cards still waiting for your choice stay until you answer them.",
+      ],
+    }],
+  },
+  {
     // Every Action happens as written (runtime/difficulty.js, AI/promptContext.js buildHappenedOrdersBlock, AI/advisorRequestModes.js).
     id: "2026-12-actions-as-written",
     kind: "minor",

@@ -10,7 +10,7 @@ import "./nativeEvents.css";
 
 const say = (value) => partText(value, uiString);
 
-export default function EventCard({ card, onChoose }) {
+export default function EventCard({ card, onChoose, onDismiss }) {
   const id = useId();
   const sendingRef = useRef(null);
   const [sending, setSending] = useState(null);
@@ -42,8 +42,17 @@ export default function EventCard({ card, onChoose }) {
     <article className={`oh-ne-card oh-ne-${card.status}`} aria-labelledby={titleId} aria-describedby={bodyId} aria-busy={sending ? "true" : undefined} data-occurrence={card.occurrenceId}>
       <header className="oh-ne-head">
         <span className="oh-ne-date">{card.dateText}</span>
-        <span className={`oh-ne-tag ${privateCard ? "oh-ne-private" : "oh-ne-public"}`} title={uiString(privateCard ? T.privateTagHint : T.publicTagHint)}>
-          {uiString(privateCard ? T.privateTag : T.publicTag)}
+        <span className="oh-ne-head-end">
+          <span className={`oh-ne-tag ${privateCard ? "oh-ne-private" : "oh-ne-public"}`} title={uiString(privateCard ? T.privateTagHint : T.publicTagHint)}>
+            {uiString(privateCard ? T.privateTag : T.publicTag)}
+          </span>
+          {/* Answered or passed: the player can put it away (host/dismissed.js). Never on one still waiting. */}
+          {!pending && typeof onDismiss === "function" ? (
+            <button type="button" className="oh-ne-dismiss" aria-label={uiString(T.dismiss)} title={uiString(T.dismissHint)}
+              onClick={() => onDismiss({ occurrenceId: card.occurrenceId })}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            </button>
+          ) : null}
         </span>
       </header>
       <div data-no-translate="">

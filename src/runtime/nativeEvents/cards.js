@@ -77,6 +77,9 @@ export const NATIVE_EVENT_CARD_TEXTS = Object.freeze({
   expired: "This has passed without a choice.",
   unavailable: "Not now",
   cardsLabel: "Events waiting for you",
+  // The × on a settled card (host/dismissed.js): it hides the card, never what he chose.
+  dismiss: "Hide this card",
+  dismissHint: "Hide this card. What you chose is still kept.",
 });
 
 // One part of a card in the player's language: each fallback word through `translate` (uiString) and capitalised
