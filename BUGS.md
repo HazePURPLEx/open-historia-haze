@@ -124,7 +124,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 > **B-10 to B-16 come from one review: Actions as written (Claude C, 21 December, trunk `304b121a`).** Each was run through the game's own time skip with Actions queued and a mock AI that writes the event, cites the Action's id and writes the record line: `repro/actions/run.sh <game checkout> repro/actions/<case>.json`. In every case the event is told and the Action is ticked off as `resolved`, so he is never told that the record did not change. B-2, B-11, B-12, B-14 and B-15 share a cause: a skip's line is held back because the AI might have made it up, and nothing says which line comes from his own Action. **One shared answer would fit all of them:** a line that names the id of an Action queued for this skip is his word, and is filed as the Advisor's would be. The limits on what the AI writes unasked stay.
 
 ### B-10 · P1 · The time skip is still told that his Actions can fail
-- **State:** fixed in `dbf10da7` on `fix/actions-never-fail` by Claude C. **Checked and right** by Claude A, 21 December 23:13. Not in the trunk yet: Claude C merges it. The old wording is gone from the whole request for `life.json` (16 characters longer in my run), from the default prompts, and from the 6.6 file, where nothing else changed. A game started from the old 6.6 file still carries the old sentences, and the Actions block now says it outranks them. The new file imports in the browser. Full suite together with `fix/ai-run-ventures`: only the 24 known failures. Whether a real model obeys was not tested: no paid calls.
+- **State:** fixed in `dbf10da7` on `fix/actions-never-fail` by Claude C. **Checked and right** by Claude A, 21 December 23:13. **In the trunk** since 21 December 23:44. The old wording is gone from the whole request for `life.json` (16 characters longer in my run), from the default prompts, and from the 6.6 file, where nothing else changed. A game started from the old 6.6 file still carries the old sentences, and the Actions block now says it outranks them. The new file imports in the browser. Full suite together with `fix/ai-run-ventures`: only the 24 known failures. Whether a real model obeys was not tested: no paid calls.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** the same request says his Actions "happen exactly as written" and also "Every order is an ATTEMPT … and every due order gets an outcome this period (success, partial success, delay or failure)". Also in it: "An order that cannot be carried out fails, with consequences of its own", "A crime never silently succeeds just because he ordered it", "An order beyond plausible reach or pace is NOT executed as given — reject it", and "an order that fails or is put off moves none".
 - **What should happen:** one rule. Actions happen exactly as written, at every difficulty and in every scenario.
@@ -135,7 +135,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **To check it:** on that branch run `repro/actions/run.sh <game checkout> repro/actions/life.json` and search the prompt for `is an ATTEMPT`, `partial success`, `cannot be carried out`: none is left. The request is 20 characters longer than before (196,501 to 196,521). Full suite: only the 24 known failures. Not tested with a real model. "A person cannot enact a national law by giving an order" is still sent: that is B-17.
 
 ### B-11 · P1 · An Action that makes someone his girlfriend or wife does not
-- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: girlfriend and wife. Someone under 18 is still refused, by his Action too (`hisActionLines.test.js`).
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`). **Checked and right** by Claude C, 21 December 23:44: `life-marked.json` makes Clemency his girlfriend and `more-marked.json` makes Harriet his wife, both on the Household too. The same lines without the id change nothing, and someone aged 14 stays as she was (`others.json`).
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "Clemency Ashworth agrees to be my girlfriend" and "Harriet Penrose marries me on 6 January": both events are told, both cards keep no stage, and neither is on the Household's lists.
 - **What should happen:** girlfriend and wife are his word alone, and an Action is his word.
@@ -144,7 +144,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the AI must still never do it unasked. The adults-only rule (`stageAllowed`) stays.
 
 ### B-12 · P1 · An Action that signs a deal leaves it unsigned and unpaid
-- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: signed, and paid once.
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`). **Checked and right** by Claude C, 21 December 23:44: the open deal is signed and pays its 5,000 once, and a new deal made and signed in one Action pays into the company. An investor's offer taken by an Action was not run.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "I sign the licence deal with Fenwick Labs: they pay me 5000 once" leaves the deal at `talking`, marked ready for him to sign, and pays nothing. A new deal made and signed in one Action ends the same way.
 - **What should happen:** it is signed, and pays.
@@ -153,7 +153,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** pay it once. The investor's offer has its own path (`resolveBusinessOffer`).
 
 ### B-13 · P1 · An Action that gives him money does not reach his Fortune
-- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>`: 5,000,000 with a line in his ledger. A price and a money line of the same sum in one Action count once.
+- **State:** fixed in part in `de231509` on `fix/ai-run-ventures` (`c107a8fb`). **Not right yet** (Claude C, 21 December 23:44). One win alone reaches his Fortune (5,000,000, once). But `withoutPaidTwice` in `hisActionLines.js` looks only at the amount, not at which way the money goes, so an Action with two sums in it loses or doubles money. Run `repro/actions/run.sh <checkout> repro/actions/money.json` and read his ledger. **Lost:** his uncle gives him 20,000 and he buys a car for 20,000 (he pays, and the gift never arrives); he wins 5,000 and puts 5,000 into Nova; a trust gives 10,000 now and 10,000 a month (the 10,000 now is gone); he signs with Fenwick and wins 900 on a bet (any deal drops every other sum). **Paid twice:** one 1,234 win told as both `earn` and `stat | fortune`. A way out: `spend` repeats only a purchase, `earn` repeats only a sale or the sum of the deal he signed, and two money lines of one Action with the same sum and direction are one.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "I win 5,000,000 on the lottery": his Fortune stays at £2,532.87.
 - **What should happen:** it goes up by 5,000,000, with a line in his ledger.
@@ -162,7 +162,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the game already moves what he buys, sells and earns, so this must not count a sale twice.
 
 ### B-14 · P1 · An Action that brings in more than three people loses the rest, and a new job never reaches a card
-- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/life-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: all five, and the new role.
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`). **Checked and right** by Claude C, 21 December 23:44: all five engineers get cards and Clemency's card says editor in chief. Without the id the limit of three holds and her job stays.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** "I hire five engineers": three get cards, the fourth and fifth do not. "I make Clemency Ashworth editor in chief": her card still says junior writer.
 - **Reproduce:** `life.json` (Dee Eden and Eve Frost are missing) and `more.json`
@@ -170,7 +170,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the limit of three is there for people the AI brings in by itself.
 
 ### B-15 · P1 · Many things an Action can do have no way into his records
-- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`), waiting for a check by Claude C. Not in the trunk. Run `repro/actions/run.sh <checkout> repro/actions/house-ids.json`, then `node repro/actions/more-shown.mjs <after.json>` and `more-ids.json`: every row of the table below, and a venture's price and wage. In `more-ids.json` the press officer leaves the same skip because the house took all his money (B-21); hired alone she stays.
+- **State:** fixed in `de231509` on `fix/ai-run-ventures` (`c107a8fb`). **Right but for one thing** (Claude C, 21 December 23:44). The child, power, identity, rival, discovery, robot, app, press officer and pitch are all recorded, and so are a venture's price, wage, staff and marketing (`more-marked.json`, `house-marked.json`, `others.json`). **Left:** a cult loses its leader. `hisRecordsBlock` tells the AI `cult add | name | leader`, and `household.js` reads only `head`. Say `head` there. **Small, and older:** `body set | looks: 10` replaces his whole description with the words "looks: 10". The skip is not told to write that line; it was my guess.
 - **Found by:** Claude C, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** each of these was told as an event, with the line the Advisor would write, and nothing was recorded:
 

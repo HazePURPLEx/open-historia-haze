@@ -1,0 +1,146 @@
+{
+ "deals": {
+  "deals": [
+   {
+    "id": "deal-f",
+    "with": "Fenwick Labs",
+    "about": "a licence",
+    "status": "talking",
+    "turn": "him",
+    "terms": [],
+    "offers": {
+     "theirs": {
+      "once": 5000
+     }
+    },
+    "history": [],
+    "started": "2016-01-01"
+   }
+  ]
+ },
+ "actions": [
+  {
+   "id": "m-1",
+   "title": "Uncle and car",
+   "text": "My uncle gives me 20000 and I buy a Mini for 20000"
+  },
+  {
+   "id": "m-2",
+   "title": "Races",
+   "text": "I win 5000 at the races and put the 5000 into Nova Ltd"
+  },
+  {
+   "id": "m-3",
+   "title": "Fenwick and a bet",
+   "text": "I sign with Fenwick Labs and win 900 on a bet the same night"
+  },
+  {
+   "id": "m-4",
+   "title": "Trust",
+   "text": "A trust gives me 10000 now and 10000 a month after"
+  },
+  {
+   "id": "m-5",
+   "title": "Scratchcard",
+   "text": "I win 1234 on a scratchcard"
+  },
+  {
+   "id": "m-6",
+   "title": "Control",
+   "text": "I find 777 in an old coat"
+  }
+ ],
+ "events": [
+  {
+   "date": "2016-01-02",
+   "title": "Uncle and car",
+   "description": "His uncle gives me 20000 and He buy a Mini for 20000",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "m-1"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-03",
+   "title": "Races",
+   "description": "He win 5000 at the races and put the 5000 into Nova Ltd",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "m-2"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-04",
+   "title": "Fenwick and a bet",
+   "description": "He sign with Fenwick Labs and win 900 on a bet the same night",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "m-3"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-05",
+   "title": "Trust",
+   "description": "A trust gives me 10000 now and 10000 a month after",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "m-4"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-06",
+   "title": "Scratchcard",
+   "description": "He win 1234 on a scratchcard",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "m-5"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-07",
+   "title": "Control",
+   "description": "He find 777 in an old coat",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "m-6"
+    ]
+   }
+  }
+ ],
+ "lines": [
+  "earn | amount: 20000 | from: my uncle | action: m-1",
+  "item add | name: Mini | category: Vehicles | value: 20000 | price: 20000 | action: m-1",
+  "earn | amount: 5000 | from: the races | action: m-2",
+  "business money | name: Nova Ltd | amount: 5000 | from: him | action: m-2",
+  "deal update | with: Fenwick Labs | status: accepted | terms: theirs | action: m-3",
+  "earn | amount: 900 | from: a bet | action: m-3",
+  "earn | amount: 10000 | from: the trust | action: m-4",
+  "regular add | name: Trust fund | kind: income | amount: 10000 | every: month | action: m-4",
+  "earn | amount: 1234 | from: a scratchcard | action: m-5",
+  "stat | fortune | +1234 | a scratchcard | action: m-5",
+  "earn | amount: 777 | from: an old coat | action: m-6"
+ ]
+}

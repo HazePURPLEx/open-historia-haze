@@ -1,0 +1,135 @@
+{
+ "circle": {
+  "people": [
+   {
+    "id": "y",
+    "name": "Young One",
+    "group": "people",
+    "stage": "met",
+    "status": "active",
+    "born": "2001-02-01"
+   }
+  ]
+ },
+ "actions": [
+  {
+   "id": "o-1",
+   "title": "Press officer",
+   "text": "I hire Priya Shah as my press officer on 1000 a year and pitch the Example Times"
+  },
+  {
+   "id": "o-2",
+   "title": "Cult",
+   "text": "Saskia Lowther-Hale leads a cult around me called the Quiet Flame"
+  },
+  {
+   "id": "o-3",
+   "title": "Cult head",
+   "text": "Saskia Lowther-Hale heads the Second Flame"
+  },
+  {
+   "id": "o-4",
+   "title": "Looks",
+   "text": "My looks go up to 10"
+  },
+  {
+   "id": "o-5",
+   "title": "Young",
+   "text": "Young One becomes my girlfriend"
+  },
+  {
+   "id": "o-6",
+   "title": "Wave",
+   "text": "I spend big on Wave: national marketing, 20 staff, 9 a month"
+  }
+ ],
+ "events": [
+  {
+   "date": "2016-01-02",
+   "title": "Press officer",
+   "description": "He hire Priya Shah as my press officer on 1000 a year and pitch the Example Tihims",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "o-1"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-03",
+   "title": "Cult",
+   "description": "Saskia Lowther-Hale leads a cult around him called the Quiet Flahim",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "o-2"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-04",
+   "title": "Cult head",
+   "description": "Saskia Lowther-Hale heads the Second Flahim",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "o-3"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-05",
+   "title": "Looks",
+   "description": "His looks go up to 10",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "o-4"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-06",
+   "title": "Young",
+   "description": "Young One becohims my girlfriend",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "o-5"
+    ]
+   }
+  },
+  {
+   "date": "2016-01-07",
+   "title": "Wave",
+   "description": "He spend big on Wave: national marketing, 20 staff, 9 a month",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "actionIds": [
+     "o-6"
+    ]
+   }
+  }
+ ],
+ "lines": [
+  "press officer | name: Priya Shah | salary: 1000 | action: o-1",
+  "press pitch | outlet: Example Times | action: o-1",
+  "cult add | name: The Quiet Flame | leader: Saskia Lowther-Hale | action: o-2",
+  "cult add | name: The Second Flame | head: Saskia Lowther-Hale | action: o-3",
+  "looks set | rating: 10 | action: o-4",
+  "circle update | name: Young One | stage: girlfriend | action: o-5",
+  "venture update | name: Wave | staff: 20 | marketing: national | subscription: 9 | wage: 30000 | action: o-6"
+ ]
+}
