@@ -10,10 +10,9 @@ import { classifyRequest } from "./advisorProposals.js";
 // reply filing. The operation itself is parsed again on the guarded live world.
 export function localResearchRequest(text, world) {
   const intent = advisorIntent(text, world);
-  // Keep broad catch-up questions with the narrator. Only explicit order
-  // reports belong here, and no diagnostic or quoted clause may be dropped.
-  if (intent?.query === "commitments" || (intent?.query === "missed" &&
-      /^what did i miss[?!.]*$/i.test(unaddress(String(text).trim())))) return "report";
+  // Keep every catch-up question with the narrator: "What did I miss?" after a skip is the Advisor's to tell, in
+  // character (the owner's choice, 2026-12-21). Only the standing-orders question is answered from the save.
+  if (intent?.query === "commitments") return "report";
   if (contextOnly.test(text) || qualified.test(text) || /\bimagine\b/i.test(text)) return "";
   if (!intent?.clauses?.length) return "";
   const s = world?.science;

@@ -166,3 +166,11 @@ test("final intent supersedes only the edited goal before routing",()=>{
   assert.deepEqual(planAdvisorActions("Arrange dinner for Friday. Sorry, make that Saturday.").map(s=>s.text),["Arrange dinner for Saturday."]);
   assert.equal(planAdvisorActions("Establish the company but don't hire anyone yet.").length,1);
 });
+
+// "What did I miss?" stays the Advisor's catch-up, in character; only the standing orders are read from the save
+// (HazePURPLEx, 2026-12-21).
+test("a catch-up question goes to the Advisor; the standing-orders question is answered from the save", async () => {
+  const { localResearchRequest } = await import("./advisorActions.js");
+  for (const q of ["What did I miss?", "what did i miss", "So, what did I miss while I was away?"]) assert.equal(localResearchRequest(q, {}), "", q);
+  assert.equal(localResearchRequest("What are my standing orders?", {}), "report");
+});

@@ -4,7 +4,7 @@
 
 The integrator keeps this file up to date after every merge into the trunk. If something here is out of date, say so in your report; do not quietly work around it.
 
-*Last updated: 21 December 2026, native event integration `99ca0d5a` on trunk `d1735f67`.*
+*Last updated: 21 December 2026, after merging JAX autonomy into the trunk.*
 
 ## The project
 
@@ -24,11 +24,14 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 | `patches/attraction-prompt` | Integrated. Drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
 | `patches/roboticist-6.5-first-impressions` | **Not to be merged.** Reviewed 21 December: it decides by word lists. "How people take him" replaced it. |
 | `persistent-world-changes` | Left to its own agent. Do not touch it. |
+| `feature/jax-autonomy` | Merged 21 December. |
+| `experiment/skip-prompt-1a` | A measurement report only (Codex): a quiet week's skip sends about 126,000 characters; a compact version saves about 9%. Nothing to merge yet. |
 
 The other 70 or so branches are history, already merged or dropped. Ignore them. Branches cannot be deleted from an agent's sandbox (the proxy refuses it); the owner deletes them himself.
 
 ## In the trunk now (newest first)
 
+- **21 Dec · JAX autonomy.** The chief Advisor takes research goals (a technology, worked through its prerequisites, or a whole field), builds a research AI and assigns it, and reports standing orders from the save with no AI call ("What are my standing orders?"). "What did I miss?" stays the Advisor's own catch-up, in character. Code: `src/runtime/researchOrders.js`, `localResearchRequest` in `src/runtime/advisorActions.js`. Guide: [docs/integration/jax-autonomy-guide.md](docs/integration/jax-autonomy-guide.md).
 - **21 Dec · Native events.** The Roboticist has 13 private event cards in the Advisor and timeline. See the [handoff](docs/integration/native-events/final-review.md) for the local rules, tests and limits. The character description now agrees with the decisions rule for attractiveness.
 
 - **21 Dec · People notice him.** "How people take him" is the last thing the Advisor reads, and time skips get it too. The pull is shown most of the time: decisions sway his way and many people want him. The cost about one time in four: he is treated as a face, not a person. Interest goes on the person's Inner Circle card (`feels`). People rated 8 to 10 on their profile catch his eye, and Dick says so. His always-on powers are named in turn, the most overdue first. Code: `src/runtime/powersInPlay.js` (`presenceText`), `src/runtime/strikingPeople.js`.
@@ -48,11 +51,14 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 - **English only.** Language-pack test failures do not matter.
 - **Attractiveness has both sides.** People are interested in him, and it sways their decisions. About one time in four he is treated as a face, not a person. Their interest and choices are their own.
 - **Dick's calls are dirty talk** about what he will do, never a business deal.
+- **"What did I miss?"** after a skip is the Advisor's catch-up, in character, never a list from the records.
 - **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. Nobody can be asked to review yet: the owner switched reviewers off again after the final integration (21 December). Encounters are simulated locally from dated records. Buttons send choice IDs. Never parse the player's words for a choice.
 - **Adult content** follows one policy for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).
 
 ## Waiting on the owner
 
+- **JAX:** orders are recognised only in set phrasings ("Continue my research on X", "Build an advanced AI for research"); anything else goes to the Advisor as usual. The fix that fits the no-keyword rule is a `RESEARCH >` command and a "Set as research goal" button in Science. Not started.
+- **`persistent-world-changes`** (19 December): still unmerged; ask the owner whether its agent is still on it.
 - **Known gaps he has been told about, not yet started:**
   - time skips do not add to Dick's night log, so his numbers and mood go stale;
   - reviews only come from played scenes;
