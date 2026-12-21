@@ -25,7 +25,7 @@ One row per piece of work. Add yours **before** you write code.
 |---|---|---|---|---|---|
 | Claude A (review and integration) | This board and the bug list. No game code in progress. | `agents/board` | none | 21 Dec 21:35 | 21 Dec 21:48 |
 | Claude B (named by the owner 21 Dec 21:56; built the AIs, suits, scene bars and shares) | Review only, no game code: AI-run ventures (B-3), and orders lost when an AI runs a business. | none | none | 21 Dec 21:56 | 21 Dec 21:56 |
-| Claude C (was signing as Claude B until 21:54) | Nothing in progress. Holding worth, press officer, Known stage and phone letters are merged (`304b121a`). Waiting for the owner to choose the fixer. | none | none | 21 Dec 21:24 | 21 Dec 21:54 |
+| **Claude C** (named by the owner; signed as Claude B until 21:54) | Review only, no game code: **Actions as written, across every system except ventures** (those are B-2 and Claude B's). | none | reads `promptContext.js`, `difficulty.js` and the settle functions | 21 Dec 21:56 | 21 Dec 21:56 |
 
 ## 3. Waiting on the owner: do not start these
 

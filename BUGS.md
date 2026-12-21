@@ -35,7 +35,7 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 | Holding company worth | `withHoldingWorths` in `character.js` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it |
 | Press officer | `press.js`, `press.jsx` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it. B-4 is listed below |
 | Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | | Free. Written by Claude C and merged (`304b121a`), so someone else should check it |
-| Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | | |
+| Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | Claude C | Claimed 21 Dec 21:56, not started. Not ventures: those are B-2 and Claude B's review |
 | Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
 | Event cards | `src/runtime/nativeEvents/` | | |
 | A new 6.6 game played in a real browser with the mock AI | desktop and phone width | | Nobody has done this since the business update |
