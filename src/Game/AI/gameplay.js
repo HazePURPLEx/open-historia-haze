@@ -344,6 +344,8 @@ import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText
 import { engineRunOf } from "../../runtime/engineRun.js";
 import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
+import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
+import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -11554,6 +11556,17 @@ const applySimulationResult = async ({
   // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay
   // small. After the history of changes and the recap, neither of which it is for.
   if (lifeFocusOn(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country))) worldWithImpacts = tidyLife(worldWithImpacts, normalizeString(nextGame.gameDate));
+  // Native event cards (runtime/nativeEvents/host/session.js): off unless this game was switched on. The settled days
+  // since the last landing, planned on the device with no AI; private, and never read by a prompt.
+  {
+    const nativeOptions = { campaignId, activeId: activeCampaignId(), shared: hostingSharedGame() || inSharedGame() };
+    const from = normalizeString(baseGame.gameDate);
+    if (nativeEventsSwitchOn() && !worldWithImpacts.nativeEvents) worldWithImpacts = activateNativeEvents(worldWithImpacts, { ...nextGame, gameDate: from }, nativeOptions);
+    const native = landNativeEvents(worldWithImpacts, nextGame, from, nativeOptions);
+    worldWithImpacts = native.world;
+    if (native.refused) logDebugEvent("turn", `Native events: landing refused (${native.refused}).`, undefined, { verbose: true });
+    else if (native.accepted.length) logDebugEvent("turn", `Native events: ${native.accepted.length} card(s) from ${from} to ${normalizeString(nextGame.gameDate)}.`, undefined, { verbose: true });
+  }
 
   let nextWorld = worldWithImpacts;
 

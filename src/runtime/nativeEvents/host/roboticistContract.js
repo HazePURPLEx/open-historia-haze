@@ -48,7 +48,6 @@ export function plannerDefinitions(definitions) {
   const children = new Map();
   for (const d of definitions) if (d.parent) children.set(d.parent, [...(children.get(d.parent) ?? []), d.id]);
   return definitions.map((d) => {
-    // eslint-disable-next-line no-unused-vars
     const { outcomes, parent, milestones, chanceModifiers, requires, choices, ...rest } = d;
     const out = { ...rest, requires: plannerRequires(d), choices: choices.map(({ id, effect }) => ({ id, effect })), followUps: children.get(d.id) ?? [] };
     if (chanceModifiers) out.modifier = "attention";

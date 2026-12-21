@@ -17,9 +17,14 @@ import { normalizeStartForm, withPlayerName, startFormLines } from "../../src/ru
 import { prepareHouseholdFiling } from "../../src/Game/AI/householdFiling.js";
 import { simulateTimelineJump } from "../../src/Game/AI/gameplay.js";
 import { jumpTargetDate } from "../../src/runtime/jumpDates.js";
+import { activateNativeEvents, nativeEventsOn } from "../../src/runtime/nativeEvents/host/session.js";
 
 assert.ok(process.env.OH_DATA_DIR?.includes("native-events-"), "run through scripts/demo/nativeEvents.sh");
 const [mode, out] = process.argv.slice(2);
+// NE_VARIANT: "baseline" (the scenario's start), "control" (plus robotics research from day one), "on" (the control,
+// with native events switched on). Control and on must send identical requests. NE_DAYS: each skip's length.
+const variant = process.env.NE_VARIANT || "baseline";
+const days = Number(process.env.NE_DAYS) || 7;
 const id = "native-events-baseline";
 const player = "Rowan Marsh";
 const sha = (value) => createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(value ?? null)).digest("hex").slice(0, 16);
@@ -72,16 +77,29 @@ if (mode === "seed") {
   const world = normalizeWorldState(worldWithPlayerGroup(bundle.world, { name: player, kind: "person" }).world);
   const form = withPlayerName(normalizeStartForm(world.startForm), player);
   bundle.world = (await prepareHouseholdFiling(startFormLines(form, { start: "london" }).join("\n"), { advisor: true }, bundle.game))(world).world;
+  // Robotics research as the Advisor files it: a new technology that builds on Robotics (which he knows from the start).
+  if (variant !== "baseline") bundle.world.science = { ...bundle.world.science,
+    tree: [...bundle.world.science.tree, { id: "tech-humanoid", name: "Humanoid Assistant", field: "Craft", tier: 4, requires: ["Robotics"], unlocks: [], effects: [], description: "A working humanoid robot.", secret: false }],
+    research: [{ id: "res-humanoid", tech: "Humanoid Assistant", funding: "low", progress: 5, started: bundle.game.gameDate }] };
+  // Enough in the bank that the research is paid for, not stalled (the same in both).
+  if (variant !== "baseline") bundle.world.person = { ...bundle.world.person, values: { ...bundle.world.person.values, fortune: 5000000 } };
+  if (variant === "on") {
+    bundle.world = activateNativeEvents(bundle.world, bundle.game, { campaignId: id, activeId: id });
+    // A seed whose first eligible week (8 January) offers event 1, so a card is pending through the second skip.
+    bundle.world.nativeEvents = { ...bundle.world.nativeEvents, seed: `${id}:native:1` };
+  }
+  assert.equal(nativeEventsOn(bundle.world), variant === "on");
   await writeCanonicalTurnState({ ...bundle, colors: db.readRuntimeJsonAsset("colors").data }, { expectedGameId: id });
   console.log("SEEDED", bundle.game.gameDate);
 } else if (mode === "jump") {
   db.setActiveGame(id);
   await refreshLibraryCatalog({ force: true });
   const bundle = await readGameStateBundle({ force: true });
-  target = jumpTargetDate(bundle.game.gameDate, 7);
-  await simulateTimelineJump({ days: 7, cannedTurn: false });
+  target = jumpTargetDate(bundle.game.gameDate, days);
+  await simulateTimelineJump({ days, cannedTurn: false });
   const after = await readGameStateBundle({ force: true });
-  const record = { from: bundle.game.gameDate, to: after.game.gameDate, round: after.game.round, nativeEvents: after.world.nativeEvents ?? null, calls };
+  const n = after.world.nativeEvents;
+  const record = { variant, from: bundle.game.gameDate, to: after.game.gameDate, round: after.game.round, nativeEvents: n ? { pending: n.pending.length, receipts: n.receipts.length, through: n.through } : null, calls };
   fs.appendFileSync(out, `${JSON.stringify(record)}\n`);
   console.log("JUMP", JSON.stringify(record));
 } else {

@@ -1,0 +1,102 @@
+// Integration (Agent 4): events 1 to 3 of the Roboticist pack through the game's side, with no AI at all.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { addGameDays } from "../../gameDates.js";
+import { normalizeSchedule } from "../../schedule.js";
+import { normalizeWorldState } from "../../gameState.js";
+import { activateNativeEvents, chooseNativeEvent, landNativeEvents, nativeEventCards, nativeEventsOn, roboticsTechs } from "./session.js";
+
+const opts = { campaignId: "native-events-baseline" };
+const player = "Rowan Marsh";
+// A Fate: London world as the 6.5 start leaves it, cut to what these events read.
+const startWorld = () => ({
+  character: { looks: 10, powers: [{ name: "Absolute Mind" }, { name: "The Talent Eye" }, { name: "Master Roboticist" }] },
+  science: {
+    tree: [
+      { id: "tech-31", name: "Engineering", field: "Craft", tier: 2, requires: [] },
+      { id: "tech-32", name: "Robotics", field: "Craft", tier: 3, requires: ["Engineering"] },
+      { id: "tech-33", name: "Androids", field: "Craft", tier: 4, requires: ["Robotics"] },
+    ],
+    research: [{ id: "res-robotics", tech: "Robotics", funding: "standard", progress: 5, started: "2016-01-01" }],
+  },
+  schedule: { settings: { home: "London" }, plans: [] },
+  circle: { people: [] },
+});
+
+function play() {
+  let game = { country: player, gameDate: "2016-01-01" };
+  let world = activateNativeEvents(startWorld(), game, opts);
+  let date = game.gameDate;
+  const land = (to) => { const r = landNativeEvents(world, { ...game, gameDate: to }, date, opts); assert.equal(r.refused, undefined); world = r.world; date = to; game = { ...game, gameDate: to }; };
+  const cards = () => nativeEventCards(world, game, opts).cards;
+  const pending = () => cards().find((c) => c.status === "pending");
+  const take = (optionId) => { const r = chooseNativeEvent(world, game, { occurrenceId: pending().occurrenceId, optionId }, opts); assert.ok(r.ok, r.reason); world = r.world; };
+  const plans = () => normalizeSchedule(world.schedule).plans;
+  return { get world() { return world; }, set world(w) { world = w; }, get game() { return game; }, get date() { return date; }, land, cards, pending, take, plans };
+}
+
+test("off by default: a game not switched on is never touched", () => {
+  const world = startWorld();
+  const game = { country: player, gameDate: "2016-03-01" };
+  assert.equal(nativeEventsOn(world), false);
+  assert.equal(landNativeEvents(world, game, "2016-01-01", opts).world, world);
+  assert.deepEqual(nativeEventCards(world, game, opts).cards, []);
+});
+
+test("Robotics research is told by the science tree's links, not by names", () => {
+  assert.deepEqual([...roboticsTechs(startWorld())].sort(), ["Androids", "Robotics"]);
+});
+
+test("events 1 to 3: a test booked once, passed when done, then a private viewing", () => {
+  const p = play();
+  for (let i = 0; i < 40 && !p.pending(); i++) p.land(addGameDays(p.date, 7));
+  const first = p.pending();
+  assert.equal(first.title.english, "An elegant solution");
+  assert.equal(first.options.find((o) => o.id === "review").reason, "noReviewer");
+
+  p.take("test");
+  assert.equal(p.plans().length, 1);
+  const booked = p.plans()[0];
+  assert.deepEqual([booked.what, booked.where, booked.part, booked.status], ["Workshop calibration", "London", "morning", "planned"]);
+  const again = chooseNativeEvent(p.world, p.game, { occurrenceId: first.occurrenceId, optionId: "test" }, opts);
+  assert.deepEqual([again.ok, again.reason, p.plans().length], [false, "resolved", 1]);
+
+  // Booked, not yet done: no result, so no cold-start card.
+  p.land(booked.date);
+  assert.equal(p.pending(), undefined);
+  p.world = { ...p.world, schedule: { ...p.world.schedule, plans: p.world.schedule.plans.map((x) => (x.id === booked.id ? { ...x, status: "done" } : x)) } };
+  p.land(addGameDays(p.date, 1));
+  assert.equal(p.pending().title.english, "The cold-start test");
+  assert.deepEqual(p.pending().options.map((o) => o.id), ["noted"]);
+
+  p.take("noted");
+  p.land(addGameDays(p.date, 1));
+  assert.equal(p.pending().title.english, "An audience for the prototype");
+  assert.deepEqual(p.pending().options.map((o) => o.id), ["publicDemo", "privateViewing", "secrecy"]);
+  p.take("privateViewing");
+  assert.deepEqual(p.plans().map((x) => x.what), ["Workshop calibration", "Private prototype viewing"]);
+
+  // Reopened through the game's own loader: the same cards.
+  const reloaded = normalizeWorldState(JSON.parse(JSON.stringify(p.world)));
+  assert.deepEqual(nativeEventCards(reloaded, p.game, opts).cards.map((c) => [c.occurrenceId, c.status]), p.cards().map((c) => [c.occurrenceId, c.status]));
+});
+
+test("the same days give the same events, whether skipped weekly or in one go", () => {
+  const weekly = play();
+  for (let i = 0; i < 12; i++) weekly.land(addGameDays(weekly.date, 7));
+  const once = play();
+  once.land(addGameDays(once.date, 84));
+  assert.deepEqual(once.cards().map((c) => c.occurrenceId), weekly.cards().map((c) => c.occurrenceId));
+});
+
+test("a game whose player lacks the pack's powers is never switched on", () => {
+  const game = { country: player, gameDate: "2016-01-01" };
+  const world = { ...startWorld(), character: { powers: [{ name: "Absolute Mind" }] } };
+  assert.equal(nativeEventsOn(activateNativeEvents(world, game, opts)), false);
+});
+
+test("a shared game is refused", () => {
+  const game = { country: player, gameDate: "2016-01-01" };
+  const world = activateNativeEvents(startWorld(), game, { ...opts, shared: true });
+  assert.equal(nativeEventsOn(world), false);
+});
