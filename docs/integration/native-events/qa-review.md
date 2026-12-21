@@ -1,0 +1,4 @@
+- `native-events/core`: b6dfd47c Support the complete Roboticist pack and project private UK milestones from settled records
+- `native-events/effects`: 63451c51 Document event choice integration, replay evidence and remaining shared checks
+- `native-events/cards`: 2c720ea2 Native events: cards, Roboticist pack and card UI (Agent 3, Contract v1)
+- `native-events/integration`: ea800760 Native events: merge Agent 2 (63451c51); all 15 Roboticist events load in the planner
