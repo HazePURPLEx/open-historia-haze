@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
+    id: "2026-12-world-changes",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "What changed at home",
+      items: [
+        "Time skips now remember lasting public changes at home, like a new rail line opening or closing, long after the headline.",
+        "Your inventions that your country has adopted are remembered the same way.",
+        "Ask your chief Advisor for World changes to see what has changed, or World changes > rail to narrow the list.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-event-cards",
     kind: "minor",
     date: "2026-12-21",

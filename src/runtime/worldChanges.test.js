@@ -102,3 +102,20 @@ test("legacy adoption uses the existing record, independent of public event tags
     assert.equal(brief([], { gifts: [{ ...gifts[0], ...patch }] }), "");
   }
 });
+
+test("6.5, the campaign played now: its home, the chief query and its life-sim skips' brief", async () => {
+  const zip = await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-6.5-Scenario.zip", import.meta.url)));
+  const world = normalizeWorldState(JSON.parse(await zip.file("scenario.json").async("string")).data.world);
+  assert.equal(world.person.home, home);
+  const events = reload([publicNews]);
+  assert.match(ask(world, events).text, /London rail opens/);
+  assert.match(brief(events), /^\[Established public changes\]/);
+  assert.equal(ask(world, events, "Show world changes > bridges").text, "No matching public changes recorded in United Kingdom.");
+});
+
+test("a kind written with a capital is the same kind when the event is saved", () => {
+  const [saved] = reload([{ ...publicNews, life: "Country" }]);
+  assert.equal(saved.life, "country");
+  assert.equal(saved.changeSubject, "London rail");
+  assert.match(brief([saved]), /London rail opens/);
+});

@@ -3879,7 +3879,8 @@ export const normalizeEventEntry = (entry, index = 0) => {
   const concerns = normalizeEventConcerns(entry.concerns, { toName: (name) => toCountryName(name) });
   const interactiveTranscript = normalizeRenamedKind(entry.kind) === "interactive"
     ? normalizeInteractiveTranscript(entry.interactiveTranscript) : null;
-  const subject = entry.changeSubject && changeSubject({ ...entry, title, concerns, audience });
+  // Checked on the event as it is saved (its kind folded as normalizeLifeKind folds it), so "Country" counts too.
+  const subject = entry.changeSubject && changeSubject({ ...entry, life: normalizeLifeKind(entry.life), title, concerns, audience });
   const ordinaryFiscalEffect=normalizeOrdinaryFiscalEffect(entry.fiscalEffect);
   const fiscalClaim=normalizeFiscalClaim(entry.fiscalClaim,presentation.description);
   const fiscalIncomplete=entry.fiscalEffectIncomplete===true
