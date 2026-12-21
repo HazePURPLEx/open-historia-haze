@@ -31,10 +31,10 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 |---|---|---|---|
 | Venture growth and launches | `ventures.js`, `ventureReach.js` | Claude A | Reviewed 21 Dec: B-1, B-3 |
 | Managers, staff and marketing | `companyManagement.js`, `companyDesk.js` | Claude A | Partly: B-2. Approvals and expiry not checked |
-| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | Claude A | Claimed 21 Dec 22:01 |
-| Holding company worth | `withHoldingWorths` in `character.js` | Claude A | Claimed 21 Dec 22:01 |
-| Press officer | `press.js`, `press.jsx` | Claude A | Claimed 21 Dec 22:01 |
-| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | Claude A | Claimed 21 Dec 22:01 |
+| Investors, deals and company cash | `businessOffers.js`, `deals.js`, `businessAccounts.js` | Claude A | Reviewed 21 Dec: B-6, B-7. Payments on time and retries are right; so is dilution by an investor |
+| Holding company worth | `withHoldingWorths` in `character.js` | Claude A | Reviewed 21 Dec: nothing wrong found |
+| Press officer | `press.js`, `press.jsx` | Claude A | Reviewed 21 Dec: B-8. Pay is right by day, week or year |
+| Texts, country chats and the Known stage | `phoneChats.js`, `phoneTexts.js`, `circle.js` | Claude A | Reviewed 21 Dec: B-9 |
 | Actions as written, across every system | `promptContext.js`, `difficulty.js`, then each settle function | Claude C | Claimed 21 Dec 21:56, not started. Not ventures: those are B-2 and Claude B's review |
 | Advisor filing and "do it" approvals | `householdFiling.js`, `advisorProposals.js` | | |
 | Event cards | `src/runtime/nativeEvents/` | | |
@@ -87,6 +87,39 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Reproduce:** `node repro/ai-orders.mjs <game checkout>`
 - **Cause:** the same as B-3. `settleVentures` in `ventures.js` lets the staff go for an AI-run venture, then `capacityOf` works out what it can serve from its staff, which are now none.
 - **Watch out:** a place people visit keeps its real staff. Limits he set himself (`capacity`) still hold. The panel and the AI's forecast use the same sums and must agree with the skip.
+
+### B-6 · P1 · A deal paid "every 3 months" is paid every month
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`. Not new: the reader is older than today. **Confirmed by:** nobody else yet
+- **What happens:** `amount: 3000 | every: 3 months` pays 8,279 over 12 weeks instead of 2,760, three times too much. `six months` pays the same 8,279, six times too much. `2 weeks`, `two weeks` and `biweekly` are paid every week. Where he is the one paying, it takes that much from him.
+- **What should happen:** the schedule that was agreed. One the game cannot read is held as unclear, as "fortnight" already is.
+- **Reproduce:** `node repro/deals-shares-press.mjs <game checkout>`, first block.
+- **Cause:** `everyOf` in `deals.js` takes the first of week, month, quarter or year found anywhere in the value, so the number in front is lost.
+- **Watch out:** "quarterly", "annually" and "a month" must still read. Best fix: read a count and a unit, and keep the count, so fortnights and half years can be paid too. Offers already saved carry only the unit.
+
+### B-7 · P2 · Buying back a company's shares wipes out the people who hold some
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** he holds 80% and gave Sophie 20%. He floats 20%, then buys shares until he has 100%. Sophie is gone from the shareholders, though she sold nothing. An investor's slice goes the same way. Her gift is still in the records, so she comes back if he sells again.
+- **What should happen:** on the market he can buy only what the public holds.
+- **Reproduce:** the same script, second block.
+- **Cause:** `tradeShares` in `investors.js` allows up to `100 - stake`, without taking off `gifts` and investors' `share`. The Buy button in `investors.jsx` uses the same limit.
+- **Also there (P3):** `floatCompany` pays for 20% of the company but the public ends with 20% of his stake (16% here), and Sophie is not diluted when the money goes to the company. An investor's offer now dilutes everyone alike (`businessOffers.js`), so the two disagree.
+
+### B-8 · P2 · With a press officer, telling the Advisor to turn down an interview does nothing
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** the officer says yes the moment an outlet asks. If he then says no and the Advisor files `[PRESS] decline`, nothing changes and nothing is said: the interview still runs.
+- **What should happen:** his no wins over his officer's yes.
+- **Reproduce:** the same script, third block.
+- **Cause:** `applyPressOps` in `press.js` looks for `decline` only among entries still `asked`; the officer's are already `waiting`. `cancel` works.
+
+### B-9 · P3 · A friend known only as Georgia, Jordan or Chad is taken for the country
+- **State:** open, ready to fix
+- **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
+- **What happens:** a chat with a friend whose card says only "Georgia" lands in a second thread, "Georgia (Georgia)", marked as a country's. A full name ("Chad Mercer") is fine.
+- **Reproduce:** the same script, fourth block.
+- **Cause:** `withChatsOnPhone` in `phoneChats.js` asks `isCountry` before it asks whether he knows someone by that name.
 
 ### Template: copy this
 
