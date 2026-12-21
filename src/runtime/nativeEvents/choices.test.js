@@ -1,0 +1,139 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeWorldState } from "../gameState.js";
+import { fortuneOf } from "../character.js";
+import { withPlanDone } from "../schedule.js";
+import { settlePersonalLife } from "../personalLife.js";
+import { resolve, commit } from "./choices.js";
+import { initialize, acceptPlan, cancel, rewind, recordMemories, prune } from "./state.js";
+
+const today="2016-01-15", tomorrow="2016-01-16";
+const owner="Test Player";
+const options=[["test","scheduleCalibration"],["review","offerPeerReview"],["defer","dismiss"]];
+const slot={id:"slot",date:tomorrow,part:"morning",where:"Workshop"};
+const reload=s=>({...s,world:normalizeWorldState(JSON.parse(JSON.stringify(s.world)))});
+function setup(choices=options) {
+  const d={id:"case",version:1,template:"sample",audience:"private",trigger:"work",subject:"projectId",
+    requires:{activeResearchTag:"robotics",minimumActiveDays:7,power:"Insight"},cooldownDays:60,
+    choices:choices.map(([id,effect])=>({id,effect}))};
+  const raw={campaignId:"save",player:owner,date:"2016-01-01",definitions:[d],
+    projects:[{id:"arm",active:true,workingPrototype:true,tag:"robotics",started:"2016-01-01"}],
+    workshopSlots:[{...slot}],meetingSlots:[{...slot}],reviewers:[{id:"peer",available:true}],
+    world:{circle:{people:[{name:"Test Partner",id:"peer",status:"active",born:"1987-04-06"}]},
+      character:{born:"1990-04-15",powers:[{name:"Insight",always:true}]},
+      schedule:{plans:[]},countryStats:{[owner]:{customStats:{fortune:100}}}}};
+  const s=initialize(raw,4);
+  const offer={...d,occurrenceId:"one",definitionId:d.id,campaignId:"save",subjectId:"arm",
+    date:"2016-01-08",priority:0,blocking:false,cooldownKey:'["case","arm"]'};
+  const saved=acceptPlan({...s,date:today},{occurrences:[offer]});
+  assert.ok(saved.ok,saved.reason);
+  return saved.snapshot;
+}
+function choose(s,option="test",key="one") {
+  const r=resolve(s,key,option);
+  assert.ok(r.ok,r.reason);
+  const c=commit(s,r.operations,r.receipt);
+  assert.ok(c.ok,c.reason);
+  return c.snapshot;
+}
+
+test("two views, serialized reload and rewind preserve one actual booking and receipt",()=>{
+  const s=setup(), before=structuredClone(s);
+  const r=resolve(s,"one","test"), result=reload(choose(s));
+  assert.deepEqual(s,before);
+  assert.equal(result.world.schedule.plans.length,1);
+  assert.equal(result.world.schedule.plans[0].status,"planned");
+  const n=result.world.nativeEvents;
+  assert.equal(n.receipts.length,1);
+  assert.equal(n.receipts[0].planId,result.world.schedule.plans[0].id);
+  assert.equal(n.cooldowns['["case","arm"]'],"2016-03-08");
+  assert.equal(n.pending.length,0);
+  assert.equal(commit(result,r.operations,r.receipt).snapshot,result);
+  assert.deepEqual(rewind(result,before).snapshot,s);
+  assert.deepEqual(reload(choose(before)).world,result.world);
+  assert.equal(rewind(result,{...before,campaignId:"other"}).ok,false);
+});
+test("stale actor, changed option, power, science, slot, price or resource invalidates preview",()=>{
+  for (const change of [
+    s=>s.player="P2",s=>s.activeId="b",s=>s.viewer="b",s=>s.shared=true,s=>s.date=tomorrow,
+    s=>s.world.character.powers[0].setting="Off",s=>s.projects[0].active=false,
+    s=>s.world.nativeEvents.pending[0].choices[0].effect="dismiss",
+    s=>s.workshopSlots=[],s=>s.workshopSlots[0].cost=10,s=>s.workshopSlots[0].part="night",
+    s=>s.world.schedule.plans.push({...slot,what:"Other"}),
+    s=>s.world.schedule.away=[{date:tomorrow,where:"Paris"}],
+    s=>s.world.character.wearing="missing",s=>s.projects[0].researchId="cancelled"
+  ]) {
+    const s=setup(),r=resolve(s,"one","test");
+    change(s);
+    const before=structuredClone(s), result=commit(s,r.operations,r.receipt);
+    assert.equal(result.ok,false,String(change));
+    assert.equal(result.snapshot,s);
+    assert.deepEqual(s,before);
+  }
+});
+test("unknown IDs and mutated operations cannot move money or book",()=>{
+  const s=setup();
+  for (const input of ["Recalibrate it","first one","I do not want to recalibrate","one","TEST"," test "])
+    assert.equal(resolve(s,"one",input).ok,false);
+  const r=resolve(s,"one","test");
+  r.operations.push({type:"pay",amount:10});
+  assert.equal(commit(s,r.operations,r.receipt).snapshot,s);
+  assert.equal(choose(s,"defer").world.schedule,s.world.schedule);
+  const c=cancel(s,"one").snapshot;
+  assert.equal(resolve(c,"one","test").ok,false);
+  assert.equal(cancel(c,"one").snapshot,c);
+});
+test("paid appointment is atomic with Fortune, including failed and replayed saves",()=>{
+  const s=setup();
+  s.workshopSlots[0].cost=80;
+  assert.equal(resolve(s,"one","test").reason,"funds");
+  s.bindings={one:{slotId:"slot",effect:"scheduleCalibration",authorizedCost:80}};
+  const r=resolve(s,"one","test"), done=reload(choose(s));
+  assert.equal(fortuneOf(done.world,owner),20);
+  assert.equal(done.world.character.ledger.filter(x=>x.amount===-80).length,1);
+  assert.equal(commit(done,r.operations,r.receipt).snapshot,done);
+  s.world.countryStats[owner].customStats.fortune=79;
+  assert.equal(commit(s,r.operations,r.receipt).snapshot,s);
+  assert.equal(fortuneOf(s.world,owner),79);
+  assert.deepEqual(s.world.schedule.plans,[]);
+});
+test("review is a request, never acceptance or a trust grant",()=>{
+  const s=setup(),done=reload(choose(s,"review"));
+  const [p]=done.world.household.personal;
+  assert.equal(p.memories.length,1);
+  assert.equal(p.trust,0);
+  assert.equal(done.world.schedule.plans.length,0);
+  s.reviewers[0].available=false;
+  assert.equal(resolve(s,"one","review").reason,"contact");
+});
+test("mutual invitation links the real appointment and only earns trust on completion",()=>{
+  const s=setup([["join","acceptInvitation"]]);
+  s.bindings={one:{contactId:"peer"}};
+  s.factsBySubject={arm:{mutualInterest:true,contactAvailable:true,boundariesClear:true}};
+  const w=reload(choose(s,"join")).world;
+  const [p]=w.household.personal;
+  assert.equal(p.trust,0);
+  assert.equal(p.projects[0].plan,w.schedule.plans[0].id);
+  const after=settlePersonalLife({...w,schedule:withPlanDone(w.schedule,p.projects[0].plan)},today,"2016-01-17");
+  assert.equal(after.household.personal[0].trust,1);
+  s.factsBySubject.arm.mutualInterest=false;
+  assert.equal(resolve(s,"one","join").ok,false);
+  s.factsBySubject.arm.mutualInterest=true;
+  s.world.circle.people[0].born="2001-01-01";
+  assert.equal(resolve(s,"one","join").ok,false);
+});
+test("old saves activate today, unknown versions remain untouched, memory corrections stay private",()=>{
+  const s=setup(),old={...s,world:{}};
+  assert.equal(resolve(old,"one","test").snapshot,old);
+  assert.equal(acceptPlan(initialize(old,4),{occurrences:[]}).ok,false);
+  assert.deepEqual(old.world,{});
+  const check={date:today,status:"matched",audience:"private",checkpointId:"history"};
+  const saved=recordMemories(s,[check,{...check,date:tomorrow,status:"diverged"}]);
+  assert.equal(saved.world.nativeEvents.memories.history.status,"matched");
+  assert.equal(recordMemories(saved,[{...check,status:"unresolved"}]).world.nativeEvents.memories.history.status,"unresolved");
+  const n=s.world.nativeEvents;
+  n.version=2;
+  assert.equal(resolve(s,"one","test").reason,"version");
+  const ids=Array.from({length:600},(_,i)=>String(i));
+  assert.equal(prune({...n,resolvedIds:ids,followUps:[{parentId:"0"}]}).resolvedIds.length,513);
+});
