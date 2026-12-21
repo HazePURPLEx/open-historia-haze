@@ -30,11 +30,6 @@ export const ROBOTICIST_EVENT_CASES = Object.freeze({
     ineligible: { trigger: "people.weekCompleted", contactId: "contact-02", facts: { powers: ["The Talent Eye"], knownContact: true, contactAdult: true, recordedSkill: false }, failing: "recordedSkill" },
     cardFacts: { candidate: "Priya Shah", skill: "a gift for control systems" },
   },
-  "roboticist.rivalNotice": {
-    eligible: { trigger: "event.publicDemoHeld", contactId: "contact-03", facts: { knownCompetitor: true, demoPublic: true } },
-    ineligible: { trigger: "event.publicDemoHeld", contactId: "contact-03", facts: { knownCompetitor: true, demoPublic: false }, failing: "demoPublic" },
-    cardFacts: { rival: "Marcus Hale" },
-  },
   "roboticist.fundingIntroduction": {
     eligible: { trigger: "event.demoHeld", contactId: "contact-04", facts: { demoVerified: true, suitableInvestor: true } },
     ineligible: { trigger: "event.demoHeld", contactId: "contact-04", facts: { demoVerified: false, suitableInvestor: true }, failing: "demoVerified" },
@@ -44,11 +39,6 @@ export const ROBOTICIST_EVENT_CASES = Object.freeze({
     eligible: { trigger: "press.coverageRecorded", contactId: "contact-05", facts: { publicCoverage: true } },
     ineligible: { trigger: "press.coverageRecorded", contactId: "contact-05", facts: { publicCoverage: false }, failing: "publicCoverage" },
     cardFacts: { journalist: "Tom Price", outlet: "The Independent" },
-  },
-  "roboticist.familiarFace": {
-    eligible: { trigger: "schedule.publicVenueAttended", contactId: "contact-06", facts: { sharedVenue: true, contactFree: true, contactAdult: true, playerAdult: true, looks: 8 } },
-    ineligible: { trigger: "schedule.publicVenueAttended", contactId: "contact-06", facts: { sharedVenue: true, contactFree: true, contactAdult: false, playerAdult: true }, failing: "contactAdult" },
-    cardFacts: { contact: "Emma Clarke", venue: "the Barbican" },
   },
   "roboticist.invitationForTwo": {
     eligible: { trigger: "people.mutualInterestRecorded", contactId: "contact-06", facts: { mutualInterest: true, contactAdult: true, playerAdult: true, contactFree: true, playerFree: true } },

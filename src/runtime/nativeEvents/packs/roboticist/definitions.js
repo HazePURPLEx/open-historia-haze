@@ -81,20 +81,6 @@ export const ROBOTICIST_EVENT_DEFINITIONS = Object.freeze([
     ],
     outcomes: ["scheduleInterview", "noteTalent", "dismiss"],
   },
-  // 6 · A rival takes notice. After a public demo, a competitor he knows asks to see more. No attack, no setback.
-  {
-    id: "roboticist.rivalNotice", version: 1, category: "people",
-    trigger: "event.publicDemoHeld", subject: "contactId",
-    requires: { knownCompetitor: true, demoPublic: true },
-    chance: 0.5, cooldownDays: 120, audience: "private", template: "rivalNotice",
-    parent: "roboticist.prototypeAudience",
-    choices: [
-      { id: "meet", effect: "scheduleMeeting" },
-      { id: "watch", effect: "watchContact" },
-      { id: "ignore", effect: "dismiss" },
-    ],
-    outcomes: ["scheduleMeeting", "watchContact", "dismiss"],
-  },
   // 7 · A funding introduction. A verified demo and a suitable investor: a meeting, never money by itself.
   {
     id: "roboticist.fundingIntroduction", version: 1, category: "opportunity",
@@ -120,20 +106,6 @@ export const ROBOTICIST_EVENT_DEFINITIONS = Object.freeze([
       { id: "silence", effect: "dismiss" },
     ],
     outcomes: ["schedulePressInterview", "recordStatement", "dismiss"],
-  },
-  // 9 · A familiar face. He is at a public venue where an adult he knows is too. Attention is never interest.
-  {
-    id: "roboticist.familiarFace", version: 1, category: "people",
-    trigger: "schedule.publicVenueAttended", subject: "contactId",
-    requires: { sharedVenue: true, contactFree: true, contactAdult: true, playerAdult: true },
-    chancePerWeek: 0.05,
-    chanceModifiers: { looks: { 8: 1.5, 10: 3 }, magnetismFull: 2, socialGathering: 2, cap: 0.6 },
-    cooldownDays: 21, audience: "private", template: "familiarFace",
-    choices: [
-      { id: "talk", effect: "logConversation" },
-      { id: "wave", effect: "dismiss" },
-    ],
-    outcomes: ["logConversation", "dismiss"],
   },
   // 10 · An invitation for two. She asks him, by her own choice, after mutual interest both have shown.
   {

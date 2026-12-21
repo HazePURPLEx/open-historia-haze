@@ -23,7 +23,7 @@ initial.world.character.looks = 8;
 const base = initialize({ ...initial, registry, opportunities: [] }, 4);
 const context = conditionContext(base);
 assert.deepEqual(new Set(pack.definitions.map(d => d.trigger)), new Set(Object.keys(dependencies.triggers)));
-assert.equal(pack.definitions.length, 15);
+assert.equal(pack.definitions.length, 13); // events 6 and 9 removed by the owner, 21 December
 for (const { id } of pack.definitions) {
   const d = registry.get(id);
   const { eligible: good, ineligible: bad } = cases[id];
@@ -41,7 +41,7 @@ for (const { id } of pack.definitions) {
   assert.deepEqual(run(bad, seed), [], id);
   assert.deepEqual(run({ ...good, campaignId: "other" }, seed), [], id);
 }
-console.log("15 definitions compiled. All positive and negative condition cases passed.");
+console.log("13 definitions compiled. All positive and negative condition cases passed.");
 
 function land(s, date) {
   const live = withCalendarOpportunities({ ...s, date });

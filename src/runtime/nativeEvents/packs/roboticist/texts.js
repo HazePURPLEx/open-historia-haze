@@ -83,20 +83,6 @@ export const ROBOTICIST_EVENT_TEXTS = Object.freeze({
       dismiss: "You left it. Nothing changed.",
     },
   },
-  rivalNotice: {
-    title: "A rival takes notice",
-    body: "After your demonstration, {{rival}} has asked to see more of your work.",
-    options: {
-      meet: { label: "Invite them over", hint: "A meeting in your diary, if they accept." },
-      watch: { label: "Keep an eye on them", hint: "You follow what they do next." },
-      ignore: { label: "Ignore it", hint: "Nothing changes." },
-    },
-    outcomes: {
-      scheduleMeeting: "You invited {{rival}}. It is up to them whether they come.",
-      watchContact: "You are keeping an eye on {{rival}}.",
-      dismiss: "You ignored it. Nothing changed.",
-    },
-  },
   fundingIntroduction: {
     title: "A funding introduction",
     body: "{{investor}} saw the demonstration and would like to meet. No money moves unless you agree terms.",
@@ -121,18 +107,6 @@ export const ROBOTICIST_EVENT_TEXTS = Object.freeze({
       schedulePressInterview: "An interview with {{outlet}} is in your diary.",
       recordStatement: "Your written reply is on the record with {{outlet}}.",
       dismiss: "You said nothing.",
-    },
-  },
-  familiarFace: {
-    title: "A familiar face",
-    body: "{{contact}} is at {{venue}} too.",
-    options: {
-      talk: { label: "Go and say hello", hint: "A conversation, if they want one." },
-      wave: { label: "Just nod and carry on", hint: "Nothing changes." },
-    },
-    outcomes: {
-      logConversation: "You talked with {{contact}} at {{venue}}.",
-      dismiss: "You nodded and carried on.",
     },
   },
   invitationForTwo: {

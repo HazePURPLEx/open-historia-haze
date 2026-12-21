@@ -11558,14 +11558,18 @@ const applySimulationResult = async ({
   if (lifeFocusOn(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country))) worldWithImpacts = tidyLife(worldWithImpacts, normalizeString(nextGame.gameDate));
   // Native event cards (runtime/nativeEvents/host/session.js): off unless this game was switched on. The settled days
   // since the last landing, planned on the device with no AI; private, and never read by a prompt.
-  {
+  // Any error here is logged and the turn goes on exactly as without native events: they can never break a skip.
+  try {
     const nativeOptions = { campaignId, activeId: activeCampaignId(), shared: hostingSharedGame() || inSharedGame() };
     const from = normalizeString(baseGame.gameDate);
-    if (nativeEventsSwitchOn() && !worldWithImpacts.nativeEvents) worldWithImpacts = activateNativeEvents(worldWithImpacts, { ...nextGame, gameDate: from }, nativeOptions);
-    const native = landNativeEvents(worldWithImpacts, nextGame, from, nativeOptions);
+    let nativeWorld = worldWithImpacts;
+    if (nativeEventsSwitchOn() && !nativeWorld.nativeEvents) nativeWorld = activateNativeEvents(nativeWorld, { ...nextGame, gameDate: from }, nativeOptions);
+    const native = landNativeEvents(nativeWorld, nextGame, from, { ...nativeOptions, before: baseWorld });
     worldWithImpacts = native.world;
     if (native.refused) logDebugEvent("turn", `Native events: landing refused (${native.refused}).`, undefined, { verbose: true });
     else if (native.accepted.length) logDebugEvent("turn", `Native events: ${native.accepted.length} card(s) from ${from} to ${normalizeString(nextGame.gameDate)}.`, undefined, { verbose: true });
+  } catch (error) {
+    logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
   }
 
   let nextWorld = worldWithImpacts;

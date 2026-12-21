@@ -100,3 +100,44 @@ test("a shared game is refused", () => {
   const world = activateNativeEvents(startWorld(), game, { ...opts, shared: true });
   assert.equal(nativeEventsOn(world), false);
 });
+
+test("research finished inside one long skip keeps the weeks it earned, the same as weekly skips", () => {
+  // Androids (needs Robotics) researched from 1 January and discovered on 25 January.
+  const researching = () => ({ ...startWorld(), science: { ...startWorld().science, research: [{ id: "res-androids", tech: "Androids", funding: "standard", progress: 5, started: "2016-01-01" }] } });
+  const discovered = (world) => ({ ...world, science: { ...world.science, research: [], discoveries: [{ name: "Androids", field: "Craft", tier: 4, date: "2016-01-25" }] } });
+  const run = (campaignId, long) => {
+    const o = { campaignId };
+    let game = { country: player, gameDate: "2016-01-01" };
+    let world = activateNativeEvents(researching(), game, o);
+    if (long) {
+      const before = world;
+      const after = discovered(world);
+      world = landNativeEvents(after, { ...game, gameDate: "2016-03-01" }, "2016-01-01", { ...o, before }).world;
+      game = { ...game, gameDate: "2016-03-01" };
+    } else {
+      let date = "2016-01-01";
+      for (const to of ["2016-01-08", "2016-01-15", "2016-01-22", "2016-01-25"]) { world = landNativeEvents(world, { ...game, gameDate: to }, date, o).world; date = to; }
+      const before = world;
+      world = landNativeEvents(discovered(world), { ...game, gameDate: "2016-03-01" }, date, { ...o, before }).world;
+      game = { ...game, gameDate: "2016-03-01" };
+    }
+    return world.nativeEvents.pending.map((p) => [p.definitionId, p.date]);
+  };
+  // A campaign whose weekly rolls offer event 1 before the discovery (found by search, then fixed).
+  let campaignId = "";
+  for (let i = 0; i < 200 && !campaignId; i++) if (run(`long-skip-${i}`, false).length) campaignId = `long-skip-${i}`;
+  assert.ok(campaignId);
+  const weekly = run(campaignId, false);
+  assert.ok(weekly.every(([, date]) => date <= "2016-01-25"));
+  assert.deepEqual(run(campaignId, true), weekly);
+});
+
+test("a missing research row alone never counts as finished", () => {
+  const game = { country: player, gameDate: "2016-01-01" };
+  for (let i = 0; i < 30; i++) {
+    const o = { campaignId: `missing-${i}` };
+    const b = activateNativeEvents(startWorld(), game, o);
+    const landed = landNativeEvents({ ...b, science: { ...b.science, research: [] } }, { ...game, gameDate: "2016-06-01" }, "2016-01-01", { ...o, before: b });
+    assert.equal(landed.world.nativeEvents.pending.length, 0);
+  }
+});

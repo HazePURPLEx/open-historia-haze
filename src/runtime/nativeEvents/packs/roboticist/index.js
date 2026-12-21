@@ -18,10 +18,8 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const PERSON_SUBJECTS = Object.freeze({
   "roboticist.secondPairOfEyes": "reviewer",
   "roboticist.overlookedEngineer": "candidate",
-  "roboticist.rivalNotice": "rival",
   "roboticist.fundingIntroduction": "investor",
   "roboticist.journalistCalls": "journalist",
-  "roboticist.familiarFace": "contact",
   "roboticist.invitationForTwo": "contact",
   "roboticist.witnessDetail": "witness",
 });

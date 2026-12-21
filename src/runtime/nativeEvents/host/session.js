@@ -27,7 +27,6 @@ import { resolve, commit } from "../choices.js";
 import { cardView } from "../adapters/view.js";
 import { cardsFor } from "../cards.js";
 import { ROBOTICIST_PACK } from "../packs/roboticist/index.js";
-import { roboticistRegistry } from "./roboticistContract.js";
 
 // i18n-ignore: engine ids, never shown.
 export const NATIVE_EVENT_PACKS = Object.freeze({ roboticist: ROBOTICIST_PACK });
@@ -38,8 +37,19 @@ const SLOT_PARTS = Object.freeze(["morning", "afternoon"]);
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 
-let compiled = null;
-export const nativeEventRegistry = () => (compiled ??= roboticistRegistry(ROBOTICIST_PACK, createRegistry, { effectIds }));
+// The pack as authored, validated by the planner once. Null if it refuses: native events then do nothing, and the
+// error is reported once, never thrown into a skip or a render.
+let compiled;
+export function nativeEventRegistry() {
+  if (compiled !== undefined) return compiled;
+  try {
+    compiled = createRegistry(ROBOTICIST_PACK.definitions, { effectIds, templateIds: Object.keys(ROBOTICIST_PACK.texts) });
+  } catch (error) {
+    compiled = null;
+    console.error("Native events: the event pack did not load.", error);
+  }
+  return compiled;
+}
 
 // A pack applies to a game whose player has every power its events name (exact power names, never words).
 export function packApplies(world, pack = ROBOTICIST_PACK) {
@@ -48,7 +58,7 @@ export function packApplies(world, pack = ROBOTICIST_PACK) {
   return named.size > 0 && [...named].every((name) => powers.has(name));
 }
 
-export const nativeEventsOn = (world) => Boolean(world?.nativeEvents && NATIVE_EVENT_PACKS[world.nativeEvents.pack]);
+export const nativeEventsOn = (world) => Boolean(world?.nativeEvents && NATIVE_EVENT_PACKS[world.nativeEvents.pack] && nativeEventRegistry());
 
 // The science tree's technologies that are Robotics or lead on from it.
 export function roboticsTechs(world) {
@@ -72,6 +82,21 @@ function calibrationOf(world, projectId) {
     return booked.status === "done" ? { planId: booked.id, date: booked.date, passed: true } : null;
   }
   return null;
+}
+
+// Research finished during the skip: a row he had before it, gone after it, whose technology the settled world
+// records as discovered inside the skip. Never inferred from a missing row alone (Agent 1's contract).
+export function finishedDuring(before, world, from, to) {
+  if (!before) return [];
+  const after = normalizeScience(world?.science);
+  const still = new Set(after.research.map((row) => row.id));
+  const techs = roboticsTechs(world);
+  return normalizeScience(before.science).research.flatMap((row) => {
+    if (!row.id || still.has(row.id) || !techs.has(row.tech)) return [];
+    const found = after.discoveries.find((entry) => entry.name === row.tech && entry.date > from && entry.date <= to && !entry.stolenFrom);
+    if (!found) return [];
+    return [{ id: row.id, researchId: row.id, tag: TAG, started: row.started || undefined, active: false, completedOn: found.date, workingPrototype: false }];
+  });
 }
 
 export function projectsOf(world, date) {
@@ -99,21 +124,30 @@ export function workshopSlotsOf(world, date) {
 }
 
 // The snapshot every native event module reads: built fresh from the live world, never saved.
-export function nativeEventSnapshot(world, game, { campaignId, activeId, shared = false } = {}) {
+export function nativeEventSnapshot(world, game, { campaignId, activeId, shared = false, busy = false, before, from } = {}) {
   const date = text(game?.gameDate);
   const player = text(game?.country);
-  const projects = projectsOf(world, date);
+  const live = projectsOf(world, date);
+  const finished = finishedDuring(before, world, from, date);
+  const projects = [...live, ...finished];
   return {
-    campaignId, ...(activeId !== undefined ? { activeId } : {}), shared, player, viewer: player, date, game, world,
+    campaignId, ...(activeId !== undefined ? { activeId } : {}), shared, busy, player, viewer: player, date, game, world,
     registry: nativeEventRegistry(),
     projects,
     workshopSlots: workshopSlotsOf(world, date),
     meetingSlots: [],
     reviewers: [],
-    opportunities: projects.filter((p) => p.active).map((p) => ({
-      campaignId, trigger: "research.weekCompleted", projectId: p.id, eligibleFrom: p.started || world?.nativeEvents?.through || date,
-      facts: { activeResearchTag: TAG, workingPrototype: p.workingPrototype },
-    })),
+    opportunities: [
+      ...live.filter((p) => p.active).map((p) => ({
+        campaignId, trigger: "research.weekCompleted", projectId: p.id, eligibleFrom: p.started || world?.nativeEvents?.through || date,
+        facts: { activeResearchTag: TAG, workingPrototype: p.workingPrototype },
+      })),
+      // Weeks earned before it was finished, through the day of discovery.
+      ...finished.map((p) => ({
+        campaignId, trigger: "research.weekCompleted", projectId: p.id, eligibleFrom: p.started || from, eligibleThrough: p.completedOn,
+        facts: { activeResearchTag: TAG, workingPrototype: false },
+      })),
+    ],
   };
 }
 
@@ -127,7 +161,7 @@ export function activateNativeEvents(world, game, options = {}) {
 // After a skip from `from` to the game's date has settled. The world unchanged when off, or when the engine refuses.
 export function landNativeEvents(world, game, from, options = {}) {
   if (!nativeEventsOn(world) || !from || from === game?.gameDate) return { world, accepted: [] };
-  const prepared = prepareChains(nativeEventSnapshot(world, game, options));
+  const prepared = prepareChains(nativeEventSnapshot(world, game, { ...options, from }));
   const planned = plan(prepared, from, prepared.date);
   const accepted = acceptPlan(prepared, planned, from);
   if (!accepted.ok) return { world, accepted: [], refused: accepted.reason };

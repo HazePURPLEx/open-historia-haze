@@ -102,9 +102,9 @@ test("the cold-start test offers what its recorded result allows", () => {
   assert.match(failed.body.english, /still shows the drift/);
 });
 
-test("every one of the fifteen events shows as a whole card, and every choice has its outcome", () => {
+test("every one of the thirteen events shows as a whole card, and every choice has its outcome", () => {
   const definitions = ROBOTICIST_PACK.definitions;
-  assert.equal(definitions.length, 15);
+  assert.equal(definitions.length, 13);
   for (const definition of definitions) {
     const facts = ROBOTICIST_EVENT_CASES[definition.id]?.cardFacts;
     assert.ok(facts, `${definition.id}: card facts`);
@@ -154,12 +154,11 @@ test("the pack is whole: unique ids, every trigger, condition and effect listed 
   assert.deepEqual(first.requires, { activeResearchTag: "robotics", minimumActiveDays: 7, power: "Absolute Mind" });
 });
 
-test("the familiar face keeps attention from ever meaning interest; the invitation needs both adults' recorded interest", () => {
-  const familiar = ROBOTICIST_PACK.definitions.find((definition) => definition.id === "roboticist.familiarFace");
-  assert.equal(familiar.chancePerWeek, 0.05);
-  assert.deepEqual(familiar.chanceModifiers, { looks: { 8: 1.5, 10: 3 }, magnetismFull: 2, socialGathering: 2, cap: 0.6 });
-  assert.ok(familiar.requires.contactAdult && familiar.requires.playerAdult);
-  assert.deepEqual(familiar.choices.map((choice) => choice.effect), ["logConversation", "dismiss"]);
+test("no rival and no chance meeting: events 6 and 9 are gone; the invitation needs both adults' recorded interest", () => {
+  // The owner removed "A rival takes notice" and "A familiar face" (21 December 2026).
+  const ids = ROBOTICIST_PACK.definitions.map((definition) => definition.id);
+  assert.ok(!ids.includes("roboticist.rivalNotice") && !ids.includes("roboticist.familiarFace"));
+  assert.ok(!("rivalNotice" in ROBOTICIST_PACK.texts) && !("familiarFace" in ROBOTICIST_PACK.texts));
   const invitation = ROBOTICIST_PACK.definitions.find((definition) => definition.id === "roboticist.invitationForTwo");
   assert.ok(invitation.requires.mutualInterest && invitation.requires.contactAdult && invitation.requires.playerAdult);
   assert.ok(invitation.choices.some((choice) => choice.effect === "declineInvitation"));
