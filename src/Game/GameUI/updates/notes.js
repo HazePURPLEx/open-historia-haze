@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // How people take his powers (runtime/powersInPlay.js powerReactionsText).
+    id: "2026-12-people-take-your-powers",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "How people take your powers",
+      items: [
+        "People who see your powers at work, or learn your secret, now react as people really would: most are drawn in, some are awed and think you a god, a few are scared.",
+        "Some reach out like groupies, texting to offer themselves, and powerful women seek you out.",
+        "Now and then someone sees a weapon: they want revenge on an ex or a rival, protection, or a favour.",
+        "Nobody starts a cult on their own: founding one is yours to do.",
+      ],
+    }],
+  },
+  {
     // Dick on his own (runtime/dicksBook.js bookBlock): flirting with her pussy uninvited in ordinary conversation.
     id: "2026-12-dick-on-his-own",
     kind: "minor",

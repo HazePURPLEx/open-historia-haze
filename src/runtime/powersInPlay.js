@@ -150,6 +150,37 @@ export const presenceText = (character, { skip = false } = {}) => {
   ].filter(Boolean).join("\n");
 };
 
+// How people take his powers when they see one at work, know his secret, or meet what his identity has done: the
+// spread of real reactions to something impossible and that powerful ("some women are attracted to the powerful guy with
+// super powers, a few may be scared, some may see it a way to get revenge on others"; "Say i women sees you chain
+// lighting people, some may think who shit thats a god ... he should natrually attract women of power"; then "don't
+// create cults ... i want to control those ... they may text offering there selfs, as say a groupie would do",
+// HazePURPLEx, 2026-12-21): awe and worship as a reaction, never a following or a cult record (his to found); those drawn
+// in may reach out and offer themselves. "" for a sheet with no powers but those for a scene.
+const DRAWN = "Drawn to it, the most common: thrilled, wanting to be near him, flirting harder, asking to see it again. Some reach out as a groupie would, offering themselves: a text if they have his number (in a time skip's texts, or texting him first), a message on Rostra, a note slipped to him, turning up where he is. Power draws power: women of power above all (a chief executive, a minister, an heiress, a star, a crime boss) seek him out, test him, invite him in, and want to be his equal or his.";
+const WORSHIP = "Awe, for some: to them he is a god, or something more than human. They stare, whisper, pray, tell everyone they know and want to be near him, the Emperor most of all among people who have no idea who he is. No following or cult forms from it on its own: founding one is his alone to do.";
+const SCARED = "Scared, some: they flinch, keep their distance, avoid being alone with him, and may tell someone or go to the police.";
+const SCHEMING = "Opportunists, now and then: they see a weapon, for revenge on an ex, a boss or a rival, for protection, money or a favour; someone who knows his secret may try to bargain with it.";
+const OTHERS = "Others: a believer who wants proof, a sceptic, a scientist desperate to study him, a rival who feels threatened.";
+export const powerReactionsText = (character, { skip = false } = {}) => {
+  const c = normalizeCharacter(character);
+  if (!c.powers.some((power) => !power.scene && !powerIsOff(power))) return "";
+  const head = "When someone sees one of his powers at work, knows his secret, or meets what one of his identities has done, they react as people really do to something impossible and this powerful, each by who they are:";
+  const own = "Mostly drawn in or awed; fear and scheming now and then. Their interest, worship and choices are their own: nobody is controlled, and everyone who wants him or offers themselves is an adult.";
+  if (skip) return ["How people take his powers:", head, DRAWN, WORSHIP, SCARED, SCHEMING, OTHERS, own, "A reaction that lasts goes on their card (feels, in the circle's updates)."].join(" ");
+  return [
+    "[How People Take His Powers]",
+    head,
+    `- ${DRAWN}`,
+    `- ${WORSHIP}`,
+    `- ${SCARED}`,
+    `- ${SCHEMING}`,
+    `- ${OTHERS}`,
+    own,
+    "A reaction that lasts goes on their Inner Circle card: feels: <how they take him>.",
+  ].join("\n");
+};
+
 export const powersLastBlock = (character, { date = "", question = "", world = null } = {}) => {
   const c = normalizeCharacter(character);
   // (Only for a sheet that says which are always on: one without, from before, keeps its powers where they stood.)
@@ -170,6 +201,7 @@ export const powersLastBlock = (character, { date = "", question = "", world = n
     using ? powerUsedBlock(using, { did: world ? applyPowerUse(world, using, { date }).did : [] }) : "",
     // Last of all: how people take him.
     presenceText(c) ? `\n${presenceText(c)}` : "",
+    powerReactionsText(c) ? `\n${powerReactionsText(c)}` : "",
   ].filter(Boolean).join("\n");
 };
 export const seenText = (character) => {
@@ -192,6 +224,7 @@ export const powersSkipText = (character, { player = "the player", date = "" } =
     scenePowersMeant(c, { date }),
     due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Have at least one of this period's events turn on one or more of them.` : "",
     presenceText(c, { skip: true }),
+    powerReactionsText(c, { skip: true }),
     `Those marked [secret] are known to him alone${seenText(c) ? `, but for those who have seen them. ${seenText(c)}` : "."} They never appear in the news, in what anyone else knows, or in an event's public account, unless an event has him use one where people plainly see it: then they react to what they saw.`,
     `In characterUpdates. ${filingRule(c, "power use")} Where an event has somebody see one at work: power seen | name: <it> | by: <who>.`,
   ].filter(Boolean).join("\n");

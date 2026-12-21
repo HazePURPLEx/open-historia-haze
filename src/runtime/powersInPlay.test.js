@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 import { advisorCharacterBlock, fileCharacterReply, normalizeCharacter, skipCharacterBlock, withBuildsDone } from "./character.js";
 import { speakerCircleBlock, skipCircleBlock } from "./circle.js";
-import { applyPowerUse, powersDue, powersLastBlock, powersSkipText, presenceText, readPowerUse } from "./powersInPlay.js";
+import { applyPowerUse, powerReactionsText, powersDue, powersLastBlock, powersSkipText, presenceText, readPowerUse } from "./powersInPlay.js";
 import { MOMENTS_MOST, backTo, momentsToday, rewindNote, withMoment } from "./rewind.js";
 import { dayPlan } from "./schedule.js";
 import { beginBuild, productOf } from "./workshopRecords.js";
@@ -194,7 +194,7 @@ test("the most overdue always-on power comes first, so each takes its turn", () 
 test("how people take him: last in the Advisor's prompt and in a skip, seen by everyone, both sides of it", () => {
   const c = { looks: 10, powers: [{ name: "Magnetism", always: true, every: 3, does: "People are drawn to him.", settings: ["Off", "Low", "Full"], setting: "Full", secret: true }, { name: "Absolute Mind", always: true, every: 2, does: "IQ 175.", secret: true }] };
   const last = powersLastBlock(c, { date: "2016-01-10" });
-  assert.ok(last.trimEnd().endsWith(presenceText(c)), "last of all");
+  assert.ok(last.includes(presenceText(c)) && last.trimEnd().endsWith(powerReactionsText(c)), "last of all, then how people take his powers");
   assert.match(last, /\[How People Take Him: Every Reply\]/);
   assert.match(last, /the most beautiful man most of them will ever see \(10 out of 10\)/);
   assert.match(last, /Magnetism \(now Full\), Absolute Mind|Absolute Mind.*Magnetism \(now Full\)/);
@@ -234,4 +234,25 @@ test("high looks can still influence decisions on a sheet without a powers block
     assert.ok(sheet.includes("His looks can sway decisions"));
   }
   assert.ok(!advisorCharacterBlock({ looks: 5 }).includes("His looks can sway decisions"));
+});
+
+// "some women are attracted to the powerful guy with super powers, a few may be scared, some may see it a way to get
+// revenge ... some may think who shit thats a god ... he should natrually attract women of power"; "don't create cults
+// ... i want to control those ... they may text offering there selfs, as say a groupie would do" (HazePURPLEx, 2026-12-21).
+test("how people take his powers: drawn in, awed, scared, scheming; groupies reach out; no cult forms on its own", () => {
+  const c = { powers: [{ name: "Lightning", does: "Chain lightning." }, { name: "The Grip", scene: true, does: "x" }] };
+  const block = powerReactionsText(c);
+  assert.match(block, /^\[How People Take His Powers\]/);
+  assert.match(block, /Drawn to it, the most common/);
+  assert.match(block, /Some reach out as a groupie would, offering themselves: a text if they have his number/);
+  assert.match(block, /Power draws power: women of power above all \(a chief executive, a minister, an heiress, a star, a crime boss\)/);
+  assert.match(block, /to them he is a god/);
+  assert.match(block, /No following or cult forms from it on its own: founding one is his alone to do\./);
+  assert.match(block, /Scared, some/);
+  assert.match(block, /Opportunists, now and then: they see a weapon, for revenge on an ex, a boss or a rival/);
+  assert.match(block, /nobody is controlled, and everyone who wants him or offers themselves is an adult/);
+  assert.doesNotMatch(block, /\[HOUSEHOLD\] cult add|member add/);
+  assert.match(powersSkipText(c, { player: "Rowan", date: "2016-01-10" }) || "", /How people take his powers:|^$/);
+  assert.equal(powerReactionsText({ powers: [{ name: "The Grip", scene: true }] }), "", "scene powers alone: nothing to see");
+  assert.match(powerReactionsText(c, { skip: true }), /^How people take his powers: .*A reaction that lasts goes on their card/);
 });
