@@ -607,7 +607,7 @@ export const skipCircleBlock = (circle, { player = "", date = "" } = {}) => {
   const who = player || "the player";
   return [
     `[${who}'s Inner Circle, Friends, Secret Agents and the People in His Life]`,
-    `The people around ${who}, as the game keeps them. Each carries on with their assignment and standing orders, with the powers written here; a dead, missing or captured one does nothing.`,
+    `Each carries on with their assignment and standing orders, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
     ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),

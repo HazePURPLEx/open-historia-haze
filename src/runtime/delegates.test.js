@@ -10,7 +10,7 @@ const sheet = (salary) => ({ ...emptyCharacter(), businesses: [{ name: "Z Corpo 
 
 test("the skip files whoever he hires to run part of a company, with the pay agreed, and nobody he did not", () => {
   const rule = characterUpdatesRule("Zandar");
-  assert.match(rule, /Someone he himself hires, promotes or appoints this period to run part of one of his companies, by his own order or plan \(never one the story brings in on its own[\s\S]*business update \| name: <the company> \| director: <who> \| role: <CEO, CMO, CFO, CTO, COO, or Director> \| salary: <a year: the pay agreed; where the story named no figure, what such a hire was paid then; 0 only for one who works unpaid>/);
+  assert.match(rule, /Someone he himself hires, promotes or appoints to run part of one of his companies, by his own order or plan \(never one the story brings in on its own[\s\S]*business update \| name: <the company> \| director: <who> \| role: <CEO, CMO, CFO, CTO, COO, or Director> \| salary: <a year: the pay agreed, else what such a hire was paid then; 0 only for one who works unpaid>/);
 });
 
 test("a paid role director runs her part, and the story is told so; an unpaid one is not yet", () => {
