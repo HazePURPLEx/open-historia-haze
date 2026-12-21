@@ -136,3 +136,7 @@ The console and address switch is gone. "Event cards" is a toggle in the game's 
 The request comparison's control game sets it off when it is created. Control against on, two 7-day skips: the control stays off, the on game has a card pending, and every request is identical.
 
 Feature, catalog, notice, no-gradients and native tests: 201 pass. The pinned defaults in `gameFeaturesPersistence.test.js` now include `nativeEvents: true`.
+
+## Checkpoint 4 · Roboticist 6.5 · 21 December
+
+[Integration handoff and test results](final-review.md). The owner confirmed 13 events and approved local simulation for plausible encounters. The integration at `99ca0d5a` takes checkpoint 3b, the attraction description correction and trunk `d1735f67`. The earlier open items on real saves, encounter sources, diary reminders and the notice are covered in the handoff.

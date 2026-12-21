@@ -4,7 +4,7 @@
 
 The integrator keeps this file up to date after every merge into the trunk. If something here is out of date, say so in your report; do not quietly work around it.
 
-*Last updated: 21 December 2026, trunk `4ba322f1`.*
+*Last updated: 21 December 2026, native event integration `99ca0d5a` on trunk `d1735f67`.*
 
 ## The project
 
@@ -19,9 +19,9 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 | Branch | What it is |
 |---|---|
 | **`fix-advisor-integration`** | **The trunk.** Everything finished is here, and the owner plays it. Branch from it as it is on GitHub. |
-| `native-events/integration` | Native event cards for the Roboticist: being tested, not ready for the trunk (below). |
+| `native-events/integration` | Checkpoint 3b. Included in the [final integration](docs/integration/native-events/final-review.md). |
 | `native-events/core`, `/effects`, `/cards`, `/qa` | The native event builders' own branches: already merged into `native-events/integration`. |
-| `patches/attraction-prompt` | Waiting for review: drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
+| `patches/attraction-prompt` | Integrated. Drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
 | `patches/roboticist-6.5-first-impressions` | **Not to be merged.** Reviewed 21 December: it decides by word lists. "How people take him" replaced it. |
 | `persistent-world-changes` | Left to its own agent. Do not touch it. |
 
@@ -29,19 +29,14 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **21 Dec · Native events.** The Roboticist has 13 private event cards in the Advisor and timeline. See the [handoff](docs/integration/native-events/final-review.md) for the local rules, tests and limits. The character description now agrees with the decisions rule for attractiveness.
+
 - **21 Dec · People notice him.** "How people take him" is the last thing the Advisor reads, and time skips get it too. The pull is shown most of the time: decisions sway his way and many people want him. The cost about one time in four: he is treated as a face, not a person. Interest goes on the person's Inner Circle card (`feels`). People rated 8 to 10 on their profile catch his eye, and Dick says so. His always-on powers are named in turn, the most overdue first. Code: `src/runtime/powersInPlay.js` (`presenceText`), `src/runtime/strikingPeople.js`.
 - **21 Dec · Dick's calls.** `CALL > <her name>` (sent from Dick's page) plays a dirty phone call between Dick and her pussy's voice about what he will do to her, built from her records. Her voice is set once and kept. It is talk, never a scene. Code: `src/runtime/dicksBook.js` (`callOf`, `callBlock`).
 - **20 Dec · Events.** An event filed as "It happened" keeps the player's own words, every event of his says where it happened, and a country's map point is in its main body of land.
 - **20 Dec · Phase 1B.** Plans, travel and household history stay consistent across time skips.
 - **20 Dec · Politics stage 1.** Records follow the story: office changes as compact lines, elections in a life skip, bad seat counts no longer sink a batch.
 - **20 Dec · Roboticist 6.3 to 6.5.** Election dates and the governments of 1 January 2016, the Lightning power, and the Emperor's opening (struck by a hundred blue and gold bolts on live television).
-
-## Being worked on
-
-**Native event cards** (`native-events/integration`; plan [docs/integration/native-event-engine.md](docs/integration/native-event-engine.md); log [docs/integration/native-events/integration-log.md](docs/integration/native-events/integration-log.md)). Small events planned on the device with no AI call and **zero growth in what is sent to the AI**, shown as cards with choices in the Advisor and on the timeline. A setting called "Event cards" sits in the game's setup, under Personal screens. 13 Roboticist events. Events 1 to 3 play end to end. Still to do:
-- a run with a real save, with screenshots;
-- the facts events 4 to 13 need, each by the owner's rules;
-- the update notice.
 
 ## The owner's decisions to keep
 
@@ -53,12 +48,11 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 - **English only.** Language-pack test failures do not matter.
 - **Attractiveness has both sides.** People are interested in him, and it sways their decisions. About one time in four he is treated as a face, not a person. Their interest and choices are their own.
 - **Dick's calls are dirty talk** about what he will do, never a business deal.
-- **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. No reviewers yet.
+- **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. A working scientist the player knows can consider a review. Encounters are simulated locally from dated records. Buttons send choice IDs. Never parse the player's words for a choice.
 - **Adult content** follows one policy for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).
 
 ## Waiting on the owner
 
-- **Native events:** which facts make events 4 to 13 happen (contacts, demos, press, photos, footage, the June and July 2016 checkpoints, reviewers).
 - **Known gaps he has been told about, not yet started:**
   - time skips do not add to Dick's night log, so his numbers and mood go stale;
   - reviews only come from played scenes;
