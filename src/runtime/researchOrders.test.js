@@ -116,3 +116,45 @@ test("a research build leaves existing jobs intact, works from completion and ca
   assert.equal(second.world.science.research[0].progress,out.world.science.research[0].progress);
   assert.equal(settleCommitments(reopen(out.world),start,end,{player:"P"}).world.character.ais.length,2);
 });
+
+test("another player's goal cannot choose work, and explicit general automation stays independent",()=>{
+  const w=order(make(),goal).world;
+  assert.equal(settleResearch(w,"Other",start,end).spent,0);
+  const a=order(w,"Let my research team carry on","general").world;
+  const result=skip(a);
+  assert.deepEqual(names(result),["Circuits","Controls","Assembly","Poetry","Engines"]);
+  assert.equal(result.world.science.settings.carryOn,true);
+  assert.equal(commitmentsOf(result.world,"P").filter(row=>row.status==="active").length,1);
+  const automated=make();
+  automated.science.settings.auto=true;
+  assert.equal(names(skip(order(automated,goal).world)).length,5);
+});
+
+test("a specialist can be cancelled before delivery without losing or duplicating other work",()=>{
+  const draft=order(make(),"Build an advanced AI for research").world;
+  const row=commitmentsOf(draft,"P")[0];
+  const revoked=withCommitmentCancelled(draft,"P",row.id,start);
+  assert.ok(!skip(reopen(revoked)).world.character?.ais?.length);
+  const w=make();
+  w.character={ais:Array.from({length:30},(_,i)=>({id:"id"+i,name:"AI"+i,tier:"advanced"}))};
+  assert.equal(order(w,"Build an advanced AI for research").world,w);
+  const full={...draft,character:w.character};
+  const delayed=skip(full).world;
+  assert.equal(commitmentsOf(delayed,"P")[0].status,"active");
+  delayed.character.ais.pop();
+  const released=skip(reopen(delayed),end,"2016-08-01").world;
+  assert.equal(released.character.ais.length,30);
+  assert.equal(commitmentsOf(released,"P")[0].ended,"2016-07-02");
+});
+
+test("the forecast uses the real research handover date and keeps its copy private",()=>{
+  const w=make();
+  w.science.settings.baseDays=Array(10).fill(120);
+  const a=order(w,"Build an advanced AI for research and continue my research on Assembly").world;
+  const initial=structuredClone(a);
+  const forecast=researchForecastText(a,"P",{origin:start,to:end});
+  assert.deepEqual(a,initial);
+  const out=skip(a);
+  assert.ok(out.discovered.length>0);
+  for(const row of out.discovered) assert.ok(forecast.includes(row.date+": "+row.name));
+});

@@ -462,12 +462,12 @@ const delegateOp = (world, op, context, stamp, done) => {
     if (plan?.done) return no("You already know " + op.focus + ".");
     const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "research" && isLive(item) && foldName(item.focus) === foldName(op.focus));
     if (already) return no(`${already.assignee.name} is already carrying your research on.`);
-    const item = { ...stamp, kind: "delegate", domain: "research", status: "active", assignee: who, focus: plan?.name || "", ...(plan ? { goalMode:plan.mode } : {}), task: plan ? "Research " + plan.name : "Research carried on" };
+    const item = { ...stamp, kind: "delegate", domain: "research", status: "active", assignee: who, focus: plan?.name || "", ...(plan ? { goalMode:plan.mode } : {}), task: plan ? (plan.mode === "field" ? "Keep working in " : "Reach ") + plan.name : "Research carried on" };
     // The science goes on by itself from now, discovery after discovery, within each time skip (science.js carryOn).
     const science = world.science && typeof world.science === "object" ? { ...world.science, settings: { ...(world.science.settings || {}), carryOn: true } } : world.science;
     if (plan) {
       const detail = plan.mode === "tech" ? "I’ll work through its prerequisites and stop at the goal." : "I’ll keep this field moving as new work opens up.";
-      return done(putItem({ ...world, science }, { ...item, detail }), item.task + ". " + detail + " New projects use standard funding.", item);
+      return done(putItem({ ...world, science }, { ...item, detail }), "I’ve set " + plan.name + " as your research " + (plan.mode === "field" ? "focus" : "goal") + ". " + detail + " New projects use standard funding.", item);
     }
     return done(putItem({ ...world, ...(science ? { science } : {}) }, item), `${who.kind === "team" ? "Your research team carries" : `${who.name} carries`} your research on${op.focus ? ` (${op.focus})` : ""} without you: an idle lab starts the next thing it can, and every project keeps moving at each time skip.`, item);
   }

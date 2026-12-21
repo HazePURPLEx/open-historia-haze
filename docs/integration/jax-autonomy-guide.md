@@ -1,12 +1,65 @@
 # What JAX can do while you advance time
 
-Fate London Roboticist 6.5 · 21 December 2026 · [Development build 427506e4](https://github.com/HazePURPLEx/open-historia-haze/tree/427506e4ee1c85200069da0674768ae51a9582b1)
+Fate London Roboticist 6.5 · 21 December 2026 · `feature/jax-autonomy`
+
+## Give JAX a goal from the main Advisor chat
+
+In a fresh London life, send this as one message.
+
+> Build an advanced AI for research and continue my research on Clinical Research.
+
+Check **Standing orders** in the planner. You should see a build and a research goal. Each can be revoked separately. Advance one month, reopen the save and ask **“What did I miss?”**. Check the actual job in **Workshop** and the discoveries in **Science**.
+
+| Date in the test life | What the saved game showed |
+| --- | --- |
+| 1 January 2016 | JAX accepted both jobs in one change. Asking “Could I build an advanced AI for research?” beforehand had made no changes. |
+| 3 January | The team discovered Memory and Study. |
+| 4 January | Researcher1 entered service as an Advanced AI with a research job. Only research permission was enabled. |
+| 6 January | The team discovered Chemistry Lab. |
+| 8 January | The team discovered Patient Advocacy. |
+| 13 January | Clinical Research was complete. The team stopped choosing projects for this goal. |
+| 1 February | The reopened save showed both orders done and no remaining standing orders. The AI kept its research job for future projects. |
+
+Dates depend on the science tree, labs, funding, prior knowledge and capabilities in your save. The researcher helps from the date it becomes available. The order leaves existing AIs and their jobs intact.
+
+## Choose how much to delegate
+
+| What you want | What to say | What JAX does |
+| --- | --- | --- |
+| One technology | “Continue my research on Product Manufacturing.” | Follows the prerequisite chain, including other fields, and stops choosing work once the technology is known. |
+| Ongoing work in a field | “Let my research team carry on with Craft.” | Prioritises available projects in the field and their prerequisites. Waits for new work when the field runs out. |
+| General research | “Let my research team carry on.” | Keeps selecting available topics across the tree. This gives broader authority and may include subjects you have little interest in. |
+| A specialist | “Build an advanced AI for research.” | Builds a new AI and assigns the job automatically. It can speed existing work. This instruction alone starts no paid lab projects. |
+| A current report | “What are my standing orders?” | Lists live commitments, including the current research step or a blocker after a skip. Check each account separately for its financial policies. |
+| A summary | “What did I miss?” | Reports the latest period's commitment results and missed plans. This is a limited report covering orders and the diary. |
+| Stop selecting future projects | “Cancel research on Craft.” | Revokes that order. Use Science to pause an already funded project. Review separate general orders and automatic research settings if you want all labs to stop. |
+
+Use names from **Science**. Existing discoveries count. Cycles, missing prerequisites, grant-only items, unavailable labs and insufficient funds can prevent progress. JAX cannot grant a discovery or unpause a project to get around them. New work uses the existing standard funding rules. Research permission on an AI is separate from your approval to fund the team's work.
+
+The local route handles complete supported requests in a solo, record-keeping chief Advisor conversation. It reads the actual saved orders, with no extra model request or new prompt instructions. A request mixing research with purchases or unrelated business still goes through ordinary reply filing. The same applies to unfamiliar phrasing. Check the saved result before relying on it.
+
+## How this was verified
+
+- The [chat tests](../../src/Game/AI/advisorRoute.test.js) exercise the send function and the production conditions that select local handling with ordinary filing enabled. They check questions, quotes, mixed messages, delayed writes, cancellation, undo, retries and other speakers.
+- The [simulation tests](../../src/runtime/researchOrders.test.js) cover the planner, same-skip follow-through, funding, permissions, forecasts, saves, separate players, capacity and the handover date. See the [research planner](../../src/runtime/researchOrders.js) and [science settlement](../../src/runtime/science.js).
+- A separate temporary headless probe used the 6.5 archive, London start form, starting kit, real save writer and a fresh process for the skip and reload. It used the chat harness with ordinary filing enabled and a quiet mock timeskip. The research instruction and follow-up reports used zero provider calls. The initial question used one mock reply. No live model or browser was used.
+- The 413 targeted tests passed with zero skips, including update notices, translation catalog coverage and the gradient check. These commands use a Bash shell at the repository root.
+
+```bash
+OH_QA_ROBOTICIST=6.5 node --test src/runtime/{advisor*.test,aiDevelopment.test,ais.test,autonomousLife.test,commitments.test,companyDesk.test,delegateInitiative.test,delegates.test,delegationStress.test,mirrorInitiative.test,enterprise*.test,investments.test,venturesRun.test,skipConsistency.test}.js src/Game/AI/{advisorFiling,advisorFilingQueue,advisorReliability,advisorRoute,advisorTransactions,lifeAdvisor,lifeOrderLevers}.test.js src/runtime/{ventures,socialManager,researchOrders,science}.test.js src/Game/GameUI/companyDesk.test.js src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js src/runtime/eventIntelligence.test.js src/Game/AI/lifeFocus.test.js
+```
+
+## Earlier autonomy audit
+
+The rest of this document records the [earlier development build](https://github.com/HazePURPLEx/open-historia-haze/tree/427506e4ee1c85200069da0674768ae51a9582b1). Its figures are historical.
+
+**Correction to the earlier chat evidence.** The first mock harness supplied the command executor directly to the send function. In a normal London life that build usually routed messages through the provider's record lines instead. The old examples below demonstrate what the executor and simulation could save. They do not establish that an ordinary live reply would create those orders. This branch adds reliable local handling for the research instructions and reports above. It leaves broader company, trading and relationship filing unchanged.
 
 **Give JAX the order once, then check what was saved.** An active standing order can run across multiple skips and reloads. A completed task stops. Some ongoing permissions live with the company, venture or AI, outside the standing orders list.
 
 The 6.5 scenario asks JAX to work quietly and report when asked (chat rules 3.2 and 5.2). Silence alone tells you little. Game time advances the work. Leaving the app open for an hour does not advance a month.
 
-## Try this in a new London life
+## Earlier compound-order test
 
 Use the main Advisor and send the following as one message. This is the wording exercised in the mock chat test.
 
@@ -28,7 +81,7 @@ The test life also received the three separate orders below before the first ski
 
 ## Orders worth keeping
 
-Each of these three messages went through the main Advisor send path with a mock reply containing no record lines. The engine saved each order. Use the actual company name if the reference is ambiguous.
+These three messages used the earlier harness with the executor enabled and a mock reply containing no record lines. The engine saved each order. Use the actual company name if the reference is ambiguous.
 
 | Send once | What keeps happening | How to check or stop it |
 | --- | --- | --- |
@@ -110,4 +163,4 @@ node --test src/runtime/{advisor*.test,aiDevelopment.test,ais.test,autonomousLif
 node --test src/runtime/{ventures,socialManager}.test.js src/Game/GameUI/companyDesk.test.js
 ```
 
-This guide records observed behaviour at the pinned revision. No gameplay, scenario, prompts or saved games in the repository were changed.
+The earlier audit was documentation only. The research update at the top of this guide is on the separate feature branch.

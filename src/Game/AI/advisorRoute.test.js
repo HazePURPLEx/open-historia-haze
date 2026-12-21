@@ -801,3 +801,17 @@ test("questions, quoted orders, ordinary life filing and other speakers stay out
     assert.equal(y.writes,0);
   }
 });
+
+test("a delayed command cannot move into a new turn or restore an undone research mandate", async()=>{
+  const x=researchRoute({readJson: async()=>({country:"P",gameDate:"2016-01-02",round:2})});
+  await x.send("Let my research team carry on with Gears.");
+  assert.equal(x.writes,0);
+  const y=researchRoute();
+  await y.send("Let my research team carry on with Gears.");
+  assert.equal(y.world.advisorOrders.commitments.length,1);
+  y.world=normalizeWorldState(undoRecordChange(y.world,"change-1").world);
+  await y.send("Let my research team carry on with Gears.");
+  assert.equal(y.writes,1);
+  assert.ok(!y.world.advisorOrders?.commitments?.length);
+  assert.ok(!y.world.science.settings.carryOn);
+});

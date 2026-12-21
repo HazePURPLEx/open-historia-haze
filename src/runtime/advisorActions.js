@@ -10,16 +10,21 @@ import { classifyRequest } from "./advisorProposals.js";
 // reply filing. The operation itself is parsed again on the guarded live world.
 export function localResearchRequest(text, world) {
   const intent = advisorIntent(text, world);
-  if (intent?.query === "commitments" || intent?.query === "missed") return "report";
+  // Keep broad catch-up questions with the narrator. Only explicit order
+  // reports belong here, and no diagnostic or quoted clause may be dropped.
+  if (intent?.query === "commitments" || (intent?.query === "missed" &&
+      /^what did i miss[?!.]*$/i.test(unaddress(String(text).trim())))) return "report";
+  if (contextOnly.test(text) || qualified.test(text) || /\bimagine\b/i.test(text)) return "";
   if (!intent?.clauses?.length) return "";
   const s = world?.science;
-  const targets = [...(s?.tree || []), ...(s?.settings?.fields || [])];
+  const targets = [s?.tree, s?.settings?.fields].filter(Array.isArray).flat();
   const supported = intent.clauses.every(step => {
-    if (step.kind === "cancel") return Boolean(step.researchFocus);
+    if (step.kind === "cancel") return Boolean(step.researchFocus) &&
+      world?.advisorOrders?.commitments?.some(row => row?.domain === "research" && row.focus?.toLowerCase() === step.researchFocus.toLowerCase());
     if (step.kind !== "delegate") return false;
     if (step.domain === "ai") return step.researchBuild === true;
     if (step.domain !== "research") return false;
-    return step.focus ? targets.some(row => row?.name?.toLowerCase() === step.focus.toLowerCase())
+    return step.focus ? targets.some(row => String(row?.name || "").toLowerCase().replace(/^the /, "") === step.focus.toLowerCase())
       : step.assignee === "research team";
   });
   return supported ? "order" : "";
