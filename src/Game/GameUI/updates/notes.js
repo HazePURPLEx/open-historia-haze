@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // How people take him (runtime/powersInPlay.js presenceText) and the due powers in turn (powersDue).
+    id: "2026-12-people-notice-you",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "People notice you",
+      items: [
+        "Your looks and the powers that show in your company, like Magnetism and a mind like yours, now come through in every conversation: people stare, lose their thread, compliment you, tease you or are stunned by how fast you think, and say so.",
+        "Time skips show it too: the people you meet react to you.",
+        "Your always-on powers now take turns to matter, so none is forgotten.",
+        "Nobody learns they are powers, and their attention never decides anything for them.",
+      ],
+    }],
+  },
+  {
     // Dick's calls (runtime/dicksBook.js callBlock, CALL >): dirty talk, not a business deal (HazePURPLEx, 2026-12-21).
     id: "2026-12-dick-calls",
     kind: "minor",

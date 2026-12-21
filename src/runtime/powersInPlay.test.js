@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 import { advisorCharacterBlock, fileCharacterReply, normalizeCharacter, skipCharacterBlock, withBuildsDone } from "./character.js";
 import { speakerCircleBlock, skipCircleBlock } from "./circle.js";
-import { applyPowerUse, powersDue, powersLastBlock, powersSkipText, readPowerUse } from "./powersInPlay.js";
+import { applyPowerUse, powersDue, powersLastBlock, powersSkipText, presenceText, readPowerUse } from "./powersInPlay.js";
 import { MOMENTS_MOST, backTo, momentsToday, rewindNote, withMoment } from "./rewind.js";
 import { dayPlan } from "./schedule.js";
 import { beginBuild, productOf } from "./workshopRecords.js";
@@ -176,4 +176,33 @@ test("the Advisor and a time skip are told what a power only for a scene is, and
   const trained = JSON.stringify(planSuggestions({ character }));
   assert.ok(trained.includes("Train Master Roboticist") && !trained.includes("The Grip"));
   assert.equal(readyPowersFor([], { bedroom: true }).find(({ power }) => power.name === "The Grip").record.scene, true, "added with one press, it is for a scene too");
+});
+
+// "the magnitism and attractiness and even the genious are barely mentioned by the advisor during convos ... NO npcs
+// even mention it" (HazePURPLEx, 2026-12-21).
+test("the most overdue always-on power comes first, so each takes its turn", () => {
+  const c = { looks: 10, powers: [
+    { name: "Kinetic Engine", always: true, every: 7, does: "x" },
+    { name: "Fortune Thread", always: true, every: 7, does: "x", lastUsed: "2016-01-01" },
+    { name: "Absolute Mind", always: true, every: 2, does: "x", lastUsed: "2016-01-01" },
+    { name: "Magnetism", always: true, every: 3, does: "x", lastUsed: "2016-01-02" },
+  ] };
+  // Never shown first; then by how far past its own days (Absolute Mind 9/2, Magnetism 8/3, Fortune 9/7).
+  assert.deepEqual(powersDue(c, "2016-01-10").map((p) => p.name), ["Kinetic Engine", "Absolute Mind", "Magnetism", "Fortune Thread"]);
+});
+
+test("how people take him: last in the Advisor's prompt and in a skip, seen by everyone, deciding nothing", () => {
+  const c = { looks: 10, powers: [{ name: "Magnetism", always: true, every: 3, does: "People are drawn to him.", settings: ["Off", "Low", "Full"], setting: "Full", secret: true }, { name: "Absolute Mind", always: true, every: 2, does: "IQ 175.", secret: true }] };
+  const last = powersLastBlock(c, { date: "2016-01-10" });
+  assert.ok(last.trimEnd().endsWith(presenceText(c)), "last of all");
+  assert.match(last, /\[How People Take Him: Every Reply\]/);
+  assert.match(last, /the most beautiful man most of them will ever see \(10 out of 10\)/);
+  assert.match(last, /Magnetism \(now Full\), Absolute Mind|Absolute Mind.*Magnetism \(now Full\)/);
+  assert.match(last, /shows at least one person reacting to it, and people say so in their own words/);
+  assert.match(last, /That they are powers is his secret; what they do, everyone sees/);
+  assert.match(last, /It decides nothing for anyone/);
+  assert.match(powersSkipText(c, { player: "Rowan", date: "2016-01-10" }), /How people take him: To look at he is .*Each event this period that has people meeting him shows at least one person reacting/);
+  assert.equal(presenceText({ powers: [{ name: "Teleportation", does: "x" }] }), "", "nothing to see: no block");
+  assert.match(presenceText({ looks: 8, powers: [] }), /gorgeous \(8 out of 10\)/);
+  assert.equal(presenceText({ looks: 8, powers: [{ name: "Magnetism", always: true, settings: ["Off", "Full"], setting: "Off" }] }).includes("Magnetism"), false, "a power switched off is not at work");
 });

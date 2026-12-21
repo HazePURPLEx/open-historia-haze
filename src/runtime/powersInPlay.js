@@ -80,8 +80,15 @@ export const powerUsedBlock = ({ power, words }, { did = [] } = {}) => [
 // --- What the Advisor and a time skip are told --------------------------------------------------------------------------
 // The always-on ones he wants to see at work every so often (`every`, in days) that have not plainly mattered for that long.
 // One with no such number is never pressed on the story (a shield would bring a fight with it).
+// The most overdue first (never shown, then the longest past its own number of days), so each takes its turn: in list
+// order the same first four were named every time and Magnetism, sixth, never was ("the magnitism and attractiness and
+// even the genious are barely mentioned by the advisor during convos", HazePURPLEx, 2026-12-21).
+const overdue = (power, date) => (!power.lastUsed || !isGameDate(date) ? Infinity : diffGameDays(power.lastUsed, date) / power.every);
 export const powersDue = (character, date) => normalizeCharacter(character).powers.filter((power) => power.always && power.every && !powerIsOff(power)
-  && (!power.lastUsed || (isGameDate(date) && diffGameDays(power.lastUsed, date) >= power.every)));
+  && (!power.lastUsed || (isGameDate(date) && diffGameDays(power.lastUsed, date) >= power.every)))
+  .map((power, at) => ({ power, at, by: overdue(power, date) }))
+  .sort((a, b) => (b.by - a.by) || (a.power.every - b.power.every) || (a.at - b.at))
+  .map(({ power }) => power);
 // (One that is only for a scene is told there, character.js sceneCharacterBlock and scenePowersText; here, what it is.)
 const groups = (character, date) => {
   const powers = normalizeCharacter(character).powers.filter((power) => !powerIsOff(power) && !power.scene);
@@ -108,6 +115,28 @@ const filingRule = (character, line) => {
   const timed = normalizeCharacter(character).powers.filter((power) => power.always && power.every && !powerIsOff(power)).map((power) => power.name);
   return `When he calls on one, file it: ${line} | name: <it, exactly as above> | note: <what it did>.${timed.length ? ` When one of these plainly makes a difference, the same with no note: ${timed.join(", ")}.` : ""} The others always at work need no line.`;
 };
+// How people take him: his looks and the always-on powers that show in his company, which everyone around him sees and
+// reacts to ("he should be super natrually attractive then using his powers, atm NO npcs even mention it or mention his
+// genious in anyway", HazePURPLEx, 2026-12-21). Not a guess at where he is: the AI sees who is in the scene. Secret is
+// that they are powers, never that nobody sees what they do. "" with neither.
+const looksWords = (looks) => (looks >= 10 ? "beyond anyone people have met, the most beautiful man most of them will ever see"
+  : looks >= 9 ? "breathtaking" : looks >= 8 ? "gorgeous" : looks >= 7 ? "hot" : "");
+export const presenceText = (character, { skip = false } = {}) => {
+  const c = normalizeCharacter(character);
+  const always = c.powers.filter((power) => power.always && !powerIsOff(power) && !power.scene);
+  const look = looksWords(c.looks || 0);
+  if (!look && !always.length) return "";
+  const who = skip ? "Each event this period that has people meeting him" : "Every reply in which anyone else is present, in person, on a call or on screen,";
+  return [
+    skip ? "How people take him:" : "[How People Take Him: Every Reply]",
+    look ? `To look at he is ${look} (${c.looks} out of 10).` : "",
+    always.length ? `Of his powers always at work, those that show in his company (how he looks, how he draws people in, how he thinks and works) act on everyone near him, whether he wants it or not: ${always.map((power) => `${power.name}${power.settings ? ` (now ${power.setting})` : ""}`).join(", ")}.` : "",
+    `${who} shows at least one person reacting to it, and people say so in their own words from time to time: a stare held too long, a compliment, teasing, someone losing their thread, a colleague stunned by how fast he sees the answer, an expert out of their depth, someone deferring to him, a rival's resentment. Each in their own way, never the same reaction twice running.`,
+    "That they are powers is his secret; what they do, everyone sees, and they take him for a man who simply is like this.",
+    "It decides nothing for anyone: what they do about it is their own choice, it changes no relationship by itself, and it needs no record line.",
+  ].filter(Boolean).join(skip ? " " : "\n");
+};
+
 export const powersLastBlock = (character, { date = "", question = "", world = null } = {}) => {
   const c = normalizeCharacter(character);
   // (Only for a sheet that says which are always on: one without, from before, keeps its powers where they stood.)
@@ -126,6 +155,8 @@ export const powersLastBlock = (character, { date = "", question = "", world = n
     filingRule(c, "[CHARACTER] power use"),
     // (What the game did of it as he sent it, worked out again: the same use of the same power comes to the same.)
     using ? powerUsedBlock(using, { did: world ? applyPowerUse(world, using, { date }).did : [] }) : "",
+    // Last of all: how people take him.
+    presenceText(c) ? `\n${presenceText(c)}` : "",
   ].filter(Boolean).join("\n");
 };
 export const seenText = (character) => {
@@ -147,6 +178,7 @@ export const powersSkipText = (character, { player = "the player", date = "" } =
     groups(c, date),
     scenePowersMeant(c, { date }),
     due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Have at least one of this period's events turn on one or more of them.` : "",
+    presenceText(c, { skip: true }),
     `Those marked [secret] are known to him alone${seenText(c) ? `, but for those who have seen them. ${seenText(c)}` : "."} They never appear in the news, in what anyone else knows, or in an event's public account, unless an event has him use one where people plainly see it: then they react to what they saw.`,
     `In characterUpdates. ${filingRule(c, "power use")} Where an event has somebody see one at work: power seen | name: <it> | by: <who>.`,
   ].filter(Boolean).join("\n");
