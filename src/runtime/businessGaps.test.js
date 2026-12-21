@@ -2,6 +2,7 @@
 // and hurt it; every kind has a ceiling; customers leave.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withVentureArrears } from "./businessPeriod.js";
 import { readFileSync } from "node:fs";
 import { churnOf, growthOf, reachOf, settleVentures, UNPAID_QUALITY } from "./ventures.js";
 
@@ -36,5 +37,10 @@ test("bills left unpaid are owed: charged first next time, half the staff walk, 
   assert.ok(settled.notes.some((note) => /500.* of its bills unpaid, 2 of its staff walked out/.test(note)));
   // The skip keeps what is still unpaid on it, and the record's settings with it.
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /ventures: \{ \.\.\.\(worldWithImpacts\.ventures \|\| \{\}\), ventures: normalizeArray\(worldWithImpacts\.ventures\?\.ventures\)\.map\(\(venture\) => \(venture\?\.name === entry\.name \? \{ \.\.\.venture, owed: short,/);
+  assert.match(gameplay, /withVentureArrears\(worldWithImpacts\.ventures, entry, short\)/);
+  const record = { ...settled.ventures, settings: { manager: "Alex" } };
+  const unpaid = withVentureArrears(record, settled.costs[0], 40);
+  assert.equal(unpaid.ventures[0].owed, 40);
+  assert.equal(unpaid.ventures[0].last.short, 40);
+  assert.deepEqual(unpaid.settings, record.settings);
 });

@@ -2,6 +2,7 @@
 // "Do 1 2 3" (HazePURPLEx, 2026-12-17), of: a "what happened" screen after each skip. His ventures, companies, shares,
 // press, deals and offers each had a page of their own to look through. Read off the world before the skip and after it,
 // as the rest of his recap is (recap.js): nothing is asked of the AI. { ventures, companies, news, waiting }. Pure.
+import { periodResult } from "./businessPeriod.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeBusinessRecap } from "./recapShape.js";
 import { normalizeDeals } from "./deals.js";
@@ -16,14 +17,15 @@ const num = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value
 const EARLY = ["idea", "building"];
 const byId = (rows) => new Map(list(rows).map((row) => [row.id, row]));
 
-export const businessRecap = (before = {}, after = {}) => {
+export const businessRecap = (before = {}, after = {}, period = {}) => {
   const then = byId(normalizeVentures(before?.ventures).ventures);
   const ventures = normalizeVentures(after?.ventures).ventures.flatMap((venture) => {
     const was = then.get(venture.id);
     const launched = !EARLY.includes(venture.stage) && venture.stage !== "closed" && (!was || EARLY.includes(was.stage));
     if (venture.stage === "closed" || (EARLY.includes(venture.stage))) return [];
     const change = venture.audience - (was?.audience || 0);
-    return change || venture.earned || launched ? [{ name: venture.name, users: venture.audience, change, unit: unitOf(venture), earned: venture.earned, ...(launched ? { launched: true } : {}) }] : [];
+    const earned = periodResult(venture, was, period);
+    return change || earned || launched ? [{ name: venture.name, users: venture.audience, change, unit: unitOf(venture), earned, ...(launched ? { launched: true } : {}) }] : [];
   });
   const had = new Map(normalizeCharacter(before?.character).businesses.map((b) => [b.id || b.name, b]));
   const a = normalizeDeals(after?.deals);

@@ -24,6 +24,9 @@ const [mode, out] = process.argv.slice(2);
 // NE_VARIANT: "baseline" (the scenario's start), "control" (plus robotics research from day one), "on" (the control,
 // with native events switched on). Control and on must send identical requests. NE_DAYS: each skip's length.
 const variant = process.env.NE_VARIANT || "baseline";
+// NE_VARIANT=business exercises 6.6 with a company and enough synthetic
+// public history to carry a summary in the skip. Never use a player's save.
+const business = variant === "business";
 const days = Number(process.env.NE_DAYS) || 7;
 const id = "native-events-baseline";
 const player = "Rowan Marsh";
@@ -58,12 +61,13 @@ globalThis.fetch = async (input, init = {}) => {
 // The provider: every request recorded as sent, and one fixed answer for a skip.
 globalThis.provider = async (prompt, history, opts) => {
   calls.push({ task: opts.taskKey, prompt: { chars: size(prompt), sha: sha(prompt) }, history: { chars: size(history), sha: sha(history) }, format: { chars: size(opts.tool?.schema), sha: sha(opts.tool?.schema) } });
+  if (business) calls.at(-1).historyFold = JSON.stringify(opts.tool?.schema || {}).includes('"history"');
   if (opts.taskKey !== "jumpForward") return globalThis.unexpected(opts.taskKey);
   return { toolInput: { events: [], stopDate: target, summary: "A quiet week in London.", clearActions: true, characterUpdates: [], scienceUpdates: [], lawUpdates: [] } };
 };
 
 if (mode === "seed") {
-  const zip = await JSZip.loadAsync(fs.readFileSync("scenarios/Fate-London-Roboticist-6.5-Scenario.zip"));
+  const zip = await JSZip.loadAsync(fs.readFileSync(business ? "scenarios/Fate-London-Roboticist-6.6-Scenario.zip" : "scenarios/Fate-London-Roboticist-6.5-Scenario.zip"));
   const pack = JSON.parse(await zip.file("scenario.json").async("string"));
   for (const asset of Object.values(pack.assets)) if (asset.mode === "file") {
     const file = zip.file(asset.file);
@@ -80,15 +84,30 @@ if (mode === "seed") {
   const form = withPlayerName(normalizeStartForm(world.startForm), player);
   bundle.world = (await prepareHouseholdFiling(startFormLines(form, { start: "london" }).join("\n"), { advisor: true }, bundle.game))(world).world;
   // Robotics research as the Advisor files it: a new technology that builds on Robotics (which he knows from the start).
-  if (variant !== "baseline") bundle.world.science = { ...bundle.world.science,
+  if (!business && variant !== "baseline") bundle.world.science = { ...bundle.world.science,
     tree: [...bundle.world.science.tree, { id: "tech-humanoid", name: "Humanoid Assistant", field: "Craft", tier: 4, requires: ["Robotics"], unlocks: [], effects: [], description: "A working humanoid robot.", secret: false }],
     research: [{ id: "res-humanoid", tech: "Humanoid Assistant", funding: "low", progress: 5, started: bundle.game.gameDate }] };
   // Enough in the bank that the research is paid for, not stalled (the same in both).
-  if (variant !== "baseline") bundle.world.person = { ...bundle.world.person, values: { ...bundle.world.person.values, fortune: 5000000 } };
+  if (!business && variant !== "baseline") bundle.world.person = { ...bundle.world.person, values: { ...bundle.world.person.values, fortune: 5000000 } };
   if (variant === "on") {
     bundle.world = activateNativeEvents(bundle.world, bundle.game, { campaignId: id, activeId: id });
     // A seed whose first eligible week (8 January) offers event 1, so a card is pending through the second skip.
     bundle.world.nativeEvents = { ...bundle.world.nativeEvents, seed: `${id}:native:1` };
+  }
+  if (business) {
+    const records = [
+      "[CHARACTER] business add | name: Nova Ltd | account: yes | stake: 100",
+      "[CHARACTER] business money | name: Nova Ltd | amount: 200 | from: him",
+    ];
+    const file = await prepareHouseholdFiling(records.join("\n"), { advisor: true }, bundle.game);
+    bundle.world = file(bundle.world).world;
+    assert.equal(bundle.world.character.businesses.find(b => b.name === "Nova Ltd")?.bank, 200);
+    bundle.world.ventures = { ventures: [{ id: "wave", name: "Wave", owner: "Nova Ltd", kind: "app",
+      stage: "growing", quality: 70, audience: 100, subscription: 5, paying: 100, rate: 0 }] };
+    bundle.events = Array.from({ length: 50 }, (_, i) => ({
+      id: "public-" + i, createdAt: "2015-12-31T00:00:00.000Z", date: "2015-12-31",
+      kind: "world", title: "Local business report " + i, description: "London firms report steady demand.",
+    }));
   }
   assert.equal(nativeEventsOn(bundle.world), variant === "on");
   await writeCanonicalTurnState({ ...bundle, colors: db.readRuntimeJsonAsset("colors").data }, { expectedGameId: id });
@@ -100,6 +119,12 @@ if (mode === "seed") {
   target = jumpTargetDate(bundle.game.gameDate, days);
   await simulateTimelineJump({ days, cannedTurn: false });
   const after = await readGameStateBundle({ force: true });
+  if (business) {
+    assert.equal(after.game.gameDate, target);
+    const firm = after.world.character.businesses.find(b => b.name === "Nova Ltd");
+    assert.equal(Math.round(firm.bank * 100), firm.books.reduce((s, row) => s + Math.round(row.amount * 100), 0));
+    console.log("COMPANY", firm.bank, firm.books.length);
+  }
   const n = after.world.nativeEvents;
   const record = { variant, from: bundle.game.gameDate, to: after.game.gameDate, round: after.game.round, nativeEvents: n ? { pending: n.pending.length, receipts: n.receipts.length, through: n.through } : null, calls };
   fs.appendFileSync(out, `${JSON.stringify(record)}\n`);

@@ -15,7 +15,7 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 | business/growth | growth.md | Pending review |
 | business/management | management.md | Pending review |
 | business/finance | finance.md | Pending review |
-| business/integration | integration.md | Checkpoint 1 · held transfers |
+| business/integration | integration.md | Checkpoint 2 · company windows and mock comparisons |
 
 ## Interface confirmation
 
@@ -38,3 +38,12 @@ The first write of a confirmed £200 proposal originally saved the confirmation 
 - Synthetic test with a product update and a company move, “Could I afford to do this?” then “Do it”. The company went from £1,000 to £1,200 and personal funds from £500 to £300 once. Reopening and undo restored the balances and product quality. Replaying the undone approval did nothing. An independent approval worked.
 - 103 passed with `node --test src/Game/AI/{businessConfirmation,advisorRoute,advisorFiling,advisorFilingQueue,householdFilingProposals}.test.js src/runtime/{advisorProposals,advisorCommands,advisorSaveContinuity,recordChanges}.test.js`. Mock and local tests, including a source check of the UI call site. Browser and combined checks still pending. Baseline nativeEvents.sh captured two mock requests.
 - Resume with the multi-window recap (a £70 month plus a £140 month showed £140), controls, arrears and provider review. Check ordinary delayed replies as well as explicit approval. Keep notice and visual evidence with the combined candidate. No trunk merge.
+
+### Checkpoint 2 · skip settlement and recap
+
+First code checkpoint [fcec80ef](https://github.com/HazePURPLEx/open-historia-haze/commit/fcec80ef099ee74685df49f80f718f3317bd470c).
+
+- Reproduced the missing month and now get £210 for £70 plus £140. The live skip totals by venture ID in pennies across settlement windows even beyond the saved history limit. The recap carries only the result. Arrears follow a venture ID with a unique-name fallback for older entries. Replaced a source test that required matching debts by name with a call-site check and actual debt and settings assertions.
+- Forecast and actual settlement pass management controls. The full controls test needs Agents 2 and 3. Long forecasts still use one projection over the whole interval. Settlement uses monthly windows.
+- 147 passed with the plan's business, UI, catalog, gradient and notice checks plus businessPeriod, recap, projectOpSchema and foldedSkipSent. The shell demo against 6.5 matched the baseline. Run the same command with `NE_VARIANT=business` on both sides using this checkpoint's demo script to test 6.6. Two 7-day jumps per scenario. Prompt, history and schema hashes matched each of the four corresponding requests. Both 6.6 requests included the history field. Company books reconciled to £324.14 then £509.87. Mock transport and the existing stubbed map loader only. No claim about all prompts or gameplay under the pending provider branches.
+- Resume with the ordinary reply guard. Recheck all provider heads and reports. Cross-branch integration, UI evidence, update notice, build and final suite are open.

@@ -339,6 +339,7 @@ import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, re
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
+import { addWindowResults, withVentureArrears } from "../../runtime/businessPeriod.js";
 import { companyWindows, settleCompanyPolicies } from "../../runtime/companyDesk.js";
 import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
 import { engineRunOf } from "../../runtime/engineRun.js";
@@ -11355,6 +11356,7 @@ const applySimulationResult = async ({
   // not count as work on them.
   // Trading is a job in its own right, even before he launches his first venture.
   const tradingIncome = aiTakings(worldWithImpacts.character, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)));
+  const ventureTotals = new Map();
   const hasVentures = keepsVentures(worldWithImpacts);
   if (hasVentures || tradingIncome.length) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
@@ -11371,7 +11373,8 @@ const applySimulationResult = async ({
       // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
       // share of it is paid, into an identity's account where one owns it.
       const { owners, funds } = venturePayers(worldWithImpacts, player);
-      const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: to === stop ? normalizeArray(result.characterUpdates).map(String) : [], plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds });
+      const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: to === stop ? normalizeArray(result.characterUpdates).map(String) : [], plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds, controls: managed.controls });
+      addWindowResults(ventureTotals, settled.ventures);
       // Then the people who came over from the one it is built on (ventureReach.js).
       const over = settleBuiltOn(settled.ventures, from, to);
       settled.notes.push(...over.notes);
@@ -11396,7 +11399,7 @@ const applySimulationResult = async ({
           paid.push(`${entry.name}: ${short} unpaid`);
           // It is owed by the business too, paid first at the next skip (ventures.js settleVentures); its record's settings
           // (its manager) kept.
-          worldWithImpacts = { ...worldWithImpacts, ventures: { ...(worldWithImpacts.ventures || {}), ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name ? { ...venture, owed: short, ...(venture.last ? { last: { ...venture.last, short } } : {}) } : venture)) } };
+          worldWithImpacts = { ...worldWithImpacts, ventures: withVentureArrears(worldWithImpacts.ventures, entry, short) };
         }
       }
       if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
@@ -11552,7 +11555,7 @@ const applySimulationResult = async ({
   // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
   // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
   if (result.mode !== "interactive") {
-    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
     if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
   }
   // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay
@@ -15199,6 +15202,18 @@ const venturePayers = (world, player) => {
   };
   return { owners, funds };
 };
+// Project against the same management decision as settlement. The preview
+// never writes approvals, payroll, site plans or books to the live world.
+const ventureForecast = (world, player, from, to) => {
+  const managed = settleCompanyPolicies(world, player, from, to);
+  const projected = managed.world;
+  return skipVenturesReminder(projected.ventures, {
+    player: leaderOf(projected, player) || player, plans: plansOfPeriod(projected, from, to),
+    routines: routinesOf(projected), ...venturePayers(projected, player), controls: managed.controls,
+    days: Math.max(0, diffGameDays(from, to) || 0), to,
+  });
+};
+
 // A scene reply belongs to one uninterrupted campaign session, including
 // when a player switches away and returns to the same save before it arrives.
 let sceneCampaignRevision = 0;
@@ -20996,7 +21011,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), ...venturePayers(bundle.world, normalizeString(bundle.game?.country)), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
+          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",

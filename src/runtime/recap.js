@@ -38,7 +38,7 @@ const byCount = (names) => {
 
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
-export const buildRecap = ({ before = {}, after = {}, from = "", to = "" } = {}) => {
+export const buildRecap = ({ before = {}, after = {}, ventureTotals, from = "", to = "" } = {}) => {
   if (!isGameDate(from) || !isGameDate(to)) return null;
   const days = diffGameDays(from, to);
   if (!(days > 0)) return null;
@@ -97,7 +97,7 @@ export const buildRecap = ({ before = {}, after = {}, from = "", to = "" } = {})
   const nights = byCount(added(normalizeHousehold(before?.household).log.nights, normalizeHousehold(after?.household).log.nights).map((night) => oneLine(night.name, 80))).slice(0, 8);
 
   // His ventures, companies, press, deals and offers (recapBusiness.js).
-  const business = businessRecap(before, after);
+  const business = businessRecap(before, after, { from, to, totals: ventureTotals });
 
   if (!places.length && !plans.length && !routines.length && !stats.length && !money && !people.length && !nights.length && !business) return null;
   return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business });
