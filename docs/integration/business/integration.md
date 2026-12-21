@@ -15,7 +15,7 @@ Use the latest commit on this branch and read this file plus the linked plan. Ve
 | business/growth | growth.md | bbb8fe01 tested locally, pending merge |
 | business/management | management.md | bd74b8c6 runtime tested locally, check for final UI and handoff |
 | business/finance | finance.md | No branch found at checkpoint 4 |
-| business/integration | integration.md | Checkpoint 4 · combined trial |
+| business/integration | integration.md | Checkpoint 5 · combined trial and stress test |
 
 ## Interface confirmation
 
@@ -56,7 +56,7 @@ First code checkpoint [fcec80ef](https://github.com/HazePURPLEx/open-historia-ha
 
 ### Checkpoint 4 · first combined trial, 21 December
 
-**Resume here.** First three code commits [fcec80ef](https://github.com/HazePURPLEx/open-historia-haze/commit/fcec80ef099ee74685df49f80f718f3317bd470c), [accf3fa1](https://github.com/HazePURPLEx/open-historia-haze/commit/accf3fa19ede16af1502cae83f7d81dacf55a239) and [64bf7056](https://github.com/HazePURPLEx/open-historia-haze/commit/64bf70564e13bf8d3228e4d01901a7a6850ca411). The test harness and fixed-week check are included with this report.
+First three code commits [fcec80ef](https://github.com/HazePURPLEx/open-historia-haze/commit/fcec80ef099ee74685df49f80f718f3317bd470c), [accf3fa1](https://github.com/HazePURPLEx/open-historia-haze/commit/accf3fa19ede16af1502cae83f7d81dacf55a239) and [64bf7056](https://github.com/HazePURPLEx/open-historia-haze/commit/64bf70564e13bf8d3228e4d01901a7a6850ca411). The test harness and fixed-week check are included with this report.
 
 **For the owner.** In a disposable 6.6 game, a company started with 40 staff. Its CEO chose 41. A second suggested hire and a heavy campaign in the skip did not override the decision. The game kept the updated customer count of 210,000 and posted one £28,700 payroll bill with no promotion cost. In the separate fixed week, personal funds ended at £300 and company cash at £1,410. Trading generated £210 of the £410 increase. Declining an investor kept ownership at 90%. The fixed example uses the existing investor screen's operation only. Cross-screen refusal still needs finance.
 
@@ -77,6 +77,19 @@ NE_VARIANT=business bash scripts/demo/nativeEvents.sh /tmp/business.jsonl
 
 The managed fixture needs both providers. Two weeks reconciled to the books. The ordinary business fixture again matched both baseline 6.6 request manifests including history folding. No real model calls. Private, read-only save replays checked retained books, ownership and audience, retry of the same period, launch behaviour and staffing. Do not copy the save into this repository.
 
-The first local build reached chunk rendering but Vite rejected a symlinked HTML entry outside the temporary checkout. Retest with ordinary files in the project root.
+The first local build reached chunk rendering but Vite rejected a symlinked HTML entry outside the temporary checkout. With ordinary project files restored, the local combination passed `NODE_OPTIONS=--max-old-space-size=8192 npm run build` in 2m 52s. Vite reported large chunks and import warnings.
 
 **Still open.** Full-suite baseline comparison, final integrated build, desktop and phone checks, live main-composer tests with a mock provider, demand for any extra prompt tokens across all paths, notice, screenshots and release approval. Keep the owner’s trunk untouched. No provider branch changes.
+
+### Checkpoint 5 · resume here
+
+The test patch and mock weeks are in [0f26bb64](https://github.com/HazePURPLEx/open-historia-haze/commit/0f26bb64c7b365001424de4436133cbeb753ad79). Use the latest integration branch, then check for the finance handoff and final management changes first. Retain the three-way trial instructions above for comparison. Do not use the trial as a release build.
+
+Run `node scripts/demo/businessYears.mjs` after overlaying the growth and management revisions in checkpoint 4. This pure local test runs 36 monthly windows with the same product in separate runs, identical except for the auto-management switch. Both have a CEO, 205,000 subscribers, £5 per month, 70 quality, marketing off and £500,000 opening cash. It excludes tax, director pay, deals and story changes. Every window reconciled. Exact retries issued no new payments. Closing figures matched a second run reopened halfway through. The recap covered 36 months with only 24 retained history rows.
+
+| Auto-management | Final users | Quality | Staff | Operating result over three years |
+|---|---:|---:|---:|---:|
+| On | 25,770,324 | 100 | 5,085 | £1,562,851,731.08 |
+| Off | 572,389 | 67 | 111 | £58,639,042.50 |
+
+P2 · Product balance for Agent 2. The venture manager adds quality every 14 days and the growth formula compounds. This test shows a roughly 45-fold difference in final users with no paid marketing. Review automatic updates and quality progression before proposing a balance change. No new penalties or growth limits were added.
