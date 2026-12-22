@@ -23,7 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| Claude A (review and integration) | **B-30** is done and waits for a check. Not merged. | `fix/world-news-rules` (`639fd3e3`) | `ruleSections.js`, one call in `promptContext.js`, tests, `notes.js`, START-HERE | 22 Dec 13:21 | 22 Dec 13:38 |
+| Claude A (review and integration) | Checking `fix/atlas-zoom` and `fix/atlas-credit`, then **B-35** (the owner, 14:19). **B-30** is done and waits for a check, not merged. | `fix/world-news-rules` (`639fd3e3`) | none for the checks | 22 Dec 13:21 | 22 Dec 14:20 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | `feature/world-changes` checked and right. Nothing else in hand here (`skip/lean-actions` has its own row) | none | none | 21 Dec 22:00 | 22 Dec 12:38 |
 | **Claude B** | The light one-person skip covers Actions too: built, with the trunk `b3ce71a6` in it, **ready for the owner to try. Nobody merges it** before he has, with his real AI. Report: `docs/integration/lean-skips/README.md` on the branch | `skip/lean-actions` (`d1bdf54c`) | `lifeSkipText.js`, `lifeOrderLevers.js`, two lines of `gameplay.js`, tests, `notes.js` | 22 Dec 11:43 | 22 Dec 13:34 |
 | **Claude B** | The Atlas goes flat blue and loads in blocks when the owner zooms (his video, 22 Dec 13:38): fixed, **ready for a check**. Not in the trunk | `fix/atlas-zoom` (`47797515`) | `atlas/host/mount.js`, `atlas/style/buildAtlasStyle.js`, `atlas.test.js`, `notes.js` | 22 Dec 13:40 | 22 Dec 14:11 |

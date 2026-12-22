@@ -337,7 +337,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Suggested:** look for what is said twice in different words, what contradicts, and what the engine now does by itself.
 - **Watch out:** Claude B told the owner he would see every cut first; `roboticist66.test.js` holds 6.6 to 6.5 but for named changes.
 
-**B-33 to B-36 come from a game the owner played with his real AI on 22 Dec, seven one-week skips.** Read from the save and run again through the game's own code. Which build he had on is not known yet (`skip/lean-actions` or the trunk); the code named here is the same in both.
+**B-33 to B-36 come from a game the owner played with his real AI on 22 Dec, seven one-week skips.** Read from the save and run again through the game's own code. He was on the light skip, `skip/lean-actions`; the code named here is the same in the trunk.
 
 ### B-33 · P2 · A launch site he builds is put in orbit, with a rocket nobody launched
 - **State:** open.
@@ -358,7 +358,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** he tells the Advisor "My uncle gives me £20,000 and I buy a Mini for £20,000." The Advisor answers that he has no uncle on record and offers other ways. Eight seconds later the automatic record check on that message adds the uncle, £20,000 in and £20,000 out for the car, and holds the car itself (`item add`, price 20000) for a "do it". Six skips later there is still no car. The next skips paid the gift again, as the story had it still to come. The same check, after "I take Clemency to dinner on Friday" and an Advisor who said they had never met, filed the dinner and that they had met.
 - **What should happen:** what he said and paid for is filed whole or not at all, and the Advisor's words and the records agree. Not checked: whether a later "do it" charges the car a second time.
 - **Where:** `fileRecordLines` in `main.jsx` and the held lines of `advisorProposals.js`.
-- **Ask the owner:** when he states a thing as done to the Advisor, should it simply happen, as an Action does?
+- **The owner has answered (14:19):** the Advisor may go on arguing; Actions are his way round it. So a purchase the Advisor turned down must not be half filed. In hand: Claude A.
 
 ### B-36 · P3 · An order the game cannot draw, or that is left out, is not mentioned
 - **State:** open.
