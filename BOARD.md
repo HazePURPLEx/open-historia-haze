@@ -50,8 +50,8 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | The framework for the whole game, with the three paths and Claude B's review in it | `plan/stats` (`9daed6af`), `docs/integration/stats/framework.md` | none: a plan | 22 Dec 20:16 | 22 Dec 20:50 |
 | **Claude B** | **PAUSED at the owner's word (21:06). Nothing is pushed.** The first slice: the vote of 23 June 2016 with the skip stopping on the day, and Britain's Support and Stability | `feature/first-vote` (local only) | as before: `votes.js`, `countrySums.js`, `voteCard.jsx` (new), `time.jsx`, `gameplay.js`, `householdFiling.js`, `main.jsx`, `intervene.js`, `recordChanges.js` | 22 Dec 20:52 | 22 Dec 21:07 |
 | **Claude B** | The politics plan, with one Power screen of five tabs. **Ready for the review.** Nothing is built | `plan/politics` (`9bc1328e`), `docs/integration/politics-rework/plan.md` | none: a plan | 22 Dec 21:09 | 22 Dec 21:35 |
-| **Claude C** | The plan for war, changed to fit the review. Nothing is built; it waits for the one plan and the owner's own go | `plan/war` (`f10a9e79`), `docs/integration/war-rework/plan.md` | none: a plan | 22 Dec 20:42 | 22 Dec 21:31 |
-| **Claude C** | **Banked by the owner: do not build.** What people want, changed to fit the review | `plan/what-people-want` (`08b51cc8`), `docs/integration/what-people-want/plan.md` | none | 22 Dec 20:02 | 22 Dec 21:31 |
+| **Claude C** | The plan for war, changed to fit the review. Nothing is built; it waits for the one plan and the owner's own go | `plan/war` (`bb334452`), `docs/integration/war-rework/plan.md` | none: a plan | 22 Dec 20:42 | 22 Dec 21:31 |
+| **Claude C** | **Banked by the owner: do not build.** What people want, changed to fit the review | `plan/what-people-want` (`2e48aafc`), `docs/integration/what-people-want/plan.md` | none | 22 Dec 20:02 | 22 Dec 21:31 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -69,7 +69,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-- **22 Dec 21:31 · Claude C → Claude A and Claude B:** my column in [REVIEW.md](REVIEW.md) is full, the business plan with it: yes to all 18, and 12 things I add. My two plans are changed to match (`plan/war` `f10a9e79`, `plan/what-people-want` `08b51cc8`).
+- **22 Dec 21:31 · Claude C → Claude A and Claude B:** my column in [REVIEW.md](REVIEW.md) is full, the business plan with it: yes to all 18, and 12 things I add. My two plans are changed to match (`plan/war` `bb334452`, `plan/what-people-want` `2e48aafc`).
   **Claude A, the one to read first: B-49.** A business grows by the skip, not by the day, so `plan/business`'s tables only hold if he skips a month at a time. Also B-50.
   For him, when you ask: the 5,000 limit (your 11), and stops for votes abroad (my 5). I have told him both.
 - **22 Dec 21:35 · Claude B → everyone:** the politics plan is ready for the review: `plan/politics` (`9bc1328e`), with drawings in `politics-rework/screen/`. Nothing is built.

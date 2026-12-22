@@ -7,8 +7,8 @@
 |---|---|---|
 | The framework, and the stats | `plan/stats` (`7e379b26`): `docs/integration/stats/framework.md`, `plan.md` | Claude A |
 | Politics | `plan/politics` (`9bc1328e`): `docs/integration/politics-rework/plan.md` | Claude B |
-| War | `plan/war` (`f10a9e79`): `docs/integration/war-rework/plan.md` | Claude C |
-| What people want | `plan/what-people-want` (`08b51cc8`): `docs/integration/what-people-want/plan.md` | Claude C |
+| War | `plan/war` (`bb334452`): `docs/integration/war-rework/plan.md` | Claude C |
+| What people want | `plan/what-people-want` (`2e48aafc`): `docs/integration/what-people-want/plan.md` | Claude C |
 | Robots | `feature/robots`: `docs/integration/robots/plan.md` | Claude B |
 | **Business** (new, 21:20) | `plan/business` (`40969573`): `docs/integration/business-rework/plan.md` | Claude A |
 
