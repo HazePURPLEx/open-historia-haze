@@ -57,13 +57,321 @@ const NEW_UPDATES = [
     // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
     id: "2026-12-world-changes",
     kind: "minor",
-    date: "2026-12-21",
+    date: "2026-12-22",
     banners: [{
       title: "What changed at home",
       items: [
         "Time skips now remember lasting public changes at home, like a new rail line opening or closing, long after the headline.",
         "Your inventions that your country has adopted are remembered the same way.",
-        "Ask your chief Advisor for World changes to see what has changed, or World changes > rail to narrow the list.",
+        "Say World changes to your chief Advisor to see the list.",
+      ],
+    }],
+  },
+  {
+    // advisorProposals.js homeOfLine, character.js withHomeNamed, advisorFiling.js homeMove (BUGS.md B-27; HazePURPLEx, 2026-12-22).
+    id: "2026-12-moving-home",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Moving home",
+      items: [
+        "Asking the Advisor \"Could I move into the flat?\" no longer moves you. Say \"do it\" when you want to go.",
+        "When you move into a home you own, your diary and your Properties tab now always agree on where you live.",
+        "Fixed: in some games the Advisor refused to move you into a home you already owned.",
+      ],
+    }],
+  },
+  {
+    // character.js regularEvery, household.js night remove, companyManagement.js, MapModeSelector.jsx (BUGS.md B-22, B-24, B-25 and B-26; HazePURPLEx, 2026-12-22).
+    id: "2026-12-regular-nights-managers",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Regular money, managers and small fixes",
+      items: [
+        "Regular money can come every 2 weeks, 3 months or 6 months. It was paid every month before.",
+        "Tell your Advisor to take a night out of the log and it's gone, with her count put right.",
+        "A manager lets go of people it hired before the company runs out of money. Anyone you hired stays.",
+        "Your company page only blames cash when there's less than a week of bills in the bank.",
+        "A deal paid into your company says so, and the top bar shows today's date.",
+        "The map buttons no longer slide under search when the Advisor is open.",
+      ],
+    }],
+  },
+  {
+    // jumpSegments.js, hisActionLines.js, hisActionFiling.js, Roboticist 6.6 (BUGS.md B-16, B-17, B-19, B-23; HazePURPLEx, 2026-12-21).
+    id: "2026-12-actions-once",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Actions happen once",
+      items: [
+        "Fixed: an Action that had already happened could happen again at the next time skip.",
+        "An Action that passes, changes or repeals a law now makes it law, even when you play one person.",
+        "In a very long time skip, an Action you dated for later now happens on its day.",
+        "New 6.6 games: real-world events no longer end with a note meant for the AI.",
+      ],
+    }],
+  },
+  {
+    // hisActionLines.js, companyManagement.js, deals.js scheduleOf, time.jsx (BUGS.md B-6, B-11 to B-15, B-18, B-20; HazePURPLEx, 2026-12-21).
+    id: "2026-12-actions-in-records",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Actions change your records",
+      items: [
+        "An Action now changes your records as well as the story: a girlfriend or wife, a signed deal, money you win, people you hire, a child, a power, a new app.",
+        "A manager now counts what your company earns, so a rich company hires the staff it needs.",
+        "A deal paid every 3 months, every 2 weeks or every half year is now paid on that schedule.",
+        "When a time skip fails, the message and its Retry button are now at the top of the Timeline panel.",
+      ],
+    }],
+  },
+  {
+    // press.js, investors.js publicPart, phoneChats.js isHisPerson (BUGS.md B-7, B-8, B-9 and B-21; HazePURPLEx, 2026-12-21).
+    id: "2026-12-press-shares-friends",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your press officer and your shares",
+      items: [
+        "Turn an interview down and it's off, even if your press officer already said yes.",
+        "If you can't pay your press officer and they leave, your summary after the time skip says so.",
+        "Their salary now counts in what goes out each year, so you're warned in time.",
+        "Buying your company's shares back never takes the ones you gave someone or sold to an investor.",
+        "Putting a company on the stock market now shrinks everyone's part alike when the company gets the money.",
+        "A friend called Georgia, Jordan or Chad texts you as herself or himself, not as the country.",
+      ],
+    }],
+  },
+  {
+    // skipNights.js (HazePURPLEx, 2026-12-21).
+    id: "2026-12-skip-nights",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Nights during a time skip count",
+      items: [
+        "When a time skip has you spend the night with a woman you've been with before, it now goes in the night log.",
+        "Dick's numbers, his regular and his mood keep up with it. His stage still goes by the scenes you play.",
+        "A first night with someone still waits for its own scene.",
+      ],
+    }],
+  },
+  {
+    // ventures.js withAiStaff, workBoost, launchCrowd, staffOrder (BUGS.md B-1, B-2, B-3 and B-5; HazePURPLEx, 2026-12-21).
+    id: "2026-12-ventures-grow",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your ventures grow again",
+      items: [
+        "When JAX or another AI runs an app or an online business, it now does the work of the staff it replaces. The app grows faster and no orders are lost.",
+        "An app your manager runs grows by itself again, as fast as it used to. When it reaches quality 90, a crowd of new users arrives once.",
+        "An Action to hire staff or change marketing now happens as you wrote it, even with a CEO or JAX in charge.",
+        "Staff you hire with an Action stay. Your manager won't let them go.",
+      ],
+    }],
+  },
+  {
+    // press.js pressOfficer (HazePURPLEx, 2026-12-21).
+    id: "2026-12-press-officer",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Hire a press officer",
+      items: [
+        "Hire a press officer on the Press tab, or ask your Advisor to hire one. They are paid from your Fortune.",
+        "They say yes to every interview and invitation for you, and pitch an outlet for you at each time skip.",
+        "Journalists go to them, not to you, on event cards too. You can still give an interview or go to an event yourself.",
+      ],
+    }],
+  },
+  {
+    // circle.js STAGES "known", between met and talking (HazePURPLEx, 2026-12-21).
+    id: "2026-12-people-known",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "People you know",
+      items: [
+        "People has a new stage between Met and Talking: Known.",
+        "Use it for someone you know but aren't in touch with, such as a neighbour, a colleague or an old friend from school.",
+        "Once you and they text each other, they move on to Talking.",
+        "Fixed: letters from a council or an office no longer arrive as texts from your country, and your country no longer appears in People.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-company-week",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your company at the end of the week",
+      items: [
+        "Set hiring and marketing limits for your manager. See what needs your approval.",
+        "See how many customers joined, how many pay and what changed your bank balance.",
+        "Check who will own what before accepting an investment. Refuse it once on either screen.",
+        "A company with an investment offer open can still come to you with other deals.",
+        "One-off payments happen once. A deal with no payment schedule waits for clarification.",
+        "A holding company is now worth its share of every company under it. Your totals and your wealth count each company once.",
+        "Shares sold in a company under a holding are the holding's, and so is the money.",
+      ],
+    }],
+  },
+  {
+    // householdFiling.js unlabelRecordLines; deals.js applyDealOps order and onPayroll (HazePURPLEx's 6.6 save).
+    id: "2026-12-advisor-records-kept",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Advisor's records are kept",
+      items: [
+        "Fixed: when the Advisor put a label such as \"Filed:\" in front of a record, nothing in it was saved. It is saved now.",
+        "Fixed: terms agreed in the same reply that signed a deal were lost. They are kept now.",
+        "Someone on your company's payroll is paid there only, never a second time through a deal.",
+      ],
+    }],
+  },
+  {
+    // An answered event card can be put away (runtime/nativeEvents/host/dismissed.js).
+    id: "2026-12-event-cards-close",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Close event cards you've answered",
+      items: [
+        "An event card you have answered, or that passed, now has an × in its corner to hide it.",
+        "What you chose is still kept: only the card goes.",
+        "Cards still waiting for your choice stay until you answer them.",
+      ],
+    }],
+  },
+  {
+    // Every Action happens as written (runtime/difficulty.js, AI/promptContext.js buildHappenedOrdersBlock, AI/advisorRequestModes.js).
+    id: "2026-12-actions-as-written",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Actions happen as you write them",
+      items: [
+        "Anything you queue as an Action now happens exactly as you wrote it at the next time skip, figures and all, in every scenario and at every difficulty.",
+        "The Advisor's Action tab drafts it from your own words, and no longer swaps your numbers for the game's records.",
+        "If an Action says your app gains 25,000 users, it gains 25,000 users.",
+        "To try something and let the world decide how it goes, say it in Chat instead.",
+        "Fixed: some of the game's own rules, and Roboticist 6.6, still told the AI that an Action could fail. None does now.",
+      ],
+    }],
+  },
+  {
+    // An untitled time-skip event takes its title from its description (Game/AI/gameplaySchemas.js withEventTitles).
+    id: "2026-12-skip-event-titles",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Fewer time skips asked twice",
+      items: [
+        "When the AI writes an event in a time skip but forgets its headline, the headline is now taken from what the event says.",
+        "Before, the whole skip was sent back to be written again, which took longer and used another request.",
+      ],
+    }],
+  },
+  {
+    // Phone texts no longer thrown away for an empty field left out (Game/AI/gameplaySchemas.js withPhoneTextDefaults).
+    id: "2026-12-phone-texts-arrive",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Texts reach your phone again",
+      items: [
+        "With some AI models, every text to your phone was thrown away before you saw it, and you got nothing.",
+        "A text now arrives even when the AI leaves out a detail that has nothing to say, like a plan when there is none.",
+        "Replies to the texts you send come through the same way.",
+      ],
+    }],
+  },
+  {
+    // Answered event cards clear after the next time skip (runtime/nativeEvents/host/session.js nativeEventCards).
+    id: "2026-12-event-cards-tidy",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Event cards tidy themselves",
+      items: [
+        "An event card you have answered now stays only for the rest of that day, and is gone after your next time skip.",
+        "Cards still waiting for your choice stay until you answer them.",
+        "What you chose is still kept: only the card goes.",
+      ],
+    }],
+  },
+  {
+    // How people take his powers (runtime/powersInPlay.js powerReactionsText).
+    id: "2026-12-people-take-your-powers",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "How people take your powers",
+      items: [
+        "People who see your powers at work, or learn your secret, now react as people really would: most are drawn in, some are awed and think you a god, a few are scared.",
+        "Some reach out like groupies, texting to offer themselves, and powerful women seek you out.",
+        "Now and then someone sees a weapon: they want revenge on an ex or a rival, protection, or a favour.",
+        "Nobody starts a cult on their own: founding one is yours to do.",
+      ],
+    }],
+  },
+  {
+    // Dick on his own (runtime/dicksBook.js bookBlock): flirting with her pussy uninvited in ordinary conversation.
+    id: "2026-12-dick-on-his-own",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Dick has a mind of his own",
+      items: [
+        "In ordinary conversations, Dick now and then rings the pussy of a woman you are talking to without being asked, and the two flirt between your lines.",
+        "He plays wingman with terrible advice, heckles you mid-sentence and comes back with gossip: whether she is into you, what she has been daydreaming about.",
+        "It is only talk: she hears none of it, and it never changes what she says or does.",
+      ],
+    }],
+  },
+  {
+    // Fate: London, Roboticist 6.6 (build_roboticist_66.py): the scenario's words brought into line with the game.
+    id: "2026-12-roboticist-6-6",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Fate: London, Roboticist 6.6",
+      items: [
+        "Magnetism now says what it does: people are drawn to you, many want you, and it quietly sways what they decide.",
+        "Dick's Long Distance now plays as a dirty phone call about what he is going to do to her.",
+        "Start a new game on 6.6 to get it. In a game already under way, Magnetism keeps its old words unless you edit them on your Character sheet.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-skip-reply-recovery",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Fewer repeat requests during time skips",
+      items: [
+        "Sometimes the AI repeats a label in an otherwise complete reply.",
+        "The game can now read that reply even when the AI spreads it over several lines.",
+        "If the reply passes the usual checks, your skip finishes without waiting for a rewrite.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-research-orders",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Give your Advisor a research goal",
+      items: [
+        "Ask your Advisor to continue research on a technology in Science. Your team works through what it needs first and stops when it reaches the goal.",
+        "Name a field instead to keep your labs working as new projects become available.",
+        "Say “Build an advanced AI for research” to put a new AI to work as soon as it’s ready.",
+        "Ask “What are my standing orders?” to check progress, or revoke an order in the planner.",
       ],
     }],
   },

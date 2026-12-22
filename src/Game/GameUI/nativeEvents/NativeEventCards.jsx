@@ -7,11 +7,11 @@ import { uiString } from "../../../runtime/translator.js";
 import { NATIVE_EVENT_CARD_TEXTS as T } from "../../../runtime/nativeEvents/cards.js";
 import "./nativeEvents.css";
 
-export default function NativeEventCards({ cards, onChoose, compact = false, label }) {
+export default function NativeEventCards({ cards, onChoose, onDismiss, compact = false, label }) {
   if (!Array.isArray(cards) || !cards.length) return null;
   return (
     <section className={`oh-ne-list${compact ? " oh-ne-compact" : ""}`} aria-label={label ?? uiString(T.cardsLabel)}>
-      {cards.map((card) => <EventCard key={card.occurrenceId} card={card} onChoose={onChoose} />)}
+      {cards.map((card) => <EventCard key={card.occurrenceId} card={card} onChoose={onChoose} onDismiss={onDismiss} />)}
     </section>
   );
 }

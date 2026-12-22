@@ -5,7 +5,7 @@
 //
 // A choice takes the turn lock first (enterSimulation): a click during a time skip waits for the skip to land and is
 // then checked against the world as it stands, so the skip's save can never undo it. A refusal is said on the card.
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import { partText } from "../../../runtime/nativeEvents/cards.js";
 import NativeEventCards from "./NativeEventCards.jsx";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -17,6 +17,7 @@ import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
 import { enterSimulation, endSimulation } from "../../AI/simulationStatus.js";
 import { chooseNativeEvent, nativeEventCards, nativeEventsOn, refusalText } from "../../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../../runtime/nativeEvents/host/switch.js";
+import { dismissCard, subscribeDismissed, withoutDismissed } from "../../../runtime/nativeEvents/host/dismissed.js";
 import { useActiveFeatures } from "../../../runtime/gameFeatures.js";
 
 const campaign = () => {
@@ -27,6 +28,11 @@ const liveOptions = () => {
   const campaignId = campaign();
   return { campaignId, activeId: campaignId, shared: hostingSharedGame() || inSharedGame() };
 };
+
+// Counts each card put away, so every list showing cards renders again.
+let dismissedCount = 0;
+subscribeDismissed(() => { dismissedCount += 1; });
+const dismissedVersion = () => dismissedCount;
 
 // The private reminder is a view of the receipt. It never enters the shared diary or a summary.
 export function NativeReminders() {
@@ -46,9 +52,15 @@ export default function NativeEventsHost({ compact = false }) {
   const game = useRuntimeState("game");
   const features = useActiveFeatures();
   const [refused, setRefused] = useState(null);
+  // A card the player put away (its ×) goes at once, here and on the timeline: one version count for both.
+  const putAway = useSyncExternalStore(subscribeDismissed, dismissedVersion, dismissedVersion);
   // "Event cards" off in the game's setup: none shown.
-  const cards = useMemo(() => (nativeEventsSwitchOn() && nativeEventsOn(world) && game ? nativeEventCards(world, game, liveOptions()).cards : []), [world, game, features]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cards = useMemo(() => (nativeEventsSwitchOn() && nativeEventsOn(world) && game ? withoutDismissed(nativeEventCards(world, game, liveOptions()).cards, campaign()) : []), [world, game, features, putAway]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cards.length) return null;
+  const onDismiss = ({ occurrenceId }) => {
+    if (refused?.occurrenceId === occurrenceId) setRefused(null);
+    dismissCard(campaign(), occurrenceId);
+  };
   // Keep unresolved choices within reach, even after a long campaign.
   const visible = compact ? cards : [
     ...cards.filter(c => c.status === "pending"),
@@ -80,7 +92,7 @@ export default function NativeEventsHost({ compact = false }) {
   };
   return (
     <div data-native-events="" className={compact ? undefined : "oh-ne-advisor"}>
-      <NativeEventCards cards={visible} onChoose={onChoose} compact={compact} />
+      <NativeEventCards cards={visible} onChoose={onChoose} onDismiss={onDismiss} compact={compact} />
       {refused ? <p className="oh-ne-status oh-ne-refused" role="alert">{uiString(refusalText(refused.reason))}</p> : null}
     </div>
   );

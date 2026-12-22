@@ -337,7 +337,7 @@ test("where the orders are listed above, the focus names them by id and does not
     { kind: "order", id: "a2", label: "Recall the ambassador", required: true, overdue: true },
   ];
   const text = buildPlayerFocusDirective({ focus: "balanced", material, playerName: PLAYER, ordersAbove: true });
-  assert.match(text, /ORDERS \(their words are under \[This Round\] above, by the same ids\) — every one gets an outcome this period/);
+  assert.match(text, /ORDERS \(their words are under \[This Round\] above, by the same ids\) — every one happens exactly as he wrote it this period/);
   assert.match(text, /^- \[a2\] \(OVERDUE: carried over unanswered from the last period; answer it first\)$/m, "the overdue order first, by id");
   assert.match(text, /^- \[a1\]$/m);
   assert.equal(text.includes("Fund the shipyard") || text.includes("Recall the ambassador"), false);

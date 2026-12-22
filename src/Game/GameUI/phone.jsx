@@ -347,7 +347,7 @@ const useChatsOnPhone = (on, chats, onText) => {
       await mutateWorldState((world) => {
         if (!usesPhoneForChats(world) || activeGameId() !== opened || !Array.isArray(stored)) return null;
         const shown = withoutUnseenChats(playerChatsFor(stored, game, world), unseenEventIdsFor(world));
-        const done = withChatsOnPhone(world, shown, { mine: [game?.country, leaderOf(world, game?.country), toCountryName(game?.country)], round: Number(game?.round) || 0 });
+        const done = withChatsOnPhone(world, shown, { mine: [game?.country, leaderOf(world, game?.country)?.name, toCountryName(game?.country)], round: Number(game?.round) || 0 });
         news = done.news;
         return done.world === world ? null : done.world;
       });

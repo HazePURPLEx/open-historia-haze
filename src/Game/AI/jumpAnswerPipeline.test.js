@@ -26,7 +26,7 @@ test("jump salvage preserves event addresses and valid sibling effects",()=>{
   assert.equal(Object.hasOwn(raw.events[0],"scriptedBeat"),false);
   assert.equal(Object.hasOwn(raw,"politicalClaims"),false);
   assert.ok(result.removed.length>=5);
-  for(const broken of [answer([event(),event({title:undefined})]),answer([event({date:undefined})]),answer([event()],{stopDate:undefined})]){
+  for(const broken of [answer([event(),event({title:undefined,description:""})]),answer([event({date:undefined})]),answer([event()],{stopDate:undefined})]){
    const before=structuredClone(broken);
    const held=salvageTaskAnswer(task,broken,v=>check(task,v));
    assert.equal(held.valid,false);
@@ -103,6 +103,7 @@ test("manual and automatic skips keep a complete storyline echo without retrying
  const expected=answer([event({title:"First event"}),event({date:"2026-01-04",title:"Second event",impacts:{puppetUpdates:"",storylineUpdates:""},scriptedBeat:"",tags:["Culture"]})],{characterUpdates:"stat | focus | 1"});
  const echo=value=>JSON.stringify(value).replace(',"storylineUpdates":""},"scriptedBeat":',',"storylineUpdates":"storylineUpdates":"},"scriptedBeat":');
  const raw=echo(expected);
+ const spaced=JSON.stringify(expected,null,2).replace('"storylineUpdates": ""','"storylineUpdates": "storylineUpdates": "');
  for(const [task,base] of [["jumpForward",JUMP_FORWARD_TOOL],["autoJumpForward",AUTO_JUMP_FORWARD_TOOL]]){
   const tool=withPlayerRecords(base,{character:true});
   const fit=value=>jumpAnswerContractFit(value,{taskKey:task,tool});
@@ -120,13 +121,15 @@ test("manual and automatic skips keep a complete storyline echo without retrying
    return {calls,merged:null};
   };
   const strict=mergeSegmentPayloads([prepareJumpAnswer(task,expected).payload]);
-  const repaired=readReplies([raw,JSON.stringify(expected)]);
-  assert.equal(repaired.calls,1);
-  assert.deepEqual(repaired.merged,strict);
-  assert.equal(repaired.merged.events.length,2);
-  assert.deepEqual(repaired.merged.characterUpdates,[expected.characterUpdates]);
-  assert.equal(repaired.merged.recordsAnswered,true);
-  for(const invalid of [raw.slice(0,-1),echo({...expected,events:[{...expected.events[0],title:undefined},expected.events[1]]})]){
+  for(const reply of [raw,spaced]){
+   const repaired=readReplies([reply,JSON.stringify(expected)]);
+   assert.equal(repaired.calls,1);
+   assert.deepEqual(repaired.merged,strict);
+   assert.equal(repaired.merged.events.length,2);
+   assert.deepEqual(repaired.merged.characterUpdates,[expected.characterUpdates]);
+   assert.equal(repaired.merged.recordsAnswered,true);
+  }
+  for(const invalid of [raw.slice(0,-1),echo({...expected,events:[{...expected.events[0],title:undefined,description:""},expected.events[1]]})]){
    const retried=readReplies([invalid,JSON.stringify(expected)]);
    assert.equal(retried.calls,2);
    assert.deepEqual(retried.merged,strict);

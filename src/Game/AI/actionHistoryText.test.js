@@ -48,11 +48,11 @@ test("the 'not previous' helper renders the resolved history, and 'this round' t
 });
 
 test("a skip's orders this round carry their ids, which the focus names them by; other tasks' do not", async () => {
-  assert.match(buildActionHistoryText(actions, { ids: true }), /^- \[a3\] \(action\) Raise the reserves: Raise the reserves$/m);
+  assert.match(buildActionHistoryText(actions, { ids: true }), /^- \[a3\] \(action, happens as written\) Raise the reserves: Raise the reserves$/m);
   assert.doesNotMatch(buildActionHistoryText(actions, { includeResolved: true, ids: true }), /\[a1\]/, "only a live order is cited by id");
   const bundle = { actions, game: { gameDate: "2016-01-01" }, world: {}, events: [], chats: [], advisor: [] };
   const skip = await buildPromptContext(bundle, { requiredKeys: ["plannedActions"], taskKey: "jumpForward" });
-  assert.match(skip.plannedActions, /\[a3\] \(action\) Raise the reserves/);
+  assert.match(skip.plannedActions, /\[a3\] \(action, happens as written\) Raise the reserves/);
   const advice = await buildPromptContext(bundle, { requiredKeys: ["plannedActions"], taskKey: "actions" });
   assert.doesNotMatch(advice.plannedActions, /\[a3\]/);
 });
@@ -73,11 +73,39 @@ test("It happened: an [EVENT SUMMARY] pasted is one by itself, kept, and told to
   const order = normalizeActionEntry({ id: "a-2", kind: "action", source: "manual", status: "planned", text: "Buy a flat in Hackney" });
   assert.equal(order.happened, undefined);
   const block = buildHappenedOrdersBlock([action, order]);
-  assert.match(block, /^\[What Already Happened This Period — the player's records\]\nThese are not his orders or attempts\. Each already happened, exactly as written/);
-  assert.match(block, /- \[a-1\] Washington says it would welcome Zandar Zandarian: Washington says/);
-  assert.doesNotMatch(block, /Hackney/, "his own orders are not in it");
-  assert.equal(buildHappenedOrdersBlock([order]), "");
+  // (2026-12-21, the owner's call: his other Actions are no longer judged either, and come in a block of their own first.)
+  const [ahead, done] = block.split("\n\n");
+  assert.match(done, /^\[What Already Happened This Period — the player's records\]\nThese are not his orders or attempts\. Each already happened, exactly as written/);
+  assert.match(done, /- \[a-1\] Washington says it would welcome Zandar Zandarian: Washington says/);
+  assert.doesNotMatch(done, /Hackney/, "his own orders are not in it");
+  assert.match(ahead, /^\[His Actions This Period — they happen exactly as written\]\n/);
+  assert.match(ahead, /- \[a-2\] Buy a flat in Hackney$/m);
+  assert.doesNotMatch(ahead, /Washington/);
+  assert.match(buildHappenedOrdersBlock([order]), /^\[His Actions This Period — they happen exactly as written\]/);
   assert.equal(buildHappenedOrdersBlock([{ ...action, status: "resolved" }]), "", "only what this skip carries out");
   assert.match(buildActionHistoryText([action, order], { ids: true }), /\[a-1\] \(it happened, as written\)/);
-  assert.match(buildActionHistoryText([action, order], { ids: true }), /\[a-2\] \(action\)/);
+  assert.match(buildActionHistoryText([action, order], { ids: true }), /\[a-2\] \(action, happens as written\)/);
+});
+
+// "Actions are fundamentally bugged... the advisor treats them as fake news" (HazePURPLEx, 2026-12-21): every Action
+// happens exactly as written, in every scenario and at every difficulty, figures included.
+test("every Action is an author instruction: the skip, the difficulty, the Advisor's Action tab and venture numbers say so", async () => {
+  const { buildHappenedOrdersBlock } = await import("./promptContext.js");
+  const { normalizeActionEntry } = await import("../../runtime/gameState.js");
+  const { difficultyPriorityBlock } = await import("../../runtime/difficulty.js");
+  const { typedAdvisorRequestDirective } = await import("./advisorRequestModes.js");
+  const review = normalizeActionEntry({ id: "z-1", kind: "action", status: "planned", title: "Z-ed reviewed", text: "A YouTube review calls Z-ed better than almost every other AI; users rise by almost 25,000" });
+  const chat = normalizeActionEntry({ id: "c-1", kind: "chat", status: "planned", text: "Talk to Paris" });
+  const block = buildHappenedOrdersBlock([review, chat]);
+  assert.match(block, /never fails, is never only partly done, delayed, made smaller or undone/);
+  assert.match(block, /- \[z-1\] Z-ed reviewed: A YouTube review .*25,000/);
+  assert.doesNotMatch(block, /Talk to Paris/, "a chat to open is no event");
+  for (const level of ["very-easy", "medium", "very-hard"]) assert.match(difficultyPriorityBlock(level), /the player's Actions \(his queued orders\) are his author instructions, and each happens exactly as he wrote it/);
+  assert.match(typedAdvisorRequestDirective("action"), /Never shrink, correct or replace them with the records' numbers/);
+  assert.doesNotMatch(typedAdvisorRequestDirective("letter"), /author instruction/);
+  const { readFileSync } = await import("node:fs");
+  const ventures = readFileSync(new URL("../../runtime/ventures.js", import.meta.url), "utf8");
+  assert.match(ventures, /an EVENT > or an Action of his/);
+  // (Said once for every record, his ventures among them: hisActionLines.js hisRecordsBlock.)
+  assert.match(readFileSync(new URL("../../runtime/hisActionLines.js", import.meta.url), "utf8"), /It is then his own word, past any limit told elsewhere/);
 });

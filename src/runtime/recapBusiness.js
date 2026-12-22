@@ -2,6 +2,7 @@
 // "Do 1 2 3" (HazePURPLEx, 2026-12-17), of: a "what happened" screen after each skip. His ventures, companies, shares,
 // press, deals and offers each had a page of their own to look through. Read off the world before the skip and after it,
 // as the rest of his recap is (recap.js): nothing is asked of the AI. { ventures, companies, news, waiting }. Pure.
+import { periodResult } from "./businessPeriod.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeBusinessRecap } from "./recapShape.js";
 import { normalizeDeals } from "./deals.js";
@@ -16,14 +17,15 @@ const num = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value
 const EARLY = ["idea", "building"];
 const byId = (rows) => new Map(list(rows).map((row) => [row.id, row]));
 
-export const businessRecap = (before = {}, after = {}) => {
+export const businessRecap = (before = {}, after = {}, period = {}) => {
   const then = byId(normalizeVentures(before?.ventures).ventures);
   const ventures = normalizeVentures(after?.ventures).ventures.flatMap((venture) => {
     const was = then.get(venture.id);
     const launched = !EARLY.includes(venture.stage) && venture.stage !== "closed" && (!was || EARLY.includes(was.stage));
     if (venture.stage === "closed" || (EARLY.includes(venture.stage))) return [];
     const change = venture.audience - (was?.audience || 0);
-    return change || venture.earned || launched ? [{ name: venture.name, users: venture.audience, change, unit: unitOf(venture), earned: venture.earned, ...(launched ? { launched: true } : {}) }] : [];
+    const earned = periodResult(venture, was, period);
+    return change || earned || launched ? [{ name: venture.name, users: venture.audience, change, unit: unitOf(venture), earned, ...(launched ? { launched: true } : {}) }] : [];
   });
   const had = new Map(normalizeCharacter(before?.character).businesses.map((b) => [b.id || b.name, b]));
   const a = normalizeDeals(after?.deals);
@@ -45,6 +47,8 @@ export const businessRecap = (before = {}, after = {}) => {
     if (entry.status === "out" && was?.status !== "out") news.push({ kind: "press", what: pressTitle(entry), went: entry.kind === "moment" ? momentWent(entry.size, entry.verdict) : { bad: "Went badly", fine: "Went fine", good: "Went well", great: "Huge" }[entry.verdict], good: entry.verdict !== "bad", users: entry.users, venture: entry.venture, fame: entry.fame, headline: entry.headline || "" });
     else if (entry.status === "refused" && was?.status !== "refused") news.push({ kind: "press", what: pressTitle(entry), went: "Said no", good: false });
   }
+  // His press officer gone because he could not pay them (press.js).
+  if (a.pressOfficerLeft && a.pressOfficerLeft.date === period.to) news.push({ kind: "press", what: a.pressOfficerLeft.name, went: "Left: you couldn't pay them", good: false });
   const dealsWas = byId(b.deals);
   for (const deal of a.deals) {
     const was = dealsWas.get(deal.id);
@@ -59,7 +63,7 @@ export const businessRecap = (before = {}, after = {}) => {
   const waiting = [
     ...list(a.offers).filter((offer) => offer.status === "offered").map((offer) => ({ tab: "investors", who: offer.who, kind: offer.kind === "whole" ? "buy" : "invest", what: offer.what, money: offer.money, percent: offer.percent, until: offer.until })),
     ...a.press.filter((entry) => entry.status === "asked").map((entry) => ({ tab: "press", who: entry.outlet, kind: entry.kind === "moment" ? "invite" : "interview" })),
-    ...a.deals.filter((deal) => deal.status === "talking" && (deal.ready || deal.turn === "him")).map((deal) => ({ tab: "deals", who: deal.with, kind: deal.ready ? "sign" : "deal", until: deal.next?.date || "" })),
+    ...a.deals.filter((deal) => !deal.offerId && deal.status === "talking" && (deal.ready || deal.turn === "him")).map((deal) => ({ tab: "deals", who: deal.with, kind: deal.ready ? "sign" : "deal", until: deal.next?.date || "" })),
   ];
   return normalizeBusinessRecap({ ventures, companies, news, waiting });
 };

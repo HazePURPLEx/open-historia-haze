@@ -89,10 +89,14 @@ test("the same demand shock: a cautious and an ambitious CEO, the Advisor and no
 
 test("the front page: profitable but cash-poor, insolvent, short of staff", () => {
   const rich = { ...controlled(), ventures: { ventures: [{ id: "v", name: "Bean There", kind: "cafe", stage: "growing", audience: 300, staff: 6, sites: 1, owner: "Aldwych Holdings", history: [{ date: "2015-11-01", audience: 200, earned: 3000 }, { date: "2015-12-01", audience: 300, earned: 90000 }] }] } };
-  const poor = companySummary(rich, "P1", "Aldwych Holdings");
+  // Less free than its last profit is nothing held back: less than a week of its bills is (B-22).
+  assert.equal(companySummary(rich, "P1", "Aldwych Holdings").bottleneck, "none");
+  const billed = (spent) => ({ ...rich, ventures: { ventures: [{ ...rich.ventures.ventures[0], last: { revenue: spent + 90000, spent, days: 7 } }] } });
+  assert.equal(companySummary(billed(20000), "P1", "Aldwych Holdings").bottleneck, "none");
+  const poor = companySummary(billed(80000), "P1", "Aldwych Holdings");
   assert.equal(poor.bottleneck, "cash");
-  assert.match(poor.reason, /profitable/);
-  assert.equal(poor.change, 87000);
+  assert.match(poor.reason, /profitable.*less than a week of its bills/);
+  assert.equal(companySummary(rich, "P1", "Aldwych Holdings").change, 87000);
   const broke = withPolicy(rich, "P1", "Aldwych Holdings", { committed: [{ id: "lease", sum: 150000 }] });
   assert.equal(companySummary(broke, "P1", "Aldwych Holdings").bottleneck, "insolvency");
   assert.match(companySummary(broke, "P1", "Aldwych Holdings").reason, /Nothing is paid from your own account/);
@@ -102,6 +106,7 @@ test("the front page: profitable but cash-poor, insolvent, short of staff", () =
 
 test("a delegated company's manager hires and markets within its money, once a period", () => {
   let world = { ...controlled(), ventures: { ventures: [{ id: "v", name: "Bean There", kind: "cafe", stage: "growing", audience: 300, staff: 2, sites: 1, owner: "Aldwych Holdings" }] } };
+  world.character = { businesses: [{ ...world.character.businesses[0], bank: 400000 }] };
   world = withPolicy(world, "P1", "Aldwych Holdings", { mode: "delegate", manager: { kind: "ceo", name: "Eleanor Whitcombe", style: "ambitious", rating: 5 } });
   const run = settleCompanyPolicies(world, "P1", "2016-01-06", "2016-02-06");
   const venture = normalizeVentures(run.world.ventures).ventures[0];
@@ -115,11 +120,29 @@ test("the chief sets a company's policy and approves a waiting decision in plain
   const { executeAdvisorCommand } = await import("./advisorCommands.js");
   const ctx = { player: "P1", date, round: 1, chief: true };
   const set = executeAdvisorCommand(controlled(), "Set Aldwych Holdings to delegate with £25k protected and a £50k ceiling", { ...ctx, id: "pol" });
-  assert.match(set.text, /runs on delegate: £25000 protected, up to £50000 a project/);
+  assert.match(set.text, /runs on delegate: £25000 protected, up to £50000 per review/);
   const waiting = proposeProject(set.world, "P1", "Aldwych Holdings", { id: "line", what: "A second production line", cost: 60000 }, { date });
   assert.equal(waiting.status, "approval");
   const approved = executeAdvisorCommand(waiting.world, "Approve the second production line", { ...ctx, id: "ok" });
   assert.match(approved.text, /goes ahead: £60,000 paid from Aldwych Holdings on your approval/);
   assert.equal(approved.world.character.businesses[0].bank, 40000);
   assert.equal(executeAdvisorCommand(approved.world, "Approve the second production line", { ...ctx, id: "ok2" }).world, approved.world);
+});
+
+test("changing a reserve does not reinstate restricted powers and a manual hold covers one review", async () => {
+  const {executeAdvisorCommand} = await import("./advisorCommands.js");
+  const {keepEditedCompanyDecisions,policyOf} = await import("./companyDesk.js");
+  const company = "Aldwych Holdings";
+  const scope = {hire:true, market:false, expand:false};
+  const before = withPolicy(controlled(), "P1", company, {mode:"delegate", scope});
+  const {world} = executeAdvisorCommand(before,"Set Aldwych Holdings to delegate with £30k protected and a £50k ceiling",
+    {player:"P1", date, round:1, chief:true, id:"edit-reserve"});
+  assert.equal(policyOf(world,"P1",company).reserve,30000);
+  assert.deepEqual(policyOf(world,"P1",company).scope,scope);
+  const app = {id:"v", owner:company, name:"Studio", kind:"app", audience:50000, stage:"launched", staff:3};
+  const at = staff => ({...world,ventures:{ventures:[{...app,staff}]}});
+  const edited = keepEditedCompanyDecisions(at(3),at(4),"P1");
+  const first = settleCompanyPolicies(edited,"P1","2016-01-06","2016-01-13");
+  assert.deepEqual(first.controls.v.staff,{by:"player",target:4});
+  assert.equal(policyOf(first.world,"P1",company).instructions?.v?.staff,undefined);
 });

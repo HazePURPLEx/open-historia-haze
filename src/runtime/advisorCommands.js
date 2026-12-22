@@ -113,8 +113,7 @@ export function advisorIntent(input, world) {
   const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
   const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""))
     .replace(/^register (?=.+\b(?:company|business|firm)\b)/i, "establish ");
-  const changes = text.match(/^(?:show )?world changes(?: *> *(.{1,80}))?$/i);
-  if (changes) return { query: "worldChanges", filter: changes[1] || "" };
+  if (/^(?:show )?world changes$/i.test(text)) return { query: "worldChanges" };
   // Reuse the invitation resolver (known people, boundaries and calendar).
   // Keep the named person bound to this sentence even if a previous order
   // mentioned someone else.
@@ -270,10 +269,10 @@ function companyOrder(world, op, { player, date }) {
   if (op.action === "policy") {
     const firm = companyOf(world, op.company);
     if (!firm) return fail("Name one of your companies with an account.");
-    const change = { mode: op.mode, ...(op.reserve !== null ? { reserve: op.reserve } : {}), ...(op.ceiling !== null ? { ceiling: op.ceiling } : {}), ...(op.mode === "delegate" ? { scope: { hire: true, market: true, expand: true } } : {}) };
+    const change = { mode: op.mode, ...(op.reserve !== null ? { reserve: op.reserve } : {}), ...(op.ceiling !== null ? { ceiling: op.ceiling } : {}), ...(op.mode === "delegate" && !policiesOf(world, player).some(row => row.company === firm.name) ? { scope: { hire: true, market: true, expand: true } } : {}) };
     const next = withPolicy(world, player, firm.name, change);
     const policy = policyOf(next, player, firm.name);
-    return done(next, firm.name + " runs on " + op.mode + ": " + pounds(minor(policy.reserve)) + " protected" + (op.mode === "delegate" ? ", up to " + pounds(minor(policy.ceiling)) + " a project without asking you" : "") + ".");
+    return done(next, firm.name + " runs on " + op.mode + ": " + pounds(minor(policy.reserve)) + " protected" + (op.mode === "delegate" && (policy.limitRoutine || policy.ceiling > 0) ? ", up to " + pounds(minor(policy.ceiling)) + " per review within your permissions" : "") + ".");
   }
   const want = String(op.what || "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
   const hits = policiesOf(world, player).flatMap(p => (p.decisions || []).filter(d => ["approval", "waits"].includes(d.status) && String(d.what).toLowerCase().includes(want)).map(d => ({ company: p.company, id: d.id, what: d.what })));
@@ -502,7 +501,7 @@ export function executeAdvisorCommand(world, input, context) {
   const mine = receipts.filter(r => r.player === player);
   const last = mine.at(-1);
   if (intent.query === "worldChanges") {
-    return reply(worldChangesReport(world, context.events, date, intent.filter));
+    return reply(worldChangesReport(world, context.events, date));
   }
   if (intent.query === "office" || intent.query === "company") {
     const character = normalizeCharacter(world.character);

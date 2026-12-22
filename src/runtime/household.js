@@ -29,6 +29,8 @@ import { bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } 
 import { EXPERIENCE, SIZE_TASTE } from "./sceneEase.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
+// The mark on a night a time skip's story logged (skipNights.js), kept where a standing arrangement's id is.
+export const FROM_SKIP = "skip";
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
 export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
@@ -984,7 +986,32 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   if (kind === "night") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
+    // Taken out: hers of the day given, the last filed of them, with the counts it brought. No such night, or no day
+    // said: nothing is changed (it was filed as one more, BUGS.md B-25).
+    if (op === "remove") {
+      const day = fields.date ? when(fields.date) : "";
+      const gone = day ? h.log.nights.findLast((night) => night.date === day && same(night.name, name)) : null;
+      if (!gone) return { household: h, notes };
+      const left = h.log.nights.filter((night) => night !== gone);
+      const again = left.some((night) => night.date === day && same(night.name, name));
+      // (The others of a group's night no longer had her in it.)
+      const nights = again ? left : left.map((night) => (night.date === day && night.with?.some((other) => same(other, name)) ? { ...night, with: night.with.filter((other) => !same(other, name)) } : night));
+      const acts = actsFrom(gone.report ? gone.report.slice(gone.report.lastIndexOf("|") + 1) : h.arrangements.find((entry) => entry.id === gone.arrangement)?.acts || "");
+      const brought = new Map(Object.entries(acts.__labels || {}).map(([key, label]) => [label.toLowerCase().replace(/^count /, ""), Number(acts[key]) || 0]));
+      const row = h.log.rows.find((entry) => same(entry.name, name));
+      const times = Math.max(0, (row?.times || 0) - 1);
+      const counts = Object.fromEntries(Object.entries(row?.counts || {}).map(([column, value]) => [column, Math.max(0, value - (brought.get(column) || 0))]).filter(([, value]) => value));
+      const rows = h.log.rows.flatMap((entry) => (entry !== row ? [entry] : times || row.earlier ? [{ ...row, times, counts, lastNight: nights.filter((night) => same(night.name, name)).map((night) => night.date).sort().at(-1) || "" }] : []));
+      // One who was on his list of lovers for that night alone comes off it with it.
+      const only = !times && !row?.earlier;
+      const lovers = h.lovers.filter((lover) => !(only && same(lover.name, name) && lover.firstNight === day && !lover.bride && !lover.cheatingOn && !lover.notes));
+      return { household: { ...h, lovers, log: { ...h.log, nights, rows } }, notes: [`the night of ${day} with ${name} taken out`] };
+    }
     const at = fields.date ? when(fields.date) || date : date;
+    // A night a time skip logged from its story (skipNights.js) gives way to the fuller word on it: the Advisor's line, a
+    // report of it, or its scene. Told of after, it had counted as a second night.
+    const brief = at && !fields.__byHand && fields.__arrangement !== FROM_SKIP ? h.log.nights.find((night) => night.date === at && night.arrangement === FROM_SKIP && same(night.name, name)) : null;
+    if (brief) return applyOne({ ...h, log: { ...h.log, nights: h.log.nights.filter((night) => night !== brief), rows: h.log.rows.map((row) => (same(row.name, name) ? { ...row, times: Math.max(0, row.times - 1) } : row)) } }, { kind, op, fields: written, soft, resolved }, { date, cult: inCult });
     // The same woman's night on the same day is filed once, however many times its report is pasted (the date compared
     // first: a long skip's arrangements file thousands of nights against a log of up to 2,000).
     // Fork: a night from a report is told apart by what the report says (where, and its counts), so a second or third
@@ -2196,7 +2223,7 @@ const knownPeopleIn = (h, reading = readingOf(h)) => peopleIn(h).map((name) => p
 export const advisorPeopleLines = (household, { most = 40 } = {}) => peopleLinesOf(knownPeopleIn(normalizeHousehold(household)), most);
 // `circle`: the cards, for what each one he knows is to him (runtime/circle.js STAGES); without them, a contact is
 // someone he is talking to.
-const STAGE_SAID = { met: "", talking: "talking to", dating: "dating", ex: "his ex", friend: "a friend", family: "family" };
+const STAGE_SAID = { met: "", known: "someone he knows", talking: "talking to", dating: "dating", ex: "his ex", friend: "a friend", family: "family" };
 const peopleLinesOf = (known, most = 40, circle = null) => {
   const stages = new Map((Array.isArray(circle?.people) ? circle.people : []).filter((card) => card?.stage).map((card) => [foldName(card.name), card.stage]));
   const people = [...known];

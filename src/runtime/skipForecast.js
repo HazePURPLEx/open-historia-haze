@@ -8,6 +8,7 @@
 //
 // Pure, and runs in bare node. The text is the game's instructions to the model. i18n-ignore: model instructions.
 import { normalizeScience, settleResearch } from "./science.js";
+import { capabilitiesOf } from "./capabilities.js";
 import { researchBoostOf } from "./ais.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 
@@ -20,7 +21,19 @@ export const researchForecastText = (world, player, { origin = "", from = origin
   const science = normalizeScience(world?.science);
   if (!science.research.length && !science.settings.auto && !science.settings.carryOn) return "";
   let settled;
-  try { settled = settleResearch(structuredClone(world), player, origin, to, { round }); } catch { return ""; }
+  try {
+    let copy = structuredClone(world);
+    const build = copy.advisorOrders?.commitments?.find(row => row?.player === player && row.researchBuild && row.status === "active");
+    if (build) {
+      const caps = capabilitiesOf(copy, { advisor:build.assignee.name });
+      const preview = caps.developAi(copy, build, diffGameDays(origin,to), caps.paceFor(build.assignee), origin);
+      if (preview.finished) {
+        copy = preview.world;
+        Object.assign(build, { status:"done", ended:preview.date, researchAiId:preview.researchAiId });
+      }
+    }
+    settled = settleResearch(copy, player, origin, to, { round });
+  } catch { return ""; }
   const found = settled.discovered.filter((entry) => inWindow(entry.date, from, to));
   const stalled = (settled.stalled || []).map((entry) => entry?.tech || entry?.name || entry).filter((name) => typeof name === "string");
   if (!found.length && !stalled.length) return "";

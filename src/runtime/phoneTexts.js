@@ -100,6 +100,7 @@ export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
 export const WAIT_LAPSES_DAYS = 3;
 export const waitingOnHim = (phone, today = "") => normalizePhone(phone).threads
   .filter((thread) => {
+    if (thread.country) return false;
     // (Two or three sent together are one text of theirs.)
     const messages = thread.messages.filter((message) => !message.more && !message.call);
     let run = 0;
@@ -137,8 +138,8 @@ export const peopleOfHisLife = (world) => {
   for (const bride of list(household.brides)) add(bride?.name, ["his wife", bride?.job].filter(Boolean).join(", "), bride?.notes);
   for (const girl of list(household.girlfriends)) add(girl?.name, ["his girlfriend", girl?.job].filter(Boolean).join(", "), girl?.notes);
   for (const contact of list(household.contacts)) add(contact?.name, ["someone he met", contact?.met].filter(Boolean).join(", "), contact?.notes);
-  // Those he has texted with, whoever they are.
-  for (const thread of normalizePhone(world?.phone).threads) add(thread.author, thread.role);
+  // Those he has texted with, whoever they are; a country's conversation (phoneChats.js, `country`) is no person.
+  for (const thread of normalizePhone(world?.phone).threads) if (!thread.country) add(thread.author, thread.role);
   return people.slice(0, PEOPLE_MOST);
 };
 // Where he studies and works, where a boss, a colleague or a classmate can text from; and where he studies nowhere
@@ -252,8 +253,11 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   const places = placesOfHisLife(world);
   const strangers = people.filter((person) => strangerToHim(world, person.name)).map((person) => person.name);
   const known = people.filter((person) => !strangers.includes(person.name));
-  const send = skip && (people.length || places.length)
-    ? [`People in his life reach him by text, never by a diplomatic note: a note is only for a government or an organisation writing officially. People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. ${strangers.length ? `NEVER MET HIM: ${strangers.join(", ")}. None of them texts him as if they knew him. One may write only where an event of this period gives them a reason to reach a stranger: they say who they are and how they got his number, and the line adds how: <how they got it>; without it the text is not sent. ` : ""}His people: ${known.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
+  // An organisation writes by text too, as the person who signs for it: a note can only come from a country, so a
+  // council's letter came as a text from "United Kingdom" ("people text me under kingdom kingdom", HazePURPLEx,
+  // 2026-12-21). He is told this in every skip, even before he has anyone in his life.
+  const send = skip
+    ? [`Nobody reaches him by a diplomatic note (createdChats), which can only come from a country: anyone who writes to him, a person or someone writing for a council, a company, a school or any office, sends a text, under their own name, with who they write for in its role. People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. ${strangers.length ? `NEVER MET HIM: ${strangers.join(", ")}. None of them texts him as if they knew him. One may write only where an event of this period gives them a reason to reach a stranger: they say who they are and how they got his number, and the line adds how: <how they got it>; without it the text is not sent. ` : ""}His people: ${known.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
     : [];
   if (!said.length && !send.length) return "";
   return ["[Texts on His Phone]", ...said, ...send].join("\n");

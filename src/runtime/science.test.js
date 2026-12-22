@@ -125,7 +125,7 @@ test("the panel's edits, the settings and the wiring", async () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /settleResearch\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\), \{ round: Number\(baseGame\?\.round\) \|\| 0, bounds \}\)/);
-  assert.match(gameplay, /fileScienceReply\(worldWithImpacts, normalizeArray\(result\.scienceUpdates\)\.map\(String\)/);
+  assert.match(gameplay, /fileScienceReply\(worldWithImpacts, scienceLines/);
   assert.match(gameplay, /skipScienceBlock\(world\.science/);
   assert.equal((gameplay.match(/scienceUpdatesRule\(playerName, \{ shield: normalizeScience\(world\.science\)\.settings\.shield \}\)/g) || []).length, 2);
   const schemas = await import("../Game/AI/gameplaySchemas.js").catch(() => null);

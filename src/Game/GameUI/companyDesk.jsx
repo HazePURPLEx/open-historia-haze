@@ -7,7 +7,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { STRATEGIES, attachVenture, authoriseProject, companySummary, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
+import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
 import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
 import { SECTORS, picksOf, searchIssuers, sectorOutlook } from "../../runtime/marketRegistry.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
@@ -130,32 +130,64 @@ const StartForm = ({ world, game, locked, desk }) => {
   );
 };
 
-const CompanyCard = ({ world, game, locked, desk, fmt, business }) => {
+const CompanyCard = ({ world, game, locked, desk, fmt, business, cashDeltaOf }) => {
   const player = String(game?.country || "");
   const date = String(game?.gameDate || "");
-  const summary = useMemo(() => companySummary(world, player, business.name), [world, player, business.name]);
+  const summary = useMemo(() => companySummary(world, player, business.name, { cashDeltaOf }), [world, player, business.name, cashDeltaOf]);
   const [advanced, setAdvanced] = useState(false);
-  const [reserve, setReserve] = useState(String(summary?.reserve ?? 0));
-  const [ceiling, setCeiling] = useState(String(summary?.policy?.ceiling ?? 0));
+  const reserve = summary?.reserve ?? 0;
+  const ceiling = summary?.policy?.limitRoutine || summary?.policy?.ceiling ? summary.policy.ceiling : "";
+  const saveAmount = (key, previous) => event => {
+    const input = event.currentTarget;
+    if (input.value === "" || !input.validity.valid) { input.value = String(previous); return; }
+    const value = input.valueAsNumber;
+    if (value !== previous) desk.write(current => withPolicy(current, player, business.name, { [key]: value }), "Company policy");
+  };
   const owners = useMemo(() => venturesOwners(world, player), [world, player]);
-  const own = normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed" && !payerOf(venture, owners).company && !payerOf(venture, owners).identity);
+  const portfolio = normalizeVentures(world?.ventures).ventures;
+  const managed = portfolio.filter(v => v.stage !== "closed" && payerOf(v, owners).company === business.name);
+  const own = portfolio.filter((venture) => venture.stage !== "closed" && !payerOf(venture, owners).company && !payerOf(venture, owners).identity);
   const [attach, setAttach] = useState("");
   if (!summary) return null;
   const off = locked || desk.busy;
-  const tone = summary.result < 0 ? "#fca5a5" : "#86efac";
+  const { period } = summary;
+  const formatResult = value => value === null ? "Unavailable" : fmt(value, { signed: true });
+  const tone = period.operatingResult === null ? "inherit" : period.operatingResult < 0 ? "#fca5a5" : "#86efac";
   return (
     <div style={card}>
       <div style={row}>
         <strong data-no-translate style={{ fontSize: "0.92rem" }}>{business.name}</strong>
         <span style={soft}>{summary.manager.kind === "none" ? "No manager" : `Run by ${summary.manager.name || (summary.manager.kind === "advisor" ? "your chief" : summary.manager.kind)}${summary.manager.style ? ` (${summary.manager.style})` : ""}`}</span>
       </div>
-      <div style={{ ...row, gap: "1.1rem", margin: "0.35rem 0" }}>
-        <div><div style={soft}>Cash</div><div style={{ fontWeight: 700 }}>{fmt(summary.cash)}</div></div>
-        <div><div style={soft}>Last period</div><div style={{ fontWeight: 700, color: tone }}>{fmt(summary.result, { signed: true })}</div></div>
-        <div><div style={soft}>Change</div><div style={{ fontWeight: 700 }}>{fmt(summary.change, { signed: true })}</div></div>
-        <div><div style={soft}>Free to spend</div><div style={{ fontWeight: 700 }}>{fmt(Math.max(0, summary.available))}</div></div>
-        <div><div style={soft}>Bottleneck</div><div style={{ fontWeight: 700 }}>{BOTTLENECK_LABEL[summary.bottleneck]}</div></div>
+      <div style={{ display: "grid", gap: "0.5rem", margin: "0.55rem 0", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))" }}>
+        <div><div style={soft}>Cash</div><strong>{fmt(summary.cash)}</strong></div>
+        <div><div style={soft}>Free to spend</div><strong>{fmt(Math.max(0, summary.available))}</strong></div>
+        <div><div style={soft}>Bottleneck</div><strong>{BOTTLENECK_LABEL[summary.bottleneck]}</strong></div>
       </div>
+      <div style={{ padding: "0.6rem", background: "rgba(125,211,252,0.055)", borderRadius: 8, marginBottom: "0.55rem" }}>
+        <div style={{ ...row, justifyContent: "space-between", marginBottom: "0.4rem" }}>
+          <strong style={{ fontSize: "0.79rem" }}>Last period</strong>
+          {period.days !== null ? <span style={soft}>{period.from} → {period.to} · {period.days} {period.days === 1 ? "day" : "days"}</span> : <span style={soft}>Dates unavailable</span>}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))", gap: "0.55rem" }}>
+          <div><div style={soft}>Operating result</div><strong style={{ color: tone }}>{formatResult(period.operatingResult)}</strong></div>
+          <div><div style={soft}>Result per day</div><strong>{formatResult(period.days && period.operatingResult !== null ? period.operatingResult / period.days : null)}</strong></div>
+          <div><div style={soft}>Change per day</div><strong>{formatResult(period.changePerDay)}</strong></div>
+          <div><div style={soft}>Cash movement</div><strong>{formatResult(period.cashDelta)}</strong></div>
+        </div>
+      </div>
+      {summary.policy.review?.actions?.length > 0 && (
+        <details style={{ margin: "0.5rem 0", fontSize: "0.8rem" }}>
+          <summary style={{ cursor: "pointer", color: "#bae6fd" }}>Management decisions · {summary.policy.review.to}</summary>
+          <div style={{ ...soft, marginTop: "0.3rem" }}>Amounts are budget estimates. Posted payments appear in the accounts.</div>
+          {summary.policy.review.actions.map(action => (
+            <div key={action.id} style={{ borderTop: "1px solid rgba(255,255,255,0.1)", padding: "0.4rem 0", overflowWrap: "anywhere" }}>
+              <strong data-no-translate>{action.who} · {action.what}</strong>
+              <div style={soft}>{action.date} · {fmt(action.cost)} · {action.reason}</div>
+            </div>
+          ))}
+        </details>
+      )}
       <div data-no-translate style={{ fontSize: "0.8rem" }}>{summary.recommendation}</div>
       <div data-no-translate style={soft}>{summary.reason}</div>
       {summary.decisions.map((decision) => (
@@ -170,19 +202,63 @@ const CompanyCard = ({ world, game, locked, desk, fmt, business }) => {
         <div style={{ display: "grid", gap: "0.4rem", marginTop: "0.4rem" }}>
           <div style={row}>
             <label style={{ ...soft, ...row }}>Strategy
-              <select aria-label="Strategy" value={summary.policy.mode} disabled={off} style={field} onChange={(event) => { const mode = event.target.value; desk.write((current) => withPolicy(current, player, business.name, { mode, ...(mode === "delegate" ? { scope: { hire: true, market: true, expand: true } } : {}) }), "Company policy"); }}>
+              <select aria-label="Strategy" value={summary.policy.mode} disabled={off} style={field} onChange={(event) => { const mode = event.target.value; desk.write((current) => withPolicy(current, player, business.name, { mode }), "Company policy"); }}>
                 {STRATEGIES.map((key) => <option key={key} value={key}>{STRATEGY_LABEL[key]}</option>)}
               </select>
             </label>
             <label style={{ ...soft, ...row }}>Protected cash
-              <input aria-label="Protected cash" type="number" min="0" value={reserve} disabled={off} style={{ ...field, width: 110 }} onChange={(event) => setReserve(event.target.value)} onBlur={() => desk.write((current) => withPolicy(current, player, business.name, { reserve: Number(reserve) || 0 }), "Company policy")} />
+              <input aria-label="Protected cash" type="number" min="0" step="0.01" key={reserve} defaultValue={reserve} disabled={off} style={{ ...field, width: 120 }} onBlur={saveAmount("reserve", reserve)} />
             </label>
-            <label style={{ ...soft, ...row }}>Most a project without asking
-              <input aria-label="Spending ceiling" type="number" min="0" value={ceiling} disabled={off} style={{ ...field, width: 110 }} onChange={(event) => setCeiling(event.target.value)} onBlur={() => desk.write((current) => withPolicy(current, player, business.name, { ceiling: Number(ceiling) || 0 }), "Company policy")} />
+            <label style={{ ...soft, ...row }}>Limit per review
+              <input aria-label="Spending ceiling" type="number" min="0" step="0.01" key={ceiling} defaultValue={ceiling} placeholder="Routine uncapped" disabled={off} style={{ ...field, width: 158 }} onBlur={saveAmount("ceiling", ceiling)} />
             </label>
             {!off ? <button type="button" style={button} onClick={() => desk.write((current) => withPolicyRevoked(current, player, business.name), "Company policy")}>Revoke authority</button> : null}
           </div>
-          <div style={soft}>{`Committed already: ${fmt(summary.committed)}. Revoking stops future decisions; what is signed stays.`}</div>
+          <div style={row}>
+            <label style={{ ...soft, ...row }}>Manager
+              <select aria-label="Company manager" style={field} disabled={off} value={summary.policy.manager.kind}
+                onChange={event => {
+                  const kind = event.target.value;
+                  const manager = kind === "advisor" ? { kind, name: world.ventures?.settings?.manager || "Your chief", style: "balanced", rating: 5 }
+                    : { kind: "none", name: "", style: "balanced", rating: 3 };
+                  desk.write(current => withPolicy(current, player, business.name, { manager }), "Company policy");
+                }}>
+                <option value="none">Company directors</option>
+                <option value="advisor">Your chief</option>
+                {!["none", "advisor"].includes(summary.policy.manager.kind) &&
+                  <option value={summary.policy.manager.kind}>{summary.manager.name || summary.manager.kind}</option>}
+              </select>
+            </label>
+            <label style={{ ...soft, ...row }}>Delegate until
+              <input aria-label="Delegate until" type="date" disabled={off} value={summary.policy.until || ""} style={field}
+                onChange={event => {
+                  const until = event.target.value;
+                  desk.write(current => withPolicy(current, player, business.name, { until }), "Company policy");
+                }} />
+            </label>
+          </div>
+          <div style={row}>
+            {Object.entries({ hire: "Hiring", market: "Marketing", expand: "New sites" }).map(([key, label]) => (
+              <label key={key} style={{ ...soft, ...row }}>
+                <input type="checkbox" disabled={off} checked={Boolean(summary.policy.scope[key])} onChange={event => {
+                  const scope = { [key]: event.target.checked };
+                  desk.write(current => withPolicy(current, player, business.name, { scope }), "Company policy");
+                }} />{label}
+              </label>
+            ))}
+          </div>
+          {!off && summary.policy.mode !== "conserve" && managed.map(v => (
+            <div key={v.id} style={row}>
+              <span data-no-translate style={soft}>{v.name}</span>
+              {["staff", "marketing"].map(key => (
+                <button type="button" key={key} style={button} disabled={summary.policy.instructions?.[v.id]?.[key] !== undefined}
+                  onClick={() => desk.write(current => keepCompanyDecision(current, player, business.name, v.id, key), "Company policy")}>
+                  {key === "staff" ? "Keep staff next review" : "Keep marketing next review"}
+                </button>
+              ))}
+            </div>
+          ))}
+          <div style={soft}>{`Committed already: ${fmt(summary.committed)}. Revoking stops future decisions. Signed commitments stay.`}</div>
           {own.length && !off ? (
             <div style={row}>
               <select aria-label="Business to move under this company" value={attach} style={field} onChange={(event) => setAttach(event.target.value)}>
@@ -300,7 +376,7 @@ const MarketSearch = ({ world, game, locked, desk, fmt }) => {
   );
 };
 
-export const CompanyDesk = ({ game, locked, fmt }) => {
+export const CompanyDesk = ({ game, locked, fmt, cashDeltaOf }) => {
   const world = useRuntimeState("world", selectWorld);
   const desk = useDesk(game);
   const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
@@ -309,7 +385,7 @@ export const CompanyDesk = ({ game, locked, fmt }) => {
       {desk.error ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.4rem" }}>{desk.error}</div> : null}
       {desk.message ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.4rem" }}>{desk.message}</div> : null}
       <StartForm world={world} game={game} locked={locked} desk={desk} />
-      {companies.map((business) => <CompanyCard key={business.id || business.name} world={world} game={game} locked={locked} desk={desk} fmt={fmt} business={business} />)}
+      {companies.map((business) => <CompanyCard key={business.id || business.name} world={world} game={game} locked={locked} desk={desk} fmt={fmt} business={business} cashDeltaOf={cashDeltaOf} />)}
       <MarketSearch world={world} game={game} locked={locked} desk={desk} fmt={fmt} />
     </section>
   );

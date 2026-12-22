@@ -484,6 +484,10 @@ const dealsNotes = (beforeRaw, afterRaw) => {
   for (const r of press.added) notes.push(r.status === "asked" ? `${text(r.outlet, 60)} wants to interview you` : `Press: + ${text(pressTitle(r), 60)}`);
   for (const r of press.removed) notes.push(`Press: − ${text(pressTitle(r), 60)}`);
   for (const [was, now] of press.changed) if (was.status !== now.status) notes.push(`${text(pressTitle(now), 60)}: ${{ refused: "they said no", declined: "you said no", waiting: "you said yes" }[now.status] || PRESS_VERDICTS[now.verdict] || now.status}`);
+  const [had, has] = [b.pressOfficer, a.pressOfficer];
+  if (has && has.name !== had?.name) notes.push(`${text(has.name, 60)} is your press officer`);
+  else if (had && !has) notes.push(`${text(had.name, 60)} is no longer your press officer`);
+  else if (has && has.salary !== had.salary) notes.push(`${text(has.name, 60)}: ${Math.round(has.salary).toLocaleString("en-GB")} a year`);
   const settled = compare(b.decisions, a.decisions, (r) => r.id);
   for (const r of settled.added) notes.push(`Settled: ${text(r.what, 80)}`);
   for (const r of settled.removed) notes.push(`No longer settled: ${text(r.what, 80)}`);

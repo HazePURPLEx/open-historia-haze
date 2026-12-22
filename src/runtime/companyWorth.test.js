@@ -39,3 +39,25 @@ test("a new one is worth what it has proved: a week is not five years", () => {
   assert.equal(two, 254000);
   assert.equal(at([{ ...call, releases: [], started: "" }], "2016-01-08"), 250000, "no date to go by: whole");
 });
+
+import { trailingDaily, businessTrade, normalizeVentures } from "./ventures.js";
+
+test("marketing alone changes projected worth by five years of promotion", () => {
+  const value = marketing => {
+    const w = world(10000);
+    w.ventures.ventures[0].marketing = marketing;
+    return worth(withCompanyWorths(w).world);
+  };
+  const [app] = normalizeVentures(world(10000).ventures).ventures;
+  const cost = businessTrade({...app,marketing:"heavy"},30).promo;
+  assert.equal(cost, 6999.99);
+  assert.equal(value("heavy"), Number(((value("none") - cost * 60)).toPrecision(3)));
+});
+
+test("daily earnings weight days and reject legacy or repeated periods", () => {
+  const week = {from:"2016-01-01",date:"2016-01-08",days:7,operatingResult:700};
+  const day = {from:week.date,date:"2016-01-09",days:1,operatingResult:-100};
+  assert.equal(trailingDaily([week,day]),75);
+  assert.equal(trailingDaily([week,week]),null);
+  assert.equal(trailingDaily([{date:week.date,earned:50000}]),null);
+});

@@ -47,8 +47,32 @@ const LASTING_WORDS = /\b(add|buy|bought|purchase|sell|sold|launch|found|founded
 export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").replace(/\s+/g, " ").trim().toUpperCase();
 export const isLastingLine = (line) => {
   const tag = recordTagOf(line);
+  // These record types can change company state with just an ID and a value.
+  // Never let a quality update or a refusal bypass a held proposal.
+  if (["VENTURE", "VENTURES", "DEAL", "DEALS", "INVESTOR", "INVESTORS"].includes(tag)) return true;
   return Boolean(tag) && LASTING_TAGS.has(tag) && (tag === "ORDER" || LASTING_WORDS.test(String(line)));
 };
+
+// Where a line has him live from now on, by its form: "[SCHEDULE] home set | where: <place>", a property of his made the
+// one he lives in ("[CHARACTER] item update | name: <it> | home: yes") or "[HOME] <country> | in: <town>". Each place it
+// names, or none for any other line.
+export const homeOfLine = (line) => {
+  const tag = recordTagOf(line);
+  const [head, ...parts] = lineBody(String(line ?? "").replace(TAG, "").replace(/^[*_`"']+/, "")).split("|").map((part) => part.trim());
+  const field = (name) => parts.map((part) => part.match(/^([\p{L} ]+?)\s*:\s*(.+)$/u)).find((pair) => pair?.[1].toLowerCase() === name)?.[2].trim() || "";
+  if (tag === "HOME") return [head, field("in")].filter(Boolean);
+  if (tag === "SCHEDULE") return /^home(?: set)?$/i.test(head) ? [field("where") || parts[0] || ""].filter(Boolean) : [];
+  if (tag === "CHARACTER") return /^item (?:add|update|set)$/i.test(head) && /^(?:yes|true)$/i.test(field("home")) ? [field("name")].filter(Boolean) : [];
+  return [];
+};
+// Whether he says something of one of `places` outright, in a sentence that neither asks nor supposes: then it is for
+// the Advisor to read whether he moves there. "I move into the Hackney flat. What should I buy?" is a move; "Hey JAX.
+// Could I move into the Hackney flat?" only asks (BUGS.md B-27).
+const wordsIn = (text) => String(text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const saysOf = (asked, places) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/).some((sentence) => {
+  const said = new Set(wordsIn(sentence));
+  return ["order", "chat"].includes(classifyRequest(sentence)) && places.some((place) => wordsIn(place).every((word) => said.has(word)));
+});
 
 const ORDER_TAG = taggedLine("ORDER");
 // The [ORDER] lines of a reply: the model's proposal in plain words, for the game's parser. [{ line, text }].
@@ -84,7 +108,9 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
     seen.add(key);
     // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
     // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
-    if ((kind === "discussion" || kind === "question") && isLastingLine(line)) { held.push(line); continue; }
+    // Where he lives waits the same way, unless he also says something of that place outright (saysOf).
+    const places = homeOfLine(line);
+    if ((kind === "discussion" || kind === "question") && (places.length ? !saysOf(asked, places) : isLastingLine(line))) { held.push(line); continue; }
     kept.push(line);
   }
   return { reply: kept.join("\n"), held, repeats, kind };

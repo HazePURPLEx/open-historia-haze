@@ -6,7 +6,7 @@
 // he is it is its own (runtime/character.js applyCharacterOps), until Be yourself. His chat opens the Advisor chat kept
 // for that man (advisor.jsx), where every turn is played as him.
 import React from "react";
-import { identityHoldings, normalizeCharacter, withCharacterFields, wornIdentity } from "../../runtime/character.js";
+import { identityHoldings, normalizeCharacter, withCharacterFields, wornIdentity, worthAmong } from "../../runtime/character.js";
 import { withItemState } from "../../runtime/belongings.js";
 import { IdentityList, openChatAs } from "./identityCards.jsx";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -31,7 +31,7 @@ const Dashboard = ({ sheet, identity, fmt, locked, busy, write }) => {
   const held = identityHoldings(sheet, identity);
   const gear = held.possessions;
   const worth = identity.fortune + identity.cash
-    + held.businesses.filter((business) => !["sold", "closed"].includes(business.status)).reduce((sum, business) => sum + (business.value * business.stake) / 100, 0)
+    + worthAmong(held.businesses.filter((business) => !["sold", "closed"].includes(business.status)))
     + gear.reduce((sum, item) => sum + item.value * item.quantity, 0);
   const turf = (sheet.turf || []).filter((piece) => fold(piece.runBy) === fold(identity.name));
   const enemies = (sheet.rivals || []).filter((rival) => names(`${rival.who} ${rival.wronged} ${rival.notes} ${rival.allies}`, identity.name));

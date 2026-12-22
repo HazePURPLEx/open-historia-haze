@@ -2,7 +2,7 @@
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { beginPrototype } from "./factoryResearch.js";
 import { withKnownTechs } from "./science.js";
-import { netWorthOf, normalizeCharacter, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
+import { netWorthOf, normalizeCharacter, sharesAmong, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
 import { normalizeVentures, companyBoost, directorRoleOf } from "./ventures.js";
 import { aisOf, powerAtWork } from "./ais.js";
 import { applyMarketLines, dividendPerShare, findIssuer, isListedOn, nextDividendDate, picksOf, priceOn, readMarketLines, registryOf, sectorDemand, SECTORS, withRegistry } from "./marketRegistry.js";
@@ -37,7 +37,8 @@ const save=(w,e)=>{
     const f=firms.get(b.id);
     if (!f || !company(w,f) || floated(w,f)) return b;
     const value=Math.max(0,valuation(w,f).net)/100;
-    return {...b,value,worthAuto:value};
+    // Its share of the companies under it stays on top of its own (character.js withHoldingWorths).
+    return {...b,value:value+(b.held||0),worthAuto:value};
   });
   return {...w,...(businesses?{character:{...w.character,businesses}}:{}),
     ventures:{...normalizeVentures(w.ventures),enterprise:e}};
@@ -46,9 +47,10 @@ export function portfolio(w,player) {
   const e=enterpriseOf(w);
   const external=[...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0);
   let total=Math.round(netWorthOf(w.character,fortuneOf(w,player)).total*100)+external;
+  const shares=new Map([...sharesAmong(normalizeCharacter(w.character).businesses.filter(b=>!["closed","sold"].includes(b.status)))].map(([b,share])=>[b.id,share]));
   for (const f of e?.firms||[]) {
     const b=company(w,f);
-    if (b && !b.heldBy && !floated(w,f)) total+=Math.round((valuation(w,f).total-Math.round((b.value+b.bank)*100))*b.stake/100);
+    if (b && !b.heldBy && !floated(w,f)) total+=Math.round((valuation(w,f).total-Math.round((b.value-(b.held||0)+b.bank)*100))*(shares.get(b.id)??b.stake/100));
   }
   return {external,total};
 }

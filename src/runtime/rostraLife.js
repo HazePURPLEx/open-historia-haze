@@ -43,7 +43,7 @@ export const rostraAccounts = (world, country) => {
 };
 
 // --- The people he knows ----------------------------------------------------------------------------
-const KNOWS = Object.freeze({ talking: "he and they are getting to know each other", dating: "they are dating him", girlfriend: "his girlfriend", wife: "his wife", ex: "his ex", friend: "his friend", family: "his family" });
+const KNOWS = Object.freeze({ known: "knows him", talking: "he and they are getting to know each other", dating: "they are dating him", girlfriend: "his girlfriend", wife: "his wife", ex: "his ex", friend: "his friend", family: "his family" });
 export const ROSTRA_PEOPLE_MOST = 24;
 export const rostraPeopleOf = (world, { date = "" } = {}) => list(world?.circle?.people)
   .filter((person) => clean(person?.name) && person.group !== "secret" && !["dead", "missing", "captured"].includes(person.status))

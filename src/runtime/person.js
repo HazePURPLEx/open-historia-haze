@@ -346,26 +346,27 @@ const shownValue = (stat, value) => {
 // What the game itself moves a stat by, so the AI neither writes a line for it nor counts it twice ("see if links
 // between stats work", HazePURPLEx, 2026-12-12): the Household's counts, a Science field's research, the routines on
 // his Schedule that build it.
-const movedByTheGame = (world, stat) => {
+// `brief`: as a time skip is told it, which says once, after the stats, what the two words mean (skipPersonBlock).
+const movedByTheGame = (world, stat, brief = false) => {
   const key = fold(stat.key);
   const names = [key, fold(stat.label)];
   const settings = world?.household?.settings || {};
-  if ([settings.bridesStat ?? "brides", settings.childrenStat ?? "children", settings.partnersStat ?? ""].filter(Boolean).map(fold).includes(key)) return "counted by the game from his Household: never write a line for it";
+  if ([settings.bridesStat ?? "brides", settings.childrenStat ?? "children", settings.partnersStat ?? ""].filter(Boolean).map(fold).includes(key)) return brief ? "counted by the game" : "counted by the game from his Household: never write a line for it";
   const parts = [];
   if ((Array.isArray(world?.science?.settings?.fields) ? world.science.settings.fields : []).some((field) => field?.stat && names.includes(fold(field.stat)))) parts.push("his research raises it");
   const built = (Array.isArray(world?.schedule?.entries) ? world.schedule.entries : []).filter((entry) => entry?.active !== false && String(entry?.builds || "").split(/[,;\n]/).some((part) => names.includes(fold(part.replace(/[+-]\s*\d+(?:\.\d+)?.*$/, "")))));
   if (built.length) parts.push(`his routines build it (${built.map((entry) => entry.what).filter(Boolean).slice(0, 3).join(", ")})`);
-  return parts.length ? `the game moves it as ${parts.join(" and ")}: write a line only for anything else` : "";
+  return parts.length ? `the game moves it as ${parts.join(" and ")}${brief ? "" : ": write a line only for anything else"}` : "";
 };
-export const personStatsText = (world, { reasons = true } = {}) => {
+export const personStatsText = (world, { reasons = true, brief = false } = {}) => {
   const person = normalizePerson(world?.person);
   return person.stats.map((stat) => {
     const value = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
-    const about = stat.key === fortuneStatOf(world) ? " (kept by the game: what he buys, sells and earns moves it)"
+    const about = stat.key === fortuneStatOf(world) ? brief ? " (kept by the game)" : " (kept by the game: what he buys, sells and earns moves it)"
       : reasons && stat.description ? `: ${stat.description}` : "";
     // What it decides in play (the stat's own simulationInfluence), which the AI was never shown for his stats.
     const decides = reasons && stat.simulationInfluence && stat.key !== fortuneStatOf(world) ? ` ${/^decides\b/i.test(stat.simulationInfluence) ? "" : "It decides: "}${stat.simulationInfluence}` : "";
-    const moved = stat.key === fortuneStatOf(world) ? "" : movedByTheGame(world, stat);
+    const moved = stat.key === fortuneStatOf(world) ? "" : movedByTheGame(world, stat, brief);
     return `- ${stat.label} (${stat.key}) ${shownValue(stat, value)}${about}${decides}${moved ? ` (${moved})` : ""}`;
   }).join("\n");
 };
@@ -399,13 +400,13 @@ export const skipPersonBlock = (world, { player = "" } = {}) => {
   const person = normalizePerson(world?.person);
   if (!person.home && !person.stats.length) return "";
   const name = clean(player) || "The player";
-  const stats = personStatsText(world);
+  const stats = personStatsText(world, { brief: true });
   return [
     `[${name}'s Home and Personal Stats]`,
     homeLine(world, person, name),
     ...personalLeads(world, person),
     ...(stats ? [stats] : []),
-    `Among characterUpdates: "home | <country> | <why>" only when an event of the period has ${name} really move to live in another country (never a trip); and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved. Never put his personal stats on any country's sheet.`,
+    `Among characterUpdates: "home | <country> | <why>" only when an event has ${name} really move to live in another country (never a trip); and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved: none for one counted by the game, and for one the game moves, only for anything else. Never put his personal stats on any country's sheet.`,
   ].join("\n");
 };
 

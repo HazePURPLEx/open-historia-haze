@@ -20,9 +20,10 @@
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { withMoneyIn, withMoneyOut } from "./character.js";
+import { scheduleOf as readSchedule } from "./paySchedule.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { applyInvestorOps, isInvestorLine, normalizeInvestors, readInvestorLines } from "./investors.js";
-import { applyPressOps, isPressLine, normalizePress, readPressLines } from "./press.js";
+import { applyPressOps, isPressLine, normalizePress, normalizeOfficerLeft, normalizePressOfficer, readPressLines } from "./press.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -62,13 +63,33 @@ const showsOf = (value) => {
   return /giant|global|world/.test(said) ? "global" : /big|large|many|international/.test(said) ? "big" : /national|country|medium/.test(said) ? "national" : "small";
 };
 export const joinsAMonth = (deal, venture) => (deal?.shows && venture ? PARTNER_SIZES[deal.shows].joins * takeUp(venture) : 0);
-const everyOf = (value) => { const said = fold(value); return Object.keys(EVERY).find((key) => said.includes(key)) || (/annual/.test(said) ? "year" : ""); };
+// How often it is paid (paySchedule.js). (A school term is no schedule of a deal's.)
+export const scheduleOf = (value) => { const found = readSchedule(value); return found && EVERY[found.every] ? found : null; };
+// The same as an offer keeps it: `count` only where it is more than one, so one saved before counts reads as it did.
+const scheduleKept = (value, count = 1) => {
+  const found = scheduleOf(value);
+  const each = found ? found.count * (Number(count) > 1 ? Math.round(Number(count)) : 1) : 1;
+  return { every: found?.every || UNCLEAR, ...(each > 1 ? { count: each } : {}) };
+};
+// The days between two payments, and how it is said ("a month", "every 3 months"). 0 for one unclear.
+export const everyDays = (offer) => (EVERY[offer?.every] ? EVERY[offer.every] * (offer.count || 1) : 0);
+export const everyText = (offer) => (offer?.count > 1 ? `every ${offer.count} ${offer.every}s` : `a ${offer?.every}`);
+// The record values for one payment ("once", "one-off"): paid on signing, never again. By the value, never its prose.
+// i18n-ignore: record values, never shown.
+const ONCE = new Set(["once", "one-off", "one off", "oneoff"]);
+export const isOnce = (value) => ONCE.has(fold(value));
+// An amount whose schedule was never given, or was given in a way the game cannot read: held, never paid, until he says
+// how often (the business plan, Agent 4: "Unknown or ambiguous schedules need clarification").
+export const UNCLEAR = "unclear";
 
 // --- What is kept ------------------------------------------------------------------------------------
 const normalizeOffer = (raw) => {
   if (!raw || typeof raw !== "object") return null;
   const number = (value) => Math.max(0, cents(value));
-  const offer = { once: number(raw.once), amount: number(raw.amount), every: everyOf(raw.every) || "month", rate: Math.max(0, Math.round((Number(raw.rate) || 0) * 10000) / 10000), per: oneLine(raw.per, 60), volume: Math.max(0, Math.round(Number(raw.volume) || 0)), ...(raw.out === true ? { out: true } : {}) };
+  // A single payment kept as an amount with `every: "once"` (or "one-off") is that much on signing, never a month's pay:
+  // £30,000 "once" had paid £59,137.58 over two months (the business plan, 2026-12-21).
+  const single = isOnce(raw.every) ? number(raw.amount) : 0;
+  const offer = { once: cents(number(raw.once) + single), amount: single ? 0 : number(raw.amount), ...(single || !oneLine(raw.every, 60) ? { every: "month" } : scheduleKept(raw.every, raw.count)), rate: Math.max(0, Math.round((Number(raw.rate) || 0) * 10000) / 10000), per: oneLine(raw.per, 60), volume: Math.max(0, Math.round(Number(raw.volume) || 0)), ...(raw.out === true ? { out: true } : {}) };
   return offer.once || offer.amount || offer.rate ? offer : null;
 };
 const normalizeTerms = (raw) => {
@@ -96,6 +117,9 @@ const normalizeDeal = (raw) => {
     ...(dateOf(raw.signed) ? { signed: dateOf(raw.signed) } : {}), ...(pay ? { pay } : {}), ...(raw.once === true ? { once: true } : {}), earned: cents(raw.earned),
     ...(showsOf(raw.shows) ? { shows: showsOf(raw.shows) } : {}), ...(Number(raw.brought) ? { brought: Math.round(Number(raw.brought)) } : {}), ...(Number(raw.part) ? { part: Math.round(Number(raw.part) * 1000) / 1000 } : {}),
     notes: oneLine(raw.notes, 400),
+    // An investor's offer this deal is the copy of (businessOffers.js): decided there, by its id, for both.
+    ...(dateOf(raw.settledThrough) ? { settledThrough: dateOf(raw.settledThrough) } : {}),
+    ...(oneLine(raw.offerId, 80) ? { offerId: oneLine(raw.offerId, 80) } : {}),
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-DEALS_MOST.history),
   };
 };
@@ -114,9 +138,12 @@ export const normalizeDeals = (raw) => {
   }
   return { deals: deals.slice(-DEALS_MOST.deals), decisions: decisions.slice(-DEALS_MOST.decisions), press: normalizePress(raw?.press),
     // The big moments that have come to him, each once (moments.js); his investors and his shares (investors.js).
-    ...(list(raw?.moments).length ? { moments: [...new Set(list(raw.moments).map((key) => oneLine(key, 40)))] } : {}), ...onlyKept(normalizeInvestors(raw)) };
+    ...(list(raw?.moments).length ? { moments: [...new Set(list(raw.moments).map((key) => oneLine(key, 40)))] } : {}), ...onlyKept(normalizeInvestors(raw)),
+    // His press officer (press.js).
+    ...(normalizePressOfficer(raw?.pressOfficer) ? { pressOfficer: normalizePressOfficer(raw.pressOfficer) } : {}),
+    ...(normalizeOfficerLeft(raw?.pressOfficerLeft) ? { pressOfficerLeft: normalizeOfficerLeft(raw.pressOfficerLeft) } : {}) };
 };
-export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0 || kept.press.length > 0 || Boolean(kept.offers || kept.floats || kept.seeking); };
+export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0 || kept.press.length > 0 || Boolean(kept.offers || kept.floats || kept.seeking || kept.pressOfficer); };
 const OPEN = (deal) => deal.status === "talking";
 
 // --- What he does with one ---------------------------------------------------------------------------
@@ -133,12 +160,22 @@ export const withDeal = (record, values, { date = "" } = {}) => {
 export const withoutDeal = (record, id) => { const kept = normalizeDeals(record); return { ...kept, deals: kept.deals.filter((deal) => deal.id !== id) }; };
 // Signed: on their terms, or on his where they have said yes to them. Each point then stands as agreed, and the money with it.
 export const acceptDeal = (record, id, { date = "", on = "" } = {}) => changed(record, id, (deal) => {
-  if (!OPEN(deal)) return {};
+  // The copy of an investor's offer is taken only there, its money and its shares together (resolveBusinessOffer).
+  if (!OPEN(deal) || deal.offerId) return {};
   const mine = on ? on === "his" : deal.ready === true;
   const agreed = (term) => (mine ? term.his || term.theirs : term.theirs || term.his);
   const pay = mine ? deal.offers.his || deal.offers.theirs : deal.offers.theirs || deal.offers.his;
+  // Never signed on money that does not say how often it is paid: he is asked first (needsSchedule).
+  if (unclearOffer(pay)) return {};
   return { status: "accepted", signed: date, ready: false, next: null, terms: deal.terms.map((term) => ({ ...term, his: agreed(term), theirs: agreed(term) })), ...(pay ? { pay } : {}), history: told(deal, date, `He signed, on ${mine ? "his own" : "their"} terms`) };
 });
+// Whether signing it waits on how often its money is paid: the offer it would be signed on has an unclear schedule.
+export const needsSchedule = (record, id, { on = "" } = {}) => {
+  const deal = normalizeDeals(record).deals.find((one) => one.id === id);
+  if (!deal || !OPEN(deal)) return false;
+  const mine = on ? on === "his" : deal.ready === true;
+  return unclearOffer(mine ? deal.offers.his || deal.offers.theirs : deal.offers.theirs || deal.offers.his);
+};
 // His answer: his side of any of the points, and of the money; it is then their move.
 export const counterDeal = (record, id, { terms = [], offer = null, date = "" } = {}) => changed(record, id, (deal) => {
   if (!OPEN(deal)) return {};
@@ -148,9 +185,18 @@ export const counterDeal = (record, id, { terms = [], offer = null, date = "" } 
   const money = offer ? normalizeOffer(offer) : null;
   return { terms: points, offers: { ...deal.offers, ...(money ? { his: money } : {}) }, turn: "them", ready: false, history: told(deal, date, `He countered${moved.length ? `: ${moved.join("; ")}` : money ? `: ${offerText(money)}` : " with his terms"}`) };
 });
-export const walkAway = (record, id, { date = "" } = {}) => changed(record, id, (deal) => (OPEN(deal)
-  ? { status: "declined", ready: false, next: null, history: told(deal, date, "He walked away") }
-  : deal.status === "accepted" ? { status: "ended", ends: date, history: told(deal, date, "He ended it") } : {}));
+// The investor's offer a deal is the copy of (businessOffers.js), set as it now stands: kept in the same record.
+const withLinkedOffer = (record, deal, status) => (deal?.offerId
+  ? normalizeDeals({ ...record, offers: list(record.offers).map((offer) => (offer.id === deal.offerId && offer.status === "offered" ? { ...offer, status } : offer)) })
+  : record);
+// Walking away from the copy of an investor's offer refuses the offer: one answer, both screens.
+export const walkAway = (record, id, { date = "" } = {}) => {
+  const deal = normalizeDeals(record).deals.find((one) => one.id === id);
+  const done = changed(record, id, (one) => (OPEN(one)
+    ? { status: "declined", ready: false, next: null, history: told(one, date, "He walked away") }
+    : one.status === "accepted" ? { status: "ended", ends: date, history: told(one, date, "He ended it") } : {}));
+  return deal && OPEN(deal) ? withLinkedOffer(done, deal, "refused") : done;
+};
 
 export const withDecision = (record, what, { date = "", id = "" } = {}) => {
   const kept = normalizeDeals(record);
@@ -161,10 +207,12 @@ export const withoutDecision = (record, id) => { const kept = normalizeDeals(rec
 // --- Its money ----------------------------------------------------------------------------------------
 const figure = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 });
 // What an offer is worth a month, its one-off payment apart.
-export const monthlyOf = (offer) => (offer ? cents((offer.amount ? (offer.amount * MONTH) / EVERY[offer.every] : 0) + offer.rate * offer.volume) : 0);
+export const monthlyOf = (offer) => (offer ? cents((offer.amount && everyDays(offer) ? (offer.amount * MONTH) / everyDays(offer) : 0) + offer.rate * offer.volume) : 0);
+// Whether its money waits on how often it is paid: an amount with no schedule the game can read.
+export const unclearOffer = (offer) => Boolean(offer?.amount) && !EVERY[offer.every];
 export const offerText = (offer, fmt = figure) => (offer ? [
   offer.once ? `${fmt(offer.once)} on signing` : "",
-  offer.amount ? `${fmt(offer.amount)} a ${offer.every}` : "",
+  offer.amount ? (EVERY[offer.every] ? `${fmt(offer.amount)} ${everyText(offer)}` : `${fmt(offer.amount)} (how often not yet said)`) : "",
   offer.rate ? `${fmt(offer.rate)} per ${offer.per || "use"}${offer.volume ? `, about ${figure(offer.volume)} a month` : ""}` : "",
 ].filter(Boolean).join(" + ") : "");
 // A period of it: what each signed deal pays, for the days it stood in it, and one that ran out marked so.
@@ -172,16 +220,16 @@ export const offerText = (offer, fmt = figure) => (offer ? [
 // `isOut(venture)`: whether the venture a deal is about is out yet, with nothing to pay by use until it is.
 // `joins(deal, days)`: the people it brought its venture in them, where it shows it to its customers: each counts once as
 // the use it is paid by, instead of the number guessed on the card.
-export const settleDeals = (record, from, to, { isOut = () => true, joins = () => null } = {}) => {
+export const settleDeals = (record, from, to, { isOut = () => true, joins = () => null, salaried = () => false } = {}) => {
   const kept = normalizeDeals(record);
   const payments = [];
   const notes = [];
   if (!isGameDate(from) || !isGameDate(to)) return { deals: kept, payments, notes };
   const later = (a, b) => (isGameDate(b) && diffGameDays(a, b) > 0 ? b : a);
   const deals = kept.deals.map((deal) => {
-    if (deal.status !== "accepted") return deal;
-    let next = { ...deal };
-    const start = later(later(from, deal.signed), deal.starts);
+    if (deal.status !== "accepted" || to < from || (deal.settledThrough && deal.settledThrough >= to)) return deal;
+    let next = { ...deal, settledThrough: to };
+    const start = later(later(later(from, deal.settledThrough), deal.signed), deal.starts);
     const end = isGameDate(deal.ends) && diffGameDays(deal.ends, to) > 0 ? deal.ends : to;
     const days = Math.max(0, diffGameDays(start, end) || 0);
     const started = !deal.starts || diffGameDays(deal.starts, to) >= 0;
@@ -194,7 +242,7 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
       if (next.pay?.rate) next.pay = { ...next.pay, volume: Math.round((came.gained * MONTH) / days) };
     }
     const byUse = came ? deal.pay?.rate * came.gained : isOut(deal.venture) ? (monthlyOf({ ...deal.pay, amount: 0 }) * days) / MONTH : 0;
-    const amount = deal.pay ? cents(first + (monthlyOf({ ...deal.pay, rate: 0 }) * days) / MONTH + byUse) : 0;
+    const amount = deal.pay && !salaried(deal.with) ? cents(first + (monthlyOf({ ...deal.pay, rate: 0 }) * days) / MONTH + byUse) : 0;
     if (first) next.once = true;
     if (amount > 0) {
       payments.push({ id: deal.id, with: deal.with, venture: deal.venture, amount, days, into: deal.into, out: deal.pay.out === true });
@@ -208,6 +256,9 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
   });
   return { deals: normalizeDeals({ ...kept, deals }), payments, notes };
 };
+
+// By name, as his companies' directors are kept (character.js): a director with a salary.
+const onPayroll = (world, name) => list(world?.character?.businesses).some((firm) => list(firm?.directors).some((director) => fold(director?.name) === fold(name) && Number(director?.salary) > 0));
 
 // The same paid into his records: the account it names (a company's own, an identity's, his Fortune), else the one its
 // venture is paid into. { world, notes }
@@ -224,10 +275,13 @@ export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => 
     grown = joined.ventures;
     return { gained: joined.gained, part: people - Math.floor(people), venture: venture.name };
   };
-  const done = settleDeals(world.deals, from, to, { isOut: (name) => { const venture = named(name); return !venture || !beforeLaunch(venture); }, joins });
+  const done = settleDeals(world.deals, from, to, { salaried: name => onPayroll(world, name), isOut: (name) => { const venture = named(name); return !venture || !beforeLaunch(venture); }, joins });
   const notes = [...done.notes];
   let next = { ...world, deals: done.deals, ventures: grown };
   for (const entry of done.payments) {
+    // Someone on his companies' payroll is paid there, never by a deal as well: a CEO's "[DEAL] offer … CEO salary"
+    // would pay her twice, or pay him her salary where it does not say who pays (HazePURPLEx's 6.6 save, 2026-12-21).
+    if (onPayroll(world, entry.with)) continue;
     const venture = named(entry.venture);
     const owners = venturesOwners(next, leader || player);
     const account = entry.into ? payerOf({ owner: entry.into }, owners) : venture ? payerOf(venture, owners) : {};
@@ -246,7 +300,7 @@ export const dealsWorth = (world, company, { date = "", leader = "", years = 5, 
   const owners = venturesOwners(world, leader);
   let worth = 0;
   for (const deal of normalizeDeals(world?.deals).deals) {
-    if (deal.status !== "accepted" || !deal.pay) continue;
+    if (deal.status !== "accepted" || !deal.pay || onPayroll(world, deal.with)) continue;
     const venture = ventures.find((one) => fold(one.name) === fold(deal.venture));
     const payer = deal.into ? payerOf({ owner: deal.into }, owners) : venture ? payerOf(venture, owners) : {};
     if (!payer.company || fold(payer.company) !== fold(company)) continue;
@@ -328,21 +382,59 @@ const nextSaid = (value) => {
   return { date: day, what: said.replace(day, "").replace(/^[\s,:;–—-]+/, "").trim() };
 };
 const offerSaid = (fields, was) => {
-  const offer = { ...(was || { every: "month" }) };
+  const offer = { ...(was || {}) };
   for (const key of ["once", "amount", "rate", "volume"]) if (fields[key] !== undefined && numberOf(fields[key]) !== null) offer[key] = Math.max(0, numberOf(fields[key]));
-  if (fields.every !== undefined && everyOf(fields.every)) offer.every = everyOf(fields.every);
+  // How often: one of the schedules, or one payment; said some other way, or never said for a new amount, it is unclear
+  // (no longer a month's: a £300,000 investment written with no "every" had become £300,000 a month).
+  if (fields.every !== undefined) { delete offer.count; Object.assign(offer, isOnce(fields.every) ? { every: "once" } : scheduleKept(fields.every)); }
+  else if (!offer.every) offer.every = fields.amount !== undefined ? UNCLEAR : "month";
   if (fields.per !== undefined) offer.per = fields.per;
   if (fields.out !== undefined) offer.out = yes(fields.out);
   return offer;
 };
 const HIM = /^(him|he|his|me|mine|us|ours?|the player)$/i;
 // `skip`: lines of a time skip, which speak for the other side alone. `maySign` false: lines read back off a story.
-export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true } = {}) => {
+// A reply's lines in their order, except that what signs, refuses or ends a deal comes after the terms the same reply
+// gives it: "status: accepted" written first had signed the deal before its terms were read, and they were dropped
+// from a deal no longer open (a contract signed in the chat: HazePURPLEx, 2026-12-21).
+const closes = ({ fields }) => { const said = STATUS_SAID(fields?.status); return Boolean(said) && said !== "talking"; };
+export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true, incoming = [] } = {}) => {
   let kept = normalizeDeals(record);
   const notes = [];
-  for (const { op, fields } of list(ops)) {
-    const found = findDeal(kept, fields);
-    if (op === "remove") {
+  const all = list(ops);
+  // An investor's offer open now, or arriving in this skip (`incoming`), as the game keeps it.
+  const openOffers = [...list(kept.offers), ...list(incoming)].filter((o) => o?.status === "offered");
+  const opened = new Set();
+  for (const { op, fields } of [...all.filter((one) => !closes(one)), ...all.filter(closes)]) {
+    // Investor cards are shown on Deals by themselves (deals.jsx). A company with an open offer can still come to him
+    // with anything else (a licence, a client, other money): only a line that is that investment, by the exact
+    // company and the offer's exact amount, is the offer itself, and is linked to it rather than kept as a payable
+    // deal ("Fix it so companies can come back", HazePURPLEx, 2026-12-21; never linked by a name alone).
+    const party = fold(fields.with);
+    const reference = fields.offer?.trim();
+    const said = numberOf(fields.amount ?? fields.once);
+    const theirs = (o) => fold(o.who) === party || fold(o.who).split(",")[0] === party;
+    const investment = reference ? openOffers.find((o) => o.id === reference && theirs(o))
+      : said > 0 ? openOffers.find((o) => theirs(o) && cents(o.money) === cents(said)) : null;
+    if (reference && !investment) continue;
+    let found = findDeal(kept, fields);
+    if (investment) {
+      // Its card already linked, or the deal this same reply opened for it; never another deal with them.
+      // Its card already linked; else the deal this same reply opened, or the one he named by the offer's id.
+      const linked = kept.deals.find((d) => d.offerId === investment.id);
+      const named = found && !found.offerId && OPEN(found) && (opened.has(found.id) || reference) ? found : null;
+      found = linked || named;
+      if (!found) {
+        const card = { id: newId("deal"), with: fields.with, about: oneLine(`${figure(investment.money)} for ${investment.kind === "whole" ? `all of ${investment.what}` : `${investment.percent}% of ${investment.what}`}`, 200), status: "talking", turn: "him", terms: [], offers: {}, history: [], started: date, offerId: investment.id };
+        kept = withDeal(kept, card, { date });
+        notes.push(`${fields.with}'s offer is on your Investors tab`);
+        continue;
+      }
+      if (!found.offerId) kept = withDeal(kept, { ...found, offerId: investment.id, offers: {} }, { date });
+      // Its money is the offer's, paid only when he takes it there (businessOffers.js).
+      if (op === "offer") continue;
+      found = normalizeDeals(kept).deals.find((d) => d.id === found.id);
+    }    if (op === "remove") {
       if (skip || !found) continue;
       kept = withoutDeal(kept, found.id);
       notes.push(`Deal with ${found.with} removed`);
@@ -356,6 +448,8 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     if (fields.shows !== undefined && (!skip || fresh)) next.shows = showsOf(fields.shows);
     for (const key of ["starts", "ends"]) if (dateOf(fields[key]) && (OPEN(next) || !skip)) next[key] = dateOf(fields[key]);
     if (fields.next !== undefined) next.next = nextSaid(fields.next);
+    // The copy of an investor's offer, by its exact id where it is still open: never by the party's name.
+    if (fields.offer !== undefined && !next.offerId && list(kept.offers).some((one) => one.id === fields.offer.trim() && one.status === "offered")) next.offerId = fields.offer.trim();
     if (fields.turn !== undefined) next.turn = HIM.test(fields.turn.trim()) ? "him" : "them";
     if (op === "term" && fields.point && OPEN(next)) {
       const at = next.terms.findIndex((term) => fold(term.point) === fold(fields.point));
@@ -384,14 +478,21 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
       }
     }
     kept = withDeal(kept, next, { date });
-    if (fresh) notes.push(`Deal opened with ${next.with}${next.about ? `: ${oneLine(next.about, 60)}` : ""}`);
+    if (fresh) { opened.add(next.id); notes.push(`Deal opened with ${next.with}${next.about ? `: ${oneLine(next.about, 60)}` : ""}`); }
     if (!skip && status && status !== "talking") {
       if (!maySign) notes.push(`Deal with ${next.with}: nothing signed or refused. Only you do that`);
-      else if (status === "accepted") { if (OPEN(next)) { kept = acceptDeal(kept, next.id, { date, on: /^(his|him|ours?)/i.test(fields.terms || "") ? "his" : /^their/i.test(fields.terms || "") ? "theirs" : "" }); notes.push(`Deal with ${next.with} signed`); } }
-      else if (status === "off") { kept = changed(kept, next.id, (one) => ({ status: "off", history: told(one, date, "They pulled out") })); notes.push(`Deal with ${next.with}: they pulled out`); }
+      else if (status === "accepted") {
+        if (OPEN(next)) {
+          const on = /^(his|him|ours?)/i.test(fields.terms || "") ? "his" : /^their/i.test(fields.terms || "") ? "theirs" : "";
+          const signed = acceptDeal(kept, next.id, { date, on });
+          if (normalizeDeals(signed).deals.find((one) => one.id === next.id)?.status === "accepted") { kept = signed; notes.push(`Deal with ${next.with} signed`); }
+          else notes.push(next.offerId ? `Deal with ${next.with}: decided on the investor's offer, not here` : `Deal with ${next.with}: not signed. Say how often its money is paid first`);
+        }
+      }
+      else if (status === "off") { kept = withLinkedOffer(changed(kept, next.id, (one) => ({ status: "off", history: told(one, date, "They pulled out") })), next, "gone"); notes.push(`Deal with ${next.with}: they pulled out`); }
       else { kept = walkAway(kept, next.id, { date }); notes.push(`Deal with ${next.with}: ${status === "declined" ? "you walked away" : "ended"}`); }
     } else if (skip && (status === "off" || status === "ended" || status === "declined") && ["talking", "accepted"].includes(next.status)) {
-      kept = changed(kept, next.id, (one) => ({ status: "off", ready: false, history: told(one, date, "They pulled out") }));
+      kept = withLinkedOffer(changed(kept, next.id, (one) => ({ status: "off", ready: false, history: told(one, date, "They pulled out") })), next, "gone");
       notes.push(`Deal with ${next.with}: they pulled out`);
     }
     if (skip || fields.did) {
@@ -459,7 +560,7 @@ const DEAL_GRAMMAR = [
 ].join("\n");
 export const advisorDealsBlock = (record, { player = "he" } = {}) => {
   const { deals } = normalizeDeals(record);
-  const shown = told3(deals);
+  const shown = told3(deals.filter(deal => !deal.offerId));
   return [
     `[${player}'s Deals, Kept by the Game]`,
     shown.length ? shown.map(dealText).join("\n") : "None yet.",
@@ -484,7 +585,7 @@ export const decisionsBlock = (record, { player = "him", grammar = true } = {}) 
 // i18n-ignore: the model's instructions, never shown.
 export const skipDealsBlock = (record, { player = "the player", to = "", open = false } = {}) => {
   const { deals } = normalizeDeals(record);
-  const going = deals.filter((deal) => OPEN(deal) || deal.status === "accepted");
+  const going = deals.filter((deal) => !deal.offerId && (OPEN(deal) || deal.status === "accepted"));
   // Nothing going: somebody may still come to him with terms, where what he makes is out and known.
   if (!going.length) return open ? `[${player}'s Deals This Period]\nNone open. Where the period gives it a reason (what he makes is good, growing or in the news), a company may come to him with terms, one at the most: deal add | with: <who> | about: <what for> | venture: <his> | shows it to: <small, national, big or global, where they would put it in front of their own customers; none otherwise>, then their terms: deal term | with: <who> | point: <…> | theirs: <…>, and deal offer | with: <who> | amount: <…> | every: <…>. He answers it himself: he signs and refuses nothing in this period.` : "";
   const due = going.filter((deal) => deal.next?.date && isGameDate(to) && diffGameDays(deal.next.date, to) >= 0);
@@ -492,7 +593,7 @@ export const skipDealsBlock = (record, { player = "the player", to = "", open = 
     `[${player}'s Deals This Period]`,
     going.map(dealText).join("\n"),
     due.length ? `Due in it: ${due.map((deal) => `${deal.next.date}, ${deal.with}${deal.next.what ? `: ${deal.next.what}` : ""}`).join("; ")}. What the other side owes that day comes; what ${player} owes is only asked for.` : "",
-    `Only the other side moves. ${player} signs, refuses, counters or concedes nothing in this period: a story where he does is wrong. They keep to what they said above unless something in the period gives them a reason. In characterUpdates, a line for each thing they did: deal term | with: <who> | point: <…> | theirs: <their new answer>; deal offer | with: <who> | rate: <…> | per: <…> | amount: <…> | every: <…>; deal update | with: <who> | next: <YYYY-MM-DD, what> | did: <what they did, a few words>. They say yes to his terms: deal update | with: <who> | they accept: yes. They pull out: deal update | with: <who> | status: off. Somebody new puts terms to him: deal add | with: <who> | about: <…>, then their terms.`,
+    `Only the other side moves. ${player} signs, refuses, counters or concedes nothing in this period but by an Action of his. They keep to what they said above unless something in the period gives them a reason. In characterUpdates, a line for each thing they did: deal term | with: <who> | point: <…> | theirs: <their new answer>; deal offer | with: <who> | rate: <…> | per: <…> | amount: <…> | every: <…>; deal update | with: <who> | next: <YYYY-MM-DD, what> | did: <what they did, a few words>. They say yes to his terms: deal update | with: <who> | they accept: yes. They pull out: deal update | with: <who> | status: off. Somebody new puts terms to him: deal add | with: <who> | about: <…>, then their terms.`,
     going.some((deal) => deal.status === "accepted" && deal.shows) ? "Where a signed one shows his venture to their customers, the game adds those people itself: write no audience line for it." : "",
     going.some((deal) => deal.status === "accepted" && deal.pay?.rate && !deal.shows) ? "One paid by use: deal update | with: <who> | volume: <about how many a month now>, where the period shows it. The game pays it." : "",
   ].filter(Boolean).join("\n");

@@ -3,6 +3,12 @@
 .oh-ne-card { background:var(--oh-ui-overlay-card, #1b1b1e); border:1px solid var(--oh-ui-line, rgba(255,255,255,0.1)); border-left:3px solid var(--oh-ui-accent, #2bc1f3); border-radius:10px; padding:12px 14px; color:var(--oh-ui-text, #e7e7ea); font-size:14px; line-height:1.45; }
 .oh-ne-card.oh-ne-resolved, .oh-ne-card.oh-ne-expired { border-left-color:var(--oh-ui-line, rgba(255,255,255,0.22)); }
 .oh-ne-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
+.oh-ne-head-end { display:inline-flex; align-items:center; gap:6px; }
+/* The × on a settled card: quiet until hovered, a fair target on a phone. */
+.oh-ne-dismiss { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0; border-radius:999px; border:1px solid transparent; background:none; color:var(--oh-ui-muted, rgba(231,231,234,0.6)); cursor:pointer; }
+.oh-ne-dismiss:hover { color:var(--oh-ui-text, #e7e7ea); background:var(--oh-ui-hover, #2a2a2f); border-color:var(--oh-ui-line, rgba(255,255,255,0.1)); }
+.oh-ne-dismiss:focus-visible { outline:2px solid var(--oh-ui-focus, var(--oh-ui-accent, #2bc1f3)); outline-offset:2px; }
+@media (pointer: coarse) { .oh-ne-dismiss { width:36px; height:36px; } }
 .oh-ne-date { color:var(--oh-ui-muted, rgba(231,231,234,0.6)); font-size:12px; }
 .oh-ne-tag { font-size:11px; letter-spacing:0.02em; padding:2px 8px; border-radius:999px; border:1px solid var(--oh-ui-line, rgba(255,255,255,0.1)); color:var(--oh-ui-muted, rgba(231,231,234,0.6)); white-space:nowrap; }
 .oh-ne-private { color:var(--oh-ui-accent, #2bc1f3); border-color:var(--oh-ui-accent, #2bc1f3); }

@@ -55,10 +55,11 @@ test("5.4.1 home and local chief query use the accepted timeline, including old 
   const events = reload([publicNews, ...Array.from({ length: 70 }, (_, i) => ({
     ...publicNews, title: "Bridge " + i + " opened", changeSubject: "Bridge " + i,
   }))]);
-  const reply = ask(world, events, "World changes > rail");
+  const reply = ask(world, events);
   assert.equal(reply.world, world);
   assert.match(reply.text, /London rail opens/);
-  assert.doesNotMatch(reply.text, /Bridge/);
+  assert.match(reply.text, /And 31 earlier\.$/, "the forty newest, and how many more there are");
+  assert.equal(ask(world, events, "World changes > rail"), null, "no search by word");
   assert.equal(ask(world, events, "What if the world changes?"), null);
   assert.ok(brief(events).length <= CHANGE_BUDGET);
   assert.ok(brief(events).length > 500);
@@ -103,14 +104,14 @@ test("legacy adoption uses the existing record, independent of public event tags
   }
 });
 
-test("6.5, the campaign played now: its home, the chief query and its life-sim skips' brief", async () => {
-  const zip = await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-6.5-Scenario.zip", import.meta.url)));
+test("6.6, the campaign played now: its home, the chief query and its life-sim skips' brief", async () => {
+  const zip = await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-6.6-Scenario.zip", import.meta.url)));
   const world = normalizeWorldState(JSON.parse(await zip.file("scenario.json").async("string")).data.world);
   assert.equal(world.person.home, home);
   const events = reload([publicNews]);
   assert.match(ask(world, events).text, /London rail opens/);
   assert.match(brief(events), /^\[Established public changes\]/);
-  assert.equal(ask(world, events, "Show world changes > bridges").text, "No matching public changes recorded in United Kingdom.");
+  assert.equal(ask(world, [], "Show world changes").text, "No public changes recorded in United Kingdom.");
 });
 
 test("a kind written with a capital is the same kind when the event is saved", () => {

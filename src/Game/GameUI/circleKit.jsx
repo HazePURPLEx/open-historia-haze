@@ -45,8 +45,8 @@ export const STATUS_LABEL = { active: "Active", wounded: "Wounded", missing: "Mi
 export const STANDING_LABEL = { hostile: "Hostile", cold: "Cold", neutral: "Neutral", warm: "Warm", close: "Close" };
 export const STANDING_TONE = { hostile: "#fca5a5", cold: "#93c5fd", neutral: "rgba(255,255,255,0.6)", warm: "#fcd34d", close: "#86efac" };
 // What someone is to you (runtime/circle.js STAGES).
-export const STAGE_LABEL = { met: "Met", talking: "Talking", dating: "Dating", girlfriend: "Girlfriend", wife: "Wife", ex: "Ex", friend: "Friend", family: "Family" };
-export const STAGE_TONE = { met: "rgba(255,255,255,0.6)", talking: "#fcd34d", dating: "#f9a8d4", girlfriend: "#fb7185", wife: "#fbbf24", ex: "#94a3b8", friend: "#86efac", family: "#93c5fd" };
+export const STAGE_LABEL = { met: "Met", known: "Known", talking: "Talking", dating: "Dating", girlfriend: "Girlfriend", wife: "Wife", ex: "Ex", friend: "Friend", family: "Family" };
+export const STAGE_TONE = { met: "rgba(255,255,255,0.6)", known: "#67e8f9", talking: "#fcd34d", dating: "#f9a8d4", girlfriend: "#fb7185", wife: "#fbbf24", ex: "#94a3b8", friend: "#86efac", family: "#93c5fd" };
 // The badge for each number out of 10 ("I want a icon like this", HazePURPLEx, 2026-12-16): warmer as it climbs, 10 gold.
 export { LOOKS_LABEL } from "../../runtime/character.js";
 const LOOKS_TONE = { 6: "#f9a8d4", 7: "#fb7185", 8: "#f472b6", 9: "#fda4af" };

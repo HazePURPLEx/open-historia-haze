@@ -9,8 +9,9 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
-import { beforeLaunch, normalizeVentures, venturesOwners } from "../../runtime/ventures.js";
+import { resolveBusinessOffer } from "../../runtime/businessOffers.js";
+import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
+import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -20,7 +21,7 @@ const selectDeals = (world) => world?.deals ?? null;
 // they change.
 const selectChoices = (world) => {
   const owners = venturesOwners(world, "");
-  return JSON.stringify({ kept: normalizeVentures(world?.ventures).ventures.map(({ name, kind, quality, sale, subscription, paying, price }) => ({ name, kind, quality, sale, subscription, paying, price })), waiting: normalizeVentures(world?.ventures).ventures.filter(beforeLaunch).map((venture) => venture.name), into: [...new Set([...owners.him, ...owners.identities])], ventures: normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name) });
+  return JSON.stringify({ kept: normalizeVentures(world?.ventures).ventures.map(({ name, kind, quality, sale, subscription, paying, price }) => ({ name, kind, quality, sale, subscription, paying, price })), waiting: normalizeVentures(world?.ventures).ventures.filter(beforeLaunch).map((venture) => venture.name), into: [...new Set([...owners.him, ...owners.identities])], payers: Object.fromEntries(normalizeVentures(world?.ventures).ventures.map((venture) => { const { company, identity } = payerOf(venture, owners); return [venture.name.toLowerCase(), company || identity || ""]; })), ventures: normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name) });
 };
 
 const soft = { color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -39,13 +40,16 @@ const standing = (deal) => ({
 }[deal.status] || (deal.ready ? ["They said yes", "#4ade80"] : deal.turn === "him" ? ["Your move", APART] : ["Their move", "#38bdf8"]));
 const different = (a, b) => Boolean(a && b && a.trim().toLowerCase() !== b.trim().toLowerCase());
 const EVERY_WORD = { week: "a week", month: "a month", quarter: "a quarter", year: "a year" };
+// (One paid every so many of them, "every 3 months", as it was agreed: deals.js scheduleOf.)
+const everyWord = (offer) => (offer.count > 1 ? `Every ${offer.count} ${offer.every}s` : EVERY_WORD[offer.every]);
+const everyValue = (offer) => (offer?.count > 1 ? `${offer.count} ${offer.every}s` : EVERY[offer?.every] ? offer.every : "month");
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 
 // One side's money, and what a month of it comes to where it is paid by use.
 const Money = ({ offer, fmt }) => (offer ? (
   <div>
     {offer.once > 0 && <div><span data-no-translate>{fmt(offer.once)}</span> <span>on signing</span></div>}
-    {offer.amount > 0 && <div><span data-no-translate>{fmt(offer.amount)}</span> <span>{EVERY_WORD[offer.every]}</span></div>}
+    {offer.amount > 0 && <div><span data-no-translate>{fmt(offer.amount)}</span> <span>{everyWord(offer) || "(how often not yet said)"}</span></div>}
     {offer.rate > 0 && <div data-no-translate>{fmt(offer.rate)}{offer.per ? ` / ${offer.per}` : ""}</div>}
     {offer.rate > 0 && offer.volume > 0 && <div style={soft}>{`About ${fmt(monthlyOf(offer))} a month, at ${count(offer.volume)}`}</div>}
   </div>
@@ -67,7 +71,7 @@ const dueIn = (date, today) => {
 
 const label = (text, control) => <label style={{ ...soft, display: "grid", flex: "1 1 130px", gap: "0.15rem", minWidth: 0 }}><span>{text}</span>{control}</label>;
 const row = { display: "flex", flexWrap: "wrap", gap: "0.5rem" };
-const blank = (offer) => ({ once: offer?.once || "", amount: offer?.amount || "", every: offer?.every || "month", rate: offer?.rate || "", per: offer?.per || "", volume: offer?.volume || "", out: offer?.out === true });
+const blank = (offer) => ({ once: offer?.once || "", amount: offer?.amount || "", every: everyValue(offer), rate: offer?.rate || "", per: offer?.per || "", volume: offer?.volume || "", out: offer?.out === true });
 const numberIn = (value) => Number(String(value ?? "").replace(/[^\d.]/g, "")) || 0;
 const offerOf = (form) => ({ ...form, once: numberIn(form.once), amount: numberIn(form.amount), rate: numberIn(form.rate), volume: numberIn(form.volume) });
 
@@ -79,7 +83,7 @@ const MoneyFields = ({ title, value, onChange }) => {
       <div style={row}>
         {label("On signing", <input inputMode="decimal" value={value.once} onChange={set("once")} style={field} />)}
         {label("Regular amount", <input inputMode="decimal" value={value.amount} onChange={set("amount")} style={field} />)}
-        {label("How often", <select value={value.every} onChange={set("every")} style={field}>{Object.keys(EVERY).map((key) => <option key={key} value={key}>{EVERY_WORD[key]}</option>)}</select>)}
+        {label("How often", <select value={value.every} onChange={set("every")} style={field}>{Object.keys(EVERY).map((key) => <option key={key} value={key}>{EVERY_WORD[key]}</option>)}{EVERY[value.every] ? null : <option value={value.every}>{`Every ${value.every}`}</option>}</select>)}
       </div>
       <div style={{ ...row, marginTop: "0.3rem" }}>
         {label("Or a price each", <input inputMode="decimal" value={value.rate} onChange={set("rate")} placeholder="0.25" style={field} />)}
@@ -167,7 +171,8 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
   );
 };
 
-const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked, write, onEdit }) => {
+// `account`: whose it is paid into, where that is not his own: the one chosen, else its venture's.
+const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt, busy, locked, write, onEdit }) => {
   const [asking, setAsking] = useState("");
   const [word, tone] = standing(deal);
   const open = deal.status === "talking";
@@ -196,10 +201,12 @@ const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked,
         {open && (his || theirs) && <Row point={(his || theirs).out ? "You pay" : "You get"} his={<Money offer={his} fmt={fmt} />} theirs={<Money offer={theirs} fmt={fmt} />} apart={Boolean(his && theirs && ["once", "amount", "rate"].some((key) => his[key] !== theirs[key]))} />}
         {!open && deal.pay && <Row agreed point={deal.pay.out ? "You pay" : "You get"} his={<Money offer={deal.pay} fmt={fmt} />} />}
       </div>
-      {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${deal.ends}.` : ""}</div>}
+      {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : account ? <>Paid by the game every time skip, into <span data-no-translate>{account}</span>.</> : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${deal.ends}.` : ""}</div>}
       {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
       {waiting && <div style={{ ...soft, color: APART }}>{`Each one counts once ${deal.venture} is out. It isn't launched yet.`}</div>}
       {deal.notes && <div data-no-translate style={soft}>{deal.notes}</div>}
+      {deal.offerId && open && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>This is their offer on your Investors tab. Take it there; walking away here refuses it on both.</div>}
+      {!deal.offerId && open && needsSchedule({ deals: [deal] }, deal.id) && <div style={{ ...soft, color: APART }}>How often this money is paid hasn't been said. Edit it, or ask, before you sign.</div>}
       {!locked && open && asking === "counter" && <CounterForm deal={deal} busy={busy} onCancel={() => setAsking("")} onSend={(said) => void done((record) => counterDeal(record, deal.id, { ...said, date: today }))} />}
       {!locked && open && asking === "sign" && (
         <div style={{ marginTop: "0.5rem" }}>
@@ -218,8 +225,8 @@ const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked,
             <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((record) => walkAway(record, deal.id, { date: today }))}>{open ? "Walk away" : "End it"}</button>
             <button type="button" style={pill()} onClick={() => setAsking("")}>No</button>
           </>) : open ? (<>
-            <button type="button" style={pill(true)} onClick={() => setAsking("sign")}>{deal.ready ? "Sign it" : "Accept their terms"}</button>
-            <button type="button" style={pill()} onClick={() => setAsking("counter")}>Counter</button>
+            {!deal.offerId && !needsSchedule({ deals: [deal] }, deal.id) && <button type="button" style={pill(true)} onClick={() => setAsking("sign")}>{deal.ready ? "Sign it" : "Accept their terms"}</button>}
+            {!deal.offerId && <button type="button" style={pill()} onClick={() => setAsking("counter")}>Counter</button>}
             <button type="button" style={pill()} onClick={() => setAsking("walk")}>Walk away</button>
           </>) : <button type="button" style={pill()} onClick={() => setAsking("walk")}>End it</button>}
         </div>
@@ -270,6 +277,7 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
   const open = record.deals.filter((deal) => deal.status === "talking");
   const signed = record.deals.filter((deal) => deal.status === "accepted");
   const over = record.deals.filter((deal) => !["talking", "accepted"].includes(deal.status));
+  const investments = (record.offers || []).filter(o => o.status === "offered" && !open.some(d => d.offerId === o.id));
   const shown = [...open, ...signed, ...(showOver ? over.slice().reverse() : [])];
   return (
     <>
@@ -277,10 +285,18 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
       <div style={{ ...soft, marginBottom: "0.5rem" }}>Every deal you're talking about or have signed. Your Advisor fills it in as you talk terms, and reads it from here. Only you sign, counter or walk away: here, or by telling your Advisor.</div>
       {!locked && editing === "new" && <DealForm choices={choices} busy={busy} onSave={save} onCancel={() => setEditing("")} />}
       {!locked && editing !== "new" && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setEditing("new")}>+ Add a deal</button>}
-      {record.deals.length === 0 && <div style={soft}>No deals yet.</div>}
+      {investments.map(o => (
+        <div key={o.id} style={{ ...soft, padding: "0.5rem 0", overflowWrap: "anywhere" }}>
+          <strong data-no-translate>{o.who} · {fmt(o.money)} · {o.percent}% {o.what}</strong>
+          <div>Review ownership and accept on Investors. Refusing here closes the same offer.</div>
+          {!locked && <button type="button" style={action()} disabled={busy} onClick={() => write(now =>
+            resolveBusinessOffer({ deals: now }, { offerId: o.id, decision: "refuse", date }).world.deals)}>Refuse investment</button>}
+        </div>
+      ))}
+      {!investments.length && record.deals.length === 0 && <div style={soft}>No deals yet.</div>}
       {shown.map((deal) => (editing === deal.id && !locked
         ? <DealForm key={deal.id} initial={deal} choices={choices} busy={busy} onSave={save} onCancel={() => setEditing("")} />
-        : <DealCard key={deal.id} deal={deal} brings={Math.round(joinsAMonth(deal, (choices.kept || []).find((one) => one.name.toLowerCase() === deal.venture.toLowerCase())))} waiting={Boolean((deal.pay || deal.offers.his || deal.offers.theirs)?.rate && ["talking", "accepted"].includes(deal.status) && (choices.waiting || []).some((name) => name.toLowerCase() === deal.venture.toLowerCase()))} today={date} fmt={fmt} busy={busy} locked={locked} write={write} onEdit={() => setEditing(deal.id)} />))}
+        : <DealCard key={deal.id} deal={deal} account={deal.into === "him" ? "" : deal.into || choices.payers?.[deal.venture.toLowerCase()] || ""} brings={Math.round(joinsAMonth(deal, (choices.kept || []).find((one) => one.name.toLowerCase() === deal.venture.toLowerCase())))} waiting={Boolean((deal.pay || deal.offers.his || deal.offers.theirs)?.rate && ["talking", "accepted"].includes(deal.status) && (choices.waiting || []).some((name) => name.toLowerCase() === deal.venture.toLowerCase()))} today={date} fmt={fmt} busy={busy} locked={locked} write={write} onEdit={() => setEditing(deal.id)} />))}
       {over.length > 0 && <button type="button" style={action()} onClick={() => setShowOver((now) => !now)}>{showOver ? "Hide the finished ones" : `Show the finished ones (${over.length})`}</button>}
     </>
   );

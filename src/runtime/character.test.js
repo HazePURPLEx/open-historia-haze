@@ -119,7 +119,7 @@ test("the Advisor, the time skip, the dock and the save carry the sheet", async 
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /settleCharacterPeriod\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\)\)/);
-  assert.match(gameplay, /fileCharacterReply\(worldWithImpacts, normalizeArray\(result\.characterUpdates\)\.map\(String\), \{ player, date: nextGame\.gameDate, public: true \}\)/);
+  assert.match(gameplay, /fileCharacterReply\(worldWithImpacts, skipLines, \{ player, date: nextGame\.gameDate, public: true \}\)/);
   // By the leader's own name, not the country's (review, 2026-12-10).
   assert.equal((gameplay.match(/characterUpdatesRule\((?:leaderOf\(world, playerName\) \|\| playerName|leaderName)\)/g) || []).length, 2);
   assert.match(gameplay, /skipCharacterBlock\(world\.character/);

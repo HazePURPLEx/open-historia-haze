@@ -92,7 +92,7 @@ test("nothing fades for want of his work: it grows by itself, faster with work; 
   assert.equal(workBoost(v, 7, 2), 1.5);
   assert.equal(workBoost(v, 7, 9), 2);
   assert.equal(workOn(v, 14, { routines: [{ what: "Edit Zandar Plays videos" }, { what: "Gym" }] }), 2);
-  assert.equal(workBoost({ ...v, auto: true }, 7, 0), 2);
+  assert.equal(workBoost({ ...v, auto: true }, 7, 0), 2, "its manager's work is the most there is");
   // Before it is out, or closed, it does not grow.
   assert.equal(growthOf({ ...v, stage: "building" }, 30).change, 0);
   assert.equal(growthOf({ ...v, stage: "closed" }, 30).change, 0);
@@ -225,8 +225,8 @@ test("a business earns from its orders: customers, how often they order, the ord
   const served = ((380 + after.audience) / 2) * 0.4;
   const revenue = Math.round(served * 28 * 0.25 * 100) / 100;
   assert.deepEqual([after.last.orders, after.last.revenue, after.last.spent, after.last.gained], [Math.round(served), revenue, 140, after.audience - 380]);
-  assert.deepEqual(settled.payments, [{ name: "Z Food", amount: revenue, days: 7 }]);
-  assert.deepEqual(settled.costs, [{ name: "Z Food", amount: 140, days: 7 }]);
+  assert.deepEqual(settled.payments, [{ ventureId: "venture-z-food", name: "Z Food", amount: revenue, days: 7 }]);
+  assert.deepEqual(settled.costs, [{ ventureId: "venture-z-food", name: "Z Food", amount: 140, days: 7 }]);
   // The skip moves what it can serve and how often people order, never his price, cut or promo.
   const skipped = applyVentureOps(record, readVentureLines("venture update | name: Z Food | price: 1 | cut: 90 | promo: none | capacity: 50", { tagged: false }), { skip: true }).ventures.ventures[0];
   assert.deepEqual([skipped.price, skipped.cut, skipped.promo, skipped.capacity], [28, 25, "free first order", 50]);
@@ -296,7 +296,7 @@ test("a product is sold once to each new customer at its price to buy, less the 
   const settled = settleVentures({ ventures: [fate] }, "2016-01-08", "2016-01-11", { lines: ["venture update | name: Fate | players: 18700"] });
   const sales = settled.ventures.ventures[0].audience - 1800;
   assert.equal(sales, 16900);
-  assert.deepEqual(settled.payments, [{ name: "Fate", amount: Math.round(sales * 2.99 * 0.7 * 100) / 100, days: 3 }]);
+  assert.deepEqual(settled.payments, [{ ventureId: "venture-fate", name: "Fate", amount: Math.round(sales * 2.99 * 0.7 * 100) / 100, days: 3 }]);
   assert.equal(settled.ventures.ventures[0].last.sales, sales);
   // Players lost buy nothing back: no sales, no refunds.
   assert.deepEqual(settleVentures({ ventures: [fate] }, "2016-01-08", "2016-01-11", { lines: ["venture update | name: Fate | players: -300"] }).payments, []);

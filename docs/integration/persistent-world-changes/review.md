@@ -8,6 +8,10 @@ Time skips in a life-sim game now remember lasting public changes at home, such 
 
 **Verdict: ready for integration**, once the owner agrees to the cost above. Nothing in it blocks a merge.
 
+## 22 December: the owner said yes (Claude C, `feature/world-changes`)
+
+The owner agreed to the cost. The branch now has trunk `1b7971c2` in it; only `notes.js` conflicted. The search by word (finding 7) is taken out, as he wants no keywording: "World changes" lists the forty newest. Two mock skips of a 6.6 game: the first saves a rail line's opening with its subject and refuses a subject that is not in its headline, and the second is told of the line. The first skip's prompt is 285 characters longer than the trunk's, besides the 165 of the answer format. Not tried with a real model.
+
 ## The owner's four questions
 
 1. **Does it improve the game?** Yes, modestly. Today a skip forgets what happened a few skips ago unless the condensed history happens to keep it, so the world drifts back to how it was. This keeps the last word on each public change, per country, and puts it in front of the next skip and the Advisor. For the Roboticist it also remembers which of his inventions his country adopted. How much it helps depends on the model using the new field: it is optional, and nothing here has been tried with DeepSeek or GLM.

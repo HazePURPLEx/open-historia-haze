@@ -11,7 +11,7 @@
 //   learning      his powers' learning factor, which speeds the AI he develops himself as it does his studies.
 //   reach         his public profile (0 to 100), what an event in his name draws.
 // Pure, and runs in bare node.
-import { AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf, withAiMemory } from "./ais.js";
+import { AIS_MOST, withAi, withNewAi, AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf, withAiMemory } from "./ais.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { normalizeScience, paceOf, techStatus, withKnownTechs } from "./science.js";
 import { personStatValue } from "./person.js";
@@ -73,9 +73,9 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
     },
     // Developing his AI: the AI the order names, else his best below Core, brought up a tier; with none, a new
     // Advanced one built. Its days shrink by the Advisor's pace and his own learning. Granted once, on the day done.
-    developAi: (current, item, days, pace) => {
+    developAi: (current, item, days, pace, from = item.created) => {
       const all = aisOf(current?.character);
-      const target = all.find((ai) => ai.id === item.target) || all.filter((ai) => rank(ai.tier) < rank("core")).sort((a, b) => rank(b.tier) - rank(a.tier))[0] || null;
+      const target = item.researchBuild ? null : all.find((ai) => ai.id === item.target) || all.filter((ai) => rank(ai.tier) < rank("core")).sort((a, b) => rank(b.tier) - rank(a.tier))[0] || null;
       const goal = !target ? "advanced" : rank(target.tier) < rank("advanced") ? "advanced" : "core";
       if (target && target.tier === "core") return { world: current, progress: 100, finished: false };
       // He built such minds before, in the future he remembers: what he knows halves the work.
@@ -90,6 +90,20 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
         const upgraded = all.map((ai) => (ai.id === target.id ? { ...ai, tier: goal } : ai));
         const remembered = withAiMemory({ ...character, ais: upgraded }, target.id, { date, text: `Developed to ${goal}` });
         return { world: { ...current, character: remembered }, progress: 100, finished: true, date, text: `${target.name} is now ${goal === "core" ? "a Core intelligence" : "an Advanced intelligence"}: ${goal === "core" ? "it runs Advanced AIs beneath it and works at four times the usual pace" : "twice the usual pace on anything it runs"}.` };
+      }
+      if (item.researchBuild) {
+        if (all.length >= AIS_MOST) return { world:current, progress:100, blocked:"Research AI ready. Waiting for space in the Workshop." };
+        const ready = addGameDays(from, Math.max(1, Math.ceil((100 - before) * need / 100 - 1e-9)));
+        let n = 1;
+        while (all.some(ai => same(ai.name, "Researcher" + n))) n++;
+        const name = "Researcher" + n;
+        const added = withNewAi(character, { name, good:"Research" });
+        const id = added.ais.at(-1).id;
+        const assigned = withAi(added, id, { job:{ kind:"research" }, specialty:"research",
+          permissions:{ research:true, trade:false, spend:false, manage:false, hire:false } });
+        const text = name + " is ready and working on research.";
+        const remembered = withAiMemory(assigned, id, { date:ready, text });
+        return { world:{ ...current, character:remembered }, progress:100, finished:true, date:ready, researchAiId:id, text };
       }
       const id = `ai-dev-${fold(item.id).replace(/ /g, "-").slice(0, 30)}`;
       const built = [...all, { id, name: item.what && !/\b(my|your)\b/i.test(item.what) ? item.what : "Advanced AI", good: "Built on your order", on: "", tier: "advanced", count: 1, job: { kind: "", what: "" } }];

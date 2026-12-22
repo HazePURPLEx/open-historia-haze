@@ -5,7 +5,7 @@ Integrate this branch as one feature. No new scenario, migration, scheduler, pro
 
 ## Try it
 
-Use a single-person campaign with Life-sim time skips on and a recorded home country. Fate: London, Roboticist 6.5 (and the older 5.4.1) has both. In the ordinary chief Advisor conversation send `World changes`. This reads the current timeline locally. Use `World changes > rail` to search older results by keyword. Up to twelve matching items are displayed.
+Use a single-person campaign with Life-sim time skips on and a recorded home country. Fate: London, Roboticist 6.5 (and the older 5.4.1) has both. In the ordinary chief Advisor conversation send `World changes`. This reads the current timeline locally. The forty newest are listed. (There was a search by word, `World changes > rail`; it was taken out on 22 December: the owner wants no keywording.)
 
 For a reproducible demonstration without a provider, run from the repository root after installing project dependencies with Node 24.
 

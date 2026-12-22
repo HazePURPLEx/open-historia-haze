@@ -37,7 +37,7 @@ export const conversationsOf = ({ chats, advisor, rostra, phone, person = false,
   // His texts with the people in his life (runtime/phoneTexts.js), opened here on the phone.
   for (const thread of normalizePhone(phone).threads) {
     const last = thread.messages.at(-1);
-    list.push({ key: `text:${thread.author}`, kind: "text", person: { author: thread.author, role: thread.role }, name: thread.author, sub: thread.role,
+    list.push({ key: `text:${thread.author}`, kind: "text", person: { author: thread.author, role: thread.role }, name: thread.author, sub: thread.role || thread.country,
       last: text(last?.text), mine: last?.from === "player", time: text(last?.date), marks: [], read: thread.readTo, messages: thread.messages });
   }
   // And his group chats (runtime/phoneGroups.js).

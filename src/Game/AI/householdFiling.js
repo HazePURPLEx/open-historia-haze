@@ -12,13 +12,13 @@ import { assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { playerWriteOptions } from "../../runtime/playerControlActions.js";
 import { isSharedMultiplayerSession } from "../../multiplayer/client/sharedGameBridge.js";
 import { applyFilingSteps, filingReplay, prepareFilingSteps, rejectedTurn, validFilingTurn } from "../../runtime/advisorFiling.js";
-import { heldNote, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
+import { proposalsOf, heldNote, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
 import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
-import { cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runtime/character.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readCharacterLines, cardsTakenIn, fileCharacterReply, withCardsHandedOut, withHomeNamed } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -26,6 +26,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { fileScheduleReply } from "../../runtime/schedule.js";
 import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
+import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileDealReply } from "../../runtime/deals.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
@@ -41,6 +42,17 @@ const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
+// A record line the model labelled ("Filed: [DEAL] update | …", "**Saved:** [VENTURE] …") is the record line it is: the
+// label in front of one of the tags above is taken off, so each record's reader (anchored to a line's start) reads it.
+// By the tag alone, never by the label's words: GLM 5.3 wrote "Filed: " before every record line it gave, and none of
+// them was filed by the reply (a contract signed in the chat: HazePURPLEx, 2026-12-21).
+const LABELLED = new RegExp(`^([ \\t>]*)[*_]{0,2}[A-Za-z]{2,12}[*_]{0,2}:[*_]{0,2}[ \\t]*(?=${HAS_SOMETHING.source})`, "gim");
+// (Outside ``` fences: a block is shown as it was written.)
+export const unlabelRecordLines = (reply) => {
+  if (typeof reply !== "string") return reply;
+  const { text, blocks } = withoutFences(reply);
+  return withFences(text.replace(LABELLED, "$1"), blocks);
+};
 
 // A ``` fenced block is what the Advisor shows (an example of a line, an actions block), never a change: the readers
 // are given the reply with each block set aside behind a mark, and the block is put back in what is shown (review,
@@ -87,7 +99,12 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   // one is not his purchase again.
   const vetted = advisor && !fromSkip && asked !== null && asked !== undefined ? vetAdvisorReply(withoutFences(original).text, { asked, filed: typed }) : null;
   const orders = vetted ? orderLinesIn(vetted.reply) : [];
-  const whole = vetted ? withFences([withoutOrderLines(vetted.reply), heldNote(vetted.held)].filter(Boolean).join("\n\n"), withoutFences(original).blocks) : original;
+  const pendingPayment = vetted?.held.some(companyPayment);
+  const parts = vetted && [withoutOrderLines(vetted.reply), pendingPayment
+    ? 'Transfer pending. No money moved. Say "do it" to approve the proposed changes.'
+    : heldNote(vetted.held)];
+  // Put the authoritative status before any unverified narrative.
+  const whole = vetted ? withFences((pendingPayment ? parts.reverse() : parts).filter(Boolean).join("\n\n"), withoutFences(original).blocks) : original;
   const { text, blocks } = withoutFences(whole);
   if (vetted && (vetted.held.length || orders.length)) {
     const inner = HAS_SOMETHING.test(text) ? await prepareHouseholdFiling(whole, { speaker, advisor, mayLaunch, fromSkip, sceneId, sceneParticipants }, game) : (world) => ({ world, reply: whole, notes: [] });
@@ -130,6 +147,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player, bounds }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
       // And his schedule (runtime/schedule.js), the Advisor's too.
       const scheduled = advisor ? fileScheduleReply(science.world, science.reply, { date, source: "Advisor" }) : { world: science.world, changed: false, notes: [], reply: science.reply };
+      if (scheduled.changed) scheduled.world = withHomeNamed(scheduled.world, science.world?.schedule?.settings?.home);
       // And his inner circle and friends (runtime/circle.js), the Advisor's too.
       const people = advisor ? fileCircleReply(scheduled.world, scheduled.reply, { date }) : { world: scheduled.world, changed: false, notes: [], reply: scheduled.reply };
       // And his government's institutions (runtime/government.js), the Advisor's too.
@@ -138,6 +156,9 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const own = advisor && keepsPerson(state.world) ? readPersonLines(state.world, state.reply, { date, player }) : { world: state.world, changed: false, notes: [], reply: state.reply };
       // And his ventures (runtime/ventures.js), the Advisor's too.
       const made = advisor ? fileVentureReply(own.world, own.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      if (made.changed && mayLaunch && !fromSkip && vetted) {
+        made.world = keepEditedCompanyDecisions(own.world, made.world, player);
+      }
       // And his deals, and what he has settled (runtime/deals.js), the Advisor's too: what is read back off a story
       // signs nothing, and off a time skip's speaks for the other side alone.
       const dealt = advisor ? fileDealReply(made.world, made.reply, { date, player, leader: leaderOf(made.world, player)?.name || player, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
@@ -186,8 +207,66 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   };
 };
 
+// "Do it" used to save the approval first and file its lines in a second write.
+// For a company transfer, stage the whole proposal in memory instead. Return no
+// fileLines to the legacy second writer, including on rejection. Only the local
+// chief's guarded command path calls this, never the model's reply.
+const companyPayment = line => readCharacterLines(line).find(op => op.kind === "business" && op.op === "money");
+export const heldProposalId = (world, player) => proposalsOf(world, player).findLast(row => row.status === "held")?.id || "";
+
+export async function confirmBusinessTransfer(before, command, { player, date, round, id, proposalId }) {
+  const lines = command?.fileLines;
+  if (!lines?.length) return command;
+  const transfers = lines.map(companyPayment);
+  if (!transfers.some(Boolean)) return command;
+  const refuse = text => ({ world: before, text });
+  const held = proposalsOf(before, player).findLast(row => row.status === "held");
+  if (!proposalId || held?.id !== proposalId || held.date !== date ||
+      before.recordChanges?.some(row => row.id === id) ||
+      JSON.stringify(held.lines) !== JSON.stringify(lines)) {
+    return refuse("The proposal has changed or expired. Please review it again.");
+  }
+
+  // Apply accompanying setup records first, so a newly opened account can
+  // receive its first deposit. A failed transfer discards the entire draft.
+  const rest = lines.filter((_, index) => !transfers[index]);
+  let draft = command.world;
+  if (rest.length) {
+    const apply = await prepareHouseholdFiling(rest.join("\n"), { advisor: true }, { country: player, gameDate: date, round });
+    draft = keepEditedCompanyDecisions(draft, apply(draft).world, player);
+  }
+  const invalid = () => refuse("Check the company, amount and available funds. Nothing was transferred.");
+  const pennies = n => Math.round(Number(n) * 100);
+  for (const [index, op] of transfers.entries()) {
+    if (!op) continue;
+    const { name, amount, price, value, from, to } = op.fields;
+    const sum = pennies(parseAmount(amount || price || value));
+    const firm = companyAccountOf(draft.character, name);
+    if (!Number.isSafeInteger(sum) || sum <= 0 || !firm || firm.heldBy || firm.stake <= 0 ||
+        ["closed", "sold"].includes(firm.status) || (from && to) ||
+        normalizeCharacter(draft.character).businesses.filter(b => b.name.toLowerCase() === name?.toLowerCase()).length !== 1) return invalid();
+    const opening = fortuneOf(draft, player);
+    const result = fileCharacterReply(draft, [lines[index]], { player, date });
+    const closing = fortuneOf(result.world, player);
+    const posted = companyAccountOf(result.world.character, name);
+    const change = pennies(posted?.bank) - pennies(firm.bank);
+    if (!result.changed || change !== (to ? -sum : sum)) return invalid();
+    const personal = pennies(closing) - pennies(opening);
+    // The character writer distinguishes company earnings from an owner's
+    // transfer. Verify both sides without parsing its human-readable notes.
+    const earned = pennies(posted.taxable || 0) - pennies(firm.taxable || 0);
+    if (earned === sum && !to) {
+      if (personal !== 0) return invalid();
+    } else if (earned !== 0 || opening == null || closing == null || personal !== -change || closing < 0) return invalid();
+    draft = result.world;
+  }
+  const world = withRecordChange(before, draft, { id, messageId: id + "-reply", player, date, round, source: "Advisor (confirmed proposal)" });
+  return { world, recordChangeId: id, text: "Company transfer saved." };
+}
+
 export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null, typed = [] } = {}) => {
-  const whole = String(reply ?? "");
+  reply = unlabelRecordLines(String(reply ?? ""));
+  const whole = reply;
   if (!HAS_SOMETHING.test(withoutFences(whole).text) && !(advisor && orderLinesIn(whole).length)) return whole;
   let outcome;
   try {

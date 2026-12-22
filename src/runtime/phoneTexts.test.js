@@ -212,5 +212,5 @@ test("a note a time skip wrote from someone in his life goes to his phone, not t
   assert.equal(notesFromPeople(w, notes, { person: false }).texts.length, 0, "a game of nations keeps its notes");
   const gameplay = read("../Game/AI/gameplay.js");
   assert.equal((gameplay.match(/movePeopleNotesToPhone\(nextWorld, generatedChats/g) || []).length, 2);
-  assert.match(phoneTextsPromptBlock(world, { round: 1, skip: true }), /reach him by text, never by a diplomatic note/);
+  assert.match(phoneTextsPromptBlock(world, { round: 1, skip: true }), /Nobody reaches him by a diplomatic note/);
 });

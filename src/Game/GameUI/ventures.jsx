@@ -8,12 +8,14 @@
 
 import React, { useMemo, useState } from "react";
 import { BusinessPanel } from "./enterprise.jsx";
+import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
+import { companyCashDelta } from "../../runtime/businessAccounts.js";
 import { CompanyDesk } from "./companyDesk.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
+  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
@@ -80,6 +82,24 @@ const count = (value) => Number(value || 0).toLocaleString("en-GB");
 const capital = (text) => String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1);
 
 // The audience over the last time skips, as a row of bars (no chart library: a handful of points).
+const PeriodBreakdown = ({ venture, fmt }) => {
+  const { last, history } = venture;
+  const period = history.at(-1);
+  const f = last?.flow;
+  if (!f || !Number.isFinite(period?.operatingResult) || f.closing !== period.audience) return null;
+  const adjustment = last.spent - last.fixed - last.wages - last.promotion - last.making - (last.rent || 0) - (last.opened || 0);
+  return (
+    <details style={{ ...soft, color: "#d1d5db", margin: "0.5rem 0" }}>
+      <summary style={{ cursor: "pointer" }}>Operating result {fmt(period.operatingResult)} · {period.from} – {period.date}</summary>
+      <div>Opening {count(f.opening)} · Organic +{count(f.organic)} · Campaign +{count(f.campaign)} · Launch +{count(f.launch)} · Releases +{count(f.release)}</div>
+      <div>Press, referrals and other additions +{count(f.referrals)} · Departures −{count(f.departures)} · Closing {count(f.closing)} · Paying subscribers {count(f.paying)}</div>
+      <div>Revenue {fmt(last.revenue)} · Payroll {fmt(last.wages)} · Promotion {fmt(last.promotion)} · Fixed costs {fmt(last.fixed)}</div>
+      <div>Production {fmt(last.making)} · Rent {fmt(last.rent || 0)} · New sites {fmt(last.opened || 0)} · Cost adjustment {fmt(Math.round(adjustment * 100) / 100)}</div>
+      <div>Total costs {fmt(last.spent)} · Daily result {fmt(period.operatingResult / period.days)}</div>
+    </details>
+  );
+};
+
 const Trend = ({ history }) => {
   const points = history.slice(-12);
   if (points.length < 2) return null;
@@ -96,7 +116,9 @@ const Trend = ({ history }) => {
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
-const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
+const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
+  // As his AIs stand now, not at the last time skip.
+  const venture = withAiStaff(saved, routines);
   const premisesSaid = useRuntimeState("world", selectPremises);
   // What its owning company's directors do for it (ventures.js companyBoost).
   const boost = boostOf(venture, owners);
@@ -414,7 +436,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, { ...world, ventures: change(normalizeVentures(world?.ventures)) }, { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, keepEditedCompanyDecisions(world, { ...world, ventures: change(normalizeVentures(world?.ventures)) }, game?.country || ""), { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -445,7 +467,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   return (
     <>
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <CompanyDesk game={game} locked={locked} fmt={fmt} />
+      <CompanyDesk cashDeltaOf={companyCashDelta} game={game} locked={locked} fmt={fmt} />
       <BusinessPanel game={game} locked={locked} fmt={fmt} />
       <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself every time skip, from its quality, momentum, offers and releases; your work, routines and staff make it grow faster, and it never fades for want of them. What it earns is paid to whoever owns it.</div>
       {going.length > 0 && (
@@ -487,6 +509,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           {beforeLaunch(venture) && <LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} />}
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
           <Tiers venture={venture} fmt={fmt} />
+          <PeriodBreakdown venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}

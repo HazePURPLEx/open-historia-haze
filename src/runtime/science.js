@@ -36,6 +36,7 @@
 //     player shares with it ([SCIENCE] share: up to that technology's tier, kept); and the player's power can make
 //     a technology real at once ([SCIENCE] manifest), a discovery like any other.
 
+import { researchPlan, researchWork, reviewResearch } from "./researchOrders.js";
 import { afterDiscovery } from "./factoryResearch.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -555,14 +556,16 @@ export const daysLeft = (science, project, options) => {
 // now (its needs found, not known, not under way) of the lowest tier, first on the tree among equals, at standard
 // funding; with no labs at all, one project goes on at a time, the same way across every field. `science` as the
 // standing shows it (withKnownTechs). Returns { science, started: [{ tech, lab }] }.
-export const autoResearch = (science, { date = "" } = {}) => {
+export const autoResearch = (science, { date = "", priorities = [], general = true } = {}) => {
   let s = normalizeScience(science);
   const started = [];
   if (!s.settings.auto) return { science: s, started };
-  const nextIn = (field) => s.tree
+  const nextIn = (field) => priorities.find(tech => (!field || same(tech.field, field)) && techStatus(s, tech) === "available")
+    || (general ? s.tree
     .filter((tech) => techStatus(s, tech) === "available" && tech.tier < s.settings.grantedFrom && (!field || same(tech.field, field)))
-    .sort((a, b) => a.tier - b.tier)[0] ?? null;
+    .sort((a, b) => a.tier - b.tier)[0] : null);
   const begin = (tech, lab) => {
+    if (s.research.length >= SCIENCE_MOST.research) return;
     s = normalizeScience({ ...s, research: [...s.research, { tech: tech.name, lab, funding: "standard", started: date }] });
     started.push({ tech: tech.name, lab });
   };
@@ -583,7 +586,39 @@ export const autoResearch = (science, { date = "" } = {}) => {
 // With the settings' `auto` on, the idle labs are set to work first (autoResearch), and what they began is `started`.
 // `bounds`: { stat: [least, most] } from the scenario's stat sheet, which a technology's effects are kept within (a
 // stat it does not name is kept from going below 0).
-export const settleResearch = (world, player, from, to, { round = 0, bounds = {}, only = null } = {}) => {
+function chooseResearch(s, world, player, date) {
+  const { goals, general } = researchWork(world, player);
+  const view = withKnownTechs(s, { world, player });
+  const priorities = goals.flatMap(goal => researchPlan(view, goal.focus, foldName, goal.goalMode).available || []);
+  const enabled = s.settings.auto || s.settings.carryOn;
+  return autoResearch({ ...view, settings:{ ...view.settings, auto:enabled } },
+    { date, priorities, general:s.settings.auto || general });
+}
+
+export function settleResearch(world, player, from, to, options = {}) {
+  // Commitments settle first. Keep a newly commissioned AI out of the earlier
+  // part of this skip, including the capacity it would give subordinate AIs.
+  const build = list(world?.advisorOrders?.commitments).find(row =>
+    row?.player === player && row.status === "done" && row.researchAiId && isGameDate(row.ended) &&
+    isGameDate(from) && isGameDate(to) && diffGameDays(from,row.ended) > 0 && diffGameDays(row.ended,to) >= 0);
+  let result;
+  if (build && list(world.character?.ais).some(ai => ai.id === build.researchAiId)) {
+    const before = { ...world, character:{ ...world.character, ais:world.character.ais.filter(ai => ai.id !== build.researchAiId) } };
+    const first = settlePeriod(before, player, from, build.ended, options);
+    const restored = { ...first.world, character:{ ...first.world.character, ais:world.character.ais } };
+    const last = settlePeriod(restored, player, build.ended, to, options);
+    result = { ...last, discovered:[...first.discovered,...last.discovered], started:[...first.started,...last.started],
+      known:[...first.known,...last.known], stalled:build.ended === to ? first.stalled : last.stalled,
+      spent:round2(first.spent+last.spent), days:diffGameDays(from,to), own:Boolean(first.own || last.own) };
+  } else result = settlePeriod(world, player, from, to, options);
+  if (isGameDate(from) && isGameDate(to) && diffGameDays(from,to) > 0 && researchWork(result.world, player).goals.length) {
+    const view = withKnownTechs(result.world.science, { world:result.world, player });
+    result.world = reviewResearch(result.world, player, view, to, foldName);
+  }
+  return result;
+}
+
+const settlePeriod = (world, player, from, to, { round = 0, bounds = {}, only = null } = {}) => {
   let s = normalizeScience(world?.science);
   if (!isGameDate(from) || !isGameDate(to)) return { world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   const days = Math.max(0, diffGameDays(from, to));
@@ -591,7 +626,7 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   // The research the game chooses: started on the period's first day, from the science as the standing shows it,
   // and kept without what the standing knows.
   const keepGoing = s.settings.auto || s.settings.carryOn;
-  const chosen = autoResearch(withKnownTechs(keepGoing && !s.settings.auto ? { ...s, settings: { ...s.settings, auto: true } } : s, { world, player }), { date: from });
+  const chosen = chooseResearch(s, world, player, from);
   if (chosen.started.length && !s.settings.auto) chosen.science = { ...chosen.science, settings: { ...chosen.science.settings, auto: false } };
   if (chosen.started.length) s = keptScience(chosen.science);
   if (!s.research.length) return { world: chosen.started.length ? { ...world, science: s } : world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
@@ -669,10 +704,10 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   const lastFound = discovered.map((entry) => entry.date).filter(isGameDate).sort().at(-1);
   if (keepGoing && lastFound && diffGameDays(lastFound, to) > 0 && !normalizeScience(result.world.science).research.some((project) => project.funding !== "paused" && !project.stalled)) {
     const before = new Set(normalizeScience(result.world.science).research.map((project) => project.tech));
-    const peek = autoResearch(withKnownTechs({ ...normalizeScience(result.world.science), settings: { ...normalizeScience(result.world.science).settings, auto: true } }, { world: result.world, player }), { date: lastFound });
+    const peek = chooseResearch(normalizeScience(result.world.science), result.world, player, lastFound);
     const fresh = peek.started.map((row) => row.tech).filter((tech) => !before.has(tech));
     if (fresh.length) {
-      const more = settleResearch(result.world, player, lastFound, to, { round, bounds, only: new Set(fresh) });
+      const more = settlePeriod(result.world, player, lastFound, to, { round, bounds, only: new Set(fresh) });
       return { ...more, discovered: [...discovered, ...more.discovered], stalled: [...new Set([...stalled, ...more.stalled])], spent: round2(spent + more.spent), days, known: [...known, ...more.known], started: [...chosen.started, ...more.started] };
     }
   }
@@ -1057,7 +1092,7 @@ export const skipScienceBlock = (science, { player = "", round = 0, world = null
 export const scienceUpdatesRule = (player = "the player", { shield = false } = {}) => [
   "[How Science Is Recorded]",
   shield ? `${player}'s technology is shielded: no power steals it, so never write a stolen line.` : "",
-  `When an event of this period has another power make a scientific breakthrough, ${player}'s spies steal a technology${shield ? "" : ` or a power steal one of ${player}'s`}, or one of ${player}'s labs or scientists change (a lab founded, bombed or closed; a scientist hired, killed, missing or defected), write a scienceUpdates line, one line a change:`,
+  `When an event has another power make a scientific breakthrough, ${player}'s spies steal a technology${shield ? "" : ` or a power steal one of ${player}'s`}, or one of ${player}'s labs or scientists change (a lab founded, bombed or closed; a scientist hired, killed, missing or defected), write a scienceUpdates line, one line a change:`,
   "rival add | country: <power> | name: <breakthrough> | field: <field>  ·  steal | name: <technology> | from: <power>  ·  stolen | name: <technology> | by: <power>  ·  lab add|update|remove | name: … | location: …  ·  scientist add|update | name: … | lab: … | status: working, missing, defected, dead or retired",
   `- ${player}'s own research and discoveries are the game's to work out: never write them. Empty if none.`,
 ].filter(Boolean).join("\n");

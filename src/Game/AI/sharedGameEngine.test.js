@@ -74,13 +74,13 @@ test("the between-rounds pulse never moves a unit any person plays", () => {
 test("single player's orders read exactly as they always have; a shared game's name who gave each", async () => {
   const { buildActionHistoryText, formatActionsForPrompt, joinPolityNames } = await import("./promptContext.js");
   const solo = [{ id: "o1", status: "planned", title: "Talks", text: "Open talks with Spain" }];
-  assert.equal(buildActionHistoryText(solo), "- (action) Talks: Open talks with Spain");
+  assert.equal(buildActionHistoryText(solo), "- (action, happens as written) Talks: Open talks with Spain");
   assert.equal(formatActionsForPrompt(solo), "- Talks: Open talks with Spain");
   const owned = [
     { id: "o1", status: "planned", title: "Talks", text: "Open talks with Spain", ownerCode: "France" },
     { id: "o2", status: "planned", title: "Fleet", text: "Send the fleet to Kiel", ownerCode: "Germany" },
   ];
-  assert.equal(buildActionHistoryText(owned), "- (action, France) Talks: Open talks with Spain\n- (action, Germany) Fleet: Send the fleet to Kiel");
+  assert.equal(buildActionHistoryText(owned), "- (action, happens as written, France) Talks: Open talks with Spain\n- (action, happens as written, Germany) Fleet: Send the fleet to Kiel");
   assert.equal(formatActionsForPrompt(owned), "- (France) Talks: Open talks with Spain\n- (Germany) Fleet: Send the fleet to Kiel");
   assert.equal(joinPolityNames(["France"]), "France");
   assert.equal(joinPolityNames(["France", "Germany"]), "France or Germany");

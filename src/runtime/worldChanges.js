@@ -76,15 +76,17 @@ export function worldChangesBlock({ events, countries, date, gifts } = {}) {
 }
 
 // Local chief query. Use the same visible events as the conversation,
-// including older reports outside the limited prompt window.
-export function worldChangesReport(world, events, date, filter = "") {
+// including older reports outside the limited prompt window. The whole list,
+// newest first: no search by word (the owner's rule).
+const LISTED = 40;
+export function worldChangesReport(world, events, date) {
   const country = line(world?.person?.home);
   if (!country) return "Set a home country to see its public changes.";
   const rows = [
     ...currentChanges(events, [country], date).map(change => change.date + " — " + change.title),
     ...adoptions(world?.character?.gifts, [country]),
-  ].filter(row => key(row).includes(key(filter)));
-  if (!rows.length) return "No matching public changes recorded in " + country + ".";
-  const more = rows.length > 12 ? "\n\nUse World changes > followed by a keyword to narrow the list." : "";
-  return ["**" + country + "**", ...rows.slice(0, 12).map(row => "- " + row)].join("\n") + more;
+  ];
+  if (!rows.length) return "No public changes recorded in " + country + ".";
+  const more = rows.length > LISTED ? "\n\nAnd " + (rows.length - LISTED) + " earlier." : "";
+  return ["**" + country + "**", ...rows.slice(0, LISTED).map(row => "- " + row)].join("\n") + more;
 }

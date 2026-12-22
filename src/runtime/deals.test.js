@@ -2,7 +2,8 @@
 // Run: node --test src/runtime/deals.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, readDealLines, settleDeals, skipDealsBlock, walkAway } from "./deals.js";
+import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, readDealLines, settleDeals, skipDealsBlock, walkAway, withDealsPaid } from "./deals.js";
+import { fortuneOf } from "./character.js";
 
 // The Booking.com deal of HazePURPLEx's save (2026-12-17), as its two papers had it.
 const BOOKING = `JAX reads it out.
@@ -173,4 +174,107 @@ test("the Advisor discusses terms without signing and only a reviewed operation 
   const { world } = filed();
   const back = fileDealReply(world, "[DEAL] term | with: Booking.com | point: Market | his: the moon\n[DEAL] update | with: Booking.com | status: accepted\n[DECISION] add | what: everything is free", { date: T, skip: true });
   assert.deepEqual([one(back.world.deals).terms[0].his, one(back.world.deals).status, normalizeDeals(back.world.deals).decisions.length], ["UK only", "talking", 1]);
+});
+
+// --- One payment, and money that does not say how often (the business plan, Agent 4; invented data) ---------------
+const settleWorld = (deals) => ({ countryStats: { P: { customStats: { fortune: 0 } } }, character: { settings: { fortuneStat: "fortune" } }, deals });
+const paidTo = (deals, from, to) => withDealsPaid(settleWorld(deals), "P", from, to);
+const signedOne = (offer, id = "deal-1") => acceptDeal({ deals: [{ id, with: "Acme Buyers", status: "talking", turn: "him", terms: [], offers: { theirs: offer }, history: [] }] }, id, { date: "2016-01-01" });
+
+test("£30,000 kept as once or one-off is paid on signing and never again, over two months", () => {
+  for (const every of ["once", "one-off", "One-off"]) {
+    const deals = signedOne({ amount: 30000, every });
+    const pay = normalizeDeals(deals).deals[0].pay;
+    assert.deepEqual([pay.once, pay.amount], [30000, 0], every);
+    const first = paidTo(deals, "2016-01-01", "2016-01-31");
+    assert.equal(fortuneOf(first.world, "P"), 30000);
+    const second = withDealsPaid(first.world, "P", "2016-01-31", "2016-03-01");
+    assert.equal(fortuneOf(second.world, "P"), 30000, "the second month pays nothing");
+    const retried = withDealsPaid(second.world, "P", "2016-01-31", "2016-03-01");
+    assert.equal(fortuneOf(retried.world, "P"), 30000, "a retried window pays nothing either");
+  }
+});
+
+test("a genuine monthly contract pays each month, and stops at its end", () => {
+  const deals = signedOne({ amount: 1000, every: "month" });
+  const ended = { deals: [{ ...normalizeDeals(deals).deals[0], ends: "2016-03-01" }] };
+  const run = paidTo(ended, "2016-01-01", "2016-04-01");
+  assert.equal(Math.round(fortuneOf(run.world, "P")), 1971, "January and February, then nothing");
+  assert.equal(normalizeDeals(run.world.deals).deals[0].status, "ended");
+});
+
+test("a new amount said with no schedule, or one the game cannot read, waits: never a month's pay, never signed", () => {
+  for (const line of ["[DEAL] offer | with: Acme Buyers | from: them | amount: 300000", "[DEAL] offer | with: Acme Buyers | from: them | amount: 300000 | every: when the board meets"]) {
+    const record = applyDealOps({ deals: [] }, readDealLines(`[DEAL] add | with: Acme Buyers | about: seed investment\n${line}`), { date: "2016-01-25" }).deals;
+    const deal = normalizeDeals(record).deals[0];
+    assert.equal(deal.offers.theirs.every, "unclear");
+    assert.equal(monthlyOf(deal.offers.theirs), 0);
+    assert.match(advisorDealsBlock(record), /300,000 \(how often not yet said\)/);
+    const tried = applyDealOps(record, readDealLines("[DEAL] update | with: Acme Buyers | status: accepted | terms: theirs"), { date: "2016-01-26" });
+    assert.equal(normalizeDeals(tried.deals).deals[0].status, "talking");
+    assert.match(tried.notes.join(" "), /how often/);
+  }
+  // Said plainly, it signs and pays as said.
+  const plain = applyDealOps({ deals: [] }, readDealLines("[DEAL] add | with: Acme Buyers\n[DEAL] offer | with: Acme Buyers | from: them | amount: 300000 | every: once"), { date: "2016-01-25" }).deals;
+  const signed = applyDealOps(plain, readDealLines("[DEAL] update | with: Acme Buyers | status: accepted | terms: theirs"), { date: "2016-01-26" }).deals;
+  assert.equal(normalizeDeals(signed).deals[0].pay.once, 300000);
+});
+
+test("an old deal's saved schedule stands as saved: a stored month is still a month", () => {
+  const old = normalizeDeals({ deals: [{ id: "deal-old", with: "Acme Buyers", status: "accepted", signed: "2015-12-01", terms: [], offers: {}, pay: { amount: 500, every: "month" }, history: [] }] });
+  assert.deepEqual([old.deals[0].pay.every, monthlyOf(old.deals[0].pay)], ["month", 500]);
+});
+
+test("refusing an open deal pays nothing, and walking away twice changes nothing more", () => {
+  const record = { deals: [{ id: "deal-r", with: "Acme Buyers", status: "talking", turn: "him", terms: [], offers: { theirs: { amount: 30000, every: "once" } }, history: [] }] };
+  const walked = walkAway(record, "deal-r", { date: "2016-01-05" });
+  assert.equal(normalizeDeals(walked).deals[0].status, "declined");
+  assert.deepEqual(walkAway(walked, "deal-r", { date: "2016-01-06" }), normalizeDeals(walked));
+  assert.equal(fortuneOf(paidTo(walked, "2016-01-01", "2016-03-01").world, "P"), 0);
+});
+
+test("a reply that signs before giving its terms: they are read first, then it signs (HazePURPLEx's 6.6 save)", () => {
+  const record = { deals: [{ id: "deal-n", with: "Imogen Hale", status: "talking", turn: "him", terms: [], offers: {}, history: [] }] };
+  const ops = readDealLines([
+    "[DEAL] update | with: Imogen Hale | status: accepted | terms: theirs",
+    "[DEAL] term | with: Imogen Hale | point: Equity | his: 10% of Example AI Ltd | theirs: signed as offered",
+    "[DEAL] term | with: Imogen Hale | point: Board | his: a separate board seat | theirs: she accepts it",
+  ].join("\n"));
+  const deal = normalizeDeals(applyDealOps(record, ops, { date: "2016-03-04" }).deals).deals[0];
+  assert.equal(deal.status, "accepted");
+  assert.deepEqual(deal.terms.map((term) => [term.point, term.his]), [["Equity", "signed as offered"], ["Board", "she accepts it"]]);
+});
+
+test("someone on his company's payroll is paid there, never by a signed deal as well", () => {
+  const deals = { deals: [{ id: "deal-n", with: "Imogen Hale", status: "accepted", signed: "2016-03-04", turn: "him", terms: [], offers: {}, pay: { amount: 300000, every: "year" }, history: [] }] };
+  const firm = (salary) => ({ businesses: [{ id: "biz-2", name: "Example AI Ltd", stake: 90, account: true, bank: 1000, directors: [{ name: "Imogen Hale", role: "CEO", salary }] }] });
+  const paid = (character) => withDealsPaid({ deals, character }, "Zandar Zandarian", "2016-03-04", "2016-03-11").notes.filter((note) => note.startsWith("Imogen"));
+  assert.deepEqual(paid(firm(300000)), [], "her salary is the company's");
+  assert.equal(paid(firm(0)).length, 1, "with no salary there, the deal pays as it always did");
+});
+
+test("a recurring payment covers only days not previously settled after reload", () => {
+  const deal = {id:"regular",with:"Studio",status:"accepted",signed:"2016-01-01",pay:{amount:70,every:"week"}};
+  const a = settleDeals({deals:[deal]},"2016-01-01","2016-01-08");
+  assert.equal(a.payments[0].amount,70);
+  const saved = JSON.parse(JSON.stringify(a.deals));
+  assert.deepEqual(settleDeals(saved,"2016-01-01","2016-01-08").payments,[]);
+  assert.equal(settleDeals(saved,"2016-01-01","2016-01-10").payments[0].amount,20);
+});
+
+test("a schedule is a count and a unit: every 3 months is paid every 3 months (B-6)", () => {
+  const signedAt = (every) => applyDealOps({ deals: [] }, readDealLines(`[DEAL] add | with: Bupa\n[DEAL] offer | with: Bupa | from: them | amount: 3000 | every: ${every}\n[DEAL] update | with: Bupa | status: accepted`), { date: "2016-01-01" }).deals;
+  const inAYear = (every) => Math.round(fortuneOf(paidTo(signedAt(every), "2016-01-01", "2017-01-01").world, "P") / 3000);
+  for (const [every, times] of [["month", 12], ["3 months", 4], ["every 3 months", 4], ["quarterly", 4], ["six months", 2], ["half-yearly", 2], ["2 weeks", 26], ["two weeks", 26], ["fortnight", 26], ["every other week", 26], ["a week", 52], ["annually", 1], ["monthly for 12 months", 12], ["month (in arrears)", 12], ["per calendar month", 12]]) assert.equal(inAYear(every), times, every);
+  // One that could mean two things, or says no unit, is held and never signed.
+  for (const every of ["biweekly", "twice a month", "every 1st of the month", "0 weeks"]) {
+    const [deal] = normalizeDeals(signedAt(every)).deals;
+    assert.deepEqual([deal.status, deal.offers.theirs.every], ["talking", "unclear"], every);
+  }
+  // Kept through a save, said in words, and changed by a later line.
+  const kept = normalizeDeals(JSON.parse(JSON.stringify(normalizeDeals(signedAt("3 months")))));
+  assert.deepEqual([kept.deals[0].pay.every, kept.deals[0].pay.count, monthlyOf(kept.deals[0].pay)], ["month", 3, 1000]);
+  assert.match(advisorDealsBlock(kept), /3,000 every 3 months/);
+  const open = applyDealOps({ deals: [] }, readDealLines("[DEAL] add | with: Bupa\n[DEAL] offer | with: Bupa | from: them | amount: 3000 | every: 3 months\n[DEAL] offer | with: Bupa | from: them | every: month"), { date: "2016-01-01" }).deals;
+  assert.equal(monthlyOf(normalizeDeals(open).deals[0].offers.theirs), 3000);
 });
