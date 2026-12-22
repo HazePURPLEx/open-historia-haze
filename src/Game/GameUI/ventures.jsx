@@ -18,7 +18,8 @@ import {
   withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
-import { addGameDays, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
+import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
+import { nextBooks } from "../../runtime/businessDays.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { BasedAt, selectPremises } from "./companyAccount.jsx";
@@ -151,7 +152,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
       </div>
       {last && (
         <div style={soft}>
-          Last time skip: <span style={{ color: venture.earned < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}</span>
+          Last count: <span style={{ color: venture.earned < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}</span>
           {[
             last.gained ? `${last.gained > 0 ? "+" : "−"}${count(Math.abs(last.gained))} ${unitOf(venture)}` : "",
             last.ads ? `ads ${fmt(last.ads)}` : "",
@@ -165,7 +166,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
           ].filter(Boolean).map((part) => ` · ${part}`).join("")}
         </div>
       )}
-      {venture.opening > 0 && <div style={{ ...soft, color: "#86efac" }}>{`Opening ${count(venture.opening)} more in the next time skip, for ${fmt(venture.opening * kind.siteCost)}, as far as the money goes.`}</div>}
+      {venture.opening > 0 && <div style={{ ...soft, color: "#86efac" }}>{`Opening ${count(venture.opening)} more at the next count, for ${fmt(venture.opening * kind.siteCost)}, as far as the money goes.`}</div>}
       {full && place && !venture.opening && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Full. Open another location to grow, or ${manager} does once what pays for it holds ${fmt(kind.siteCost / SITE_FUNDS)}.` : `Full. Open another location to grow: ${fmt(kind.siteCost)}.`}</div>}
       {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
       {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}
@@ -175,7 +176,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
       <BasedAt name={venture.name} premisesSaid={premisesSaid} style={soft} />
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
-      {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
+      {owner === "other" && last && share < 1 && <div style={soft}>{`At the last count it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches.</div>}
       {/* Bills its payer could not cover last time (ventures.js owed), and those who leave a month (churnOf). */}
       {venture.owed > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{`Unpaid bills: ${fmt(venture.owed)}. Until they are paid its staff walk out and its quality and momentum fall. Put money in the account that pays for it.`}</div>}
@@ -186,7 +187,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
         : <div style={soft}>{`Fully staffed: it needs ${count(staffNeeded(venture, boost))} at this size.`}</div>)}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff{venture.auto ? "" : `, or hand it to ${manager}`}.</div>}
       {venture.cash && owner !== "identity" && <div style={{ ...soft, color: payer.company ? "#fdba74" : undefined }}>{payer.company ? `Paid in cash: its takings go into your pocket, not ${payer.company}'s account. Untick Paid in cash for them to go there.` : "Paid in cash, into the owner's pocket: its costs are paid from it too."}</div>}
-      {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "Last time skip the cash ran out" : payer.company ? `Last time skip ${payer.company}'s account ran out` : "Last time skip your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
+      {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "At the last count the cash ran out" : payer.company ? `At the last count ${payer.company}'s account ran out` : "At the last count your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
       {EARNING_STAGES.includes(venture.stage) && !rateOf(venture) && !venture.sale && !(venture.subscription && venture.paying) && !(venture.orders && venture.price) && <div style={soft}>It makes no money yet: set how it makes money (ads, a price, a subscription or orders).</div>}
     </>
@@ -209,7 +210,7 @@ const Tiers = ({ venture, fmt }) => {
           <span style={{ ...soft, minWidth: "4.5rem", textAlign: "right" }}>{tier.price ? fmt((tier.users * tier.price * venture.cut) / 100) : ""}</span>
         </div>
       ))}
-      {(last?.up > 0 || last?.down > 0) && <div style={soft}>{[last.up > 0 ? `${count(last.up)} moved up a tier last time skip` : "", last.down > 0 ? `${count(last.down)} moved down` : ""].filter(Boolean).join(" · ")}</div>}
+      {(last?.up > 0 || last?.down > 0) && <div style={soft}>{[last.up > 0 ? `${count(last.up)} moved up a tier at the last count` : "", last.down > 0 ? `${count(last.down)} moved down` : ""].filter(Boolean).join(" · ")}</div>}
     </div>
   );
 };
@@ -469,11 +470,12 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
       <CompanyDesk cashDeltaOf={companyCashDelta} game={game} locked={locked} fmt={fmt} />
       <BusinessPanel game={game} locked={locked} fmt={fmt} />
-      <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself every time skip, from its quality, momentum, offers and releases; your work, routines and staff make it grow faster, and it never fades for want of them. What it earns is paid to whoever owns it.</div>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself, from its quality, momentum, offers and releases; your work, routines and staff make it grow faster, and it never fades for want of them. What it earns is paid to whoever owns it. Customers, staff and money are counted on the 1st, 8th, 15th and 22nd of each month, and on the day something comes out, however you skip.</div>
       {going.length > 0 && (
         <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
           <div><div style={soft}>Going</div><div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{going.length}</div></div>
           <div><div style={soft}>Into your Fortune, a month at this size</div><div style={{ color: monthly < 0 ? "#fca5a5" : "#86efac", fontSize: "1.1rem", fontWeight: 700 }}>{fmt(monthly, { signed: true })}</div></div>
+          <div><div style={soft}>Next count</div><div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{formatGameDateReadable(nextBooks(date))}</div></div>
         </div>
       )}
 
@@ -500,7 +502,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
                 {venture.stage !== "closed" && <button type="button" style={action()} title={venture.auto ? "Run it yourself again" : "Updates, staff and marketing done for you every time skip"} onClick={() => write((v) => withVenture(v, { ...venture, auto: !venture.auto }))}>{venture.auto ? "Take it back" : `Hand it to ${manager}`}</button>}
                 {isPlace(venture) && GROWING_STAGES.includes(venture.stage) && (venture.opening
                   ? <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, opening: 0 }))}>Cancel the opening</button>
-                  : <button type="button" style={action()} title="It opens in the next time skip, with its staff, and is paid for then" onClick={() => write((v) => withVenture(v, { ...venture, opening: 1 }))}>{`Open another (${fmt(VENTURE_KINDS[venture.kind].siteCost)})`}</button>)}
+                  : <button type="button" style={action()} title="It opens at the next count, with its staff, and is paid for then" onClick={() => write((v) => withVenture(v, { ...venture, opening: 1 }))}>{`Open another (${fmt(VENTURE_KINDS[venture.kind].siteCost)})`}</button>)}
                 {venture.stage !== "closed" && <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, stage: "closed" }))}>Close it</button>}
                 <button type="button" style={action("danger")} onClick={() => setSure(venture.id)}>Remove</button>
               </>
@@ -536,10 +538,10 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       )))}
       {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
       {heading("How it works")}
-      <div style={soft}>Once out, a venture grows by itself every time skip: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
+      <div style={soft}>Once out, a venture grows by itself: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>A place (a café, a club, a gym) holds only so many regulars at each location: full, it grows by opening another. Client work (an agency, a security firm) is paid by each client and takes on only as many as its people can handle: it grows by hiring.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, price tiers they pay by the month, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: a fix, an update or a big version. How it goes down depends on its size and how good the thing is. A good one brings people at once, moves some up a tier and gets good press that fades over a few weeks; a bad one loses people.</div>
-      <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid every time skip. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and every skip it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid at every count. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>
     </>
   );

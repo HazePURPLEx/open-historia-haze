@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // runtime/businessDays.js (BUGS.md B-49; the one plan, piece 2; HazePURPLEx, 2026-12-22).
+    id: "2026-12-business-by-the-month",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Your businesses keep their own time",
+      items: [
+        "A business now grows the same however you skip. A café used to end the year with 6 staff if you skipped it in one go, and 108 if you skipped a month at a time. Now it's 108 either way.",
+        "Customers, staff and money are counted on the 1st, 8th, 15th and 22nd of each month, and on the day something of yours comes out.",
+        "A short skip with none of those days in it leaves a business as it was. Its days are in the next count, and nothing is lost.",
+        "Your Ventures page shows when the next count is.",
+        "A security firm or a consultancy hires ahead once a month, not once a skip.",
+      ],
+    }],
+  },
+  {
     // runtime/votes.js, countryDays.js (HazePURPLEx, 2026-12-22: "a skip should stop on election days so it plays out").
     id: "2026-12-votes-you-can-swing",
     kind: "minor",

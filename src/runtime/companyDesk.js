@@ -27,7 +27,7 @@ import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
 import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
 import { aisOf, withAi } from "./ais.js";
-import { addGameMonths, diffGameDays, isGameDate } from "./gameDates.js";
+import { diffGameDays, isGameDate } from "./gameDates.js";
 import { futureKnowledgeOf } from "./foresight.js";
 import { sectorOutlook } from "./marketRegistry.js";
 
@@ -483,20 +483,3 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
   if (future && bottleneck === "none") { recommendation = `Grow into ${future.label.toLowerCase()}.`; reason = `You know its demand rises about ${future.change}% over the next six months.`; }
   return { period, company: firm.name, foresight: future, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, decisions: list(policy.decisions).filter((row) => ["waits", "approval", "approved"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
 };
-
-// Reconsider staffing and expansion after each month's cash flows, up to five
-// years of monthly reviews. Always finish at the actual stop, even mid-month.
-export function companyWindows(world, player, from, to) {
-  const windows = [];
-  let cursor = from;
-  if (policiesOf(world,player).length && diffGameDays(from,to) > 28) {
-    for (let i = 1; i < 60; i++) {
-      const end = addGameMonths(from,i);
-      if (!end || diffGameDays(end,to) <= 0 || diffGameDays(cursor,end) <= 0) break;
-      windows.push([cursor,end]);
-      cursor = end;
-    }
-  }
-  windows.push([cursor,to]);
-  return windows;
-}

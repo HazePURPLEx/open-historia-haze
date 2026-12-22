@@ -85,7 +85,8 @@ export const clientRoom = (venture) => (venture?.aiRun ? Infinity : Math.max(1, 
 // A place opens another by its manager when it is this full, this many days after the last, where it makes money, with no more
 // than this much of what its payer holds; and the most at once, a part of those it has.
 export const SITE_FULL = 0.85;
-export const SITE_EVERY_DAYS = 30;
+// (A month by the calendar, February's 28 days too: the books are done on fixed days of it, businessDays.js.)
+export const SITE_EVERY_DAYS = 28;
 export const SITE_FUNDS = 0.5;
 export const SITE_PART = 0.25;
 // The most its manager adds to a client firm's people in a month: a part of them, two at the least.
@@ -427,6 +428,8 @@ const tradeOf = (raw, kind = "business") => {
     // How many of its staff its manager took on by itself, and so may let go (companyManagement.js; BUGS.md B-26).
     ...(whole(raw.managerHired) > 0 && whole(raw.staff) > 0 ? { managerHired: Math.min(whole(raw.managerHired), whole(raw.staff)) } : {}),
     ...(dateOf(raw.letGo) ? { letGo: dateOf(raw.letGo) } : {}),
+    // The day a client firm's manager last hired ahead of the work (managed).
+    ...(VENTURE_KINDS[kind]?.type === "client" && dateOf(raw.hiredOn) ? { hiredOn: dateOf(raw.hiredOn) } : {}),
     ...(raw.aiRun === true && VENTURE_KINDS[kind]?.type !== "place" ? { aiRun: true } : {}),
     ...(raw.auto === true || /^(yes|true|on)$/i.test(String(raw.auto ?? "").trim()) ? { auto: true } : {}),
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
@@ -495,7 +498,9 @@ export const normalizeVentures = (raw) => {
   // where none is named).
   const manager = oneLine(source.settings?.manager, 40);
   const enterprise = source.enterprise;
-  return { ventures, settings: manager ? { manager } : {},
+  // `books`: the day his businesses last did their books to, and the skip that did them (businessDays.js).
+  const books = isGameDate(source.books?.to) ? { to: source.books.to, ...(isGameDate(source.books.on) ? { on: source.books.on } : {}) } : null;
+  return { ventures, settings: manager ? { manager } : {}, ...(books ? { books } : {}),
     ...(enterprise?.version === 1 && Array.isArray(enterprise.firms) && Array.isArray(enterprise.receipts)
       && Array.isArray(enterprise.market) ? { enterprise } : {}) };
 
@@ -1110,16 +1115,24 @@ export const audienceFlow = (opening, v, { campaign, launch, release, churn, tot
 // quality each; staff for what its orders need and a fifth more, as many as the money it has (`funds`) and a month of
 // its takings can pay a month of; and an offer kept running at a tenth of what it takes. Its prices are his.
 // { venture, updates, hired, let, report }.
+// What its manager did in a turn, or in several of them: "JAX: shipped 1 update, hired 2".
+export const managerSaid = (manager, { updates = 0, hired = 0, let: gone = 0, marketing = null } = {}) => {
+  const done = [
+    updates > 0 ? `shipped ${updates} update${updates === 1 ? "" : "s"}` : "",
+    hired > 0 ? `hired ${hired}` : "",
+    gone > 0 ? `let ${gone} go` : "",
+    marketing ? `marketing ${money(marketing.weekly)} a week (${MARKETING_LEVELS[marketing.level].label.toLowerCase()})` : "",
+  ].filter(Boolean);
+  return done.length ? `${manager || "Auto-manage"}: ${done.join(", ")}` : "";
+};
 const managed = (venture, from, to, { control, plans, routines, funds = null, manager = "JAX", boost = NO_BOOST } = {}) => {
   const next = { ...venture };
-  const done = [];
   const since = venture.updated || venture.started || from;
   const gap = isGameDate(since) && isGameDate(to) ? Math.max(0, diffGameDays(since, to)) : 0;
   const updates = Math.floor(gap / AUTO_UPDATE_DAYS);
   if (updates > 0) {
     next.quality = Math.min(100, next.quality + updates);
     next.updated = addGameDays(since, updates * AUTO_UPDATE_DAYS);
-    done.push(`shipped ${updates} update${updates === 1 ? "" : "s"}`);
   } else if (!venture.updated && isGameDate(since)) next.updated = since;
   let hired = 0;
   let let_ = 0;
@@ -1137,8 +1150,8 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
     const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
     const staff = Math.max(least, Math.min(needed, affordable));
-    if (staff > has) { hired = staff - has; done.push(`hired ${hired}`); }
-    if (staff < has) { let_ = has - staff; done.push(`let ${let_} go`); }
+    if (staff > has) hired = staff - has;
+    if (staff < has) let_ = has - staff;
     next.staff = staff;
     // What it serves is then its staff's: a capacity set by hand would leave the people it hires serving nobody.
     next.capacity = 0;
@@ -1148,8 +1161,10 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     const has = Number(next.staff) || 0;
     // A client firm's manager hires ahead of the work, for a tenth more clients than it has and one over, no faster than
     // CLIENT_HIRES a month; with nobody to spare it could take on no one new.
+    // (A month since it last did, by the calendar: the books are done four times in one, businessDays.js.)
+    const mayHireAhead = isClientWork(next) && !(isGameDate(next.hiredOn) && isGameDate(to) && diffGameDays(next.hiredOn, to) < SITE_EVERY_DAYS);
     const ahead = isClientWork(next) ? staffNeeded({ ...next, audience: Math.min(VENTURE_KINDS[next.kind].reach, next.audience * 1.1 + 1) }, boost) : 0;
-    const pace = has + Math.max(2, Math.ceil(has * CLIENT_HIRES)) * Math.max(1, (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30) / 30);
+    const pace = has + (mayHireAhead ? Math.max(2, Math.ceil(has * CLIENT_HIRES)) * Math.max(1, (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30) / 30) : 0);
     const needed = isClientWork(next) ? Math.max(staffNeeded(next, boost), Math.min(ahead, Math.floor(pace))) : staffNeeded(next, boost);
     if (needed > 0 || has > 0) {
       const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
@@ -1157,8 +1172,9 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
       const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
       const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
       const staff = Math.max(least, Math.min(needed, affordable));
-      if (staff > has) { hired = staff - has; done.push(`hired ${hired}`); }
-      if (staff < has) { let_ = has - staff; done.push(`let ${let_} go`); }
+      if (staff > has) hired = staff - has;
+      if (staff < has) let_ = has - staff;
+      if (hired && mayHireAhead) next.hiredOn = to;
       next.staff = staff;
     }
   }
@@ -1172,8 +1188,8 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
   if (!control.marketing) next.promoSpend = 0;
   if (!control.marketing && next.promo === `${manager}'s marketing`) next.promo = "";
   const weekly = businessTrade(next, 7).promo;
-  if (!control.marketing && weekly > 0) done.push(`marketing ${money(weekly)} a week (${MARKETING_LEVELS[marketingOf(next)].label.toLowerCase()})`);
-  return { venture: next, updates, hired, let: let_, report: done.length ? `${manager}: ${done.join(", ")}` : "" };
+  const turn = { updates, hired, let: let_, marketing: !control.marketing && weekly > 0 ? { weekly, level: marketingOf(next) } : null };
+  return { venture: next, updates, hired, let: let_, turn, report: managerSaid(manager, turn) };
 };
 
 // The ventures after a period: the skip's lines filed; its manager's turn for one run by its manager; then each out in
@@ -1186,9 +1202,12 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
 export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null, orders = [], unmanaged = null } = {}) => {
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
   const before = normalizeVentures(record);
-  const settled = new Set(before.ventures.filter(v => days && v.history.some(h => h.from === from && h.date === to)).map(v => v.id));
+  // One begun part of the way through counts from its own first day (the books begin before he opened it, businessDays.js).
+  const startOf = (venture) => (days && isGameDate(venture.started) && diffGameDays(from, venture.started) > 0 && diffGameDays(venture.started, to) >= 0 && before.ventures.some((one) => one.id === venture.id) ? venture.started : from);
+  const settled = new Set(before.ventures.filter(v => days && v.history.some(h => h.from === startOf(v) && h.date === to)).map(v => v.id));
+  const turns = new Map();
   if (settled.size && settled.size === before.ventures.length) {
-    return { ventures: before, notes: [], payments: [], costs: [], recordChanged: false };
+    return { ventures: before, notes: [], payments: [], costs: [], turns, recordChanged: false };
   }
   const manager = before.settings.manager || "Auto-manage";
   const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
@@ -1197,8 +1216,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
-  if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [], recordChanged: filed.changed };
-  const months = days / 30;
+  if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [], turns, recordChanged: filed.changed };
+  const period = { from, days };
   // Where the period takes each with no line of the skip's: the figure its story was told to use (skipVenturesReminder),
   // so a line that gives no number (a release, its quality) leaves it there, and moves the next period.
   const foretold = read.length ? new Map(settleVentures(record, from, to, { plans, routines, owners, controls, funds }).ventures.ventures.map((venture) => [venture.id, venture])) : null;
@@ -1208,6 +1227,10 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const ventures = filed.ventures.ventures.map((venture) => {
     const was = before.ventures.find((row) => row.id === venture.id) || venture;
     if (settled.has(venture.id)) return was;
+    const from = startOf(venture);
+    const days = from === period.from ? period.days : Math.max(0, diffGameDays(from, to) ?? 0);
+    if (!days) return venture;
+    const months = days / 30;
     let next = withAiStaff({ ...venture }, routines);
     // What his own Actions set this period stands in place of what its manager held.
     const his = filed.ordered[venture.id];
@@ -1310,6 +1333,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const run = next.auto && live && liveDays > 0 && next.stage !== "fading" ? managed(next, liveFrom, to, { control, plans, routines, funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
       next = run.venture;
+      turns.set(venture.id, run.turn);
       if (run.report) notes.push(`${venture.name}: ${run.report}`);
     }
     // It grows by itself; the skip's own lines (filed above) were what happened beyond that.
@@ -1441,7 +1465,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     next.history = [...next.history, { date: to, from, days, operatingResult: cents(gross - wholeCost), audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
     return next;
   });
-  return { ventures: normalizeVentures({ ...filed.ventures, ventures }), notes, payments, costs, recordChanged: filed.changed };
+  return { ventures: normalizeVentures({ ...filed.ventures, ventures }), notes, payments, costs, turns, recordChanged: filed.changed };
 };
 
 // The ventures a company owns, however its ending is written ("Ltd", "Limited"), and what they make it a month after
@@ -1617,7 +1641,7 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
   if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until it is out (idea only while he is just talking of it) | launch: <YYYY-MM-DD, now, or hold, as he says; left out where he has not said> | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Only launch puts it out, on the day he gives, or now. The game grows it from then and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
-    v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date === date && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
+    v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date && venture.history.at(-1).date === (v.books?.on === date ? v.books.to : date) && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
     summary + ADVISOR_GRAMMAR,
   ].join("\n");
 };
@@ -1628,14 +1652,17 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
 // still were when the figure was "about" and the story might pass it ("the story doesn't seem to pull from the app and
 // just makes its own thing up": 23,400 users and a Version 1.3 told, 18,865 and none on the card, 2026-12-17). So they
 // are worked out here as settleVentures will, and nothing invites another.
-export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], owners = null, controls = {}, funds = null, days = 0, to = "" } = {}) => {
+// `after`: the record as the period leaves it, worked out beforehand (businessDays.js settleBusiness), or null where no books are
+// done in it; `next`: the day they next are. (With neither, the period's `days` are settled here.)
+export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], owners = null, controls = {}, funds = null, days = 0, to = "", after: worked, next = "" } = {}) => {
   const v = normalizeVentures(record);
   const launching = (venture) => beforeLaunch(venture) && isGameDate(venture.launch) && isGameDate(to) && diffGameDays(venture.launch, to) >= 0;
   const counted = v.ventures.filter((venture) => GROWING_STAGES.includes(venture.stage) || launching(venture) || (venture.stage !== "closed" && !beforeLaunch(venture) && venture.audience > 0));
   const unmade = v.ventures.filter((venture) => venture.stage === "building" && !launching(venture) && ownerOf(venture, owners) !== "other");
   if (!counted.length && !unmade.length) return "";
   const from = days > 0 && isGameDate(to) ? addGameDays(to, -days) : "";
-  const after = new Map((from ? settleVentures(v, from, to, { plans, routines, owners, controls, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
+  const after = new Map((worked !== undefined ? worked?.ventures ?? [] : from ? settleVentures(v, from, to, { plans, routines, owners, controls, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
+  const still = worked === null;
   const count = (value) => value.toLocaleString("en-GB");
   const lines = counted.map((venture) => {
     const then = after.get(venture.id);
@@ -1647,7 +1674,7 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
     const last = venture.releases.filter((rel) => rel.status === "out").at(-1);
     const parts = [
       launching(venture) ? `LAUNCHES on ${venture.launch}, and not a day before` : "",
-      `${count(venture.audience)} ${unitOf(venture)} at the start${then && then.audience !== venture.audience ? `, ${count(then.audience)} on ${to}` : then ? ", and no more by the end" : ""}`,
+      `${count(venture.audience)} ${unitOf(venture)} at the start${then && then.audience !== venture.audience ? `, ${count(then.audience)} on ${to}` : then ? ", and no more by the end" : still ? ", and the same all period" : ""}`,
       full,
       venture.sale ? `${priceOf(venture.sale)} to buy` : "",
       venture.tiers?.length > 1 ? `${then?.tiers?.length && then.audience !== venture.audience ? `tiers on ${to}: ${tiersSaid(then)}` : `tiers: ${tiersSaid(venture)}`}${then?.last?.up || then?.last?.down ? ` (${[then.last.up ? `${count(then.last.up)} moved up` : "", then.last.down ? `${count(then.last.down)} moved down` : ""].filter(Boolean).join(", ")})` : ""}` : venture.subscription && venture.paying ? `${priceOf(venture.subscription)} a month, paid by ${venture.paying >= 100 ? "every one of them" : `${venture.paying}% of them, the rest free`}` : "",
@@ -1661,6 +1688,7 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
   return [
     `[${player ? `${player}'s` : "The Player's"} Ventures' Numbers: the Story Reads Them, Never Makes Them]`,
     ...lines,
+    ...(still && lines.length ? [`Nothing of theirs is counted or paid in this period${next ? `; the next is on ${next}` : ""}.`] : []),
     ...unmade.map((venture) => `- ${venture.name}: NOT OUT, the whole period; ${launchText(venture)}. It is on no store and open to nobody: no users, buyers, reviews or press of it as something people can get, and nothing in the period launches it.${(() => { const due = venture.releases.filter((rel) => rel.status === "planned" && isGameDate(rel.date) && isGameDate(to) && diffGameDays(rel.date, to) >= 0); return due.length ? ` Ready in it: ${due.map((rel) => `${releaseSaid(venture, rel)}${rel.test ? " (a private test build)" : ""} on ${rel.date}`).join(", ")}; that is not a launch.` : ""; })()}`),
     "Any event that counts one's members, users, players, buyers, sales, staff, price or takings writes the figure above, exactly, never its own, never rounded up and never ahead of it; on a day in between, one between the two. A release not listed above has not come out: people may ask for it or work on it, no more. How well it goes shows in what people do and say, not in a bigger number.",
     "Only an event that is itself about something else moving the count (a ban, a scandal, a night on television, a waitlist that stops it) may give another, and only with its venture update line giving that same number as its new total (audience: <total>, and market: <total> where it stops there). No line, no other number.",
