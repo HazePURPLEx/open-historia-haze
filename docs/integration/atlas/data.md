@@ -23,3 +23,11 @@ sha256sum london.pmtiles
 ```
 
 Observed 2,692 addressed tiles, 85,131,798 bytes. Compare digest against the descriptor before staging. No tile files in Git. Next action is to test resolver and both runtime loading paths. No host integration, visual proof or gameplay checks yet.
+
+## Resolver checkpoint
+
+Active. Latest pushed and tested code `4218465548836fc9069f65ae12e85d2e884e97b3` follows the initial report `23be0c9974e5fe447660d28c78994dda0fd3df36`. The resolver and adjacent test are in `src/Game/Map/atlas/data/`. Run `node --test src/Game/Map/atlas/data/*.test.js src/runtime/lifeOnMap.test.js src/runtime/mapSettings.test.js`. All 24 passed, including seven provider tests. No AI or game calls.
+
+The build key uses eight digits and ID plus hyphen plus revision. Keep the most recent valid registration per ID. A conflicting digest or bounds at that revision invalidates that key. Zoom above native maximum overzooms. Between packs sharing whole tiles, prefer the larger visible area, breaking ties by ID. Keep the previous basemap under any uncovered portion. This deliberately sacrifices detail on the losing side of a seam. Later, tile-aligned packs can meet without overlap. No routing, protocol or renderer changes.
+
+Replacement should check out the remote branch, read [the recovery guide](https://github.com/HazePURPLEx/open-historia-haze/blob/atlas/plan/docs/integration/atlas/backup-astra-1.md), reuse the manifest and run the extraction above. Next task is browser evidence for range and whole-archive reads at fixed cameras. Still outstanding are the zoom inventory, cold and cached timings, offline reopen and removal. The renderer has not been exercised yet.
