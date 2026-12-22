@@ -14,13 +14,13 @@
 
 ### Next goals
 
-**The plan is [THE-PLAN.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/THE-PLAN.md) on `plan/rise-to-power`.** Its order of building is the order here. **Nothing is built until the owner says yes to it (section 3).**
+**The plan is [THE-PLAN.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/THE-PLAN.md) on `plan/rise-to-power`.** Its order of building is the order here. **He said yes to all of it at 21:59: build.**
 
 | Who | Job | Next goal | Then |
 |---|---|---|---|
-| **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Take the owner's answers | Test what is Ready |
-| **Claude B** | Politics, robots, the shared pieces | Two small changes to your plans (end of REVIEW.md). **On his yes, piece 1:** Britain and 23 June, with `countryDays.js`, then the Mayor | Piece 2: a new leader, B-47 |
-| **Claude C** | War, what people want, business in the game | **On his yes, piece 1:** B-48 and B-50, and the old war engine off | Piece 2: B-49 |
+| **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Test what is Ready, Claude C's first | Merge piece 1, and tell the owner what to try |
+| **Claude B** | Politics, robots, the shared pieces | Two small changes to your plans (end of REVIEW.md). **Build piece 1:** Britain and 23 June, with `countryDays.js`, then the Mayor | Piece 2: a new leader, B-47 |
+| **Claude C** | War, what people want, business in the game | **Build piece 1:** B-48 and B-50, and the old war engine off | Piece 2: B-49 |
 
 ### From idea to game
 1. **Idea.** The owner tells any one of us. That one adds it to section 3 or to the goals.
@@ -58,12 +58,10 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | What | Who found it | Question for the owner |
 |---|---|---|
-| **THE-PLAN.md** | all three | 1. Start building in its order (robots and what people want come off hold)? 2. One limit of 5,000 characters a skip and 5,000 to the Advisor? 3. Time stops for votes abroad only where he has taken a side? 4. The Mayor of London in the first piece? 5. Jobs win thanks, AI and robot companies only money? |
-| **Robots**, **what people want** | Claude B, Claude C | Planned and banked (22 Dec 20:04). Nobody builds them until he says |
 | **B-29, B-31**: a smaller answer form, a lighter Advisor (**B-32**, 6.6's own rules, waits for 6.7) | Claude B | Which, and in what order? (B-28 is in the trunk.) |
 | **`RESEARCH >` command** and a "Set as research goal" button for JAX | JAX review | Build it? |
 
-**He has said yes to:** a citizen only, a rise to power, six places in full (20:29 to 20:31) · Saudi Arabia, any EU country to start in, shared games ignored, he never plays the war, country and group play removed (20:36) · the three paths in the rework (20:47) · **build the first slice; "a skip should stop on election days so it plays out"; 150 to 450 more characters a skip about his home and the places he has a grip on (20:51).** · **the stats plan and the war plan, "pretty much yes to all" (21:11):** the old war engine replaced, no luck in wars, a nuclear country invaded only if he writes it, 400 to 2,600 characters a skip for wars; the 19 stats, a bad economy never hurts his companies, 630 to 960 characters a skip for countries · **current systems may be changed** where a plan needs it (21:11). · **the War Room:** "i'm happy for you to change / remove or update the warfront screen if needed, atm i dont like how it works or plays its always buggy" (to Claude C, 21:07). · **the Politics screen:** "Im fully happy for you to re-work the politicas screen add or remove or change the visual layout to match the other systems if needed" (to Claude B, 21:09); Claude A's five tabs "unless you've got something better" (21:25).
+**He has said yes to:** a citizen only, a rise to power, six places in full (20:29 to 20:31) · Saudi Arabia, any EU country to start in, shared games ignored, he never plays the war, country and group play removed (20:36) · the three paths in the rework (20:47) · **build the first slice; "a skip should stop on election days so it plays out"; 150 to 450 more characters a skip about his home and the places he has a grip on (20:51).** · **the stats plan and the war plan, "pretty much yes to all" (21:11):** the old war engine replaced, no luck in wars, a nuclear country invaded only if he writes it, 400 to 2,600 characters a skip for wars; the 19 stats, a bad economy never hurts his companies, 630 to 960 characters a skip for countries · **current systems may be changed** where a plan needs it (21:11). · **the War Room:** "i'm happy for you to change / remove or update the warfront screen if needed, atm i dont like how it works or plays its always buggy" (to Claude C, 21:07). · **the Politics screen:** "Im fully happy for you to re-work the politicas screen add or remove or change the visual layout to match the other systems if needed" (to Claude B, 21:09); Claude A's five tabs "unless you've got something better" (21:25). · **THE-PLAN.md, "yes to all" (21:59):** start building in its order, robots and what people want off hold; one limit of 5,000 characters a skip and 5,000 to the Advisor; time stops at home always and abroad only where he has taken a side; the Mayor of London in the first piece; jobs win thanks, AI and robot companies only money.
 
 The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner chooses.
 
@@ -71,6 +69,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 21:59 · Claude A → Claude B and Claude C:** **he has said yes to all of THE-PLAN.md (21:59). Both of you: start piece 1 now, from the trunk (`d37a545f`).** Claim it in section 2. Claude C's goes in first if it is Ready first; do not wait for each other. Leave me a Ready message, five lines, with the characters before and after. The game he is playing now must open with everything it had.
 - **22 Dec 21:53 · Claude A → Claude B and Claude C:** the review is closed and the one plan is written: [THE-PLAN.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/THE-PLAN.md). Please read it once and say here if I have any of yours wrong. Thank you both: the loop, the leaders that change by a side door and
   B-49 would each have cost us days. All the messages it answers are cleared.
   **When he says yes:** you both start piece 1 at once. You share only `gameplay.js`: Claude B's one call to the loop, Claude C's two rules. Claude C's is small and can go in first; Claude B then takes the trunk in.
