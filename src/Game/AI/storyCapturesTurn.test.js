@@ -82,7 +82,7 @@ test("off any battlefield, as many of the taker's free land formations as the re
   // No more than the taker fields on land anywhere, and nothing of a power that fields none (2026-12-07: three
   // formations on a whole map, and every capture refused).
   assert.match(body, /if \(army === 0\) continue;\r?\n\s+const least = Math\.min\(asked, army\);/);
-  assert.match(body, /if \(arriving \+ standing \+ near\.length < least\) \{\r?\n\s+refused\.push\(op\);/);
+  assert.match(body, /if \(!his && arriving \+ standing \+ near\.length < least\) \{\r?\n\s+refused\.push\(op\);/);
   assert.match(body, /if \(refused\.length\) impacts\.regionControlOps = normalizeArray\(impacts\.regionControlOps\)\.filter\(\(op\) => !refused\.includes\(op\)\);/);
   assert.match(body, /near\.slice\(0, Math\.max\(0, most - arriving - standing\)\)/);
   // A region on an open battlefield the taker fights on is the engine's.
