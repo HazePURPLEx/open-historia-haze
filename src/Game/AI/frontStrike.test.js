@@ -245,6 +245,7 @@ test("what the turn's own lists do not have is asked of the game's reader of pla
   }
   // The turn hands the game's own reader over.
   assert.match(read("./gameplay.js"), /strikePlaces: createStrikePlaceReader\(baseWorld, normalizeString\(baseGame\.country\)\),/);
+  assert.match(read("./gameplay.js"), /strikePlaces: createStrikePlaceReader\(strikeWorld, normalizeString\(baseGame\.country\)\),/);
   assert.match(read("./frontApply.js"), /foretold: foretold === true,\n\s+strikePlaces,/);
 });
 
@@ -338,10 +339,10 @@ test("a strike line that left out its launching place is read with its fields mo
 // HazePURPLEx, 2026-12-22 (BUGS.md B-34 and B-36).
 test("a strike one person orders: never from its own target, from his own place, and all of a long event's kept", async () => {
   const world = { ...worldOn(sheet()), markers: [{ id: "m", name: "Test Range", kind: "military base", family: "military", ownerCode: "Zed", lng: 51, lat: 45 }] };
-  const lines = Array.from({ length: 12 }, () => "Zed~laser strike~marker: Test Range~marker: Test Range~1~0");
+  const lines = Array.from({ length: 12 }, () => "Zed~laser strike~structure: Test Range~structure: Test Range~1~0");
   const decoded = decodeEventStrikes(lines, "e1");
   assert.equal(decoded.length, 12);
-  const [laser, beam] = await placeStrikes(decodeEventStrikes(["Zed~laser strike~marker: Test Range~marker: Test Range~1~0", "Zed~orbital beam~marker: Test Range~marker: Test Range~1~0"], "e1"), {
+  const [laser, beam] = await placeStrikes(decodeEventStrikes(["Zed~laser strike~structure: Test Range~structure: Test Range~1~0", "Zed~orbital beam~structure: Test Range~structure: Test Range~1~0"], "e1"), {
     events: [event("e1", "2024-03-03")], world, fromDate: "2024-03-01", toDate: "2024-03-08", idPrefix: "s",
     strikePlaces: { find: async () => ({ lng: 51, lat: 45 }), origin: async () => ({ name: "city: Alba", lng: 3, lat: 45 }), seat: async () => null },
   });
@@ -361,4 +362,21 @@ test("a strike from nowhere known, by one no country is named for, is seen where
   assert.deepEqual(ends.from, [51, 45]);
   assert.ok(planStrike(strike, { ...ends, flat: true }));
   assert.equal(strikeEnds({ ...strike, to: { name: "city: Nowhere" } }, []).to, null);
+});
+
+// Found playing it (2026-12-22): a range opened in Iceland and fired at in the same skip was hit in England.
+test("a strike at what the same skip builds lands on it, and what the skip knocks down is still found", async () => {
+  const { withBuiltPlaces } = await import("../../runtime/gameState.js");
+  const world = { ...worldOn(sheet()), markers: [{ id: "old", name: "Old Tower", kind: "monument", ownerCode: "Zed", lng: 3, lat: 45 }] };
+  const events = [
+    { ...event("e1", "2024-03-02"), impacts: { markerOps: [{ op: "build", marker: { name: "Test Range", kind: "military base", ownerCode: "Zed", lng: 51, lat: 45 } }, { op: "build", marker: { name: "Old Tower", kind: "monument", ownerCode: "Zed", lng: 9, lat: 9 } }] } },
+    { ...event("e2", "2024-03-03"), impacts: { markerOps: [{ op: "remove", name: "Old Tower" }] } },
+  ];
+  const seen = withBuiltPlaces(world, events);
+  assert.equal(world.markers.length, 1);
+  assert.equal(seen.markers.length, 2);
+  const [range, tower] = await placeStrikes(decodeEventStrikes(["Zed~laser strike~~structure: Test Range~1~0", "Zed~missile strike~~structure: Old Tower~1~0"], "e2"), { events, world: seen, toDate: "2024-03-08", idPrefix: "s" });
+  assert.deepEqual([range.to.lng, range.to.lat], [51, 45]);
+  assert.deepEqual([tower.to.lng, tower.to.lat], [3, 45]);
+  assert.equal(withBuiltPlaces(world, []), world);
 });

@@ -1,5 +1,5 @@
 /*! Open Historia — portions (briefing dossiers + timeout/fallback hardening) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { isPolityLandless } from "../../runtime/gameState.js";
+import { isPolityLandless, withBuiltPlaces } from "../../runtime/gameState.js";
 import { acceptedFiscalActionReview,acceptedOrdinaryFiscalReview } from "../../runtime/fiscalActionTurn.js";
 import { ordinaryFiscalDirective } from "../../runtime/ordinaryFiscalEffect.js";
 import { admittedFiscalConsequenceIds } from "./fiscalConsequenceReview.js";
@@ -10204,11 +10204,15 @@ const applySimulationResult = async ({
     .flatMap((event) => decodeEventStrikes(event?.impacts?.strikes, event?.id))
     .filter((strike) => !strike.problem && (airOn() || hisStrikes || !fliesAsAircraft(strike.weapon)))
     .slice(0, STRIKES_PER_TURN_MOST);
+  // What the skip itself builds is a place its strikes can name: a test range opened in Iceland and fired at the same week
+  // was not on the map yet, and was hit in the middle of the United Kingdom (2026-12-22, BUGS.md B-34). What it knocks
+  // down is still found, as it stood when it was hit.
+  const strikeWorld = struckByEvents.length ? withBuiltPlaces(baseWorld, freshEvents) : baseWorld;
   const eventStrikes = struckByEvents.length
     ? await placeStrikes(struckByEvents, {
       events: freshEvents,
-      world: baseWorld,
-      strikePlaces: createStrikePlaceReader(baseWorld, normalizeString(baseGame.country)),
+      world: strikeWorld,
+      strikePlaces: createStrikePlaceReader(strikeWorld, normalizeString(baseGame.country)),
       fromDate: baseGame.gameDate,
       toDate: nextGame.gameDate,
       idPrefix: "event-strike",
