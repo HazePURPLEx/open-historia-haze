@@ -52,14 +52,14 @@ export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").r
 // spend | amount: 20000 | on: Mini"). Without this, asking whether to buy a car paid for it and held the car (B-35).
 const MOVES_MONEY = new Set(["spend", "earn", "cash", "regular"]);
 const movesHis = (line) => readCharacterLines(line).some(({ kind, op }) => MOVES_MONEY.has(kind) || (kind === "item" && op === "remove"));
-export const isLastingLine = (line) => {
+const lastsByItself = (line) => {
   const tag = recordTagOf(line);
-  if (tag === "CHARACTER" && movesHis(line)) return true;
   // These record types can change company state with just an ID and a value.
   // Never let a quality update or a refusal bypass a held proposal.
   if (["VENTURE", "VENTURES", "DEAL", "DEALS", "INVESTOR", "INVESTORS"].includes(tag)) return true;
   return Boolean(tag) && LASTING_TAGS.has(tag) && (tag === "ORDER" || LASTING_WORDS.test(String(line)));
 };
+export const isLastingLine = (line) => lastsByItself(line) || (recordTagOf(line) === "CHARACTER" && movesHis(line));
 
 // Where a line has him live from now on, by its form: "[SCHEDULE] home set | where: <place>", a property of his made the
 // one he lives in ("[CHARACTER] item update | name: <it> | home: yes") or "[HOME] <country> | in: <town>". Each place it
@@ -81,6 +81,11 @@ const saysOf = (asked, places) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/)
   const said = new Set(wordsIn(sentence));
   return ["order", "chat"].includes(classifyRequest(sentence)) && places.some((place) => wordsIn(place).every((word) => said.has(word)));
 });
+
+// Whether he also says or orders something outright beside what he asks: "I give Mia the necklace. How does she react?".
+// A word or two alone ("Hey JAX.") is only how he starts.
+const saysSomething = (asked) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/)
+  .some((sentence) => wordsIn(sentence).length > 2 && ["order", "chat"].includes(classifyRequest(sentence)));
 
 const ORDER_TAG = taggedLine("ORDER");
 // The [ORDER] lines of a reply: the model's proposal in plain words, for the game's parser. [{ line, text }].
@@ -108,17 +113,24 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
   const kept = [];
   const held = [];
   const repeats = [];
+  const waits = kind === "discussion" || kind === "question";
+  // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
+  // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
+  // Where he lives waits the same way, unless he also says something of that place outright (saysOf).
+  const lasts = (line) => {
+    const places = homeOfLine(line);
+    return places.length ? !saysOf(asked, places) : lastsByItself(line);
+  };
+  // Money and things given away wait with the rest of what they pay for, or when he only asks. A dinner paid or a gift
+  // given in a scene that ends with a question is his doing (Claude C's check of B-35, 2026-12-22).
+  const moneyWaits = waits && (!saysSomething(asked) || String(reply ?? "").split("\n").some((line) => recordTagOf(line) && lasts(line)));
   for (const line of String(reply ?? "").split("\n")) {
     const tag = recordTagOf(line);
     if (!tag) { kept.push(line); continue; }
     const key = oneLine(line).toLowerCase();
     if (seen.has(key) || records.has(recordOf(line))) { repeats.push(line); continue; }
     seen.add(key);
-    // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
-    // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
-    // Where he lives waits the same way, unless he also says something of that place outright (saysOf).
-    const places = homeOfLine(line);
-    if ((kind === "discussion" || kind === "question") && (places.length ? !saysOf(asked, places) : isLastingLine(line))) { held.push(line); continue; }
+    if (waits && (lasts(line) || (moneyWaits && !homeOfLine(line).length && isLastingLine(line)))) { held.push(line); continue; }
     kept.push(line);
   }
   return { reply: kept.join("\n"), held, repeats, kind };

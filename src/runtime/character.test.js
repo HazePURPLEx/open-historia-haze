@@ -954,4 +954,9 @@ test("one thing told as money spent and as a purchase with its price is paid for
   assert.equal(left([spent, "item add | name: Mini hatchback | category: Vehicles"]), 10000);
   // Two bought and paid for, two told: both paid once each.
   assert.equal(left(["spend | amount: 5000 | on: Watch", "item add | name: Watch | price: 5000", "spend | amount: 5000 | on: Ring", "item add | name: Ring | price: 5000"]), 20000);
+  // "The Mini" is the Mini Cooper; and however the spend line says it was cash, his cash pays.
+  assert.equal(left(["spend | amount: 20000 | on: the Mini", "item add | name: Mini Cooper | category: Vehicles | price: 20000"]), 10000);
+  const cash = file(["cash withdraw | amount: 5000", "spend | amount: 5000 | on: Watch | method: cash", "item add | name: Watch | price: 5000"]);
+  assert.equal(fortuneOf(cash.world, P), 25000);
+  assert.equal(cash.world.character.cash, 0);
 });

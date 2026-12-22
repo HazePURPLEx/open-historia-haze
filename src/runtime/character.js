@@ -1697,7 +1697,10 @@ export const powerUsesNamed = (character, text, ops = []) => {
 // One thing bought and told twice in a reply, as money spent on it and as the thing itself with its price ("spend |
 // amount: 20000 | on: Mini" and "item add | name: Mini hatchback | price: 20000"), is paid for once (BUGS.md B-35): the
 // same sum, by the same payer, for one name's words among the other's. How the spend line says it was paid is kept.
+// (Short words say nothing of a thing where there is a longer one: "the Mini" is the "Mini Cooper".)
+const PAID_HOW = ["with", "in", "method", "paidwith", "payment", "by"];
 const paidOnce = (ops) => {
+  const telling = (text) => { const all = wordsOf(text); const long = all.filter((word) => word.length > 3); return long.length ? long : all; };
   const doubled = new Set();
   const payerOf = (fields) => fold(`${fields?.heldBy || ""} ${fields?.account || fields?.paidby || ""}`);
   const sumOf = (fields) => parseAmount(fields?.amount ?? fields?.price ?? fields?.cost ?? fields?.value);
@@ -1705,16 +1708,17 @@ const paidOnce = (ops) => {
     if (!["item", "business"].includes(op.kind) || op.op !== "add") return op;
     const price = parseAmount(op.fields?.price);
     if (!(price > 0)) return op;
-    const thing = wordsOf(op.fields.name);
+    const thing = telling(op.fields.name);
     const spend = ops.find((other) => {
       if (other.kind !== "spend" || doubled.has(other) || sumOf(other.fields) !== price) return false;
       if (payerOf(other.fields) !== payerOf(op.fields)) return false;
-      const on = wordsOf(other.fields.on || other.fields.for || other.fields.what || other.fields.name);
+      const on = telling(other.fields.on || other.fields.for || other.fields.what || other.fields.name);
       return thing.length > 0 && on.length > 0 && (on.every((word) => thing.includes(word)) || thing.every((word) => on.includes(word)));
     });
     if (!spend) return op;
     doubled.add(spend);
-    return spend.fields.with && !op.fields.with ? { ...op, fields: { ...op.fields, with: spend.fields.with } } : op;
+    const how = Object.fromEntries(PAID_HOW.filter((key) => spend.fields[key] && !op.fields[key] && (key === "with" || /\bcash\b/i.test(spend.fields[key]))).map((key) => [key, spend.fields[key]]));
+    return { ...op, fields: { ...op.fields, ...how } };
   });
   return kept.filter((op) => !doubled.has(op));
 };

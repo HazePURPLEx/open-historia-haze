@@ -75,3 +75,15 @@ test("a message that is all in quotation marks is his own; someone else's words 
   assert.equal(classifyRequest("“Buy the whole market,” Sophie joked."), "discussion");
   assert.equal(classifyRequest("\"Buy it,\" she said. \"Buy it now.\""), "discussion");
 });
+
+// Claude C's check of B-35 (22 December 2026): most of a scene is something he does, then a question.
+test("what he does in a scene that ends with a question is filed; a greeting before a question is not something he does", () => {
+  const held = (asked, ...lines) => vetAdvisorReply(lines.map((line) => `[CHARACTER] ${line}`).join("\n"), { asked }).held.length;
+  assert.equal(held("I give Mia the necklace. How does she react?", "item give | name: Necklace | to: Mia"), 0);
+  assert.equal(held("I take Mia to dinner and pay the £90 bill. What does she say?", "spend | amount: 90 | on: dinner with Mia"), 0);
+  assert.equal(held("I buy two coffees for £8. How's Mia today?", "spend | amount: 8 | on: two coffees"), 0);
+  // Money stays with the thing it pays for: both wait, or neither.
+  assert.equal(held("My uncle gives me £20,000 and I buy a Mini. What colour is it?", "earn | amount: 20000 | from: his uncle", "spend | amount: 20000 | on: Mini", "item add | name: Mini | price: 20000"), 3);
+  assert.equal(held("Hey JAX. Should I buy a coffee?", "spend | amount: 4 | on: coffee"), 1);
+  assert.equal(held("Should I buy a coffee?", "spend | amount: 4 | on: coffee"), 1);
+});
