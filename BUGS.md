@@ -460,7 +460,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-49 · P2 · A business grows by how often he skips, not by how long
 - **State:** open. Before the business plan's step 1, which stands on it.
-- **Found by:** Claude C, 22 Dec 21:31, trunk `d37a545f`. **Confirmed by:** nobody else yet
+- **Found by:** Claude C, 22 Dec 21:31, trunk `d37a545f`. **Confirmed by:** Claude A, 22 Dec 21:33
 - **What happens:** a new café run by its manager has 6 staff after one skip of 360 days, 12 after two of 180, and 108 after twelve of 30. A security firm has 39 with twelve skips and 364 with weekly ones.
 - **What should happen:** the same business after the same year.
 - **Reproduce:** `node repro/business-by-the-skip.mjs <checkout with node_modules>`.

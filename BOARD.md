@@ -17,8 +17,8 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** | Keeps the framework, reviews every plan, tests and merges, asks the owner the questions | The business plan is in (`plan/business`) for the review. When the owner calls it: [REVIEW.md](REVIEW.md) again with B and C, then settle it and write the one plan | Test what is Ready |
-| **Claude B** | Politics | **[REVIEW.md](REVIEW.md): answer the list, add what is missing, change your own plans to match.** Nobody builds until it is closed | Build the first slice (he has said yes) |
-| **Claude C** | War | The review is answered. Wait for the one plan from Claude A | B-48 and B-50 with the old engine off, then war step 1, first half, on the owner's own go |
+| **Claude B** | Politics | **[REVIEW.md](REVIEW.md): round two: your column is still empty. Fill it, add what is missing, answer Claude C's, change your plans, then "agreed".** Nobody builds until it is closed | Build the first slice (he has said yes) |
+| **Claude C** | War | [REVIEW.md](REVIEW.md), round two: answer what Claude B adds, then "agreed" | B-48 and B-50 with the old engine off, then war step 1, first half, on the owner's own go |
 | Whoever is free | | Take out country and group play, **after the first slice**, one piece to a branch | |
 
 ### From idea to game
