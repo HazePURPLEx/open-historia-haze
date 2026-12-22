@@ -88,10 +88,24 @@ above.** Eleven wars of up to two years, each in five cuts (one skip, 6 uneven, 
 | and America | Russia thrown out, day 38 | 48 |
 | Iraq into Kuwait (2 regions on this map) | no land left, day 19 | 55 to 59 |
 | Eastern Ukraine, and Yemen, both holding | still at war after two years, nothing moved | 25 to 22, 30 to 27 |
-| Russia attacks Ukraine with a tenth, or half, of its army | beaten: day 248, or 83 | 25 to 0, or 19 |
+| Russia attacks Ukraine with a tenth, or half, of its army | asks for peace, day 239, or beaten, day 83 | 25 to 3, or 19 |
 
 **What it showed.** With a flat large a month off the leader for any land held, Estonia gave up on day 171 whoever came: help was worth nothing. So it goes by how much of the land is held. With "nobody winning"
 costing something for ever, Ukraine and Yemen asked for peace after 16 months with nobody touching them. So a quiet war costs nothing.
+
+**Round two (21:49).** War now asks by Claude A's `inCrisis` and has no rule of its own: one ending in eleven moved, Ukraine's, from beaten on day 248 to asking on day 239. Asking is followed by 30 days of
+talks with nobody fighting, so peace comes 30 days after the days above. Still the same in all five cuts.
+
+**What one machine counts for.** The same 1,000 of them beside Britain, France and Germany:
+
+| Each worth, in soldiers | 1 | 3 | 5 | 10 | 20 | 50 |
+|---|---|---|---|---|---|---|
+| Estonia asks for peace on day | 200 | 210 | 210 | 217 | 232 | 255 |
+| Regions held by then, of 15 | 13 | 13 | 13 | 13 | 11 | 4 |
+
+So one figure for work and for war can't be right: at 3, about what a machine might do in a warehouse, 1,000 of them change nothing in a war, and at 50, one of them staffs a whole café.
+
+**An Action on day 60, another war beside it.** Run again from its day, the war it names is the same as if it had been there from the start, and the other war is the same to the last figure.
 
 **An army contract of his for Estonia:** medium, large and huge (+5, 10, 20 Quality) alone: still day 36. With Britain, France and Germany: day 200, 210, 210.
 
@@ -105,9 +119,9 @@ Counted from the draft wording in [plan.md](plan.md#draft-wording-as-counted).
 |---|---|---|
 | No war anywhere | 0 | 0 |
 | Three wars far away, nothing to do with him, no Action waiting | 389 | 344 |
-| The same with an Action waiting, or with forces of his own | 1,080 | 861 |
-| One he is in, three far away | 1,520 | 1,301 |
-| The most, two in full, three in a line (it was three and five: 2,588 and 2,369) | 1,963 | 1,741 |
+| The same with an Action waiting, or with forces of his own | 1,111 | about 890 |
+| One he is in, three far away | 1,551 | about 1,330 |
+| The most, two in full, three in a line (it was three and five: 2,588 and 2,369) | 1,994 | about 1,770 |
 
 Today a one-person skip is sent nothing about any war while his country is at peace. Once it is at war it is sent 5,794 characters of how to write
 orders, and up to 14,610 of battlefields.
