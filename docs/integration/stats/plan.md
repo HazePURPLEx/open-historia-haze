@@ -73,17 +73,19 @@ In `model.mjs` a part's feeders count from their **home**. When a law lifts Supp
 higher. Here they count from the **start**, so what lasts reaches everything downstream.
 
 ## What the AI is sent and writes
-Counted from the draft: rules 466 characters, one place 163. Home only 629, three places 955.
+Counted from the draft: rules 493 characters, one place 163. Home only 656, three places 982. An Advisor message gets the same.
 
 > [Country] How the places in his life are doing. The game works these out: let them show in the news and in people, and give no other figures for
-> them. Where one of your events changes one, add a line: [COUNTRY] place | part | up or down | small, medium, large or huge | fades, heals or lasts |
-> why. At most two an event, and only for these places. Parts: growth, jobs, prices, money, pay, services, safety, leader, trust, order, unity,
-> loyalty, trade, friends, name.
+> them. Where one of your events changes one, add a line: [COUNTRY] place: … | part: … | way: up or down | size: small, medium, large or huge |
+> lasts: fades, heals or lasts | why: …. At most two an event, and only for these places. Parts: growth, jobs, prices, money, pay, services, safety,
+> leader, trust, order, unity, loyalty, trade, friends, name.
 
 > United Kingdom: living well enough, support shaky (38, down 4), calm. Moving: safety down (Calais), services down (floods), order down (rail
 > strike). Crisis: none.
 
 His companies, laws, votes and wars are put in by the game, not by such a line, so nothing is counted twice.
+
+In the save the stats must be in `MOMENT_SECTIONS` (`rewind.js`), or rewinding a chat leaves a country where he pushed it (Claude B's find).
 
 ## Starting figures
 Leader and calm come from the scenario: Support is `government.approval`, Stability `government.stability`. The rest is written per place in 6.7.
