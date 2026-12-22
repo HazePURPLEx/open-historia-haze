@@ -99,7 +99,7 @@ import {
   playerFocusShortfall,
   trimWorldForFocus,
 } from "./playerFocus.js";
-import { expandWholeCountryTransfer, wholeCountrySourceToken } from "./territoryTransferScope.js";
+import { expandWholeCountryTransfer, namesWholeCountry, wholeCountrySourceToken } from "./territoryTransferScope.js";
 import { landlessFoundings, successorTransfers } from "./polityTransitions.js";
 import { splitCountryOps } from "./countrySplit.js";
 import { resolveGameMasterBaseGeographyScope } from "./gmTerritoryScope.js";
@@ -452,7 +452,7 @@ import {
   unlimitedRequests,
 } from "./requestBudget.js";
 import { describeSchemaRemoval, salvageBySchema } from "./schemaSalvage.js";
-import { salvageTaskAnswer, settleMarkerOps, protectedJumpSchemaFailure } from "./answerImpactOps.js";
+import { salvageTaskAnswer, settleMarkerOps, settleTerritoryBasis, protectedJumpSchemaFailure } from "./answerImpactOps.js";
 import {
   TURN_REVIEW_TASK,
   buildTurnReviewPrompt,
@@ -5215,6 +5215,12 @@ const runJsonTask = async (taskKey, {
       if (markerOpsLeftOut.length) {
         logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: ${markerOpsLeftOut.length} structure operation(s) named no operation the engine has and were left out.`, markerOpsLeftOut, { verbose: true });
       }
+      // And a reason for land changing hands that is none of ours: the word goes, the change stays. (Said with those.)
+      const wordsLeftOut = settleTerritoryBasis(parsed);
+      markerOpsLeftOut.push(...wordsLeftOut);
+      if (wordsLeftOut.length) {
+        logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: ${wordsLeftOut.length} reason(s) for land changing hands were none the engine has and were left out.`, wordsLeftOut, { verbose: true });
+      }
       // 8B.2.18: the Stats tool now estimates only a bounded set of native
       // demographic macro buckets. Native code expands those estimates back into
       // every exact live-map component before canonical validation/persistence.
@@ -7777,8 +7783,9 @@ const resolveRegionTransfers = async (containers, world, {
 
       // If a polity name was used as shorthand for a total takeover, preserve the
       // old compatibility behavior. Explicit wholeCountry remains strongly preferred.
+      // (A place the map does not have is no such shorthand, however small the country: it is left out below.)
       const expanded = expandWholeCountry(transfer);
-      if (expanded.length && expanded.length <= IMPLICIT_WHOLE_COUNTRY_LIMIT) {
+      if (expanded.length && expanded.length <= IMPLICIT_WHOLE_COUNTRY_LIMIT && namesWholeCountry(transfer, { resolveOwnerName, canonicalOwnerKey })) {
         console.info(
           `[ai] ${path}.regionTransfers treated "${normalizeString(transfer?.regionId)}" as a small whole ` +
             `country -> ${normalizeString(transfer?.toCode)}: ${expanded.length} region(s).`,

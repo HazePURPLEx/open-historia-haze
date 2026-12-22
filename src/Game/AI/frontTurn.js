@@ -31,6 +31,7 @@ import { airArmsForOrders } from "../../runtime/fronts/airStrikeOps.js";
 import { militaryLookup } from "../../runtime/militaryStats.js";
 import { DEFAULT_MUSTER, musterTable } from "../../runtime/mustering.js";
 import { readinessMusterDuration, MUSTER_DURATION_NEUTRAL } from "../../runtime/fronts/muster.js";
+import { answersOrder } from "../../runtime/hisOwnDoing.js";
 import { shieldedOf, warSettingsOf } from "../../runtime/warSettings.js";
 import { beamStrikes } from "../../runtime/fronts/beams.js";
 import { normalizeUnitTypes } from "../../runtime/unitTypes.js";
@@ -183,8 +184,9 @@ export const planFrontMoments = ({ events = [], frontOrders = [], warsBefore = [
       const regionId = clean(op?.regionId);
       const to = clean(op?.toCode);
       // (A control operation is the story's capture: the engine hands it over only where enough of the taker's troops
-      // stand near, engine.js captureRefused. A transfer is a treaty's, and needs nobody there.)
-      if (regionId && to) moments.push({ day, type: "control", regionId, to, ref: clean(event?.id), capture: true });
+      // stand near, engine.js captureRefused. A transfer is a treaty's, and needs nobody there; nor does what the
+      // player's own Action takes, storyMarch.js.)
+      if (regionId && to) moments.push({ day, type: "control", regionId, to, ref: clean(event?.id), ...(answersOrder(event) ? {} : { capture: true }) });
     }
     for (const transfer of asArray(impacts.regionTransfers)) {
       if (transfer?.wholeCountry === true) continue;
@@ -627,6 +629,8 @@ export const statedCaptures = ({ events = [], battlefields = [], arenaOf = () =>
 // events write for a region on a battlefield, from one of its sides to the
 // other (`stated`, statedCaptures), is left out of its event, so that neither
 // the engine nor the map is told it: the troops take the region or they do not.
+// But for what the player's own Action takes: that is his to say, and the troops
+// follow it (engine.js marchInto; B-48).
 // Returns the events and the regions left out, by name.
 export const leaveCapturesToTroops = (events, stated) => {
   const named = new Map(asArray(stated).map((order) => [clean(order?.id).slice(STATED_REF.length), clean(order?.objective).replace(/^region\s*:\s*/i, "")]));
@@ -636,7 +640,7 @@ export const leaveCapturesToTroops = (events, stated) => {
     const ops = asArray(event?.impacts?.regionControlOps);
     const kept = ops.filter((op) => {
       const key = `${clean(event?.id)}:${clean(op?.regionId)}`;
-      if (op?.by === FRONT_MARK || fold(op?.op) !== "control" || !named.has(key)) return true;
+      if (op?.by === FRONT_MARK || fold(op?.op) !== "control" || !named.has(key) || answersOrder(event)) return true;
       left.push(named.get(key) || clean(op?.regionName));
       return false;
     });

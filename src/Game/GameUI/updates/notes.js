@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // storyMarch.js, frontTurn.js, territoryTransferScope.js, answerImpactOps.js; the 6.6 scenario's Fronts off (BUGS.md B-48,
+    // B-50; the one plan, piece 1; HazePURPLEx, 2026-12-22).
+    id: "2026-12-actions-take-places",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "What you take is taken",
+      items: [
+        "Write an Action that takes a city or frees one, and the map now shows it. It used to be refused when the game thought too few troops were near.",
+        "Taking one town in a tiny country no longer hands over the whole country.",
+        "The old war engine is off in Fate: London, Roboticist 6.6, and the War Room with it. Wars that play out by themselves are on their way.",
+        "Already playing? Your game keeps its old wars until you turn off Fronts, under Wars in its Features tab.",
+      ],
+    }],
+  },
+  {
     // runtime/sceneDrive.js, sceneBars.js (HazePURPLEx, 2026-12-22).
     id: "2026-12-scene-moves",
     kind: "minor",

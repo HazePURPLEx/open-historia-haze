@@ -349,6 +349,28 @@ test("a region the story takes far from any of the taker's troops is not taken: 
   assert.equal(applied(before, run.events, run.battlefields).regionOwnershipOverrides[target.id], "Borduria");
 });
 
+// B-48: the same far region, taken by an Action of the player's.
+test("a region the player's own Action takes is taken, however far the taker's troops stand", async () => {
+  const map = sheet();
+  const world = worldOn(map);
+  const arenas = new Map();
+  const opened = await runTurnFronts(turn(map, world, { events: normalizeEvents([event("o1", "2024-02-27")]), fromDate: "2024-02-25", toDate: FROM, arenas }));
+  const before = { ...world, battlefields: opened.battlefields };
+  const target = map.regions.find((region) => region.id === "r18-2");
+  const written = { op: "control", regionId: target.id, regionName: target.name, fromCode: "Borduria", toCode: "Aland", basis: "occupation", note: "Taken, as he wrote." };
+  const events = fiveEvents((id) => (id === "e2" ? { actionIds: ["action-1"], regionControlOps: [written] } : {}));
+  // (With the newer mechanics too, where the ground of a battlefield is otherwise its troops' to take.)
+  for (const mechanics of [undefined, { military: true }]) {
+    const run = await runTurnFronts(turn(map, before, { events, arenas, ...(mechanics ? { mechanics } : {}), loadRegions: async () => map.regions }));
+    const his = run.events.find((entry) => entry.id === "e2");
+    assert.equal(his.impacts.regionControlOps.filter((op) => op.regionId === target.id && !op.by).length, 1);
+    assert.equal(run.notes.some((note) => /could not take|left out/.test(note.text)), false, JSON.stringify(run.notes));
+    // The war goes on from there: Borduria's troops may win it back, on a later day of their own.
+    const later = run.events.filter((entry) => entry.date < "2024-03-09" || entry.id === "e2").flatMap((entry) => entry.impacts?.regionControlOps ?? []).filter((op) => op.regionId === target.id);
+    assert.equal(later.at(-1).toCode, "Aland");
+  }
+});
+
 test("a change of control an event writes inside a battlefield is a capture stated: troops walk there, and the operation stands", async () => {
   const map = sheet();
   const world = worldOn(map);

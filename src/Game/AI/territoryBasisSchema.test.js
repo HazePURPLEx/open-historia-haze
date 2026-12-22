@@ -13,6 +13,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { settleTerritoryBasis } from "./answerImpactOps.js";
 import { GAMEPLAY_TOOLS, validateGameplayPayload } from "./gameplaySchemas.js";
 import defaultPrompts from "./defaultPrompts.json" with { type: "json" };
 import {
@@ -93,4 +94,18 @@ test("the jump is told, in words, every value the schema offers it", () => {
   for (const basis of TERRITORY_BASIS_ENUM) {
     assert.ok(TERRITORY_BASIS_DESCRIPTION.includes(basis), `the schema description never mentions "${basis}"`);
   }
+});
+
+// "Warsaw is freed", by "liberation": the schema refuses the word, and used to take the whole change with it.
+test("a reason that is none of ours goes before the schema sees it, and the land still changes hands", () => {
+  const answer = jumpWith({ regionTransfers: [transfer({ basis: "treaty" })], regionControlOps: [control({ basis: "liberation" }), control({ basis: "Occupation" })] });
+  const leftOut = settleTerritoryBasis(answer);
+  const [freed, held] = answer.events[0].impacts.regionControlOps;
+  assert.equal("basis" in freed, false);
+  assert.equal(freed.regionId, "ETH.1_1");
+  assert.equal(held.basis, "Occupation", "one of ours, its case aside, is left as written");
+  assert.equal(answer.events[0].impacts.regionTransfers[0].basis, "treaty");
+  assert.equal(leftOut.length, 1);
+  assert.match(leftOut[0].error, /"liberation" is none of them/);
+  assert.equal(validateGameplayPayload("jumpForward", jumpWith({ regionControlOps: [freed] })).valid, true);
 });

@@ -11,6 +11,8 @@
 // whose answer has events, and by the tests that feed it real answers:
 //   settleMarkerOps    a structure's op as the engine reads it, before the schema
 //                      sees it; an op word that is none of the five is left out.
+//   settleTerritoryBasis  a reason for land changing hands that is none of ours
+//                      goes, and the change of hands stays.
 //   salvageTaskAnswer  what schema salvage may cut from a task's answer. For the
 //                      Game Master: ONE operation inside an event's impacts, whole,
 //                      and nothing else. Its events, ledgers and patches are the
@@ -22,10 +24,38 @@
 
 import { MARKER_OPS, markerOpKind } from "../../runtime/markerOps.js";
 import { withSaidFamily } from "../../runtime/markerFamily.js";
+import { TERRITORY_BASIS_ENUM, unknownTerritoryBasis } from "../../runtime/territoryBasis.js";
 import { salvageBySchema, parseErrorPath } from "./schemaSalvage.js";
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 const isRecord = (value) => Boolean(value && typeof value === "object" && !Array.isArray(value));
+
+// Why land changes hands (`basis`) may be left out, and a word that is none of ours counts as left out
+// (runtime/territoryBasis.js). But the schema refused the whole operation for it, so a city his Action freed "by
+// liberation" stayed taken (2026-12-22). The word goes before the schema sees it, and the change stays as written.
+// `payload` is changed in place; returns what was left out, as schema salvage says it.
+export const settleTerritoryBasis = (payload) => {
+  const leftOut = [];
+  for (const [eventIndex, event] of (Array.isArray(payload?.events) ? payload.events : []).entries()) {
+    for (const family of ["regionTransfers", "regionControlOps"]) {
+      const ops = event?.impacts?.[family];
+      for (const [opIndex, op] of (Array.isArray(ops) ? ops : []).entries()) {
+        const written = isRecord(op) ? unknownTerritoryBasis(op.basis) : "";
+        if (!written) continue;
+        delete op.basis;
+        const path = `$.events[${eventIndex}].impacts.${family}[${opIndex}].basis`;
+        const title = text(event?.title);
+        leftOut.push({
+          kind: "property",
+          path,
+          error: `${path} must be one of ${TERRITORY_BASIS_ENUM.map((entry) => JSON.stringify(entry)).join(", ")}; ${JSON.stringify(written)} is none of them, and the land changes hands all the same.`,
+          ...(title ? { label: `"${title}"` } : {}),
+        });
+      }
+    }
+  }
+  return leftOut;
+};
 
 // A structure's op, as the engine reads it (gameState.js normalizeMarkerOp): the
 // op one of the five (runtime/markerOps.js), case and spaces aside, or a build by

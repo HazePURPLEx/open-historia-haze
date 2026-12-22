@@ -3,7 +3,7 @@
 // remain the callers' authority; only transport representation is reconciled.
 import { normalizeGameplayPayload, rehomeCustomTurnReadings, validateGameplayPayload } from "./gameplaySchemas.js";
 import { unwrapMimickedToolCall } from "./jsonSalvage.js";
-import { settleMarkerOps } from "./answerImpactOps.js";
+import { settleMarkerOps, settleTerritoryBasis } from "./answerImpactOps.js";
 import { reshelveJumpAnswer } from "./jumpAnswerShelves.js";
 import { completeFixedJumpMetadata } from "./timelineDates.js";
 import { placesAsWritten } from "./eventPlaces.js";
@@ -41,6 +41,7 @@ export const jumpAnswerContractFit = (value,{taskKey,tool,validate,...options}) 
   const {payload}=prepareJumpAnswer(taskKey,unwrapMimickedToolCall(value,tool?.name),options);
   if(!payload||typeof payload!=="object"||Array.isArray(payload))return 0;
   settleMarkerOps(payload);
+  settleTerritoryBasis(payload);
   const held=required.filter(key=>payload[key]!==undefined).length;
   if(!held)return 0;
   try {

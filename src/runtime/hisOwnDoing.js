@@ -55,7 +55,7 @@ export const hisDoingBlock = (deeds, { player = "he" } = {}) => [
   "Fill his life's share of the events with that: what he set going and what came of it, and what the people and things of his life did on their own. Never fill it with something he did that is not on the list. Mark each with because: his order (and whatever came of it, whom he met on it included), his plan (or routine, the same way), others (somebody else did it), chance (it happened to him), or his own idea (he decided it himself with no order for it); one that is his own idea is thrown away, so write another instead.",
 ].filter(Boolean).join("\n");
 
-const answersOrder = (event) => list(event?.impacts?.actionIds).length > 0 || list(event?.actionIds).length > 0;
+export const answersOrder = (event) => list(event?.impacts?.actionIds).length > 0 || list(event?.actionIds).length > 0;
 export const notHisChoice = (event) => String(event?.because ?? "").trim().toLowerCase() === "his own idea" && !answersOrder(event);
 // Whether he set anything going in the period at all: an order (asked, or cited by an event) or a plan that fell in it.
 // Where he did, only the lines told of by an event that was not his doing are his to refuse (below).

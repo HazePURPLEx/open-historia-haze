@@ -28,11 +28,18 @@
 // fields on land anywhere (and the event sends), and of a power that fields none the capture is the story's alone, as
 // every capture is on a map with no formations at all.
 //
+// WHAT HE WROTE HAPPENS. An event that carries out one of the player's own Actions (impacts.actionIds, by now only the
+// ids of Actions really queued: gameplay.js validateQueuedActionIds) takes what it says it takes, however few of the
+// taker's troops stand near: his Action that took Warsaw was refused for want of them, and the event told it all the
+// same (B-48, 2026-12-22). What troops there are near still march in. The numbers are asked only of what the story
+// decides for itself.
+//
 // Moved out of gameplay.js so it can be tested; the map is read by the caller
 // (lookupContext: rows with geometry, bbox and centroid, and resolveOwner).
 
 import { noteReceipt } from "../../runtime/applicationReceipt.js";
 import { takersFor } from "../../runtime/fronts/constants.js";
+import { answersOrder } from "../../runtime/hisOwnDoing.js";
 import { pointInFrame } from "../../runtime/fronts/frame.js";
 import { normalizeBattlefields } from "../../runtime/fronts/record.js";
 import { currentMapMeasure } from "../../runtime/mapMeasure.js";
@@ -118,6 +125,7 @@ export const marchStoryCapturers = (containers, world, { receipt = null, context
     // Sent somewhere by this event: not sent anywhere else in it.
     const sent = new Set();
     const refused = [];
+    const his = answersOrder({ impacts });
     for (const op of normalizeArray(impacts.regionControlOps)) {
       if (normalizeString(op?.op).toLowerCase() !== "control" || op?.wholeCountry === true) continue;
       const row = rowById.get(normalizeString(op.regionId));
@@ -141,7 +149,7 @@ export const marchStoryCapturers = (containers, world, { receipt = null, context
         .filter((entry) => entry.km <= STORY_MARCH_KM)
         .sort((a, b) => a.km - b.km);
       const title = normalizeString(event?.title);
-      if (arriving + standing + near.length < least) {
+      if (!his && arriving + standing + near.length < least) {
         refused.push(op);
         noteReceipt(receipt, "dropped",
           `${title ? `Event "${title}": ` : ""}${labelOf(taker)} could not take ${row.name}: too few of its troops near `

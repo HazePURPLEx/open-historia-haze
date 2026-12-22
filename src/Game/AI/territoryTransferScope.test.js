@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   expandWholeCountryTransfer,
+  namesWholeCountry,
   wholeCountrySourceToken,
 } from "./territoryTransferScope.js";
 
@@ -72,4 +73,18 @@ test("an unknown losing polity does not fall back to one coincidentally named pr
   }, options);
 
   assert.deepEqual(expanded, []);
+});
+
+// B-50 (Claude C, 2026-12-22): "Iraq took Al Jahrah", a town the map does not have, handed over all of Kuwait.
+test("a place the map does not have is not the whole country; the country's own name, or no place at all, is", () => {
+  const known = new Set(["kuwait", "iraq"]);
+  const names = { resolveOwnerName: (value) => (known.has(String(value ?? "").trim().toLowerCase()) ? String(value).trim() : ""), canonicalOwnerKey: (value) => String(value ?? "").trim().toLowerCase() };
+  const from = { fromCode: "Kuwait", toCode: "Iraq" };
+  assert.equal(namesWholeCountry({ ...from, regionId: "Al Jahrah" }, names), false);
+  assert.equal(namesWholeCountry({ ...from, regionId: "Al Jahrah", regionName: "Al Jahrah" }, names), false);
+  assert.equal(namesWholeCountry({ ...from, regionId: "Iraq" }, names), false, "nor another country's name");
+  assert.equal(namesWholeCountry({ ...from, regionId: "Kuwait" }, names), true);
+  assert.equal(namesWholeCountry({ ...from, regionId: "KW", regionName: "kuwait" }, names), true);
+  assert.equal(namesWholeCountry(from, names), true);
+  assert.equal(namesWholeCountry({ toCode: "Iraq", regionId: "Kuwait" }, names), true, "with no losing side named, the name is it");
 });

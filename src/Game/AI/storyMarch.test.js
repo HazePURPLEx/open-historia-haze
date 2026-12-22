@@ -86,3 +86,23 @@ test("a region asks for no more formations than the taker fields, and nothing of
   assert.equal(story.impacts.regionControlOps.length, 1);
   assert.equal(story.impacts.unitOps, undefined);
 });
+
+// B-48 (Claude C, 2026-12-22): his Action took Warsaw, the event told it, and Warsaw stayed Poland's: "0 of the 1 a region
+// that size needs". What he writes happens; the count is for what the story decides by itself.
+test("what the player's own Action takes is taken, however far its troops; the same told by the story alone is not", () => {
+  const world = { units: [formation("a", 20)] };
+  const his = capture("r-capital", "The capital falls", "2003-04-09");
+  his.impacts.actionIds = ["action-1"];
+  const theirs = capture("r-capital", "The capital falls", "2003-04-09");
+  const receipt = createApplicationReceipt();
+  marchStoryCapturers([his], world, { receipt, context });
+  assert.deepEqual(his.impacts.regionControlOps.map((op) => op.regionId), ["r-capital"]);
+  assert.deepEqual(receipt.notes ?? [], [], "nobody marched, and nothing is said against it");
+  marchStoryCapturers([theirs], world, { receipt, context });
+  assert.deepEqual(theirs.impacts.regionControlOps, []);
+  // Troops that do stand near still march in with it.
+  const near = capture("r-port", "The port falls", "2003-03-21");
+  near.impacts.actionIds = ["action-2"];
+  marchStoryCapturers([near], { units: [formation("a", 39.6)] }, { receipt: null, context });
+  assert.equal(near.impacts.unitOps.filter((op) => op.op === "move").length, 1);
+});

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { normalizeWorldState } from "./gameState.js";
+import { warsOf } from "../../server/gameFeatures.js";
 import { powersLastBlock } from "./powersInPlay.js";
 import { lifeOnMap, placeFinder } from "./lifeOnMap.js";
 import { buildCityPlaceEntries } from "./placeSearch.js";
@@ -106,4 +107,10 @@ test("Roboticist 6.6: he and the people in his life each stand at their own plac
   assert.deepEqual(things.filter((thing) => thing.atHim).map((thing) => thing.name), ["Rented room in a shared house in Hackney"]);
   // His room's own location stays "London": standing for Hackney council reads it (domesticFacts.js).
   assert.equal(world.character.possessions.find((item) => item.home).location, "London");
+});
+
+// He is one person: the old war engine (its fronts, and the war room that opens on them) is off. (The one plan, 2026-12-22.)
+test("Roboticist 6.6: the game fights no land war of its own", async () => {
+  const { scenario } = await load("6.6");
+  assert.deepEqual(warsOf(scenario.features), { battlefields: false, air: false, navies: false });
 });
