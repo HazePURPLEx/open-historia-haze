@@ -36,7 +36,7 @@ import { DealsTab, DecisionsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
-  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
+  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -122,7 +122,7 @@ const FIELDS = {
   jobs: [["name", "Employer"], ["role", "Job"], ["pay", "Pay a year", "number"], ["hours", "Hours (such as: Saturdays, 9 to 5)"], ["started", "Started", "date"], ["status", "Status", "jobStatus"], ["notes", "Notes"]],
   identities: [["name", "Name you go by"], ["look", "How you look as him"], ["voice", "How you sound"], ["cover", "Cover story"], ["fame", "Fame (0 to 100)", "number"], ["fortune", "Money in its account", "number"], ["cash", "Cash on him", "number"], ["people", "Who has met him, and what they make of him"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
 };
-const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES, regularKind: REGULAR_KINDS, regularEvery: REGULAR_EVERY };
+const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES, regularKind: REGULAR_KINDS, regularEvery: REGULAR_CHOICES };
 const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name, studies: (r) => r.name, jobs: (r) => (r.role ? `${r.role}, ${r.name}` : r.name), regular: (r) => r.name };
 const LINE = {
   // Its income with what its ventures make it a year (`ventures`, the game's record), which is most of what a company of
@@ -148,7 +148,7 @@ const LINE = {
   injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
   studies: (r) => [r.kind, r.subject, r.year && `year ${r.year}`, r.status, r.started && `since ${r.started}`, r.ends && `until ${r.ends}`].filter(Boolean).join(" · "),
   jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${r.started}`].filter(Boolean).join(" · "),
-  regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} a ${r.every}`, r.from && `from ${r.from}`, r.until && `until ${r.until}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
+  regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${r.from}`, r.until && `until ${r.until}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
 
@@ -173,7 +173,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             </select>
           ) : ["studyKind", "studyStatus", "jobStatus", "regularKind", "regularEvery"].includes(type) ? (
             <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
-              {CHOICES[type].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+              {[...CHOICES[type], ...(values[key] && !CHOICES[type].includes(values[key]) ? [values[key]] : [])].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
             </select>
           ) : type === "act" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>

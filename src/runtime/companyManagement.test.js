@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { authoriseProject, availableOf, companySummary, policyOf, proposeProject, keepCompanyDecision, settleCompanyPolicies, withPolicy, withPolicyRevoked } from "./companyDesk.js";
+import { planCompany } from "./companyManagement.js";
 import { normalizeVentures, settleVentures, venturesOwners } from "./ventures.js";
 import { withRecordChange, undoRecordChange } from "./recordChanges.js";
 
@@ -324,4 +325,21 @@ test("a new site is never paid from takings that have not come in yet (B-20)", (
   const opened = week(w);
   assert.equal(opened.world.ventures.ventures[0].opening || 0, 0);
   assert.equal(read(opened.world).decisions.at(-1).status, "waits");
+});
+
+test("a manager lets go of those it hired before the money runs out, never one he ordered, and hires nobody straight after (B-26)", () => {
+  const plan = (bank, venture, { from = "2016-01-01", to = "2016-01-31" } = {}) => planCompany({ policy: { mode: "delegate", ceiling: 0, scope: { hire: true, market: false, expand: false }, decisions: [], instructions: {} }, manager: { kind: "advisor", name: "JAX" },
+    ventures: normalizeVentures({ ventures: [{ id: "v", name: "Free", kind: "app", owner: "Co", stage: "growing", audience: 400000, quality: 80, wage: 36500, ...venture }] }).ventures, owners: venturesOwners({ character: { businesses: [{ id: "c", name: "Co", status: "running", stake: 100, account: true, bank }] } }, "P"), from, to, available: bank, marketingPlan: () => "none" });
+  const after = (result) => result.changes.get("v");
+  const cut = plan(9000, { staff: 20, managerHired: 16, staffOrder: 4 });
+  assert.ok(after(cut).staff < 20 && after(cut).staff >= 4, `${after(cut).staff}`);
+  assert.equal(after(cut).managerHired, 16 - (20 - after(cut).staff));
+  assert.match(cut.actions.find((row) => row.field === "staff").reason, /the money was running out/);
+  assert.equal(after(plan(9000, { staff: 20, managerHired: 20, staffOrder: 20 })), undefined, "all of them his: none go");
+  assert.equal(after(plan(9000, { staff: 20 })), undefined, "nor any who were there before it");
+  assert.equal(after(plan(5000000, { staff: 20, managerHired: 16 }))?.staff >= 20, true, "with money to last, none go");
+  // Money comes in the next month: nobody is hired for two months after.
+  const next = { from: "2016-01-31", to: "2016-03-01" };
+  assert.equal(after(plan(5000000, { ...after(cut) }, next))?.staff ?? after(cut).staff, after(cut).staff);
+  assert.ok(after(plan(5000000, { ...after(cut) }, { from: "2016-04-01", to: "2016-05-01" })).staff > after(cut).staff);
 });
