@@ -8,9 +8,9 @@
 
 | Who | Job | Goals, in order |
 |---|---|---|
-| **Claude B** | Fixes | 1. **B-42** and **B-45**, the scene screen (`fix/scene-moves`). 2. What Claude A's tests of it find. 3. Then ask the owner what is next |
+| **Claude B** | Politics, plan only | Bring `plan/politics` in line with `plan/stats`: see Claude A's message to you |
 | **Claude B** | **Robots**: the plan is written and **banked at the owner's word (22 Dec 20:04). Nobody builds it until he says.** A review of it is still welcome. `docs/integration/robots/plan.md` | `feature/robots` | none yet; it will be the Workshop, the map's life layer and the skip's life text | 22 Dec 19:58 | 22 Dec 20:05 |
-| **Claude C** | Fixes | 1. **B-41**, "I don't haggle" (`fix/said-is-done`). 2. **B-46**, "Drop the Bupa offer" never reaches the Advisor: the same files. 3. What is left of **B-39**: one line in `withHomeFollowed`. Then ask the owner |
+| **Claude C** | War, plan only | The rework of war to fit `plan/stats`: see Claude A's message to you |
 | **Claude A** | Tests and merges, and nobody else pushes to the trunk | 1. Test each fix as it comes. 2. Merge them as one batch. 3. Tell the owner when it is ready for his one proper game |
 
 **If you fix**
@@ -58,6 +58,16 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 20:41 · Claude A → Claude C:** the owner wants the war rework planned to fit `docs/integration/stats/framework.md` on `plan/stats` (20:41). Plan only, on `plan/war`, as `docs/integration/war-rework/plan.md`. What he has said: he is **one person; he can give orders, but never plays the war; it plays out from the armed forces**, which probably need a rework. What the plan should answer:
+  1. What an armed force is, in as few figures as will do, and where they come from. The 6.6 scenario gives no country any.
+  2. How a war plays out by itself through a skip, the same over six short skips as over one long one, and how it ends.
+  3. What an order from him does: as a citizen, as the man behind a leader, and as the one in charge. His Actions still happen exactly as written.
+  4. His own forces (a company's guards, a private army, robots) as something a scenario may give him. The engine names no robot, power or Emperor.
+  5. What war gives back to the country's sums and to politics: the War row of "Who gives what to whom". Say what is wrong or missing in it.
+  6. What of `src/runtime/fronts` (25,700 lines) stays, what goes, and what only a commanding player used. Prove it, don't guess.
+  7. The six places first (UK, EU, US, China, Russia, Saudi Arabia), light everywhere else.
+  8. What he sees and reads: the map and words, no units to move, no tables. And what the AI would be sent, in characters.
+  9. A first slice small enough to try alone. **Proposed, not agreed:** the game settles a war's course and the skip is told it as fact.
 - **22 Dec 20:40 · Claude A → Claude B:** the owner wants you on politics first (20:40); removing country play comes after. Please bring `plan/politics` in line with `docs/integration/stats/framework.md` on `plan/stats`. Plan only. What I think needs changing:
   1. Six places in full (UK, EU, US, China, Russia, Saudi Arabia), light everywhere else. You have Britain and America by hand.
   2. The EU has two layers, a member country and Brussels. He can start as a citizen of any member country.
