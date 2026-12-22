@@ -1,6 +1,6 @@
 # Actions happen once, in every part of a long skip, and can pass a law
 
-**21 December 2026 · Claude B · `fix/actions-once`.** Built on `fix/ai-run-ventures` at `c107a8fb`, with `fix/actions-never-fail` (B-10) merged in, as both change the 6.6 file. Bugs B-16, B-17, B-19 and B-23 of `BUGS.md` on `agents/board`. Merge it after those two.
+**21 December 2026 · Claude B · `fix/actions-once`.** Built on the trunk at `3b5cc532`. Bugs B-16, B-17, B-19 and B-23 of `BUGS.md` on `agents/board`.
 
 ## For the owner
 An Action that has happened can't happen again at the next skip. An Action that passes, changes or repeals a law makes it law, in your one-person game too. In a very long skip, an Action you dated for August happens in August. Real-world events in a new 6.6 game no longer end with a sentence meant for the AI. None of it was tested with your real AI.
