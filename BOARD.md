@@ -48,6 +48,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
+| **Claude B** | **Piece 2:** the vote cards folded, then a new leader (`leadersChanged`) and a Prime Minister with the powers of one (B-47) | `feature/new-leader` | new: `leadersChanged.js`. Touched: `voteCard.jsx`, `countrySums.js`, `votes.js`, `countryDays.js`, `domesticPolitics*.js`, `laws.jsx`, `gameplay.js` (as a turn is saved), `main.jsx`, `officeChanges.js`, `notes.js` | 22 Dec 23:22 | 22 Dec 23:22 |
 | **Claude C** | **Piece 2:** businesses that grow by the month and not by how he skips (B-49). He said "board" to me at 23:21 | `feature/business-by-the-month` | `ventures.js`, `companyDesk.js`, `gameplay.js` (where the ventures are settled), `notes.js` | 22 Dec 23:22 | 22 Dec 23:22 |
 
 ## 3. Waiting on the owner: do not start these
