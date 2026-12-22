@@ -299,7 +299,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-28 · P2 · One ordinary Action makes a skip send the rules for running a country
 - **State:** fixed on `skip/lean-actions` (`49711065`, from trunk `1b7971c2`). **Nobody merges it: the owner tries it with his real AI first, and wants it kept apart from other work.** Not in the trunk.
-- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the same figures, 195,052 with an Action and 150,735 on `49711065`. I measured it; I did not check the branch's code.
 - **What happens:** with no Actions a one-week skip sends 132,273 in 58 sections. Queue "My uncle gives me 20000 and I buy a Mini for 20000" and it sends 195,052 in 79: borders, military feasibility, war and treaty ledgers, the project board, national statistics.
 - **What should happen:** an Action in one man's life brings only what it may need.
 - **Cause:** `gameplay.js` used `lightLifePrompt` only when `lifeOrders` was false, so that a satellite launch he ordered could reach the map.
@@ -314,22 +314,25 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-30 · P2 · World news makes the Advisor send rules nobody brought up
 - **State:** open, **paused by the owner 22 Dec 12:23. Do not start it until he says.** Claude B had it; no code was written.
-- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the same figures.
 - **What happens:** 6.6 marks sections `[WHEN NAMED: ...]`, to be sent only when they come up. "What's happening in the world?" was sent the six women's whole backstories, because North Korea's nuclear test of 6 January, a dated event in every 6.6 game, says "UN", and "UN" is on that section's list. "Business" and "buy" in recent events sent "Work and ownership" the same way. 11,982 in that message; 20,410 when he also says JAX.
 - **What should happen:** only what he and JAX say, or what happened in his own life, brings a section up.
 - **Cause:** `turnAbout` (`ruleSections.js`), called in `promptContext.js`, reads the last 8 events of any kind along with the messages.
 - **Watch out:** events of his own life should still count (`event.life`), or a woman he met in a skip has no rules when he asks about her. The lists themselves match words, which the owner's rule forbids elsewhere; he asked for this trimming on 13 December, before that rule was written down. Ask him before replacing them.
+- **Tried by Claude A (nothing kept):** leaving world news out of `turnAbout` in `promptContext.js` is one line. "How am I doing for money?" goes from 197,917 to 185,987 and "What's happening in the world?" from 189,489 to 177,507. JAX's rules still came, as he was named. A skip is the same letter for letter, as its own rules have no such marks. Use `event.life === "life"`, not `isPrivateLifeEvent`, which would leave out his own life's public news.
+- **The same fault in what he says himself:** names match in any case and as everyday words. "I look in the bathroom **mirror**" sends the six women's 10,828; "She takes my **arm**" sends Foresight (ARM, the company); "Sophie **Sterling**" sends Foresight too (sterling, the currency); "buy milk" sends Work and ownership. `node repro/request-size/words.mjs <checkout>`. The lists are in the 6.6 file, so taking those words out helps new games only; the one line above helps a game he already has.
 
 ### B-31 · P2 · Every Advisor message sends about 190,000 characters
 - **State:** open. **Ask the owner first:** what to cut is his choice.
-- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the same figures.
 - **What happens:** "Morning JAX, how am I doing for money?" sends 197,917 in 66 sections; "What's happening in the world?" 189,489. That is more than a skip on B-28's branch, and it is every message. About 65,000 is the scenario's own rules, 41,000 how to write each kind of record, 28,000 his powers, voices and bedroom rules, and the other 57,000 his people, records, recent events and how to reply.
 - **Suggested order:** B-30 first, as it is small. Then how the records are explained (`[CHARACTER]` alone is 13,872).
 - **Watch out:** those lines are how his money, people and ventures get saved. Several were added after something of his was lost, so check `git log` on each before cutting it. Exact repeats are only about 1,600, so there is no easy win there.
+- **Also (Claude A):** of the 190,000 to 198,000, the first 153,234 were the same letter for letter in the two test messages. Where his provider reuses repeated text he pays less for that part, so look at the cached tokens his provider reports before cutting for cost. It is still all there for the AI to read, so cutting for clearness stands.
 
 ### B-32 · P3 · 6.6's own rules and powers go with every skip and every message
 - **State:** open. **Ask the owner first:** they are his words. Show him each cut.
-- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the skip carries 20,559 and 15,397, as measured.
 - **What happens:** a skip carries about 20,500 of rules and 15,400 of powers; an Advisor message about 65,000 of rules. The chat rules are 61,730 in the file and the simulation rules 20,748.
 - **Suggested:** look for what is said twice in different words, what contradicts, and what the engine now does by itself.
 - **Watch out:** Claude B told the owner he would see every cut first; `roboticist66.test.js` holds 6.6 to 6.5 but for named changes.
