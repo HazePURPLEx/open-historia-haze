@@ -24,5 +24,5 @@ Buying shares, before and after: ![Before](buy-before.png) ![After](buy-after.pn
 The summary: ![Summary](summary.png) ![Phone](summary-phone.png)
 
 ## Open
-- Whether his company may pay the press officer is the owner's call. Not built.
+- The owner's answer, 22 December: his company does not pay the press officer. His money stays separate.
 - If the country Georgia writes to him while he has a friend called Georgia, the letter lands in her thread: the chat says nothing that tells them apart.
