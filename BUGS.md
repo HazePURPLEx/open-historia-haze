@@ -98,7 +98,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** "quarterly", "annually" and "a month" must still read. Best fix: read a count and a unit, and keep the count, so fortnights and half years can be paid too. Offers already saved carry only the unit.
 
 ### B-7 · P2 · Buying back a company's shares wipes out the people who hold some
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: 4,000 random companies and 24,000 trades. Nobody else's part ever moved in a trade, no company passed 100%, and a float always paid for exactly what the public got. Not in the trunk yet. Second block of `deals-shares-press.mjs`: he ends with 84% and Sophie keeps 16%. The float is put right too (the P3 here): new shares shrink every holder alike, and a sale for his own pocket comes out of his part alone.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: 4,000 random companies and 24,000 trades. Nobody else's part ever moved in a trade, no company passed 100%, and a float always paid for exactly what the public got. **In the trunk** since 22 Dec 00:58 (`6db0aef0`). Second block of `deals-shares-press.mjs`: he ends with 84% and Sophie keeps 16%. The float is put right too (the P3 here): new shares shrink every holder alike, and a sale for his own pocket comes out of his part alone.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** he holds 80% and gave Sophie 20%. He floats 20%, then buys shares until he has 100%. Sophie is gone from the shareholders, though she sold nothing. An investor's slice goes the same way. Her gift is still in the records, so she comes back if he sells again.
 - **What should happen:** on the market he can buy only what the public holds.
@@ -107,7 +107,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Also there (P3):** `floatCompany` pays for 20% of the company but the public ends with 20% of his stake (16% here), and Sophie is not diluted when the money goes to the company. An investor's offer now dilutes everyone alike (`businessOffers.js`), so the two disagree.
 
 ### B-8 · P2 · With a press officer, telling the Advisor to turn down an interview does nothing
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: his no wins over the officer's yes, for awards too; one he names that nobody asked for changes nothing; the story's own `decline` is still ignored; the officer does not say yes again. Not in the trunk yet. Third block: `declined`.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: his no wins over the officer's yes, for awards too; one he names that nobody asked for changes nothing; the story's own `decline` is still ignored; the officer does not say yes again. **In the trunk** since 22 Dec 00:58 (`6db0aef0`). Third block: `declined`.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** the officer says yes the moment an outlet asks. If he then says no and the Advisor files `[PRESS] decline`, nothing changes and nothing is said: the interview still runs.
 - **What should happen:** his no wins over his officer's yes.
@@ -115,7 +115,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `applyPressOps` in `press.js` looks for `decline` only among entries still `asked`; the officer's are already `waiting`. `cancel` works.
 
 ### B-9 · P3 · A friend known only as Georgia, Jordan or Chad is taken for the country
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28. With no friend of that name, Georgia is still the country. Not in the trunk yet. Fourth block: her thread is Georgia, with no country.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28. With no friend of that name, Georgia is still the country. **In the trunk** since 22 Dec 00:58 (`6db0aef0`). Fourth block: her thread is Georgia, with no country.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** a chat with a friend whose card says only "Georgia" lands in a second thread, "Georgia (Georgia)", marked as a country's. A full name ("Chad Mercer") is fine.
 - **Reproduce:** the same script, fourth block.
@@ -235,7 +235,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** next to B-3 and B-5, so the fixer should look at them together. Protected cash must still be protected.
 
 ### B-21 · P2 · The press officer leaves without a word when his own money runs out
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: the summary says it once, in the month it happens, and not again. Not in the trunk yet. Hire one with little money left and skip a month: the summary says "Left: you couldn't pay them", and the salary counts in "Going out" on the Overview and in the Bank app. The owner's answer, 22 Dec 00:20: his company never pays the press officer; his own money and his companies' stay separate.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: the summary says it once, in the month it happens, and not again. **In the trunk** since 22 Dec 00:58 (`6db0aef0`). Hire one with little money left and skip a month: the summary says "Left: you couldn't pay them", and the salary counts in "Going out" on the Overview and in the Bank app. The owner's answer, 22 Dec 00:20: his company never pays the press officer; his own money and his companies' stay separate.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** he had £158 of his own and £127,066 in his company. The next skip Priya was gone. "Your month" does not mention it, and an award invitation that came the same month waits unanswered. The only trace is one line in the record of changes.
 - **Also:** her £30,000 a year is missing from "Each year · Going out" on the Overview, so the warning about his money comes too late.
