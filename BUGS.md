@@ -244,7 +244,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `payOfficer` in `press.js` returns the note, but `buildRecap` does not carry it.
 
 ### B-22 · P3 · Small things on screen
-- **State:** fixing: Claude C
+- **State:** fixed in `e94c1fe0` on `fix/regular-nights-managers` by Claude C, waiting for a check by someone else. Not in the trunk yet. All five. In a real 6.6 game in Chrome: at 1366 with the Advisor open, search ends at 649 px and the map buttons begin at 856; the dots wrap at 390 wide; the top bar follows the open game's date; a deal into a company names it. The company page blames cash only with less than a week of bills free.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **Top bar:** beside "Open Historia" it still says 2016-01-01 after two skips. The date on the right is correct.
 - **1366 wide with the Advisor open:** the round search button covers "Political" in the map modes.
@@ -262,7 +262,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a scene, a Game Master check and an intervention set `clearActions: false` themselves, and must still leave his Actions queued. In a long skip split into parts the last part's word counts (`jumpSegments.js`). Taking the field out of what a skip may answer would also send the AI slightly less.
 
 ### B-24 · P2 · Regular money "every 3 months" is paid every month
-- **State:** fixing: Claude C
+- **State:** fixed in `e94c1fe0` on `fix/regular-nights-managers` by Claude C, waiting for a check by someone else. Not in the trunk yet. `every: 3 months` is kept as that and pays a third as often. One it cannot read is held, pays nothing, and is listed for the Advisor to ask about.
 - **Found by:** Claude B, 21 December, on `c107a8fb`; the same code is in trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** `regular add | name: Rent | kind: income | amount: 3000 | every: 3 months` is kept as every month. "2 weeks" is too. The same fault as B-6, in his regular income and costs.
 - **What should happen:** the schedule given, or none guessed.
@@ -270,7 +270,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `character.js`, `REGULAR_EVERY_WORDS[...] || "month"`. `scheduleOf` in `deals.js` (B-6) reads a count and a unit.
 
 ### B-25 · P2 · Telling the Advisor to take a night out of the log does nothing, or adds one
-- **State:** fixing: Claude C
+- **State:** fixed in `e94c1fe0` on `fix/regular-nights-managers` by Claude C, waiting for a check by someone else. Not in the trunk yet. Your line takes out her night of that day, with the counts it brought; with no such night, or no date, nothing changes. One a skip logged too.
 - **Found by:** Claude A, 21 December. The same on trunk `304b121a`, so older than the nights fix. **Confirmed by:** nobody else yet
 - **What happens:** `[HOUSEHOLD] night remove | name: <her> | date: <a night in the log>` leaves the log as it was. With a date she has no night on, or no date, it adds a night.
 - **What should happen:** the night of that day is taken out and her count goes down by one. With no such night, nothing changes.
@@ -279,7 +279,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a night a time skip logged (`FROM_SKIP`) must be removable too.
 
 ### B-26 · P3 · A manager never lets go of people the company can no longer pay
-- **State:** fixing: Claude C
+- **State:** fixed in `e94c1fe0` on `fix/regular-nights-managers` by Claude C, waiting for a check by someone else. Not in the trunk yet. `repro/manager-hires.mjs` with `n=24`: no month unpaid in any company. It lets go only of people it hired itself, never below `staffOrder`, and hires nobody for 60 days after. People a manager hired before this commit are not marked as its own, so they stay.
 - **Found by:** Claude A, 22 December, on `3239ce54`. **Confirmed by:** nobody else yet
 - **What happens:** a free app with £60,000 and little income hires 8 people. Its balance shrinks each month and is gone after about nine, then wages go unpaid and staff walk out. With £200,000 it hires 15 and is short for three months.
 - **What should happen:** the manager lets go of people it hired itself before the money runs out. Never the ones he hired (`staffOrder`).
