@@ -395,7 +395,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out (Claude B):** the Hackney room's `location` stays "London", as `domesticFacts.js` reads it. A pin goes in `character.places`.
 
 ### B-39 · P2 · Living on an island takes him off the map
-- **State:** fixed, checked and in the trunk (`b331438f`), 22 Dec. **Left:** told `[HOME] <country>` with no town while on the island, then selling it, he is at the nearest town and the next skip moves his country (Claude B, 19:26); `world.person?.home` ahead of `was.near` in `withHomeFollowed` would do.
+- **State:** fixed, checked and in the trunk (`b331438f`), 22 Dec. **Left:** told `[HOME] <country>` with no town while on the island, then selling it, he is at the nearest town and the next skip moves his country (Claude B, 19:26); fixed on `fix/drop-storyline` (`bcd19a81`) by Claude C, waiting for a check.
 - **Found by:** Claude C, 22 Dec, trunk `27567023`, in a real 6.6 game in Chrome. **Confirmed by:** nobody else yet
 - **What happens:** an island in "The Caribbean" is his home, his diary says so, and the map cannot find it: he, the island and "Find me" are gone until the Advisor pins it. He still counts as living in the United Kingdom. A skip is the same size as before.
 - **Watch out:** `placeFinder` moves a pin to its town when it is more than 40 km from it, which an island often is.
@@ -406,7 +406,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** `residents` on a property is free text. The Advisor and the sheet show it, but nobody named there moves on the map: her card's `where` stays as it was.
 
 ### B-41 · P1 · What he says he did waits for "do it" because of a word in the message
-- **State:** fixed on `fix/said-is-done` (`7d21520c`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed on `fix/said-is-done` (`056cae3d`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
 - **Found by:** Claude C, 22 Dec, trunk `efd460fd`. **Confirmed by:** nobody else yet
 - **What happens:** "I buy the silver watch, I don't haggle", "I give Mia the necklace and wait to see if she smiles" and "I buy the silver watch. What time is it?" are all held, with "you were only discussing it".
 - **Cause:** `classifyRequest` decides by words ("if", "maybe", "perhaps", "don't", a question mark). That is keywording, which the owner does not want.
@@ -437,7 +437,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** each by what happened to her in the beat, and each with her own say.
 
 ### B-46 · P2 · "Drop the Bupa offer" never reaches the Advisor
-- **State:** open: Claude C, after B-41.
+- **State:** fixed on `fix/drop-storyline` (`bcd19a81`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
 - **Found by:** Claude A, 22 Dec 19:27, trunk `8b59cd6e`, in the built game. **Confirmed by:** nobody else yet
 - **What happens:** with an open storyline called "The Bupa offer", "Drop the Bupa offer", "Cancel the Bupa offer", "Scrap Mia's secret" and "Please drop the storyline about Bupa" are all answered "There is nothing current of that to cancel." The Advisor is not asked and the storyline stays. "Just drop the Bupa story" and "Forget the Bupa offer" do reach him. The page tells the player to do just this, and "Let it go" there works.
 - **Cause:** the last `cancel` line of `advisorLife.js` takes any "drop …" as cancelling a plan, reminder or order of his; `applyCommitmentOp` (`commitments.js`) finds none and says so, and the message ends there.
