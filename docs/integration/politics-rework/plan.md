@@ -7,6 +7,7 @@
 - [What's wrong today](#whats-wrong-today)
 - [The idea](#the-idea)
 - [How it plays](#how-it-plays): your grip, politicians, votes, laws
+- [Any country, not just Britain](#any-country-not-just-britain)
 - [Four ways to the top](#four-ways-to-the-top)
 - [Running the country](#running-the-country)
 - [What you see and what you say](#what-you-see-and-what-you-say)
@@ -27,7 +28,7 @@ All of this was tested on 6.6's own code with `repro/politics-today.mjs` on the 
 | Use your fame | Full fame and influence scores 41 of the 50 needed. So does a nobody |
 | Win | You can table a motion. It stays "tabled" for good |
 | Write an Action that makes you Prime Minister | The country's record says you are. The game gives you no powers, shows no office, and won't let you resign |
-| Look at Parliament | Blank. None of the 203 countries has seat numbers, and only 26 have party leaders |
+| Look at Parliament | Blank. None of the 202 countries has seat numbers, and only 26 have party leaders |
 | Change Brexit, or who wins in America | They are written into the scenario to happen as they really did, unless your AI decides you've changed things. There is no vote to push |
 
 **Why it's like this.** It was built as a set of checks on what you may do. Each check waits for proof, and most of the proof was never connected. Your character is a genius with powers, money and fame, and none of that reaches it.
@@ -63,17 +64,17 @@ What it gets you, in how people treat you:
 | Grip | What it's like |
 | --- | --- |
 | 0 | They've never heard of you |
-| 20 | MPs meet you. Your letters get answered |
+| 20 | Local politicians meet you. Your letters get answered |
 | 40 | Ministers take your calls. You can get a law quietly dropped |
 | 60 | The government puts your law forward and gives your people jobs |
-| 80 | You choose who's Prime Minister |
+| 80 | You choose who leads it |
 | 100 | It's yours, whoever's name is on the door |
 
 These are not locks. They tell your AI how a minister reacts when you ring. It never drains away by itself. It replaces the Political influence stat, which today does nothing in the game's own sums.
 
 ### Politicians as people
 
-Britain starts with about 20: the Prime Minister and the main ministers, the other party leaders, the people running for Mayor of London, the faces of Leave and Remain, and some backbench MPs with something to gain. Each has a short card:
+Every country has a cast: whoever runs it, the people round them, whoever wants their place, and a few lower down with something to gain. Britain, where you start, has about 20 written in from the first day, with the people running for Mayor of London and the faces of Leave and Remain among them. Each has a short card:
 
 - **Their job and party**
 - **What they want:** a promotion, money for their town, to be rid of someone
@@ -103,7 +104,7 @@ A vote has a name, a date, two or more sides, and the numbers as they stand. Ele
 
 The more famous you are, the more it's worth, from half to double. On the day, whoever is ahead wins. No dice, so you always know where you stand.
 
-**2016 already has the big ones:**
+**2016 has these from the start.** 27 countries have their next election date in the game already, America's included:
 
 | Vote | Date | As it really went |
 | --- | --- | --- |
@@ -118,11 +119,41 @@ The more famous you are, the more it's worth, from half to double. On the day, w
 
 You say the law you want, in your own words. What happens next depends on your grip:
 
-- **Low:** you need an MP to carry it. It gets a vote in Parliament, with seats for and against, and you push it like any other vote.
+- **Low:** you need someone inside to carry it. In Britain that's an MP and a vote in Parliament, with seats for and against, and you push it like any other vote.
 - **60 and up:** the government brings it, so you start ahead.
 - **100:** you say it and it's law.
 
 A law that passes goes in the law book and **does something**. Time skips are told it's in force and what it's changing, so a robot workers' law shows up in the news, in your companies and in how people talk to you.
+
+## Any country, not just Britain
+
+Nothing here is built for Britain alone. Your grip, the politicians and the votes are the same everywhere. What changes is **who really decides**, and the game knows that for all 202 countries: what kind of government each has, who leads it, how popular they are and how steady it is.
+
+| Kind of country | For example | Who you need | How power changes hands |
+| --- | --- | --- | --- |
+| **Parliament decides** | Britain, Germany, India, Japan | The party leaders and their MPs | Elections, leadership contests, a government losing its majority |
+| **A president decides** | America, Brazil, Mexico | The president, the people paying for the campaign, and Congress for laws | The presidential election |
+| **Both share it** | France | The president and the prime minister, who may not agree | Either one falling |
+| **One party decides** | China, North Korea | The inner circle at the top of the party | A party congress, a purge, a chosen successor |
+| **A royal family decides** | Saudi Arabia, Bahrain | The king, the princes and whoever has his ear | Who's named heir |
+| **The army or one strongman decides** | Thailand, Belarus | The generals and the guard | A coup, or the strongman's death |
+
+A few don't fit neatly. Iran has elections with a supreme leader above them, and Yemen and Libya are at war with themselves. There your AI is told what's on the country's record and goes by that.
+
+**Every one of those is a vote you can push,** even where nobody votes. In Britain the sides are Leave and Remain and the numbers are the public. In Saudi Arabia the sides are two princes and the numbers are how much of the court is behind each. You push it the same way, and on the day whoever is ahead wins.
+
+**The same grip feels different:**
+
+- **At 60 in America,** a senator puts your bill to Congress.
+- **At 60 in China,** someone in the inner circle has a quiet word and it becomes policy.
+- **At 60 in Saudi Arabia,** a prince takes it to the king and it's done by Friday.
+- **At 100 anywhere,** you say it and it happens.
+
+**Standing yourself** works where there are elections. Where there aren't, you rise another way: marry in, get adviser to the king, become the general's right hand, or just take it.
+
+**When a country fills in.** You don't get 202 casts at once. A country gets six to eight people the first time you matter there: you move in, open a business, make a friend high up, or ask JAX about it. They stay, and more turn up as you meet them. JAX does it in the message he's already writing, so it costs no extra call.
+
+**You can have a grip on lots at once.** The Power page shows a card for each country you've a grip on, biggest first. They help each other: owning the American president makes London listen.
 
 ## Four ways to the top
 
@@ -131,11 +162,11 @@ All four use the same grip, people and votes, so you can mix them.
 | Way | What it's like | Suits |
 | --- | --- | --- |
 | **Pull the strings** | Fund them, own them, put them in office. Nobody knows it's you | The Architect |
-| **Stand yourself** | Pick a seat anywhere, campaign, win it, climb. MP, minister, Prime Minister | The Paragon |
+| **Stand yourself** | Pick a seat or an office, campaign, win it, climb, all the way to the top job | The Paragon |
 | **Start a movement** | Your own party, with your name and your cause. It grows, takes seats and eats the old parties | The Paragon or the Architect |
 | **Take it** | The Emperor gives a country a choice. It kneels, stalls or fights | The Warlord |
 
-**Standing yourself** needs no forms. "I want to be MP for Coventry" starts it. If there's no election due, a by-election can be found or made, which is a job for your friends.
+**Standing yourself** needs no forms. "I want to be MP for Coventry" or "I'm running for Senate in Texas" starts it. If there's no election due, a by-election can be found or made, which is a job for your friends.
 
 **A movement** only ever starts because you start it.
 
@@ -147,12 +178,10 @@ All four use the same grip, people and votes, so you can mix them.
 
 When you or someone of yours is in charge:
 
-- **Pick the ministers.** Eight jobs, anyone you like.
+- **Pick who does the top jobs,** whatever that country calls them. Anyone you like.
 - **Set three promises.** People judge you by them, and they show up in the news.
 - **Decisions come to you,** about one a month: a strike, a spy scandal, a phone call from Washington. You answer in your own words and it happens. JAX or a minister can handle them all if you'd rather.
 - **Approval** goes up and down with what you do. It changes how people talk to you.
-
-Every country works the same way. France's or America's politicians are filled in when you first get involved there, not before.
 
 ## What you see and what you say
 
@@ -163,6 +192,7 @@ Every country works the same way. France's or America's politicians are filled i
 | How's Brexit looking? | The numbers, what's moved them, and the days left |
 | Put £200,000 into Remain, quietly | Paid, Remain moves up, and nobody knows |
 | Who can I get to in the cabinet? | Who wants something you can give |
+| Who really runs Saudi Arabia, and who's next? | The people who count there, and where they stand |
 | Get me something on the Home Secretary's aide | An order for your people. What they find goes on the card |
 | I want to be an MP | He finds you a seat and you're standing |
 | Make Imogen the candidate in Coventry | It becomes a vote you can push |
@@ -187,6 +217,7 @@ These are estimates. The real size gets measured and shown to you before anythin
 | Can you lose power once you have it? | Only by losing a vote, and you're told a month before. An Action settles it however you write it |
 | Can you be caught pulling strings? | It can be a story, never a punishment. Your grip doesn't drop for it |
 | Do real politicians stay politics only? | Yes, as your rules have it now |
+| Which countries are written in by hand? | Britain and America, for the 2016 votes. The rest fill in as you go |
 | Fix "an Action makes me Prime Minister" now, before the rest? | Yes. It's small, and it breaks your rule that Actions happen as written |
 | Anything here you don't want? | Movements could wait or go. The other three matter more |
 
@@ -194,9 +225,9 @@ These are estimates. The real size gets measured and shown to you before anythin
 
 You play each one before the next starts.
 
-1. **Pull the strings.** The old career forms go. Grip for Britain, about 20 politicians, votes with the 2016 ones in, and the three new pages. *You can play:* stop Brexit, or make it a landslide, with a minister in your pocket.
+1. **Pull the strings, in any country.** The old career forms go. Grip, politicians and votes for all six kinds of country, with Britain and America written in for 2016, and the three new pages. *You can play:* stop Brexit with a minister in your pocket, choose the next American president, or back a Saudi prince.
 2. **Take office.** Standing anywhere, laws that pass and do something, ministers, promises and decisions. *You can play:* go from nobody to Prime Minister and change the country.
-3. **Take it.** The Emperor's ultimatum, movements, and every other country. *You can play:* rule from the front or from behind, anywhere.
+3. **Take it.** The Emperor's ultimatum, and movements that can spread from one country to the next. *You can play:* rule several countries at once, from the front or from behind.
 
 Britain's politicians and the 2016 votes go in the 6.7 scenario. A game you're already playing gets them the first time you ask JAX about politics.
 
@@ -206,6 +237,7 @@ Britain's politicians and the 2016 votes go in the 6.7 scenario. A game you're a
 
 - **Your AI might be too generous,** and call everything huge. The card shows what each thing was judged as, and you or JAX can change it.
 - **History might not follow a change.** Stop Brexit and an event months later may still mention it. The changed result is told to every skip, and it's the first thing to look for when you play.
+- **A small country's cast might be thin or wrong.** Your AI knows Washington better than it knows Tuvalu. You can correct anyone by telling JAX.
 - **It could take over.** Unless you're involved, no more than one political event a month concerns you.
 
 ## What it won't do
@@ -226,12 +258,13 @@ How Claude B would build step 1. Say what's wrong, simpler or missing.
 
 ```
 { countries: [{ name, set?: 0-100 (his Action said so), jobs, given }],
-  people:    [{ id, country, name, job, party, wants, stands, has: [{ what, date }], yours, real }],
-  votes:     [{ id, country, kind: referendum|election|leadership|byelection|law, name, date,
+  people:    [{ id, country, name, job, rank: top|inner|middle|local, party, wants, stands, has: [{ what, date }], yours, real }],
+  votes:     [{ id, country, kind: election|referendum|leadership|byelection|law|congress|succession|coup, name, date,
                 sides: [{ name, who?, share }], pushes: [{ date, side, size, what, by }], result?, after: [event ids] }] }
 ```
 
 - **Grip is never stored,** only worked out (`gripOf(world, country)`), but for `set`. `politicalInfluence` shows the home country's.
+- **The kind of country** is read from its own record, `politicalSystem.representation` and `.type`, by their exact values, and only changes the words the AI is given and which kinds of vote come up. The sums are the same everywhere. Your people count by `rank`, so no title is written into the code. (The 203rd record in 6.6 is JAX, not a country: leave him out.)
 - **A share** is the start, plus each push at `size × reach`, taken from the other sides in proportion. Pure, no AI, no chance.
 - `real: true` people are never given `has` by the AI, and never a love interest: the rule 6.6 has already, put in the record.
 
@@ -249,7 +282,7 @@ How Claude B would build step 1. Say what's wrong, simpler or missing.
 
 1. An Action queued today can push a vote that falls in the same skip. Its size isn't judged until the skip is written, and by then the result has been told. Judge it when it's queued, split the skip at the vote, or give the skip the sums?
 2. Is `world.power.people` right, or should politicians be circle cards with a flag? The owner does not want the People screen filled.
-3. Only 27 countries have a next election, and none has seats. Is adding Britain's real 2015 seats by hand enough for step 1?
+3. Only 27 countries have a next election, and none has seats. Is it enough to write in the seats of Britain and the American Congress, and let a law elsewhere go by who is for and against it?
 4. What else reads `domesticPolitics` or `politicalInfluence`? (Native events' July card, `recordChanges.js`, `politicsQaFixes.test.js`.)
 5. Does it lean on Claude C's wants too much, or too little?
 6. As a player: what's dull, fiddly or missing?
