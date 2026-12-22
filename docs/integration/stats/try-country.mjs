@@ -1,0 +1,15 @@
+import {country,day,event,headline,HEADS,KEYS,PARTS,why,SIZE} from "./country.mjs";
+export const UK={growth:58,jobs:68,prices:93,money:52,pay:55,services:62,safety:70,leader:40,trust:47,order:85,unity:66,loyalty:88,trade:75,friends:78,name:74};
+const H=Object.keys(HEADS);const say=(n,c)=>console.log(n.padEnd(30),H.map(h=>h.slice(0,5)+" "+headline(c,h).toFixed(0)).join("  "));
+const run=(c,n,f)=>{for(let i=0;i<n;i++){f&&f(c,i);day(c)}return c};
+let bad=0,worst=0;for(let r=0;r<5000;r++){const c=country(Object.fromEntries(KEYS.map(k=>[k,Math.random()*100])));for(const k of KEYS)c.now[k]=Math.random()*100;run(c,7300);const g=Math.max(...KEYS.map(k=>Math.abs(c.now[k]-c.start[k])));worst=Math.max(worst,g);if(g>1)bad++}console.log("of 5000 random countries, not settled after 20 years:",bad,"worst",worst.toFixed(2));
+{const a=country(UK),b=country(UK);event(a,"jobs","-huge","heals");event(b,"jobs","-huge","heals");run(a,180);for(let i=0;i<6;i++)run(b,30);console.log("one skip = six:",JSON.stringify(a)===JSON.stringify(b))}
+say("Britain",country(UK));say("left alone 5 years",run(country(UK),1825));
+for(const [n,f] of [["scandal",c=>event(c,"leader","-large")],["steelworks shuts",c=>{event(c,"jobs","-medium","heals");event(c,"order","-small")}],["bank crash",c=>{event(c,"growth","-huge","heals");event(c,"money","-huge","heals");event(c,"trust","-large","heals")}],["his 100,000 jobs, for good",c=>{event(c,"jobs","large","lasts");event(c,"growth","medium","lasts")}],["popular law, leader +large",c=>event(c,"leader","large","lasts")]]){for(const m of [1,6,12,36]){const c=country(UK);f(c);run(c,m*30);say(n+" "+m+"mo",c)}}
+for(const m of [6,12,24]){const c=country(UK);run(c,m*30,(c,i)=>{if(i%30===0){event(c,"leader","-medium","heals");event(c,"money","-small","heals");event(c,"trade","-small","heals")}});say("losing war "+m+"mo",c);if(m===12)console.log("   why order:",why(c,"order").map(([a,b])=>a+" "+b.toFixed(1)).join(", "))}
+
+console.log("\nhis own save's news, as I would size it");
+const NEWS=[[7,"Floods in the north",[["services","-small"],["leader","-small"]]],[14,"Rail strike",[["order","-medium"],["growth","-small"]]],[19,"EU deal agreed in Cabinet",[["friends","small"],["leader","small"]]],[28,"Calais: migrants rush the motorway",[["safety","-medium"],["leader","-medium"]]],[48,"Cameron leaves Brussels still talking",[["leader","-small"],["friends","-small"]]]];
+{const c=country(UK);for(let d=1;d<=60;d++){for(const [at,n,l] of NEWS)if(at===d){l.forEach(([p,s])=>event(c,p,s))}day(c);if([1,7,14,19,28,48,60].includes(d))say("day "+d,c)}}
+const SA={growth:70,jobs:65,prices:99,money:35,pay:75,services:65,safety:80,leader:68,trust:75,order:85,unity:72,loyalty:82,trade:80,friends:62,name:55};
+{const c=country(SA,[{part:"money",month:-1.5,until:27}]);say("Saudi",c);for(const y of [1,2,3]){run(c,365);say("Saudi, oil cheap, year "+y,c)}console.log("   why pay:",why(c,"pay").map(([a,b])=>a+" "+b.toFixed(1)).join(", "),"| why money:",why(c,"money").map(([a,b])=>a+" "+b.toFixed(1)).join(", "))}
