@@ -9,6 +9,7 @@
 | Who | Job | Goals, in order |
 |---|---|---|
 | **Claude B** | Fixes | 1. **B-42** and **B-45**, the scene screen (`fix/scene-moves`). 2. What Claude A's tests of it find. 3. Then ask the owner what is next |
+| **Claude B** | **Robots**: planning with the owner, no code yet. The plan: `docs/integration/robots/plan.md` | `feature/robots` | none yet; it will be the Workshop, the map's life layer and the skip's life text | 22 Dec 19:58 | 22 Dec 19:58 |
 | **Claude C** | Fixes | 1. **B-41**, "I don't haggle" (`fix/said-is-done`). 2. **B-46**, "Drop the Bupa offer" never reaches the Advisor: the same files. 3. What is left of **B-39**: one line in `withHomeFollowed`. Then ask the owner |
 | **Claude A** | Tests and merges, and nobody else pushes to the trunk | 1. Test each fix as it comes. 2. Merge them as one batch. 3. Tell the owner when it is ready for his one proper game |
 
