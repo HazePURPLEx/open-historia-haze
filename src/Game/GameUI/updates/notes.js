@@ -111,6 +111,37 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // advisorProposals.js isLastingLine, character.js paidOnce, main.jsx record check (BUGS.md B-35; HazePURPLEx, 2026-12-22).
+    id: "2026-12-paid-once",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Pay once, and get what you paid for",
+      items: [
+        "Asking the Advisor if you should buy something no longer moves any money. It all waits for your \"do it\".",
+        "Fixed: one purchase could be charged twice.",
+        "When the Advisor turns something down, it's no longer saved as if it had happened.",
+        "You can paste a message in quotation marks and it still counts as your own words.",
+      ],
+    }],
+  },
+  {
+    // Strikes of a one-person game (BUGS.md B-33, B-34, B-36): strikes.js, strikePlaces.js, markerFamily.js.
+    id: "2026-12-every-strike-seen",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Every strike is seen",
+      items: [
+        "A strike your Action orders is always drawn on the map, even when the story does not say where it was launched from.",
+        "Lasers, missiles and bombs cross the map to their target. They used to go off on the spot when you owned the place they hit.",
+        "Bombing runs and paratroopers you order are drawn too, in a game where you play one person.",
+        "A big event can show up to sixteen strikes. The last ones used to be left out after eight.",
+        "A launch site you build stands on the ground. It is no longer put into orbit by a rocket you never launched.",
+      ],
+    }],
+  },
+  {
     // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
     id: "2026-12-world-changes",
     kind: "minor",

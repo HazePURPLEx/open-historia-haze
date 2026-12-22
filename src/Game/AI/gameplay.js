@@ -1,5 +1,5 @@
 /*! Open Historia — portions (briefing dossiers + timeout/fallback hardening) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { isPolityLandless } from "../../runtime/gameState.js";
+import { isPolityLandless, withBuiltPlaces } from "../../runtime/gameState.js";
 import { acceptedFiscalActionReview,acceptedOrdinaryFiscalReview } from "../../runtime/fiscalActionTurn.js";
 import { ordinaryFiscalDirective } from "../../runtime/ordinaryFiscalEffect.js";
 import { admittedFiscalConsequenceIds } from "./fiscalConsequenceReview.js";
@@ -1954,7 +1954,7 @@ const JUMP_LEVERS = [
   `Political pressure evidence: on a new public event that establishes a material public or political constituency reaction, use impacts.politicalPressureSignals: each line polity~issue~direction~intensity~contentious, one per polity/issue, polity also in concerns. Direction negative/neutral/positive follows these axes: ${eventPressurePrompt()}. Neutral means mixed or unknown direction; intensity minor/moderate/major; contentious true/false, true only for evidenced conflict/strain. Do not duplicate structural economic, security, war or territory pressures, infer reactions from policy alone, or write percentages. Omit when unsupported.`,
   `When an election or a new government is the first settled politics of a young polity, set up its parties, governing force, system, goals and traits in the same event; while results are still being counted, narrate the count, not a result. Traits use only these keys: ${POLITICAL_TRAIT_KEYS.join(", ")}. Never use set-political-pressures or set-behavioral-disposition.`,
   "• institutionLifecycleOps: found, invite, apply, respond, withdraw, expel, suspend, reinstate or dissolve, each naming its actorPolity by exact current name; an existing institution by its exact institutionId, and respond with the pending caseId. Governments join, refuse or leave by their own interests and politics, never because relations are friendly, and never for the human player's own membership. An invitation or application is not membership: the institution's own rules decide it. A government that is already an observer, candidate, participant or associate may be invited to, or apply for, a higher status in the same institution; one that holds that status already, a full member and a suspended member may not.",
-  "• markerOps: build (a specific name, a short kind such as city, military base, port, embassy or airfield, the owner's full name, `at`, a note), remove, rename (to newName) and population (the new total), each naming its place exactly. rename and population work on every city on the map. A satellite, space station, moon base or mars base (those kinds, family space) is drawn in space on the globe, not on the ground: a satellite's or station's `at` is the launch site it went up from; a moon base's is one of " + spaceSiteNames("moon") + "; a mars base's one of " + spaceSiteNames("mars") + ".",
+  "• markerOps: build (a specific name, a short kind such as city, military base, port, embassy or airfield, the owner's full name, `at`, a note), remove, rename (to newName) and population (the new total), each naming its place exactly. rename and population work on every city on the map. A satellite, space station, moon base or mars base (those kinds, family space; no launch site) is drawn in space, not on land: a satellite's or station's `at` is the launch site it went up from; a moon base's is one of " + spaceSiteNames("moon") + "; a mars base's one of " + spaceSiteNames("mars") + ".",
   "• strikes: a missile launch or a bombing run the event tells of, one line each: side~weapon~from~target~count~shot down. weapon: silo missile | submarine missile | nuclear bomber (these three are nuclear) | missile strike | bombing run | paratroopers (transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft) | orbital beam (an ion cannon, a laser or any other beam from orbit) | emp burst (an electromagnetic pulse over the target that knocks out its power and electronics without blasting it) | chemical missile (a poison gas warhead, seen as a green cloud) | smoke missile (a smoke screen that hides a place and harms nobody, a grey cloud) | incendiary missile (a burning warhead that sets a place alight, a red haze) | white phosphorus (a shell that bursts above a place and rains burning white phosphorus on it, a white cloud) | drone strike (one attack drone, or a few, flown into a place: count is how many) | drone swarm (a swarm of many small drones that circle a place and dive on it) | gravity bomb (a bomb that collapses a place in on itself and then blasts it apart, not nuclear) | prank bomb (a harmless joke warhead that bursts into glitter and confetti over a place) | firework display (a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells) | laser strike (a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams) | titan strike (a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys) | reality tear (a rift torn in reality itself over the target, opening onto a void, that seals again and leaves a scar; it breaks the screen too, not only the map: count is how many tears) | rocket launch (a rocket going up into space from its launch site, not an attack: side is who launches it, from and target are the launch site, count is how many rockets) | anti-satellite strike (a missile fired up from its launch site to destroy a satellite or station in orbit: from is the launch site, target is the satellite as structure: X, count is how many missiles; the event also sets what it destroyed to status destroyed, and its debris stays in orbit) | shield dome (a defensive energy shield raised over a place, not an attack: side is who raises it, from and target are the place it covers, count 1; a strike there that it stops is written with that many shot down). from: where it is launched (city: X, structure: X, unit: X) or blank for the game to pick; target: the place hit, always a place on the map (city: X, structure: X, unit: X, a region or a country) and never the thing destroyed: a drone or missile brought down is written at the place it was brought down; count: how many missiles, aircraft, beams or pulses; shot down: how many were intercepted on the way, a number or all | most | half | some | none, which an event telling of interceptions owes; and only where something other than interceptors shot them down, a seventh field saying what: tesla coil (lightning from a Tesla coil). Every weapon the event fires is a line, a test firing on a range and a shot that brings down a drone or a missile included. It is drawn on the map and changes nothing itself: what it destroyed or took is the event's other operations. Example: A~missile strike~~city: X~12~some",
   "• groupOps: create founds a group (with its first regions if it holds any), update changes its name, description or colour, take adds regions to its area, release gives them back (all of them when regionIds is empty), dissolve erases it; regions as \"region: <name>\".",
   "• A civil war splits a country in ONE entry, never region by region: a regionControlOps control with regionId \"country: <the country>\", fromCode that country, toCode the breakaway state (a new name founds it), and part: the side it holds as one compass word (north, southeast) or the place its half centres on (\"city: Aleppo\"), with a share when it is not half (\"east 30%\"). The game picks the regions, leaves the government its capital, and starts the civil war; the government still claims what the breakaway holds.",
@@ -3390,6 +3390,7 @@ const lifeConsequences = (text, { life = false, calm = false } = {}) => (!life ?
 // `orders` (lifeOrderLevers.js): a life sim's skip with orders of his this round keeps the levers his orders need,
 // and the rule that only an event resolving one of them may use them.
 const LIFE_ORDER_LEVER_LINES = Object.freeze(["• markerOps", "• strikes", "• politicalActorOps", "• On an event completing a national Political", "• institutionLifecycleOps", "• regionClaims"]);
+// Every weapon is offered there, aircraft too (not airShaped): what one person orders is drawn as he gave it (B-36).
 // `elections`: an election falls due in this skip: its political record's lever and the rule that only that country's
 // election may use it in a life (lifeOrderLevers.js LIFE_ELECTION_RULE).
 const LIFE_ELECTION_LEVER_LINES = Object.freeze(["• politicalActorOps", "• On an event completing a national Political"]);
@@ -3399,7 +3400,7 @@ const jumpLevers = ({ calm = false, life = false, orders = false, elections = fa
   const grouped = isActiveFeatureEnabled("groups") ? JUMP_LEVERS : withoutGroupOpsLines(JUMP_LEVERS);
   if (life && orders) {
     const kept = [...LIFE_LEVER_LINES, ...LIFE_ORDER_LEVER_LINES];
-    return [airShaped(grouped).split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE, LIFE_ORDER_RULE, elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
+    return [grouped.split("\n").filter((line) => kept.some((start) => line.startsWith(start))).join("\n"), POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE, LIFE_ORDER_RULE, elections ? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE].filter(Boolean).join("\n");
   }
   if (life) {
     const kept = [...LIFE_LEVER_LINES, ...LIFE_ELECTION_LEVER_LINES];
@@ -8203,7 +8204,7 @@ const marchCapturersIn = async (containers, world, { receipt = null, renderedReg
 // The map is read only when a strike asks; a map that cannot be read finds
 // nothing, and the strike is then placed by name when the map plays it.
 const STRIKE_LAUNCH_KM_LEAST = 250;
-const createStrikePlaceReader = (world) => {
+const createStrikePlaceReader = (world, player = "") => {
   let reading = null;
   const read = () => {
     reading ??= (async () => {
@@ -8221,7 +8222,7 @@ const createStrikePlaceReader = (world) => {
     const point = at(seat?.point);
     return point ? { name: `city: ${seat.name}`, ...point } : null;
   };
-  return {
+  const reader = {
     find: async (written) => {
       const map = await read();
       const ref = map ? readEventPlace(written) ?? readEventPlace(`city: ${normalizeString(written)}`) : null;
@@ -8254,6 +8255,12 @@ const createStrikePlaceReader = (world) => {
     origin: async ({ owner, weapon, to = null } = {}) => {
       const map = await read();
       if (!map) return null;
+      // He plays one person: from where he lives (ownPlace.js), as no country has his name.
+      const home = player && normalizeString(owner) === player && playerIsPerson(world, player) ? ownPlaceFor(world, player) : "";
+      if (home) {
+        const place = await reader.find(home);
+        return place ? { name: home, ...place } : null;
+      }
       const seat = seatOf(map, owner);
       if (!to || !Number.isFinite(to.lng) || !Number.isFinite(to.lat)) return seat;
       const far = (place) => kmOnMap(place.lat, place.lng, to.lat, to.lng);
@@ -8271,6 +8278,7 @@ const createStrikePlaceReader = (world) => {
       return { name: best.name, lng: best.lng, lat: best.lat };
     },
   };
+  return reader;
 };
 
 // An event's `places`, as the model wrote them ("city: Kharkiv, country:
@@ -10177,7 +10185,7 @@ const applySimulationResult = async ({
     requestedDays: result.requestedDays,
     signal: projects?.signal,
     // Where the places a strike names are, and where one sets off from (asked only by a turn that tells of one).
-    strikePlaces: createStrikePlaceReader(baseWorld),
+    strikePlaces: createStrikePlaceReader(baseWorld, normalizeString(baseGame.country)),
     warUpdates,
   });
   if (turnFronts) freshEvents.splice(0, freshEvents.length, ...turnFronts.events);
@@ -10193,15 +10201,22 @@ const applySimulationResult = async ({
   // did is what its event's own operations say. "it doesnt look like missile strikes actually ever happen" (the
   // owner, 2026-11-05): a strike was a frontOrders line only, and with Fronts off or no war there was none.
   // (With no air units in the scenario no aircraft strikes; runtime/strikes.js STRIKES_PER_TURN_MOST in all.)
+  // (But one person's own orders are drawn as he gave them: the bombing run and the paratroopers he sent were told and
+  // never seen, HazePURPLEx, 2026-12-22, BUGS.md B-36. No air force comes of it.)
+  const hisStrikes = playerIsPerson(baseWorld, normalizeString(baseGame.country));
   const struckByEvents = freshEvents
     .flatMap((event) => decodeEventStrikes(event?.impacts?.strikes, event?.id))
-    .filter((strike) => !strike.problem && (airOn() || !fliesAsAircraft(strike.weapon)))
+    .filter((strike) => !strike.problem && (airOn() || hisStrikes || !fliesAsAircraft(strike.weapon)))
     .slice(0, STRIKES_PER_TURN_MOST);
+  // What the skip itself builds is a place its strikes can name: a test range opened in Iceland and fired at the same week
+  // was not on the map yet, and was hit in the middle of the United Kingdom (2026-12-22, BUGS.md B-34). What it knocks
+  // down is still found, as it stood when it was hit.
+  const strikeWorld = struckByEvents.length ? withBuiltPlaces(baseWorld, freshEvents) : baseWorld;
   const eventStrikes = struckByEvents.length
     ? await placeStrikes(struckByEvents, {
       events: freshEvents,
-      world: baseWorld,
-      strikePlaces: createStrikePlaceReader(baseWorld),
+      world: strikeWorld,
+      strikePlaces: createStrikePlaceReader(strikeWorld, normalizeString(baseGame.country)),
       fromDate: baseGame.gameDate,
       toDate: nextGame.gameDate,
       idPrefix: "event-strike",

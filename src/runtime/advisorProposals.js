@@ -11,6 +11,7 @@
 //                reported as not done.
 //   repeats      the same line twice in one reply, or a line already filed for the same message, is filed once.
 // Pure, and runs in bare node.
+import { readCharacterLines } from "./character.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -21,7 +22,9 @@ export const PROPOSALS_MOST = 30;
 const HYPOTHETICAL = /\b(imagine|pretend|suppose|hypothetically|what if|would it|could i|should i|shall i|would you|could you see|thinking (?:about|of)|considering|wondering|maybe|perhaps|in theory|daydream|fantasi[sz]e|role[ -]?play)\b/i;
 const IMPERATIVE = /^(?:(?:please|ok(?:ay)?|right|jax|chief|advisor|now|go ahead and|i want you to|i'd like you to|i need you to)[, ]+)*(?:buy|sell|fund|invest|transfer|move|launch|schedule|book|appoint|hire|recruit|offer|sign|delegate|assign|replace|cancel|revoke|float|put|keep|protect|coordinate|arrange|organi[sz]e|plan|let|have|continue|develop|build|upgrade|establish|start|found|set|create|form|invite|remind|reschedule|approve|make|give|pause|resume|stop|open|close|pay|send|get|find|research|study|train|register|file|add|record|log|note)\b/i;
 export const classifyRequest = (text) => {
-  const said = oneLine(text, 2000);
+  // A message that is all one quotation, with nobody named as saying it, is his own words pasted in with their quotation
+  // marks ("“I launch a satellite.”", HazePURPLEx, 2026-12-22, BUGS.md B-35).
+  const said = oneLine(text, 2000).replace(/^[“"]([^“”"]+)[”"]$/, "$1").trim();
   if (!said) return "chat";
   // Quoted or bracketed text is someone else's words, not his order.
   const own = said.replace(/[“"][^”"]*[”"]/g, " ").replace(/\[[^\]]*\]/g, " ").trim();
@@ -45,13 +48,18 @@ const TAG = /^[ \t>*_`"'•-]*(?:\d{1,3}[.)][ \t]+)?[ \t>*_`"'•-]*\[([A-Z][A-Z
 const LASTING_TAGS = new Set(["CHARACTER", "VENTURE", "VENTURES", "AI", "DEAL", "DEALS", "INVESTOR", "INVESTORS", "SCIENCE", "ORDER", "GOVERNMENT"]);
 const LASTING_WORDS = /\b(add|buy|bought|purchase|sell|sold|launch|found|founded|start|started|transfer|pay|paid|money|fortune|invest|float|hire|hired|build|built|open|opened|create|research|business|company|property|stake|sign|signed|accept|agree)\b/i;
 export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").replace(/\s+/g, " ").trim().toUpperCase();
-export const isLastingLine = (line) => {
+// Money and things of his that a sheet line moves, by what the line is: it need use none of the words above ("[CHARACTER]
+// spend | amount: 20000 | on: Mini"). Without this, asking whether to buy a car paid for it and held the car (B-35).
+const MOVES_MONEY = new Set(["spend", "earn", "cash", "regular"]);
+const movesHis = (line) => readCharacterLines(line).some(({ kind, op }) => MOVES_MONEY.has(kind) || (kind === "item" && op === "remove"));
+const lastsByItself = (line) => {
   const tag = recordTagOf(line);
   // These record types can change company state with just an ID and a value.
   // Never let a quality update or a refusal bypass a held proposal.
   if (["VENTURE", "VENTURES", "DEAL", "DEALS", "INVESTOR", "INVESTORS"].includes(tag)) return true;
   return Boolean(tag) && LASTING_TAGS.has(tag) && (tag === "ORDER" || LASTING_WORDS.test(String(line)));
 };
+export const isLastingLine = (line) => lastsByItself(line) || (recordTagOf(line) === "CHARACTER" && movesHis(line));
 
 // Where a line has him live from now on, by its form: "[SCHEDULE] home set | where: <place>", a property of his made the
 // one he lives in ("[CHARACTER] item update | name: <it> | home: yes") or "[HOME] <country> | in: <town>". Each place it
@@ -73,6 +81,11 @@ const saysOf = (asked, places) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/)
   const said = new Set(wordsIn(sentence));
   return ["order", "chat"].includes(classifyRequest(sentence)) && places.some((place) => wordsIn(place).every((word) => said.has(word)));
 });
+
+// Whether he also says or orders something outright beside what he asks: "I give Mia the necklace. How does she react?".
+// A word or two alone ("Hey JAX.") is only how he starts.
+const saysSomething = (asked) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/)
+  .some((sentence) => wordsIn(sentence).length > 2 && ["order", "chat"].includes(classifyRequest(sentence)));
 
 const ORDER_TAG = taggedLine("ORDER");
 // The [ORDER] lines of a reply: the model's proposal in plain words, for the game's parser. [{ line, text }].
@@ -100,17 +113,24 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
   const kept = [];
   const held = [];
   const repeats = [];
+  const waits = kind === "discussion" || kind === "question";
+  // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
+  // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
+  // Where he lives waits the same way, unless he also says something of that place outright (saysOf).
+  const lasts = (line) => {
+    const places = homeOfLine(line);
+    return places.length ? !saysOf(asked, places) : lastsByItself(line);
+  };
+  // Money and things given away wait with the rest of what they pay for, or when he only asks. A dinner paid or a gift
+  // given in a scene that ends with a question is his doing (Claude C's check of B-35, 2026-12-22).
+  const moneyWaits = waits && (!saysSomething(asked) || String(reply ?? "").split("\n").some((line) => recordTagOf(line) && lasts(line)));
   for (const line of String(reply ?? "").split("\n")) {
     const tag = recordTagOf(line);
     if (!tag) { kept.push(line); continue; }
     const key = oneLine(line).toLowerCase();
     if (seen.has(key) || records.has(recordOf(line))) { repeats.push(line); continue; }
     seen.add(key);
-    // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
-    // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
-    // Where he lives waits the same way, unless he also says something of that place outright (saysOf).
-    const places = homeOfLine(line);
-    if ((kind === "discussion" || kind === "question") && (places.length ? !saysOf(asked, places) : isLastingLine(line))) { held.push(line); continue; }
+    if (waits && (lasts(line) || (moneyWaits && !homeOfLine(line).length && isLastingLine(line)))) { held.push(line); continue; }
     kept.push(line);
   }
   return { reply: kept.join("\n"), held, repeats, kind };

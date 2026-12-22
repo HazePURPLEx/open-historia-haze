@@ -13,9 +13,11 @@ import {
   MARKER_FAMILIES,
   NEUTRAL_MARKER_FAMILY,
   SAID_MARKER_FAMILIES,
+  isSpaceMarker,
   isStrategicMarker,
   kindFamily,
   markerFamilyOf,
+  spaceBodyOf,
 } from "./markerFamily.js";
 import { applyMarkerOps, normalizeMarkerEntry } from "./gameState.js";
 import { MAP_FEATURE_KINDS } from "../Editor/mapFeatures.js";
@@ -139,4 +141,19 @@ test("a structure an answer builds is drawn as the family it said, the same in e
   assert.ok(settle.includes('kept.push({ op: "build", marker: withSaidFamily(marker), ...(note == null ? {} : { note }) });'));
   const gameplay = fs.readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.ok(gameplay.includes("const markerOpsLeftOut = settleMarkerOps(parsed);"));
+});
+
+// HazePURPLEx, 2026-12-22 (BUGS.md B-33): "Hackney Launch Site", said to be of the space family, was put in orbit.
+test("a launch site said to be of space is on the ground, and a satellite or a kind of the player's own is still in space", () => {
+  assert.equal(markerFamilyOf({ kind: "launch site", family: "space" }), "industry-science");
+  assert.equal(isSpaceMarker({ kind: "launch site", family: "space" }), false);
+  assert.equal(spaceBodyOf({ kind: "launch site", family: "space" }), "");
+  assert.equal(spaceBodyOf({ kind: "satellite", family: "space" }), "orbit");
+  assert.equal(spaceBodyOf({ kind: "moon base", family: "space" }), "moon");
+  assert.equal(spaceBodyOf({ kind: "orbital mirror", family: "space" }), "orbit");
+  assert.equal(spaceBodyOf({ kind: "ground station", family: "space" }), "");
+  // A kind of the ground that he builds up there is up there (Claude C's check).
+  for (const kind of ["shipyard", "power plant", "laboratory"]) assert.equal(spaceBodyOf({ kind, family: "space" }), "orbit", kind);
+  // Only "space" is put right: any other family an answer says stands.
+  assert.equal(markerFamilyOf({ kind: "launch site", family: "military" }), "military");
 });

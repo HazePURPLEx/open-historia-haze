@@ -2000,6 +2000,15 @@ export const applyMarkerOps = (markers, ops, context = {}) => {
   return normalizeMarkers(next);
 };
 
+// The world with what these events build on it too, for finding a strike's places (gameplay.js): the structures it has
+// already, untouched, then each new one its events place.
+export const withBuiltPlaces = (world, events) => {
+  const builds = normalizeArray(events).flatMap((event) => normalizeArray(event?.impacts?.markerOps)).filter((op) => normalizeString(op?.op).toLowerCase() === "build");
+  const markers = normalizeArray(world?.markers);
+  const added = applyMarkerOps([], builds).filter((marker) => !markers.some((had) => markerNameMatches(had, marker.name)));
+  return added.length ? { ...world, markers: [...markers, ...added] } : world;
+};
+
 // Projects & Operations: the long-running efforts board (world.projects[]).
 //
 // A project is anything that spans rounds and has a state worth tracking — a
