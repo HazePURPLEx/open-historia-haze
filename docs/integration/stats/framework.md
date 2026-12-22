@@ -82,8 +82,11 @@ movements as being known and as pushes in votes.
 charge, with business depth. 4. America, Brussels, France, Germany. 5. China, Russia, Saudi Arabia, then the light version. 6. Armed forces, war,
 taking a country.
 
-## For the owner
-Build the first slice; a skip that stops on the day of a vote when an Action is waiting, **for one more AI call**; 150 to 450 more characters a skip.
+## Agreed by the owner (20:51)
+- **Build the first slice.**
+- **"A skip should stop on election days so it plays out."** Always, not only when an Action is waiting; it costs one more AI call to carry on. Read
+  as: votes in his home country and the places he has a grip on, not every election on earth.
+- **150 to 450 more characters a skip** about his home and the places he has a grip on.
 
 ---
 
@@ -105,7 +108,7 @@ Economy, Living standards, Support, Stability, Influence, Military. One record o
 
 ## A time skip
 His Actions; the sums, month by month; crossings and votes that fall due, settled as facts; the AI writes round those facts; each event's size is
-added on. Sent: about 150 characters a country, his home and the places he has a grip on. **Needs the owner's yes.**
+added on. Sent: about 150 characters a country, his home and the places he has a grip on. The owner has said yes (20:51).
 
 ## Who gives what to whom
 A system changes only what is in its last column.
