@@ -295,6 +295,45 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** Not isolated. The refusal message comes from invalid() in advisorFiling.js.
 - **Watch out:** Preserve the hypothetical and authority checks. No new word matching. No map code needs changing.
 
+**B-28 to B-32 are about how much the AI is asked to read** (the owner, 22 Dec 11:30: "i feel like the AI we use has too much work already"). They are measured, not bugs a player sees. All numbers are characters, in a fresh 6.6 game after one week, from `repro/request-size/run.sh <checkout>`, which calls no AI. A real save will differ. None of them has been tried with the owner's real AI.
+
+### B-28 · P2 · One ordinary Action makes a skip send the rules for running a country
+- **State:** fixed on `skip/lean-actions` (`49711065`, from trunk `1b7971c2`). **Nobody merges it: the owner tries it with his real AI first, and wants it kept apart from other work.** Not in the trunk.
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **What happens:** with no Actions a one-week skip sends 132,273 in 58 sections. Queue "My uncle gives me 20000 and I buy a Mini for 20000" and it sends 195,052 in 79: borders, military feasibility, war and treaty ledgers, the project board, national statistics.
+- **What should happen:** an Action in one man's life brings only what it may need.
+- **Cause:** `gameplay.js` used `lightLifePrompt` only when `lifeOrders` was false, so that a satellite launch he ordered could reach the map.
+- **On the branch:** 151,147 with an Action. Ten Actions that change the world (a launch, the Ion Beam, a lab, land, a regiment, a war, a new Prime Minister, a party, a pact, Calais sold) save the same world as before. A long war or a coup has the forms but not the long advice.
+
+### B-29 · P3 · With an Action, the form the AI fills in doubles
+- **State:** open. **Ask the owner first,** and not before he has tried B-28: this is the riskier half.
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **What happens:** the answer's format goes from 149 fields (16,361) to 303 (30,906). Most of the new ones are for units, land, markers and institutions. B-28 does not touch it.
+- **Cause:** `withoutCountryGame` in `gameplaySchemas.js` keeps every `ORDER_IMPACTS` and `ORDER_FIELDS` field while he has orders.
+- **Watch out:** a field that is gone cannot be written at all. His launches, strikes, buildings, land, forces, laws and offices all go through these.
+
+### B-30 · P2 · World news makes the Advisor send rules nobody brought up
+- **State:** open, **paused by the owner 22 Dec 12:23. Do not start it until he says.** Claude B had it; no code was written.
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **What happens:** 6.6 marks sections `[WHEN NAMED: ...]`, to be sent only when they come up. "What's happening in the world?" was sent the six women's whole backstories, because North Korea's nuclear test of 6 January, a dated event in every 6.6 game, says "UN", and "UN" is on that section's list. "Business" and "buy" in recent events sent "Work and ownership" the same way. 11,982 in that message; 20,410 when he also says JAX.
+- **What should happen:** only what he and JAX say, or what happened in his own life, brings a section up.
+- **Cause:** `turnAbout` (`ruleSections.js`), called in `promptContext.js`, reads the last 8 events of any kind along with the messages.
+- **Watch out:** events of his own life should still count (`event.life`), or a woman he met in a skip has no rules when he asks about her. The lists themselves match words, which the owner's rule forbids elsewhere; he asked for this trimming on 13 December, before that rule was written down. Ask him before replacing them.
+
+### B-31 · P2 · Every Advisor message sends about 190,000 characters
+- **State:** open. **Ask the owner first:** what to cut is his choice.
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **What happens:** "Morning JAX, how am I doing for money?" sends 197,917 in 66 sections; "What's happening in the world?" 189,489. That is more than a skip on B-28's branch, and it is every message. About 65,000 is the scenario's own rules, 41,000 how to write each kind of record, 28,000 his powers, voices and bedroom rules, and the other 57,000 his people, records, recent events and how to reply.
+- **Suggested order:** B-30 first, as it is small. Then how the records are explained (`[CHARACTER]` alone is 13,872).
+- **Watch out:** those lines are how his money, people and ventures get saved. Several were added after something of his was lost, so check `git log` on each before cutting it. Exact repeats are only about 1,600, so there is no easy win there.
+
+### B-32 · P3 · 6.6's own rules and powers go with every skip and every message
+- **State:** open. **Ask the owner first:** they are his words. Show him each cut.
+- **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** nobody else yet
+- **What happens:** a skip carries about 20,500 of rules and 15,400 of powers; an Advisor message about 65,000 of rules. The chat rules are 61,730 in the file and the simulation rules 20,748.
+- **Suggested:** look for what is said twice in different words, what contradicts, and what the engine now does by itself.
+- **Watch out:** Claude B told the owner he would see every cut first; `roboticist66.test.js` holds 6.6 to 6.5 but for named changes.
+
 ### Template: copy this
 
 ```markdown
