@@ -235,11 +235,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** next to B-3 and B-5, so the fixer should look at them together. Protected cash must still be protected.
 
 ### B-21 · P2 · The press officer leaves without a word when his own money runs out
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, waiting for a check by someone else. Not in the trunk yet. Hire one with little money left and skip a month: the summary says "Left: you couldn't pay them", and the salary counts in "Going out" on the Overview and in the Bank app. Whether his company may pay is still the owner's call.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, waiting for a check by someone else. Not in the trunk yet. Hire one with little money left and skip a month: the summary says "Left: you couldn't pay them", and the salary counts in "Going out" on the Overview and in the Bank app. The owner's answer, 22 Dec 00:20: his company never pays the press officer; his own money and his companies' stay separate.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** he had £158 of his own and £127,066 in his company. The next skip Priya was gone. "Your month" does not mention it, and an award invitation that came the same month waits unanswered. The only trace is one line in the record of changes.
 - **Also:** her £30,000 a year is missing from "Each year · Going out" on the Overview, so the warning about his money comes too late.
-- **What should happen:** the summary says she left and why. Whether his company may pay her is the owner's call.
+- **What should happen:** the summary says she left and why. His company does not pay her (the owner, 22 Dec).
 - **Reproduce:** hire one with little of his own money left, then skip a month.
 - **Cause:** `payOfficer` in `press.js` returns the note, but `buildRecap` does not carry it.
 
