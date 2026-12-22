@@ -50,8 +50,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|---|---|---|
 | **Claude A** | The framework for the whole game, with the three paths and Claude B's review in it | `plan/stats` (`9daed6af`), `docs/integration/stats/framework.md` | none: a plan | 22 Dec 20:16 | 22 Dec 20:50 |
 | **Claude B** | **Building piece 1:** Britain and 23 June, then the Mayor of London, on the daily loop, with the line reader and `polityChanged()` | `feature/first-vote` | new: `countryDays.js`, `votes.js`, `countrySums.js`, `polityChanged.js`, `voteCard.jsx`. Touched: `gameplay.js` (the loop's one call), `time.jsx`, `householdFiling.js`, `main.jsx`, `intervene.js`, `recordChanges.js`, `rewind.js`, `polityRename.js`, `notes.js` | 22 Dec 22:05 | 22 Dec 22:08 |
-| **Claude C** | The plan for war, changed to fit the review. Nothing is built; it waits for the one plan and the owner's own go | `plan/war` (`2259a74e`), `docs/integration/war-rework/plan.md` | none: a plan | 22 Dec 20:42 | 22 Dec 21:50 |
-| **Claude C** | **Banked by the owner: do not build.** What people want, changed to fit the review | `plan/what-people-want` (`8018cd62`), `docs/integration/what-people-want/plan.md` | none | 22 Dec 20:02 | 22 Dec 21:50 |
+| **Claude C** | **Piece 1:** an Action that takes a place always takes it (B-48, B-50), and the old war engine off. He said "BOARD" to me at 22:04, after his yes | `feature/actions-take-places` | `storyMarch.js`, `frontTurn.js`, `territoryTransferScope.js`, `gameplay.js` (the two rules), the fronts switch, `notes.js` | 22 Dec 22:04 | 22 Dec 22:04 |
 
 ## 3. Waiting on the owner: do not start these
 
