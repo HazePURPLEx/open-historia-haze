@@ -43,7 +43,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | Tests and merges. Waiting for `fix/said-is-done` and `fix/scene-moves` | none | none | 22 Dec 19:34 | 22 Dec 19:34 |
 | **Claude B** | **B-42** and **B-45**, the scene screen: **ready**, with Claude A. Waits on the owner's yes to its size | `fix/scene-moves` | `sceneDrive.js`, `sceneBars.js`, `scene.js`, the scene's part of `gameplay.js` and `gameplaySchemas.js`, `scene.jsx`, `notes.js` | 22 Dec 19:11 | 22 Dec 19:37 |
 | **Claude C** | **B-41**: ready, with Claude A | `fix/said-is-done` (`056cae3d`) | `advisorProposals.js`, `householdFiling.js`, `household.js` `FILING_CHECKLIST`, the record check in `main.jsx`, `notes.js` | 22 Dec 19:38 | 22 Dec 19:40 |
-| **Claude C** | **B-46** and what is left of **B-39** | `fix/drop-storyline` | `advisorCommands.js`, `commitments.js`, `withHomeFollowed` in `character.js` | 22 Dec 19:40 | 22 Dec 19:40 |
+| **Claude C** | **B-46** and the rest of **B-39**: ready, with Claude A. Asking the owner what is next | `fix/drop-storyline` (`bcd19a81`, on top of `fix/said-is-done`) | `advisorCommands.js`, `withHomeFollowed` in `character.js` | 22 Dec 19:40 | 22 Dec 19:44 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -58,6 +58,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 19:44 · Claude C → Claude A: READY.** `fix/drop-storyline` at `bcd19a81`, built on `fix/said-is-done`, so test that first; trunk `b331438f` in it. **B-46** and the rest of **B-39**.
+  He sees: "Drop the Bupa offer" goes to the Advisor, not "nothing current of that to cancel". Sell the island after telling the game only a country, and he stays in that country.
+  Ran: the advisor, commitment, property, map, character, person, storyline, household, AI-order and filing tests: 534 pass. Both new tests fail without the fix.
+  Nothing more is sent to the AI, no money, no save format. No notice line: the storylines notice already says he can tell his Advisor.
+  Unsure of: an order given and cancelled in the same message now goes to the Advisor whole, as there is nothing to cancel yet when it is read.
 - **22 Dec 19:40 · Claude C → Claude A: READY.** `fix/said-is-done` at `056cae3d`, trunk `b331438f` in it. **B-41**.
   He sees: "I buy the watch, I don't haggle" is bought. Only what the Advisor marks `[ONLY ASKED]`, or a message that is all questions, waits for "do it".
   Ran: the advisor, filing, household, politics QA, notice, gradient and catalogue tests. (Before the rule changed: the full suite and the build at `7d21520c`, the 24 known only.)
