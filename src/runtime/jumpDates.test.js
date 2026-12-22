@@ -55,9 +55,11 @@ test("the jump, the preset labels and the custom row all use jumpTargetDate", ()
   assert.doesNotMatch(label, /addGameDays|Math\.trunc/, "not a second, truncating copy of it");
 
   const options = /const jumpOptions = \[[\s\S]*?\];/.exec(time)?.[0] ?? "";
-  assert.ok(options.includes("jumpLandingLabel(currentDate, 30)"), "found the preset list");
+  assert.ok(options.includes("jumpLandingLabel(currentDate, lengthOf(30))"), "found the preset list");
   assert.doesNotMatch(options, /\.add\(/, "no preset computes its own date");
 
   const custom = /const customLanding = [\s\S]*?;/.exec(time)?.[0] ?? "";
-  assert.ok(custom.includes("jumpLandingLabel(currentDate, customDays)"), "the custom row uses the same label");
+  assert.ok(custom.includes("jumpLandingLabel(currentDate, lengthOf(customDays))"), "the custom row uses the same label");
+  // (lengthOf: the length to the day of a vote, where the skip would reach it, by the rule the skip runs by: votes.js.)
+  assert.match(time, /const lengthOf = \(days\) => daysBefore\(stop, \{ from: currentDate, days \}\);/);
 });

@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // runtime/votes.js, countryDays.js (HazePURPLEx, 2026-12-22: "a skip should stop on election days so it plays out").
+    id: "2026-12-votes-you-can-swing",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [
+      {
+        title: "Votes you can swing",
+        items: [
+          "The race for Mayor of London on 5 May 2016 and the EU referendum on 23 June 2016 are real votes now. Left alone, they go as they really did.",
+          "What you do moves them. Do it in the chat with your Advisor or write it as an Action. The better known you are, the more it counts.",
+          "The Timeline shows where each side stands, what you did and how long is left.",
+          "Time stops on the day of a vote, so you see the result before you go on.",
+          "What you change stays changed. If Remain wins, David Cameron stays Prime Minister and Theresa May never takes over.",
+          "It works in a Fate: London 6.6 game you have already started, for any vote still to come.",
+        ],
+      },
+    ],
+  },
+  {
     // storyMarch.js, frontTurn.js, territoryTransferScope.js, answerImpactOps.js; the 6.6 scenario's Fronts off (BUGS.md B-48,
     // B-50; the one plan, piece 1; HazePURPLEx, 2026-12-22).
     id: "2026-12-actions-take-places",

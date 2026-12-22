@@ -6,8 +6,12 @@
 // GameUI/advisor.jsx. Never past a scene on the scene screen (AI/gameplay.js endScene clears them). Pure.
 
 import { normalizeCharacter } from "./character.js";
+import { withSumsWoundBack } from "./countrySums.js";
 
-export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "person", "ventures", "deals", "phone", "government", "advisorOrders", "nativeEvents"]);
+export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "person", "ventures", "deals", "phone", "government", "advisorOrders", "nativeEvents",
+  // What a chat can move the same day: a side in a vote, his country's numbers, and the laws (HazePURPLEx said yes to THE-PLAN.md,
+  // 2026-12-22, "Records in the save"). Left out, going back took back what he said and left the vote where he had pushed it.
+  "votes", "countrySums", "laws"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -40,6 +44,8 @@ export const backTo = (world, id) => {
   // The moment kept before this one is whole again, as the newest must be.
   const last = next.moments.at(-1);
   if (last) next.moments = [...next.moments.slice(0, -1), { ...last, sections: Object.fromEntries(MOMENT_SECTIONS.map((key) => [key, Object.hasOwn(last.sections, key) ? last.sections[key] : next[key] ?? null])) }];
+  // (The country's own record holds the same numbers, and is not one of the records kept.)
+  Object.assign(next, withSumsWoundBack(next, world));
   // The power's use is his to keep: he remembers.
   const sheet = normalizeCharacter(next.character);
   next.character = { ...sheet, powers: sheet.powers.map((power) => (power.act === "back" ? { ...power, uses: [...power.uses, { date: moments[at].date, note: `back to before "${moments[at].text.slice(0, 80)}"` }], lastUsed: "" } : power)) };

@@ -534,6 +534,9 @@ import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../.
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
+import { beatsAfterVotes, daysToVote, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed, withVoteOffices } from "../../runtime/votes.js";
+import { runDays } from "../../runtime/countryDays.js";
+import { withSumsOnRecord, withSumsSaid } from "../../runtime/countrySums.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
@@ -3533,6 +3536,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     blocks.push(lifeMixBlock(variables.lifeMix, { player: leaderName, country: normalizeArray(variables.lifeCountries)[0] || "", last: normalizeString(world?.lifeMix?.short) }));
     // And what is still open in his life from the skips before (runtime/lifeThreads.js).
     if (variables.lifeThreadsContext) blocks.push(variables.lifeThreadsContext);
+    // The votes still to come where he lives, and how the country feels about its government (runtime/votes.js).
+    if (variables.votesContext) blocks.push(variables.votesContext);
   }
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -11952,6 +11957,21 @@ const applySimulationResult = async ({
     logDebugEvent("turn", "Political background failed; the political state and clock are unchanged.", error, { problem: true });
   }
 
+  // The day-by-day loop over the same days (runtime/countryDays.js): the sums the finish told the result by, on the world as the
+  // turn leaves it. A number an Action of his sets is that number. Last of what writes on a government's approval and
+  // stability, so the country's record says what the sums do.
+  if (result.loop) {
+    const beats = calendarBeats();
+    // (Begun from the country as the turn found it, not as an Action in it left it.)
+    if (!nextWorld.countrySums) nextWorld = { ...nextWorld, countrySums: votesBegun({ world: baseWorld }, { from: result.loop.from, beats }).world.countrySums };
+    nextWorld = withVoteOffices(runDays(nextWorld, { ...result.loop, beats }).world, nextGame.scriptedEventState);
+    for (const { country } of normalizeArray(nextWorld.countrySums)) {
+      nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
+      nextWorld = withSumsOnRecord(nextWorld, country);
+    }
+    if (nextWorld.countrySums === undefined) delete nextWorld.countrySums;
+  }
+
   // Permanent compact Stats history: snapshots only the numeric sheets that
   // already exist, so it adds no AI work when tracking is off or not due.
   nextWorld = captureCountryStatsHistory(nextWorld, {
@@ -12109,6 +12129,7 @@ const applySimulationResult = async ({
         lawUpdates: result.lawUpdates,
         characterUpdates: result.characterUpdates,
         scienceUpdates: result.scienceUpdates,
+        loop: result.loop,
         clearActions: result.clearActions,
         mode: result.mode,
         receipt,
@@ -20654,7 +20675,14 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const includeOriginScripted = firstSkipIncludesScriptedOrigin({
         game: bundle.game, originDate: state.segmentOrigin, segmentIndex,
       });
-      const authoredScriptedBeats = scriptedBeatsInSpan(
+      // (What a vote decided the other way is out of it, and a vote he has no part in is settled first: runtime/votes.js.)
+      // The days up to a vote this skip stops for, which is told as still open, and all of them where it stops for none.
+      const skipFrom = normalizeString(bundle.game.gameDate);
+      const stopsFor = state.life && votesHere(bundle) ? voteThatStops(ledgerWorld, { from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats() }) : null;
+      const votesWorld = !state.life || !votesHere(bundle) ? null
+        : runDays(ledgerWorld, { from: skipFrom, to: stopsFor ? addGameDays(stopsFor.date, -1) : segmentTarget, beats: calendarBeats() }).world;
+      if (votesWorld) state.votesTold = votesTold(votesWorld, bundle.world);
+      const calendarSpan = scriptedBeatsInSpan(
         Array.isArray(direction?.scriptedEvents) ? direction.scriptedEvents : [],
         {
           originDate: state.segmentOrigin,
@@ -20662,6 +20690,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           includeOrigin: includeOriginScripted,
         },
       );
+      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan;
       // A retry of the player's failed events (retryHeldPlayerEvents) writes no
       // scripted beat: the period's were decided by the answer it adds to.
       let scriptedPlan = context.amend
@@ -20891,6 +20920,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         }) : "",
         lifeThreadsContext: state.life && !context.amend ? skipThreadsBlock(threadEvents, {
           ...threadsAt, player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country),
+        }) : "",
+        votesContext: votesWorld && !context.amend ? skipVotesBlock(votesWorld, {
+          from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats(), orders: ordersLeft.length > 0,
+          numbers: runDays(ledgerWorld, { from: skipFrom, to: state.segmentOrigin, beats: calendarBeats() }).world,
         }) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
@@ -22321,6 +22354,10 @@ const fileReviewedAgentReports = async (review, { campaignId = "" } = {}) => {
   }
 };
 
+// The scenario's own calendar, and whether this game has votes: one person's own game (runtime/votes.js).
+const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
+const votesHere = (bundle) => playerIsPerson(bundle?.world, bundle?.game?.country) && !hostingSharedGame() && !inSharedGame();
+
 // Merge the segments into the one round the player asked for and write it.
 // Shared by the first attempt and by a retry that finished the held segments, so
 // there is only ever one way a jump lands.
@@ -22395,6 +22432,21 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       return { ...event, life, ...(life === "life" ? { playerRelated: true, ...(shared ? { audience: [normalizeString(context.bundle.game.country)] } : {}) } : { knownBy: [] }) };
     });
     state.life.tally = lifeMixTally(merged.events, state.life.targets);
+    // The day-by-day loop (runtime/countryDays.js): what his Actions did for a side of a vote, and what the news did to his
+    // country, is taken off the record lines, and a vote whose day this skip reaches is settled here by the game, its result
+    // told by an event of the game's own.
+    if (votesHere(context.bundle)) {
+      const world = context.bundle.world, from = normalizeString(context.bundle.game?.gameDate), beats = calendarBeats();
+      const orders = normalizeActions(playerActionsFor(context.bundle.actions, context.bundle.game, world)).filter((action) => action.status === "planned").map((action) => action.id);
+      const { pushes, stats, rest, refused } = splitVoteLines(world, merged.characterUpdates, { events: merged.events, orders, from, beats });
+      merged.characterUpdates = rest;
+      if (refused.length) logDebugEvent("turn", "Lines about a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
+      for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
+      merged.loop = { from, to: normalizeString(merged.stopDate) || targetDate, given: { pushes: weighed(world, pushes), stats, told: normalizeArray(state.votesTold) } };
+      const passed = runDays(world, { ...merged.loop, beats });
+      merged.events = [...merged.events, ...passed.events];
+      if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
+    }
   }
   // Every check this finish asks, kept for the turn (turnChecks.js): a failed
   // one holds the turn unwritten, and a retry asks only what failed.
@@ -22490,6 +22542,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     recordsAnswered: merged.recordsAnswered,
     // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
     scienceUpdates: merged.scienceUpdates,
+    // What the day-by-day loop is given for the period (runtime/countryDays.js).
+    ...(merged.loop ? { loop: merged.loop } : {}),
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,
@@ -22619,10 +22673,15 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   assertPreparingCampaign();
   // Fractional days are allowed so sub-day skips (e.g. 6h = 0.25) work; the game
   // date only advances in whole days, so a sub-day skip keeps the same date.
-  const safeDays = Math.max(0, Number(days) || 0);
+  // It ends on the day of a vote he has a part in, where it would pass it: "a skip should stop on election days so it plays
+  // out" (HazePURPLEx, 2026-12-22; runtime/votes.js). A skip that picks its own stop goes no further than that day.
+  const { vote: voteDay, days: safeDays } = votesHere(bundle)
+    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats() })
+    : { vote: null, days: Math.max(0, Number(days) || 0) };
   if (safeDays <= 0) {
     throw new Error("Choose a time-skip amount greater than zero.");
   }
+  if (voteDay) logDebugEvent("turn", `The skip ends on ${voteDay.date}, the day of the ${voteDay.name}.`);
   // Time stands still while the player is in an interactive event: the scene is
   // a moment, and a skip would leave it half played at a date long gone.
   if (hasSceneInProgress(bundle.world)) {

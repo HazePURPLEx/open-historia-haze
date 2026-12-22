@@ -43,6 +43,7 @@ export const journalTurn = ({
     lawUpdates = [],
     characterUpdates = [],
     scienceUpdates = [],
+    loop = null,
     clearActions = true,
     mode = "jump",
     receipt = null,
@@ -77,6 +78,8 @@ export const journalTurn = ({
         characterUpdates: asArray(characterUpdates),
         // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
         scienceUpdates: asArray(scienceUpdates),
+        // What the day-by-day loop was given for the period (runtime/countryDays.js).
+        ...(loop ? { loop } : {}),
         clearActions: clearActions !== false,
         mode: asText(mode) || "jump",
         // What the turn's answer lost on its way in (runtime/applicationReceipt.js):
@@ -165,6 +168,9 @@ export const truncateTurn = (journal, keptCount, { originDate = "", minimumDate 
             lawUpdates: [],
             characterUpdates: [],
             scienceUpdates: [],
+            // What the day-by-day loop was given by the closing date, which it then goes no further than: stopped before its
+            // day, a vote is still to come (runtime/countryDays.js).
+            ...(journal?.loop ? { loop: { ...journal.loop, to: closingDate, given: { ...journal.loop.given, ...Object.fromEntries(["pushes", "stats"].map((part) => [part, asArray(journal.loop.given?.[part]).filter((push) => isGameDate(push?.date) && compareGameDates(push.date, closingDate) <= 0)])) } } } : {}),
             clearActions: journal?.clearActions !== false,
             mode: asText(journal?.mode) || "jump",
             covertOperations: asArray(journal?.covertOperations),

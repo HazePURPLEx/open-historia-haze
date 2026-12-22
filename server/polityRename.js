@@ -14,6 +14,7 @@
 // src/ imports, like ownerMigration.js.
 import { renameInBattlefields, renameInTransports } from "./battlefieldNames.js";
 import { sameName } from "./nameKey.js";
+import { polityChanged } from "./polityChanged.js";
 
 const str = (value) => String(value ?? "").trim();
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -329,7 +330,8 @@ export const renamePolityInWorld = (world, fromName, toName) => {
     put("groups", groups);
     put("groupAreas", mapValues(world?.groupAreas, fromKey, to));
   }
-  return { world: next, from: fromKey, to };
+  // And what each newer system keeps by country (polityChanged.js).
+  return { world: polityChanged(next, { how: "renamed", from: fromKey, to, same: samePolityName }), from: fromKey, to };
 };
 
 // The Workshop owns map/polity authoring, but several canonical records live

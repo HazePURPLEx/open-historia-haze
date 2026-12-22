@@ -27,9 +27,11 @@ import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
 import { droppedThreads } from "./lifeThreads.js";
+import { normalizeVotes, votesMoved } from "./votes.js";
+import { normalizeSums } from "./countrySums.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -43,6 +45,7 @@ const schedulePlan = (raw) => {
 const NORMALIZE = {
   laws: normalizeLaws,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
+  votes: normalizeVotes, countrySums: normalizeSums,
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {} };
@@ -500,6 +503,8 @@ const NOTES_OF = {
   domesticEligibility: () => ["Council eligibility confirmed"],
   domesticPolitics: () => ["Political career or office updated"],
   laws: () => ["Legislation updated"],
+  // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"],
   // The storylines of his life he let go of or took up again (lifeThreads.js).
   lifeThreads: (b, a) => {
     const [was, now] = [droppedThreads(b), droppedThreads(a)];
