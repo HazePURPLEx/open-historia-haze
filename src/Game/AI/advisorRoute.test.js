@@ -844,3 +844,80 @@ test("ordinary business replies cannot fund a company after a turn change or und
     if (check) assert.equal(recordCheckMatches(checkedScope, x.game, x.world), mode === "same");
   }
 });
+
+// BUGS.md B-27 (2026-12-22): a move into a home he already has, through both ways a reply is filed. `kept`: a game that
+// keeps his records, as every one-person game does; else the executor's steps, for a game that keeps none.
+const homes = () => normalizeWorldState({
+  countryStats: { P1: { customStats: { fortune: 3000 } } }, schedule: { settings: { home: "London" } },
+  character: {
+    places: [{ name: "Hackney flat", near: "London", lng: -0.055, lat: 51.545 }],
+    possessions: [
+      { id: "flat", name: "Hackney flat", category: "Properties", location: "Hackney flat" },
+      { id: "old", name: "Camden house", category: "Properties", location: "Camden", home: true },
+      { id: "his", name: "Marchbank Manor", category: "Properties", location: "Surrey", heldBy: "Julian Marchbank" },
+    ],
+  },
+});
+const moving = (kept, lines) => {
+  const x = route(kept ? {
+    buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null }),
+    fileHouseholdReply: async (text, options) => {
+      const file = await filing.prepareHouseholdFiling(text, { ...options, proposalId: "m1" }, { country: "P1", gameDate: "2016-01-01", round: 1 });
+      const out = file(x.world);
+      x.world = normalizeWorldState(JSON.parse(JSON.stringify(out.world)));
+      return out.reply;
+    },
+  } : {});
+  x.world = homes();
+  x.answer = ["The flat is ready.", "[RECORDS]", ...lines].join("\n");
+  x.livesIn = () => [x.world.schedule.settings.home, ...x.world.character.possessions.filter((item) => item.home).map((item) => item.name)];
+  return x;
+};
+const DIARY = "[SCHEDULE] home set | where: Hackney flat", SHEET = "[CHARACTER] item update | name: Hackney flat | home: yes";
+
+test("he moves into a home he already has however he says it, on his diary and his sheet alike", async () => {
+  for (const kept of [true, false]) for (const lines of [[DIARY], [SHEET], [SHEET, DIARY]]) for (const said of [
+    "I move into the Hackney flat I already own today.", "I move to Hackney flat today.", "I'm moving into the Hackney flat.",
+    "The Hackney flat is my home now.", "JAX, set the Hackney flat as my home.", "I move into the Hackney flat. What should I buy first?",
+  ]) {
+    const x = moving(kept, lines);
+    await x.send(said);
+    assert.deepEqual(x.livesIn(), ["Hackney flat", "Hackney flat"], `${said} ${lines} ${kept}`);
+    assert.equal(fortuneOf(x.world, "P1"), 3000);
+  }
+  const x = moving(false, [DIARY]);
+  assert.match(await x.send("I move into the Hackney flat I already own today."), /saved/);
+  assert.equal(x.writes, 1);
+  assert.deepEqual(undoRecordChange(x.world, "change-1").world.schedule.settings.home, "London");
+});
+
+test("asking about a move, or supposing one, never moves him; what he asked about waits for his do it", async () => {
+  for (const kept of [true, false]) for (const lines of [[DIARY], [SHEET], ["[SCHEDULE] home set | where: Hackney"], ["[HOME] United States | in: New York"]]) for (const said of [
+    "Could I move to another flat in Hackney?", "Could I move into the Hackney flat?", "Hey JAX. Could I move into the Hackney flat?",
+    "What if I move into the Hackney flat?", "I don't move into the Hackney flat.", "How much is the Hackney flat worth?",
+  ]) {
+    const x = moving(kept, lines);
+    await x.send(said);
+    assert.deepEqual(x.livesIn(), ["London", "Camden house"], `${said} ${lines} ${kept}`);
+    if (kept) assert.deepEqual(x.world.advisorOrders.proposals.map((row) => [row.status, row.lines]), [["held", lines]]);
+  }
+  const x = moving(true, [SHEET]);
+  assert.match(await x.send("Could I move into the Hackney flat?"), /Say "do it"/);
+  const go = executeAdvisorCommand(x.world, "Do it", { player: "P1", date: "2016-01-01", round: 1, id: "go", chief: true });
+  assert.deepEqual(go.fileLines, [SHEET]);
+  const filed = (await filing.prepareHouseholdFiling(go.fileLines.join("\n"), { advisor: true }, { country: "P1", gameDate: "2016-01-01", round: 1 }))(go.world);
+  assert.equal(filed.world.schedule.settings.home, "Hackney flat");
+});
+
+test("a move files nothing beside it, and never into a home that is not his", async () => {
+  for (const [said, line] of [
+    ["I move into Marchbank Manor.", "[CHARACTER] item update | name: Marchbank Manor | home: yes"],
+    ["I move into the Hackney flat.", SHEET + " | value: 9000000"],
+    ["I move into the Hackney flat.", "[CHARACTER] item update | name: Camden house | home: yes"],
+    ["I move into the Hackney flat.", "[CHARACTER] item add | name: Hackney flat | home: yes"],
+  ]) {
+    const x = moving(false, [line]);
+    await x.send(said);
+    assert.equal(x.writes, 0, line);
+  }
+});

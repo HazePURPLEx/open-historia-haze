@@ -817,6 +817,17 @@ export const withHomeFollowed = (world, before, after) => {
   const lived = world.schedule?.settings?.home || was?.location || world.person?.home || "";
   return { ...world, schedule: withScheduleHome(world.schedule, home.location || home.name), ...(world.person && !world.person.at && lived ? { person: { ...world.person, at: lived } } : {}) };
 };
+// And the other way: his Schedule's home set to a property of his by its name ("[SCHEDULE] home set | where: Hackney
+// flat") makes it the one he lives in on his sheet too, or the two would name different homes (BUGS.md B-27). `was`: his
+// Schedule's home before the line. A place that is no property of his, or two of one name, changes nothing here.
+export const withHomeNamed = (world, was) => {
+  const place = world?.schedule?.settings?.home;
+  if (!place || same(place, was) || !world?.character) return world;
+  const c = normalizeCharacter(world.character);
+  const named = c.possessions.filter((item) => isProperty(item) && !item.heldBy && same(item.name, place));
+  if (named.length !== 1 || named[0].home) return world;
+  return { ...world, character: normalizeCharacter({ ...c, possessions: c.possessions.map((item) => (item === named[0] ? { ...item, home: true } : item.home && !holderOf(c, item) ? { ...item, home: false } : item)) }) };
+};
 // A property saved from its card on the Properties tab: its mortgage's monthly payment worked out again when what is
 // owed, the rate or the years changed; one home at a time, as a line keeps it (applyCharacterOps).
 export const withPropertyEdit = (character, values, initial = {}) => {

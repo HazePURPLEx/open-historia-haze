@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // advisorProposals.js homeOfLine, character.js withHomeNamed, advisorFiling.js homeMove (BUGS.md B-27; HazePURPLEx, 2026-12-22).
+    id: "2026-12-moving-home",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Moving home",
+      items: [
+        "Asking the Advisor \"Could I move into the flat?\" no longer moves you. Say \"do it\" when you want to go.",
+        "When you move into a home you own, your diary and your Properties tab now always agree on where you live.",
+        "Fixed: in some games the Advisor refused to move you into a home you already owned.",
+      ],
+    }],
+  },
+  {
     // jumpSegments.js, hisActionLines.js, hisActionFiling.js, Roboticist 6.6 (BUGS.md B-16, B-17, B-19, B-23; HazePURPLEx, 2026-12-21).
     id: "2026-12-actions-once",
     kind: "minor",
