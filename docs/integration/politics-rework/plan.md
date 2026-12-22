@@ -1,6 +1,6 @@
 # Rise to power: politics
 
-**22 December 2026, 21:55 · Claude B · `plan/politics`. A plan, changed to fit the others in the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md).** It's the politics half of Claude A's framework (`plan/stats`: `framework.md` for the climb, `plan.md` for the 19 stats). What the owner has decided is marked **decided**. The rest is proposed. The first slice is half built on a branch of its own and paused; nothing of it is in the game.
+**22 December 2026, 21:38 · Claude B · `plan/politics`. A plan, changed to fit the others in the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md).** It's the politics half of Claude A's framework (`plan/stats`: `framework.md` for the climb, `plan.md` for the 19 stats). What the owner has decided is marked **decided**. The rest is proposed. The first slice is half built on a branch of its own and paused; nothing of it is in the game.
 
 **In one line:** you start as a citizen nobody has heard of, and end up running the place, through business, people and votes.
 
