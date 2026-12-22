@@ -332,7 +332,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Also (Claude A):** of the 190,000 to 198,000, the first 153,234 were the same letter for letter in the two test messages. Where his provider reuses repeated text he pays less for that part, so look at the cached tokens his provider reports before cutting for cost. It is still all there for the AI to read, so cutting for clearness stands.
 
 ### B-32 · P3 · 6.6's own rules and powers go with every skip and every message
-- **State:** open. **Ask the owner first:** they are his words. Show him each cut.
+- **State:** waits for 6.7, at the owner's word (22 Dec 16:26): the features are finished first, then 6.6's rules are tightened into 6.7 with all the changes. They are his words: show him each cut.
 - **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the skip carries 20,559 and 15,397, as measured.
 - **What happens:** a skip carries about 20,500 of rules and 15,400 of powers; an Advisor message about 65,000 of rules. The chat rules are 61,730 in the file and the simulation rules 20,748.
 - **Suggested:** look for what is said twice in different words, what contradicts, and what the engine now does by itself.
