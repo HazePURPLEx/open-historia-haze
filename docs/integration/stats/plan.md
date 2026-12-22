@@ -34,6 +34,10 @@ pointless, there are several, and there is some depth. It takes the place of "Si
 | influence | **Good name** `name` | 90 | order 0.3 | trade, friends | an outcast | clean it up, or buy cheap |
 | military | **Size, Quality, Reach, Condition** | | Claude C's plan | wars | | |
 
+**A crisis is not a bad week** (Claude C's point, 21:31). It needs all three: under 25 now, still heading under 25 once the news has faded, and at least 10 down from
+its start (`inCrisis`). In the runs (`try-crisis.mjs`) a medium knock from the news every fortnight takes the leader under 25 on day 57 and never makes a crisis; a losing war
+makes one on day 140; a leader who starts at 15 is not in one until something real happens.
+
 Over 85 also sets something off: a boom, a landslide, a leader nobody can shift.
 
 ## How a part changes
@@ -45,6 +49,16 @@ A part heads for: its start + what was changed for good + wounds still healing +
 - **A new leader starts fresh:** `leader` gets a new start of its own, and the wounds to it go with the old one. Trust stays.
 
 Sizes on one part: small 2, medium 5, large 10, huge 20. On a headline that comes to about 1, 3, 6 and 12, the framework's figures.
+
+## The four words, in one place
+He only ever sees the word.
+
+| | small | medium | large | huge |
+|---|---|---|---|---|
+| One stat | 2 | 5 | 10 | 20 |
+| A side in a vote | 0.5 | 1 | 2 | 4 |
+| How much of an army goes | 10% | 25% | 50% | 90% |
+| An army contract, on Quality | 2 | 5 | 10 | 20 |
 
 ## What the runs show
 - 5,000 random countries: every one settles. One skip of 180 days and six of 30 are the same to the last figure.
