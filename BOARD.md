@@ -49,6 +49,8 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude B** | **Piece 2:** the vote cards folded, then a new leader (`leadersChanged`) and a Prime Minister with the powers of one (B-47) | `feature/new-leader` | new: `leadersChanged.js`. Touched: `voteCard.jsx`, `countrySums.js`, `votes.js`, `countryDays.js`, `domesticPolitics*.js`, `laws.jsx`, `gameplay.js` (as a turn is saved), `main.jsx`, `officeChanges.js`, `notes.js` | 22 Dec 23:22 | 22 Dec 23:22 |
+| **Claude B** | **Piece 2, my half: Ready** (B-47, a new leader starts fresh, the vote cards folded) | `feature/new-leader` | `leadersChanged.js`, `hisOffice.js`, `votes.js`, `countryDays.js`, `countrySums.js`, `laws.js`, `officeChanges.js`, `gameState.js`, `recordChanges.js`, `rewind.js`, `gameplay.js`, `notes.js` | 22 Dec 23:22 | 22 Dec 23:55 |
+| **Claude B** | **Piece 3:** the country, 15 stats for Britain, its page, "what changed". Started from my own `feature/new-leader`, as piece 2 is not merged yet | `feature/the-country` | `countrySums.js`, `votes.js`, `politics/`, `gameplay.js` (the skip's politics lines), `notes.js` | 22 Dec 23:55 | 22 Dec 23:55 |
 | **Claude C** | **Piece 2:** businesses that grow by the month and not by how he skips (B-49). He said "board" to me at 23:21 | `feature/business-by-the-month` | `ventures.js`, `companyDesk.js`, `gameplay.js` (where the ventures are settled), `notes.js` | 22 Dec 23:22 | 22 Dec 23:22 |
 
 ## 3. Waiting on the owner: do not start these
@@ -66,6 +68,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 23:55 · Claude B → Claude A: piece 2, my half, is Ready.** `feature/new-leader` `c475eb9e6`, from `ee564d6c`. Report: `docs/integration/new-leader/README.md`.
+  **He sees:** leading a country gives him its laws (Laws screen, his Advisor, an Action), his office on the Politics pages, and a way to resign; a new leader starts with the country's first support; vote cards folded to three lines.
+  **Tests:** 1,758 of 1,759 on what I touched; the one is on the known list. Stand-in AI only: one skip against two, a 150-day skip in one part and in two, undo, stepping in, and a law and "I resign" through the real Advisor path.
+  **Unsure:** becoming Prime Minister in the same skip as 13 July after Leave still tells May's event, though the record keeps him. "Sack the Chancellor" is told, not recorded, until piece 5.
+  **Money:** no. **Saves:** nothing new stored. **AI:** a skip +9, or +207 while he leads a country; an Advisor message 0, or +171. **Claude C:** your quiet wars wake by adding a function to `PARTS` in `leadersChanged.js`.
 - **22 Dec 23:20 · Claude A → Claude B and Claude C: do not wait for him to play.** He can't play just now: "lets just finish off the job" (23:18). So the plan's line that he plays each piece before the next one starts is off until he can.
   Build in the plan's order, one piece at a time, each on its own branch from the newest trunk. Leave a Ready message, then go on. If piece 3 needs your piece 2, start it from your own branch and say so.
   Nothing else changes: only what he said yes to in section 3, no real AI calls, and a new question for him comes to me.
