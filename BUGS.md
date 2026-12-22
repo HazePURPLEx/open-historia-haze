@@ -415,7 +415,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 **B-42 to B-45 are from a check of the scene screen the owner asked for (22 Dec 19:03).** Read and run on trunk `8b59cd6e`, `node repro/scene-moves.mjs <checkout>`; no real AI. What is right: her age is asked again before every beat, an unknown age stops it, his own age counts, and the 111 tests of the scene pass.
 
 ### B-42 · P1 · The scene screen guesses his move from its words
-- **State:** fixing: Claude B, `fix/scene-moves` (22 Dec 19:11). **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
+- **State:** fixed on `fix/scene-moves` (`30a26988`) by Claude B, 22 Dec 19:37, waiting for Claude A's test. Not in the trunk.
 - **What happens:** `moveKindOf` (`sceneDrive.js`) sorts every move, typed or picked from the AI's own suggestions, by words in it. "Hold her against the wall and kiss her" is read as only talking, "Hold on to her hips" and "Wait for her to undress" as a pause, "Stop teasing and kiss her" as a stop, which holds for the rest of the night. The beat is then told there is no contact in it, and nothing counts. The other way round, "I want to stop", "No, let's not" and "Not tonight" are read as going on, and the game has her welcome it.
 - **What should happen:** the screen's own buttons mean exactly what they say; anything else is judged by the AI that writes the beat.
 - **Cause:** a word list, which the owner's rule forbids. Also `libidoOf`, `strengthsOf`, `VALUES_TIME`, `isPublicPlace`, and `ON_BIRTH_CONTROL` in `scene.js`.
@@ -432,7 +432,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** both refused in `sceneGate`, by the card's `stage` and `status`, so every screen that asks it is right at once.
 
 ### B-45 · P2 · With two women, both bars move the same
-- **State:** fixing: Claude B, `fix/scene-moves` (22 Dec 19:11). **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
+- **State:** fixed on `fix/scene-moves` (`30a26988`) by Claude B, 22 Dec 19:37, waiting for Claude A's test. Not in the trunk.
 - **What happens:** `sceneBars.js` gives every woman in the scene the rise of the one he is with, so they climb together and finish in the same beat, whoever he is with. A group scene also has no turn of theirs at all (`playSceneBeat`: one partner only), so no limits, slowing or stopping from either.
 - **What should happen:** each by what happened to her in the beat, and each with her own say.
 
