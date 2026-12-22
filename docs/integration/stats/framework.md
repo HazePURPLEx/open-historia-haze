@@ -88,6 +88,12 @@ taking a country.
   as: votes in his home country and the places he has a grip on, not every election on earth.
 - **150 to 450 more characters a skip** about his home and the places he has a grip on.
 
+## Agreed by the owner (21:11): "pretty much yes to all"
+- The old war engine is replaced; the moving front line and the War Room go. No luck in wars. A nuclear country is invaded only if he writes it.
+- Wars in a skip: about 400 characters far away, 1,500 for one he is in, 2,600 at most.
+- The 19 stats of `plan.md`. **A bad economy never hurts his companies.** 630 to 960 characters a skip, in place of 150 to 450.
+- **Current systems may be changed** where a plan needs it (he told Claude B and Claude C himself).
+
 ---
 
 # Underneath: a country's sums

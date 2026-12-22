@@ -5,12 +5,14 @@ pointless, there are several, and there is some depth. It takes the place of "Si
 `framework.html`; the sums are `country.mjs`; the runs are `node docs/integration/stats/try-country.mjs`. No AI was called.
 
 ## Decisions for the owner
+**All agreed, 22 December 21:11.**
+
 | Question | My pick |
 |---|---|
 | 19 stats under six headlines? | Yes. He reads words, then headlines, then parts |
 | Can a bad economy hurt his companies? | No. Good times bring them more customers; bad times cost them nothing and make other firms cheap to buy |
 | Does the AI size what its events do? | Yes, in the four words. The game does the sum |
-| The text for a skip: 630 characters for home alone, 960 for three places | He has agreed 150 to 450. **It needs a new yes** |
+| The text for a skip: 630 characters for home alone, 960 for three places | Yes |
 
 ## The stats
 | Headline | Part | Days to move | Fed by | What it does | Under 25 | His opening |
