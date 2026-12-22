@@ -3,9 +3,9 @@
 // His companies on a page of their own, first in Business: "I'm thinking we movie business page to its own tab under
 // businsses"; "maybe call it coperation so we can add more to it" (HazePURPLEx, 2026-12-17). Was half of Wealth.
 import { POLITICS_GROUP, POLITICS_TABS } from "./politics/model.js";
-export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"], ...POLITICS_TABS];
+export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["storylines", "Storylines"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"], ...POLITICS_TABS];
 export const TAB_GROUPS = [
-  ["you", "You", ["overview", "body", "work", "powers", "schedule", "decisions", "settings"]],
+  ["you", "You", ["overview", "body", "work", "powers", "schedule", "storylines", "decisions", "settings"]],
   ["money", "Money", ["wealth", "possessions", "properties"]],
   ["business", "Business", ["corporation", "ventures", "workshop", "press", "deals", "investors"]],
   POLITICS_GROUP,

@@ -172,6 +172,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "phone",
   // What the last time skip of his life fell short of (runtime/lifeEvents.js lifeMixTally).
   "lifeMix",
+  // And the storylines of his life he let go of (runtime/lifeThreads.js).
+  "lifeThreads",
   // And a scene on his scene screen, while it is played (runtime/scene.js).
   "scene", "pendingSceneCompletion", "sceneNights",
   // And each adult's drive between scenes (runtime/sceneDrive.js).
@@ -568,7 +570,7 @@ export const projectEvents = (events, viewer, { ownOrderIds = new Set(), unitOwn
   if (!isRecord(event)) return event;
   // The narrator's provenance, NPC-reaction bookkeeping and storyline links stay
   // with the host, and so does who else an event was for.
-  const { impacts, agency: _agency, npcReaction: _npc, storylineIds: _storylines, audience: _audience, interactiveTranscript, ...rest } = event;
+  const { impacts, agency: _agency, npcReaction: _npc, storylineIds: _storylines, thread: _thread, audience: _audience, interactiveTranscript, ...rest } = event;
   const own = list(impacts?.actionIds).filter((id) => ownOrderIds.has(clean(id)));
   const unitOps = list(impacts?.unitOps).filter((op) => isRecord(op)
     && (op.op !== "move" || same(unitOwner(op.unitId), viewer)));

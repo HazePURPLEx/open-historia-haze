@@ -70,6 +70,21 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // runtime/lifeThreads.js, storylines.jsx (HazePURPLEx, 2026-12-22).
+    id: "2026-12-life-storylines",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Storylines of your own life",
+      items: [
+        "What starts in one time skip now carries on in the next: an offer, a grudge, a promise or talk about something you made.",
+        "Skips pick your storylines up from where they stand, even months later, and end them when they're settled.",
+        "Ignore one and it goes quiet. Nothing bad happens for leaving it.",
+        "See them all on your Character screen, under You, on the new Storylines page. Let one go there or by telling your Advisor.",
+      ],
+    }],
+  },
+  {
     // atlas/host/mount.js, World.jsx maxTileCacheZoomLevels (HazePURPLEx, 2026-12-22).
     id: "2026-12-atlas-zoom",
     kind: "minor",

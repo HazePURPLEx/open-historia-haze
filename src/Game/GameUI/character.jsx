@@ -35,6 +35,7 @@ import { CorporationTop } from "./corporation.jsx";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab, DecisionsTab } from "./deals.jsx";
+import { StorylinesTab } from "./storylines.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
@@ -633,6 +634,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
         {tab === "investors" && <InvestorsTab game={game} sheet={sheet} fortune={fortune} locked={locked} fmt={fmt} />}
         {tab === "deals" && <DealsTab game={game} locked={locked} fmt={fmt} />}
         {tab === "decisions" && <DecisionsTab game={game} locked={locked} />}
+        {tab === "storylines" && <StorylinesTab game={game} locked={locked} />}
         {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "settings" && (<>
           <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds your Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
