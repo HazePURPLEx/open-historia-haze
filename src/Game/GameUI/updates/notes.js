@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // ruleSections.js turnAbout `hisLife` (BUGS.md B-30; HazePURPLEx, 2026-12-22).
+    id: "2026-12-focused-advisor",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "An Advisor that stays on the subject",
+      items: [
+        "In a one-person game, world news no longer makes the Advisor's AI read long rules you never brought up.",
+        "The full rules on someone still come when you name them, or when something happens with them in your own life.",
+        "Many Advisor messages send your AI less to read. Time skips are the same as before.",
+      ],
+    }],
+  },
+  {
     // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
     id: "2026-12-world-changes",
     kind: "minor",

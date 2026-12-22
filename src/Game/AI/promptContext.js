@@ -3153,13 +3153,13 @@ export const buildPromptContext = async (bundle, {
   // A section marked [START ONLY] goes until the game has started, one marked [WHEN NAMED: …] whole only when the turn
   // is about one of its names (runtime/ruleSections.js): "How can we trim the rules" (HazePURPLEx, 2026-12-13).
   const formHeading = Array.isArray(bundle.world?.startForm?.fields) && bundle.world.startForm.fields.length ? normalizeStartForm(bundle.world.startForm).heading : "";
-  const ruleTurn = {
-    started: SKIP_TASKS.has(taskKey) ? Number(bundle.game.round) > 1 : gameStarted(bundle.advisor, { heading: formHeading }),
-    about: turnAbout({ question: rulesQuestion, messages: taskKey === "advisor" && !respondingPolityName ? bundle.advisor : [], events: normalizeEvents(bundle.events), speaker: respondingPolityName }),
-  };
   // One person's life sim keeps its rules the same from message to message, and is told the sections this one is about
   // further down (lifeAdvisor.js): one in the middle of the rules made everything after it new to the provider.
   const rulesApart = lifeView && conversation;
+  const ruleTurn = {
+    started: SKIP_TASKS.has(taskKey) ? Number(bundle.game.round) > 1 : gameStarted(bundle.advisor, { heading: formHeading }),
+    about: turnAbout({ question: rulesQuestion, messages: taskKey === "advisor" && !respondingPolityName ? bundle.advisor : [], events: normalizeEvents(bundle.events), speaker: respondingPolityName, hisLife: rulesApart }),
+  };
   const standingTurn = rulesApart ? { ...ruleTurn, about: "" } : ruleTurn;
   if (rulesApart) {
     put("rulesNamedNow", [bundle.world.simulationRules, chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName })]
