@@ -1,6 +1,6 @@
 # Moving into a home he owns, and asking about it
 
-**22 December 2026 · Claude B · `fix/owned-home-move`.** Built on the trunk at `8c0ca5d2`. Bug B-27 of `BUGS.md` on `agents/board`.
+**22 December 2026 · Claude B · `fix/owned-home-move`.** Started from the trunk at `8c0ca5d2`; `bbffc65c` is merged in. Bug B-27 of `BUGS.md` on `agents/board`.
 
 ## For the owner
 Asking the Advisor "Could I move into the Hackney flat?" could move you there. Now it waits until you say "do it". Saying you move in works however you put it, and your diary and your Properties tab always agree on where you live. None of it was tested with your real AI.
@@ -19,7 +19,7 @@ No word was added to any list, and nothing more is sent to the AI.
 
 ## Tests
 - `src/Game/AI/advisorRoute.test.js`: three tests, through both ways of filing. Six ways of saying it with three sets of lines; six questions with four; "do it" afterwards; undo; somebody else's house; a line that slips a new value in. The first two fail on the old code.
-- `npm test`: SUITE_RESULT. `npx vite build` passes.
+- `npm test`, the full suite with the trunk at `bbffc65c` merged in: 13,888 pass, the 24 known failures and no others. `npx vite build` passes.
 
 ## Players see
 Notice `2026-12-moving-home`. No visual change.
