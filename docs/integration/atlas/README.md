@@ -8,6 +8,12 @@
 
 **One map fills the existing game window.** The three city panels illustrate different places you can zoom into. In play, the player scrolls from the United Kingdom to the Thames, finds their Hackney home and clicks it to open the existing character screen. Scrolling back out restores the political map. The Advisor, date, timeline and other game controls stay usable throughout.
 
+## Backup guides if an agent pauses
+
+[Astra 1 · geography and offline data](backup-astra-1.md) · [Astra 2 · cartography and rendering](backup-astra-2.md)
+
+The original agents keep their assignments. Each guide includes a short checkpoint for the outgoing agent and a copyable prompt for the replacement. Activate a replacement only after the owner transfers that role. Use the live branch, report and board to identify the latest working commit.
+
 ## What to start today
 
 Open [the assignments](assignments.md) and give each agent its own short brief. Astra 3 is the current assistant and coordinates the two other Astra sessions. The Claude sessions finish their current work first. They can join individually.
