@@ -43,7 +43,7 @@ Never a mode or a lock.
 | Robots already built in a 6.6 game? | On the new page with no job |
 | Can the little robot be hurt or lost? | Never, unless he writes it |
 | Do people know an android is a robot? | Secret until he says otherwise, one at a time |
-| What does a robot do for a business? | Counts as staff, with no wages. How many people one is worth goes by its stage, one figure used for work and for war |
+| What does a robot do for a business? | Counts as staff, with no wages. How many people one is worth at work goes by its stage |
 | How fast do robots build robots? | One a week for each builder; he pays the parts |
 | Anything not worth having? | Keep it all, in this order |
 
@@ -172,7 +172,8 @@ brings the little one. The engine's build sizes already include one called `robo
 
 - **In one place:** `job.with` a venture, `world.hisForces[].from` for those at war (`{ kind: "build", id }`, which copies nothing), or neither. How many are
   free is `count` less those sent, worked out each time.
-- **What one counts for** is one figure a stage, `worth` in the scenario: staff in a company, soldiers in a war. No plan keeps its own. Robot staff are left
+- **What one counts for** is two figures a stage, `work` and `war`, in one table in the scenario (Claude C's 13): at 3 one is right for a warehouse and
+  nothing in a war, and at 50 one of them staffs a café. No plan keeps its own. Robot staff are left
   out of the stats' `jobs` and of the grip from jobs.
 
 **The lines.** In `character.js`, beside `build`: `worker job | name | what | place | with`, `worker log | name | note`, `worker name`, `worker repair`,

@@ -95,6 +95,7 @@ Business can carry you to about half way by itself. After that you need people, 
 | **Jobs** | By your share of that country's workers, half of what Claude A's stats give it. In Britain 12,000 people is about 2, 100,000 about 5, and 300,000 is all 10. Long before that, the politician for that town needs you happy. Robots and AIs don't count |
 | **Contracts.** The state buys from you: hospitals, roads, the army | Small 2, medium 5, large 10, huge 15. That's how badly they'd miss you |
 | **Lending** to a government | The same sizes, under what you hold over them, until it's paid back |
+| **Helping a country in a war** | The same again: something they owe you, until you call it in |
 | **Press.** You own a paper, a channel or a site people read | Up to 10, and everything you push in a vote lands harder |
 | **Giving.** Donations, a stadium, a new wing on a hospital | Nothing by itself. It buys the people below |
 
@@ -432,7 +433,7 @@ Without that, rewinding a chat takes back what he said and leaves the vote where
 
 ### Later steps
 
-- **`world.power`**: `{ people: [{ id, card?, place, name, job, rank: top|inner|middle|local, party, wants, soFar, told, stands, has: [], yours, real }], set: { <place>: 0-100 } }`. Once he's met one, only `id` and `card` are left. Grip is never stored but for `set`, an Action's own word. A place is a country or an institution's id, so Brussels is `eu`, whose 28 members are in `world.institutions` now.
+- **`world.power`**: `{ people: [{ id, card?, place, name, job, rank: top|inner|middle|local, party, wants, soFar, told, owes, stands, has: [], yours, real }], set: { <place>: 0-100 } }`. Once he's met one, only `id` and `card` are left. `owes` is a favour, in words, the same field as on a card, cleared when he calls it in; `has` is only secrets and fear. Grip is never stored but for `set`, an Action's own word. A place is a country or an institution's id, so Brussels is `eu`, whose 28 members are in `world.institutions` now.
 - **Who decides** is read from the country's own record (`politicalSystem.representation` and `.type`, by exact value) and changes only the words sent and which kinds of vote come up.
 - **State contracts and jobs** are business's records (`state`, `gives`, `size` on a deal; `in` on a venture). Grip from jobs is half of its `20 × share ^ 0.55`, one sum for both.
 - **What goes, in step 3:** `domesticPolitics.js`, `domesticFacts.js`, `domesticPoliticsChat.js`, `domesticPoliticsIntegration.js`, `POLITICS_RULE`. The nation-play political tools are left to the job of removing country play, and `politicalActors.js` stays: this reads it.
