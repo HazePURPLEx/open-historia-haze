@@ -155,7 +155,7 @@ Real figures looked up, never from memory.
 
 | What | Who |
 |---|---|
-| Starting stats and slow trends for the six places, and the light way for the rest | A |
+| Starting stats and slow trends for the six places, and the light way for the rest: **done**, [starting-figures.md](stats/starting-figures.md) | A |
 | A country for each of the 48 listed firms | A |
 | Casts of about 20 for the six places, the calendars, how an outsider gets in | B |
 | The robots' table of stages, the little one, the first evening | B |

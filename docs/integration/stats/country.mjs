@@ -32,7 +32,7 @@ export function day(c){for(const t of c.trends){const v=Math.sign(t.month)*Math.
 export function event(c,part,size,kind="fades"){const v=typeof size==="number"?size:SIZE[size.replace("-","")]*(size[0]==="-"?-1:1);if(kind==="lasts")c.lasting[part]+=v;else if(kind==="heals")c.scar[part]+=v;if(kind==="fades")c.now[part]=Math.max(0,Math.min(100,c.now[part]+v));return c}
 // Where a part is heading once the news has faded.
 export const heading=(c,k)=>c.start[k]+c.lasting[k]+c.scar[k]+PARTS[k].feeds.reduce((n,[f,w])=>n+w*(c.now[f]-c.start[f]),0);
-// A crisis: under 25 now, heading under 25 when the news has faded, and at least 10 down from its start. So bad press alone never makes one, and a place
+// A crisis: under 25 now, heading under 25 when the news has faded, and at least 15 down from its start. So bad press alone never makes one, and a place
 // that starts low is not in one on the first day.
-export const inCrisis=(c,k)=>c.now[k]<25&&heading(c,k)<25&&c.start[k]-heading(c,k)>=10;
+export const inCrisis=(c,k)=>c.now[k]<25&&heading(c,k)<25&&c.start[k]-heading(c,k)>=15;
 export function newLeader(c,at){c.lasting.leader=0;c.scar.leader=0;c.start.leader=at;c.now.leader=at;return c}

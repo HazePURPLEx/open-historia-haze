@@ -34,7 +34,7 @@ pointless, there are several, and there is some depth. It takes the place of "Si
 | influence | **Good name** `name` | 90 | order 0.3 | trade, friends | an outcast | clean it up, or buy cheap |
 | military | **Size, Quality, Reach, Condition** | | Claude C's plan | wars | | |
 
-**A crisis is not a bad week** (Claude C's point, 21:31). It needs all three: under 25 now, still heading under 25 once the news has faded, and at least 10 down from
+**A crisis is not a bad week** (Claude C's point, 21:31). It needs all three: under 25 now, still heading under 25 once the news has faded, and at least 15 down from
 its start (`inCrisis`). In the runs (`try-crisis.mjs`) a medium knock from the news every fortnight takes the leader under 25 on day 57 and never makes a crisis; a losing war
 makes one on day 140; a leader who starts at 15 is not in one until something real happens.
 
@@ -61,6 +61,8 @@ He only ever sees the word.
 | An army contract, on Quality | 2 | 5 | 10 | 20 |
 
 ## What the runs show
+*These were run on my first guesses for Britain. From the real start: a scandal 42 to 38 and back in six months; 100,000 jobs, Economy 66 to 73 and Support 42 to 46 in three years; a bank crash, Support 32 after three.*
+
 - 5,000 random countries: every one settles. One skip of 180 days and six of 30 are the same to the last figure.
 - A scandal (leader, large): Support 42 to 38 after a month, 42 again after six.
 - 100,000 jobs from him, for good: after three years Economy 67 to 74, Living 60 to 66, Support 42 to 48, Stability 80 to 84.
@@ -88,21 +90,7 @@ His companies, laws, votes and wars are put in by the game, not by such a line, 
 In the save the stats must be in `MOMENT_SECTIONS` (`rewind.js`), or rewinding a chat leaves a country where he pushed it (Claude B's find).
 
 ## Starting figures
-Leader and calm come from the scenario: Support is `government.approval`, Stability `government.stability`. The rest is written per place in 6.7.
-Real figures found so far, IMF World Economic Outlook, April 2017, [tables B1 to B9](https://imf.org/~/media/Files/Publications/WEO/2017/April/pdf/tblpartb.ashx), for 2015:
-
-| | Out of work | Growth | Prices | Budget balance, % of GDP |
-|---|---|---|---|---|
-| United Kingdom | 5.4% | | | -4.4 |
-| France | 10.4% | | | -3.5 |
-| Germany | 4.6% | | | 0.7 |
-| United States | 5.3% | | | -3.5 |
-| China | | 6.9% | 1.4% | -2.8 |
-| Russia | | -2.8% | 15.5% | -3.4 |
-| Saudi Arabia | | | | -15.8 |
-
-The gaps are to be looked up when the figures are written. **How a real figure becomes 0 to 100 is still open;** the figures for Britain and Saudi Arabia in the
-runs are guesses, but for the UK's Support and Stability. The other places take the light way: three figures from how each is governed and how steady it is.
+Done: [starting-figures.md](starting-figures.md), from real figures for 2015, with their sources.
 
 ## Build steps
 1. Claude B's slice: Support and Stability as two single numbers, for Britain. The owner plays it.
