@@ -1,5 +1,5 @@
 // Stand-in map servers: heights and streets drawn from Natural Earth's land, each answer kept back a while.
-const http=require("http"),{PNG}=require("pngjs"),topo=require("topojson-client"),gv=require("geojson-vt"),vt=require("vt-pbf");
+const http=process.env.TLS?{createServer:h=>require("https").createServer({key:require("fs").readFileSync(__dirname+"/k.pem"),cert:require("fs").readFileSync(__dirname+"/c.pem")},(q,r)=>{q.url=q.url.replace("/elevation-tiles-prod/terrarium/","/h/");h(q,r)}),request:require("http").request}:require("http"),{PNG}=require("pngjs"),topo=require("topojson-client"),gv=require("geojson-vt"),vt=require("vt-pbf");
 const G=gv.default||gv, wait=+process.env.WAIT||250, port=+process.env.TPORT||5301;
 const t=require("world-atlas/land-50m.json"), land=topo.feature(t,t.objects.land);
 const idx=G(land,{maxZoom:14,indexMaxZoom:5,tolerance:2,extent:4096,buffer:64});
@@ -19,13 +19,12 @@ function pbf(z,x,y){const R=rings(z,x,y),geometry=[];
 const kept=new Map();let asked=0,dropped=0;
 http.createServer((q,r)=>{r.setHeader("access-control-allow-origin","*");
  if(q.url==="/count"){r.end(JSON.stringify({asked,dropped}));asked=dropped=0;return}
- if(q.url==="/planet"){r.setHeader("content-type","application/json");return r.end(JSON.stringify({tilejson:"3.0.0",tiles:[`http://127.0.0.1:${port+1}/v/{z}/{x}/{y}.pbf`],minzoom:0,maxzoom:14,vector_layers:[]}))}
+ if(q.url==="/planet"){r.setHeader("content-type","application/json");return r.end(JSON.stringify({tilejson:"3.0.0",tiles:[process.env.TLS?"https://tiles.openfreemap.org/v/{z}/{x}/{y}.pbf":`http://127.0.0.1:${port+1}/v/{z}/{x}/{y}.pbf`],minzoom:0,maxzoom:14,vector_layers:[]}))}
  const m=q.url.match(/^\/(h|v)\/(\d+)\/(\d+)\/(\d+)/);if(!m){r.statusCode=404;return r.end()}
  asked++;let gone=false;r.on("close",()=>{if(!r.writableEnded){gone=true;dropped++}});
  setTimeout(()=>{if(gone)return;let b=kept.get(q.url);if(!b){b=(m[1]==="h"?png:pbf)(+m[2],+m[3],+m[4]);kept.set(q.url,b)}
   r.setHeader("content-type",m[1]==="h"?"image/png":"application/x-protobuf");r.setHeader("cache-control","public, max-age=86400");r.end(b)},wait*(.6+Math.random()*.8));
 }).listen(port).on("error",e=>{console.error(e);process.exit(1)});
-// Streets come from a host of their own, as in the game.
-http.createServer((q,r)=>{const o=http.request({port,path:q.url},a=>{r.writeHead(a.statusCode,a.headers);a.pipe(r)});r.on("close",()=>o.destroy());o.on("error",()=>r.destroy());o.end()}).listen(port+1);
+if(!process.env.TLS)http.createServer((q,r)=>{const o=http.request({port,path:q.url},a=>{r.writeHead(a.statusCode,a.headers);a.pipe(r)});r.on("close",()=>o.destroy());o.on("error",()=>r.destroy());o.end()}).listen(port+1);
 const fs=require("fs"),c=require("world-atlas/countries-50m.json"),fc=topo.feature(c,c.objects.countries);
 fc.features.forEach((f,i)=>f.properties={c:["#8a7f99","#c98b4b","#6f9b7a","#c9627c","#7d93c0","#c8b25a","#9a7fb5"][i%7]});fs.writeFileSync(__dirname+"/site/countries.json",JSON.stringify(fc));console.log("up");
