@@ -239,6 +239,7 @@ import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
+import { advisorThreadsBlock } from "../../runtime/lifeThreads.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
@@ -4288,6 +4289,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         events: eventData, countries: [worldData?.person?.home],
         date: gameData?.gameDate, gifts: worldData?.character?.gifts,
     }) : "";
+    // What is still open in his life (runtime/lifeThreads.js), for the chief alone.
+    const threadsDirective = lifeView && !recipient ? advisorThreadsBlock(eventData, {
+        player: worldData?.person?.name || gameData?.country || "the player", date: gameData?.gameDate || "", dropped: worldData?.lifeThreads,
+    }) : "";
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
     // The names already in his life (runtime/takenNames.js): a new person never gets one of them.
@@ -4365,7 +4370,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,
         filingScope: keepsRecords && soloChief ? recordCheckScope(savedGame, savedWorld) : null,

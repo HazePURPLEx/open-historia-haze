@@ -1335,6 +1335,10 @@ export const LIFE_EVENT_FIELDS = Object.freeze({
     type: "string",
     description: "Optional. A lasting public change in force: its subject, copied from the headline (max 60). Reuse it when it ends.",
   },
+  thread: {
+    type: "string",
+    description: "life only; leave it out on an event that moves none. The storyline of his life this event moves: its number, or a short name for a new one, then new, moved or ended, then how it stands now in one sentence, with | between.",
+  },
   life: {
     type: "string",
     enum: ["life", "country", "world"],
@@ -1441,7 +1445,7 @@ const eventSchema = {
 
 // The event of the lean contract: no board (see "The folded time skip" above),
 // and no actors, which withEventActors adds where the skip sends them.
-const { actors: _leanActors, changeSubject: _leanSubject, life: _leanLife, knownBy: _leanKnownBy, public: _leanPublic, because: _leanBecause, ...leanEventProperties } = eventSchema.properties;
+const { actors: _leanActors, changeSubject: _leanSubject, thread: _leanThread, life: _leanLife, knownBy: _leanKnownBy, public: _leanPublic, because: _leanBecause, ...leanEventProperties } = eventSchema.properties;
 const leanJumpEventSchema = {
   ...eventSchema,
   properties: { ...leanEventProperties, impacts: jumpImpactsSchema },
@@ -4328,7 +4332,7 @@ export const withLifeKinds = (tool, enabled = false) => {
   if (!tool?.schema?.properties?.stopDate || !event?.properties?.impacts) return tool;
   const has = Boolean(event.properties.life);
   if (enabled === has) return tool;
-  const { changeSubject: _subject, life: _life, knownBy: _knownBy, public: _public, because: _because, ...rest } = event.properties;
+  const { changeSubject: _subject, thread: _thread, life: _life, knownBy: _knownBy, public: _public, because: _because, ...rest } = event.properties;
   return {
     ...tool,
     schema: {

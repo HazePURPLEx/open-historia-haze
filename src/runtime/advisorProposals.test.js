@@ -92,6 +92,9 @@ test("what the Advisor marks as only asked waits, all of it, and the mark is not
   const after = vetAdvisorReply(["It is £400.", met, "", ASKED_MARK, add, "[SCHEDULE] plan | date: 2016-01-09 | what: collect it"].join("\n"), { asked: "Maybe I'll buy the silver watch." });
   assert.deepEqual(after.held, [add, "[SCHEDULE] plan | date: 2016-01-09 | what: collect it"]);
   assert.equal(after.reply, ["It is £400.", met, ""].join("\n"));
+  // Only record lines: what else stands in square brackets is left where it is.
+  const other = vetAdvisorReply(`${ASKED_MARK}\n[RECORDS]\n${add}\n[WARLORD'S LEDGER] enemy add | name: Kane\n[JAX] Good luck.`, { asked: "Maybe." });
+  assert.deepEqual([other.held, other.reply], [[add, "[WARLORD'S LEDGER] enemy add | name: Kane"], "[RECORDS]\n[JAX] Good luck."]);
   // Set off, or in front of the one line it is about.
   assert.deepEqual(vetAdvisorReply(`**[Only asked]**\n${add}`, { asked: "Maybe." }).held, [add]);
   const front = vetAdvisorReply(`${ASKED_MARK} ${add}\n${met}`, { asked: "Maybe." });

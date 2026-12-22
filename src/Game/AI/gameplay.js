@@ -533,6 +533,7 @@ import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
+import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
@@ -3530,6 +3531,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (variables?.lifeMix && !amendRetry) {
     if (variables.worldChangesContext) blocks.push(variables.worldChangesContext);
     blocks.push(lifeMixBlock(variables.lifeMix, { player: leaderName, country: normalizeArray(variables.lifeCountries)[0] || "", last: normalizeString(world?.lifeMix?.short) }));
+    // And what is still open in his life from the skips before (runtime/lifeThreads.js).
+    if (variables.lifeThreadsContext) blocks.push(variables.lifeThreadsContext);
   }
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -20776,7 +20779,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const ordersLeft = actionsLeft(normalizeActions(playerActionsFor(bundle.actions, bundle.game, bundle.world)), state.generatedSoFar);
       const deeds = state.life && !context.amend ? hisDeeds(bundle.world, { from: originDate, to: segmentTarget, orders: segmentIndex > 0 ? Math.min(plannedActionShare, ordersLeft.length) : plannedActionShare }) : null;
       const mixSpan = { spanDays: segmentCount > 1 ? spanDays : safeDays, totalDays: safeDays };
-      const lifeMost = deeds ? lifeMostFor(bundle.world, deeds) : Infinity;
+      // The storylines of his life as this part of the skip finds them, an earlier part's steps included.
+      const threadsAt = { date: state.segmentOrigin, dropped: bundle.world?.lifeThreads };
+      const threadEvents = state.life ? normalizeEvents([...normalizeArray(bundle.events), ...state.generatedSoFar]) : [];
+      const lifeMost = deeds ? lifeMostFor(bundle.world, deeds, { threads: liveThreadCount(threadEvents, threadsAt) }) : Infinity;
       const fewer = deeds ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan }).total - lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }).total : 0;
       const pacedMin = Math.max(1, askedMin - fewer);
       const pacedMax = Math.max(pacedMin, askedMax - fewer);
@@ -20873,6 +20879,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         worldChangesContext: state.life && !context.amend ? worldChangesBlock({
           events: segmentBundle.events, countries: state.life.countries,
           date: state.segmentOrigin, gifts: ledgerWorld?.character?.gifts,
+        }) : "",
+        lifeThreadsContext: state.life && !context.amend ? skipThreadsBlock(threadEvents, {
+          ...threadsAt, player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country),
         }) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
@@ -21570,6 +21579,16 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         stopDate: normalizeString(payload?.stopDate) || segmentTarget,
         round: (bundle.game.round || 1) + 1,
       });
+      // A storyline of his life is told by its number in the list this part was sent: kept by its name (lifeThreads.js).
+      if (state.life) {
+        const told = numberedThreads(threadEvents, threadsAt);
+        for (const event of normalizeArray(payload.events)) {
+          if (!event?.thread) continue;
+          const thread = withThreadNamed(event.thread, told);
+          if (thread) event.thread = thread;
+          else delete event.thread;
+        }
+      }
       state.segmentPayloads.push(payload);
       state.scriptedEventState = scriptedCommit.state;
       state.scriptedEventPending={};

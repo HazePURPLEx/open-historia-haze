@@ -80,6 +80,9 @@ const wordsIn = (text) => String(text ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boo
 // before: "I buy the watch, I don't haggle" waited for his "do it" for its "don't" (HazePURPLEx, 2026-12-22, BUGS.md B-41).
 export const ASKED_MARK = "[ONLY ASKED]";
 const ASKED = taggedLine("ONLY ASKED");
+// A record line, by its own tag: after the mark another line in square brackets ("[RECORDS]", "[JAX] Good luck.") is no
+// change of anything, and is left where it is.
+const RECORD = taggedLine("(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|STORYLINES?|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?|ORDER)");
 // A message that is nothing but questions orders nothing, whatever the Advisor wrote for it: by its question marks alone.
 // A word or two before one ("Hey JAX. Should I…?") is only how he starts.
 const onlyQuestions = (text) => {
@@ -120,14 +123,14 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
     // The mark on a line of its own is for every record line after it; in front of one, for that one.
     const line = mark ? mark[1].trim() : written;
     if (mark && !line) { marked = true; continue; }
-    const tag = recordTagOf(line);
-    if (!tag) { kept.push(line); continue; }
+    const waits = (marked || mark) && RECORD.test(line);
+    if (!waits && !recordTagOf(line)) { kept.push(line); continue; }
     const key = oneLine(line).toLowerCase();
     if (seen.has(key) || records.has(recordOf(line))) { repeats.push(line); continue; }
     seen.add(key);
     // Held: what the Advisor says he only asked about, and what would last where all he sent is questions. Everything
     // else is his doing, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
-    if (marked || mark || (asks && (homeOfLine(line).length || isLastingLine(line)))) { held.push(line); continue; }
+    if (waits || (asks && (homeOfLine(line).length || isLastingLine(line)))) { held.push(line); continue; }
     kept.push(line);
   }
   return { reply: kept.join("\n"), held, repeats };
@@ -139,7 +142,7 @@ export const withoutAsked = (reply) => {
   return String(reply ?? "").split("\n").filter((line) => {
     const mark = ASKED.exec(line);
     if (mark) { marked ||= !mark[1].trim(); return false; }
-    return !(marked && recordTagOf(line));
+    return !(marked && RECORD.test(line));
   }).join("\n");
 };
 
