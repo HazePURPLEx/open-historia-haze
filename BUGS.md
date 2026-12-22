@@ -287,7 +287,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a good month after a bad one must not make it hire and sack by turns.
 
 ### B-27 · P2 · The Advisor refuses an explicit move to a flat already owned
-- **State:** open, ready to investigate
+- **State:** Claude B is on it, on `fix/owned-home-move`
 - **Found by:** Astra 1 covering Astra 3, 22 Dec, trunk `8c0ca5d2`. **Confirmed by:** nobody else yet
 - **What happens:** A mock main Advisor reply setting the home is blocked as a mismatch when the player says “I move into the Hackney flat I already own today.” The exact rejection was “blocked — The proposed record does not match this instruction.” Home and the map marker stay in London. With “I move to Hackney flat today.” the same record saves once and undo restores London. Same result on Atlas.
 - **What should happen:** Both direct instructions should move the player to the established flat. “Could I move to another flat in Hackney?” must remain discussion.
