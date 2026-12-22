@@ -1,6 +1,6 @@
 # The light one-person skip covers Actions too
 
-**22 December 2026 · Claude B · `skip/lean-actions`.** Built on the trunk at `1b7971c2`. On a branch of its own: **the owner tries it with his real AI before anyone merges it.**
+**22 December 2026 · Claude B · `skip/lean-actions`.** Started from the trunk at `1b7971c2`; `b3ce71a6` (the people on the map, the Atlas, lasting changes at home) is merged in. On a branch of its own: **the owner tries it with his real AI before anyone merges it.**
 
 ## For the owner
 One ordinary Action ("my uncle gives me £20,000 and I buy a Mini") used to make your AI read all the rules for running a country. Now it doesn't. A skip with Actions reads about a quarter less, and what you order still really happens. None of it was tested with your real AI.
@@ -27,7 +27,8 @@ Characters, prompt and history. The answer's format is the same size as before (
 ## Tests
 - Ten Actions through a whole skip on both versions, the answers written from the new page alone: a rocket launch, an Ion Beam strike on Pyongyang, a lab in Hackney, Iceland taken, a regiment raised, a war with its name, a new Prime Minister, a new party, a trade pact, Calais sold by its city's name. The saved world is the same in both. A base no Action ordered was thrown out in both.
 - The money, people, home, law and other cases of `repro/actions/` on the board: the same saved world in both.
-- `lifeSkipText.test.js` and `lifeOrderLevers.test.js`. `npm test`: 13,890 pass, the 24 known failures and no others. `npx vite build` passes.
+- `lifeSkipText.test.js` and `lifeOrderLevers.test.js`. `npm test`, the full suite with `b3ce71a6` in: 13,914 pass, the 24 known failures and no others. `npx vite build` passes.
+- With `b3ce71a6` in, all of the above was run again against it: the same saved world every time (196,617 characters against 152,300 for the ten Actions). A skip with an Action is still told of lasting changes at home.
 
 ## Players see
 Notice `2026-12-lighter-action-skips`. No visual change.
