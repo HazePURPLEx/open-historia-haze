@@ -2,7 +2,7 @@
 import { atlasWorldPaint } from "../style/buildAtlasStyle.js";
 import { SEA, STREETS_FROM, streetLayers } from "../style/streets.js";
 import { enforceMapLayerOrder, ABOVE_FILLS } from "../../mapLayerOrder.js";
-import { HEIGHTS_SOURCE, STREETS_SOURCE, STREETS_URL } from "./source.js";
+import { FAR_SOURCE, HEIGHTS_SOURCE, STREETS_SOURCE, STREETS_URL } from "./source.js";
 
 // No answer for this long, while some is waited for, is none.
 const SILENCE_MS = 10_000;
@@ -16,6 +16,11 @@ const RETRY_MOST_MS = 300_000;
 
 // Whether the street server answers.
 const answers = () => fetch(STREETS_URL, { cache: "no-store", signal: AbortSignal.timeout(SILENCE_MS) }).then(({ ok }) => ok, () => false);
+
+// The world as seen from afar, kept beneath the heights at every zoom. Zooming asks for new tiles at each step and drops
+// those not yet come, and MapLibre shows nothing where it holds neither the tile nor the ones inside it: without this
+// the land was the colour of the deep sea until its heights arrived. All its tiles, 85, fit in the map's cache.
+const FAR_ZOOM = 3;
 
 // From afar the heights have holes in the Caspian, in blocks: its middle is one colour until they are whole.
 const CASPIAN = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[
@@ -39,9 +44,11 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
       { id: "atlas-ocean", type: "background", paint: { "background-color": paint.ocean } },
       { id: "atlas-relief", type: "raster", source: "atlas-relief", paint: paint.relief },
       ...(offline ? [] : [
+        { id: "atlas-heights-far", type: "color-relief", source: FAR_SOURCE, paint: paint.heights },
         { id: "atlas-heights", type: "color-relief", source: HEIGHTS_SOURCE, paint: paint.heights },
         { id: "atlas-land", type: "background", paint: paint.land },
         ...streets.slice(0, ground),
+        { id: "atlas-depths-far", type: "color-relief", source: FAR_SOURCE, maxzoom: 5, paint: paint.depthsFar, metadata: ABOVE_FILLS },
         { id: "atlas-depths", type: "color-relief", source: HEIGHTS_SOURCE, paint: paint.depths, metadata: ABOVE_FILLS },
         { id: "atlas-hills", type: "hillshade", source: HEIGHTS_SOURCE, paint: paint.hills, metadata: ABOVE_FILLS },
         { id: "atlas-caspian", type: "fill", source: "atlas-caspian", maxzoom: 5, paint: { "fill-color": SEA }, metadata: ABOVE_FILLS },
@@ -49,12 +56,12 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
       ]),
     ];
   };
-  const ids = ["atlas-ocean", "atlas-relief", "atlas-heights", "atlas-land", "atlas-depths", "atlas-hills", "atlas-caspian", ...streets.map(({ id }) => id)];
+  const ids = ["atlas-ocean", "atlas-relief", "atlas-heights-far", "atlas-heights", "atlas-land", "atlas-depths-far", "atlas-depths", "atlas-hills", "atlas-caspian", ...streets.map(({ id }) => id)];
 
   function clear() {
     if (!map.style) return;
     for (const id of [...ids].reverse()) if (map.getLayer(id)) map.removeLayer(id);
-    for (const id of ["atlas-relief", "atlas-caspian", HEIGHTS_SOURCE, STREETS_SOURCE]) if (map.getSource(id)) map.removeSource(id);
+    for (const id of ["atlas-relief", "atlas-caspian", FAR_SOURCE, HEIGHTS_SOURCE, STREETS_SOURCE]) if (map.getSource(id)) map.removeSource(id);
   }
 
   function draw() {
@@ -63,6 +70,9 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
         tiles: ["/offline-relief/{z}/{y}/{x}.jpg"], attribution: "Relief: NOAA/NCEI ETOPO1" });
     }
     if (!offline) {
+      if (!map.getSource(FAR_SOURCE)) {
+        map.addSource(FAR_SOURCE, { type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: FAR_ZOOM, tiles: [heightTiles] });
+      }
       if (!map.getSource(HEIGHTS_SOURCE)) {
         map.addSource(HEIGHTS_SOURCE, { type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12, tiles: [heightTiles] });
       }

@@ -31,6 +31,12 @@ The credit on the map (OpenStreetMap, OpenFreeMap, OpenMapTiles, Mapzen, NOAA) i
 
 Layers that lie over the countries carry `ABOVE_FILLS` (`mapLayerOrder.js`), which keeps them under borders, names and everything the player clicks.
 
+**Zooming fast.** MapLibre drops the tiles it was waiting for at each step, and where it holds neither a tile nor those inside it, it draws
+nothing: the land was the deep sea's colour until its heights came. `FAR_SOURCE` is the same heights at levels 0 to 3, 85 tiles that stay in the
+map's cache, drawn beneath the near ones at every zoom. Measured with a slow server (a quarter of a second a tile), 23 seconds of zooming between London and
+New York: a quarter or more of the picture wrong for about 8 seconds before, under 4 after. [Before and after](pictures/zoom.png), on stand-in tiles.
+Tried and left out, as they gained nothing: keeping dropped requests going, and a cache of 400 tiles.
+
 Below 5 the height tiles have holes in the Caspian, in blocks. `CASPIAN` in `mount.js` covers them.
 
 Tests: `node --test src/Game/Map/atlas/atlas.test.js`.

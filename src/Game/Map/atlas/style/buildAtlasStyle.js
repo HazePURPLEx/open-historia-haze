@@ -26,6 +26,8 @@ export const atlasWorldPaint = ({ reducedMotion = false, online = true } = {}) =
   ocean: "#073953",
   heights: { "color-relief-color": HEIGHTS, "color-relief-opacity": 1 },
   depths: { "color-relief-color": DEPTHS, "color-relief-opacity": ramp(6, 1, 11, 0.55) },
+  // The same from the far tiles, until the near ones come. Gone close in, where they are too coarse for a steep coast.
+  depthsFar: { "color-relief-color": DEPTHS, "color-relief-opacity": ramp(4, 1, 5, 0) },
   hills: {
     "hillshade-exaggeration": ramp(2, 0.5, 6, 0.42, 9, 0.34, 12, 0.24, 15, 0.12),
     "hillshade-shadow-color": "#1B2A2E", "hillshade-highlight-color": "#FFF7E2", "hillshade-accent-color": "#3A4436",

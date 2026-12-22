@@ -4,7 +4,7 @@ import test from "node:test";
 import { expression, latest, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { COUNTRY_STOPS, atlasWorldPaint, deepened } from "./style/buildAtlasStyle.js";
 import { STREETS_FROM, streetLayers } from "./style/streets.js";
-import { HEIGHTS_SOURCE, STREETS_SOURCE, STREETS_URL, atlasAvailable } from "./host/source.js";
+import { FAR_SOURCE, HEIGHTS_SOURCE, STREETS_SOURCE, STREETS_URL, atlasAvailable } from "./host/source.js";
 import { mountAtlas } from "./host/mount.js";
 
 globalThis.requestAnimationFrame ??= (fn) => setTimeout(fn, 0);
@@ -80,6 +80,24 @@ test("streets come from one address with no key, for the whole world", async () 
   assert.equal(states.at(-1), "streets");
   unmount();
   assert.deepEqual([map.layers.length, map.sources.size, map.heard.size], [0, 0, 0]);
+});
+
+test("the far heights lie under the near ones, so a tile not yet come is never the deep sea's colour", async () => {
+  const { map, unmount } = mounted();
+  await tick();
+  const ids = map.layers.map(({ id }) => id), after = (one, two) => assert.ok(ids.indexOf(one) >= 0 && ids.indexOf(one) < ids.indexOf(two), `${one} under ${two}`);
+  after("atlas-ocean", "atlas-heights-far");
+  after("atlas-heights-far", "atlas-heights");
+  after("atlas-water", "atlas-depths-far");
+  after("atlas-depths-far", "atlas-depths");
+  after("atlas-depths-far", "atlas-caspian");
+  const far = map.getSource(FAR_SOURCE), near = map.getSource(HEIGHTS_SOURCE);
+  assert.deepEqual(far.tiles, near.tiles);
+  // The whole of it, levels 0 to 3, has to fit in the cache of a small window (MapLibre: tiles in view, times five).
+  assert.ok(far.maxzoom <= 3);
+  // Too coarse for a steep coast close in.
+  assert.equal(atlasWorldPaint().depthsFar["color-relief-opacity"].at(-1), 0);
+  unmount();
 });
 
 test("streets that cannot be had leave the world map, and come back with the network", async () => {
