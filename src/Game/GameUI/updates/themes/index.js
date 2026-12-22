@@ -53,7 +53,10 @@ import { PATH_CHROME } from "./pathOrdersChrome.js";
 import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
+const LIVING_ATLAS_CHROME = { ...DIPLOMATIC_ATLAS_CHROME, button: { ...DIPLOMATIC_ATLAS_CHROME.button, background: "#f2c14e", borderColor: "#f2c14e" } };
+
 export const THEMES = Object.freeze({
+  livingAtlas: { Page: lazy(() => import("./LivingAtlas.jsx")), chrome: LIVING_ATLAS_CHROME },
   herTurn: { Page: lazy(() => import("./HerTurn.jsx")), chrome: HER_TURN_CHROME },
   contactSheet: { Page: lazy(() => import("./ContactSheet.jsx")), chrome: CONTACT_SHEET_CHROME },
   pathOrders: { Page: lazy(() => import("./PathOrders.jsx")), chrome: PATH_CHROME },

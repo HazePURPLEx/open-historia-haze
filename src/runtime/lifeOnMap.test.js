@@ -211,3 +211,25 @@ test("his countries at peace, or one of them at war", async () => {
   assert.equal(lifeAtPeace({}, ["United Kingdom"], { fielded: ["United Kingdom"] }), false, "on a battlefield");
   assert.equal(lifeAtPeace({ wars }, []), false, "no countries: the world in full");
 });
+
+test("only what is at his door is set round him; the rest stand where they are, and he is at the home he lives in", async () => {
+  const remembered = [{ name: "His room", near: "London", lat: 51.545, lng: -0.0553 }, { name: "The corner shop", near: "London", lat: 51.547, lng: -0.056 }, { name: "Putney, London", near: "London", lat: 51.469, lng: -0.217 }];
+  const find = placeFinder({ entries, remembered });
+  const sheet = (home, more = []) => ({ ...(home ? { schedule: { settings: { home } } } : {}), character: { identities: [{ id: "i", name: "Nightfall" }], possessions: [{ name: "His room", category: "Properties", location: "London", home: true }, ...more], businesses: [{ name: "Shop", location: "The corner shop" }] }, circle: { people: [{ name: "Harriet", group: "people", where: "Putney, London" }] } });
+  // His diary with no home yet, or only the town his home is in: at the home's own spot. Elsewhere, where it says.
+  for (const home of ["", "London", "His room"]) assert.deepEqual([lifeOnMap(sheet(home), "2016-01-05", find).him.lng, lifeOnMap(sheet(home), "2016-01-05", find).him.lat], [-0.0553, 51.545], home);
+  assert.equal(lifeOnMap(sheet("Oxford"), "2016-01-05", find).him.lng, -1.25);
+  // The home of an identity of his is not where he lives.
+  const other = sheet("", [{ name: "Safe house", category: "Properties", location: "Oxford", home: true, heldBy: "Nightfall" }]);
+  other.character.possessions = other.character.possessions.slice(1);
+  assert.equal(lifeOnMap(other, "2016-01-05", find).him, null);
+  const data = lifeFeatures(lifeOnMap(sheet("London"), "2016-01-05", find), { label: "R" });
+  assert.deepEqual(data.nearRing.features.map((feature) => feature.properties.name), ["His room", "Shop"]);
+  assert.deepEqual(data.around.features.map((feature) => [feature.properties.name, feature.properties.slot, ...feature.geometry.coordinates]), [["Harriet", 0, -0.217, 51.469]]);
+  assert.equal(data.him.features[0].properties.near, 3);
+  // Every layer has its source, and its place among the map's layers.
+  const { LIFE_LAYERS, lifeSources } = await import("../Game/Map/lifeLayerStyle.js");
+  const { readFile } = await import("node:fs/promises");
+  const order = await readFile(new URL("../Game/Map/mapLayerOrder.js", import.meta.url), "utf8");
+  for (const layer of LIFE_LAYERS) { assert.ok(lifeSources(data)[layer.source], layer.id); assert.ok(order.includes(`"${layer.id}"`), layer.id); }
+});

@@ -47,7 +47,9 @@ test("N029: gameplay and settings share a local visibility policy without publis
   const settings = fs.readFileSync(path.join(here, "../../GameUI/settings.jsx"), "utf8");
   assert.match(settings, /<PolityLabelVisibilitySetting hidden=\{mapSettings\.hideCountryLabels\} \/>/);
   assert.match(settings, /type="range"[\s\S]*?value=\{cutoff\}[\s\S]*?onChange=\{\(event\) => setPolityLabelMaxZoom\(event\.target\.value\)\}/);
-  assert.match(nations, /const labelMaxZoom = usePolityLabelMaxZoom\(\)/);
+  assert.match(nations, /const preferredLabelZoom = usePolityLabelMaxZoom\(\)/);
+  assert.match(nations, /const labelMaxZoom = atlasFill \? Math\.min\(6\.5, preferredLabelZoom\) : preferredLabelZoom;/);
+  assert.match(nations, /polityLabelVisibilityFor\(labelMaxZoom\)/);
   assert.equal(nations.match(/maxzoom=\{labelMaxZoom\}/g)?.length, 6);
   assert.match(nations, /<PolityTextLayer[\s\S]*?visibility=\{labelVisibility\}/);
   assert.match(nations, /buildPolityTextPtr1Records\(\{[\s\S]*?\}\), \[polityLabelCollections\.ptrLabelData, polityLabelCollections\.labelData\]\)/);

@@ -1,6 +1,7 @@
 /*! Open Historia — map scene composition © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React from "react";
 import { useMap } from "react-map-gl/maplibre";
+import { useAtlasLayers } from "./atlas/host/useAtlas.js";
 import Nations from "./Nations";
 import Cities from "./Cities";
 import MarkersLayer from "./MarkersLayer.jsx";
@@ -156,7 +157,8 @@ const MapFillProbe = () => {
 // into that world lives here, in deliberate paint/placement order. Keeping the
 // scene graph behind one boundary keeps layer changes decoupled from
 // projection, terrain, or GPU lifecycle.
-const MapScene = ({ isGlobe = false, body = "earth" }) => {
+const MapScene = ({ isGlobe = false, body = "earth", atlasOwner = null }) => {
+  const atlasFill = useAtlasLayers(atlasOwner);
   const fillProbeEnabled = React.useMemo(() => isMapFillProbeEnabled(), []);
   // The Moon or Mars view (runtime/mapBody.js): only what is on it, its bases
   // and their claims, under the stars; nothing of the Earth's, and no Earth day and night on it.
@@ -173,7 +175,7 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
   return (
     <>
       {fillProbeEnabled && <MapFillProbe />}
-      <Nations isGlobe={isGlobe} />
+      <Nations isGlobe={isGlobe} atlasFill={atlasFill} />
       <SeasonLayers isGlobe={isGlobe} />
       <IceLayers />
       <WarGeographyLayers />

@@ -1,5 +1,6 @@
 /*! Open Historia — portions (custom-regions tier-2 rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { deepened } from "./atlas/style/buildAtlasStyle.js";
 import { markPolitiesReady } from "../../runtime/mapReadiness.js";
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { onRegionSelected, onOceanClicked, dismissRegionPopup } from "../Selection/Regions";
@@ -241,6 +242,8 @@ const DETAIL_FILL_COLOR = [
   ["feature-state", "fillColor"],
   "rgba(0, 0, 0, 0)",
 ];
+const ATLAS_CUSTOM_FILL_COLOR = deepened(CUSTOM_FILL_COLOR);
+const ATLAS_DETAIL_FILL_COLOR = deepened(DETAIL_FILL_COLOR);
 
 // GADM region ids contain a dot ("DEU.2_1"); author-drawn regions ("reg_...")
 // don't. On custom maps, GADM regions crossfade between two sources: the seed
@@ -322,7 +325,7 @@ const DISPUTED_TILE_FILL_OPACITY = POLITICAL_FILL_OPACITY;
 
 const PERF_MAP_WARN_MS = 40;
 
-const WorldMap = ({ isGlobe = false }) => {
+const WorldMap = ({ isGlobe = false, atlasFill = null }) => {
   const { current: map } = useMap();
   // Between a WebGL context loss and its restore MapLibre has no style, and
   // getLayer throws. A render in that window (a turn landing) must not crash;
@@ -387,7 +390,8 @@ const WorldMap = ({ isGlobe = false }) => {
   // A player's own choice from Settings > Map. Empty means "whatever the
   // scenario author set", so it changes nothing until it is filled in.
   const labelFontOverride = useMapSettingValue(MAP_SETTING_KEYS.labelFont);
-  const labelMaxZoom = usePolityLabelMaxZoom();
+  const preferredLabelZoom = usePolityLabelMaxZoom();
+  const labelMaxZoom = atlasFill ? Math.min(6.5, preferredLabelZoom) : preferredLabelZoom;
   const labelVisibility = useMemo(() => polityLabelVisibilityFor(labelMaxZoom), [labelMaxZoom]);
   // PTR-1.7 is the default polity-name renderer The old MapLibre
   // label stack remains mounted only as a last-resort fallback while PTR is
@@ -3232,7 +3236,7 @@ const WorldMap = ({ isGlobe = false }) => {
 
   // A scenario's own lighter fill ramp, only while its relief tiles are shown.
   const shownRelief = useSyncExternalStore(subscribeShownRelief, getShownRelief, getShownRelief);
-  const reliefFillStops = shownRelief?.fillOpacity || null;
+  const reliefFillStops = atlasFill || shownRelief?.fillOpacity || null;
   const politicalFillOpacity = useMemo(
     () => (reliefFillStops ? buildScenarioReliefFillOpacity(reliefFillStops) : POLITICAL_FILL_OPACITY),
     [reliefFillStops],
@@ -3246,16 +3250,19 @@ const WorldMap = ({ isGlobe = false }) => {
     : reliefFillStops
       ? buildScenarioReliefFillOpacity(reliefFillStops, FILL_HIDDEN)
       : buildPoliticalFillOpacity(FILL_HIDDEN)), [diplomaticOn, highlightColors, reliefFillStops]);
+  // The Living Atlas shows the same colours deeper, as the ground lies under them.
+  const detailFillColor = atlasFill ? ATLAS_DETAIL_FILL_COLOR : DETAIL_FILL_COLOR;
+  const customFillColor = atlasFill ? ATLAS_CUSTOM_FILL_COLOR : CUSTOM_FILL_COLOR;
   const stockRegionsFillPaint = useMemo(
     () => customActive
       ? {
-          "fill-color": DETAIL_FILL_COLOR,
+          "fill-color": detailFillColor,
           "fill-opacity": hiddenAwareFillOpacity,
           "fill-antialias": false,
-          "fill-outline-color": DETAIL_FILL_COLOR,
+          "fill-outline-color": detailFillColor,
         }
       : { "fill-opacity": 0 },
-    [customActive, hiddenAwareFillOpacity],
+    [customActive, detailFillColor, hiddenAwareFillOpacity],
   );
   const transitionAwareFillOpacity = customFlag ? hiddenAwareFillOpacity : 0;
   const customFarFillOpacity = transitionAwareFillOpacity;
@@ -3278,8 +3285,8 @@ const WorldMap = ({ isGlobe = false }) => {
     // font wins over it, and the player's own Settings > Map override wins over
     // both - it is the one setting whose whole purpose is to overrule what the
     // author picked.
-    () => [labelFontOverride || labelFont || "Georgia", "Georgia", "Times New Roman", "Palatino Linotype", "serif"],
-    [labelFont, labelFontOverride],
+    () => [labelFontOverride || labelFont || (atlasFill ? "Cinzel" : "Georgia"), "Georgia", "Times New Roman", "Palatino Linotype", "serif"],
+    [labelFont, labelFontOverride, atlasFill],
   );
 
   // PTR-1.7 consumes every canonical worker polity record regardless of the
@@ -3476,10 +3483,10 @@ const WorldMap = ({ isGlobe = false }) => {
               : undefined}
           filter={canonicalCustomFarStockGeometryFilter}
           paint={{
-            "fill-color": CUSTOM_FILL_COLOR,
+            "fill-color": customFillColor,
             "fill-opacity": customFarFillOpacity,
             "fill-antialias": false,
-            "fill-outline-color": CUSTOM_FILL_COLOR,
+            "fill-outline-color": customFillColor,
           }}
         />
         <Layer
@@ -3488,10 +3495,10 @@ const WorldMap = ({ isGlobe = false }) => {
           beforeId={hasMapLayer("polity-boundaries-shadow") ? "polity-boundaries-shadow" : undefined}
           filter={canonicalCustomAuthoritativeGeometryFilter}
           paint={{
-            "fill-color": CUSTOM_FILL_COLOR,
+            "fill-color": customFillColor,
             "fill-opacity": customAuthoredFillOpacity,
             "fill-antialias": false,
-            "fill-outline-color": CUSTOM_FILL_COLOR,
+            "fill-outline-color": customFillColor,
           }}
         />
         {/* Only the province strokes disappear at overview zoom. Keep the
@@ -3527,10 +3534,10 @@ const WorldMap = ({ isGlobe = false }) => {
               : undefined}
           filter={customFarStockGeometryFilter}
           paint={{
-            "fill-color": CUSTOM_FILL_COLOR,
+            "fill-color": customFillColor,
             "fill-opacity": customFarFillOpacity,
             "fill-antialias": false,
-            "fill-outline-color": CUSTOM_FILL_COLOR,
+            "fill-outline-color": customFillColor,
           }}
         />
         <Layer
@@ -3539,10 +3546,10 @@ const WorldMap = ({ isGlobe = false }) => {
           beforeId={hasMapLayer("polity-boundaries-shadow") ? "polity-boundaries-shadow" : undefined}
           filter={customAuthoritativeGeometryFilter}
           paint={{
-            "fill-color": CUSTOM_FILL_COLOR,
+            "fill-color": customFillColor,
             "fill-opacity": customAuthoredFillOpacity,
             "fill-antialias": false,
-            "fill-outline-color": CUSTOM_FILL_COLOR,
+            "fill-outline-color": customFillColor,
           }}
         />
         <Layer

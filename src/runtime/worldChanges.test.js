@@ -65,6 +65,16 @@ test("5.4.1 home and local chief query use the accepted timeline, including old 
   assert.ok(brief(events).length > 500);
 });
 
+test("the same thing under two subjects: both are told, newest first, and the newer date wins", () => {
+  const block = brief(reload([publicNews, {
+    ...publicNews, date: "2016-02-01", title: "Orbital line closes for good", changeSubject: "Orbital line",
+  }]));
+  assert.match(block, /Where two disagree, the newer date is how things stand now\./);
+  assert.ok(block.indexOf("Orbital line closes") > 0);
+  assert.ok(block.indexOf("Orbital line closes") < block.indexOf("London rail opens"));
+  assert.match(block, /"date":"2016-02-01"/);
+});
+
 test("a replacement, a stopped skip, rollback and replay show one current result", () => {
   const first = reload([publicNews]);
   const closure = { ...publicNews, date: "2016-02-01", title: "London rail closes its orbital line permanently" };

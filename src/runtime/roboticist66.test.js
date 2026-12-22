@@ -8,6 +8,8 @@ import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { normalizeWorldState } from "./gameState.js";
 import { powersLastBlock } from "./powersInPlay.js";
+import { lifeOnMap, placeFinder } from "./lifeOnMap.js";
+import { buildCityPlaceEntries } from "./placeSearch.js";
 
 const load = async (version) => {
   const zip = await JSZip.loadAsync(await readFile(new URL(`../../scenarios/Fate-London-Roboticist-${version}-Scenario.zip`, import.meta.url)));
@@ -53,6 +55,8 @@ test("Roboticist 6.6: Magnetism, Dick's calls and her voice agree with the game,
     for (const v of copy.data.world.household.bedroom.voices) if (v.name === "Her pussy") delete v.sounds;
     // (And, later the same day, that his Actions happen as written: the test below.)
     for (const task of ["jumpForward", "autoJumpForward"]) { delete copy.data.prompts.guidance.tasks[task].orders; delete copy.data.prompts.guidance.tasks[task].difficulty; }
+    // (And where on the map her part of London is, 2026-12-22: the last test.)
+    delete copy.data.world.character.places;
     copy.data.world.simulationRules = copy.data.world.simulationRules.replace(/A crime (never silently succeeds just because he ordered it|he orders happens as he wrote it, but never silently: the law can still answer it)\./, "");
     return copy;
   };
@@ -87,4 +91,19 @@ test("Roboticist 6.6: its dated events show the player the event, and the AI the
     assert.ok(shown.description.length > 20, beat.title);
   }
   assert.equal(buildScriptedEventsInstruction(beats).split("[Unless events in play have already changed or prevented it, it happens as it really did.]").length - 1, 20);
+});
+
+// "These icons all appear directly on the player atm looks awkward" (the owner, 2026-12-22): the map knows no "Mayfair" or
+// "Putney", so all seven stood on the middle of London, with his room. Each has her own place now, on the map alone.
+test("Roboticist 6.6: he and the people in his life each stand at their own place on the map", async () => {
+  const { data } = await load("6.6");
+  const world = normalizeWorldState(data.world);
+  const entries = buildCityPlaceEntries([{ name: "London", lng: -0.1207, lat: 51.5232, tier: 3, capital: true, population: 8_000_000 }, { name: "Dubai", lng: 55.3193, lat: 25.2499, tier: 2 }], {});
+  const { him, things } = lifeOnMap(world, "2016-01-01", placeFinder({ entries, remembered: world.character.places }));
+  assert.deepEqual([him.lng, him.lat], [-0.0553, 51.545]);
+  assert.equal(things.length, 12);
+  assert.equal(new Set(things.map((thing) => `${thing.lng},${thing.lat}`)).size, 12);
+  assert.deepEqual(things.filter((thing) => thing.atHim).map((thing) => thing.name), ["Rented room in a shared house in Hackney"]);
+  // His room's own location stays "London": standing for Hackney council reads it (domesticFacts.js).
+  assert.equal(world.character.possessions.find((item) => item.home).location, "London");
 });
