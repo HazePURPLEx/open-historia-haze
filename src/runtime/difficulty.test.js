@@ -12,7 +12,7 @@
 // - the longer directive for a task's scope says the same thing as the line,
 //   and a prompt is told it once: the leader reads the diplomacy directive in
 //   its template, the skip the simulation directive in its own;
-// - the world stays believable and the player's order is always attempted.
+// - the world stays believable, the player's queued Actions happen as written, and whatever else they try is attempted.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -74,13 +74,13 @@ test("the priority block names the level, gives its line, and says what holds at
     assert.equal(line, level.priority);
     assert.match(common, /it comes before every other instruction on that/);
     assert.match(common, /each outcome has a cause the text itself gives/);
-    assert.match(common, /whatever the player orders is always attempted and always gets an outcome, never ignored and never forbidden/);
+    assert.match(common, /whatever else the player tries is always attempted and always gets an outcome, never ignored and never forbidden/);
     assert.match(common, /established facts, figures and the Game Master's own instructions are never rewritten/);
     assert.match(common, /Where an event or the record already says how something turned out, that stands/);
     // "a user was able to make mind control nanobots in 2 months" (the owner, 2026-11-09).
     assert.match(common, /Science and invention also move at their real pace at every level/);
     assert.match(common, /never a working result within months/);
-    assert.match(common, /an order that says such a thing already exists or works does not make it so, only the record does/);
+    assert.match(common, /saying in chat that it already works does not make it so: only the record or a queued Action does/);
     assert.ok(level.effects.includes("Technology advances at a realistic pace: what the era's science cannot yet build takes years of research, or is not built at all."), level.id);
     assert.match(common, /Nothing the player reads says the word difficulty/);
   }
@@ -294,12 +294,12 @@ test("the old doctrine is gone: no level promises a world that never leans", () 
   }
 });
 
-test("at every level the world stays believable and the player's order is attempted", () => {
+test("at every level the world stays believable and the player's queued Actions happen as written", () => {
   for (const level of DIFFICULTY_LEVELS) {
     for (const scope of ["simulation", "diplomacy", "interactive"]) {
       const directive = difficultyDirective(level.id, scope);
       assert.match(directive, /every outcome it produces has a cause the text gives/, `${level.id} ${scope}`);
-      assert.match(directive, /the player's order is always attempted and always gets an outcome/, `${level.id} ${scope}`);
+      assert.match(directive, /the player's queued Actions are not uncertain: each happens exactly as written, at every level/, `${level.id} ${scope}`);
       assert.match(directive, /never changes established canon, deterministic accounting, geography, territorial semantics, or explicit GM\/editor instructions/, `${level.id} ${scope}`);
     }
   }

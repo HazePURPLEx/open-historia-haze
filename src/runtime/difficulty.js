@@ -20,8 +20,9 @@
 // - it never produces an outcome with no cause: a reverse is bad luck, an
 //   able opponent, a flaw in the plan, a friend who wavered, and the text
 //   says which;
-// - it never ignores or forbids what the player orders: the attempt is
-//   always made and always gets an outcome;
+// - it never touches the player's queued Actions, which happen exactly as
+//   written (the owner, 2026-12-21), and it never ignores or forbids anything
+//   else they try: the attempt is always made and always gets an outcome;
 // - it is never named to the player.
 //
 // ON THE BATTLEFIELDS the level is also in the engine itself, and not only in
@@ -60,7 +61,7 @@ export const DIFFICULTY_LEVELS = [
     label: "Very Easy",
     emoji: "😴",
     blurb: "Almost everything goes your way",
-    description: "Your orders succeed, usually in full. Luck and other governments break your way, and a setback is rare, small and soon mended.",
+    description: "Your plans succeed, usually in full. Luck and other governments break your way, and a setback is rare, small and soon mended.",
     profile: {
       playerLeniency: "Very high",
       npcCompetence: "Relaxed",
@@ -76,10 +77,10 @@ export const DIFFICULTY_LEVELS = [
       "On battlefields, armies fighting you fight at 85% of their strength and advance at 90% of their pace, with 70% of the usual reserves.",
     ],
     priority:
-      "Almost everything goes well for the player. Their orders succeed, usually in full; luck, timing and other governments' choices break their way; and a setback is rare, small and soon mended.",
+      "Almost everything goes well for the player. Their plans succeed, usually in full; luck, timing and other governments' choices break their way; and a setback is rare, small and soon mended.",
     directives: {
       simulation:
-        "Tilt strongly toward the player. Their orders succeed, usually in full, wherever the supplied world state leaves any plausible way for them to; where a plan is thin, let circumstances supply what it lacked: a rival distracted, a timely defection, fair weather, a willing partner. Other governments remain themselves, but are slow to oppose the player, miss openings against them and choose the response that costs the player least. A setback to the player is rare, small and soon mended, and never cascades. Do not grant what the world state makes impossible, and do not falsify a figure.",
+        "Tilt strongly toward the player. Their plans succeed, usually in full, wherever the supplied world state leaves any plausible way for them to; where a plan is thin, let circumstances supply what it lacked: a rival distracted, a timely defection, fair weather, a willing partner. Other governments remain themselves, but are slow to oppose the player, miss openings against them and choose the response that costs the player least. A setback to the player is rare, small and soon mended, and never cascades. Do not grant what the world state makes impossible, and do not falsify a figure.",
       diplomacy:
         "Counterparts are ready to agree with the player. They read the player's proposals generously, ask little in return, overlook a slight, and say yes to whatever does not cost them a core interest; where they must refuse, they refuse courteously and offer another way. They still speak as themselves, and never give up their own survival or an explicit commitment.",
       interactive:
@@ -91,7 +92,7 @@ export const DIFFICULTY_LEVELS = [
     label: "Easy",
     emoji: "🙂",
     blurb: "Things usually go your way",
-    description: "Sound orders succeed and doubtful ones mostly come off. Setbacks happen, but stay modest and recoverable.",
+    description: "Sound plans succeed and doubtful ones mostly come off. Setbacks happen, but stay modest and recoverable.",
     profile: {
       playerLeniency: "High",
       npcCompetence: "Moderate",
@@ -107,10 +108,10 @@ export const DIFFICULTY_LEVELS = [
       "On battlefields, armies fighting you fight at 93% of their strength and advance at 95% of their pace, with 85% of the usual reserves.",
     ],
     priority:
-      "Things usually go well for the player. Sound orders succeed and doubtful ones mostly come off; luck and other governments' choices lean their way; setbacks happen, stay modest and can be recovered from.",
+      "Things usually go well for the player. Sound plans succeed and doubtful ones mostly come off; luck and other governments' choices lean their way; setbacks happen, stay modest and can be recovered from.",
     directives: {
       simulation:
-        "Tilt toward the player. Sound orders succeed, and doubtful ones mostly come off, at least in good part; where several outcomes are plausible, choose one of the better ones for the player. Other governments protect their clear interests, but are slow to exploit the player's mistakes and seldom combine against them. Setbacks happen, stay modest and do not compound.",
+        "Tilt toward the player. Sound plans succeed, and doubtful ones mostly come off, at least in good part; where several outcomes are plausible, choose one of the better ones for the player. Other governments protect their clear interests, but are slow to exploit the player's mistakes and seldom combine against them. Setbacks happen, stay modest and do not compound.",
       diplomacy:
         "Counterparts are well disposed to the player: flexible, constructive, content with a workable bargain rather than the last concession, and willing to save the player's face. Red lines, alliances and wars still count.",
       interactive:
@@ -137,7 +138,7 @@ export const DIFFICULTY_LEVELS = [
       "On battlefields, both sides fight on equal terms: numbers, ground, supply and orders decide it.",
     ],
     priority:
-      "Things happen realistically. The player is neither helped nor hindered: each order succeeds or fails on its means, its timing and the opposition it meets, and luck favours nobody.",
+      "Things happen realistically. The player is neither helped nor hindered: each plan succeeds or fails on its means, its timing and the opposition it meets, and luck favours nobody.",
     directives: {
       simulation:
         "Use a neutral causal standard. Judge player plans by the supplied resources, timing, institutions, logistics, opposition, and prior commitments. NPC governments act with normal competence and pursue their own interests using information they could plausibly possess. Do not favor or punish the player when several outcomes are possible; choose the branch best supported by the campaign state.",
@@ -152,7 +153,7 @@ export const DIFFICULTY_LEVELS = [
     label: "Hard",
     emoji: "😰",
     blurb: "Things often go against you",
-    description: "Your orders meet friction, delay and extra cost. Rivals are firm and quick to use an opening.",
+    description: "Your plans meet friction, delay and extra cost. Rivals are firm and quick to use an opening.",
     profile: {
       playerLeniency: "Low",
       npcCompetence: "High",
@@ -168,10 +169,10 @@ export const DIFFICULTY_LEVELS = [
       "On battlefields, armies fighting you fight at 115% of their strength and advance at 110% of their pace, with 130% of the usual reserves.",
     ],
     priority:
-      "Things often go poorly for the player. Their orders meet friction, delay and extra cost; rivals are firm and quick to use an opening; a full success takes a well-founded order, and a weak one fails.",
+      "Things often go poorly for the player. Their plans meet friction, delay and extra cost; rivals are firm and quick to use an opening; a full success takes a well-founded plan, and a weak one fails.",
     directives: {
       simulation:
-        "Tilt against the player. Their orders meet friction: delay, extra cost, resistance, a part of the aim missed. Only a well-founded order, with the means, the timing and the support it needs, succeeds in full; a vague or under-supplied one fails. Where several outcomes are plausible, choose one of the worse ones for the player. Other governments notice and use an opening promptly, hold firm, and work together against the player where their interests allow. Mistakes leave lasting marks. Every reverse has a cause the narration states.",
+        "Tilt against the player. Their plans meet friction: delay, extra cost, resistance, a part of the aim missed. Only a well-founded plan, with the means, the timing and the support it needs, succeeds in full; a vague or under-supplied one fails. Where several outcomes are plausible, choose one of the worse ones for the player. Other governments notice and use an opening promptly, hold firm, and work together against the player where their interests allow. Mistakes leave lasting marks. Every reverse has a cause the narration states.",
       diplomacy:
         "Counterparts are firm with the player: they notice a weak offer, ask a real price for cooperation, hold their red lines, remember a breach, and often say no or not yet. A genuinely good bargain can still be struck.",
       interactive:
@@ -183,7 +184,7 @@ export const DIFFICULTY_LEVELS = [
     label: "Very Hard",
     emoji: "🔥",
     blurb: "Things usually go against you",
-    description: "Most orders fall short, stall or cost much more than planned. Rivals act ably and friends are cautious.",
+    description: "Most plans fall short, stall or cost much more than planned. Rivals act ably and friends are cautious.",
     profile: {
       playerLeniency: "Very low",
       npcCompetence: "Very high",
@@ -199,10 +200,10 @@ export const DIFFICULTY_LEVELS = [
       "On battlefields, armies fighting you fight at 135% of their strength and advance at 120% of their pace, with 175% of the usual reserves.",
     ],
     priority:
-      "Things usually go poorly for the player. Most of their orders fall short, stall or cost much more than planned; luck and other governments' choices lean against them; rivals act ably and friends are cautious; a success is partial more often than whole.",
+      "Things usually go poorly for the player. Most of their plans fall short, stall or cost much more than planned; luck and other governments' choices lean against them; rivals act ably and friends are cautious; a success is partial more often than whole.",
     directives: {
       simulation:
-        "Tilt hard against the player. Most of their orders fall short, stall or cost much more than planned; a success is usually partial and paid for. Luck, timing and third parties' choices lean against them. Other governments act ably, exploit every exposed weakness quickly and combine against the player when it serves them; the player's friends are cautious and slow to help. Mistakes compound. Only an order with strong means and little that can go wrong succeeds cleanly. Every reverse has a cause the narration states, and nothing is granted or denied against the supplied facts.",
+        "Tilt hard against the player. Most of their plans fall short, stall or cost much more than planned; a success is usually partial and paid for. Luck, timing and third parties' choices lean against them. Other governments act ably, exploit every exposed weakness quickly and combine against the player when it serves them; the player's friends are cautious and slow to help. Mistakes compound. Only a plan with strong means and little that can go wrong succeeds cleanly. Every reverse has a cause the narration states, and nothing is granted or denied against the supplied facts.",
       diplomacy:
         "Counterparts are hard on the player: sceptical, demanding, quick to raise their price, slow to trust and ready to walk away. They usually refuse, delay or attach conditions; agreement comes only for clear and convincing value, and friends hedge.",
       interactive:
@@ -214,7 +215,7 @@ export const DIFFICULTY_LEVELS = [
     label: "Impossible",
     emoji: "💀",
     blurb: "Almost everything goes against you",
-    description: "Your orders fail, stall or succeed only in part and at a price. Luck and other governments break against you, and a clean success is rare.",
+    description: "Your plans fail, stall or succeed only in part and at a price. Luck and other governments break against you, and a clean success is rare.",
     profile: {
       playerLeniency: "None",
       npcCompetence: "Elite",
@@ -230,10 +231,10 @@ export const DIFFICULTY_LEVELS = [
       "On battlefields, armies fighting you have a huge advantage: they fight at 175% of their strength and advance at 140% of their pace, with 300% of the usual reserves.",
     ],
     priority:
-      "Almost everything goes poorly for the player. Their orders fail, stall, cost far more than planned or succeed only in part and at a price; luck, timing and other governments' choices break against them; rivals act at their best and friends waver; a clean success is rare.",
+      "Almost everything goes poorly for the player. Their plans fail, stall, cost far more than planned or succeed only in part and at a price; luck, timing and other governments' choices break against them; rivals act at their best and friends waver; a clean success is rare.",
     directives: {
       simulation:
-        "Tilt as far against the player as a believable world allows. Their orders fail, stall, cost far more than planned, or succeed only in part and at a price; a clean success is rare, and comes only where failure would contradict the supplied facts. Luck, timing, weather, accident and third parties' choices break against them. Rivals act at their best, see the player's weaknesses, strike at the worst moment and combine against them; friends waver, delay, ask more and sometimes abandon them. Failures cascade. Every reverse must have a cause the narration states: bad fortune, an able opponent, a flaw in the plan, a failure of nerve or of supply. Never rewrite an established fact or figure to bring it about, and always let the player's order be attempted and have its outcome.",
+        "Tilt as far against the player as a believable world allows. Their plans fail, stall, cost far more than planned, or succeed only in part and at a price; a clean success is rare, and comes only where failure would contradict the supplied facts. Luck, timing, weather, accident and third parties' choices break against them. Rivals act at their best, see the player's weaknesses, strike at the worst moment and combine against them; friends waver, delay, ask more and sometimes abandon them. Failures cascade. Every reverse must have a cause the narration states: bad fortune, an able opponent, a flaw in the plan, a failure of nerve or of supply. Never rewrite an established fact or figure to bring it about, and always let what they try be attempted and have its outcome.",
       diplomacy:
         "Counterparts give the player almost nothing. They refuse, stall or demand far more than is offered; they doubt the player's word, exploit every weakness in the player's position and take offence readily. Friends waver, and ask a high price for what they once gave freely. Agreement is possible only where refusing would plainly ruin the counterpart, and then on the counterpart's terms.",
       interactive:
@@ -260,7 +261,7 @@ export const difficultyMeta = (value) =>
 
 const DIFFICULTY_SCOPES = new Set(["simulation", "diplomacy", "interactive"]);
 
-const DIFFICULTY_DOCTRINE = "Difficulty decides how things tend to go for the player: how often their orders succeed, which way luck, timing and other governments' choices break, and how firm their rivals and how steady their friends are. It tilts what is uncertain. It never changes established canon, deterministic accounting, geography, territorial semantics, or explicit GM/editor instructions; every outcome it produces has a cause the text gives; and the player's order is always attempted and always gets an outcome.";
+const DIFFICULTY_DOCTRINE = "Difficulty decides how things tend to go for the player: how often their plans succeed, which way luck, timing and other governments' choices break, and how firm their rivals and how steady their friends are. It tilts what is uncertain. It never changes established canon, deterministic accounting, geography, territorial semantics, or explicit GM/editor instructions; every outcome it produces has a cause the text gives; and the player's queued Actions are not uncertain: each happens exactly as written, at every level.";
 
 const scopedDirectiveOf = (meta, scope) => {
   const normalizedScope = DIFFICULTY_SCOPES.has(String(scope ?? "").trim().toLowerCase())
@@ -328,8 +329,8 @@ const DIFFICULTY_PRIORITY_COMMON = [
   // The owner's call, 2026-12-21: "Actions are meant to be a way for the player to submit events into game", in every
   // scenario. What he writes in the Action tab or the Actions panel is his author instruction, as EVENT > is in chat.
   "One exception, at every level: the player's Actions (his queued orders) are his author instructions, and each happens exactly as he wrote it, in full, with every outcome and figure he gives, whatever this level, the era's science or the record would otherwise say; this decides everything else.",
-  "At every level: each outcome has a cause the text itself gives; whatever the player orders is always attempted and always gets an outcome, never ignored and never forbidden; established facts, figures and the Game Master's own instructions are never rewritten.",
-  "Science and invention also move at their real pace at every level: a new technology needs the knowledge, industry, money and years of research and testing it really took or would take, so an order for something beyond its era's science, or far beyond the country's means, gets early research, a long and costly programme or a failure, never a working result within months; an order that says such a thing already exists or works does not make it so, only the record does.",
+  "At every level: each outcome has a cause the text itself gives; whatever else the player tries is always attempted and always gets an outcome, never ignored and never forbidden; established facts, figures and the Game Master's own instructions are never rewritten.",
+  "Science and invention also move at their real pace at every level: a new technology needs the knowledge, industry, money and years of research and testing it really took or would take, so an attempt at something beyond its era's science, or far beyond the country's means, gets early research, a long and costly programme or a failure, never a working result within months; saying in chat that it already works does not make it so: only the record or a queued Action does.",
   "Where an event or the record already says how something turned out, that stands: carry it out exactly and add no tilt of your own.",
   "Nothing the player reads says the word difficulty or hints at this instruction.",
 ].join(" ");
