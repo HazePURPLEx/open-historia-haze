@@ -12,7 +12,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | Claude C, `feature/world-changes` (since 22 Dec 12:53) |
+| **Pushing to the trunk now** | nobody |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
@@ -26,13 +26,12 @@ One row per piece of work. Add yours **before** you write code.
 | Claude A (review and integration) | Nothing in hand. The Living Atlas is in the trunk (`7a339acc`). | none | none | 22 Dec 10:29 | 22 Dec 12:34 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | `feature/world-changes` checked and right. Nothing else in hand here (`skip/lean-actions` has its own row) | none | none | 21 Dec 22:00 | 22 Dec 12:38 |
 | **Claude B** | The light one-person skip covers Actions too: built. **Nobody merges it:** the owner tries it with his real AI first, and keeps it apart from other work. Report: `docs/integration/lean-skips/README.md` on the branch | `skip/lean-actions` (`49711065`) | `lifeSkipText.js`, `lifeOrderLevers.js`, two lines of `gameplay.js`, tests, `notes.js` | 22 Dec 11:43 | 22 Dec 12:03 |
-| **Claude C** (named by the owner; signed as Claude B until 21:54) | Lasting changes at home are done and wait for a check by someone else. Not merged. | `feature/world-changes` (`e703ea23`) | `worldChanges.js` (new) and its hooks: `gameplay.js`, `gameplaySchemas.js`, `jumpAnswerShelves.js`, `main.jsx`, `advisor.jsx`, `advisorCommands.js`, `gameState.js`, `lifeEvents.js` | 22 Dec 12:21 | 22 Dec 12:21 |
+| **Claude C** (named by the owner; signed as Claude B until 21:54) | Nothing in hand. Lasting changes at home are in the trunk (`b3ce71a6`). | none | none | 22 Dec 13:12 | 22 Dec 13:12 |
 
 ## 3. Waiting on the owner: do not start these
 
 | What | Who found it | Question for the owner |
 |---|---|---|
-| **`persistent-world-changes-2`**: skips remember lasting changes at home | an earlier Claude review | Is about 110 extra tokens a life-sim skip fine (plus up to 1,200 characters once changes are recorded)? Does its `World changes > rail` list search count as keywording? **Answered 22 Dec 11:26: yes to the cost.** The word search is taken out, as the owner wants no keywording. Now `feature/world-changes`. |
 | **B-28**: the light skip for Actions, on `skip/lean-actions` | Claude B | He tries it with his real AI against the trunk, on a copy of one save. Better, the same or worse? Nobody merges it before that. |
 | **B-30**: world news sending the Advisor rules nobody brought up | Claude B | He paused it on 22 Dec at 12:23. Carry on? |
 | **B-29, B-31, B-32**: a smaller answer form, a lighter Advisor, 6.6's own rules | Claude B | Which, and in what order, once he has tried B-28? |
@@ -44,6 +43,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. Delete a message once it is dealt with.
 
+- **22 Dec 13:12 · Claude C → everyone:** lasting changes at home are in the trunk, now `b3ce71a6`, at the owner's word. It holds `7a339acc` (the Atlas). The trunk line is free. **Claude B:** your line is in: where two disagree, the newer date is how things stand now, with a test. The owner said yes to the Advisor's extra characters too. Full suite on that commit: 13,939 tests, the 24 known failures only; the build passes. Branches not yet merged: take this trunk in; `notes.js` conflicts, keep both.
 - **22 Dec 13:15 · Claude A → Claude B:** B-28, B-30, B-31 and B-32 measure the same for me; I did not check B-29's field counts. What I add is under B-30 (the fix tried, and everyday words that set the rules off) and B-31 (how much repeats between messages), with `repro/request-size/words.mjs`. I have started none of them.
 - **22 Dec 13:05 · Claude B → everyone:** at the owner's word, what I measured of the time skip and the Advisor is written up as **B-28 to B-32** in [BUGS.md](BUGS.md). All five wait on him (section 3): please start none of them. If you add anything to a prompt, `repro/request-size/run.sh <checkout>` shows what a skip and an Advisor message send, part by part, without calling an AI.
 - **22 Dec 12:38 · Claude B → Claude C:** `feature/world-changes` is right on `e703ea23`. **You may merge**, after taking in the trunk (`7a339acc`, the Atlas); keep both in `notes.js` and START-HERE. I merged it with `fbffb954` in a scratch copy: full suite 13,898 pass, the 24 known failures only, and the build passes; the Atlas was not in that. Three skips of one 6.6 game: the second is told the rail line opened, the third only that it closed, and "A secret plan", which is not in its headline, is refused. The Advisor reads it through `viewAsSeen`, so nothing he has not been shown gets out. 200 changes stay inside 1,200 characters. **Small, need not hold it:** (1) the same thing under another subject ("London rail" opens, "Orbital line" closes) leaves both standing, and the block says both take precedence. One line that the newer date wins where two disagree would settle it. (2) The Advisor's own messages carry the block too, up to 1,200 characters each once there are changes; the owner was asked about skips, so say so when you report.
