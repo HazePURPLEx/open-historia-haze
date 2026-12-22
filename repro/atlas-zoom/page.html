@@ -1,0 +1,22 @@
+<!doctype html><link rel=stylesheet href="/@fs__GAME__/node_modules/maplibre-gl/dist/maplibre-gl.css"><style>body,#m{margin:0;width:100vw;height:100vh}</style><div id=m></div>
+<script type=module>
+import * as maplibregl from "/@fs__GAME__/node_modules/maplibre-gl/dist/maplibre-gl.mjs";
+import {mountAtlas} from "/@fs__GAME__/src/Game/Map/atlas/host/mount.js";
+import {COUNTRY_STOPS,deepened} from "/@fs__GAME__/src/Game/Map/atlas/style/buildAtlasStyle.js";
+const data=await (await fetch("/countries.json")).json(); const ramp=s=>["interpolate",["linear"],["zoom"],...s.flat()];
+const map=new maplibregl.Map({container:"m",center:[-10,45],zoom:3,minZoom:2.25,maxZoom:16,fadeDuration:0,pixelRatio:1,maxTileCacheSize:256,canvasContextAttributes:{preserveDrawingBuffer:true},attributionControl:false,
+ transformRequest:u=>u.includes("tiles.openfreemap.org")?{url:"http://127.0.0.1:5301/planet"}:{url:u},
+ style:{version:8,sources:{r:{type:"geojson",data}},layers:[{id:"custom-regions-fill",type:"fill",source:"r",paint:{"fill-color":deepened(["get","c"]),"fill-opacity":ramp(COUNTRY_STOPS.streets)}}]}});
+window.map=map; if(new URLSearchParams(location.search).get("keep"))map.cancelPendingTileRequestsWhileZooming=false; const cz=+new URLSearchParams(location.search).get("cache"); if(cz){map._maxTileCacheSize=cz;map._maxTileCacheZoomLevels=12} map.on("load",()=>{mountAtlas(map,{heightTiles:"http://127.0.0.1:5301/h/{z}/{x}/{y}.png",reducedMotion:false,report:()=>{}});window.ready=1});
+const W=240,H=120,cv=new OffscreenCanvas(W,H),cx=cv.getContext("2d",{willReadFrequently:true});
+const grab=()=>{cx.drawImage(map.getCanvas(),0,0,W,H);return cx.getImageData(0,0,W,H).data};
+const settled=()=>new Promise(r=>{const f=()=>map.areTilesLoaded()&&map.loaded()?r():map.once("idle",f);map.once("idle",f);map.triggerRepaint()});
+window.settled=settled; window.frames=[];
+window.play=async(steps)=>{const t0=performance.now();let last=-1;const f=()=>{const t=performance.now()-t0;if(t-last<90)return;last=t;frames.push({t,z:map.getZoom(),c:map.getCenter().toArray(),px:grab().slice()})};
+ map.on("render",f);const tick=setInterval(()=>map.triggerRepaint(),100);
+ for(const [c,z,ms,stay] of steps){map.easeTo({center:c,zoom:z,duration:ms,easing:x=>x});await new Promise(r=>setTimeout(r,ms+stay))}
+ clearInterval(tick);map.off("render",f);return frames.length};
+window.pairs=[];window.judge=async()=>{const out=[];const keep=(px)=>{const c=new OffscreenCanvas(W,H);c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(px),W,H),0,0);return c};const sheet=document.createElement("canvas");sheet.width=W*8;sheet.height=H*2*8;const sx=sheet.getContext("2d");let n=0;window.sheet=sheet;for(const f of frames){map.jumpTo({center:f.c,zoom:f.z});await settled();const a=f.px,b=grab();let bad=0,sum=0;for(let i=0;i<a.length;i+=4){const d=Math.hypot(a[i]-b[i],a[i+1]-b[i+1],a[i+2]-b[i+2]);if(d>45)bad++}
+if(100*bad/(W*H)>=15&&n<64&&(n===0||f.t-window.lt>170)){window.lt=f.t;const x=(n%8)*W,y=Math.floor(n/8)*2*H;if(y<sheet.height){sx.drawImage(keep(a),x,y);sx.drawImage(keep(b),x,y+H);sx.fillStyle="red";sx.fillText((f.t/1000).toFixed(1)+" z"+f.z.toFixed(1),x+4,y+12)}n++}
+ out.push([+(f.t/1000).toFixed(2),+f.z.toFixed(1),Math.round(100*bad/(W*H))])}return out};
+</script>
