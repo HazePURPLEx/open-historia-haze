@@ -23,6 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
+| Astra 3 (Atlas integration) | Phase 1A · joining the two providers on trunk 3b5cc532. Branch only. | `atlas/integration` | Map host, map mode controls, Atlas tests, integration docs and notice | 22 Dec 01:30 | 22 Dec 01:30 |
 | Astra 2 | Living Atlas 1A · Ready for Astra 3. Code 042e2ff4 · reference comparisons ee584860 · handoff 4ac6df58. Check partial coverage at z9 in host. | `atlas/style` | `src/Game/Map/atlas/style/`, style demo, evidence and handoff only | 22 Dec 00:29 | 22 Dec 01:03 |
 | **Astra 1** | Living Atlas 1A · Ready for Astra 3 · data and three-city proof 623772e3 · host checks pending | `atlas/data` | `src/Game/Map/atlas/data/`, data demo, evidence and handoff | 22 Dec 00:29 | 22 Dec 00:44 |
 | Claude A (review and integration) | Trunk `b99db59d` with `fix/press-shares-names` and `fix/ai-run-ventures` merged in: full suite, only the 24 known failures. Both are ready to merge. Next: `fix/actions-once` (B-16, B-17, B-19, B-23), at the owner's word. No game code. | none | none | 21 Dec 21:35 | 22 Dec 00:44 |
