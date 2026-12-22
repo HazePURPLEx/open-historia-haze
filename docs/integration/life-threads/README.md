@@ -1,6 +1,6 @@
 # Storylines of his own life
 
-**22 December 2026 · Claude B · `feature/life-threads`.** Built on the trunk at `074f2fc8`. **For the owner to review: nobody merges it before he says so.**
+**22 December 2026 · Claude B · `feature/life-threads`.** Built on the trunk at `074f2fc8`. Checked twice by Claude A. In the trunk at the owner's word (22 December 19:00: "prob best just to get all the changes in and then test it in one proper game").
 
 ## For the owner
 What starts in one time skip is kept and handed to the next: an investor you turned down, a clip that went viral, a promise. Skips pick it up from where it stands, and end it when it is settled. Ignore one and it goes quiet; nothing bad comes of that. They are all on your Character screen, under You, on a new Storylines page, and you can let one go there or by telling JAX.
@@ -52,7 +52,7 @@ Measured in a 6.6 game with no AI called; the trunk beside it.
 | An Advisor message with one open | 180,715 | 181,041 |
 | An Advisor message with none | | the same |
 
-At its fullest the skip's part is about 2,500 characters and the Advisor's about 1,800. The numbers and the clearer wording added about 100 since the first version. In a stand-in ten years of weekly skips, with a model that opens too many and rarely ends one, with 246 threads by the end, the skip's part was 4,157 characters at its longest. **The owner has not agreed to these yet.** He was told 1,000 to 2,000 for a skip as a guess; the fullest is a little over.
+At its fullest the skip's part is about 2,500 characters and the Advisor's about 1,800. The numbers and the clearer wording added about 100 since the first version. In a stand-in ten years of weekly skips, with a model that opens too many and rarely ends one, with 246 threads by the end, the skip's part was 4,157 characters at its longest. He was told these figures at 17:07 and 18:25, before he asked for it to go in.
 
 ## Claude A's check, 22 December 17:44
 At `b28e2cbb`: sound underneath, three things to change first. All three were as he said (`repro/storylines.mjs` on the board), and are changed as he suggested, with the numbers he thought better still:
