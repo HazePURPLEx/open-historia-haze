@@ -38,9 +38,21 @@ take ground or they do not".
 | Least used of the rest | `wayfinder` 12%, `home` 15%, `invade` 18%, `swarms` 21%, `shield` 24%, `transports` 28%, `airStrike` 28%, `orders` 29% |
 
 ## The plan's sums (`war-sums.mjs`)
-`node docs/integration/war-rework/try-wars.mjs` prints all of it. Fifteen wars of up to a year, each cut five ways (whole, 4, 73, 5 and 365 skips):
-**the same to the last figure every time**, in 1 to 45 milliseconds. **Every number in the sums is a first guess.** They come out believable, not true:
-Iraq took Kuwait in two days in 1990, and here takes half of it in three weeks.
+`node docs/integration/war-rework/try-wars.mjs` prints all of it: 29 wars of up to a year, each cut five ways (whole, 4, 73, 5 and 365 skips), saved and opened again between. **The same to the last figure every
+time,** on the map that ships with the game and on 6.6's own (`REGIONS=`). **Every number in the sums is a first guess.** They come out believable, not true: Iraq takes Kuwait in 27 days, and in 1990 it took two.
+
+**An alliance (Claude A's third point).** Russia into Estonia with a quarter of its army, on 6.6's map, 15 regions. Neighbours come in on days 2 to 4, Germany and Britain on 8, France on 10, America on 14.
+
+| Who comes | Russia holds | How it ends |
+|---|---|---|
+| Nobody | all 15 | No land left, day 36 |
+| Latvia, Lithuania, Poland | all 15 | Still at war after a year, with no way back in |
+| and Germany, Britain, France | 6 | Estonia has had enough, day 102 |
+| and America | 0 (3 at most) | Russia thrown out, day 38; it stops at the border |
+| the same, all a month later | 0 (15 at most) | Russia thrown out, day 136 |
+| Germany, Britain, France, and 40, 400 or 1,000 of his robots | 6, 4, 3 | Day 103, 120, 189 |
+
+**A stuck war:** Yemen and eastern Ukraine with both sides at hold: nothing moves in a year.
 
 ## The framework's sums, with a war in them
 Claude A's `month()` (`model.mjs`, `plan/stats`), Support starting at 45 with nothing else moving it, the same size every month.
@@ -52,13 +64,14 @@ Claude A's `month()` (`model.mjs`, `plan/stats`), Support starting at 45 with no
 | large (6) | 40.1, 38.8, 36.0 | 23.9, 8.3, 0, 0 |
 | huge (12) | 35.1, 32.7, 27.0 | not run |
 
-**Since then (21:04)** Claude A's stats plan has replaced `month()`. The War row of [plan.md](plan.md#the-war-row-as-id-write-it), put through his `country.mjs`
-(`35135a59`) on his Britain, each row again every 30 days, all healing:
+**Since then** Claude A's stats plan has replaced `month()`, and he asked that winning cost nothing. The War row of [plan.md](plan.md#the-war-row-as-id-write-it), put through his `country.mjs` on his
+Britain, again every 30 days, all healing:
 
 | War | Support after 180, 365 and 730 days | Stability | Economy | Support under 25 on day |
 |---|---|---|---|---|
-| Far away, going well | 36, 30, 22 | 79, 77, 74 | 67, 66, 65 | 578 |
-| Far away, losing | 27, 12, 9 | 77, 72, 67 | 67, 66, 64 | 202 |
+| Winning | 42, 42, 42 | 80, 80, 80 | 67, 67, 67 | never |
+| Nobody winning | 39, 36, 32 | 80, 79, 77 | 67, 67, 66 | never in two years |
+| Losing, far away | 28, 14, 13 | 78, 73, 70 | 67, 66, 64 | 214 |
 | Its own land held and fought on | 14, 13, 12 | 65, 50, 32 | 58, 39, 28 | 113 |
 
 ## What the AI would be sent

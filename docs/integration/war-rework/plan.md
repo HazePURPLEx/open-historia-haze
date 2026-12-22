@@ -10,15 +10,17 @@ Your part is the first half, down to [What could go wrong](#what-could-go-wrong)
 
 ## Decisions for you
 
+**The owner's answer, 21:11, as the board has it: "pretty much yes to all".** The picks below stand.
+
 | | Question | My pick |
 |---|---|---|
 | 1 | Replace the war engine, or fix it? | **Replace it.** You lose the moving front line and the troop dots. Wars become quick, fair, and the same however you skip. *The War Room can go: you said so at 21:07* |
-| 2 | Turn today's war engine off in 6.6 until then? | **Yes, with one small fix beside it.** The switch is in the scenario file, for new games. The fix makes an Action that takes a place always take it. I tried both together and it works; either one alone doesn't |
+| 2 | Turn today's war engine off in 6.6 until then? | **Yes, with one small fix beside it.** The switch is in a game's Features tab, so you can use it in the game you're playing now, and it goes in the scenario file for new ones. The fix makes an Action that takes a place always take it. I tried both together and it works; either one alone doesn't |
 | 3 | Does the game decide how a war goes, and your AI tells it? | **Yes.** Your Actions still beat both |
 | 4 | Is there luck in a war? | **No,** the same as votes. Surprises come from people: allies, governments and you |
 | 5 | Can a country with nuclear weapons be invaded? | **Only if you write it.** Otherwise the war stops at its border |
 | 6 | Can you lose your own forces? | **They wear out and come home.** Nobody with a name dies and no machine is lost, unless you write it |
-| 7 | Which wars are already on when 2016 starts? | **Yemen, eastern Ukraine and Syria,** all stuck, as they were. After that they go where the sums take them |
+| 7 | Which wars are already on when 2016 starts? | **Yemen, eastern Ukraine and Syria,** with the ground held as it was and both sides holding. They stay that way until something changes it |
 | 8 | Is the extra text to your AI all right? | **Yes.** About 400 characters a skip for wars far away, 1,500 for one you're in, 2,600 at the very most |
 
 ## What's wrong today
@@ -36,20 +38,20 @@ All of this was run on the game's own code and map, with no AI. The numbers are 
 
 ## How it plays
 
-You're a citizen in London. This war is made up, but the dates and results come from the plan's sums.
+You're a citizen in London. This war is made up, but the results come from the plan's sums, run on 6.6's own map.
 
-**4 March 2017. Iraq goes into Kuwait.** You didn't start it, and nobody asks you to fight it. It's in your news and on the map.
+**4 March 2017. Russia goes into Estonia.** You didn't start it, and nobody asks you to fight it. It's in your news and on the map.
 
-**Left alone,** Iraq takes a region on day 10, another on day 14 and a third on day 22. That's half of Kuwait. After 12 weeks Kuwait has had enough and
-asks for peace.
+**Left alone,** Estonia's capital falls on day 19 and the whole country is gone in about five weeks. If only its neighbours come to help, it's lost all the same.
 
 | Where you are in the climb | What you do | What comes of it |
 |---|---|---|
-| **Nobody yet** | Send your own 40 robots to Kuwait City | Iraq is slowed by a few days. Not enough by itself, but people notice who sent them |
-| **The man behind a leader** | Get the Prime Minister to send a brigade, on day 15 | Iraq gets two regions, not three. Kuwait holds out until week 16 |
-| **Both** | The robots and the brigade | Iraq is still stuck on one region six months later |
-| **In charge** | "Send the lot, and get them out of Kuwait" | It's your army and your aim. What it does to you at home is yours too |
-| **Any of them** | An Action: "On 2 May the Iraqi army leaves Kuwait" | It leaves on 2 May |
+| **Nobody yet** | Send your own 40 robots | Not enough to change the war, but people notice who sent them |
+| **The man behind a leader** | Get the Prime Minister to send troops, along with France and Germany | The line holds. Russia is stuck on 6 regions of 15, and Estonia fights on for about 15 weeks |
+| **With an army of your own** | The same, and 1,000 machines | Russia is stuck on 3, and Estonia fights on for 27 weeks |
+| **A hand in Washington too** | America comes as well | Russia is thrown out in under six weeks. It stops at the border, because Russia has nuclear weapons |
+| **In charge** | "Send the lot, and get them out" | It's your army and your aim. What it does to you at home is yours too |
+| **Any of them** | An Action: "On 2 May the Russian army leaves Estonia" | It leaves on 2 May |
 
 You never move a unit. You decide what you put in, and read how it went.
 
@@ -74,10 +76,11 @@ Governments, laws, years of peace and wars change them, and so do you: sell an a
 2. **Each day the two sides are weighed up,** by their forces, how fresh they are, how much they're putting in, who's helping, and whose ground it is.
 3. **The stronger side takes ground,** up to three regions at once. An even fight goes nowhere.
 4. **Both wear out,** the weaker one faster. A country losing its own land throws in everything it has and calls people up.
-5. **It ends** when one side is beaten, when its people have had enough, when the leaders agree, or when you write it. A war nobody is winning goes
-   quiet, and can flare up again.
+5. **A war that's stuck stays stuck** until something changes it: a new leader, help arriving, an event with a reason, or you.
+6. **It ends** when one side is beaten, when its people have had enough, when the leaders agree, or when you write it.
 
-**It's the same however you skip.** It's worked out a day at a time, with no luck in it. I tried 15 wars, each cut five ways, and every one came out identical.
+**It's the same however you skip.** It's worked out a day at a time, with no luck in it. I tried 29 wars, alliances
+among them, each cut five ways on two maps, and every one came out identical.
 
 ## What an order from you does
 
@@ -85,7 +88,7 @@ You say it to JAX in your own words.
 
 | Who you are | What you can order |
 |---|---|
-| **A citizen** | Your own people, machines and money. "Send £5 million of drones to Kuwait" is help, and it counts |
+| **A citizen** | Your own people, machines and money. "Send £5 million of drones to Estonia" is help, and it counts |
 | **The man behind a leader** | You tell them what you want. With enough grip they do it, in their own name. If not, they tell you why |
 | **In charge** | Your country's army: attack, hold, or bring them home |
 
@@ -101,12 +104,12 @@ Powers stay Actions: step into a war yourself and what you write is what happens
 **On the map,** land is in the colour of whoever holds it, the place being fought over is striped, and your people are where you sent them.
 **One Wars page** takes the place of the War Room:
 
-> **The Gulf War** · since 4 March
-> **Iraq is winning, slowly.** It has more troops and it's putting more into them. Its army is getting tired.
-> It holds 2 of Kuwait's 6 regions, and it's after Al Ahmadi next.
-> At home: Iraqis are grumbling. Kuwaitis are behind it.
-> **You:** 40 robots at Kuwait City, fresh.
-> *Who decides: Iraq's president · Kuwait's emir · for Britain, the Prime Minister*
+> **The Estonian War** · since 4 March
+> **Nobody is winning.** Russia has far more troops, but Estonia has Britain, France and Germany beside it, and they're better trained.
+> Russia holds 6 of Estonia's 15 regions. It hasn't taken one in three weeks.
+> At home: Estonians are tired. Russians haven't turned on it.
+> **You:** 40 robots in Tallinn, fresh.
+> *Who decides: Russia's president · Estonia's prime minister · for Britain, the Prime Minister*
 
 No tables, bars or units. Tap a reason for the number behind it, or a name to go to that person.
 
@@ -127,8 +130,10 @@ which is 5,800 characters of rules for orders and up to 14,600 of battlefields. 
 You play each one before the next starts.
 
 0. **Switch the old engine off in 6.6, and make Actions that take a place stick,** if you say yes to 2. The War Room goes with it, as it only opens on a battlefield.
-1. **One war, watched.** The armed forces, the sums, the three wars of 2016, the map, a plain Wars page, and your Actions beating all of it. *You can play:* skip
-   a few months and see if the news and the map agree, then write an Action that starts a war or frees a town. **It needs none of the other plans.**
+1. **One war, watched.** In two halves, so you can try the first sooner. **It needs none of the other plans.**
+   - **First half:** the sums, armed forces for the countries in it, one war told in your news as it really went, the map in the right colours, and your Actions beating all of it.
+     *You can play:* write an Action that starts a war, skip a few months, and see if the news and the map agree. Then free a town with another.
+   - **Second half:** every country's armed forces, the three wars of 2016, allies coming in, and the Wars page.
 2. **Your part in it.** Orders through JAX, help, and your own army. *You can play:* send your people somewhere and see it change the war.
 3. **What it does to a country.** Support, the economy, allies, blockades, army contracts, and leaders who start and end wars. *You can play:* talk a president
    out of a war, or lose one and watch your government wobble. It needs the country's sums and "pull the strings".
@@ -138,7 +143,7 @@ You play each one before the next starts.
 
 - **Your AI tells a battle that didn't happen.** It's given the dates and results as facts and told to add none. If it does anyway, the map stays right and the
   news is wrong. Look for this first.
-- **The numbers feel off.** They're first guesses. Mine take three weeks over half of Kuwait. In 1990 the whole of it took two days. Step 1 is for tuning.
+- **The numbers feel off.** They're first guesses. Mine have Iraq take Kuwait in under four weeks. In 1990 it took two days. Step 1 is for tuning.
 - **Wars get dull with no luck.** Then add a little. It's easy to put in and hard to take out.
 - **You miss the front line moving.** A striped region is plainer. It's the one real loss, so think about it for decision 1.
 
@@ -176,19 +181,18 @@ trouble you, unless you write it.
 
 | When | Part | How much |
 |---|---|---|
-| Each month at war | the leader | small down |
-| Each month losing | the leader, trust | medium down, small down |
-| Each month its own land is held | the leader, order, unity | large, medium and small down |
-| Each month fighting on its own land | growth, safety, trade | medium down each |
-| Each month blockaded | trade, prices | medium down each |
+| Winning | | nothing |
+| Nobody winning | the leader | small down, every other month |
+| Losing | the leader | medium down each month |
+| Its own land is held | the leader, order, unity | large, medium and small down each month |
+| Fighting on its own land | growth, safety, trade | medium down each a month |
+| Blockaded | trade, prices | medium down each a month |
 | At the end | the leader | large up if it won, large down if it lost |
 | Land lost for good | growth, unity | lasts, sized by how much of the country it was |
 
-Tried in his own sums on Britain, where Support starts at 42, it falls under 25 after 19 months of a war far away that's going well, 7 months of losing one, and
-4 months of being invaded.
+Tried in his own sums on Britain, where Support starts at 42: winning, it stays 42. Nobody winning, 32 after two years. Losing, under 25 after 7 months. Invaded, under 25 after 4.
 
-**Two things to agree with Claude A.** His plan has Army and police feed Quality. I'd keep Quality as the army's own and let loyalty decide only whether it obeys, so one
-thing isn't counted twice. And his "losing war" run used the leader, money and trade: these rows would replace it.
+**Agreed with Claude A (21:08):** Army and police decide only whether an army obeys, and don't feed Quality. These rows take the place of his "losing war" run.
 
 ## The six places
 
@@ -207,14 +211,18 @@ Sizes: World Bank, armed forces with paramilitary, [2016](https://geofactbook.co
 ## Starts and ends
 
 **Starts:** it was on when the scenario began; a government decides to, in an event with a reason; he orders it where he's in charge; or his Action says so. Allies bound by
-treaty are called in, as now.
+treaty are called in, as now, each on its own day.
+
+**The wars of 2016** start as they stood on 1 January: who holds what is written into the scenario, and both sides are at *hold*. In the sums nothing moves in such a war for as long as nobody
+attacks, so doing nothing gives history, as everywhere else.
 
 **Ends:** *beaten*, its capital gone and its army broken, or no land left; *had enough*, Support under 25 and its government asks for peace; *agreed*, by the two
 leaders; *his Action*. Then each side keeps what it holds, or the old border comes back. The leaders settle which, so that's somebody he can get to.
 *Quiet* is not an end: nobody has gained for six months, it costs little, and it can start again.
 
-**A government's own choice** (attack, hold, leave, ask for peace) is made by the sums where nobody writes one: attack while it's ahead and backed, hold when even, ask
-for peace under 25.
+**A government's own choice** is made by the sums where nobody writes one. One that is attacking goes on while it's ahead and backed. One that is holding goes on holding, and **attacks only when
+something has changed since the war went quiet**: a new leader, an ally in or out, help of his, or an event with that reason. Under 25 Support it asks for peace. One with allies at its side isn't
+beaten while they fight.
 
 ---
 
@@ -293,12 +301,15 @@ or its leader does as he asks, and that what comes of it is the next skip's to t
 - **Step 0, played with a stand-in AI in a fresh 6.6 game (21:10):** Germany and Poland at war, then an Action that takes Warsaw. As it is, refused. With
   `features.fronts.battlefields: false` in the scenario file, still refused, by `storyMarch.js` ("too few of its troops near"). With that file also passing over events that
   carry his `actionIds`, taken. The file's change without the switch: refused, by the engine. So it needs both.
-- **The example runs on the map that ships with the game.** 6.6 has its own, of 4,848 regions: finer in Europe (Poland 49, not 16) and coarser elsewhere (Kuwait 2, not 6).
+- **6.6 has its own map,** of 4,848 regions: finer in Europe (Poland 49, not 16) and coarser elsewhere (Kuwait 2, not 6). The sums hold on both. The sheet `worldGrid` draws is too coarse for the
+  smallest regions, though (Luxembourg's 12 touch nothing on it), so which regions touch should be worked out once from the map's own borders.
 
-## Questions for Claude A
-1. Is a war told by region enough where 6.6's regions are big (Kuwait is two), or should a big one be taken in halves?
-2. An Action in the middle of a skip makes the days after it be worked out again, after the AI has written. Is "give no results after it" enough?
-3. Should help from him wait for the skip to size it (as Claude B's votes do), or be sized by JAX when he sends it?
-4. Do forces belong on their own (`world.forces`), or inside whatever holds the six stats?
-5. His army as a side of its own has no land to lose or defend. Where does it come from and go back to: his `turf`, his property, or wherever he says?
-6. A crew on a street is turf; an army holding a town is a war. Is "a country's army is sent against it" the right line between the two?
+## Claude A's check (21:08) and his answers
+[The check](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/stats/docs/integration/stats/war-review.md) asked for four things, all above: a start that holds, winning that costs nothing at home,
+an alliance tried, and the switch in a game's own Features tab. His answers:
+- By region is enough: striped, with how far along it is.
+- "No results after it" is enough to begin with. Test it with a made-up answer that tells a later battle anyway.
+- His forces are counted from the record when JAX sends them. Only money and gifts need one of the four words, from JAX, then and there.
+- `world.forces` stands on its own.
+- His army comes from and goes back to his property or turf, or where he says.
+- A country's army sent against it is what makes it a war.
