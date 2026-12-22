@@ -102,3 +102,17 @@ test("what the Advisor marks as only asked waits, all of it, and the mark is not
   // What it marks is not looked for again by the check of what a reply missed.
   assert.equal(withoutAsked(`It is £400.\n${ASKED_MARK}\n${add}\nShall I?`), "It is £400.\nShall I?");
 });
+
+// BUGS.md B-46: the storylines page tells him to do just this.
+test("what is no plan of his to cancel goes to the Advisor; what is one is still cancelled at once", () => {
+  const w = applyOrderLines(world(), ["invite Sophie for Friday"], { ...ctx, id: "m1" }).world;
+  for (const said of ["Drop the Bupa offer", "Cancel the Bupa offer.", "Scrap Mia's secret", "Please drop the storyline about Bupa", "Drop the Bupa offer and invite Sophie for Saturday"]) {
+    assert.equal(advisorIntent(said, w), null, said);
+    assert.equal(advisorIntent(said, world()), null, said);
+  }
+  assert.equal(advisorIntent("Cancel that", world()), null);
+  for (const [i, said] of ["Cancel Sophie's invitation", "Cancel that"].entries()) {
+    assert.ok(advisorIntent(said, w), said);
+    assert.match(executeAdvisorCommand(w, said, { ...ctx, id: `c${i}` }).text, /^Cancelled/, said);
+  }
+});

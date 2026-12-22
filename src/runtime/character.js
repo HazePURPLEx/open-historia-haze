@@ -846,10 +846,10 @@ export const withHomeFollowed = (world, before, after) => {
   const called = (item) => (item?.near ? item.name : item?.location || item?.name);
   // Sold, given away or lost, a home out at sea leaves its name in his diary, which no map knows: he and "Find me" were
   // gone (BUGS.md B-39). He is back where he lived when his country was last set (person.js `at`), so losing an island
-  // moves him to no other country; else at the town it was off.
+  // moves him to no other country; else in the country he lives in, or at the town it was off.
   if (!home && was?.near && same(world?.schedule?.settings?.home, was.name)) {
     const at = oneLine(world.person?.at, 120);
-    return { ...world, schedule: withScheduleHome(world.schedule, at && !same(at, was.name) ? at : was.near) };
+    return { ...world, schedule: withScheduleHome(world.schedule, at && !same(at, was.name) ? at : oneLine(world.person?.home, 120) || was.near) };
   }
   if (!home || (was?.id === home.id && called(was) === called(home)) || (!world?.schedule && !world?.person)) return world;
   // (And his person told where he lived till now, for the country he moves to: person.js withHome. A game a few days old

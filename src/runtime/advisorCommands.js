@@ -106,6 +106,20 @@ function parseClause(source) {
   return { kind: "unknown" };
 }
 
+// "Drop the Bupa offer", with no plan, reminder or order of his by that name: not the game's to cancel but the Advisor's to
+// hear, who may let a storyline of that name go. It was answered "nothing current of that to cancel" and he never saw it
+// (BUGS.md B-46). (Every player's: in his own game there is one.)
+const cancelsNothing = (world, clause) => {
+  if (!world || clause.kind !== "cancel" || clause.researchFocus) return false;
+  if (clause.revoke && aiNamed(world, clause.target)) return false;
+  const orders = rows(world.advisorOrders?.commitments);
+  if (!clause.target) return !orders.some(isLive);
+  return ![...new Set(orders.map(row => row?.player))].some(player => {
+    const found = findTarget(world, player, clause.target);
+    return found.item || found.options;
+  });
+};
+
 export function advisorIntent(input, world) {
   const raw = String(input ?? "").trim();
   if (!raw || raw.length > 1500 || needsRevision(raw)) return null;
@@ -167,7 +181,7 @@ export function advisorIntent(input, world) {
   const progress = text.match(/^(?:how(?:'s| is) (.{1,60}?) (?:going|getting on|coming along)|where are we (?:on|with) (.{1,60}))\??$/i);
   if (progress) return { query: "progress", name: progress[1] || progress[2] };
   // ("Invite her for Friday. Actually, cancel that." is withdrawn before it was done: the check below turns it away.)
-  if (/^(?:cancel|call off|scrap) (?:that|it|this)$/i.test(text)) return { atomic: false, clauses: [{ kind: "cancel", target: "", said: text, dependent: false }] };
+  if (/^(?:cancel|call off|scrap) (?:that|it|this)$/i.test(text)) return cancelsNothing(world, { kind: "cancel", target: "" }) ? null : { atomic: false, clauses: [{ kind: "cancel", target: "", said: text, dependent: false }] };
   if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
   if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
   if (/^undo (?:that|(?:my |the )?last (?:order|instruction|command))$/i.test(text)) return {undo:true};
@@ -204,6 +218,7 @@ export function advisorIntent(input, world) {
   // orders as local refusals, but let unrecognised gameplay reach interpretation.
   if (clauses.some(step => step.kind === "unknown") &&
       !/^(?:fund|invest|transfer|float)\b|\bshares?\b/i.test(text)) return null;
+  if (clauses.some(clause => cancelsNothing(world, clause))) return null;
   return clauses.length ? { atomic, clauses } : null;
 }
 

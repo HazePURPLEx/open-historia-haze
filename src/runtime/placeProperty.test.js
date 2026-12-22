@@ -91,6 +91,9 @@ test("the island he lives on sold, given away or removed: he is back where he li
   // From its card, as the Properties tab removes it.
   const without = { ...isle.character, possessions: isle.character.possessions.filter((item) => item.name !== "Haze Island") };
   assert.equal(withHomeFollowed(isle, isle.character, without).schedule.settings.home, "London");
+  // Told a country and no town while he lived there: that country, so the next skip moves him nowhere (B-39).
+  assert.equal(said("item sell | name: Haze Island | price: 5", { ...isle, person: { home: "United Kingdom", at: "Haze Island" } }).schedule.settings.home, "United Kingdom");
+  assert.equal(said("item sell | name: Haze Island | price: 5", { ...isle, person: { home: "United Kingdom" } }).schedule.settings.home, "United Kingdom");
   // Nothing remembered: the town it was off. One he does not live on, or a diary that says otherwise, is left alone.
   assert.equal(said("item remove | name: Haze Island", { ...isle, person: undefined }).schedule.settings.home, "Nassau");
   const kept = withPropertyBought({ ...world(), ...person }, ISLAND, SEA, { player: P, date: "2016-01-01" });
