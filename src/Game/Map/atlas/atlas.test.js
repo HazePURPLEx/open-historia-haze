@@ -1,5 +1,6 @@
 /*! Open Historia — tests of the Living Atlas. AGPL-3.0-or-later. */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { expression, latest, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { COUNTRY_STOPS, atlasWorldPaint, deepened } from "./style/buildAtlasStyle.js";
@@ -230,4 +231,16 @@ test("offered on the flat political Earth alone", () => {
   for (const change of [{ fictional: true }, { background: true }, { globe: true }, { body: "mars" }, { mode: "diplomatic" }, { builtInMap: null }]) {
     assert.equal(atlasAvailable({ ...earth, ...change }), false);
   }
+});
+
+test("whose maps they are: on the map for five seconds, and always in Settings", async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+  const credits = await read("./host/AtlasCredits.jsx");
+  for (const owed of ["https://www.openstreetmap.org/copyright", "© OpenStreetMap contributors", "https://www.openmaptiles.org/", "© OpenMapTiles"]) {
+    assert.ok(credits.includes(owed), owed);
+  }
+  const control = await read("./host/AtlasControl.jsx");
+  assert.match(control, /CREDIT_MS = 5000/);
+  assert.match(control, /<AtlasCredits \/>/);
+  assert.match(await read("../../GameUI/settings.jsx"), /<AtlasCredits \/>/);
 });
