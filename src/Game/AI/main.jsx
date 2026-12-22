@@ -5311,9 +5311,9 @@ async function sendCurrentMessage(userMessage, options, epoch) {
 // entered in the history of changes for that message.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [DEAL], [PRESS], [INVESTOR], [DECISION], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged). Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [DEAL], [PRESS], [INVESTOR], [DECISION], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
-    "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
+    "Never invent a change, or repeat one the records already show. What he says and the Advisor turns down, doubts or only offers a way to did not happen. Write nothing else. If there is nothing to record, write exactly NONE.",
 ].join("\n");
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
 // (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
