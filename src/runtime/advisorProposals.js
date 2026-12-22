@@ -120,9 +120,10 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
   let marked = false;
   for (const written of String(reply ?? "").split("\n")) {
     const mark = ASKED.exec(written);
-    // The mark on a line of its own is for every record line after it; in front of one, for that one.
+    // The mark in front of a record line is for that one; on a line with none, a colon or a few words after it or not
+    // ("[ONLY ASKED]: these wait"), for every record line after it.
     const line = mark ? mark[1].trim() : written;
-    if (mark && !line) { marked = true; continue; }
+    if (mark && !RECORD.test(line)) { marked = true; continue; }
     const waits = (marked || mark) && RECORD.test(line);
     if (!waits && !recordTagOf(line)) { kept.push(line); continue; }
     const key = oneLine(line).toLowerCase();
@@ -141,7 +142,7 @@ export const withoutAsked = (reply) => {
   let marked = false;
   return String(reply ?? "").split("\n").filter((line) => {
     const mark = ASKED.exec(line);
-    if (mark) { marked ||= !mark[1].trim(); return false; }
+    if (mark) { marked ||= !RECORD.test(mark[1].trim()); return false; }
     return !(marked && RECORD.test(line));
   }).join("\n");
 };

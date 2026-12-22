@@ -116,3 +116,15 @@ test("what is no plan of his to cancel goes to the Advisor; what is one is still
     assert.match(executeAdvisorCommand(w, said, { ...ctx, id: `c${i}` }).text, /^Cancelled/, said);
   }
 });
+
+// Claude A's test of B-41 (22 December 2026): with a colon after it the mark was not seen, and the car was paid for.
+test("the mark counts with a colon or a few words after it", () => {
+  const item = "[CHARACTER] item add | name: Mini | price: 20000";
+  for (const mark of ["[ONLY ASKED]", "[ONLY ASKED]:", "**[ONLY ASKED]:**", "[ONLY ASKED] these wait for his \"do it\""]) {
+    const { held, reply } = vetAdvisorReply(`Fair price.\n${mark}\n${item}`, { asked: "maybe I'll buy the Mini" });
+    assert.deepEqual([held, reply], [[item], "Fair price."], mark);
+    assert.equal(withoutAsked(`Fair price.\n${mark}\n${item}`), "Fair price.", mark);
+  }
+  const { held, reply } = vetAdvisorReply(`Done.\n[ONLY ASKED] ${item}\n[CHARACTER] spend | amount: 4 | on: coffee`, { asked: "I buy a coffee, maybe the Mini" });
+  assert.deepEqual([held, reply], [[item], "Done.\n[CHARACTER] spend | amount: 4 | on: coffee"]);
+});
