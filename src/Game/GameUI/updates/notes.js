@@ -68,6 +68,23 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // character.js regularEvery, household.js night remove, companyManagement.js, MapModeSelector.jsx (BUGS.md B-22, B-24, B-25 and B-26; HazePURPLEx, 2026-12-22).
+    id: "2026-12-regular-nights-managers",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Regular money, managers and small fixes",
+      items: [
+        "Regular money can come every 2 weeks, 3 months or 6 months. It was paid every month before.",
+        "Tell your Advisor to take a night out of the log and it's gone, with her count put right.",
+        "A manager lets go of people it hired before the company runs out of money. Anyone you hired stays.",
+        "Your company page only blames cash when there's less than a week of bills in the bank.",
+        "A deal paid into your company says so, and the top bar shows today's date.",
+        "The map buttons no longer slide under search when the Advisor is open.",
+      ],
+    }],
+  },
+  {
     // jumpSegments.js, hisActionLines.js, hisActionFiling.js, Roboticist 6.6 (BUGS.md B-16, B-17, B-19, B-23; HazePURPLEx, 2026-12-21).
     id: "2026-12-actions-once",
     kind: "minor",

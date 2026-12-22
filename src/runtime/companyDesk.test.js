@@ -89,10 +89,14 @@ test("the same demand shock: a cautious and an ambitious CEO, the Advisor and no
 
 test("the front page: profitable but cash-poor, insolvent, short of staff", () => {
   const rich = { ...controlled(), ventures: { ventures: [{ id: "v", name: "Bean There", kind: "cafe", stage: "growing", audience: 300, staff: 6, sites: 1, owner: "Aldwych Holdings", history: [{ date: "2015-11-01", audience: 200, earned: 3000 }, { date: "2015-12-01", audience: 300, earned: 90000 }] }] } };
-  const poor = companySummary(rich, "P1", "Aldwych Holdings");
+  // Less free than its last profit is nothing held back: less than a week of its bills is (B-22).
+  assert.equal(companySummary(rich, "P1", "Aldwych Holdings").bottleneck, "none");
+  const billed = (spent) => ({ ...rich, ventures: { ventures: [{ ...rich.ventures.ventures[0], last: { revenue: spent + 90000, spent, days: 7 } }] } });
+  assert.equal(companySummary(billed(20000), "P1", "Aldwych Holdings").bottleneck, "none");
+  const poor = companySummary(billed(80000), "P1", "Aldwych Holdings");
   assert.equal(poor.bottleneck, "cash");
-  assert.match(poor.reason, /profitable/);
-  assert.equal(poor.change, 87000);
+  assert.match(poor.reason, /profitable.*less than a week of its bills/);
+  assert.equal(companySummary(rich, "P1", "Aldwych Holdings").change, 87000);
   const broke = withPolicy(rich, "P1", "Aldwych Holdings", { committed: [{ id: "lease", sum: 150000 }] });
   assert.equal(companySummary(broke, "P1", "Aldwych Holdings").bottleneck, "insolvency");
   assert.match(companySummary(broke, "P1", "Aldwych Holdings").reason, /Nothing is paid from your own account/);

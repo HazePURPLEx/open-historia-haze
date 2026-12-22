@@ -11,7 +11,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { resolveBusinessOffer } from "../../runtime/businessOffers.js";
 import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
-import { beforeLaunch, normalizeVentures, venturesOwners } from "../../runtime/ventures.js";
+import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -21,7 +21,7 @@ const selectDeals = (world) => world?.deals ?? null;
 // they change.
 const selectChoices = (world) => {
   const owners = venturesOwners(world, "");
-  return JSON.stringify({ kept: normalizeVentures(world?.ventures).ventures.map(({ name, kind, quality, sale, subscription, paying, price }) => ({ name, kind, quality, sale, subscription, paying, price })), waiting: normalizeVentures(world?.ventures).ventures.filter(beforeLaunch).map((venture) => venture.name), into: [...new Set([...owners.him, ...owners.identities])], ventures: normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name) });
+  return JSON.stringify({ kept: normalizeVentures(world?.ventures).ventures.map(({ name, kind, quality, sale, subscription, paying, price }) => ({ name, kind, quality, sale, subscription, paying, price })), waiting: normalizeVentures(world?.ventures).ventures.filter(beforeLaunch).map((venture) => venture.name), into: [...new Set([...owners.him, ...owners.identities])], payers: Object.fromEntries(normalizeVentures(world?.ventures).ventures.map((venture) => { const { company, identity } = payerOf(venture, owners); return [venture.name.toLowerCase(), company || identity || ""]; })), ventures: normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name) });
 };
 
 const soft = { color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -171,7 +171,8 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
   );
 };
 
-const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked, write, onEdit }) => {
+// `account`: whose it is paid into, where that is not his own: the one chosen, else its venture's.
+const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt, busy, locked, write, onEdit }) => {
   const [asking, setAsking] = useState("");
   const [word, tone] = standing(deal);
   const open = deal.status === "talking";
@@ -200,7 +201,7 @@ const DealCard = ({ deal, waiting = false, brings = 0, today, fmt, busy, locked,
         {open && (his || theirs) && <Row point={(his || theirs).out ? "You pay" : "You get"} his={<Money offer={his} fmt={fmt} />} theirs={<Money offer={theirs} fmt={fmt} />} apart={Boolean(his && theirs && ["once", "amount", "rate"].some((key) => his[key] !== theirs[key]))} />}
         {!open && deal.pay && <Row agreed point={deal.pay.out ? "You pay" : "You get"} his={<Money offer={deal.pay} fmt={fmt} />} />}
       </div>
-      {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${deal.ends}.` : ""}</div>}
+      {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : account ? <>Paid by the game every time skip, into <span data-no-translate>{account}</span>.</> : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${deal.ends}.` : ""}</div>}
       {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
       {waiting && <div style={{ ...soft, color: APART }}>{`Each one counts once ${deal.venture} is out. It isn't launched yet.`}</div>}
       {deal.notes && <div data-no-translate style={soft}>{deal.notes}</div>}
@@ -295,7 +296,7 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
       {!investments.length && record.deals.length === 0 && <div style={soft}>No deals yet.</div>}
       {shown.map((deal) => (editing === deal.id && !locked
         ? <DealForm key={deal.id} initial={deal} choices={choices} busy={busy} onSave={save} onCancel={() => setEditing("")} />
-        : <DealCard key={deal.id} deal={deal} brings={Math.round(joinsAMonth(deal, (choices.kept || []).find((one) => one.name.toLowerCase() === deal.venture.toLowerCase())))} waiting={Boolean((deal.pay || deal.offers.his || deal.offers.theirs)?.rate && ["talking", "accepted"].includes(deal.status) && (choices.waiting || []).some((name) => name.toLowerCase() === deal.venture.toLowerCase()))} today={date} fmt={fmt} busy={busy} locked={locked} write={write} onEdit={() => setEditing(deal.id)} />))}
+        : <DealCard key={deal.id} deal={deal} account={deal.into === "him" ? "" : deal.into || choices.payers?.[deal.venture.toLowerCase()] || ""} brings={Math.round(joinsAMonth(deal, (choices.kept || []).find((one) => one.name.toLowerCase() === deal.venture.toLowerCase())))} waiting={Boolean((deal.pay || deal.offers.his || deal.offers.theirs)?.rate && ["talking", "accepted"].includes(deal.status) && (choices.waiting || []).some((name) => name.toLowerCase() === deal.venture.toLowerCase()))} today={date} fmt={fmt} busy={busy} locked={locked} write={write} onEdit={() => setEditing(deal.id)} />))}
       {over.length > 0 && <button type="button" style={action()} onClick={() => setShowOver((now) => !now)}>{showOver ? "Hide the finished ones" : `Show the finished ones (${over.length})`}</button>}
     </>
   );

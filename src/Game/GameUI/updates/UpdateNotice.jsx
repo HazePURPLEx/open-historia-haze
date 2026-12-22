@@ -201,9 +201,9 @@ const NoticePages = ({ updates = [], onClose }) => {
         </div>
         <div style={{ alignItems: "center", display: "flex", flex: "0 0 auto", flexWrap: "wrap", gap: "0.6rem", justifyContent: several ? "space-between" : "flex-end" }}>
           {several && (
-            <div style={{ alignItems: "center", display: "flex", gap: "0.55rem" }}>
+            <div style={{ alignItems: "center", display: "flex", gap: "0.55rem", minWidth: 0 }}>
               <button aria-label="Previous" className="oh-tap" disabled={at === 0} onClick={() => move(-1)} style={{ ...arrow(at === 0), ...chrome.arrow }} type="button">‹</button>
-              <div aria-label={`Update notice ${at + 1} of ${pages.length}`} style={{ display: "flex", gap: "0.35rem" }}>
+              <div aria-label={`Update notice ${at + 1} of ${pages.length}`} style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", minWidth: 0 }}>
                 {pages.map((entry, index) => (
                   <button
                     aria-label={entry.banner.title}
