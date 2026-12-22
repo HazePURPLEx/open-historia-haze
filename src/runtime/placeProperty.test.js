@@ -76,6 +76,29 @@ test("who lives at one property lives at no other, and the AI is told", () => {
   assert.match(characterSheetText(next), /Isle \[living there: Mia Hart\]/);
 });
 
+// Claude A's check (2026-12-22): sold, the island was still his home in his diary, and he was off the map.
+test("the island he lives on sold, given away or removed: he is back where he lived, in the same country", () => {
+  const person = { groups: PERSON, person: { home: "United Kingdom" } };
+  const isle = withPropertyBought({ ...world(), ...person }, { ...ISLAND, home: true }, SEA, { player: P, date: "2016-01-01" });
+  assert.deepEqual([isle.schedule.settings.home, isle.person.at], ["Haze Island", "London"]);
+  const said = (line, from = isle) => fileCharacterReply(from, `[CHARACTER] ${line}`, { player: P, date: "2016-01-02" }).world;
+  for (const line of ["item sell | name: Haze Island | price: 75000000", "item give | name: Haze Island | to: Mia", "item remove | name: Haze Island"]) {
+    const after = said(line);
+    assert.equal(named(after, "Haze Island"), undefined, line);
+    assert.equal(after.schedule.settings.home, "London", line);
+    assert.equal(ownPlaceFor(after, P), "city: London", line);
+  }
+  // From its card, as the Properties tab removes it.
+  const without = { ...isle.character, possessions: isle.character.possessions.filter((item) => item.name !== "Haze Island") };
+  assert.equal(withHomeFollowed(isle, isle.character, without).schedule.settings.home, "London");
+  // Nothing remembered: the town it was off. One he does not live on, or a diary that says otherwise, is left alone.
+  assert.equal(said("item remove | name: Haze Island", { ...isle, person: undefined }).schedule.settings.home, "Nassau");
+  const kept = withPropertyBought({ ...world(), ...person }, ISLAND, SEA, { player: P, date: "2016-01-01" });
+  assert.equal(said("item remove | name: Haze Island", kept).schedule.settings.home, "London");
+  const elsewhere = { ...isle, schedule: { settings: { home: "Leeds" } } };
+  assert.equal(said("item remove | name: Haze Island", elsewhere).schedule.settings.home, "Leeds");
+});
+
 // With an island there is no next home, and its price was read all the same: the built game stopped (B-37).
 test("the step up from a home is drawn by a component of its own, only where there is one", () => {
   const screen = readFileSync(new URL("../Game/GameUI/characterScreen.jsx", import.meta.url), "utf8");
