@@ -42,14 +42,15 @@ take ground or they do not".
 **the same to the last figure every time**, in 1 to 45 milliseconds. **Every number in the sums is a first guess.** They come out believable, not true:
 Iraq took Kuwait in two days in 1990, and here takes half of it in three weeks.
 
-## The framework's sums, with a war's pushes
-Claude A's `month()`, Support starting at 45 with nothing else moving it, the same push every month.
+## The framework's sums, with a war in them
+Claude A's `month()` (`model.mjs`, `plan/stats`), Support starting at 45 with nothing else moving it, the same size every month.
 
-| Push each month | After 6 months | 12 | 36 | If the push lands on the stat and not on its home: 6, 12, 36 |
-|---|---|---|---|---|
-| medium (3) | 42.5 | 41.9 | 40.5 | 35.1, 32.7, 27.0 |
-| large (6) | 40.1 | 38.8 | 36.0 | 25.2, 20.4, 9.1 |
-| huge (12) | 35.1 | 32.7 | 27.0 | 5.5, 0, 0 |
+| Each month | As a push that fades: after 6, 12, 36 months | Moving its home, as a law does: after 6, 9, 12, 24 |
+|---|---|---|
+| small (1) | 44.2, 44.0, 43.5 | 41.5, 38.9, 36.2, 25.3 |
+| medium (3) | 42.5, 41.9, 40.5 | 34.5, 26.7, 18.6, 0 |
+| large (6) | 40.1, 38.8, 36.0 | 23.9, 8.3, 0, 0 |
+| huge (12) | 35.1, 32.7, 27.0 | not run |
 
 ## What the AI would be sent
 Counted from the draft wording in [plan.md](plan.md#draft-wording-as-counted).
@@ -57,7 +58,8 @@ Counted from the draft wording in [plan.md](plan.md#draft-wording-as-counted).
 | | Skip | Advisor message |
 |---|---|---|
 | No war anywhere | 0 | 0 |
-| Three wars far away | 1,080 | 793 |
+| Three wars far away, nothing to do with him, no Action waiting | 389 | 344 |
+| The same with an Action waiting, or with forces of his own | 1,080 | 861 |
 | One he is in, three far away | 1,520 | 1,301 |
 | The most: three in full, five in a line | 2,588 | 2,369 |
 
