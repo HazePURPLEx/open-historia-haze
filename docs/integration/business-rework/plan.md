@@ -18,7 +18,7 @@
 
 ## What's there today, and where it stops
 
-**Already in the game, and staying:** 24 kinds of business, staff, prices, branches, marketing, managers and chief executives with their own style, companies with
+**Already in the game, and staying:** 27 kinds of business, staff, prices, branches, marketing, managers and chief executives with their own style, companies with
 their own bank accounts, investors, listed firms you can buy into, a seat on the board, takeovers, dividends, deals with terms and dates.
 
 **Then it stops.** I ran businesses for ten years with a manager in charge and money never short:
@@ -89,8 +89,7 @@ like any other, with terms and dates, and it is **small, medium, large or huge**
 - You're paid.
 - The country gets better at that thing (its `services`, `safety` or the army's quality).
 - **They need you.** That's grip, and it's the strongest kind business gives.
-- **You can stop.** Walk away from a huge one and hospitals go short, and the leader is blamed. In the sums, Support falls from 42 to 37 in a year. That's your lever. Your own
-  name for it depends on how you do it.
+- **You can stop.** Walk away from a huge one and hospitals go short, and the leader is blamed. In the sums, Support falls from 42 to 37 in a year. That's your lever.
 
 ### 5. Lending to a state
 A government short of money can come to you. It pays you back with interest, and while it owes you it listens. If it can't pay, you choose: wait, or take something instead: a
