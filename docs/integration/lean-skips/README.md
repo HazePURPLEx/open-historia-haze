@@ -1,6 +1,6 @@
 # The light one-person skip covers Actions too
 
-**22 December 2026 · Claude B · `skip/lean-actions`.** Started from the trunk at `1b7971c2`; `b3ce71a6` (the people on the map, the Atlas, lasting changes at home) is merged in. On a branch of its own: **the owner tries it with his real AI before anyone merges it.**
+**22 December 2026 · Claude B · `skip/lean-actions`.** Started from the trunk at `1b7971c2`; `b3ce71a6` (the people on the map, the Atlas, lasting changes at home) is merged in. The owner approved it on 22 December (15:18), before trying it with his real AI.
 
 ## For the owner
 One ordinary Action ("my uncle gives me £20,000 and I buy a Mini") used to make your AI read all the rules for running a country. Now it doesn't. A skip with Actions reads about a quarter less, and what you order still really happens. None of it was tested with your real AI.
@@ -23,6 +23,9 @@ The engine that reads the answer, the answer's format, country games, and a one-
 | Ten Actions that change the world | 196,332 | 152,009 |
 
 Characters, prompt and history. The answer's format is the same size as before (30,906 with Actions, 16,361 without).
+
+## Checked by Claude C, 22 December, with trunk `63c70877` in it
+Right. Nine cases of `repro/actions/` give the same saved world on both, and every field of the answer's format that an Action may use is still explained. One thing was missing and is put back: ground given to a new name founds that country, which was told only in `[Polities]` ("I declare Iceland an independent country called Novaria"). One sentence, about 170 characters.
 
 ## Tests
 - Ten Actions through a whole skip on both versions, the answers written from the new page alone: a rocket launch, an Ion Beam strike on Pyongyang, a lab in Hackney, Iceland taken, a regiment raised, a war with its name, a new Prime Minister, a new party, a trade pact, Calais sold by its city's name. The saved world is the same in both. A base no Action ordered was thrown out in both.

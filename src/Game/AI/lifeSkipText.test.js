@@ -57,6 +57,8 @@ test("with Actions of his the country's rules stay out, and a page says what an 
     "[What His Orders Do to the World]\nExactly what the order did.", "[What an Order Can Do]\nIt happens as he wrote it.", "His own rules.", LIFE_WORLD_RULES]) assert.ok(light.includes(kept), kept);
   assert.equal(light.split(LIFE_ORDER_FORMS).length, 2, "said once");
   for (const field of ["unitOps", "regionControlOps", "regionTransfers", "warUpdates", "relationUpdates", "agreementUpdates", "puppetUpdates"]) assert.ok(LIFE_ORDER_FORMS.includes(field), field);
+  // A country he declares: told nowhere else once [Polities] is out.
+  assert.match(LIFE_ORDER_FORMS, /a name that is not on the map founds that country under exactly that name/);
   // Without Actions there is no such page.
   assert.ok(!lightLifePrompt(prompt).includes("[How to Record What His Orders Do]"));
 });
