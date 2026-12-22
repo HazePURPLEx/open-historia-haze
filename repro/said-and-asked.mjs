@@ -1,7 +1,7 @@
 // node repro/said-and-asked.mjs <game checkout>: which money and gift lines wait for "do it" (B-35). No AI is called.
 const root=process.argv[2]; const A=await import(root+"/src/runtime/advisorProposals.js"), C=await import(root+"/src/runtime/character.js");
 const {fortuneOf}=await import(root+"/src/runtime/fortune.js").catch(()=>({}));
-const say=(asked,lines)=>{const v=A.vetAdvisorReply(lines.map(l=>"[CHARACTER] "+l).join("\n"),{asked});return `${v.kind.padEnd(10)} held ${v.held.length}/${lines.length}`};
+const say=(asked,lines)=>{const v=A.vetAdvisorReply(lines.map(l=>"[CHARACTER] "+l).join("\n"),{asked});return `${(v.kind||"").padEnd(10)} held ${v.held.length}/${lines.length}`};
 const P=[
  ["I buy two coffees for £8. How's Mia today?",["spend | amount: 8 | on: two coffees"]],
  ["I take Mia to dinner and pay the £90 bill. What does she say?",["spend | amount: 90 | on: dinner with Mia"]],
