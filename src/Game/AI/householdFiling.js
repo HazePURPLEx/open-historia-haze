@@ -15,7 +15,7 @@ import { applyFilingSteps, filingReplay, prepareFilingSteps, rejectedTurn, valid
 import { proposalsOf, heldNote, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
 import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
-import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
+import { mutateWorldState, readEventsState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readCharacterLines, cardsTakenIn, fileCharacterReply, withCardsHandedOut, withHomeNamed } from "../../runtime/character.js";
@@ -29,6 +29,7 @@ import { fileCircleReply } from "../../runtime/circle.js";
 import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileDealReply } from "../../runtime/deals.js";
+import { fileThreadReply } from "../../runtime/lifeThreads.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
@@ -38,7 +39,7 @@ import { fileHerRecognition, fileMirrorsReply, mirrorLinesIn } from "../../runti
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -121,6 +122,8 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   const date = String(game?.gameDate || "");
   const player = String(game?.country || "");
   const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
+  // The events his storylines are worked out from, only where the reply lets one go.
+  const threadEvents = advisor && !fromSkip && /\[STORYLINES?\]/i.test(text) ? await readEventsState().catch(() => []) : null;
   return world => {
     let shown = text, notes = [];
       // Only the keepers the records name, and the Advisor, write to them; a cult's channel its own members alone (its
@@ -164,9 +167,11 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const dealt = advisor ? fileDealReply(made.world, made.reply, { date, player, leader: leaderOf(made.world, player)?.name || player, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
       // And his AIs (runtime/ais.js), the Advisor's alone: "build 100 Minor AIs and put them on Z-ed support".
       const minds = advisor && !fromSkip ? fileAiReply(dealt.world, dealt.reply) : { world: dealt.world, changed: false, notes: [], reply: dealt.reply };
-      const days = { ...scheduled, world: minds.world, reply: minds.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed };
+      // And a storyline of his life he has had enough of (runtime/lifeThreads.js), by its name.
+      const letGo = threadEvents ? fileThreadReply(minds.world, minds.reply, { events: threadEvents }) : { world: minds.world, changed: false, notes: [], reply: minds.reply };
+      const days = { ...scheduled, world: letGo.world, reply: letGo.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

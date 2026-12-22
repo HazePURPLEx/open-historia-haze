@@ -26,9 +26,10 @@ import { normalizePerson, personStatRow } from "./person.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
+import { droppedThreads } from "./lifeThreads.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -41,6 +42,7 @@ const schedulePlan = (raw) => {
 };
 const NORMALIZE = {
   laws: normalizeLaws,
+  lifeThreads: value => ({ dropped: droppedThreads(value) }),
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {} };
@@ -498,6 +500,15 @@ const NOTES_OF = {
   domesticEligibility: () => ["Council eligibility confirmed"],
   domesticPolitics: () => ["Political career or office updated"],
   laws: () => ["Legislation updated"],
+  // The storylines of his life he let go of or took up again (lifeThreads.js).
+  lifeThreads: (b, a) => {
+    const [was, now] = [droppedThreads(b), droppedThreads(a)];
+    const among = (names, name) => names.some((one) => one.toLowerCase() === name.toLowerCase());
+    return [
+      ...now.filter((name) => !among(was, name)).map((name) => `Storyline let go: ${name}`),
+      ...was.filter((name) => !among(now, name)).map((name) => `Storyline taken up again: ${name}`),
+    ];
+  },
   sceneDrive: () => ["Drive and meeting history updated"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).

@@ -32,14 +32,15 @@ const KNOWN = new Set(["talking", "dating", "girlfriend", "wife", "ex", "friend"
 // and a week of a new game asked for two events of his life at most, all of them his order and its echo ("why are
 // events so basic", HazePURPLEx, 2026-12-20). His household's people count as his circle's do, each name once.
 const nameKey = (value) => clean(value, 120).toLowerCase();
-export const lifeMostFor = (world, deeds) => {
+// (`threads`: the open storylines of his life, lifeThreads.js, which are matter too.)
+export const lifeMostFor = (world, deeds, { threads = 0 } = {}) => {
   const names = new Set(list(world?.circle?.people).filter((person) => person?.status !== "dead" && KNOWN.has(person?.stage)).map((person) => nameKey(person?.name)));
   for (const kind of ["brides", "girlfriends", "lovers", "contacts"]) {
     for (const person of list(world?.household?.[kind])) if (person?.status !== "dead") names.add(nameKey(person?.name));
   }
   names.delete("");
   const ventures = list(world?.ventures?.ventures).filter((venture) => !["closed", "idea"].includes(venture?.stage)).length;
-  return 3 + deeds.orders + deeds.plans.length + Math.min(2, deeds.routines.length) + Math.min(3, ventures) + Math.min(4, names.size);
+  return 3 + deeds.orders + deeds.plans.length + Math.min(2, deeds.routines.length) + Math.min(3, ventures) + Math.min(4, names.size) + Math.min(2, threads);
 };
 // i18n-ignore: the model's instructions, never shown.
 export const hisDoingBlock = (deeds, { player = "he" } = {}) => [

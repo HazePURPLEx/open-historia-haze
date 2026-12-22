@@ -152,6 +152,7 @@ import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
 import { syncPeople } from "./people.js";
 import { changeSubject } from "./worldChanges.js";
+import { normalizeThread } from "./lifeThreads.js";
 import { normalizeKnownBy, normalizeLifeKind } from "./lifeEvents.js";
 import { BECAUSE } from "./lifeBecause.js";
 import { normalizeVentures } from "./ventures.js";
@@ -3906,6 +3907,8 @@ export const normalizeEventEntry = (entry, index = 0) => {
     ...(normalizeLifeKind(entry.life) === "life" && normalizeKnownBy(entry.knownBy).length ? { knownBy: normalizeKnownBy(entry.knownBy) } : {}),
     // And whether he did it in front of the world: then it is everyone's news (lifeEvents.js isPrivateLifeEvent).
     ...(normalizeLifeKind(entry.life) === "life" && entry.public === true ? { public: true } : {}),
+    // The storyline of his life it moves (runtime/lifeThreads.js).
+    ...(normalizeLifeKind(entry.life) === "life" && normalizeThread(entry.thread) ? { thread: normalizeThread(entry.thread) } : {}),
     // Whose doing it was, as the skip marked it (runtime/hisOwnDoing.js).
     ...(normalizeLifeKind(entry.life) === "life" && BECAUSE.includes(entry.because) ? { because: entry.because } : {}),
     ...(places.length ? { places } : {}),
