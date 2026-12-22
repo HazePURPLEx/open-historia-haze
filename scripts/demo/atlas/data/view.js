@@ -93,7 +93,8 @@ window.render = async (pack, views) => {
   const { sources: [source] } = resolveAtlasSource({
     enabled: true, packs: [pack], viewport: map.getBounds().toArray().flat(), zoom: map.getZoom(),
   });
-  const layers = geometry(source.id);
+  const preview = window.atlasPreview;
+  const layers = preview ? preview.buildAtlasStyle({ sources: [source] }).layers : geometry(source.id);
   map.addSource(source.id, { type: "vector", url: source.url, attribution: source.attribution });
   for (const layer of layers) map.addLayer(layer);
   document.querySelector("footer").innerHTML = source.attribution + " · Protomaps / Natural Earth";
@@ -102,7 +103,18 @@ window.render = async (pack, views) => {
     map.jumpTo({ center, zoom });
     await idle(map);
     if (errors.length) throw new Error(errors.join(", "));
-    return Object.fromEntries(layers.map(({ id }) => [id, map.queryRenderedFeatures({ layers: [id] }).length]));
+    const counts = {};
+    for (const feature of map.queryRenderedFeatures()) {
+      const id = feature.layer.id;
+      counts[id] = (counts[id] || 0) + 1;
+    }
+    if (!preview) return counts;
+    const count = name => counts["atlas-" + source.id + "-" + name] || 0;
+    return {
+      road: count("ground-street"), green: count("landuse"), water: count("water"),
+      rail: count("ground-rail"), bridge: count("bridge-street"), tunnel: count("tunnel"),
+      blocks: count("footprints"),
+    };
   };
   window.detach = async () => {
     for (const layer of layers) map.removeLayer(layer.id);

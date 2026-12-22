@@ -5,21 +5,22 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
-import { inspect } from "./inspect.mjs";
-import london from "./london.json" with { type: "json" };
+import { inspect, samples } from "./inspect.mjs";
+
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 const [, , path, output] = process.argv;
-const pack = london;
-const views = [
-  { id: "thames", center: [-0.106, 51.506], zoom: 12 },
-  { id: "hackney", center: [-0.055, 51.545], zoom: 14 },
-  { id: "hackney-street", center: [-0.055, 51.545], zoom: 16 },
-];
-await inspect(path, pack);
+const { pack, views } = samples.get(process.argv[4] ?? "london");
+await inspect(path, { pack, views });
 mkdirSync(output, { recursive: true });
+// Optional unmodified provider from a separate local style checkout.
+const style = process.env.ATLAS_STYLE;
+const banner = style ? (await build({
+  entryPoints: [style], bundle: true, write: false, format: "iife", globalName: "atlasPreview",
+})).outputFiles[0].text : "";
 const app = await build({
+  banner: { js: banner ? banner + "\nwindow.atlasPreview = atlasPreview;" : "" },
   entryPoints: ["scripts/demo/atlas/data/view.js"], bundle: true, write: false, format: "esm",
   define: { "import.meta.env": "{}" },
   plugins: [{
@@ -72,6 +73,7 @@ try {
   page.on("pageerror", error => console.error(error.message));
   page.on("console", msg => { if (msg.type() === "error") console.error(msg.text()); });
   await page.goto(origin);
+  const baseline = new Map();
   for (const mode of ["range", "whole"]) {
     if (mode === "whole") await page.evaluate(key => window.stage(key), key);
     for (let i = 0; i < 3; i++) {
@@ -89,7 +91,9 @@ try {
     for (const view of views) {
       const counts = await page.evaluate(view => window.visit(view), view);
       console.log(mode, view.id, counts);
-      assert.ok(counts.road > 0 && counts.green > 0);
+      if (mode === "range") baseline.set(view.id, counts);
+      else assert.deepEqual(counts, baseline.get(view.id));
+      assert.ok(counts.road > 0 && counts.green > 0 && counts.water > 0);
       if (view.id === "thames") assert.ok(counts.bridge && counts.water && counts.tunnel && counts.rail);
       if (view.id === "hackney-street") assert.ok(counts.blocks > 100);
       if (mode === "range") await page.screenshot({ path: join(output, view.id + ".jpg"), quality: 85 });

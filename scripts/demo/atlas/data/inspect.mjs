@@ -1,14 +1,29 @@
 // Read only a few camera tiles. Never send location queries to a tile provider.
 import { open } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { PMTiles } from "pmtiles";
 import { VectorTile } from "@mapbox/vector-tile";
 import Pbf from "pbf";
-import london from "./london.json" with { type: "json" };
 import { isAtlasPack } from "../../../../src/Game/Map/atlas/data/resolveAtlasSource.js";
+import london from "./london.json" with { type: "json" };
+import tokyo from "./tokyo.json" with { type: "json" };
+import rio from "./rio.json" with { type: "json" };
+import sparse from "./sparse.json" with { type: "json" };
 
-export async function inspect(path, pack = london, centers = [[-0.106, 51.506], [-0.055, 51.545]]) {
+export const samples = new Map([
+  ["london", { pack: london, views: [
+    { id: "thames", center: [-0.106, 51.506], zoom: 12 },
+    { id: "hackney", center: [-0.055, 51.545], zoom: 14 },
+    { id: "hackney-street", center: [-0.055, 51.545], zoom: 16 },
+  ] }],
+  ["tokyo", { pack: tokyo, views: [{ id: "tokyo", center: [139.765, 35.665], zoom: 12 }] }],
+  ["rio", { pack: rio, views: [{ id: "rio", center: [-43.193, -22.967], zoom: 12 }] }],
+  ["sparse", { pack: sparse, views: [{ id: "sparse", center: [11.7, 25], zoom: 12 }] }],
+]);
+
+export async function inspect(path, { pack, views }) {
   assert.ok(isAtlasPack(pack));
   const file = await open(path);
   try {
@@ -36,7 +51,7 @@ export async function inspect(path, pack = london, centers = [[-0.106, 51.506], 
     for (let z = h.minZoom; z <= h.maxZoom; z++) {
       const row = { z };
       const seen = new Set();
-      for (const [lon, lat] of centers) {
+      for (const { center: [lon, lat] } of views) {
         const x = Math.floor((lon + 180) / 360 * 2 ** z);
         const y = Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) * 2 ** (z - 1));
         if (seen.has(x + "/" + y)) continue;
@@ -71,4 +86,6 @@ export async function inspect(path, pack = london, centers = [[-0.106, 51.506], 
   }
 }
 
-if (import.meta.main) await inspect(process.argv[2]);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await inspect(process.argv[2], samples.get(process.argv[3] ?? "london"));
+}

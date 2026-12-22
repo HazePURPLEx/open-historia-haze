@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "tokyo",
+  "revision": "20261221",
+  "bounds": [139.62, 35.58, 139.91, 35.75],
+  "minZoom": 9,
+  "maxZoom": 15,
+  "schema": "protomaps-basemaps-v4",
+  "bytes": 51162318,
+  "sha256": "41598ed53a5e65d4bc3f264c6398634b190afae37c973b6167780c2a99849a77",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "assetKey": "tokyo-20261221"
+}
