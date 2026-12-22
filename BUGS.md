@@ -405,6 +405,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Found by:** Claude C, 22 Dec, trunk `27567023`, by reading. **Confirmed by:** nobody else yet
 - **What happens:** `residents` on a property is free text. The Advisor and the sheet show it, but nobody named there moves on the map: her card's `where` stays as it was.
 
+### B-41 · P1 · What he says he did waits for "do it" because of a word in the message
+- **State:** in hand: Claude C on `fix/said-is-done`; the owner said do it (22 Dec 18:24).
+- **Found by:** Claude C, 22 Dec, trunk `efd460fd`. **Confirmed by:** nobody else yet
+- **What happens:** "I buy the silver watch, I don't haggle", "I give Mia the necklace and wait to see if she smiles" and "I buy the silver watch. What time is it?" are all held, with "you were only discussing it".
+- **Cause:** `classifyRequest` decides by words ("if", "maybe", "perhaps", "don't", a question mark). That is keywording, which the owner does not want.
+- **What should happen:** the Advisor says which of its lines he only asked about or supposed; the rest are filed. "Do it" stays.
+
 ### Template: copy this
 
 ```markdown
