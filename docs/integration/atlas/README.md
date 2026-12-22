@@ -18,7 +18,10 @@ Off until pressed. It reads nothing from a save and writes nothing to one, and n
   are taken off, the credit says streets can't load, and they are asked for again when the network returns, or after 20 seconds, then
   longer each time to 5 minutes. No answer for 10 seconds counts as none; a tile or two lost are only gaps. Until the first streets come, the countries keep their colours.
 
-The credit on the map (OpenStreetMap, OpenFreeMap, OpenMapTiles, Mapzen, NOAA) is required by their licences: keep it in view and clear of the buttons.
+The credit (OpenStreetMap, OpenFreeMap, OpenMapTiles, Mapzen, NOAA) is asked for by their licences. The owner does not want it left on
+the map (22 December), so it is there for five seconds when the Atlas first draws, once each time the game is opened, and always in
+**Settings, Map, Map credits**. That is what [OpenStreetMap's guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)
+allow: gone after five seconds, if it can still be found in a menu. Keep both.
 
 ## The code
 
@@ -27,7 +30,7 @@ The credit on the map (OpenStreetMap, OpenFreeMap, OpenMapTiles, Mapzen, NOAA) i
 | `src/Game/Map/atlas/style/buildAtlasStyle.js` | The world's colours: ground, depths, hills, and how strongly countries lie on them (`COUNTRY_STOPS`) |
 | `src/Game/Map/atlas/style/streets.js` | Every layer read from OpenFreeMap. No names and no borders: those are the game's |
 | `src/Game/Map/atlas/host/mount.js` | Puts the layers on the map and takes them off, and what happens with no network |
-| `src/Game/Map/atlas/host/session.js`, `useAtlas.js`, `AtlasControl.jsx` | The choice, the hook into the map, and the button |
+| `src/Game/Map/atlas/host/session.js`, `useAtlas.js`, `AtlasControl.jsx`, `AtlasCredits.jsx` | The choice, the hook into the map, the button, and the credit |
 
 Layers that lie over the countries carry `ABOVE_FILLS` (`mapLayerOrder.js`), which keeps them under borders, names and everything the player clicks.
 
