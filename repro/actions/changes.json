@@ -1,0 +1,36 @@
+{
+ "actions": [],
+ "lines": [],
+ "events": [
+  {
+   "date": "2016-01-05",
+   "title": "London rail opens a new orbital line",
+   "description": "London rail opens a new orbital line.",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "life": "country",
+    "changeSubject": "London rail"
+   },
+   "concerns": [
+    "United Kingdom"
+   ]
+  },
+  {
+   "date": "2016-01-06",
+   "title": "Ministers discuss a tunnel",
+   "description": "Ministers discuss a tunnel.",
+   "importance": "minor",
+   "kind": "world",
+   "tags": [],
+   "impacts": {
+    "life": "country",
+    "changeSubject": "A secret plan"
+   },
+   "concerns": [
+    "United Kingdom"
+   ]
+  }
+ ]
+}
