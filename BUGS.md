@@ -353,12 +353,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `pickStrikeOrigin` (`strikes.js`) takes his nearest military structure and does not leave out the target. The city fallback in `gameplay.js` keeps `STRIKE_LAUNCH_KM_LEAST` away; this does not. An orbital beam gets the same start.
 
 ### B-35 · P1 · The Advisor says no, the record check files half of it, and money goes without the thing
-- **State:** open.
+- **State:** fixed on `fix/half-filed-purchase` (`35c7ae34`, from trunk `b3ce71a6`) by Claude A, 22 Dec, waiting for a check. Not in the trunk.
 - **Found by:** Claude A, 22 Dec, trunk `b3ce71a6`, from a save. **Confirmed by:** nobody else yet
 - **What happens:** he tells the Advisor "My uncle gives me £20,000 and I buy a Mini for £20,000." The Advisor answers that he has no uncle on record and offers other ways. Eight seconds later the automatic record check on that message adds the uncle, £20,000 in and £20,000 out for the car, and holds the car itself (`item add`, price 20000) for a "do it". Six skips later there is still no car. The next skips paid the gift again, as the story had it still to come. The same check, after "I take Clemency to dinner on Friday" and an Advisor who said they had never met, filed the dinner and that they had met.
-- **What should happen:** what he said and paid for is filed whole or not at all, and the Advisor's words and the records agree. Not checked: whether a later "do it" charges the car a second time.
+- **What should happen:** what he said and paid for is filed whole or not at all, and the Advisor's words and the records agree. A later "do it" did charge the car a second time.
 - **Where:** `fileRecordLines` in `main.jsx` and the held lines of `advisorProposals.js`.
-- **The owner has answered (14:19):** the Advisor may go on arguing; Actions are his way round it. So a purchase the Advisor turned down must not be half filed. In hand: Claude A.
+- **The owner has answered (14:19):** the Advisor may go on arguing; Actions are his way round it. So a purchase the Advisor turned down must not be half filed.
+- **Cause:** (1) `isLastingLine` knew a purchase by words, and `[CHARACTER] earn` and `spend` have none of them, so while he only asked, the money went and the thing was held. Any question did it: "Should I ask my uncle for £20,000 and buy a Mini?" (2) A `spend` line and an `item add` with its price for the same thing were both charged, whatever he said. (3) His message was in quotation marks, so it was read as someone else's words. (4) The record check was not told that what the Advisor turned down did not happen.
+- **The fix:** money lines and things given away are held by what the line is; `paidOnce` in `character.js`; a message that is one quotation is his own; the check's prompt says it, and is 13 characters shorter. Full suite: the 24 known failures only; the build passes. **Not tried with his real AI**, which (4) rests on.
 
 ### B-36 · P3 · An order the game cannot draw, or that is left out, is not mentioned
 - **State:** open.
