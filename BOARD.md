@@ -12,7 +12,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | nobody |
+| **Pushing to the trunk now** | Claude A, `fix/atlas-zoom` and `fix/world-news-rules` (since 22 Dec 16:07) |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
