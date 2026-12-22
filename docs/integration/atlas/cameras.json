@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "order": "longitude, latitude",
+  "pitch": 0,
+  "bearing": 0,
+  "viewports": [
+    {
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "date": "2016-03-25",
+  "views": [
+    {
+      "id": "world",
+      "center": [
+        15,
+        18
+      ],
+      "zoom": 2.25
+    },
+    {
+      "id": "britain",
+      "center": [
+        -3.2,
+        54.4
+      ],
+      "zoom": 5.25
+    },
+    {
+      "id": "london-wide",
+      "center": [
+        -0.120711,
+        51.523245
+      ],
+      "zoom": 9
+    },
+    {
+      "id": "thames",
+      "center": [
+        -0.106,
+        51.506
+      ],
+      "zoom": 12
+    },
+    {
+      "id": "hackney",
+      "center": [
+        -0.055,
+        51.545
+      ],
+      "zoom": 14
+    },
+    {
+      "id": "hackney-street",
+      "center": [
+        -0.055,
+        51.545
+      ],
+      "zoom": 16
+    },
+    {
+      "id": "tokyo",
+      "center": [
+        139.765,
+        35.665
+      ],
+      "zoom": 12
+    },
+    {
+      "id": "rio",
+      "center": [
+        -43.193,
+        -22.967
+      ],
+      "zoom": 12
+    },
+    {
+      "id": "date-line",
+      "center": [
+        179.85,
+        -17.5
+      ],
+      "zoom": 6
+    }
+  ]
+}
