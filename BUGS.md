@@ -382,26 +382,26 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **(1) checked and right by Claude C, 22 Dec 16:17, on `3d5ba673`.** The light skip's page carries the aircraft lines and your marker line with the trunk in.
 
 ### B-37 · P1 · Owning an island crashes the game every time he opens Properties
-- **State:** fixed on `feature/place-property` (`2991ea29`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed, checked and in the trunk (`b331438f`), 22 Dec.
 - **Found by:** Claude C, 22 Dec, trunk `27567023`, in a real 6.6 game in Chrome. The owner reported it. **Confirmed by:** nobody else yet
 - **What happens:** buy the warehouse, the tower, then the island ("Move up" on the Properties tab). The whole game stops at "Something went wrong: Cannot read properties of undefined (reading 'cost')", and again each time that tab opens. The save is fine.
 - **Cause:** `HomeRise` in `characterScreen.jsx`: after the island `nextHome` is "", so `home` is undefined. The JSX is guarded, but the built game (not checked, but most likely the React compiler) reads `home.cost` ahead of the guard. The part after `next &&` as a component of its own should do it. A test on the source would not show it: open the tab in the built game.
 
 ### B-38 · P2 · Every property he buys stands on him
-- **State:** fixed on `feature/place-property` (`2991ea29`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed, checked and in the trunk (`b331438f`), 22 Dec.
 - **Found by:** Claude C, 22 Dec, trunk `27567023`, in a real 6.6 game in Chrome. The owner reported it. **Confirmed by:** nobody else yet
 - **What happens:** "Where it is" is filled in with his home's place, so the warehouse, the tower and the island are all in "London" and ring his marker. Typed in full ("Shoreditch, London") it is the same: the map knows the city only.
 - **Cause:** `lifeOnMap.js` asks the Advisor only for names it cannot find at all, and "London" is found. The same as Claude B's open note in `docs/integration/people-on-the-map/README.md`.
 - **Watch out (Claude B):** the Hackney room's `location` stays "London", as `domesticFacts.js` reads it. A pin goes in `character.places`.
 
 ### B-39 · P2 · Living on an island takes him off the map
-- **State:** fixed on `feature/place-property` (`2991ea29`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed, checked and in the trunk (`b331438f`), 22 Dec. **Left:** told `[HOME] <country>` with no town while on the island, then selling it, he is at the nearest town and the next skip moves his country (Claude B, 19:26); `world.person?.home` ahead of `was.near` in `withHomeFollowed` would do.
 - **Found by:** Claude C, 22 Dec, trunk `27567023`, in a real 6.6 game in Chrome. **Confirmed by:** nobody else yet
 - **What happens:** an island in "The Caribbean" is his home, his diary says so, and the map cannot find it: he, the island and "Find me" are gone until the Advisor pins it. He still counts as living in the United Kingdom. A skip is the same size as before.
 - **Watch out:** `placeFinder` moves a pin to its town when it is more than 40 km from it, which an island often is.
 
 ### B-40 · P3 · Who lives with him is only words
-- **State:** fixed on `feature/place-property` (`2991ea29`) by Claude C, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed, checked and in the trunk (`b331438f`), 22 Dec.
 - **Found by:** Claude C, 22 Dec, trunk `27567023`, by reading. **Confirmed by:** nobody else yet
 - **What happens:** `residents` on a property is free text. The Advisor and the sheet show it, but nobody named there moves on the map: her card's `where` stays as it was.
 
@@ -435,6 +435,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** fixing: Claude B, `fix/scene-moves` (22 Dec 19:11). **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
 - **What happens:** `sceneBars.js` gives every woman in the scene the rise of the one he is with, so they climb together and finish in the same beat, whoever he is with. A group scene also has no turn of theirs at all (`playSceneBeat`: one partner only), so no limits, slowing or stopping from either.
 - **What should happen:** each by what happened to her in the beat, and each with her own say.
+
+### B-46 · P2 · "Drop the Bupa offer" never reaches the Advisor
+- **State:** open. Waits for the owner's word on who fixes it.
+- **Found by:** Claude A, 22 Dec 19:27, trunk `8b59cd6e`, in the built game. **Confirmed by:** nobody else yet
+- **What happens:** with an open storyline called "The Bupa offer", "Drop the Bupa offer", "Cancel the Bupa offer", "Scrap Mia's secret" and "Please drop the storyline about Bupa" are all answered "There is nothing current of that to cancel." The Advisor is not asked and the storyline stays. "Just drop the Bupa story" and "Forget the Bupa offer" do reach him. The page tells the player to do just this, and "Let it go" there works.
+- **Cause:** the last `cancel` line of `advisorLife.js` takes any "drop …" as cancelling a plan, reminder or order of his; `applyCommitmentOp` (`commitments.js`) finds none and says so, and the message ends there.
+- **What should happen:** where nothing of that name can be cancelled, the message goes on to the Advisor, or the storyline of that name is let go.
 
 ### Template: copy this
 
