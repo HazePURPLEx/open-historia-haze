@@ -9,14 +9,15 @@ import { mountAtlas } from "./host/mount.js";
 
 globalThis.requestAnimationFrame ??= (fn) => setTimeout(fn, 0);
 globalThis.cancelAnimationFrame ??= (id) => clearTimeout(id);
-const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // As much of MapLibre's map as the Atlas asks for.
 function fakeMap(zoom = 13) {
   const layers = [], sources = new Map(), heard = new Map();
   return {
     style: {}, zoom, layers, sources,
-    getZoom: () => zoom, isStyleLoaded: () => true, isSourceLoaded: () => true,
+    loaded: true, setZoom(next) { zoom = next; },
+    getZoom: () => zoom, isStyleLoaded: () => true, isSourceLoaded() { return this.loaded; },
     getLayer: (id) => layers.find((layer) => layer.id === id),
     addLayer(layer) { assert.ok(!layer.source || sources.has(layer.source), layer.id); layers.push(layer); },
     removeLayer(id) { layers.splice(layers.findIndex((layer) => layer.id === id), 1); },
@@ -29,9 +30,10 @@ function fakeMap(zoom = 13) {
 const mounted = (options = {}, map = fakeMap(options.zoom)) => {
   const states = [], events = new EventTarget();
   let online = options.online ?? true;
-  const unmount = mountAtlas(map, { heightTiles: "https://example.test/{z}/{x}/{y}.png", reducedMotion: false,
+  const answer = { ok: true, asked: 0 };
+  const unmount = mountAtlas(map, { ask: async () => { answer.asked += 1; return answer.ok; }, silence: 40, late: 10, retryAfter: 30, heightTiles: "https://example.test/{z}/{x}/{y}.png", reducedMotion: false,
     report: (state) => states.push(state), isOnline: () => online, events });
-  return { map, states, unmount, network(on) { online = on; events.dispatchEvent(new Event(on ? "online" : "offline")); } };
+  return { map, states, unmount, answer, network(on) { online = on; events.dispatchEvent(new Event(on ? "online" : "offline")); } };
 };
 
 test("every layer is one MapLibre takes, and the streets carry no names and no borders", async () => {
@@ -104,6 +106,68 @@ test("one missing tile, or another source's fault, is not offline", async () => 
   map.fire("error", { sourceId: HEIGHTS_SOURCE, error: new Error("Failed to fetch") });
   await tick();
   assert.equal(states.at(-1), "streets");
+  unmount();
+});
+
+test("a tile or two lost are gaps; three in a row are the network", async () => {
+  const { map, states, unmount } = mounted();
+  const drop = () => map.fire("error", { sourceId: STREETS_SOURCE, tile: {}, error: new Error("Failed to fetch") });
+  await tick();
+  drop(); drop();
+  map.fire("sourcedata", { sourceId: STREETS_SOURCE, tile: {} });
+  drop(); drop();
+  await tick();
+  assert.equal(states.at(-1), "streets");
+  drop();
+  await tick();
+  assert.equal(states.at(-1), "offline");
+  unmount();
+});
+
+test("a server that never answers is offline, and one that is slow is not", async () => {
+  const slow = fakeMap();
+  slow.loaded = false;
+  const waiting = mounted({}, slow);
+  for (let i = 0; i < 5; i += 1) { await tick(20); slow.fire("sourcedata", { sourceId: STREETS_SOURCE, tile: {} }); }
+  assert.equal(waiting.states.at(-1), "loading");
+  slow.loaded = true;
+  slow.fire("idle");
+  await tick();
+  assert.equal(waiting.states.at(-1), "streets");
+  waiting.unmount();
+  const dead = fakeMap();
+  dead.loaded = false;
+  const { states, answer, unmount } = mounted({}, dead);
+  answer.ok = false;
+  await tick(80);
+  assert.equal(states.at(-1), "offline");
+  unmount();
+});
+
+test("asked again, the world map stays up until there is an answer", async () => {
+  const { map, states, answer, unmount } = mounted();
+  await tick();
+  answer.ok = false;
+  map.fire("error", { sourceId: STREETS_SOURCE, error: new Error("Failed to fetch") });
+  await tick(60);
+  assert.ok(answer.asked >= 1);
+  assert.deepEqual([...new Set(states.slice(states.indexOf("offline")))], ["offline"]);
+  answer.ok = true;
+  await tick(150);
+  assert.equal(states.at(-1), "streets");
+  unmount();
+});
+
+test("zoomed in before the streets have come, the countries' colours are asked back", async () => {
+  const map = fakeMap(4);
+  const { states, unmount } = mounted({}, map);
+  await tick();
+  assert.equal(states.at(-1), "world");
+  map.loaded = false;
+  map.setZoom(13);
+  map.fire("moveend");
+  await tick(25);
+  assert.equal(states.at(-1), "loading");
   unmount();
 });
 

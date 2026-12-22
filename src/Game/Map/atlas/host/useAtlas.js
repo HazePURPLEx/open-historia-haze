@@ -45,5 +45,6 @@ export function useAtlasLayers(owner) {
     };
   }, [map, owner]);
   if (!owner) return null;
-  return session?.state === "offline" ? COUNTRY_STOPS.world : COUNTRY_STOPS.streets;
+  // Until the streets are there the countries keep their colours: a close view is never empty.
+  return session?.state === "streets" || session?.state === "world" ? COUNTRY_STOPS.streets : COUNTRY_STOPS.world;
 }

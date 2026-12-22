@@ -15,7 +15,8 @@ Off until pressed. It reads nothing from a save and writes nothing to one, and n
   no limit on map views; no promise of uptime either. OpenMapTiles schema, tiles to zoom 14. Nothing is downloaded, kept or shipped with the game.
 - **Heights and depths**: the terrarium tiles the game already uses for its hills (`TERRAIN_TILE_TEMPLATE`).
 - **Neither to be had**: the ETOPO1 relief the game carries (`public/offline-relief`), under the countries' colours. The street layers
-  are taken off, the credit says streets can't load, and they are asked for again when the network returns, or every 20 seconds.
+  are taken off, the credit says streets can't load, and they are asked for again when the network returns, or after 20 seconds, then
+  longer each time to 5 minutes. No answer for 10 seconds counts as none; a tile or two lost are only gaps. Until the first streets come, the countries keep their colours.
 
 The credit on the map (OpenStreetMap, OpenFreeMap, OpenMapTiles, Mapzen, NOAA) is required by their licences: keep it in view and clear of the buttons.
 

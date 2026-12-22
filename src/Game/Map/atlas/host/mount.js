@@ -4,7 +4,18 @@ import { SEA, STREETS_FROM, streetLayers } from "../style/streets.js";
 import { enforceMapLayerOrder, ABOVE_FILLS } from "../../mapLayerOrder.js";
 import { HEIGHTS_SOURCE, STREETS_SOURCE, STREETS_URL } from "./source.js";
 
+// No answer for this long, while some is waited for, is none.
+const SILENCE_MS = 10_000;
+// Zoomed in this long with no streets yet, the countries' colours are put back until there are.
+const LATE_MS = 1200;
+// So many tiles lost one after another are the network's fault; fewer are gaps.
+const LOST_IN_A_ROW = 3;
+// Lost, the streets are asked for again: after this, then twice as long each time they fail, to a most.
 const RETRY_MS = 20_000;
+const RETRY_MOST_MS = 300_000;
+
+// Whether the street server answers.
+const answers = () => fetch(STREETS_URL, { cache: "no-store", signal: AbortSignal.timeout(SILENCE_MS) }).then(({ ok }) => ok, () => false);
 
 // From afar the heights have holes in the Caspian, in blocks: its middle is one colour until they are whole.
 const CASPIAN = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[
@@ -15,8 +26,9 @@ const CASPIAN = { type: "Feature", properties: {}, geometry: { type: "Polygon", 
 // them, under the borders and every name: the water and its depths, the hills' shade and the streets.
 // `report`: "loading", "streets" (they are there), "world" (too far out for any) or "offline" (they cannot be had: the
 // world map stays, and they are asked for again when the network comes back, or a while later).
-export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline = () => navigator.onLine !== false, events = globalThis }) {
-  let done = false, frame = 0, retry = 0, offline = !isOnline();
+export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline = () => navigator.onLine !== false, events = globalThis, ask = answers, silence = SILENCE_MS, late = LATE_MS, retryAfter = RETRY_MS }) {
+  let done = false, frame = 0, retry = 0, silent = 0, tardy = 0, lost = 0, pause = retryAfter, state = "", offline = !isOnline();
+  const say = (next) => { state = next; report(next); };
   const live = () => !done && !!map.style;
   const streets = streetLayers(STREETS_SOURCE).map((layer) => ({ ...layer, metadata: ABOVE_FILLS }));
   const ground = streets.findIndex(({ id }) => id === "atlas-water") + 1;
@@ -62,44 +74,85 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
     if (missing.length) enforceMapLayerOrder(map);
   }
 
+  const waiting = () => live() && !offline && !map.isSourceLoaded(STREETS_SOURCE);
+  // Asked, and nothing heard: looked at once more a moment later, as a busy page hears its answers late.
+  function listen() {
+    clearTimeout(silent);
+    silent = setTimeout(() => { silent = setTimeout(() => { silent = 0; if (waiting()) lose(); }, silence / 20); }, silence);
+  }
+
   function settle() {
     frame = 0;
     if (!live() || !map.isStyleLoaded()) return;
     draw();
-    if (offline) return report("offline");
-    if (map.getZoom() < STREETS_FROM) return report("world");
+    if (offline) return say("offline");
+    const there = map.isSourceLoaded(STREETS_SOURCE);
+    if (!there && !silent) listen();
+    if (map.getZoom() < STREETS_FROM) return say("world");
     // Once they have been seen they count as there: a pan's next tiles are on their way.
-    if (map.isSourceLoaded(STREETS_SOURCE)) report("streets");
+    if (there) return say("streets");
+    if (state === "world" && !tardy) {
+      tardy = setTimeout(() => { tardy = 0; if (waiting() && state === "world" && map.getZoom() >= STREETS_FROM) say("loading"); }, late);
+    }
   }
   const schedule = () => { if (!frame && live()) frame = requestAnimationFrame(settle); };
 
   function turn(next) {
     if (done || offline === next) return;
     offline = next;
+    lost = 0;
+    clearTimeout(silent);
+    silent = 0;
     clear();
     schedule();
   }
-  // One tile that is missing is a gap; the source itself failing, or tiles with no network under them, is offline.
+  // Asked first and drawn after, so the world map stays up while there is still no answer.
+  async function again() {
+    clearTimeout(retry);
+    if (done || !offline || !isOnline()) return;
+    const there = await ask();
+    if (done || !offline) return;
+    if (there) turn(false);
+    else later();
+  }
+  function later() {
+    clearTimeout(retry);
+    retry = setTimeout(again, pause);
+    pause = Math.min(pause * 2, RETRY_MOST_MS);
+  }
+  function lose() {
+    turn(true);
+    later();
+  }
+  // A tile that is lost is a gap; several in a row, the source itself failing, or no network at all, is offline.
   function failed(event) {
     if (event?.sourceId !== STREETS_SOURCE || offline) return;
-    const status = Number(event.error?.status) || 0;
-    if (event.tile && status >= 400 && status < 500) return;
-    turn(true);
-    clearTimeout(retry);
-    retry = setTimeout(() => { if (isOnline()) turn(false); }, RETRY_MS);
+    if (event.tile) {
+      const status = Number(event.error?.status) || 0;
+      if (status >= 400 && status < 500) return;
+      lost += 1;
+      if (lost < LOST_IN_A_ROW && isOnline()) return;
+    }
+    lose();
   }
-  const back = () => turn(false);
-  const gone = () => turn(true);
+  function arrived(event) {
+    if (event?.sourceId !== STREETS_SOURCE || offline) return;
+    if (event.tile) { lost = 0; pause = retryAfter; }
+    if (silent) listen();
+    schedule();
+  }
+  const back = () => again();
+  const gone = () => { clearTimeout(retry); turn(true); };
 
-  const heard = { load: schedule, "style.load": schedule, idle: schedule, moveend: schedule, error: failed };
+  const heard = { load: schedule, "style.load": schedule, idle: schedule, moveend: schedule, sourcedata: arrived, error: failed };
   for (const [name, fn] of Object.entries(heard)) map.on(name, fn);
   events.addEventListener?.("online", back);
   events.addEventListener?.("offline", gone);
-  report("loading");
+  say("loading");
   schedule();
   return () => {
     done = true;
-    clearTimeout(retry);
+    for (const timer of [retry, silent, tardy]) clearTimeout(timer);
     cancelAnimationFrame(frame);
     for (const [name, fn] of Object.entries(heard)) map.off(name, fn);
     events.removeEventListener?.("online", back);
