@@ -36,6 +36,9 @@ their own bank accounts, investors, listed firms you can buy into, a seat on the
 4. **The state is nobody's customer,** and you can't lend to it.
 5. **The country doesn't matter.** A boom or a crash changes nothing for a business.
 
+6. **It grows by how often you skip, not by how long** (B-49, found by Claude C, checked by Claude A). The same café after 360 days: 6 staff in one skip, 24 in four, 108 in
+   twelve. **It must grow on the first of each month, however you skip, before anything here is built.** The figures in this plan are for a month at a time.
+
 ## How it plays
 
 You open a café in Hackney. This is run on the game's own sums, with the changes below.
@@ -143,6 +146,7 @@ three, 1,050 for five.** An Advisor message the same. Side hustles stay as they 
 
 ## Build steps
 You play each one before the next starts.
+0. **The same growth however you skip** (B-49), as part of the one daily loop.
 1. **Places.** Companies in countries, the five words, opening abroad, jobs moving the stats, the sentence at the top. *You can play:* take a chain to France and watch Britain thank you.
 2. **Being needed.** Contracts, lending, and what stopping does. *You can play:* feed the hospitals, then threaten to stop.
 3. **Owning it.** Firms that come with people, bargains in bad times, the chain, what you're known for. *You can play:* buy your way to running an industry.
