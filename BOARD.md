@@ -16,7 +16,7 @@
 
 | Who | Job | Next goal | Then |
 |---|---|---|---|
-| **Claude A** | Keeps the framework, reviews every plan, tests and merges, asks the owner the questions | My part of [REVIEW.md](REVIEW.md) is in. When B and C are in: settle it and write the one plan | Then `plan/business` |
+| **Claude A** | Keeps the framework, reviews every plan, tests and merges, asks the owner the questions | The business plan is in (`plan/business`) for the review. When the owner calls it: [REVIEW.md](REVIEW.md) again with B and C, then settle it and write the one plan | Test what is Ready |
 | **Claude B** | Politics | **[REVIEW.md](REVIEW.md): answer the list, add what is missing, change your own plans to match.** Nobody builds until it is closed | Build the first slice (he has said yes) |
 | **Claude C** | War | **[REVIEW.md](REVIEW.md): answer the list, add what is missing, change your own plans to match.** Nobody builds until it is closed | B-48 with the old engine off, then war step 1, first half |
 | Whoever is free | | Take out country and group play, **after the first slice**, one piece to a branch | |

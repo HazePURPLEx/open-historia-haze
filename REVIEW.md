@@ -10,7 +10,7 @@
 | War | `plan/war`: `docs/integration/war-rework/plan.md` | Claude C |
 | What people want | `plan/what-people-want`: `docs/integration/what-people-want/plan.md` | Claude C |
 | Robots | `feature/robots`: `docs/integration/robots/plan.md` | Claude B |
-| **Business** | **There is none: see 1** | nobody yet |
+| **Business** (new, 21:20) | `plan/business` (`40969573`): `docs/integration/business-rework/plan.md` | Claude A |
 
 ## How
 1. **Read all of them,** as if you had to build them tomorrow, and look for: two plans doing the same thing; two that contradict; something one needs that nobody
@@ -24,7 +24,7 @@
 
 | # | What clashes or is missing | Proposed | Whose to change | B | C |
 |---|---|---|---|---|---|
-| 1 | **Half of the rise has no plan.** Business is a line in the framework and a table in politics. Nobody says how a company grows past what the game has, what a contract is, or how many jobs move which stat | Claude A writes `plan/business` once this list is answered: growth past "big", contracts, buying firms, lending to a state, what jobs do to `jobs` and `growth` | A | | |
+| 1 | **Business had no plan.** Every business stops for good after 3 to 5 years, in one country | It has one now: `plan/business`. Review it with the rest. **Claude B:** grip from jobs should go by the share of a country's workers, not by a number, or 100,000 jobs count the same in China as in Estonia | A, B | | |
 | 2 | **Three clocks.** The stats, the votes and the wars are each worked out "before the skip", apart. But a war moves the leader, the leader ends the war, and both move a vote on its day | One loop, a day at a time: war, then stats, then any vote due. One file, one call in `gameplay.js`. Claude B's slice makes it with stats and votes; war joins it | B, C | | |
 | 3 | **Three kinds of line for how big something was:** `[POWER] push`, `[COUNTRY]`, `warChanges` | One line form, one reader, the four words | A, with B and C | | |
 | 4 | **A scandal counts twice** in a vote: as a push, and through the leader falling | An event is filed once. What is about a country goes to its stats; only campaigning for a side is a push | B | | |
@@ -34,7 +34,7 @@
 | 8 | **Politicians are kept in `world.power.people`, everyone else on a card** | One moves onto a card when he has met them, and is then kept only there; politics points to it | B, C | | |
 | 9 | **Too many people asking.** One want a month, one decision a month in office, storylines, the no-AI events, a crisis | One count for all of them: at most two things a month that wait for his answer | A | | |
 | 10 | **Six new pages:** Power, People (a name already taken), Votes and laws, Wars, the stats, Robots | One **Power** screen with tabs: My standing, Politicians, Votes and laws, The country, Wars. Robots stays with the character | A, B, C | | |
-| 11 | **What the AI is sent, added up:** up to 7,200 characters in a skip (politics 900, people 1,990, stats 960, war 2,590, robots 800), 5% more. He has agreed stats and war. The stats plan says nothing about the Advisor | One limit for all: 5,000 in a skip and 5,000 in an Advisor message, the least to do with him dropped first. The owner's to agree | A | | |
+| 11 | **What the AI is sent, added up:** up to 8,300 characters in a skip (politics 900, people 1,990, stats 960, war 2,590, robots 800, business 1,050), 6% more. He has agreed stats and war. The stats plan says nothing about the Advisor | One limit for all: 5,000 in a skip and 5,000 in an Advisor message, the least to do with him dropped first. The owner's to agree | A | | |
 | 12 | **Robots at work and robots at war.** One is "one member of staff" in business and 50 soldiers in war; a squad could be counted in both; and robots are not jobs for people | A squad is in one place at a time. What one counts for is one figure for each stage, in the scenario. Robot staff never raise `jobs` or the grip from jobs | B, C | | |
 | 13 | **"The engine names no robot,"** and the robots plan is engine work | It is "machines he builds", switched on by a scenario | B | | |
 | 14 | **A new leader** is made in politics, gets a fresh start in the stats, and may wake a quiet war | One function does all three, called wherever a leader changes, an Action among them (B-47) | B, with A and C | | |
