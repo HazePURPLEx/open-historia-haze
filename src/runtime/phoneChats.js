@@ -9,7 +9,7 @@
 
 import { isGameDate } from "./gameDates.js";
 import { GROUP_MEMBERS_MOST, groupOf, normalizeGroups, withNewGroup } from "./phoneGroups.js";
-import { knownPersonNamed, normalizePhone, resolveTextName, textThreadWith, withText, withThreadKept } from "./phoneTexts.js";
+import { knownPersonNamed, normalizePhone, peopleOfHisLife, resolveTextName, textThreadWith, withText, withThreadKept } from "./phoneTexts.js";
 import { isRealCountryName, ownerIdentityKey } from "./ownerNames.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -46,6 +46,11 @@ const isCountry = (world, name) => {
   return isRealCountryName(name) || [...records, world?.character?.settings?.country].some((one) => ownerIdentityKey(one) === key);
 };
 
+// Whether someone he knows goes by exactly that name, so a friend called Georgia, Jordan or Chad is herself and not the
+// country (BUGS.md B-9). Never his own country, whatever a card is called.
+const isHisPerson = (world, name) => ownerIdentityKey(name) !== ownerIdentityKey(world?.character?.settings?.country)
+  && peopleOfHisLife(world).some((person) => fold(person.name) === fold(name));
+
 // The name such a conversation goes by: its title, with its country where that is someone's name, or already the name of
 // another conversation (one of his people's, or another country's).
 const titleFor = (world, phone, title, country) => {
@@ -74,7 +79,7 @@ export const withChatsOnPhone = (world, chats, { mine = [], round = 0 } = {}) =>
     if (from === every) { if (brought[id] > every) brought[id] = every; continue; }
     brought[id] = every;
     const sides = [...new Map(list(chat.countries).map((side) => clean(typeof side === "string" ? side : side?.name || side?.code)).filter((name) => name && !own.has(fold(name))).map((name) => [fold(name), name])).values()];
-    const country = sides.length === 1 && isCountry(world, sides[0]) ? sides[0] : "";
+    const country = sides.length === 1 && isCountry(world, sides[0]) && !isHisPerson(world, sides[0]) ? sides[0] : "";
     const others = country ? [titleFor(world, phone, chat.title, country)] : sides.map((name) => resolveTextName(world, name));
     const rest = { ...chat, messages: list(chat.messages).slice(from) };
     if (others.length === 1) {

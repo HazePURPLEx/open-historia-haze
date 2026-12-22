@@ -740,11 +740,12 @@ export const delegateLine = (character, name, player = "") => {
 };
 // What his companies pay him a year as their director (from their own accounts).
 // What comes in and goes out a year, all of it: his businesses, jobs, regular money and salaries in; upkeep and regular
-// costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). { in, out }
-export const yearlyMoney = (character, player = "") => {
+// costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). `press`: his press officer's
+// salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). { in, out }
+export const yearlyMoney = (character, player = "", { press = 0 } = {}) => {
   const regular = yearlyRegular(character);
   const tax = yearlyTax(character, player);
-  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax, tax };
+  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax + press, tax };
 };
 // His income tax a year on what the sheet pays him (settleTaxes): his businesses, jobs, salaries and rent; his
 // ventures' own takings and what he pays himself are taxed as they come, apart from this.

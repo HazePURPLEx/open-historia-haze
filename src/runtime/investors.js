@@ -215,14 +215,29 @@ export const askMore = (world, id, money) => {
 export const seekOffers = (world, name, on = true) => withKept(world, { seeking: [...kept(world).seeking.filter((one) => fold(one) !== fold(name)), ...(on ? [name] : [])] });
 export const floatCompany = (world, name, percent, { date = "", player = "", into = "company" } = {}) => {
   const company = companyNamed(world, name);
-  const part = Math.max(1, Math.min(49, Number(percent) || 0));
-  if (!company || company.value < FLOAT_FROM || floatOf(world, name) || !(Number(percent) > 0)) return world;
-  const own = into === "him" || !company.account;
+  const own = into === "him" || !company?.account;
+  // `percent` is of the whole company, as an investor's is (businessOffers.js). For his own pocket he sells that much of
+  // his part, never more than he has; for the company it is new shares, and every holder's part shrinks alike. (It sold
+  // a fifth of his part for the price of a fifth of the whole, and those he had given shares kept theirs whole.)
+  const part = Math.min(own ? company?.stake || 0 : 49, Math.max(1, Math.min(49, Number(percent) || 0)));
+  if (!company || company.value < FLOAT_FROM || floatOf(world, name) || !(Number(percent) > 0) || !(part > 0)) return world;
+  const left = own ? 1 : 1 - part / 100;
+  const less = (value) => Math.round(value * left * 100) / 100;
   // Its owner's part sold: his, or its holding's, into that one's account.
   const holder = own ? holderFirmOf(world.character, company.name) : null;
   const paid = withMoneyIn(world, player, { amount: (company.value * part) / 100, text: `${company.name} floated, ${part}% sold`, date, company: own ? holder?.name || "" : company.name, taxable: own && !holder });
   const price = company.value / SHARES;
-  return withKept(withStake(paid.world, company.name, (stake) => stake * (1 - part / 100)), { seeking: kept(world).seeking.filter((one) => fold(one) !== fold(name)), offers: kept(world).offers.map((offer) => (offer.kind === "slice" && offer.status === "offered" && fold(offer.what) === fold(name) ? { ...offer, status: "gone" } : offer)), floats: [...kept(world).floats, { company: company.name, base: company.value, marked: company.value, mood: 1, price, since: date, history: [{ date, price }] }] });
+  return withKept(withStake(paid.world, company.name, (stake) => (own ? stake - part : stake * left)), { seeking: kept(world).seeking.filter((one) => fold(one) !== fold(name)),
+    gifts: kept(world).gifts.map((one) => (fold(one.company) === fold(name) ? { ...one, percent: less(one.percent) } : one)),
+    offers: kept(world).offers.map((offer) => (offer.kind !== "slice" || fold(offer.what) !== fold(name) ? offer : offer.status === "offered" ? { ...offer, status: "gone" } : offer.status === "accepted" ? { ...offer, share: less(offer.share || offer.percent) } : offer)), floats: [...kept(world).floats, { company: company.name, base: company.value, marked: company.value, mood: 1, price, since: date, history: [{ date, price }] }] });
+};
+// What of one of his companies nobody named holds, in percent of the whole: not his, not given to someone, and no
+// investor's. On the stock market that is the public's, and all there is to buy (BUGS.md B-7: buying up to his 100%
+// wiped out the woman he had given a fifth). `record`: his deals, as normalizeInvestors keeps them.
+export const publicPart = (record, company) => {
+  const named = [...list(record?.gifts).filter((one) => fold(one.company) === fold(company?.name)).map((one) => one.percent),
+    ...list(record?.offers).filter((one) => one.kind === "slice" && one.status === "accepted" && fold(one.what) === fold(company?.name)).map((one) => one.share || one.percent)];
+  return Math.max(0, Math.round((100 - (Number(company?.stake) || 0) - named.reduce((sum, part) => sum + part, 0)) * 100) / 100);
 };
 // Shares of a floated company of his sold (below nothing) or bought, in percent of the whole of it, at today's price.
 export const tradeShares = (world, name, percent, { date = "", player = "" } = {}) => {
@@ -230,7 +245,7 @@ export const tradeShares = (world, name, percent, { date = "", player = "" } = {
   const one = floatOf(world, name);
   const wanted = Math.round((Number(percent) || 0) * 100) / 100;
   if (!company || !one || !wanted) return world;
-  const part = wanted < 0 ? Math.max(wanted, -company.stake) : Math.min(wanted, 100 - company.stake);
+  const part = wanted < 0 ? Math.max(wanted, -company.stake) : Math.min(wanted, publicPart(kept(world), company));
   const money = cents((Math.abs(part) / 100) * one.price * SHARES);
   if (!money) return world;
   // (A company under his holding is the holding's to trade, with its money: character.js holderFirmOf.)
