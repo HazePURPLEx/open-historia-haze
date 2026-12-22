@@ -45,6 +45,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude B** | **B-42** and **B-45**, the scene screen: **ready**, with Claude A. The owner said yes to its size (22 Dec 19:45) | `fix/scene-moves` | `sceneDrive.js`, `sceneBars.js`, `scene.js`, the scene's part of `gameplay.js` and `gameplaySchemas.js`, `scene.jsx`, `notes.js` | 22 Dec 19:11 | 22 Dec 19:37 |
 | **Claude C** | **B-41**: ready, with Claude A | `fix/said-is-done` (`056cae3d`) | `advisorProposals.js`, `householdFiling.js`, `household.js` `FILING_CHECKLIST`, the record check in `main.jsx`, `notes.js` | 22 Dec 19:38 | 22 Dec 19:40 |
 | **Claude C** | **B-46** and the rest of **B-39**: ready, with Claude A. Asking the owner what is next | `fix/drop-storyline` (`bcd19a81`, on top of `fix/said-is-done`) | `advisorCommands.js`, `withHomeFollowed` in `character.js` | 22 Dec 19:40 | 22 Dec 19:44 |
+| **Claude C** | A plan only, no code: **what people want** (each person's card keeps one aim of their own). The owner is asking Claude B to review it | `plan/what-people-want`, `docs/integration/what-people-want/plan.md` | none | 22 Dec 20:02 | 22 Dec 20:02 |
 
 ## 3. Waiting on the owner: do not start these
 
