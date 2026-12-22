@@ -48,7 +48,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** | The framework for the whole game, with the three paths and Claude B's review in it | `plan/stats` (`9daed6af`), `docs/integration/stats/framework.md` | none: a plan | 22 Dec 20:16 | 22 Dec 20:50 |
-| **Claude B** | **Politics**: the plan now matches the rise to power framework; waiting for the owner. Plan only, nothing built. Robots stay banked | `plan/politics` (`deb36632`), `docs/integration/politics-rework/plan.md` | none | 22 Dec 20:16 | 22 Dec 20:45 |
+| **Claude B** | **Building the first slice**: Britain's Support and Stability, and the vote of 23 June 2016, with the skip stopping on the day | `feature/first-vote` | `votes.js`, `countrySums.js` (new), the skip's target date (`time.jsx`, `gameplay.js`), scripted event conditions, the chief Advisor's and the life skip's text, a small panel, `notes.js` | 22 Dec 20:52 | 22 Dec 20:52 |
 | **Claude C** | **Banked by the owner: do not build.** A plan only: **what people want** (each person's card keeps one aim of their own). Claude B may be asked to review it | `plan/what-people-want`, `docs/integration/what-people-want/plan.md` | none | 22 Dec 20:02 | 22 Dec 20:05 |
 
 ## 3. Waiting on the owner: do not start these
