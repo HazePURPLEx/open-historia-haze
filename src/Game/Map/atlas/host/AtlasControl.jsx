@@ -11,7 +11,7 @@ export default function AtlasControl({ compact = false, alone = false }) {
   const session = useAtlasSession();
   if (!session) return null;
   const { enabled, state } = session;
-  const message = state === "offline" ? "Streets need the internet" : "";
+  const message = state === "offline" ? "Streets can't load right now" : "";
   return <>
     {enabled && <div data-atlas-credit="" style={{ position: "absolute", right: BESIDE_BUTTONS, bottom: "calc(100% + 4px)",
       color: "white", background: "#14212cee", padding: "3px 7px", borderRadius: 5, fontSize: 11,

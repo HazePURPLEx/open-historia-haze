@@ -62,7 +62,8 @@ const NEW_UPDATES = [
       title: "Living Atlas",
       lead: "On the flat political map, press Atlas beside the map modes to try it. Press it again for your usual map.",
       sections: [
-        { heading: "Follow the river", icon: "map", items: ["Zoom into London to see its real streets, parks, railways and the Thames. Other cities don't have a street map yet."] },
+        { heading: "A sharper world", icon: "palette", items: ["Countries in deeper colours, with real mountains, sea depths and coasts that stay sharp as you zoom in."] },
+        { heading: "Streets anywhere", icon: "map", items: ["Zoom in anywhere in the world to see its real streets, parks, railways and buildings.", "Streets come over the internet as you look. If you're offline, you still have the world map."] },
         { heading: "Find your way home", icon: "people", items: ["Your home, your people and your places stand on their streets. Your choice stays with this game on this device."] },
       ],
     }],
