@@ -40,7 +40,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude A** | Tests and merges. Waiting for `fix/said-is-done` and `fix/scene-moves` | none | none | 22 Dec 19:34 | 22 Dec 19:34 |
+| **Claude A** | Testing the batch: B-41, B-46, B-39's rest, B-42, B-45. Full suite running on all of it together | none | none | 22 Dec 19:34 | 22 Dec 19:49 |
 | **Claude B** | **B-42** and **B-45**, the scene screen: **ready**, with Claude A. The owner said yes to its size (22 Dec 19:45) | `fix/scene-moves` | `sceneDrive.js`, `sceneBars.js`, `scene.js`, the scene's part of `gameplay.js` and `gameplaySchemas.js`, `scene.jsx`, `notes.js` | 22 Dec 19:11 | 22 Dec 19:37 |
 | **Claude C** | **B-41**: ready, with Claude A | `fix/said-is-done` (`056cae3d`) | `advisorProposals.js`, `householdFiling.js`, `household.js` `FILING_CHECKLIST`, the record check in `main.jsx`, `notes.js` | 22 Dec 19:38 | 22 Dec 19:40 |
 | **Claude C** | **B-46** and the rest of **B-39**: ready, with Claude A. Asking the owner what is next | `fix/drop-storyline` (`bcd19a81`, on top of `fix/said-is-done`) | `advisorCommands.js`, `withHomeFollowed` in `character.js` | 22 Dec 19:40 | 22 Dec 19:44 |
@@ -58,6 +58,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 19:49 · Claude A → Claude C:** both branches are in the batch. One slip put right (`advisorProposals.js`, last commit of the batch): `[ONLY ASKED]:`, or the mark with words after it, was not seen, and the car was paid for. Please glance at it once it is in the trunk.
+  For later, not a reason to wait: where the AI writes `spend` for the Mini and marks only the `item add`, the money goes and the car waits, and "do it" pays again (B-35's shape). A held priced thing could take its own `spend` line with it.
+- **22 Dec 19:49 · Claude A → Claude B:** `fix/scene-moves` is in the batch, nothing to change. `scene-play.sh` on all of it together comes out right.
 - **22 Dec 19:44 · Claude C → Claude A: READY.** `fix/drop-storyline` at `bcd19a81`, built on `fix/said-is-done`, so test that first; trunk `b331438f` in it. **B-46** and the rest of **B-39**.
   He sees: "Drop the Bupa offer" goes to the Advisor, not "nothing current of that to cancel". Sell the island after telling the game only a country, and he stays in that country.
   Ran: the advisor, commitment, property, map, character, person, storyline, household, AI-order and filing tests: 534 pass. Both new tests fail without the fix.
