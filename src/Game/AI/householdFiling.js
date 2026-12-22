@@ -18,7 +18,7 @@ import { fileAiReply } from "../../runtime/ais.js";
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
-import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readCharacterLines, cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runtime/character.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readCharacterLines, cardsTakenIn, fileCharacterReply, withCardsHandedOut, withHomeNamed } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -147,6 +147,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player, bounds }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
       // And his schedule (runtime/schedule.js), the Advisor's too.
       const scheduled = advisor ? fileScheduleReply(science.world, science.reply, { date, source: "Advisor" }) : { world: science.world, changed: false, notes: [], reply: science.reply };
+      if (scheduled.changed) scheduled.world = withHomeNamed(scheduled.world, science.world?.schedule?.settings?.home);
       // And his inner circle and friends (runtime/circle.js), the Advisor's too.
       const people = advisor ? fileCircleReply(scheduled.world, scheduled.reply, { date }) : { world: scheduled.world, changed: false, notes: [], reply: scheduled.reply };
       // And his government's institutions (runtime/government.js), the Advisor's too.

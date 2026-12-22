@@ -1,6 +1,8 @@
 // The router supplies actionable player clauses. Provider lines are proposals,
 // never a capability. Only an independent application callback can widen scope.
-import { fortuneOf, normalizeCharacter, readCharacterLines, wornIdentity, companyAccountOf, holderOf } from "./character.js";
+import { fortuneOf, livingHomeOf, normalizeCharacter, readCharacterLines, wornIdentity, companyAccountOf, holderOf } from "./character.js";
+import { homeOfLine } from "./advisorProposals.js";
+import { isProperty } from "./property.js";
 import { householdPeople } from "./household.js";
 import { giftedOnCards } from "./people.js";
 import { isGameDate } from "./gameDates.js";
@@ -248,10 +250,27 @@ function acquireBusiness(world,text,f,lines) {
     before-after===price && w.character.businesses.filter(b=>key(b.name)===key(f.name) && !b.heldBy).length===1};
 }
 
+// A move into a property he already has: every line only makes that one property his home, and his own words name it.
+// Whether he moves in is the Advisor's reading of them, however he put it; a question, a supposition or somebody
+// else's words never get this far (originalClause). One line is written for it, whichever the Advisor sent.
+function homeMove(world,text,lines) {
+  const places=lines.map(homeOfLine);
+  if (!places.every(p=>p.length===1 && key(p[0])===key(places[0][0]) && named(text,p[0]))) return null;
+  if (!lines.every(line=>line.split("|").length===(/^\[SCHEDULE\]/i.test(line) ? 2 : 3) && !/^\[CHARACTER\] item add\b/i.test(line))) return null;
+  const matches=findItems(world,places[0][0]).filter(i=>isProperty(i) && !i.heldBy);
+  if (matches.length!==1) return null;
+  const [home]=matches;
+  return {lines:[livingHomeOf(world.character)?.id===home.id ? "[SCHEDULE] home set | where: "+home.name :
+      "[CHARACTER] item update | name: "+home.name+" | home: yes"],
+    verify:(w,before,after)=>Object.is(before,after) && livingHomeOf(w.character)?.id===home.id};
+}
+
 function proposedEffect(world,turn,step,lines) {
   if (!lines.length || lines.length>32 || !lines.every(validLine)) return invalid();
   const text = String(step.text || "").trim();
   const reviewed = typeof turn.authorize === "function" && lines.every(l=>turn.authorize(step,l,world)===true);
+  const move = originalClause(turn.asked,text) && homeMove(world,text,lines);
+  if (move) return move;
   const ops = lines.map(line=>/^\[CHARACTER\]/i.test(line) ? readCharacterLines(line) : []);
   if (ops.some(a=>a.length>1)) return invalid();
   const records = ops.flat();
