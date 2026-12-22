@@ -1,6 +1,6 @@
 # Robots: the full plan
 
-**22 December 2026 · Claude B with the owner · `feature/robots`.** A plan. No code is written, and it stays banked until he says. Changed at 21:55 to
+**22 December 2026 · Claude B with the owner · `feature/robots`.** A plan. No code is written, and it stays banked until he says. Changed at 21:38 to
 fit the other plans, from the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md). His own copy
 (https://claude.ai/artifact/JkoQtDgNSQ3gJwKmqtbZSb, private to him) is the plan as it was at 20:02.
 
