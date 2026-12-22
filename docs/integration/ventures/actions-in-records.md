@@ -34,8 +34,8 @@ Notice `2026-12-actions-in-records`. The Timeline panel after a failed skip, the
 ![Computer](failed-skip-1366.png) ![Phone](failed-skip-390.png)
 
 ## Open
+- B-16, B-17, B-19 and B-23 are on `fix/actions-once`, which starts from this work: [actions-once.md](actions-once.md).
 - **Not tested with his real AI.** It has to put the Action's id on the line, as it is asked to. A line without it is treated as the story's own, as before.
-- B-16 (a long skip in parts) is untouched: the mark, like the Actions block, is told only to the first part.
 - In the `more` case the press officer is hired and leaves in the same skip, as the £2,000,000 house left nothing to pay him with: B-21. Hired alone, he stays.
 - **New, on the board:** money that comes regularly (`regular add`) reads "3 months" as every month, as deals did.
 - B-18 was checked by drawing the panel by itself, not by failing a skip in a whole game.

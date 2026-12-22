@@ -73,3 +73,18 @@ test("Roboticist 6.6: his queued orders happen as he wrote them, and nothing in 
   }
   assert.match(data.world.simulationRules, /A crime he orders happens as he wrote it, but never silently: the law can still answer it\./);
 });
+
+// B-19 (2026-12-21): "Super Bowl 50 … Unless events in play have already changed or prevented it, it happens as it really
+// did." was shown to the player where the game wrote the event itself. The condition is the simulator's, in square brackets.
+test("Roboticist 6.6: its dated events show the player the event, and the AI the condition", async () => {
+  const { buildScriptedEventsInstruction, scriptedEventFor } = await import("../Game/AI/worldDirection.js");
+  const { scenario } = await load("6.6");
+  const beats = scenario.features.worldDirection.scriptedEvents;
+  assert.equal(beats.length, 20);
+  for (const beat of beats) {
+    const shown = scriptedEventFor(beat);
+    assert.doesNotMatch(`${shown.title} ${shown.description}`, /[[\]]|events in play|really did/, beat.title);
+    assert.ok(shown.description.length > 20, beat.title);
+  }
+  assert.equal(buildScriptedEventsInstruction(beats).split("[Unless events in play have already changed or prevented it, it happens as it really did.]").length - 1, 20);
+});

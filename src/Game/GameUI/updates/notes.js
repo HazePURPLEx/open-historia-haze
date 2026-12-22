@@ -71,6 +71,21 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // jumpSegments.js, hisActionLines.js, hisActionFiling.js, Roboticist 6.6 (BUGS.md B-16, B-17, B-19, B-23; HazePURPLEx, 2026-12-21).
+    id: "2026-12-actions-once",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Your Actions happen once",
+      items: [
+        "Fixed: an Action that had already happened could happen again at the next time skip.",
+        "An Action that passes, changes or repeals a law now makes it law, even when you play one person.",
+        "In a very long time skip, an Action you dated for later now happens on its day.",
+        "New 6.6 games: real-world events no longer end with a note meant for the AI.",
+      ],
+    }],
+  },
+  {
     // hisActionLines.js, companyManagement.js, deals.js scheduleOf, time.jsx (BUGS.md B-6, B-11 to B-15, B-18, B-20; HazePURPLEx, 2026-12-21).
     id: "2026-12-actions-in-records",
     kind: "minor",
