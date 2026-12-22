@@ -68,6 +68,20 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // lifeSkipText.js, lifeOrderLevers.js (HazePURPLEx, 2026-12-22).
+    id: "2026-12-lighter-action-skips",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Lighter time skips",
+      items: [
+        "When you play one person, a time skip with Actions no longer sends your AI the rules for running a country.",
+        "It reads about a quarter less, so those skips cost less.",
+        "Launches, strikes, buildings, land, armies, wars and new governments you order still happen as you wrote them.",
+      ],
+    }],
+  },
+  {
     // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
     id: "2026-12-world-changes",
     kind: "minor",
