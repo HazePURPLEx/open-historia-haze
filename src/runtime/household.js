@@ -2500,7 +2500,7 @@ export const FILING_CHECKLIST = [
   "- A channel, game, app, podcast, book, shop or other venture he started, changed or closed, or a release he planned: its venture line.",
   "- Anything else he started, bought, founded, joined or took on: every line it needs to work now, its missing figures filled in, not only its name.",
   "A night or meeting report block files itself; anything else not written as a line is not saved. Write nothing for what did not change.",
-  "WHAT HE SAYS HE DOES IS DONE: write its lines, whatever he asks, adds or doubts beside it. What he only asks about, wonders or supposes (should I, what if, maybe I will) is not done: write nothing for it, or, where he may want it, put its lines last, after a line of its own that says [ONLY ASKED]; they wait for his \"do it\".",
+  "WHAT HE SAYS HE DOES IS DONE: write its lines, whatever he asks, adds or doubts beside it. What he only asks about, wonders or supposes (should I, what if, maybe I will), or somebody else tells him to do, is not done: write nothing for it, or, where he may want it, put its lines last, after a line of its own that says [ONLY ASKED]; they wait for his \"do it\".",
   "And whenever he asks about any woman, child or night, or about his household, answer from the household's records above, never from memory: where they and this chat disagree, the records are right.",
 ].join("\n");
 
