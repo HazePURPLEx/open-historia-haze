@@ -244,7 +244,7 @@ test("what the turn's own lists do not have is asked of the game's reader of pla
     console.warn = quiet;
   }
   // The turn hands the game's own reader over.
-  assert.match(read("./gameplay.js"), /strikePlaces: createStrikePlaceReader\(baseWorld\),/);
+  assert.match(read("./gameplay.js"), /strikePlaces: createStrikePlaceReader\(baseWorld, normalizeString\(baseGame\.country\)\),/);
   assert.match(read("./frontApply.js"), /foretold: foretold === true,\n\s+strikePlaces,/);
 });
 
@@ -333,4 +333,32 @@ test("a strike line that left out its launching place is read with its fields mo
   assert.equal(full.from, "city: X");
   assert.equal(full.objective, "city: Y");
   assert.equal(full.count, 12);
+});
+
+// HazePURPLEx, 2026-12-22 (BUGS.md B-34 and B-36).
+test("a strike one person orders: never from its own target, from his own place, and all of a long event's kept", async () => {
+  const world = { ...worldOn(sheet()), markers: [{ id: "m", name: "Test Range", kind: "military base", family: "military", ownerCode: "Zed", lng: 51, lat: 45 }] };
+  const lines = Array.from({ length: 12 }, () => "Zed~laser strike~marker: Test Range~marker: Test Range~1~0");
+  const decoded = decodeEventStrikes(lines, "e1");
+  assert.equal(decoded.length, 12);
+  const [laser, beam] = await placeStrikes(decodeEventStrikes(["Zed~laser strike~marker: Test Range~marker: Test Range~1~0", "Zed~orbital beam~marker: Test Range~marker: Test Range~1~0"], "e1"), {
+    events: [event("e1", "2024-03-03")], world, fromDate: "2024-03-01", toDate: "2024-03-08", idPrefix: "s",
+    strikePlaces: { find: async () => ({ lng: 51, lat: 45 }), origin: async () => ({ name: "city: Alba", lng: 3, lat: 45 }), seat: async () => null },
+  });
+  assert.equal(laser.from.name, "city: Alba");
+  assert.equal(laser.to.lng, 51);
+  assert.equal(beam.from.lng, 51);
+  // The skip of one person's life keeps his aircraft, and is offered them, whatever his scenario's wars have.
+  assert.match(read("./gameplay.js"), /\(airOn\(\) \|\| hisStrikes \|\| !fliesAsAircraft\(strike\.weapon\)\)/);
+  assert.match(read("./gameplay.js"), /if \(life && orders\) \{\n[^\n]*\n\s*return \[grouped\.split/);
+});
+
+test("a strike from nowhere known, by one no country is named for, is seen where it comes down", async () => {
+  const { strikeEnds } = await import("../Map/strikePlaces.js");
+  const { planStrike } = await import("../Map/strikeScene.js");
+  const strike = { id: "s", owner: "The Emperor", weapon: "reality tear", to: { name: "city: Brod", lng: 51, lat: 45 }, count: 1, date: "2024-03-03" };
+  const ends = strikeEnds(strike, []);
+  assert.deepEqual(ends.from, [51, 45]);
+  assert.ok(planStrike(strike, { ...ends, flat: true }));
+  assert.equal(strikeEnds({ ...strike, to: { name: "city: Nowhere" } }, []).to, null);
 });

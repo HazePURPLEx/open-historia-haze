@@ -118,9 +118,17 @@ export const structureKindFamily = (kind) => {
 
 // A structure's family: the one it was given, else its kind's when that is one
 // of the game's own, else the neutral one.
-export const markerFamilyOf = (marker) => normalizeMarkerFamily(marker?.family)
-  || kindFamily(marker?.kind)
-  || NEUTRAL_MARKER_FAMILY;
+// One said to be of space with a kind that is one of the game's own for something on the ground ("launch site", an id of
+// STRUCTURE_KIND_FAMILIES) is on the ground: a launch site he built in London was put in orbit, and a rocket drawn
+// taking it there (HazePURPLEx, 2026-12-22, BUGS.md B-33).
+export const markerFamilyOf = (marker) => {
+  const said = normalizeMarkerFamily(marker?.family);
+  if (said === "space") {
+    const key = kindKey(marker?.kind);
+    if (Object.hasOwn(STRUCTURE_KIND_FAMILIES, key)) return STRUCTURE_KIND_FAMILIES[key];
+  }
+  return said || kindFamily(marker?.kind) || NEUTRAL_MARKER_FAMILY;
+};
 
 // A structure an AI answer builds, as the map will keep it: drawn as the family
 // the answer said, or as a landmark when it said none, written on it so that its

@@ -100,6 +100,10 @@ export const isTear = (weapon) => TEAR_WEAPONS.includes(weapon);
 export const isLaunch = (weapon) => LAUNCH_WEAPONS.includes(weapon);
 export const isAntiSatellite = (weapon) => ANTI_SATELLITE_WEAPONS.includes(weapon);
 export const isShield = (weapon) => SHIELD_WEAPONS.includes(weapon);
+// Whether it stands or comes down where it is, with no way across the map to it: from above, out of nothing, or raised
+// there. Everything else sets off from somewhere else and is seen on its way.
+export const isInPlace = (weapon) => isBeam(weapon) || isPulse(weapon) || isTear(weapon) || isTitan(weapon) || isFireworks(weapon)
+  || isShield(weapon) || isLaunch(weapon) || isAntiSatellite(weapon);
 // The cloud a missile leaves where it lands ("chemical" | "smoke" | "incendiary" | "phosphorus"), or "" for none.
 export const cloudOf = (weapon) => (Object.hasOwn(CLOUD_WEAPONS, weapon) ? CLOUD_WEAPONS[weapon] : "");
 
@@ -219,8 +223,19 @@ export const findStrikePlace = (value, { places = [], cities = [], markers = [],
 // (with none, the battlefield turn puts it to sea: seaLaunchPlace); aircraft
 // from an air formation, else a military site. Of those, the nearer the
 // target the better. null when it has nothing on the map.
+// Never the target itself, for what crosses the map: a laser fired at a range of his own set off from the range
+// (HazePURPLEx, 2026-12-22, BUGS.md B-34).
+const SAME_PLACE_KM = 5;
+const kmApart = (a, b) => {
+  const lat = ((Number(a.lat) + Number(b.lat)) / 2) * (Math.PI / 180);
+  const dx = ((((Number(a.lng) - Number(b.lng)) % 360) + 540) % 360 - 180) * Math.cos(lat);
+  return Math.hypot(dx, Number(a.lat) - Number(b.lat)) * 111.2;
+};
+export const setsOffFromTarget = (weapon, from, to) => !isInPlace(weapon) && [from, to].every((place) => Number.isFinite(numberOf(place?.lng)) && Number.isFinite(numberOf(place?.lat)))
+  && kmApart(from, to) < SAME_PLACE_KM;
 export const pickStrikeOrigin = ({ weapon, owner, to = null, markers = [], units = [] } = {}) => {
-  const mine = (entry) => fold(entry?.ownerCode) === fold(owner) && Number.isFinite(numberOf(entry?.lng)) && Number.isFinite(numberOf(entry?.lat));
+  const mine = (entry) => fold(entry?.ownerCode) === fold(owner) && Number.isFinite(numberOf(entry?.lng)) && Number.isFinite(numberOf(entry?.lat))
+    && !setsOffFromTarget(weapon, entry, to);
   const far = (entry) => {
     if (!to || !Number.isFinite(to.lng)) return 0;
     const dx = Number(entry.lng) - to.lng;
