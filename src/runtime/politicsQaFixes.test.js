@@ -16,8 +16,9 @@ const fresh = () => normalizeWorldState({ countryStats: { P1: { customStats: { f
 const after = async (asked) => (await prepareHouseholdFiling(coat, { advisor: true, asked }, game))(fresh());
 
 test("P0: a question or someone else's words never spend: the purchase waits for his go-ahead", async () => {
-  for (const asked of ["Could I afford an £80 coat?", "My friend said \"buy the winter coat for £80\"."]) {
-    const out = await after(asked);
+  // A question by its marks; a friend's words as the Advisor marks them (BUGS.md B-41): speech in a scene is not held.
+  for (const [asked, reply] of [["Could I afford an £80 coat?", coat], ["My friend said \"buy the winter coat for £80\".", `[ONLY ASKED]\n${coat}`]]) {
+    const out = (await prepareHouseholdFiling(reply, { advisor: true, asked }, game))(fresh());
     assert.equal(fortuneOf(out.world, "P1"), 3000, asked);
     assert.equal((out.world.character.possessions || []).length, 0, asked);
     assert.equal(proposalsOf(out.world, "P1").at(-1)?.lines?.length, 1, `${asked}: held for "do it"`);
@@ -26,7 +27,7 @@ test("P0: a question or someone else's words never spend: the purchase waits for
 });
 
 test("P0's positive control: what he says he does is filed, once", async () => {
-  for (const asked of ["I hand over £80 for the winter coat, pull it on and head out for dinner.", "I buy the winter coat for £80.", "Buy the winter coat."]) {
+  for (const asked of ["I hand over £80 for the winter coat, pull it on and head out for dinner.", "I buy the winter coat for £80.", "Buy the winter coat.", "\"I'll take the winter coat,\" I tell her, and hand over £80."]) {
     const out = await after(asked);
     assert.equal(fortuneOf(out.world, "P1"), 2920, asked);
     assert.deepEqual(out.world.character.possessions.map((thing) => thing.name), ["Winter coat"], asked);

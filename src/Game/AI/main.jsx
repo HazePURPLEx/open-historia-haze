@@ -242,7 +242,7 @@ import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { advisorThreadsBlock } from "../../runtime/lifeThreads.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
-import { recordLinesOf } from "../../runtime/advisorProposals.js";
+import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
 import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
@@ -5190,9 +5190,9 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const answered = unlabel(await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) }));
         assertConversation();
         // What the reply records as ordinary life, filed as the Advisor's: its record lines and reports, in the campaign it
-        // was asked in, after a running turn. With what he asked (`asked`), so that what would last (a purchase, money, a
-        // venture) is held for his "do it" while he only asked or discussed it ("Could I afford an £80 coat?", the
-        // politics QA, 2026-12-20, P0); what he says he does is filed as his doing.
+        // was asked in, after a running turn. With what he asked (`asked`): nothing lasting is filed for a message that is all
+        // questions ("Could I afford an £80 coat?", the politics QA, 2026-12-20, P0), nor what the Advisor marks as only
+        // asked about; what he says he does is filed as his doing.
         // A slow ordinary reply can arrive after undo, a skip or a campaign
         // switch. Recheck inside the queued write, including after the read.
         const filingGuard = filingScope ? async world => {
@@ -5230,8 +5230,10 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         // "Check replies for missed records" (the Personal screens): a reply that changed things without its record
         // lines, or told of money changing hands without filing it, is read once more in the background and what it
         // finds is filed as the Advisor's. Back after the order executor took it out (2026-12-20).
-        const missedRecordsCheck = (written) => {
+        const missedRecordsCheck = (answer) => {
             if (character || !filesRecords || !autoRecordCheckOn()) return;
+            // (Without what it marked as only asked about, which waits for his word: advisorProposals.js.)
+            const written = withoutAsked(answer);
             if ((!hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written)) {
                 void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(_changeId || ""), filingScope);
             }
@@ -5318,7 +5320,7 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
     "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged). Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [DEAL], [PRESS], [INVESTOR], [DECISION], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
-    "Never invent a change, or repeat one the records already show. What he says and the Advisor turns down, doubts or only offers a way to did not happen. Write nothing else. If there is nothing to record, write exactly NONE.",
+    "Never invent a change, or repeat one the records already show. What he only asks about or supposes, and what the Advisor turns down, doubts or only offers a way to, did not happen. Write nothing else. If there is nothing to record, write exactly NONE.",
 ].join("\n");
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
 // (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
