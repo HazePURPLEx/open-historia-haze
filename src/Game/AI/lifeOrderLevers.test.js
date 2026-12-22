@@ -93,8 +93,8 @@ test("the live skip: told the rule and the levers only with orders of his, held 
   assert.equal(kept.length, 6);
   for (const start of kept) assert.ok(levers.includes(`"${start}`), start);
   assert.match(gameplay, /if \(life && orders\) \{[\s\S]{0,300}LIFE_ORDER_RULE, elections \? LIFE_ELECTION_RULE : "", LIFE_OFFICE_RULE\]\.filter\(Boolean\)\.join\("\\n"\);/);
-  // The light prompt that cuts the levers out is not used while he has orders.
-  assert.match(gameplay, /if \(jumpTask && variables\?\.lifeMix && variables\?\.lifeCalm && !variables\?\.lifeOrders\) systemPrompt = lightLifePrompt\(systemPrompt\);/);
+  // The light prompt is used with his orders too, and keeps the levers they need (lifeSkipText.js, its tests).
+  assert.match(gameplay, /systemPrompt = lightLifePrompt\(systemPrompt, \{ orders: Boolean\(variables\?\.lifeOrders\) \}\);/);
   // Both ways in to the answer format pass it on.
   assert.equal((gameplay.match(/orders: JUMP_TASK_KEYS\.has\(taskKey\) && Boolean\(variables\?\.lifeOrders\)/g) || []).length, 2);
   // Held to it when applied, before anything of the answer is kept.

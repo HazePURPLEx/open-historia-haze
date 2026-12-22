@@ -4491,8 +4491,9 @@ This live instruction supersedes older frozen country-stat prompts and all earli
   // A skip carrying the history fold: what the fold's brief repeats of the
   // skip's own event history and document is given once (promptDedupe.js).
   if (jumpTask) systemPrompt = collapseRepeatsInsideJob(systemPrompt, HISTORY_JOB_FENCES);
-  // One person's life, at peace: without the parts for running countries (lifeSkipText.js).
-  if (jumpTask && variables?.lifeMix && variables?.lifeCalm && !variables?.lifeOrders) systemPrompt = lightLifePrompt(systemPrompt);
+  // One person's life, at peace: without the parts for running countries, and with Actions of his the page of what they
+  // may do to the world (lifeSkipText.js).
+  if (jumpTask && variables?.lifeMix && variables?.lifeCalm) systemPrompt = lightLifePrompt(systemPrompt, { orders: Boolean(variables?.lifeOrders) });
 
   // Lookup functions: tell the model they exist and what they are for. Last,
   // so it stands next to the output contract rather than under the campaign.

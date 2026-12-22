@@ -18,7 +18,12 @@ const sectionsOf = (text) => {
 };
 // Left out whole: each starts with these words.
 const COUNTRY_ONLY = ["[The Map]", "[Polities]", "[Placing Things", "[Units and Structures]", "[Levers]", "[Every Event Carries Its Consequences]", "[How Groups Are Recorded]", "[Military Strength]", "[National statistics doctrine", "[The World's Share"];
+// And, with Actions of his in the skip, the rest of the rules for running countries, which only then were sent: "Yeah do
+// step 1" (HazePURPLEx, 2026-12-22), of one ordinary Action ("my uncle gives me 20000 and I buy a Mini") bringing back
+// 60,000 characters of them. What an Action of his may really do to the world is told by orderPage instead.
+const COUNTRY_ONLY_WITH_ORDERS = ["[Units and Structures on the Map]", "[Military Feasibility]", "[Taking Ground]", "[How Wars Are Recorded]", "[How Relations and Agreements Are Recorded]", "[Reading the Diplomatic Ledger]"];
 const BOARD_RULES = "[How the Board Is Kept]";
+const LEVERS = "[Levers]";
 const BOARD = "[Projects & Operations]";
 const MAP = "[Game Map Description]";
 const GROUPS = "[Groups]";
@@ -45,6 +50,36 @@ export const LIFE_WORLD_RULES = [
   "Most events change nothing of this and carry none of it. Never write an event that restates one already told, or one where nothing came of it.",
 ].join("\n");
 
+// The levers an Action of his may need, word for word as the skip's own [Levers] has them (so a feature that is off, such
+// as aircraft among the strikes, is off here too): buildings and what he puts in orbit, strikes and launches, groups,
+// claims, institutions, and who governs.
+const ORDER_LEVERS = ["• markerOps", "• strikes", "• groupOps", "• regionClaims", "• institutionLifecycleOps", "• politicalActorOps", "• On an event completing a national Political"];
+// Of the shapes of a political operation, those no Action of one man needs: a state's inner blocs, traits and views.
+const NOT_HIS_POLITICS = ["- create-power-bloc", "- update-power-bloc", "- set-power-bloc-influence", "- set-strategy", "- set-traits", "- set-perceptions", "- remove-perception"];
+// And their names, out of the list of operations.
+const NOT_HIS_NAMES = [", create / update / set-power-bloc-*", ", set-strategy, set-traits, set-perceptions / remove-perception"];
+const ARGS = "Inside argsJson";
+// What the answer's format does not say of the rest: ground, forces, wars and agreements, in the forms the engine reads.
+// i18n-ignore: the model's instructions, never shown.
+export const LIFE_ORDER_FORMS = [
+  "• `at`, for a building or a force, is a phrase naming places the map knows: \"London\", \"near Kharkiv\", \"coast of Crimea\", \"off Sevastopol\" (at sea). lng and lat only for a spot no name describes, never 0,0.",
+  "• unitOps: a force he raises is a spawn, with what it is made of; one he moves, or that takes losses, is named exactly as Current Military Units lists it.",
+  "• Ground: taken by force is a regionControlOps control entry, basis occupation; changing hands by law, sale or treaty a regionTransfers entry with its basis. A region is \"region: <its name>\", a whole country \"country: <its name>\"; where only a city is known, write the city in regionId and who holds it now in fromCode, and the engine finds the region. An event that says ground changed hands has an entry for it.",
+  "• warUpdates, one record per line: warId~op~actorsCSV~opponentsCSV~eventNumbersCSV~note. op is start, join-a, join-b, leave, ceasefire, resume or end; at a start the actors are side A, the opponents side B, and the note opens with Title: <the war's name>. The warId is a stable id (war-france-germany-1914). Each event of its fighting carries that warId and combatants naming both sides, or the engine strips the war from it.",
+  "• relationUpdates, one per line: A~B~score~status~eventNumbersCSV~summary, the new score from -100 to 100, status blank. agreementUpdates, one per line: agreementId~op~type~partiesCSV~eventNumbersCSV~title~terms~effects. op is start, update, suspend, resume, end or break; type is alliance, mutual_defense, guarantee, non_aggression, trade_economic, military_cooperation, military_access, neutrality, peace_settlement or other; effects may be {\"months\":N} or blank. These are between countries and groups: a deal of his own is a line of his records.",
+  "• puppetUpdates, on the event itself, one per line: op~overlord~puppet~kind~loyalty~secrecy~~note. op is install, release, annex or revolt; kind is protectorate, satellite or client; loyalty 0-100; secrecy open or covert.",
+  "eventNumbersCSV is the number of the event in this answer that makes the change, 1 for the first, never a date or an id. Leave empty what nothing changes.",
+].join("\n");
+const ORDER_OF_WORK = "Order inside one event: create-party first; then update, support, influence and party-leader; then form-coalition, set-government, replace-leader. A later op names what an earlier one created by that op's exact stable id.";
+const orderPage = (lines) => {
+  const args = lines.findIndex((line) => line.startsWith(ARGS));
+  const levers = (args < 0 ? lines : lines.slice(0, args)).filter((line) => ORDER_LEVERS.some((start) => line.startsWith(start)))
+    .map((line) => NOT_HIS_NAMES.reduce((said, names) => said.replace(names, ""), line));
+  const shapes = args < 0 ? [] : lines.slice(args).filter((line) => line.trim() && !NOT_HIS_POLITICS.some((start) => line.startsWith(start)))
+    .map((line) => (line.startsWith("Dependency order") ? ORDER_OF_WORK : line));
+  return ["[How to Record What His Orders Do]", "For the events that carry out one of his orders, and only where the order does one of these. Each is a list in that event's impacts unless it says otherwise; most orders need none of them. An event that builds or puts up something lasting also has builds: true.", ...levers, LIFE_ORDER_FORMS, ...shapes].join("\n");
+};
+
 // The map of it: every country by its exact name, and what each is where the game says so.
 const namesOnly = (body) => {
   const paragraphs = body.join("\n").split(/\n{2,}/);
@@ -64,7 +99,9 @@ const namesOnly = (body) => {
 };
 const starts = (heading, names) => names.some((name) => heading.startsWith(name));
 
-export const lightLifePrompt = (prompt) => {
+// `orders`: he has Actions this round (gameplay.js lifeOrders).
+export const lightLifePrompt = (prompt, { orders = false } = {}) => {
+  const dropped = orders ? [...COUNTRY_ONLY, ...COUNTRY_ONLY_WITH_ORDERS] : COUNTRY_ONLY;
   const sections = sectionsOf(prompt);
   // (Only a prompt of the shape known here: one whose rules are his own words throughout is left as it is.)
   if (!sections.some((section) => section.heading.startsWith("[Units and Structures]") || section.heading.startsWith("[The Map]"))) return String(prompt ?? "");
@@ -73,7 +110,8 @@ export const lightLifePrompt = (prompt) => {
   const out = [];
   let told = false;
   for (const section of sections) {
-    if (starts(section.heading, COUNTRY_ONLY) || (noBoard && (section.heading.startsWith(BOARD_RULES) || section.heading.startsWith(BOARD)))) {
+    if (orders && section.heading === LEVERS) { out.push(`${orderPage(section.lines.slice(1))}\n`); continue; }
+    if (starts(section.heading, dropped) || (noBoard && (section.heading.startsWith(BOARD_RULES) || section.heading.startsWith(BOARD)))) {
       if (!told) { out.push(`${LIFE_WORLD_RULES}\n`); told = true; }
       continue;
     }
