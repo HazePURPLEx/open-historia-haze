@@ -1,0 +1,33 @@
+// node repro/property-edges.mjs <absolute path of a game checkout>: property bought, moved, sold and edited at the edges. No AI is called.
+const R=process.argv[2]+"/src/runtime/";const C=await import(R+"character.js"),P=await import(R+"placeProperty.js"),L=await import(R+"lifeOnMap.js"),O=await import(R+"ownPlace.js"),S=await import(R+"placeSearch.js");
+const W=(poss,rest={})=>({schedule:{settings:{home:"London"}},groups:{"Rowan Marsh":{kind:"person"}},person:{home:"United Kingdom"},character:{possessions:[{id:"r",name:"Room in Hackney",category:"Properties",location:"London",home:true},...poss],places:[{name:"Room in Hackney",near:"London",lng:-0.055,lat:51.545}]},countryStats:{"Rowan Marsh":{customStats:{fortune:1e8}}},...rest});
+const buy={name:"Haze Island",category:"Properties",price:75000000,upkeep:3e6,homeKind:"island",home:true};
+const o={player:"Rowan Marsh",date:"2016-01-01"};const cities=[{name:"London",lng:-.12,lat:51.5},{name:"Paris",lng:2.35,lat:48.86},{name:"Suva",lng:178.44,lat:-18.14},{name:"Nassau",lng:-77.34,lat:25.06}];
+const f=S.buildLocalPlaceEntries({cities,polities:[],markers:[]});
+const show=(t,w)=>{const c=C.normalizeCharacter(w.character);console.log(t,"| fortune",C.fortuneOf(w,"Rowan Marsh"),"| diary",w.schedule.settings.home,"|",c.possessions.map(i=>`${i.name}@${i.location||"-"}(${i.lng??"x"},${i.lat??"x"})${i.home?" HOME":""}${i.near?" near "+i.near:""}${i.stay?" stay":""}${i.residents?" ["+i.residents+"]":""}`).join("; "));const m=L.lifeOnMap(w,"2016-01-02",L.placeFinder({entries:f,remembered:c.places}));console.log("     him",JSON.stringify(m.him),"drawn",m.things.map(t=>t.kind+":"+t.name+"@"+t.lng.toFixed(2)).join(" "),"ask",JSON.stringify(m.unplaced),"| own",O.ownPlaceFor(w,"Rowan Marsh"));return w};
+show("sea",P.withPropertyBought(W([]),buy,{lng:-76,lat:24,atSea:true,town:"Nassau"},o));
+show("past the date line (lng 190)",P.withPropertyBought(W([]),buy,{lng:190,lat:-18,atSea:true,town:"Suva"},o));
+console.log("nearest across the date line:",P.nearestTown(cities,{lng:-179.5,lat:-18}));
+let t=show("land",P.withPropertyBought(W([]),{...buy,name:"Tower",homeKind:"tower"},{lng:-.02,lat:51.5,town:"London"},o));
+const it=n=>C.normalizeCharacter(t.character).possessions.find(i=>i.name===n);
+const ed=(w,vals,init)=>{const c=C.withPropertyEdit(w.character,{...init,...vals},init);return {...C.withHomeFollowed(w,w.character,c),character:c}};
+show("he edits 'Where it is' to Paris",ed(t,{location:"Paris"},it("Tower")));
+const file=(w,l)=>C.fileCharacterReply(w,"[CHARACTER] "+l,o).world;
+show("Advisor: update location Paris",file(t,"item update | name: Tower | location: Paris"));
+show("Advisor: rename",file(t,"item update | name: Tower | rename: Zed Tower"));
+show("Advisor: sell tower",file(t,"item sell | name: Tower | price: 100"));
+show("Advisor buys unplaced home abroad",file(W([]),"item add | name: Villa | category: Properties | location: Paris | price: 100 | home: yes"));
+show("Advisor buys unplaced home, no place",file(W([]),"item add | name: Villa | category: Properties | price: 100 | home: yes"));
+show("Advisor adds a second Tower",file(t,"item add | name: Tower | category: Properties | location: Paris | price: 100"));
+show("too poor",P.withPropertyBought(W([],{countryStats:{"Rowan Marsh":{customStats:{fortune:10}}}}),buy,{lng:0,lat:0,atSea:true,town:""},o));
+const circ={circle:{people:[{id:"m",name:"Mia Hart",group:"love",where:"Paris",status:"alive"},{id:"s",name:"Shade",group:"secret",where:"London",status:"alive"}]}};
+let u=show("Mia lives in tower",{...t,...circ,character:{...t.character,possessions:t.character.possessions.map(i=>i.name==="Tower"?{...i,residents:"Mia Hart, Shade"}:i)}});
+show("Advisor moves Mia to the room",file(u,"item update | name: Room in Hackney | residents: Mia Hart"));
+
+let i=P.withPropertyBought(W([]),buy,{lng:-76,lat:24,atSea:true,town:"Nassau"},o);
+show("sells the island he lives on",file(i,"item sell | name: Haze Island | price: 75000000"));
+show("gives it away",file(i,"item give | name: Haze Island | to: Mia"));
+show("renames island by Advisor",file(i,"item update | name: Haze Island | rename: Zed Isle"));
+show("moves back to the room",file(i,"item update | name: Room in Hackney | home: yes"));
+show("Advisor corrects island place",file(i,"item update | name: Haze Island | location: The Bahamas"));
+show("lets the island burn down",file(i,"item remove | name: Haze Island"));
