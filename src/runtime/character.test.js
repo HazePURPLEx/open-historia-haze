@@ -938,3 +938,20 @@ test("a property saved from the Properties tab: its mortgage worked out again wh
   assert.equal(cleared.possessions[1].owed, undefined);
   assert.equal(cleared.possessions[1].payment, undefined);
 });
+
+test("one thing told as money spent and as a purchase with its price is paid for once (BUGS.md B-35)", () => {
+  const file = (lines) => fileCharacterReply(world({}, 30000), lines.map((line) => `[CHARACTER] ${line}`).join("\n"), { player: P, date: "2016-01-01" });
+  const left = (lines) => fortuneOf(file(lines).world, P);
+  const spent = "spend | amount: 20000 | on: a Mini hatchback", bought = "item add | name: Mini hatchback | category: Vehicles | price: 20000";
+  const once = file([spent, bought]);
+  assert.equal(fortuneOf(once.world, P), 10000);
+  assert.deepEqual(once.world.character.possessions.map(({ name }) => name), ["Mini hatchback"]);
+  assert.equal(once.world.character.ledger.length, 1);
+  assert.equal(left([bought, spent]), 10000);
+  // Two things, another sum, another payer or no price: each is paid as written.
+  assert.equal(left([bought, "spend | amount: 20000 | on: the deposit on a flat"]), -10000);
+  assert.equal(left([bought, "spend | amount: 500 | on: Mini hatchback"]), 9500);
+  assert.equal(left([spent, "item add | name: Mini hatchback | category: Vehicles"]), 10000);
+  // Two bought and paid for, two told: both paid once each.
+  assert.equal(left(["spend | amount: 5000 | on: Watch", "item add | name: Watch | price: 5000", "spend | amount: 5000 | on: Ring", "item add | name: Ring | price: 5000"]), 20000);
+});

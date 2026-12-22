@@ -56,3 +56,22 @@ test("the model's [ORDER] lines go through the game's own parser: only what it c
   assert.equal(again.done, 0);
   assert.equal(commitmentsOf(again.world, "P1").length, 2);
 });
+
+// The owner, 22 December 2026 (BUGS.md B-35): a car's money went and the car was held, then "do it" paid for it again.
+test("money lines are held with the thing they buy while he only asks", () => {
+  const lines = ["[CHARACTER] earn | amount: 20000 | from: an uncle", "[CHARACTER] spend | amount: 20000 | on: Mini hatchback", "[CHARACTER] item add | name: Mini hatchback | price: 20000"];
+  const { held, reply } = vetAdvisorReply(lines.join("\n"), { asked: "Should I ask my uncle for £20,000 and buy a Mini?" });
+  assert.deepEqual(held, lines);
+  assert.equal(reply, "");
+  for (const line of ["[CHARACTER] earned | amount: 50 | from: tips", "[CHARACTER] regular | name: Rent | amount: 500 | every: month", "[CHARACTER] item give | name: Laptop | to: Mia"]) assert.ok(isLastingLine(line), line);
+  // What only tells of the scene is still filed.
+  for (const line of ["[CHARACTER] item wear | name: Silk suit", "[CHARACTER] health set | text: tired"]) assert.equal(isLastingLine(line), false, line);
+});
+
+test("a message that is all in quotation marks is his own; someone else's words are not", () => {
+  assert.equal(classifyRequest("\"I buy a Mini for £20,000.\""), classifyRequest("I buy a Mini for £20,000."));
+  assert.equal(classifyRequest("“Buy the winter coat.”"), "order");
+  assert.equal(classifyRequest("\"Should I buy it?\""), classifyRequest("Should I buy it?"));
+  assert.equal(classifyRequest("“Buy the whole market,” Sophie joked."), "discussion");
+  assert.equal(classifyRequest("\"Buy it,\" she said. \"Buy it now.\""), "discussion");
+});

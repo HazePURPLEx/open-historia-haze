@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // advisorProposals.js isLastingLine, character.js paidOnce, main.jsx record check (BUGS.md B-35; HazePURPLEx, 2026-12-22).
+    id: "2026-12-paid-once",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Pay once, and get what you paid for",
+      items: [
+        "Asking the Advisor if you should buy something no longer moves any money. It all waits for your \"do it\".",
+        "Fixed: one purchase could be charged twice.",
+        "When the Advisor turns something down, it's no longer saved as if it had happened.",
+        "You can paste a message in quotation marks and it still counts as your own words.",
+      ],
+    }],
+  },
+  {
     // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
     id: "2026-12-world-changes",
     kind: "minor",

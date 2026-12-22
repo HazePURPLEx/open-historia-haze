@@ -1694,6 +1694,30 @@ export const powerUsesNamed = (character, text, ops = []) => {
   return named.length > POWER_USES_NAMED_MOST ? [] : named;
 };
 
+// One thing bought and told twice in a reply, as money spent on it and as the thing itself with its price ("spend |
+// amount: 20000 | on: Mini" and "item add | name: Mini hatchback | price: 20000"), is paid for once (BUGS.md B-35): the
+// same sum, by the same payer, for one name's words among the other's. How the spend line says it was paid is kept.
+const paidOnce = (ops) => {
+  const doubled = new Set();
+  const payerOf = (fields) => fold(`${fields?.heldBy || ""} ${fields?.account || fields?.paidby || ""}`);
+  const sumOf = (fields) => parseAmount(fields?.amount ?? fields?.price ?? fields?.cost ?? fields?.value);
+  const kept = ops.map((op) => {
+    if (!["item", "business"].includes(op.kind) || op.op !== "add") return op;
+    const price = parseAmount(op.fields?.price);
+    if (!(price > 0)) return op;
+    const thing = wordsOf(op.fields.name);
+    const spend = ops.find((other) => {
+      if (other.kind !== "spend" || doubled.has(other) || sumOf(other.fields) !== price) return false;
+      if (payerOf(other.fields) !== payerOf(op.fields)) return false;
+      const on = wordsOf(other.fields.on || other.fields.for || other.fields.what || other.fields.name);
+      return thing.length > 0 && on.length > 0 && (on.every((word) => thing.includes(word)) || thing.every((word) => on.includes(word)));
+    });
+    if (!spend) return op;
+    doubled.add(spend);
+    return spend.fields.with && !op.fields.with ? { ...op, fields: { ...op.fields, with: spend.fields.with } } : op;
+  });
+  return kept.filter((op) => !doubled.has(op));
+};
 export const fileCharacterReply = (world, reply, { player = "", date = "", public: fromWorld = false } = {}) => {
   // A time skip's rows, tagged here: without the bullet, number or emphasis it set one off with ("- item add …" read as
   // a kind "-", and was dropped: review, 2026-12-10).
@@ -1703,7 +1727,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
     const lead = said.match(LEAD);
     return `[CHARACTER] ${lead ? lead[1] : said}`;
   };
-  const written = Array.isArray(reply) ? readCharacterLines(reply.map(asTagged).join("\n")) : readCharacterLines(reply);
+  const written = paidOnce(Array.isArray(reply) ? readCharacterLines(reply.map(asTagged).join("\n")) : readCharacterLines(reply));
   const shown = Array.isArray(reply) ? "" : withoutCharacterLines(reply);
   // The Advisor's story names a power he used without its line: the game records the use itself (powerUsesNamed).
   const ops = Array.isArray(reply) || fromWorld ? written : [...written, ...powerUsesNamed(world?.character, shown, written)];

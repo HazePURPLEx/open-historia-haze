@@ -11,6 +11,7 @@
 //                reported as not done.
 //   repeats      the same line twice in one reply, or a line already filed for the same message, is filed once.
 // Pure, and runs in bare node.
+import { readCharacterLines } from "./character.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -21,7 +22,9 @@ export const PROPOSALS_MOST = 30;
 const HYPOTHETICAL = /\b(imagine|pretend|suppose|hypothetically|what if|would it|could i|should i|shall i|would you|could you see|thinking (?:about|of)|considering|wondering|maybe|perhaps|in theory|daydream|fantasi[sz]e|role[ -]?play)\b/i;
 const IMPERATIVE = /^(?:(?:please|ok(?:ay)?|right|jax|chief|advisor|now|go ahead and|i want you to|i'd like you to|i need you to)[, ]+)*(?:buy|sell|fund|invest|transfer|move|launch|schedule|book|appoint|hire|recruit|offer|sign|delegate|assign|replace|cancel|revoke|float|put|keep|protect|coordinate|arrange|organi[sz]e|plan|let|have|continue|develop|build|upgrade|establish|start|found|set|create|form|invite|remind|reschedule|approve|make|give|pause|resume|stop|open|close|pay|send|get|find|research|study|train|register|file|add|record|log|note)\b/i;
 export const classifyRequest = (text) => {
-  const said = oneLine(text, 2000);
+  // A message that is all one quotation, with nobody named as saying it, is his own words pasted in with their quotation
+  // marks ("“I launch a satellite.”", HazePURPLEx, 2026-12-22, BUGS.md B-35).
+  const said = oneLine(text, 2000).replace(/^[“"]([^“”"]+)[”"]$/, "$1").trim();
   if (!said) return "chat";
   // Quoted or bracketed text is someone else's words, not his order.
   const own = said.replace(/[“"][^”"]*[”"]/g, " ").replace(/\[[^\]]*\]/g, " ").trim();
@@ -45,8 +48,13 @@ const TAG = /^[ \t>*_`"'•-]*(?:\d{1,3}[.)][ \t]+)?[ \t>*_`"'•-]*\[([A-Z][A-Z
 const LASTING_TAGS = new Set(["CHARACTER", "VENTURE", "VENTURES", "AI", "DEAL", "DEALS", "INVESTOR", "INVESTORS", "SCIENCE", "ORDER", "GOVERNMENT"]);
 const LASTING_WORDS = /\b(add|buy|bought|purchase|sell|sold|launch|found|founded|start|started|transfer|pay|paid|money|fortune|invest|float|hire|hired|build|built|open|opened|create|research|business|company|property|stake|sign|signed|accept|agree)\b/i;
 export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").replace(/\s+/g, " ").trim().toUpperCase();
+// Money and things of his that a sheet line moves, by what the line is: it need use none of the words above ("[CHARACTER]
+// spend | amount: 20000 | on: Mini"). Without this, asking whether to buy a car paid for it and held the car (B-35).
+const MOVES_MONEY = new Set(["spend", "earn", "cash", "regular"]);
+const movesHis = (line) => readCharacterLines(line).some(({ kind, op }) => MOVES_MONEY.has(kind) || (kind === "item" && op === "remove"));
 export const isLastingLine = (line) => {
   const tag = recordTagOf(line);
+  if (tag === "CHARACTER" && movesHis(line)) return true;
   // These record types can change company state with just an ID and a value.
   // Never let a quality update or a refusal bypass a held proposal.
   if (["VENTURE", "VENTURES", "DEAL", "DEALS", "INVESTOR", "INVESTORS"].includes(tag)) return true;
