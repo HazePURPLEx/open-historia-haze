@@ -6,20 +6,29 @@ import { LIFE_NAME_PIXELS, LIFE_RING_SLOTS } from "../../runtime/lifeOnMap.js";
 // Where his things near him are shown one by one; further out they are counted on his marker. One past the zoom the
 // counts of his other things part at (clusterMaxZoom), so both part together.
 export const NEAR_FROM_ZOOM = 9;
-// His things near him are often a street apart (a college, a club, the river): set round him in a ring until the map
-// is close enough to tell them apart, then each at its own spot.
+// His things at his door (lifeOnMap.js AT_HIS_DOOR_KM: a college, a club, the river) are set round him in a ring until
+// the map is close enough to tell them apart, then each at its own spot.
 export const NEAR_PART_ZOOM = 14;
+// Those further off but near him stand where they are; a few streets from each other, they are counted together until
+// the map has a badge's room between them.
+export const AROUND_PART_ZOOM = 11;
 // A count on his marker: up and to the right of it, in pixels.
 export const COUNT_AT = [15, -15];
 export const HIM_COLOUR = "#f2c14e";
 export const INK = "#14181f";
 export const NAME_FONT = ["Open Sans Semibold", "Arial Unicode MS Bold"];
 // The sources a count belongs to, for a click to part it.
-export const CLUSTER_SOURCES = Object.freeze({ "life-clusters": "life-things-source" });
+export const CLUSTER_SOURCES = Object.freeze({ "life-clusters": "life-things-source", "life-around-clusters": "life-around-source" });
 
 // Where a thing's badge and name go, by its ring slot (runtime/lifeOnMap.js LIFE_RING_SLOTS): looked up here, as the
 // map passes a feature's arrays on as text.
 const bySlot = (pick, otherwise) => ["match", ["get", "slot"], ...LIFE_RING_SLOTS.flatMap((place) => [place.slot, ["literal", pick(place)]]), ["literal", otherwise]];
+// Where a name may go, first choice first: in a ring only outward, away from its middle; on a spot of its own to the
+// right, else the left, below or above, so two people a few streets apart are both named and neither name lies on the
+// other's badge.
+const BESIDE = [1.35, 0];
+const NAME_AT = bySlot(({ slot, nameAnchor, nameOffset }) => (slot ? [nameAnchor, nameOffset]
+  : ["left", BESIDE, "right", [-BESIDE[0], 0], "top", [0, 1.4], "bottom", [0, -1.4]]), ["top", [0, 1.4]]);
 // A badge and its name, one symbol: the badge drawn whatever else is there and holding its place; the name outside it,
 // away from the middle of its ring (runtime/lifeOnMap.js), from the zoom `named`, and left out where it would cover
 // another badge or name. (A name in a layer of its own was blocked by every badge, its own among them, and never shown:
@@ -33,8 +42,8 @@ const badgeLayout = (named) => ({
   "text-field": ["step", ["zoom"], "", named, ["get", "name"]],
   "text-font": NAME_FONT,
   "text-size": LIFE_NAME_PIXELS,
-  "text-offset": bySlot((place) => place.nameOffset, [0, 1.4]),
-  "text-anchor": ["get", "nameAnchor"],
+  "text-variable-anchor-offset": NAME_AT,
+  "text-justify": "auto",
   "text-max-width": 9,
   "text-optional": true,
 });
@@ -52,7 +61,9 @@ const ONE = ["!", ["has", "point_count"]];
 // The sources, for `data` (runtime/lifeOnMap.js lifeFeatures): { id: source options }.
 export const lifeSources = (data) => ({
   "life-things-source": { type: "geojson", data: data.things, cluster: true, clusterRadius: 34, clusterMaxZoom: 8 },
-  // His things near him: round him, then each at its spot; never counted with the rest (further out, on his marker).
+  // His things near him, never counted with the rest (further out, on his marker): each where it is, and those at his
+  // door round him, then each at its spot.
+  "life-around-source": { type: "geojson", data: data.around, cluster: true, clusterRadius: 28, clusterMaxZoom: AROUND_PART_ZOOM - 1 },
   "life-ring-source": { type: "geojson", data: data.nearRing },
   "life-near-source": { type: "geojson", data: data.nearHim },
   "life-him-source": { type: "geojson", data: data.him },
@@ -63,6 +74,9 @@ export const LIFE_LAYERS = Object.freeze([
   { id: "life-clusters", source: "life-things-source", type: "circle", filter: COUNTED, paint: CLUSTER_PAINT },
   { id: "life-clusters-count", source: "life-things-source", type: "symbol", filter: COUNTED, layout: CLUSTER_COUNT_LAYOUT, paint: { "text-color": "#f4efe4" } },
   { id: "life-things", source: "life-things-source", type: "symbol", filter: ONE, layout: badgeLayout(7), paint: NAME_PAINT },
+  { id: "life-around-clusters", source: "life-around-source", type: "circle", minzoom: NEAR_FROM_ZOOM, filter: COUNTED, paint: CLUSTER_PAINT },
+  { id: "life-around-clusters-count", source: "life-around-source", type: "symbol", minzoom: NEAR_FROM_ZOOM, filter: COUNTED, layout: CLUSTER_COUNT_LAYOUT, paint: { "text-color": "#f4efe4" } },
+  { id: "life-around", source: "life-around-source", type: "symbol", minzoom: NEAR_FROM_ZOOM, filter: ONE, layout: badgeLayout(NEAR_FROM_ZOOM + 1), paint: NAME_PAINT },
   { id: "life-near-ring", source: "life-ring-source", type: "symbol", minzoom: NEAR_FROM_ZOOM, maxzoom: NEAR_PART_ZOOM, layout: badgeLayout(NEAR_FROM_ZOOM + 1), paint: NAME_PAINT },
   { id: "life-near-things", source: "life-near-source", type: "symbol", minzoom: NEAR_PART_ZOOM, layout: badgeLayout(NEAR_PART_ZOOM), paint: NAME_PAINT },
   { id: "life-him-halo", source: "life-him-source", type: "circle", paint: { "circle-color": HIM_COLOUR, "circle-opacity": 0.22, "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 15, 10, 22] } },

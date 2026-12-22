@@ -69,6 +69,21 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // lifeOnMap.js, lifeLayerStyle.js, Roboticist 6.6 (HazePURPLEx, 2026-12-22).
+    id: "2026-12-people-on-the-map",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "People stand where they are",
+      items: [
+        "The people in your life now stand in their own part of the city, not in one ring around you.",
+        "People a few streets apart share a number until you zoom in. Click it to part them.",
+        "Names move to a clear side, so they no longer cover another icon.",
+        "New 6.6 games: you start on the map in Hackney, and each woman is in her own district.",
+      ],
+    }],
+  },
+  {
     // advisorProposals.js homeOfLine, character.js withHomeNamed, advisorFiling.js homeMove (BUGS.md B-27; HazePURPLEx, 2026-12-22).
     id: "2026-12-moving-home",
     kind: "minor",
