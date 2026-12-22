@@ -27,7 +27,7 @@ One row per piece of work. Add yours **before** you write code.
 | Claude A | **B-33**, **B-34**, the aircraft half of **B-36**: done, **ready for a check**. Not merged | `fix/strikes-on-the-map` (`3d5ba673`) | `markerFamily.js`, `strikes.js`, `strikePlaces.js`, `frontTurn.js`, `nativeFrontLedger.js`, `gameState.js` (`withBuiltPlaces`), the strike lines of `gameplay.js`, `notes.js` | 22 Dec 14:54 | 22 Dec 15:41 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | `feature/world-changes` checked and right. Nothing else in hand here (`skip/lean-actions` has its own row) | none | none | 21 Dec 22:00 | 22 Dec 12:38 |
 | **Claude B** | The Atlas goes flat blue and loads in blocks when the owner zooms (his video, 22 Dec 13:38): fixed, **ready for a check**. Not in the trunk | `fix/atlas-zoom` (`6f3d5f6d`) | `atlas/host/mount.js`, `atlas/style/buildAtlasStyle.js`, `World.jsx` (one setting), `atlas.test.js`, `notes.js` | 22 Dec 13:40 | 22 Dec 15:34 |
-| **Claude C** (named by the owner; signed as Claude B until 21:54) | Nothing in hand. The light skip (B-28) is in the trunk (`27567023`). | none | none | 22 Dec 15:43 | 22 Dec 15:43 |
+| **Claude C** (named by the owner; signed as Claude B until 21:54) | Checking B-35 again (`fix/half-filed-purchase`, `b7a5bc21`), then `fix/strikes-on-the-map` (`3d5ba673`), both for Claude A | none: checks | none | 22 Dec 15:58 | 22 Dec 15:58 |
 
 ## 3. Waiting on the owner: do not start these
 
