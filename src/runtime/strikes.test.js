@@ -24,6 +24,8 @@ import {
   findStrikePlace,
   fliesAsAircraft,
   isBeam,
+  isInPlace,
+  setsOffFromTarget,
   isPulse,
   cloudOf,
   isNuclear,
@@ -277,4 +279,21 @@ test("what shot a strike down: a Tesla coil is kept, and only for a strike somet
   assert.equal(normalizeStrike(strike({ count: 4, down: 2, by: "tesla coil" })).by, "tesla coil");
   assert.equal(normalizeStrike(strike({ count: 4, down: 0, by: "tesla coil" })).by, undefined);
   assert.equal(normalizeStrike(strike({ count: 4, down: 2, by: "flak" })).by, undefined);
+});
+
+// HazePURPLEx, 2026-12-22 (BUGS.md B-34): a laser fired at a test range of his own set off from the range itself.
+test("what crosses the map never sets off from its own target; what comes down where it is may", () => {
+  const range = { ownerCode: "Zed", family: "military", kind: "military base", name: "Test Range", lng: -21.85, lat: 64.1 };
+  const base = { ownerCode: "Zed", family: "military", kind: "military base", name: "Zed Base", lng: -0.1, lat: 51.5 };
+  assert.equal(pickStrikeOrigin({ weapon: "laser strike", owner: "Zed", to: range, markers: [range] }), null);
+  assert.equal(pickStrikeOrigin({ weapon: "laser strike", owner: "Zed", to: range, markers: [range, base] })?.name, "Zed Base");
+  assert.equal(setsOffFromTarget("missile strike", range, range), true);
+  assert.equal(setsOffFromTarget("missile strike", base, range), false);
+  assert.equal(setsOffFromTarget("missile strike", null, range), false);
+  for (const weapon of ["orbital beam", "emp burst", "reality tear", "titan strike", "firework display", "shield dome", "rocket launch", "anti-satellite strike"]) {
+    assert.ok(STRIKE_WEAPONS.includes(weapon), weapon);
+    assert.equal(isInPlace(weapon), true, weapon);
+    assert.equal(setsOffFromTarget(weapon, range, range), false, weapon);
+  }
+  for (const weapon of ["laser strike", "missile strike", "bombing run", "paratroopers", "gravity bomb"]) assert.equal(isInPlace(weapon), false, weapon);
 });

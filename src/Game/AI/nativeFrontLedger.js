@@ -246,7 +246,7 @@ export const decodeFrontOrders = (value, { limit = MAX_FRONT_ORDERS_PER_PASS } =
 // they were not ordinary interceptors, what shot them down (~tesla coil). A line written
 // the battlefield way (strike~side~weapon~from~eventNumbers~target~shot down~count) is read as that. Each is bound to
 // the event that carries it; the unusable ones come back with `problem`, as a frontOrders line does.
-export const EVENT_STRIKES_MOST = 8;
+export const EVENT_STRIKES_MOST = 16;
 export const decodeEventStrikes = (value, eventId = "") => {
   const lines = (Array.isArray(value) ? value : String(value ?? "").split(/\r?\n/)).map((line) => clean(line)).filter((line) => line && isRecordLine(line));
   return lines.slice(0, EVENT_STRIKES_MOST).map((line, index) => {

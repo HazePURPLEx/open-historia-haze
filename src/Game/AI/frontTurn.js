@@ -55,7 +55,7 @@ import { runNaval } from "../../runtime/naval/engine.js";
 import { normalizeBlockades, shortageOfBlockade } from "../../runtime/naval/blockade.js";
 import { shortagesTogether, wearinessGoingIn, wearyShortage } from "../../runtime/warWeariness.js";
 import { normalizeWarResources, resourceShortage } from "../../runtime/warResources.js";
-import { STRIKES_PER_TURN_MOST, findStrikePlace, fliesAsAircraft, pickStrikeOrigin, seaLaunchPlace } from "../../runtime/strikes.js";
+import { STRIKES_PER_TURN_MOST, findStrikePlace, fliesAsAircraft, pickStrikeOrigin, seaLaunchPlace, setsOffFromTarget } from "../../runtime/strikes.js";
 
 export const FRONT_MARK = "front";
 // The mark on an order the turn itself drew from an event's own operations
@@ -523,7 +523,8 @@ export const placeStrikes = async (struck, { events = [], cities = [], world = n
     const named = await found(order.objective, known);
     const happened = asArray(event?.places).find((place) => Number.isFinite(Number(place?.lng)) && Number.isFinite(Number(place?.lat)) && place?.lng !== null && place?.lat !== null);
     const target = named ?? (happened ? { lng: Number(happened.lng), lat: Number(happened.lat) } : null);
-    const launch = clean(order.from) ? await found(order.from, known) : null;
+    const said = clean(order.from) ? await found(order.from, known) : null;
+    const launch = said && !setsOffFromTarget(order.weapon, said, target) ? said : null;
     const picked = launch
       ? null
       : pickStrikeOrigin({ weapon: order.weapon, owner, to: target, markers: known.markers, units: known.units })
