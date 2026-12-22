@@ -298,7 +298,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 **B-28 to B-32 are about how much the AI is asked to read** (the owner, 22 Dec 11:30: "i feel like the AI we use has too much work already"). They are measured, not bugs a player sees. All numbers are characters, in a fresh 6.6 game after one week, from `repro/request-size/run.sh <checkout>`, which calls no AI. A real save will differ. None of them has been tried with the owner's real AI.
 
 ### B-28 · P2 · One ordinary Action makes a skip send the rules for running a country
-- **State:** fixed on `skip/lean-actions` (`d1bdf54c`, with trunk `b3ce71a6` in it), ready to try. **Nobody merges it: the owner tries it with his real AI first, and wants it kept apart from other work.** Not in the trunk.
+- **State:** **In the trunk** (`27567023`) since 22 Dec 15:43, at the owner's word (15:18). Fixed on `skip/lean-actions` by Claude B, **checked and right** by Claude C, with one sentence put back (founding a country). Not tried with his real AI.
 - **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the same figures, 195,052 with an Action and 150,735 on `49711065`. I measured it; I did not check the branch's code.
 - **What happens:** with no Actions a one-week skip sends 132,273 in 58 sections. Queue "My uncle gives me 20000 and I buy a Mini for 20000" and it sends 195,052 in 79: borders, military feasibility, war and treaty ledgers, the project board, national statistics.
 - **What should happen:** an Action in one man's life brings only what it may need.
