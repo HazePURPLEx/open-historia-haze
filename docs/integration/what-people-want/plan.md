@@ -4,6 +4,9 @@
 
 Everyone who matters in your life gets one thing they are after, saved on their card. Time skips move it along, and you can back it, bargain over it, block it or ignore it.
 
+*Changed on 22 December, 21:40, to fit the other plans: see the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md). New: politicians have a want from the start, asking him for
+something counts towards one limit for the whole game, and the most the AI is told went down.*
+
 ## What is already decided
 
 The owner said yes to the first two on 22 December. The others follow from his standing decisions.
@@ -64,14 +67,17 @@ A want can take several skips to finish, and most of its steps never need you.
 ### Who has one
 
 - **Has one:** anyone you have met or are in touch with, and anyone who works for you. That covers staff, friends, family, partners, exes and rivals.
-- **Has none:** people you have not met, the dead, and anyone marked "Nothing of their own", like JAX.
+- **Politicians have one from the start,** before you've met them, because they're there to be got at. It's the same two lines, kept and read the same way. Until you talk to them it's
+  what people say they want, and the small note says so. For a real politician it's only ever public: an office, a law, a vote. Private wants are for invented people.
+- **Has none:** anyone else you have not met, the dead, and anyone marked "Nothing of their own", like JAX.
 - **One each.** A new one only comes after the last is over.
 - **It is their own.** It is never about you unless your story made it so.
 
 ### How it moves
 
 - **Two or three people move in a month**, and about one in a week. The rest carry on quietly.
-- **At most one person a month asks you for help**, so your phone does not fill up with favours.
+- **At most two things a month wait for your answer, in the whole game.** A person asking for help is one of them, beside business decisions, decisions in office and a crisis. If both places
+  are taken, whoever wanted to ask gets on with it alone, and nothing bad comes of it.
 - **No extra events.** A skip has as many events about your life as now (`lifeMostFor` is unchanged). They get a reason behind them.
 - **A step can go well or badly.** It depends on what that person can really do.
 - **Wants can clash.** Two people after the same thing get in each other's way.
@@ -88,9 +94,19 @@ A want can take several skips to finish, and most of its steps never need you.
 2. Orders you gave that person.
 3. Their own want.
 
+## What it gives each path
+
+| | Warlord | Architect | Paragon |
+| --- | --- | --- | --- |
+| **Start** | You know who is hungry and who is scared, so you know who'll join you | You get one person what they want, and they owe you | You help someone get there and ask for nothing |
+| **Midway** | You stand between somebody and what they want | People in banks, papers and ministries, each one wanting something only you can give | People you helped now run things, and they tell others |
+| **Top** | Nobody dares want what you want | You know what every leader is after, and decide who gets it | Millions want the same thing you do |
+
+Never a mode, and the game doesn't name your path. It's the same four choices: back, bargain, block, ignore.
+
 ## What you see and what you can say
 
-A person's page gets two new lines, and everything else is done by talking to your Advisor or writing an Action. There is no new screen, no bar and no score.
+A person's page gets two new lines, and everything else is done by talking to your Advisor or writing an Action. There is no new screen, no bar and no score. After a skip, what moved is at most three lines on the one "what changed" page.
 
 | Line on the card | Example |
 | --- | --- |
@@ -118,24 +134,26 @@ The Edit button on their page changes both lines too, and any change can be undo
 | Orders and secret agents | Their orders and assignment still get a result every skip. Their own want is extra. |
 | Romance | A woman's want is about her life, and how she feels about you is still her own choice. Helping her never buys that. |
 | Sophie, Valeria and Seraphina | They keep their own built-in plans. Their want sits beside those. |
-| Business | A director with a card can want something for the company or for themselves. Company figures still come from the business system. |
+| Business | A manager or director with a card can want something for the company or for themselves. Company figures still come from the business system. A minister who signs your contract wants something too, and that's your way in. |
+| Politics | Politicians have a tab of their own. Once you've met one, they move onto a card like anyone else and are kept only there; the tab points to the card. |
+| War | Leaders on both sides want something. Give it to them and a war can end. |
 | Texts and calls | A person talks with their want in mind, and keeps quiet about it if they haven't told you. |
 | Money | Nothing is paid unless you say so. |
 | "Their ambition" box | Becomes the same thing as Wants, so there is one answer and not two. |
 
 ## What it sends the AI
 
-At its fullest it adds about 2,000 characters to a skip and 1,300 to an Advisor message, with no extra requests.
+At its fullest it adds about 1,640 characters to a skip and 950 to an Advisor message, with no extra requests. It was 2,000 and 1,300 before the review: it's told five people now, not eight.
 
 | People with a want | Added to a skip | Added to an Advisor message |
 | --- | --- | --- |
 | None yet | 1,050 | 360 |
 | 4 | 1,520 | 830 |
-| 8 (the most it is ever told) | 1,990 | 1,300 |
+| 5 (the most it is ever told, politicians among them) | 1,640 | 950 |
 
-These were counted from the draft wording below on 22 December 2026. A skip is about 133,000 characters today and an Advisor message about 187,000, so the most is 1.5% and 0.7%. A long skip is sent in parts, and each part carries it. A text or chat with one person grows by about 280.
+These were counted from the draft wording below on 22 December 2026. A skip is about 133,000 characters today and an Advisor message about 187,000, so the most is 1.2% and 0.5%. A long skip is sent in parts, and each part carries it. A text or chat with one person grows by about 280.
 
-With more than eight people, it is told the ones you have seen or dealt with most recently. The others keep their want on their card and wait their turn.
+It counts towards the one limit proposed for all the plans together. With more than five people, it is told the ones you have seen or dealt with most recently. The others keep their want on their card and wait their turn.
 
 ## How it gets built and tested
 
@@ -161,7 +179,7 @@ The work is three steps on one branch, and players get it only when all three ar
 | The AI writes dull wants, like "to make a difference" | It is asked for one plain thing they would really be after. You can change any want by saying so. |
 | The AI moves someone but forgets to update the card | The card stays as it was and the next skip tries again. Nothing breaks. |
 | One of your own people goes behind your back anyway | The AI is told not to, but the game can't catch it for certain without judging the story's words. |
-| Too many people asking you for things | One person a month at most, and storylines you let go stay gone. |
+| Too many people asking you for things | Two things a month at most from the whole game, counted by the game, and storylines you let go stay gone. |
 | It feels like a second storylines page | Wants stay on people's cards only. |
 | 6.6's own rules already say people chase ambitions | Leave 6.6 alone now, and note the overlap for 6.7 under B-32. |
 
@@ -171,15 +189,15 @@ It can't be tried with the real AI while it is being built, so whether the wants
 
 - Progress bars, loyalty scores, deadlines and penalties
 - Named rival companies, which is its own idea for later
-- Wants for countries, governments or people you have not met
+- Wants for countries, or for people you have not met who aren't politicians
 
 ## Still for the owner to decide
 
 | Question | Suggestion |
 | --- | --- |
-| Is the extra text to the AI all right? | Yes, up to about 2,000 characters a skip |
-| Build it before or after the proper game? | After, because that game shows how storylines really play |
-| Is one person a month asking for help the right amount? | Yes to start with, as it is one number to change |
+| Is the extra text to the AI all right? | Yes, up to about 1,640 characters a skip, inside the one limit |
+| When is it built? | With politics in Britain, after the first vote (the review's order), once you take it out of the bank |
+| Are two things a month waiting for you, from the whole game, the right amount? | Yes to start with, as it is one number to change |
 | Should every company director get a want? | Only those with a card. The Advisor already makes a card for anyone hired in the story. |
 
 ## For the builders and reviewers
@@ -201,9 +219,12 @@ It can't be tried with the real AI while it is being built, so whether the wants
 | Only people he has talked to | The card's own data: works for him, or not `neverMet` |
 | A skip never overwrites a want | A skip's `wants` is taken only where the card has none, as `met` is now |
 | Ends once | A named field, `ended`, moves the want into `deeds` with the date and clears it |
-| Two or three a month, one asking | The number is worked out from the skip's length and told to the AI. It is asked for, not enforced. |
+| Two or three a month | The number is worked out from the skip's length and told to the AI. It is asked for, not enforced. |
+| At most two things a month waiting | A line that brings him a request says `asks: yes`, so the game counts it with the other plans' decisions. It tells the skip how many places are left; one over is filed as a step with nothing waiting. |
+| Politicians the same | One reader and writer of `wants`, `soFar`, `told`, `ended`, for a card and for `world.power.people` alike. Once met, he is moved to a card with all four and `world.power.people` keeps only the card's id |
 | His own people come to him first | Told to the AI. Not enforced: that would mean judging the story's words. |
-| Eight told at most | Sorted by `lastSeen` and the latest deed |
+| Five told at most | Sorted by `lastSeen` and the latest deed. A politician told in the politics block is not told again here |
+| A company director who has no card | Has none till the story gives him one |
 | Nothing by keywords | The AI writes named fields, the game reads them |
 | The skip's answer format | Unchanged: `characterUpdates` already carries these lines |
 
@@ -211,7 +232,7 @@ It can't be tried with the real AI while it is being built, so whether the wants
 
 Told to a skip, after the cards:
 
-> WHAT PEOPLE WANT: anyone above with "wants" is after it for themselves, by the means their own life gives them. About 3 of them take a step this period, those with most reason to; the rest carry on and need no event. A step may gain ground, lose it, or (one person at most) bring them to him for help. It never waits for him, and leaving it brings him no harm. Those who work for him or are close to him bring him anything that touches him first; only someone cold or hostile to him works against him. His Actions and the orders he gave come before it. It gives a reason to the events you would write anyway, never more events. When an event moves one, write: circle update | name: \<name\> | so far: \<how it stands now, one line\>. When it is over for good: ended: \<got it or gave up\> | so far: \<what changed for them\>. When they tell him of it: told: yes.
+> WHAT PEOPLE WANT: anyone above with "wants" is after it for themselves, by the means their own life gives them. About 3 of them take a step this period, those with most reason to; the rest carry on and need no event. A step may gain ground, lose it, or (one person at most, and only where a place is left: asks: yes) bring them to him for help. It never waits for him, and leaving it brings him no harm. Those who work for him or are close to him bring him anything that touches him first; only someone cold or hostile to him works against him. His Actions and the orders he gave come before it. It gives a reason to the events you would write anyway, never more events. When an event moves one, write: circle update | name: \<name\> | so far: \<how it stands now, one line\>. When it is over for good: ended: \<got it or gave up\> | so far: \<what changed for them\>. When they tell him of it: told: yes.
 >
 > NO WANT YET: \<at most two names\>. Give each one with a line: wants: \<one plain thing they would really be after, from what their card says; never him, unless the story made it so\>.
 
@@ -222,7 +243,7 @@ Added to the Advisor's card fields:
 ### Questions a reviewer could press on
 
 1. Is a want on the card the right home, or should it be a kind of storyline?
-2. Does "one person a month asks" need the engine to hold it, or is telling the AI enough?
-3. Company directors sit in the business records, not on cards. Is "only those with a card" good enough?
+2. *Settled in the review:* the game counts what waits for him, by `asks: yes`.
+3. *Settled:* only those with a card. The Advisor makes one for anyone hired in the story.
 4. Does it repeat what 6.6's rule 1.6 (Life Around Him) says, and what could 6.7 then drop?
 5. Is there a leaner version that gives most of the effect?
