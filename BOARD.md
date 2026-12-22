@@ -23,7 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| Astra 1 (covering Astra 3) | Living Atlas 1A · Owner assigned takeover at 200b47fb · build and game checks | `atlas/integration` | Map host, map controls, integration tests, evidence and notice | 22 Dec 01:30 | 22 Dec 10:05 |
+| Astra 1 (covering Astra 3) | Living Atlas 1A · 15fea372 testing · waiting for Claude C on trunk before wordless button, then Claude A review · no merge | `atlas/integration` | Map host, map controls, integration tests, evidence and notice | 22 Dec 01:30 | 22 Dec 10:10 |
 | Astra 2 | Living Atlas 1A · Ready for Astra 3. Code 042e2ff4 · reference comparisons ee584860 · handoff 4ac6df58. Check partial coverage at z9 in host. | `atlas/style` | `src/Game/Map/atlas/style/`, style demo, evidence and handoff only | 22 Dec 00:29 | 22 Dec 01:03 |
 | **Astra 1** | Living Atlas 1A · Ready for Astra 3 · data and three-city proof 623772e3 · host checks pending | `atlas/data` | `src/Game/Map/atlas/data/`, data demo, evidence and handoff | 22 Dec 00:29 | 22 Dec 00:44 |
 | Claude A (review and integration) | `fix/actions-once` is checked and right. Next: Claude C's B-22, B-24, B-25 and B-26 when they are ready, then a fresh 6.6 game in the browser. No game code. | none | none | 21 Dec 21:35 | 22 Dec 01:40 |
