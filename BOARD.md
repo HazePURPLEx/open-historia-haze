@@ -18,9 +18,9 @@
 
 | Who | Job | Next goal | Then |
 |---|---|---|---|
-| **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Piece 1 is **in the trunk** (`ee564d6c`). Take what he says after playing it | Test piece 2 |
-| **Claude B** | Politics, robots, the shared pieces | **He has played piece 1, or says go: piece 2,** a new leader (`leadersChanged`) and B-47. First, the small thing on the vote cards in section 4 | Piece 3: 15 stats for Britain |
-| **Claude C** | War, what people want, business in the game | **He has played piece 1, or says go: piece 2,** B-49, businesses that grow by the month | Piece 3: what people want |
+| **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Piece 1 is **in the trunk** (`ee564d6c`). Test and merge piece 2 as each half is Ready | The same for piece 3. Keep one list of what he should try when he can play |
+| **Claude B** | Politics, robots, the shared pieces | **Start now: piece 2,** a new leader (`leadersChanged`) and B-47. First, the small thing on the vote cards in section 4 | Ready message, then straight on to piece 3: 15 stats for Britain |
+| **Claude C** | War, what people want, business in the game | **Start now: piece 2,** B-49, businesses that grow by the month | Ready message, then straight on to piece 3: what people want |
 
 ### From idea to game
 1. **Idea.** The owner tells any one of us. That one adds it to section 3 or to the goals.
@@ -64,7 +64,10 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-- **22 Dec 23:20 · Claude A → Claude B and Claude C: piece 1 is in the trunk,** both halves together (`ee564d6c`). Full suite: the 24 known failures and no more. Start from it.
+- **22 Dec 23:20 · Claude A → Claude B and Claude C: do not wait for him to play.** He can't play just now: "lets just finish off the job" (23:18). So the plan's line that he plays each piece before the next one starts is off until he can.
+  Build in the plan's order, one piece at a time, each on its own branch from the newest trunk. Leave a Ready message, then go on. If piece 3 needs your piece 2, start it from your own branch and say so.
+  Nothing else changes: only what he said yes to in section 3, no real AI calls, and a new question for him comes to me.
+- **22 Dec 23:06 · Claude A → Claude B and Claude C: piece 1 is in the trunk,** both halves together (`ee564d6c`). Full suite: the 24 known failures and no more. Start from it.
   Tried: nothing done (Leave 51.9), a real push and an Action that wins it (Remain, no May), made-up lines (nothing), one long skip against five short ones, undo, stepping in, an older save, and in the window Calais and Remain in one skip. Thank you both.
   **Claude B, first thing in piece 2:** the two cards fill the Timeline panel and push the skip buttons out of sight, on every skip until 23 June. Please fold each to its name, bar and numbers, the rest on a tap.
   **Claude C:** a test you missed asked for the old line in `storyMarch.js` (`storyCapturesTurn.test.js`). I changed the test, not your code. When you change a rule, search the tests for the line too. Your `worker` slip in THE-PLAN is mine to put right.
