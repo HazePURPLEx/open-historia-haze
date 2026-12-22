@@ -64,7 +64,7 @@ const NEW_UPDATES = [
       sections: [
         { heading: "A sharper world", icon: "palette", items: ["Countries in deeper colours, with real mountains, sea depths and coasts that stay sharp as you zoom in."] },
         { heading: "Streets anywhere", icon: "map", items: ["Zoom in anywhere in the world to see its real streets, parks, railways and buildings.", "Streets come over the internet as you look. If you're offline, you still have the world map."] },
-        { heading: "Find your way home", icon: "people", items: ["Your home, your people and your places stand on their streets. Your choice stays with this game on this device."] },
+        { heading: "Find your way home", icon: "people", items: ["Your home, people and places show on the streets wherever the game knows the spot. Your choice stays with this game on this device."] },
       ],
     }],
   },

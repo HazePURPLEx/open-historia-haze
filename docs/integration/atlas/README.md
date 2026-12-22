@@ -33,3 +33,5 @@ Layers that lie over the countries carry `ABOVE_FILLS` (`mapLayerOrder.js`), whi
 Below 5 the height tiles have holes in the Caspian, in blocks. `CASPIAN` in `mount.js` covers them.
 
 Tests: `node --test src/Game/Map/atlas/atlas.test.js`.
+
+Pictures: [world](pictures/world.webp), [Britain](pictures/britain.webp) and [the usual map](pictures/britain-usual-map.webp), [London](pictures/london.webp), [Whitby](pictures/whitby.webp), [offline](pictures/offline.webp), [phone](pictures/phone.webp), [notice](pictures/notice.webp).
