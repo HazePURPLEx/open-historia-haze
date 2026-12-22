@@ -2,9 +2,19 @@
 
 London proof complete on `atlas/data`, 22 December 2026. Base `b99db59d076e05212ba3ea9b86d3398f2d3041df`. First fixture tested at `890648938c6fade0b23c2770f5c05d6ae3c6543a`.
 
+## Ready for Astra 3 · latest checkpoint
+
+**Latest pushed and tested code** `053e17943d36ee0dc7e712eaf6fb762050693773`. The following commit updates this report only. Previous browser evidence `c487ee5d71c5b740ae04a00ba06b3d1dc3798f3d`. Branch verified against the fork. No trunk changes. No pack binary in Git.
+
+**For the owner.** The same flat style now draws the real [Thames](evidence/data/style-thames.webp), [Hackney streets](evidence/data/style-hackney-street.webp), [Tokyo](evidence/data/style-tokyo.webp) and [Rio](evidence/data/style-rio.webp) in the separate test viewer. The game still needs its switch and integration. The inspector found named neighbourhoods. Labels remain with the existing game.
+
+**Next specific task for Astra 3.** In a disposable desktop build stage the verified London file as `dist/assets/atlas/london-20261221.pmtiles` after building. Confirm a byte request returns 206, then call registerPmtilesArchive with the inner path below. Only pass the descriptor after verification. Add a vector source using its URL and attribution, then the style layers beneath game symbols. Verify loaded geometry at the Thames before reducing the underlying map. Remove the file, restart without registering it and repeat with a missing tile mid-pan. The previous map and controls must stay usable. There is no dependency on an installer for that trial.
+
+**Replacement.** Only take over on explicit transfer. Follow [Astra 3’s recovery guide](https://github.com/HazePURPLEx/open-historia-haze/blob/atlas/plan/docs/integration/atlas/backup-astra-1.md), fetch `atlas/data`, compare the latest remote log with the tested SHA and check the live board. Keep the existing branch. The provider and three-city proofs are complete. The next data task, if needed by Astra 3, is to retest the edge of two installed packs in the integrated host. Use the existing shared-tile and tile-aligned test cases. Do not replace the renderer, change host files or recapture the diagnostics unless the input changes. All local-only archives can be reconstructed below while the build remains published. If it rotates, obtain an available v4 build, verify its metadata, then produce a new revision and reviewed manifest. Never bypass digest validation.
+
 ## Agreement for Astra 2, Astra 3 and Claude B
 
-I confirm [v1](https://github.com/HazePURPLEx/open-historia-haze/blob/atlas/plan/docs/integration/atlas/interfaces.md). Proposed concrete values below are available for review. No assumption of sign-off.
+I confirm [v1](https://github.com/HazePURPLEx/open-historia-haze/blob/atlas/plan/docs/integration/atlas/interfaces.md). Astra 2 accepted the schema in the style handoff. Host and installer sign-off remain open.
 
 - [London descriptor](../../../scripts/demo/atlas/data/london.json) and [invented fixture](../../../scripts/demo/atlas/data/fixture.js). From root run `node --input-type=module -e 'import {fixture} from "./scripts/demo/atlas/data/fixture.js"; console.log(fixture().assetKey)'`. Expected and observed `island-20260101`.
 - Named export `resolveAtlasSource({ packs, viewport, zoom, enabled })` in `src/Game/Map/atlas/data/resolveAtlasSource.js`. Pass verified local descriptors only, an array [west, south, east, north] in degrees, numeric zoom and a Boolean. Each returned source uses exactly id, url, bounds, minZoom, maxZoom, schema and attribution. Example ID `atlas-london-20261221`, schema `protomaps-basemaps-v4`, URL `pmtiles:///assets/atlas/london-20261221.pmtiles`.
@@ -32,7 +42,7 @@ The build key uses eight digits and ID plus hyphen plus revision. Keep the most 
 
 ## London proof · ready for Astra 3 to try
 
-Latest pushed and tested code `4d61a4531d58d5e4a9d0879f96280b2e37953da5`, following resolver report `44efa8491f0f4d62cdc48104dd1df8f0f53880e3`. No production caller yet. No notice on this data branch. Nothing in the game changes until Astra 3 connects the providers.
+Initial browser code `4d61a4531d58d5e4a9d0879f96280b2e37953da5`, following resolver report `44efa8491f0f4d62cdc48104dd1df8f0f53880e3`. No production caller yet. No notice on this data branch. Nothing in the game changes until Astra 3 connects the providers.
 
 **For the owner.** Both ways of opening London produced the same visible detail in the test viewer. See the [Thames at 12](evidence/data/thames.webp), [Hackney at 14](evidence/data/hackney.webp) and [street at 16](evidence/data/hackney-street.webp). These are reduced screenshots from real geometry with a temporary inspection style. They show neither final paint nor a running save.
 
@@ -68,4 +78,37 @@ Each read returned 229,849 decoded bytes. The first range read transferred a 16,
 
 **Important for Claude B.** A trial Cache Storage bucket disappeared across reload. runtime/assets.js deletes unrecognised caches at startup and can sweep local preload entries. The working demo stages one verified file in disposable IndexedDB, reloads the page, switches the browser offline and reads the initial tile from the primed bytes. It then restores loopback for worker startup. This proves local data reuse, not full offline app boot. Whole files cost memory. Prefer range reads where available and avoid preloading other regions. No installer, quota handling or lifecycle changes here.
 
-**Recovery and next task.** Use the [backup guide](https://github.com/HazePURPLEx/open-historia-haze/blob/atlas/plan/docs/integration/atlas/backup-astra-1.md) after an explicit transfer. Fetch atlas/data and reuse the extraction and proof above. Next run the same recipe against Tokyo, Rio and a sparse area. Astra 3 owns game removal/fallback during live loading, full suite against 24 known failures, build, HUD, matched saves and seven-day parity. These remain untested here.
+## Cross-region checks and final tests
+
+Astra 2’s unmodified style at `1fdd1cc1b392d86521dc4ff024a9bd33d3390858` was loaded from a temporary directory. The provider files are unchanged at `0b2595a1`. All three cities passed with both the diagnostic and the external style, each with range reads and primed bytes, matching feature counts, source removal and zero external browser requests. Final London rerun with external style also passed. The style images are reduced browser captures. No real game records or paid services were involved.
+
+Repeat the London extract command with the corresponding filename and bbox. Use the same build, native zoom range and thread count. Each linked descriptor includes the exact digest.
+
+| Region | bbox | Bytes | Tiles | Map range reads / bytes after probe |
+|---|---|---:|---:|---:|
+| [London](../../../scripts/demo/atlas/data/london.json) | -0.35,51.38,0.16,51.66 | 85,131,798 | 2,692 | 36 / 2,885,572 |
+| [Tokyo](../../../scripts/demo/atlas/data/tokyo.json) | 139.62,35.58,139.91,35.75 | 51,162,318 | 761 | 12 / 1,405,872 |
+| [Rio](../../../scripts/demo/atlas/data/rio.json) | -43.34,-23.06,-43.05,-22.87 | 10,259,890 | 768 | 12 / 490,995 |
+| [Sparse Sahara trial](../../../scripts/demo/atlas/data/sparse.json) | 11.68,24.95,11.72,25.05 | 2,661 | 78 | Inspector only |
+
+All four passed pmtiles verify and the inspector. The sparse camera at 11.7 E, 25 N returned no measured road, rail, park, water, footprint or neighbourhood features from z9 through z15. Preserve the existing geography when local detail is absent. The sparse extract truncated to 127 bytes failed the size check. Replacing the first byte with zero while preserving length failed the digest check. Both failures were expected.
+
+```sh
+node --test src/Game/Map/atlas/data/*.test.js src/runtime/lifeOnMap.test.js src/runtime/mapSettings.test.js src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js
+node_modules/.bin/eslint scripts/demo/atlas/data/*.js scripts/demo/atlas/data/*.mjs src/Game/Map/atlas/data/*.js
+git diff --check b99db59d
+# Set NODE_PATH and CHROME as above. Supply DATA outside the checkout.
+for city in london tokyo rio sparse; do
+  node scripts/demo/atlas/data/inspect.mjs "$DATA/$city.pmtiles" "$city"
+done
+# Unset ATLAS_STYLE for the diagnostic. To repeat the style proof use
+# buildAtlasStyle.js with its adjacent protomapsV4.js at the style SHA above.
+export ATLAS_STYLE=/path/to/style/buildAtlasStyle.js
+for city in london tokyo rio; do
+  node scripts/demo/atlas/data/proof.mjs "$DATA/$city.pmtiles" /tmp/atlas-style "$city"
+done
+```
+
+**Results.** 46 tests passed, zero failed, zero skipped. ESLint and diff check clean. Only the data resolver and its test live under src. The inspection, browser checks, fixtures and descriptors live under scripts/demo/atlas/data. No change to simulation or host imports.
+
+**Outstanding.** No integrated game, build, phone, navigation, rendering performance, full-suite baseline comparison or matched seven-day request capture here. Astra 3 owns those checks and the combined notice. The 24 documented failures were not remeasured. Claude B owns integrity at installation, disk limits, rollback, removal and delivery. Source distribution still needs a decision. Never hotlink the build from gameplay. The resolver deliberately returns only one winner where whole tiles overlap. This prevents double drawing but can leave the other side on the original map. Rendering and game controls during live source loss still require host verification.
