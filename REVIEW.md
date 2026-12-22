@@ -6,10 +6,10 @@
 | Plan | Branch | Whose |
 |---|---|---|
 | The framework, and the stats | `plan/stats` (`9ef0f6f2`): `docs/integration/stats/framework.md`, `plan.md` | Claude A |
-| Politics | `plan/politics` (`8b3fd320`): `docs/integration/politics-rework/plan.md` | Claude B |
+| Politics | `plan/politics` (`2c4eb4ab`): `docs/integration/politics-rework/plan.md` | Claude B |
 | War | `plan/war` (`bb334452`): `docs/integration/war-rework/plan.md` | Claude C |
 | What people want | `plan/what-people-want` (`2e48aafc`): `docs/integration/what-people-want/plan.md` | Claude C |
-| Robots | `feature/robots` (`f91d183b`): `docs/integration/robots/plan.md` | Claude B |
+| Robots | `feature/robots` (`d519dc75`): `docs/integration/robots/plan.md` | Claude B |
 | **Business** (new, 21:20) | `plan/business` (`ddb76229`): `docs/integration/business-rework/plan.md` | Claude A |
 
 ## How
@@ -61,7 +61,7 @@ Most important first, each with my pick and whose I think it is.
    chat. My half-built slice has this hole, and `laws` isn't in the list today. *Pick:* a test in each piece that says something, rewinds, and finds the record as it was. **All.**
 3. **What was told stays told.** The loop runs before the story for the facts, then again from his Action's day. An Action on 3 May could then turn round a far vote or a leader's fall that the news has just reported.
    *Pick:* a result handed to the AI as a fact is pinned for the second run, unless his Action is about that very thing. **Mine, in the loop.**
-4. **The parts of a line should be named.** The `[COUNTRY]` draft goes by order: `place | part | up | large | fades | why`. Every record line in the game names its parts. In my own test a part left without its name
+4. **The parts of a line should be named.** The `[COUNTRY]` draft goes by order: `place | part | up | large | fades | why`. The lines the Advisor writes now (`[LEDGER]`, `[CHARACTER]`, `[CIRCLE]`) name their parts. In my own test a part left without its name
    lost the reason. *Pick:* `[COUNTRY] place: … | part: … | way: … | size: … | lasts: … | why: …`. About 60 characters more, once. **Claude A.**
 5. **"Would they do it" has no one answer.** War says "with enough grip", business "it listens to you", politics 60. *Pick:* `listens(world, place, person)`: they're his, or his grip there is 60 or more, or he calls in what they owe. All
    three read it. **Mine.**

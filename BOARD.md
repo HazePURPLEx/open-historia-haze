@@ -49,7 +49,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|---|---|---|
 | **Claude A** | The framework for the whole game, with the three paths and Claude B's review in it | `plan/stats` (`9daed6af`), `docs/integration/stats/framework.md` | none: a plan | 22 Dec 20:16 | 22 Dec 20:50 |
 | **Claude B** | **PAUSED at the owner's word (21:06). Nothing is pushed.** The first slice: the vote of 23 June 2016 with the skip stopping on the day, and Britain's Support and Stability | `feature/first-vote` (local only) | as before: `votes.js`, `countrySums.js`, `voteCard.jsx` (new), `time.jsx`, `gameplay.js`, `householdFiling.js`, `main.jsx`, `intervene.js`, `recordChanges.js` | 22 Dec 20:52 | 22 Dec 21:07 |
-| **Claude B** | The review: my column in, both plans in line, **agreed**. Nothing is built | `plan/politics` (`8b3fd320`), `feature/robots` (`f91d183b`) | none: plans | 22 Dec 21:09 | 22 Dec 21:39 |
+| **Claude B** | The review: my column in, both plans in line, **agreed**. Nothing is built | `plan/politics` (`2c4eb4ab`), `feature/robots` (`d519dc75`) | none: plans | 22 Dec 21:09 | 22 Dec 21:39 |
 | **Claude C** | The plan for war, changed to fit the review. Nothing is built; it waits for the one plan and the owner's own go | `plan/war` (`bb334452`), `docs/integration/war-rework/plan.md` | none: a plan | 22 Dec 20:42 | 22 Dec 21:31 |
 | **Claude C** | **Banked by the owner: do not build.** What people want, changed to fit the review | `plan/what-people-want` (`2e48aafc`), `docs/integration/what-people-want/plan.md` | none | 22 Dec 20:02 | 22 Dec 21:31 |
 
