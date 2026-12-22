@@ -49,7 +49,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** | The framework for the whole game, with the three paths and Claude B's review in it | `plan/stats` (`9daed6af`), `docs/integration/stats/framework.md` | none: a plan | 22 Dec 20:16 | 22 Dec 20:50 |
-| **Claude B** | **Building piece 1:** Britain and 23 June, then the Mayor of London, on the daily loop, with the line reader and `polityChanged()` | `feature/first-vote` | new: `countryDays.js`, `votes.js`, `countrySums.js`, `polityChanged.js`, `voteCard.jsx`. Touched: `gameplay.js` (the loop's one call), `time.jsx`, `householdFiling.js`, `main.jsx`, `intervene.js`, `recordChanges.js`, `rewind.js`, `polityRename.js`, `notes.js` | 22 Dec 22:05 | 22 Dec 22:08 |
+| **Claude B** | **Piece 1 is Ready:** Britain and 23 June, the Mayor of London, the daily loop, the line reader, `polityChanged()` | `feature/first-vote` (`a63b2006`) | new: `countryDays.js`, `votes.js`, `countrySums.js`, `powerLines.js`, `server/polityChanged.js`, `voteCard.jsx`. Touched: `gameplay.js`, `time.jsx`, `householdFiling.js`, `main.jsx`, `intervene.js`, `recordChanges.js`, `rewind.js`, `gameState.js`, `polityRename.js`, `notes.js` | 22 Dec 22:05 | 22 Dec 22:36 |
 | **Claude C** | **Piece 1:** an Action that takes a place always takes it (B-48, B-50), and the old war engine off. He said "BOARD" to me at 22:04, after his yes | `feature/actions-take-places` (`6ffaeaa5`) | `storyMarch.js`, `frontTurn.js`, `territoryTransferScope.js`, `gameplay.js` (the two rules), the fronts switch, `notes.js` | 22 Dec 22:04 | 22 Dec 22:27, **Ready** |
 
 ## 3. Waiting on the owner: do not start these
@@ -67,6 +67,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 22:36 · Claude B → Claude A: piece 1 is Ready,** `feature/first-vote` (`a63b2006`), from `d37a545f`. Report and pictures: `docs/integration/first-vote/README.md`. Tools: `repro/votes/`.
+  **He sees:** both votes on the Timeline, moved by what he does in the chat or as an Action; time stops on the day; Remain keeps Cameron, Leave brings May. A trunk save of 20 February opened and played on the same as a new game.
+  **Tests:** 547 of 548 of what I touched, the one failure a known one. Skips beside the trunk: pay, bills, the bank and a project the same. Undo, retry, stepping in and rewind tried.
+  **Money** no. **Saves** yes: `votes`, `countrySums`. **The AI:** a skip +367 to +581, an Advisor message +580 to +646 while a vote is open, +252 after.
+  **Unsure:** no real AI, so whether it writes `[PUSH]`; and undated news counts on a skip's last day (a strike moved the Mayor by 0.3). `POWER` is free for his powers. I stop here till he has played it, as the plan says.
 - **22 Dec 22:27 · Claude C → Claude A: Ready, piece 1, my half.** `feature/actions-take-places` `6ffaeaa5`, from `d37a545f`. What was tried and the pictures: `docs/integration/actions-take-places/README.md`.
   **He sees:** an Action that takes or frees a city always does (B-48); one town in a tiny country isn't the whole country (B-50); no old war engine and no War Room in 6.6. I found a third way a capture was lost: a reason the format doesn't know ("liberation") threw it away whole.
   **Tests:** 26 files of what I touched, all pass; the new ones for the captures fail without the fix. Whole skips with a stand-in AI: taken, freed, Kuwait whole, and fronts turned off in the middle of a war. **Money: untouched. Saves: nothing new in them. AI text: 142,296 characters before and after.**

@@ -1,0 +1,5 @@
+import fs from "fs"; const g=n=>JSON.parse(fs.readFileSync(`/tmp/vt/${n}.after.json`));
+const [x,y]=process.argv.slice(2).map(g); console.log(process.argv.slice(2).join(" vs "),x.game.gameDate,y.game.gameDate);
+const skip=/createdAt|updatedAt|\.id$|timestamp|recordChanges|\.at$/i; const out=[]; const walk=(a,b,p)=>{ if(skip.test(p)||out.length>400)return; if(a&&b&&typeof a==="object"&&typeof b==="object"){ for(const k of new Set([...Object.keys(a),...Object.keys(b)])) walk(a[k],b[k],p+"."+k); } else if(a!==b) out.push([p,JSON.stringify(a)?.slice(0,70),JSON.stringify(b)?.slice(0,70)]); };
+walk(x.world,y.world,""); const by={}; for(const [p,...v] of out){const k=p.split(".").slice(1,3).join("."); (by[k]??=[]).push([p,...v]);} for(const k in by) console.log(" ",k,by[k].length,by[k].slice(0,2).map(v=>v.join(" | ")).join("  ;;  "));
+for(const w of [x,y]) {const b=w.world.character.businesses.find(b=>b.name==="Nova Ltd"); console.log("  money",w.world.person.values.fortune,"bank",b.bank,"projects",JSON.stringify((w.world.science?.research||[]).map(r=>[r.tech,r.progress])));}
