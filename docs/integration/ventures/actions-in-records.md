@@ -19,6 +19,7 @@ An Action now changes your records as well as the story: a girlfriend or wife, a
 - **B-20** as above. **B-6:** "per calendar month" reads as a month.
 - **B-13:** money is compared by its direction as well as its sum (`withoutPaidTwice`), so a gift is not lost beside a purchase of the same sum, a deal cancels only its own sum, and one win told two ways is paid once. Claude C's `repro/actions/money.json` gives all six cases right.
 - **B-15:** the AI is told `cult add | name | head`, the field the Household reads.
+- The trunk (`499be3f5`, with B-10) is merged in. The full suite on the result: 13,865 pass, the 24 known failures and no others.
 
 ## Tests
 - `npm test`, the full suite: 25 failures, the 24 known ones and one of mine, `delegates.test.js`, which pinned a sentence I had shortened. I put back the part of it the owner had asked for ("nobody is made a director of his and paid from his company unless he said so") and changed the test for the rest. After that I reran the 262 test files that read this wording or `gameplay.js`, not the whole suite again: one failure, a known one.
