@@ -14,6 +14,7 @@
 // Pure: no IO.
 
 import { getPoliticalProfile, politicalPartyMatches } from "./politicalActors.js";
+import { samePerson } from "./leadersChanged.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 
 export const OFFICES = Object.freeze(["headOfState", "headOfGovernment", "partyLeader"]);
@@ -44,7 +45,17 @@ export const officeChangeOps = (world, changes) => {
       continue;
     }
     if (office !== "partyLeader") {
-      ops.push(pack("replace-leader", polityKey, { office, leader: { name } }));
+      const actor = getPoliticalProfile(world, polityKey);
+      const holder = (key) => clean(actor?.government?.[key]?.name ?? actor?.government?.[key]);
+      // Where one person held both offices, whoever takes one takes both: "I become President" named a head of state and left
+      // Obama the head of government. (Unless the same answer says who has the other.)
+      const other = office === "headOfState" ? "headOfGovernment" : "headOfState";
+      const both = samePerson(holder(office), holder(other)) && !readOfficeChanges(changes).some((one) => one !== change && clean(one?.polityKey) === polityKey && clean(one?.office) === other);
+      // And the office keeps what it is called.
+      const title = samePerson(clean(actor?.leader?.name ?? actor?.leader), holder(office)) ? clean(actor?.leader?.title) : "";
+      const leader = { name, ...(title ? { title } : {}) };
+      if (both) ops.push(pack("replace-leader", polityKey, { office: other, leader }));
+      ops.push(pack("replace-leader", polityKey, { office, leader }));
       continue;
     }
     const party = politicalPartyMatches(getPoliticalProfile(world, polityKey), clean(change?.party))[0];

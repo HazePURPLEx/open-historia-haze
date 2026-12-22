@@ -136,6 +136,23 @@ export const statPushOf = (row, { places = [], home = "", date = "", lasts = fal
 // Pushes from a chat, on the day it is: counted, and the countries' records with them.
 export const withStatPushes = (world, pushes, date) => [...new Set(list(pushes).map((push) => push.country))]
   .reduce((next, country) => withSumsOnRecord(withSumsAt(withSumsBegun(next, country, date), country, date, pushes.filter((push) => push.country === country)), country), world);
+// Somebody new leads it (leadersChanged.js): Support starts afresh from where the country's began, and what the last one had
+// earned or lost goes with them. What was done to the country itself stays.
+export const sumsOnNewLeader = (world, { country, date, before = null }) => {
+  const entry = sumsOf(world, country);
+  if (!entry) {
+    // Before his country's numbers have begun, its record is where they will begin from, and a change of government takes its
+    // Support off (politicalActorOps.js): it stays, or they never would.
+    const was = fold(country) === fold(world?.person?.home) ? governmentOf(before, country) : null, key = getPoliticalProfileKey(world, country), actor = key && world.politicalActors.byPolity[key];
+    return num(was?.approval) !== null && actor?.government && num(actor.government.approval) === null
+      ? { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity, [key]: { ...actor, government: { ...actor.government, approval: was.approval } } } } } : world;
+  }
+  const by = entry.start.support - entry.support;
+  return withSumsOnRecord(keep(world, {
+    ...entry, support: entry.start.support, home: { ...entry.home, support: entry.start.support },
+    log: Math.abs(by) < 0.5 ? entry.log : [...entry.log, { date: isGameDate(date) ? date : entry.on, stat: "support", by: Math.round(by * 10) / 10, what: "a new leader" }].slice(-LOG_MOST),
+  }), country);
+};
 // One day of the loop: every country's numbers brought to it, with what happened that day.
 export const statsDay = (state, { date, given }) => {
   let next = state.world;

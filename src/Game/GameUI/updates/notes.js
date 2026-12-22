@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Leading a country (runtime/leadersChanged.js, hisOffice.js; BUGS.md B-47; HazePURPLEx, 2026-12-22).
+  {
+    id: "2026-12-lead-a-country",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Lead a country",
+      items: [
+        "Become Prime Minister or President and the game treats you as one: your office shows on the Politics pages of your sheet.",
+        "The country's laws are yours to make. Write one on the Laws screen, tell your Advisor what you want, or order it as an Action.",
+        "Your government takes no decision you didn't order. Ministers and other governments bring you what needs you.",
+        "Had enough? Tell your Advisor that you resign. The country then chooses somebody else.",
+        "Whoever takes over a country, you or anyone, starts with its support where the game began. The last leader's scandals go with them.",
+        "Vote cards in the Timeline are folded to a few lines. Tap one for the rest.",
+      ],
+    }],
+  },
   {
     // runtime/votes.js, countryDays.js (HazePURPLEx, 2026-12-22: "a skip should stop on election days so it plays out").
     id: "2026-12-votes-you-can-swing",

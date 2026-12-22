@@ -3,7 +3,8 @@
 // pieces"; HazePURPLEx said yes to it, 2026-12-22). The AI picks one of four words for the size; the game does the sum.
 //
 //   [PUSH] vote: EU referendum | side: Remain | size: large | what: … | as: … | secret: yes       a side in a vote (votes.js)
-//   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | why: …            a country's number (countrySums.js)
+//   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | on: 2016-05-10 | why: …   a country's number (countrySums.js)
+//   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //
 // From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
 // the Action of his that did it. Every part is named. One that is not is the size where it is a size word and nothing else, and
@@ -18,7 +19,8 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
 const FORMS = {
   push: { parts: ["vote", "side", "size", "what", "as", "secret", "action"], about: "what" },
-  country: { parts: ["place", "part", "way", "size", "why", "action"], about: "why" },
+  country: { parts: ["place", "part", "way", "size", "on", "why", "action"], about: "why" },
+  law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };
 const KINDS = Object.keys(FORMS);
 const TAGGED = taggedLine(`(${KINDS.join("|")})`);
@@ -38,7 +40,7 @@ export const readPowerLine = (line) => {
   for (const part of lineBody(found[2]).split("|").map((one) => one.trim())) {
     if (!part || fold(part) === kind) continue;
     const said = part.match(named);
-    if (said) row[said[1].toLowerCase()] = clean(said[2]);
+    if (said) row[said[1].toLowerCase()] = clean(said[2], form.most);
     else row[SIZES.includes(fold(part)) || fold(part) === "wins" ? "size" : form.about] ??= clean(part);
   }
   for (const key of ["size", "way", "part"]) if (row[key]) row[key] = fold(row[key]);

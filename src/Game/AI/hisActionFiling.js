@@ -31,7 +31,7 @@ export const fileHisActionLines = async (world, his, game = {}, { lawRound = 0 }
     // too", HazePURPLEx, 2026-12-21): of the country it names, or of the one he lives in.
     for (const { law } of entries.filter((entry) => entry.law)) {
       const country = law.country || domesticHome(next, player);
-      const passed = country ? readLawUpdates([{ ...law, country }], { laws: next.laws, countries: [country], date, round: lawRound }) : { changed: 0 };
+      const passed = country ? readLawUpdates([{ ...law, country }], { laws: next.laws, countries: [country], date, round: lawRound, his: true }) : { changed: 0 };
       if (passed.changed) next = { ...next, laws: passed.laws };
       notes.push(passed.changed ? `law: ${law.title} (${country})` : `law not changed: ${law.title || "no title"}`);
     }

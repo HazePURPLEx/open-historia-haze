@@ -2086,7 +2086,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 if (!back) return null;
                 moment = back.moment;
                 return withRecordChange(world, back.world, { source: "Rewind", date: String(game?.gameDate || ""), round: Number(game?.round) || 0, player: String(game?.country || ""), undoable: false });
-            });
+            }, { asItWas: true });
             if (!moment) return;
             const queued = new Set(moment.actions);
             await mutateActionsState((actions) => (Array.isArray(actions) ? actions.filter((action) => !action?.id || queued.has(String(action.id))) : actions));

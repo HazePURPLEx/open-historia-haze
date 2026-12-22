@@ -316,7 +316,8 @@ import { advanceDomesticTurn } from "../../runtime/domesticPoliticsIntegration.j
 import { directLawCountries } from "../../runtime/domesticPoliticsContext.js";
 
 const directLawRule = (world, game) => {
-  const countries = directLawCountries(world, humanCountriesOf(game), hostingSharedGame());
+  // (One person's laws, where he leads a country, are lines of his Actions: hisActionLines.js.)
+  const countries = directLawCountries(world, humanCountriesOf(game).filter((player) => hostingSharedGame() || !playerIsPerson(world, player)), hostingSharedGame());
   return countries.length ? lawUpdatesRule(countries) : "Leave lawUpdates empty.";
 };
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
@@ -534,7 +535,9 @@ import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../.
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
-import { beatsAfterVotes, daysToVote, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed, withVoteOffices } from "../../runtime/votes.js";
+import { beatsAfterVotes, daysToVote, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
+import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js";
+import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { runDays } from "../../runtime/countryDays.js";
 import { withSumsOnRecord, withSumsSaid } from "../../runtime/countrySums.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
@@ -3538,6 +3541,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (variables.lifeThreadsContext) blocks.push(variables.lifeThreadsContext);
     // The votes still to come where he lives, and how the country feels about its government (runtime/votes.js).
     if (variables.votesContext) blocks.push(variables.votesContext);
+    // An office of his (runtime/hisOffice.js), and his country where nobody leads it.
+    if (variables.officeContext) blocks.push(variables.officeContext);
   }
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -11964,7 +11969,10 @@ const applySimulationResult = async ({
     const beats = calendarBeats();
     // (Begun from the country as the turn found it, not as an Action in it left it.)
     if (!nextWorld.countrySums) nextWorld = { ...nextWorld, countrySums: votesBegun({ world: baseWorld }, { from: result.loop.from, beats }).world.countrySums };
-    nextWorld = withVoteOffices(runDays(nextWorld, { ...result.loop, beats }).world, nextGame.scriptedEventState);
+    // Somebody new who leads a country, on the day the period's event told it, or on its last where the record alone says so.
+    const told = leadersInEvents(baseWorld, [...freshEvents, ...timelineHiddenEvents]);
+    const leaders = [...told, ...leadersChanged(baseWorld, nextWorld).filter(({ country }) => !told.some((one) => one.country === country))];
+    nextWorld = runDays(nextWorld, { ...result.loop, given: { ...result.loop.given, leaders }, beats, fired: nextGame.scriptedEventState }).world;
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
       nextWorld = withSumsOnRecord(nextWorld, country);
@@ -20925,6 +20933,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats(), orders: ordersLeft.length > 0,
           numbers: runDays(ledgerWorld, { from: skipFrom, to: state.segmentOrigin, beats: calendarBeats() }).world,
         }) : "",
+        officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
         playerFocusDirective: state.life ? "" : buildPlayerFocusDirective({
@@ -22442,8 +22451,10 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to: normalizeString(merged.stopDate) || targetDate, given: { pushes: weighed(world, pushes), stats, told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to: normalizeString(merged.stopDate) || targetDate, given: { pushes: weighed(world, pushes), stats, leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats });
+      // (Their results are told by now: the turn settles them the same, whatever else it finds.)
+      merged.loop.given.settled = votesTold(passed.world, world);
       merged.events = [...merged.events, ...passed.events];
       if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
     }
