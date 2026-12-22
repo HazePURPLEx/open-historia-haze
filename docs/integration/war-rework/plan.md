@@ -12,8 +12,8 @@ Your part is the first half, down to [What could go wrong](#what-could-go-wrong)
 
 | | Question | My pick |
 |---|---|---|
-| 1 | Replace the war engine, or fix it? | **Replace it.** You lose the moving front line, the troop dots and the War Room. Wars become quick, fair, and the same however you skip |
-| 2 | Turn today's war engine off in 6.6 until then? | **Yes.** One switch in the scenario file, new games only. Your AI's events move the map until the new one is in |
+| 1 | Replace the war engine, or fix it? | **Replace it.** You lose the moving front line and the troop dots. Wars become quick, fair, and the same however you skip. *The War Room can go: you said so at 21:07* |
+| 2 | Turn today's war engine off in 6.6 until then? | **Yes, with one small fix beside it.** The switch is in the scenario file, for new games. The fix makes an Action that takes a place always take it. I tried both together and it works; either one alone doesn't |
 | 3 | Does the game decide how a war goes, and your AI tells it? | **Yes.** Your Actions still beat both |
 | 4 | Is there luck in a war? | **No,** the same as votes. Surprises come from people: allies, governments and you |
 | 5 | Can a country with nuclear weapons be invaded? | **Only if you write it.** Otherwise the war stops at its border |
@@ -30,7 +30,7 @@ All of this was run on the game's own code and map, with no AI. The numbers are 
 | **Everyone is equally strong** | While Britain is at peace, no country in 6.6 has an army figure. Kuwait gets 54 troops to Iraq's 36, and Nepal takes 5 regions off India |
 | **The same war comes out differently** | Germany attacks Poland for 180 days. In one skip Poland keeps 4 regions. In six short ones it keeps 1. Cut another way, none. Now that skips will stop on election days, that matters more |
 | **Wars overseas don't happen** | Britain against France, or America against Iraq: nothing moves, ever |
-| **It overrules your Actions** | Write that Warsaw falls and the engine throws it out, because no troops are near enough |
+| **It overrules your Actions** | Write that Warsaw falls and it's thrown out, because no troops are near enough. Two separate parts of the game do this |
 | **Nobody tells the news** | While Britain is at peace, the AI writing your news isn't told what the engine did to the map |
 | **It's built for a general** | Generals, routes, rehearsals, 17 tools. You're one person |
 
@@ -126,7 +126,7 @@ which is 5,800 characters of rules for orders and up to 14,600 of battlefields. 
 
 You play each one before the next starts.
 
-0. **Switch the old engine off in 6.6,** if you say yes to 2.
+0. **Switch the old engine off in 6.6, and make Actions that take a place stick,** if you say yes to 2. The War Room goes with it, as it only opens on a battlefield.
 1. **One war, watched.** The armed forces, the sums, the three wars of 2016, the map, a plain Wars page, and your Actions beating all of it. *You can play:* skip
    a few months and see if the news and the map agree, then write an Action that starts a war or frees a town. **It needs none of the other plans.**
 2. **Your part in it.** Orders through JAX, help, and your own army. *You can play:* send your people somewhere and see it change the war.
@@ -290,10 +290,13 @@ or its leader does as he asks, and that what comes of it is the next skip's to t
   on Russia calls in China. Its real treaty doesn't.
 - 6.6 has no groups, so Yemen's and Syria's sides need writing in with the wars.
 - Aircraft, navies and all three kinds of transport are switched off in 6.6, so Britain can't reach a war at all today.
-- Step 0 is `features.fronts.battlefields: false` in the scenario file. Read from the code (`warsOf`, `frontsOn`), not played: play one skip with it before it ships.
+- **Step 0, played with a stand-in AI in a fresh 6.6 game (21:10):** Germany and Poland at war, then an Action that takes Warsaw. As it is, refused. With
+  `features.fronts.battlefields: false` in the scenario file, still refused, by `storyMarch.js` ("too few of its troops near"). With that file also passing over events that
+  carry his `actionIds`, taken. The file's change without the switch: refused, by the engine. So it needs both.
+- **The example runs on the map that ships with the game.** 6.6 has its own, of 4,848 regions: finer in Europe (Poland 49, not 16) and coarser elsewhere (Kuwait 2, not 6).
 
 ## Questions for Claude A
-1. Is a war told by region enough on a map this size, or does a big region (a Russian oblast) need to be taken in halves?
+1. Is a war told by region enough where 6.6's regions are big (Kuwait is two), or should a big one be taken in halves?
 2. An Action in the middle of a skip makes the days after it be worked out again, after the AI has written. Is "give no results after it" enough?
 3. Should help from him wait for the skip to size it (as Claude B's votes do), or be sized by JAX when he sends it?
 4. Do forces belong on their own (`world.forces`), or inside whatever holds the six stats?
