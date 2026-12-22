@@ -8,11 +8,13 @@
 // a region; or, where a name is a list ("Rosehaven garage, London"), by the first of its parts the map knows. A name
 // the map cannot find ("the Malibu house") is asked of the Advisor once (unplacedBlock): it pins it to the nearest town
 // and to where it is, with a [CHARACTER] place line the sheet keeps (character.places), and it is found from then on.
-// No guessing from words: a name is on the map or it is asked about.
+// No guessing from words: a name is on the map or it is asked about. A property of his is never asked about: it stands
+// where he put it (runtime/placeProperty.js), or under its own name where that is pinned, and nowhere until then.
 //
 // Pure, and runs in bare node: the map's places are handed in (placeFinder).
 import { holderOf, normalizeCharacter } from "./character.js";
-import { normalizeCircle } from "./circle.js";
+import { findPerson, normalizeCircle } from "./circle.js";
+import { residentsOf } from "./property.js";
 import { normalizePlaceText } from "./placeSearch.js";
 import { dayPlan, normalizeSchedule } from "./schedule.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
@@ -157,15 +159,17 @@ export const AT_HIS_DOOR_KM = 1;
 //             people; `offset` where to draw it from its spot, in pixels (ringed); `spot` whether it is the place's own
 //             spot or only its town's; `nearHim` within NEAR_HIM_KM of him, `atHim` within AT_HIS_DOOR_KM
 //   unplaced  [{ kind, name, place }] what could not be found: `place` the name not found ("" where none is given)
+//   towns     [{ name, lng, lat }] property he has not put on the map yet, by the town it is said to be in: not drawn
 export const lifeOnMap = (world, date, find) => {
   const locate = typeof find === "function" ? find : () => null;
   const unplaced = [];
   const ask = (kind, name, place) => unplaced.push({ kind, name: oneLine(name, 120), place: oneLine(place, 120) });
 
   const c = normalizeCharacter(world?.character);
-  // A home of his by its own name where that is pinned ("Rented room in a shared house in Hackney"), else by where it
-  // says it is ("London", no more than the city's middle).
+  // A home of his where he put it, else by its own name where that is pinned ("Rented room in a shared house in
+  // Hackney"), else by where it says it is ("London", no more than the city's middle: `spot` false).
   const homeAt = (item) => {
+    if (finite(item.lng, item.lat)) return { lng: item.lng, lat: item.lat, name: item.name, spot: true };
     const own = locate(item.name);
     return own?.spot ? own : (item.location ? locate(item.location) : null) || own;
   };
@@ -180,10 +184,13 @@ export const lifeOnMap = (world, date, find) => {
   const where = oneLine(day?.away ? day.away.where : day?.where, 120);
   // (Never shown at home while the day says he is somewhere the map cannot find yet: that would be a lie.)
   const named = Boolean(where && where !== "away");
+  // At home, and his sheet says which home that is.
+  const inHome = Boolean(!day?.away && lived && (!where || [lived.name, lived.location].some((said) => sameName(where, said))));
+  const atHome = inHome ? homeAt(lived) : null;
   if (named) {
     const found = locate(where) || (day?.near ? locate(day.near) : null);
     if (found) him = { lng: found.lng, lat: found.lat, where, away: Boolean(day?.away) };
-    else ask("whereabouts", "where he is", where);
+    else if (!inHome) ask("whereabouts", "where he is", where);
   } else if (!schedule.settings.home) {
     ask("home", "his home", "");
   }
@@ -191,9 +198,11 @@ export const lifeOnMap = (world, date, find) => {
     const home = locate(schedule.settings.home);
     if (home) him = { lng: home.lng, lat: home.lat, where: schedule.settings.home, away: false };
   }
-  // At home, and his sheet says which home that is: at its own spot, where the diary knows only its town or nothing.
-  const atHome = !day?.away && lived && (!where || [lived.name, lived.location].some((said) => sameName(where, said))) ? homeAt(lived) : null;
-  if (atHome?.spot || (atHome && !him && !where)) him = { lng: atHome.lng, lat: atHome.lat, where: where || lived.location || lived.name, away: false };
+  // At home: at its own spot, where the diary knows only its town or nothing. One he has not put on the map yet: where he
+  // lived before it (`stay`), unless it is in another town.
+  const stay = inHome && !atHome?.spot && lived.stay && (!atHome || kilometres(lived.stay, atHome) <= PIN_FROM_TOWN_KM) ? lived.stay : null;
+  const homeSpot = stay || (atHome?.spot || (atHome && !him && !where) ? atHome : null);
+  if (homeSpot) him = { lng: homeSpot.lng, lat: homeSpot.lat, where: where || lived.location || lived.name, away: false };
 
   const things = [];
   const place = (kind, name, said, detail = "", { secret = false, askIfNone = false, found = null } = {}) => {
@@ -202,9 +211,15 @@ export const lifeOnMap = (world, date, find) => {
     else if (said || askIfNone) ask(kind, name, said);
   };
 
+  // Property he has not put on the map yet is not drawn: only the town it is said to be in is known (`towns`, for the
+  // countries his life touches).
+  const towns = [];
   for (const item of c.possessions) {
-    if (item.category === HOMES) place("home", item.name, item.location || item.name, item.location && item.location !== item.name ? item.location : "", { secret: item.secret, found: homeAt(item) });
-    else if (item.category === VEHICLES && item.location) place("vehicle", item.name, item.location, item.location, { secret: item.secret });
+    if (item.category === HOMES) {
+      const at = homeAt(item);
+      if (at?.spot) place("home", item.name, item.location || item.name, item.location && item.location !== item.name ? item.location : "", { secret: item.secret, found: at });
+      else if (at) towns.push({ name: item.name, lng: at.lng, lat: at.lat });
+    } else if (item.category === VEHICLES && item.location) place("vehicle", item.name, item.location, item.location, { secret: item.secret });
   }
   for (const business of c.businesses) {
     if (business.status === "closed" || business.status === "sold") continue;
@@ -215,9 +230,17 @@ export const lifeOnMap = (world, date, find) => {
   for (const study of c.studies) if (study.status === "attending" && study.kind !== "course") place("study", study.name, study.name, study.subject);
   for (const job of c.jobs) if (job.status === "working") place("job", job.name, job.name, job.role);
 
-  for (const person of normalizeCircle(world?.circle).people) {
-    if (GONE.has(person.status) || !person.where) continue;
-    place(CIRCLE_KIND[person.group] || "people", person.name, person.where, person.title || person.role, { secret: person.group === "secret" });
+  // Who lives at a property of his is there, his own home first; taken off it, they are back where their card says.
+  const circle = normalizeCircle(world?.circle);
+  const livesAt = new Map();
+  for (const item of [...c.possessions].sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0))) {
+    const at = item.category === HOMES && item.residents ? homeAt(item) : null;
+    if (at?.spot) for (const name of residentsOf(item)) { const id = findPerson(circle, name)?.id; if (id && !livesAt.has(id)) livesAt.set(id, { at, name: item.name }); }
+  }
+  for (const person of circle.people) {
+    const lives = livesAt.get(person.id);
+    if (GONE.has(person.status) || (!person.where && !lives)) continue;
+    place(CIRCLE_KIND[person.group] || "people", person.name, lives ? lives.name : person.where, person.title || person.role, { secret: person.group === "secret", found: lives?.at || null });
   }
 
   // Each name asked about once, however many things wait on it.
@@ -229,7 +252,7 @@ export const lifeOnMap = (world, date, find) => {
     return true;
   });
   const within = (thing, km) => Boolean(him) && kilometres(thing, him) <= km;
-  return { him, things: ringed(things, him).map((thing) => ({ ...thing, nearHim: within(thing, NEAR_HIM_KM), atHim: within(thing, AT_HIS_DOOR_KM) })), unplaced: once };
+  return { him, things: ringed(things, him).map((thing) => ({ ...thing, nearHim: within(thing, NEAR_HIM_KM), atHim: within(thing, AT_HIS_DOOR_KM) })), unplaced: once, towns };
 };
 
 // The size of a thing's name on the map (Game/Map/LifeLayers.jsx), in pixels.
@@ -325,8 +348,9 @@ export const lifePlacesOf = (world, from, to, find) => {
     const where = oneLine(plan?.away ? plan.away.where : plan?.where, 120);
     if (where && where !== "away") add(locate(where) || (plan?.near ? locate(plan.near) : null), `where he is on ${addGameDays(from, day)}`);
   }
-  const { things } = lifeOnMap(world, isGameDate(from) ? from : "", locate);
+  const { things, towns } = lifeOnMap(world, isGameDate(from) ? from : "", locate);
   for (const thing of things) add(thing, `${thing.kind}: ${thing.name}`);
+  for (const town of towns) add(town, `home: ${town.name}`);
   return points;
 };
 // The countries holding those places, each once, in the order first met: `ownerAt(lng, lat)` the holder of the region

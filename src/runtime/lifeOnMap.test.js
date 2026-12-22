@@ -62,7 +62,7 @@ const world = {
   character: {
     places: [{ name: "Rosehaven", near: "Oxford" }],
     possessions: [
-      { name: "Rosehaven Manor", category: "Properties", location: "Rosehaven" },
+      { name: "Rosehaven Manor", category: "Properties", location: "Rosehaven", lng: -1.25, lat: 51.75 },
       { name: "Black Charger", category: "Vehicles", location: "Rosehaven garage" },
       { name: "Silk suit", category: "Wardrobe", location: "Rosehaven" },
     ],
@@ -108,6 +108,37 @@ test("him and his world: where he is today, his homes, cars, businesses, studies
   assert.match(block, /business update \| name: Night Club \| location:/);
   assert.match(block, /\[CHARACTER\] place add \| name: <the name exactly as listed, without quote marks or the part in brackets> \| near:/);
   assert.match(block, /of where it really is \(the college, the street, the house\), not the town's middle/);
+});
+
+// "all the propties stay on the player icon" (HazePURPLEx, 2026-12-22; BUGS.md B-38, B-39, B-40).
+test("his property stands where he put it, and nowhere until he has", () => {
+  const room = { name: "Room", category: "Properties", location: "London", lng: -0.055, lat: 51.545 };
+  const at = (possessions, home, rest = {}) => lifeOnMap({ schedule: { settings: { home } }, character: { possessions, ...rest.character }, circle: { people: rest.people || [] } }, "2016-01-05", placeFinder({ entries }));
+  const homes = (shown) => shown.things.filter((thing) => thing.kind === "home").map((thing) => thing.name);
+  // Bought and not placed: off the map, not on him, and the Advisor is not asked for it.
+  const bought = at([{ ...room, home: true }, { name: "Tower", category: "Properties", location: "London" }, { name: "Island", category: "Properties", location: "The Caribbean" }], "London");
+  assert.deepEqual(homes(bought), ["Room"]);
+  assert.deepEqual(bought.unplaced, []);
+  assert.deepEqual(bought.towns.map((town) => town.name), ["Tower"]);
+  assert.deepEqual([bought.him.lng, bought.him.lat], [-0.055, 51.545]);
+  // Moved into before it is placed: he stays where he lived, unless it is said to be in another town.
+  const stay = { lng: -0.055, lat: 51.545 };
+  for (const location of ["London", "The Caribbean"]) {
+    const waiting = at([room, { name: "New", category: "Properties", location, home: true, stay }], location);
+    assert.deepEqual([waiting.him?.lng, waiting.him?.lat], [stay.lng, stay.lat], location);
+    assert.deepEqual(waiting.unplaced, [], location);
+  }
+  assert.equal(at([room, { name: "New", category: "Properties", location: "Los Angeles", home: true, stay }], "Los Angeles").him.lng, -118.24);
+  // Placed out at sea and lived in: he, it and who lives there with him are there.
+  const people = [{ name: "Mia Hart", group: "friend", where: "London" }, { name: "Shade", group: "circle", where: "London" }];
+  const isle = { name: "Isle", category: "Properties", location: "Off Los Angeles", near: "Los Angeles", lng: -119.9, lat: 33.2, home: true, residents: "Mia Hart" };
+  const there = at([isle], "Off Los Angeles", { people });
+  assert.deepEqual([there.him.lng, there.him.lat], [-119.9, 33.2]);
+  assert.deepEqual(there.unplaced, []);
+  assert.equal(there.things.find((thing) => thing.name === "Mia Hart").lng, -119.9);
+  assert.notEqual(there.things.find((thing) => thing.name === "Shade").lng, -119.9);
+  // Taken off it, she is back where her card says.
+  assert.notEqual(at([{ ...isle, residents: "" }], "Off Los Angeles", { people }).things.find((thing) => thing.name === "Mia Hart").lng, -119.9);
 });
 
 test("a day somewhere the map cannot find never shows him at home", () => {

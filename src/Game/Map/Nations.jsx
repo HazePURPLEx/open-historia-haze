@@ -7,6 +7,7 @@ import { onRegionSelected, onOceanClicked, dismissRegionPopup } from "../Selecti
 import { onUnitSelected, dismissUnitPopup } from "../Selection/Units";
 import { onFeatureSelected, dismissFeaturePopup } from "../Selection/Features";
 import { SETTLE_NOT_SAVED, saveSettledStructure } from "../../runtime/structurePlacement.js";
+import { savePropertyAt } from "./placingProperty.js";
 import {
   getInteractionMode,
   setInteractionMode,
@@ -1104,6 +1105,17 @@ const WorldMap = ({ isGlobe = false, atlasFill = null }) => {
       void saveSettledStructure(mode.markerId, { lng: clicked.lng, lat: clicked.lat })
         .catch((error) => {
           logDebugEvent("warn", "[map] Moving the structure failed.", error);
+          if (getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: String(error?.message || "") || SETTLE_NOT_SAVED });
+        });
+      return;
+    }
+
+    // His property, from the Properties tab (placingProperty.js): bought or moved to where he clicks, sea included.
+    if (mode.kind === "property-buy" || mode.kind === "property-place") {
+      clearInteractionMode();
+      void savePropertyAt(mode, { lng: clicked.lng, lat: clicked.lat, atSea: !resolveRegionHit() })
+        .catch((error) => {
+          logDebugEvent("warn", "[map] Placing the property failed.", error);
           if (getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: String(error?.message || "") || SETTLE_NOT_SAVED });
         });
       return;

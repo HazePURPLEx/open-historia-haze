@@ -64,12 +64,16 @@ const MODE_HINT = {
   deploy: "Click the map to place your unit",
   "admin-place": "Click the map to move this unit",
   "structure-place": "Click the map where this structure really is",
+  "property-place": "Click the map where you want it, land or sea",
+  "property-buy": "Click the map to buy it there, land or sea",
 };
 // The same instruction where there is no mouse to click with.
 const TOUCH_MODE_HINT = {
   deploy: "Tap the map to place your unit",
   "admin-place": "Tap the map to move this unit",
   "structure-place": "Tap the map where this structure really is",
+  "property-place": "Tap the map where you want it, land or sea",
+  "property-buy": "Tap the map to buy it there, land or sea",
 };
 
 const STATUS_LABEL = {

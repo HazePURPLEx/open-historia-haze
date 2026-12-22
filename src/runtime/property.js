@@ -27,3 +27,6 @@ export const grownValue = (value, growth, days) => {
 
 // What a mortgage owes after `days` of interest and `paid` paid off, never below nothing.
 export const owedAfter = (owed, rate, days, paid) => Math.max(0, Math.round((Number(owed) * (1 + (Number(rate) / 100) * (days / 365)) - Number(paid)) * 100) / 100);
+
+// The people living at a property, by name, as its `residents` lists them.
+export const residentsOf = (item) => [...new Set(String(item?.residents ?? "").split(/[,;]|\s+and\s+/i).map((name) => name.trim()).filter(Boolean))];

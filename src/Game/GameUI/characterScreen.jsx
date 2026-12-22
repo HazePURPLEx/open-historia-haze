@@ -13,6 +13,7 @@ import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
 import { isProperty } from "../../runtime/property.js";
+import { isPlaced } from "../../runtime/placeProperty.js";
 import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/belongings.js";
 import { ACCENT, ACCENT_SOFT, FAINT, GREEN, INK, LINE, RED, SOFT } from "./characterColors.js";
 import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
@@ -247,7 +248,8 @@ const worthOf = (item) => (Number(item.value) || 0) * (Number(item.quantity) || 
 
 // One of his things as a card: what it is worth and costs, a property's own (runtime/property.js), Edit and Remove.
 // The Possessions tab's and the Properties tab's.
-const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date = "" }) => {
+// `onPlace`: a property's, to put it on the map or move it there (`placed`: whether it is on it).
+const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date = "", placed = true, onPlace = null }) => {
   const [sure, setSure] = useState("");
   const put = (state) => write((c) => normalizeCharacter(withItemState(normalizeCharacter(c), item.id, state, { date })));
   // Its history (runtime/belongings.js): who gave it to him, when he got it, when he last had it on.
@@ -273,13 +275,14 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
       {item.location && !item.wearing && !item.carried && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
     </div>
     {history && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem" }}>{history}</div>}
+    {!placed && <div style={{ color: ACCENT, fontSize: "0.72rem", fontWeight: 700 }}>Not on the map yet</div>}
     {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
         there and what work has added. */}
     {(item.heldBy || item.usedBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
       <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
         {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
         {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<span data-no-translate>{item.usedBy}</span>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
-        {item.residents && <span style={{ color: SOFT }}>Lives there with you: <span data-no-translate>{item.residents}</span></span>}
+        {item.residents && <span style={{ color: SOFT }}>Who lives there: <span data-no-translate>{item.residents}</span></span>}
         {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
         {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
         {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.usedBy || item.tenant ? <> to <span data-no-translate>{item.usedBy || item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
@@ -297,6 +300,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
           </>
         ) : (
           <>
+            {onPlace && <button type="button" onClick={onPlace} style={smallButton(placed ? SOFT : ACCENT)}>{placed ? "Move" : "Place it"}</button>}
             {canBeOnHim(item) && (isClothing(item) || item.wearing) && <button type="button" onClick={() => put(item.wearing ? "away" : "worn")} style={smallButton(ACCENT)}>{item.wearing ? "Take off" : "Wear"}</button>}
             {canBeOnHim(item) && !isClothing(item) && !item.wearing && <button type="button" onClick={() => put(item.carried ? "away" : "carried")} style={smallButton(ACCENT)}>{item.carried ? "Leave at home" : "Take with you"}</button>}
             <button type="button" onClick={onEdit} style={smallButton(SOFT)}>Edit</button>
@@ -382,9 +386,11 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
 // (runtime/property.js): the mortgage's monthly payment is worked out from what is owed, the rate and the years.
 // His ventures' names, as one string so the tab draws again only when they change.
 const selectVentureNames = (world) => JSON.stringify((Array.isArray(world?.ventures?.ventures) ? world.ventures.ventures : []).filter((venture) => venture?.stage !== "closed").map((venture) => String(venture?.name || "").trim()).filter(Boolean));
+// The people in his life, for who lives at a property: everyone with a card but the dead and the retired.
+const selectPeopleNames = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((person) => !["dead", "retired"].includes(person?.status)).map((person) => String(person?.name || "").trim()).filter(Boolean));
 const PROPERTY_FIELDS = [
   ["name", "Name"], ["location", "Where it is"], ["value", "Worth now", "number"], ["upkeep", "Costs a year (bills, upkeep, rent you pay)", "number"],
-  ["home", "You live here", "check"], ["homeKind", "What kind of place it is", "homeKind"], ["residents", "Lives there with you"],
+  ["home", "You live here", "check"], ["homeKind", "What kind of place it is", "homeKind"], ["residents", "Who lives there", "residents"],
   ["owed", "Mortgage still owed", "number"], ["rate", "Mortgage rate (% a year)", "number"], ["years", "Years left on the mortgage", "number"],
   ["let", "Let out for (rent a year)", "number"], ["tenant", "Tenant"],
   ["usedBy", "A business of yours based here", "usedBy"], ["use", "Used as", "use"],
@@ -401,47 +407,52 @@ const Figure = ({ label, value, tone = INK }) => (
 
 // Where he lives and what it lets him do, and the step up from it (runtime/homeRise.js): "a home that grows".
 const DOES = { room: "Small parties, and anything up to a big machine in your workshop.", warehouse: "Room to build a Giant, 20% more from all your staff, and parties for 200.", tower: "Half as much again from all your staff, and parties for 600 that the whole country hears about.", island: "The only place to build a Colossus, and parties the whole world talks about." };
-const HomeRise = ({ sheet, locked, busy, fmt, fortune, fileLine }) => {
+// The step up is a component of its own: with an island there is none, and its price read beside the check for it stopped
+// the whole game (BUGS.md B-37).
+const NextHome = ({ kind, category, busy, fmt, fortune, onPlace }) => {
   const [buying, setBuying] = useState(false);
   const [name, setName] = useState("");
-  const [where, setWhere] = useState(() => sheet.possessions.find((item) => item.home && item.location)?.location || sheet.settings.country || "London");
+  const next = HOME_KINDS[kind];
+  const short = typeof fortune === "number" && fortune < next.cost;
+  const buy = (home) => onPlace({ buy: { name: name.trim() || next.label.replace(/^(A|Your own) (.)/, (_, _article, letter) => letter.toUpperCase()), category, price: next.cost, upkeep: next.upkeep, homeKind: kind, home } });
+  const input = { background: "rgba(0,0,0,0.35)", border: `1px solid ${LINE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: "1 1 140px", font: "inherit", fontSize: "0.78rem", minWidth: 0, padding: "0.35rem 0.5rem" };
+  const buyStyle = { ...smallButton(ACCENT), opacity: short ? 0.5 : 1 };
+  return (
+    <div style={{ borderTop: `1px solid ${LINE}`, marginTop: "0.5rem", paddingTop: "0.5rem" }}>
+      <div style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}><span>Next:</span> <span>{next.label}</span>, <span data-no-translate>{fmt(next.cost)}</span></div>
+      <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[kind]} <span>{`It costs ${fmt(next.upkeep)} a year to run.`}</span></div>
+      {onPlace && (buying ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
+          <input aria-label="What you call it" placeholder="What you call it" value={name} onChange={(event) => setName(event.target.value)} style={input} />
+          <button type="button" disabled={busy || short} onClick={() => buy(true)} style={buyStyle}>Buy it and move in</button>
+          <button type="button" disabled={busy || short} onClick={() => buy(false)} style={buyStyle}>Just buy it</button>
+          <button type="button" onClick={() => setBuying(false)} style={smallButton(SOFT)}>Not now</button>
+          <span style={{ color: short ? RED : FAINT, flexBasis: "100%", fontSize: "0.74rem" }}>{short ? "You can't afford it outright. Add it below with a mortgage, tick \"You live here\" and pick what kind of place it is." : "You pick the spot on the map next."}</span>
+        </div>
+      ) : <button type="button" onClick={() => setBuying(true)} style={{ ...smallButton(ACCENT), marginTop: "0.45rem" }}>Move up</button>)}
+    </div>
+  );
+};
+const HomeRise = ({ sheet, category, busy, fmt, fortune, onPlace }) => {
   const kind = homeKindOf(sheet);
   const next = nextHome(kind);
-  const home = HOME_KINDS[next];
-  const short = home && typeof fortune === "number" && fortune < home.cost;
-  const said = (text) => text.replace(/[|\n]+/g, " ").trim();
-  // i18n-ignore: a record line, read by the game.
-  const buy = async () => { if (await fileLine(`[CHARACTER] item add | name: ${said(name) || home.label} | category: ${sheet.settings.categories.find((entry) => isProperty({ category: entry })) || "Properties"} | location: ${said(where)} | price: ${home.cost} | value: ${home.cost} | upkeep: ${home.upkeep} | home: yes | kind of place: ${next}`)) { setBuying(false); setName(""); } };
-  const input = { background: "rgba(0,0,0,0.35)", border: `1px solid ${LINE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: "1 1 140px", font: "inherit", fontSize: "0.78rem", minWidth: 0, padding: "0.35rem 0.5rem" };
   return (
     <div className="ohc-card" data-oh-home-rise="" style={{ marginBottom: "0.8rem" }}>
       <div style={{ color: FAINT, fontSize: "0.64rem", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase" }}>Where you live</div>
       <div style={{ color: INK, fontSize: "0.95rem", fontWeight: 800 }}>{HOME_KINDS[kind].label}</div>
       <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[kind]}</div>
-      {next && (
-        <div style={{ borderTop: `1px solid ${LINE}`, marginTop: "0.5rem", paddingTop: "0.5rem" }}>
-          <div style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}><span>Next:</span> <span>{home.label}</span>, <span data-no-translate>{fmt(home.cost)}</span></div>
-          <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[next]} <span>{`It costs ${fmt(home.upkeep)} a year to run.`}</span></div>
-          {!locked && (buying ? (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
-              <input aria-label="What you call it" placeholder="What you call it" value={name} onChange={(event) => setName(event.target.value)} style={input} />
-              <input aria-label="Where it is" placeholder="Where it is" value={where} onChange={(event) => setWhere(event.target.value)} style={input} />
-              <button type="button" disabled={busy || short} onClick={() => void buy()} style={{ ...smallButton(ACCENT), opacity: short ? 0.5 : 1 }}>{`Buy it and move in, ${fmt(home.cost)}`}</button>
-              <button type="button" onClick={() => setBuying(false)} style={smallButton(SOFT)}>Not now</button>
-              {short && <span style={{ color: RED, flexBasis: "100%", fontSize: "0.74rem" }}>You can't afford it outright. Add it below with a mortgage, tick "You live here" and pick what kind of place it is.</span>}
-            </div>
-          ) : <button type="button" onClick={() => setBuying(true)} style={{ ...smallButton(ACCENT), marginTop: "0.45rem" }}>Move up</button>)}
-        </div>
-      )}
+      {next && <NextHome key={next} kind={next} category={category} busy={busy} fmt={fmt} fortune={fortune} onPlace={onPlace} />}
     </div>
   );
 };
 
-export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, fortune, fileLine }) => {
+// `onPlace`: closes the screen for him to click the map (Map/placingProperty.js): { buy } or { id }.
+export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, fortune, onPlace }) => {
   const [editing, setEditing] = useState(null);
   // His companies and ventures, for a property one of them is based in ("add business properties or a head office",
   // HazePURPLEx, 2026-12-16).
   const ventureNames = useRuntimeState("world", selectVentureNames);
+  const people = JSON.parse(useRuntimeState("world", selectPeopleNames) || "[]");
   const businesses = useMemo(() => [...new Set([...sheet.businesses.filter((b) => !["closed", "sold"].includes(b.status)).map((b) => b.name), ...JSON.parse(ventureNames || "[]")])], [sheet.businesses, ventureNames]);
   const homes = useMemo(() => sheet.possessions.filter(isProperty)
     .sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0) || worthOf(b) - worthOf(a)), [sheet.possessions]);
@@ -455,12 +466,12 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
   const save = (initial) => async (values) => { if (await write((c) => withPropertyEdit(c, values, initial))) setEditing(null); };
   const form = (initial, key) => (
     <div key={key} style={{ gridColumn: "1 / -1" }}>
-      <RecordForm collection="possessions" fields={PROPERTY_FIELDS} initial={initial} categories={sheet.settings.categories} identities={sheet.identities} businesses={businesses} busy={busy} onCancel={() => setEditing(null)} onSave={save(initial)} />
+      <RecordForm collection="possessions" fields={PROPERTY_FIELDS} initial={initial} categories={sheet.settings.categories} identities={sheet.identities} businesses={businesses} people={people} busy={busy} onCancel={() => setEditing(null)} onSave={save(initial)} />
     </div>
   );
   return (
     <>
-      <HomeRise sheet={sheet} locked={locked} busy={busy} fmt={fmt} fortune={fortune} fileLine={fileLine} />
+      <HomeRise sheet={sheet} category={category} busy={busy} fmt={fmt} fortune={fortune} onPlace={locked ? null : onPlace} />
       <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))", marginBottom: "0.8rem" }}>
         <Figure label="Worth" value={fmt(worth)} />
         <Figure label="Still owed" value={fmt(owed)} tone={owed ? RED : INK} />
@@ -480,7 +491,8 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
       <div className="ohc-cards">
         {editing === "new:" && form({ category }, "new:")}
         {homes.map((item) => (editing === item.id ? form(item, item.id)
-          : <PossessionCard key={item.id} item={item} withCategory={false} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)} />))}
+          : <PossessionCard key={item.id} item={item} withCategory={false} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)}
+            placed={isPlaced(sheet, item)} onPlace={() => onPlace({ id: item.id })} />))}
       </div>
       {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.76rem" }}>No property yet. A home he buys or rents, a flat he lets out or land he owns shows here.</div>}
     </>

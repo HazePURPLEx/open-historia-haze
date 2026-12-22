@@ -24,6 +24,8 @@ import { IdentitiesTab } from "./identityTab.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { residentsOf } from "../../runtime/property.js";
+import { placeProperty } from "../Map/placingProperty.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
@@ -156,7 +158,7 @@ const LINE = {
 const FILL_DATES = new Set(["since", "started"]);
 
 // `fields`: the boxes to show in place of the collection's own (a property's, on the Properties tab).
-export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [], businesses = [], fields: shownFields = null }) => {
+export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [], businesses = [], people = [], fields: shownFields = null }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const boxes = shownFields || FIELDS[collection];
@@ -164,7 +166,17 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
-      {boxes.map(([key, label, type]) => (
+      {boxes.map(([key, label, type]) => type === "residents" ? (
+        // Who lives at a property of his (characterScreen.jsx PROPERTY_FIELDS): picked from the people in his life; one the
+        // list lacks (a cat, a name with no card) stays until taken off.
+        <div key={key} role="group" aria-label={label} style={{ ...soft, display: "flex", flexWrap: "wrap", gap: "0.3rem", gridColumn: "1 / -1" }}>
+          <span style={{ flexBasis: "100%" }}>{label}</span>
+          {[...new Set([...residentsOf(values), ...people])].map((name) => {
+            const here = residentsOf(values).includes(name);
+            return <button key={name} type="button" data-no-translate aria-pressed={here} onClick={() => set(key, (here ? residentsOf(values).filter((entry) => entry !== name) : [...residentsOf(values), name]).join(", "))} style={pill(here)}>{name}</button>;
+          })}
+        </div>
+      ) : (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "when", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
@@ -573,7 +585,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
           {/* His suits, a Workshop build in each slot (suits.jsx). */}
           <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
         </>)}
-        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} fileLine={fileLine} />}
+        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
