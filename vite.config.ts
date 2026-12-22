@@ -28,8 +28,6 @@ const PMTILES = [
   'assets/regions.pmtiles',
   'assets/countries.pmtiles',
   'assets/cities.pmtiles',
-  // The Living Atlas's (scripts/atlas-maps.json): served off disk from the same folder.
-  'assets/atlas/london-20261221.pmtiles',
 ]
 
 // Wanted by the DESKTOP, fatal to the WEBSITE. The map editor loads these, and the

@@ -12,7 +12,6 @@
 // Usage:
 //   node scripts/fetch-map-assets.mjs            # verify sha256, re-fetch anything that differs
 //   node scripts/fetch-map-assets.mjs --ensure   # faster: hash only files not verified since they last changed
-//   ... --manifest scripts/atlas-maps.json       # another list than map-assets.json: the Living Atlas's city maps
 //   ... --progress                               # also print `@progress {"asset","received","total"}` lines while downloading
 //
 // Manifest paths are relative to the current directory, except that the server
@@ -193,7 +192,7 @@ export const syncMapAssets = async ({
         nextVerified[dst] = { sha256: asset.sha256, size: info.size, mtimeMs: info.mtimeMs };
       } catch { /* the stamp only saves a re-hash */ }
     } catch (error) {
-      warn(`  [warn] could not download ${asset.asset} (${error.message}); ${manifest.without || "the map may not display"}.`);
+      warn(`  [warn] could not download ${asset.asset} (${error.message}); the map may not display.`);
       await unlink(tmp).catch(() => {});
       failed += 1;
     }
@@ -215,12 +214,10 @@ export const syncMapAssets = async ({
 
 const main = async () => {
   let manifest;
-  const at = process.argv.indexOf("--manifest");
-  const list = at > 0 && process.argv[at + 1] ? path.resolve(process.argv[at + 1]) : MANIFEST;
   try {
-    manifest = JSON.parse(await readFile(list, "utf8"));
+    manifest = JSON.parse(await readFile(MANIFEST, "utf8"));
   } catch (error) {
-    console.error(`fetch-map-assets: cannot read ${path.basename(list)} (${error.message}); skipping map-data download.`);
+    console.error(`fetch-map-assets: cannot read ${path.basename(MANIFEST)} (${error.message}); skipping map-data download.`);
     return;
   }
   if (typeof fetch !== "function") {
@@ -238,8 +235,7 @@ const main = async () => {
     assetsDir: process.env.OH_ASSETS_DIR || "",
     dataDir: process.env.OH_DATA_DIR || "",
     ensure: process.argv.includes("--ensure"),
-    // (Each list its own: the file is written whole, so one list's would drop the other's.)
-    stateFile: path.join(process.cwd(), list === MANIFEST ? VERIFIED_STATE_NAME : `.${path.basename(list, ".json")}-verified.json`),
+    stateFile: path.join(process.cwd(), VERIFIED_STATE_NAME),
     progress: process.argv.includes("--progress"),
   });
 };
