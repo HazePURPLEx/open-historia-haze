@@ -111,6 +111,22 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // Strikes of a one-person game (BUGS.md B-33, B-34, B-36): strikes.js, strikePlaces.js, markerFamily.js.
+    id: "2026-12-every-strike-seen",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Every strike is seen",
+      items: [
+        "A strike your Action orders is always drawn on the map, even when the story does not say where it was launched from.",
+        "Lasers, missiles and bombs cross the map to their target. They used to go off on the spot when you owned the place they hit.",
+        "Bombing runs and paratroopers you order are drawn too, in a game where you play one person.",
+        "A big event can show up to sixteen strikes. The last ones used to be left out after eight.",
+        "A launch site you build stands on the ground. It is no longer put into orbit by a rocket you never launched.",
+      ],
+    }],
+  },
+  {
     // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
     id: "2026-12-world-changes",
     kind: "minor",
