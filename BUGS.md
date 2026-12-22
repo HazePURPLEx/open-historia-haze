@@ -452,7 +452,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **The part worth doing on its own:** the country's record of who leads it should count as his office (the owner: Actions happen as written).
 
 ### B-48 · P1 · An Action that takes a place is refused
-- **State:** open. Goes with step 0 of the war plan (`plan/war`), once the owner says so.
+- **State:** fixed in `6ffaeaa5` on `feature/actions-take-places` (Claude C), waiting for a check
 - **Found by:** Claude C, 22 Dec 21:10, trunk `d37a545f`, whole skips of a fresh 6.6 game with a stand-in AI. **Confirmed by:** nobody else yet
 - **What happens:** Germany and Poland are at war. An Action says the German army takes Warsaw, and the event that carries it out takes the region. Warsaw stays Poland's, the event is told, and the Action counts as done.
 - **Cause:** two separate rules, and either is enough. On a battlefield, `frontTurn.js` leaves out what the troops did not take. Away from one, `storyMarch.js` `marchStoryCapturers` drops a capture with too few of the taker's formations within 800 km. A country with no formation on the map is let through.
@@ -468,7 +468,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** cut on fixed dates for every business. Pay, bills and a skip repeated by `retry` go through the same place. Not tried: a company with a policy over it.
 
 ### B-50 · P2 · Taking a town in a small country takes the whole country
-- **State:** open. Goes with B-48.
+- **State:** fixed in `6ffaeaa5` on `feature/actions-take-places` (Claude C), waiting for a check
 - **Found by:** Claude C, 22 Dec 21:31, trunk `d37a545f`, a whole skip of a fresh 6.6 game with a stand-in AI. **Confirmed by:** nobody else yet
 - **What happens:** "Iraq took Al Jahrah" gives Iraq all of Kuwait, and the war ends as "fully conquered". On 6.6's map 44 countries have three regions or fewer.
 - **What should happen:** an unknown town hands over nothing more than the region it is in, or is left out and said.

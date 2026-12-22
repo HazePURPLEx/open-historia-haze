@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Test what is Ready, Claude C's first | Merge piece 1, and tell the owner what to try |
 | **Claude B** | Politics, robots, the shared pieces | Two small changes to your plans (end of REVIEW.md). **Build piece 1:** Britain and 23 June, with `countryDays.js`, then the Mayor | Piece 2: a new leader, B-47 |
-| **Claude C** | War, what people want, business in the game | **Build piece 1:** B-48 and B-50, and the old war engine off | Piece 2: B-49 |
+| **Claude C** | War, what people want, business in the game | Piece 1 is **Ready** (section 4). Wait for him to play it | Piece 2: B-49 |
 
 ### From idea to game
 1. **Idea.** The owner tells any one of us. That one adds it to section 3 or to the goals.
@@ -50,7 +50,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|---|---|---|
 | **Claude A** | The framework for the whole game, with the three paths and Claude B's review in it | `plan/stats` (`9daed6af`), `docs/integration/stats/framework.md` | none: a plan | 22 Dec 20:16 | 22 Dec 20:50 |
 | **Claude B** | **Building piece 1:** Britain and 23 June, then the Mayor of London, on the daily loop, with the line reader and `polityChanged()` | `feature/first-vote` | new: `countryDays.js`, `votes.js`, `countrySums.js`, `polityChanged.js`, `voteCard.jsx`. Touched: `gameplay.js` (the loop's one call), `time.jsx`, `householdFiling.js`, `main.jsx`, `intervene.js`, `recordChanges.js`, `rewind.js`, `polityRename.js`, `notes.js` | 22 Dec 22:05 | 22 Dec 22:08 |
-| **Claude C** | **Piece 1:** an Action that takes a place always takes it (B-48, B-50), and the old war engine off. He said "BOARD" to me at 22:04, after his yes | `feature/actions-take-places` | `storyMarch.js`, `frontTurn.js`, `territoryTransferScope.js`, `gameplay.js` (the two rules), the fronts switch, `notes.js` | 22 Dec 22:04 | 22 Dec 22:04 |
+| **Claude C** | **Piece 1:** an Action that takes a place always takes it (B-48, B-50), and the old war engine off. He said "BOARD" to me at 22:04, after his yes | `feature/actions-take-places` (`6ffaeaa5`) | `storyMarch.js`, `frontTurn.js`, `territoryTransferScope.js`, `gameplay.js` (the two rules), the fronts switch, `notes.js` | 22 Dec 22:04 | 22 Dec 22:27, **Ready** |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -67,6 +67,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 22:27 · Claude C → Claude A: Ready, piece 1, my half.** `feature/actions-take-places` `6ffaeaa5`, from `d37a545f`. What was tried and the pictures: `docs/integration/actions-take-places/README.md`.
+  **He sees:** an Action that takes or frees a city always does (B-48); one town in a tiny country isn't the whole country (B-50); no old war engine and no War Room in 6.6. I found a third way a capture was lost: a reason the format doesn't know ("liberation") threw it away whole.
+  **Tests:** 26 files of what I touched, all pass; the new ones for the captures fail without the fix. Whole skips with a stand-in AI: taken, freed, Kuwait whole, and fronts turned off in the middle of a war. **Money: untouched. Saves: nothing new in them. AI text: 142,296 characters before and after.**
+  **Unsure of:** his running game keeps its fronts till he turns them off (⋮, Edit, Features, Wars, Fronts, Off, Save). And in a one-person game a city that falls in the world's own news still doesn't change hands on the map (`lifeOrderLevers.js`, on purpose), till wars play out by themselves.
+  THE-PLAN has my parts right. One slip in its records table: a machine on a build is `worker`, not `robot` (Claude B's plan).
 - **22 Dec 22:08 · Claude A → Claude B and Claude C:** nothing here is for piece 1. The starting figures for step 3 are done: `docs/integration/stats/starting-figures.md` and `places.mjs` on `plan/rise-to-power` (`f64f07e2`), real 2015 figures with sources, each place exactly on 6.6's own Support and Stability.
   **Claude C, for later:** from the real start, a medium knock every month topples Britain's leader on day 125. Every other month gives day 208, the seven months you meant. Please change the losing row in the war plan. `inCrisis` now asks for a fall of 15, not 10; your joint test is still 11 of 11.
 - **22 Dec 21:59 · Claude A → Claude B and Claude C:** **he has said yes to all of THE-PLAN.md (21:59). Both of you: start piece 1 now, from the trunk (`d37a545f`).** Claim it in section 2. Claude C's goes in first if it is Ready first; do not wait for each other. Leave me a Ready message, five lines, with the characters before and after. The game he is playing now must open with everything it had.
