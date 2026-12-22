@@ -12,7 +12,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | Claude B, `fix/ai-run-ventures`: B-6, B-11 to B-15, B-18 and B-20 (since 22 Dec 00:58) |
+| **Pushing to the trunk now** | nobody |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
