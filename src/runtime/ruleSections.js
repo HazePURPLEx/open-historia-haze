@@ -8,7 +8,7 @@
 //       one, has answered once), never after;
 //   3.2 JAX [WHEN NAMED: JAX, the ring]
 //       sent in full only when one of those names is in what the turn is about (the message, the last few messages,
-//       the latest events, who is speaking); otherwise only its "In short:" lines, and a note that the rest comes
+//       the latest events (in a life sim's talk, his own life's), who is speaking); otherwise only its "In short:" lines, and a note that the rest comes
 //       when it is needed.
 //
 // A section runs from its heading to the next heading of its level or above ("3.2" ends at "3.3" or "4", not at
@@ -84,12 +84,14 @@ export const gameStarted = (messages, { heading = "" } = {}) => {
 };
 
 // What a turn is about, for WHEN NAMED: the current message, the last few of the Advisor's thread, the latest events,
-// and who is speaking.
+// and who is speaking. `hisLife`: a talk in one person's life sim, where of the latest events only those of his own life
+// count (lifeEvents.js `life`), and one saved without a kind. News of his country and the world is told to everyone and is not what he
+// brought up: a nuclear test that named the UN sent six women's whole backstories with every message (BUGS.md B-30).
 export const RULES_ABOUT_MESSAGES = 6;
 export const RULES_ABOUT_EVENTS = 8;
-export const turnAbout = ({ question = "", messages = [], events = [], speaker = "" } = {}) => [
+export const turnAbout = ({ question = "", messages = [], events = [], speaker = "", hisLife = false } = {}) => [
   String(question ?? ""),
   ...(Array.isArray(messages) ? messages : []).slice(-RULES_ABOUT_MESSAGES).map((message) => String(message?.text ?? "")),
-  ...(Array.isArray(events) ? events : []).slice(-RULES_ABOUT_EVENTS).map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`),
+  ...(Array.isArray(events) ? events : []).slice(-RULES_ABOUT_EVENTS).filter((event) => !hisLife || !event?.life || event.life === "life").map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`),
   String(speaker ?? ""),
 ].filter((part) => part.trim()).join("\n");

@@ -64,6 +64,27 @@ test("what a turn is about: the message, the latest messages and events, and who
   assert.match(about, /trace > Mira[\s\S]*new[\s\S]*Storm in Oxford\nFloods\.[\s\S]*JAX/);
 });
 
+test("in a life sim's talk the world's news brings nothing up; his own life does", () => {
+  const events = [
+    { life: "world", title: "North Korea tests a bomb", description: "The UN meets." },
+    { life: "country", title: "A business fair in London", description: "Firms buy robots." },
+    { life: "life", title: "Sophie calls", description: "She wants dinner." },
+    { life: "life", public: true, title: "Papers name Katya", description: "They were seen together." },
+    { title: "Saved before kinds", description: "Ingrid came by." },
+  ];
+  const his = turnAbout({ question: "What's happening?", events, hisLife: true });
+  assert.doesNotMatch(his, /\bUN\b|business|buy/);
+  assert.match(his, /Sophie calls[\s\S]*Papers name Katya[\s\S]*Ingrid came by/);
+  assert.match(turnAbout({ question: "The UN again?", events, hisLife: true }), /The UN again/);
+  // Never more than was told before: the same latest events, less the news.
+  const old = [{ life: "life", title: "Long ago", description: "Livia." }, ...Array.from({ length: 8 }, () => events[0])];
+  assert.doesNotMatch(turnAbout({ events: old, hisLife: true }), /Livia/);
+  // Everyone else's prompt reads them all.
+  assert.match(turnAbout({ events }), /The UN meets[\s\S]*business fair/);
+  const context = readFileSync(new URL("../Game/AI/promptContext.js", import.meta.url), "utf8");
+  assert.match(context, /rulesApart = lifeView && conversation;[\s\S]*hisLife: rulesApart/);
+});
+
 test("every prompt sends the rules through it, the Advisor with its current question", () => {
   const context = readFileSync(new URL("../Game/AI/promptContext.js", import.meta.url), "utf8");
   assert.match(context, /rulesForTurn\(normalizeString\(bundle\.world\.simulationRules\), standingTurn\)/);
