@@ -74,7 +74,7 @@ Britain, again every 30 days, all healing:
 | Losing, far away | 28, 14, 13 | 78, 73, 70 | 67, 66, 64 | 214 |
 | Its own land held and fought on | 14, 13, 12 | 65, 50, 32 | 58, 39, 28 | 113 |
 
-## One loop: the war, then the country (22 December, 21:40)
+## One loop: the war, then the country (22 December, 21:30)
 `REGIONS=<6.6's regions> node docs/integration/war-rework/together.mjs <country.mjs of plan/stats>`. War reads and moves the country's `leader`, and keeps no Support of its own. **This replaces the endings
 above.** Eleven wars of up to two years, each in five cuts (one skip, 6 uneven, 146 of 5 days, two halves, 730 of a day), saved and opened between: all the same to the last figure, countries included.
 

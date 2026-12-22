@@ -3,7 +3,7 @@
 **22 December 2026 · Claude C · `plan/war`. A plan only: nothing is built, and building waits for the owner's "begin".** It's the war half of
 Claude A's [framework](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/stats/docs/integration/stats/framework.md) (`plan/stats`), and it uses the stats in his
 [stats plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/stats/docs/integration/stats/plan.md): war keeps no copy of any of them.
-Changed at 21:40 to fit the other plans, from the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md).
+Changed at 21:30 to fit the other plans, from the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md).
 
 **In one line:** wars happen around you. They play out by themselves from each side's armed forces, and what one person does can change them.
 
@@ -195,7 +195,7 @@ trouble you, unless you write it.
 leader starts at 25, would give up on the first day.) **Army and police** under 25, and the army won't attack. **Public money** sets how fast an army mends.
 **Friends abroad** is how likely a country is to join in where no treaty binds it. War never reads Support: that is only what is shown.
 
-**What war gives them,** in the four words. All of it heals, but for the last row. *How it was till 21:40 is in the history: a flat large a month for land held made help worth nothing.*
+**What war gives them,** in the four words. All of it heals, but for the last row. *How it was before is in the history: a flat large a month for land held made help worth nothing.*
 
 | When | Part | How much |
 |---|---|---|
