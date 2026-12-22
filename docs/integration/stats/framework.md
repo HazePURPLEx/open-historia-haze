@@ -92,6 +92,9 @@ taking a country.
 
 # Underneath: a country's sums
 
+**Replaced on 22 December by [plan.md](plan.md):** 19 stats under the six headlines, with sums that let what lasts reach everything. Build from that,
+not from `model.mjs`.
+
 These run out of sight. The player reads words ("Britain is restless"), and the numbers are one tap away.
 
 ## Six stats a country, 0 to 100
