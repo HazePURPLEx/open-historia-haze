@@ -1,4 +1,6 @@
 // Run from the repository root. Requires external Playwright and Chromium, see style.md.
+import { createHash } from "node:crypto";
+import { PMTiles } from "pmtiles";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { district } from "./district.mjs";
@@ -9,7 +11,25 @@ const chrome = process.env.ATLAS_CHROME ? (await import(process.env.ATLAS_CHROME
 const browser = await chromium.launch(chrome ? { executablePath: await chrome.executablePath(), args: chrome.args } : {});
 const out = process.env.ATLAS_OUT || "/tmp/atlas-style";
 await mkdir(out, { recursive: true });
-const tiles = district();
+// Optional local samples. Match the data agent's trusted manifests before decoding any tiles.
+// This demo only tests painting. Runtime registration and offlining are exercised by Astra 1.
+const tiles = process.env.ATLAS_PACKS ? null : district();
+let archive;
+async function loadPack(id) {
+  const root = process.env.ATLAS_PACKS;
+  const info = JSON.parse(await readFile(root + "/" + id + ".json", "utf8"));
+  const bytes = await readFile(root + "/" + id + ".pmtiles");
+  if (info.schema !== "protomaps-basemaps-v4" || info.id !== id || bytes.length !== info.bytes ||
+      createHash("sha256").update(bytes).digest("hex") !== info.sha256) throw Error("Mismatched fixture " + id);
+  archive = new PMTiles({
+    getKey: () => info.assetKey,
+    getBytes: async (offset, length) => ({
+      data: bytes.buffer.slice(bytes.byteOffset + offset, bytes.byteOffset + offset + length),
+    }),
+  });
+  return { id: "atlas-" + info.assetKey, bounds: info.bounds, schema: info.schema,
+    minzoom: info.minZoom, maxzoom: info.maxZoom };
+}
 const regions = await world();
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
@@ -20,7 +40,12 @@ const server = createServer(async (req, res) => {
       <div id="map" style="position:fixed;inset:0"></div><script type="module" src="/scene.mjs"></script>`);
     if (Object.hasOwn(regions, path.slice(1))) return send("application/json", JSON.stringify(regions[path.slice(1)]));
     const tile = path.match(/^\/tiles\/(\d+)\/(\d+)\/(\d+)\.pbf$/);
-    if (tile) return send("application/x-protobuf", tiles(...tile.slice(1).map(Number)));
+    if (tile) {
+      const coords = tile.slice(1).map(Number);
+      const bytes = tiles ? tiles(...coords) : (await archive.getZxy(...coords))?.data;
+      if (!bytes?.byteLength) return res.writeHead(204).end();
+      return send("application/x-protobuf", new Uint8Array(bytes));
+    }
     if (/^\/relief\/\d+\/\d+\/\d+\.jpg$/.test(path))
       return send("image/jpeg", await readFile("public/offline-" + path.slice(1)));
     if (/^\/fonts\/[\w-]+\.woff2$/.test(path)) return send("font/woff2", await readFile("public" + path));
@@ -39,6 +64,7 @@ const views = [
   ["london-wide", [-0.120711, 51.523245], 9], ["thames", [-0.106, 51.506], 12],
   ["hackney", [-0.055, 51.545], 14], ["hackney-street", [-0.055, 51.545], 16],
 ];
+if (!tiles) views.push(["tokyo", [139.765, 35.665], 12], ["rio", [-43.193, -22.967], 12]);
 const errors = [];
 try {
   console.log("Chromium", browser.version());
@@ -49,8 +75,8 @@ try {
   for (const [id, center, zoom] of views) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(id)) continue;
     await page.setViewportSize({ width: 1536, height: 1024 });
-    await page.addInitScript(initial => { window.initial = initial; }, { center, zoom });
-    await page.goto(origin + (zoom >= 9 ? "/?district" : "/"));
+    const pack = !tiles && zoom >= 9 ? await loadPack(["tokyo", "rio"].includes(id) ? id : "london") : null;
+    await page.goto(origin + "/?" + id + "#" + encodeURIComponent(JSON.stringify({ center, zoom, pack })));
     await page.waitForFunction(() => window.ready, null, { timeout: 45000 });
     for (const phone of [false, true]) {
       if (phone) {
@@ -61,10 +87,10 @@ try {
       const counts = await page.evaluate(() => {
         const map = window.scene;
         return [map.getZoom(), map.getCenter().toArray(), ...["water", "bridge-street", "footprints", "names"]
-          .map(id => { const layer = id === "names" ? id : "atlas-fixture-" + id;
+          .map(id => { const layer = id === "names" ? id : "atlas-" + window.sourceId + "-" + id;
             return map.getLayer(layer) ? map.queryRenderedFeatures({ layers: [layer] }).length : 0; })];
       });
-      const name = id + (phone ? "-phone" : "");
+      const name = (pack ? "sample-" : "") + id + (phone ? "-phone" : "");
       console.log(name, JSON.stringify(counts));
       if (Math.abs(counts[0] - zoom) > 0.001 || counts[1].some((c, i) => Math.abs(c - center[i]) > 0.001))
         throw Error("Camera mismatch at " + name);

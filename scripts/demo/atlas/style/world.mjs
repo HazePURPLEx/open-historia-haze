@@ -51,9 +51,9 @@ export async function world() {
         }
       }
     }
-    if (best > owner.length * 2.4 && best > 16) features.push({
+    if (best > owner.length * 2.85 && best > 17.5) features.push({
       type: "Feature", geometry: { type: "Point", coordinates },
-      properties: { name: owner.toUpperCase(), span: best },
+      properties: { name: owner.toUpperCase(), span: best, lng: coordinates[0], lat: coordinates[1] },
     });
   }
   const borders = [true, false].map(internal => ({

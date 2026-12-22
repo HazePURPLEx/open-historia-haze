@@ -88,3 +88,16 @@ test("building parts, points, tunnel waterways and imported names are suppressed
   assert.ok(!matches("channel", { kind: "stream", is_tunnel: true }));
   assert.ok(!JSON.stringify(view.layers).includes('"name"'));
 });
+
+test("first loaded zoom shows water, land and main roads before the street view", () => {
+  for (const id of ["earth", "landuse", "water"]) {
+    assert.ok(value(layer(id).paint["fill-opacity"], 9) > 0.4, id);
+  }
+  const opacity = createExpression(layer("ground-street").paint["line-opacity"], "layers[0].paint.line-opacity").value;
+  const at = (zoom, kind) => opacity.evaluate({ zoom }, { type: 2, properties: { kind } });
+  assert.ok(at(9, "major_road") > 0.5);
+  assert.equal(at(9, "minor_road"), 0);
+  assert.ok(at(12, "minor_road") > 0.9);
+  assert.equal(value(layer("footprints").paint["fill-opacity"], 13), 0);
+  assert.ok(value(layer("footprints").paint["fill-opacity"], 16) > 0.9);
+});
