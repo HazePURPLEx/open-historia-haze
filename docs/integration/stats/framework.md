@@ -31,18 +31,31 @@ Light: the start, six to eight people and the country's reactions are filled in 
 The European Union is an institution with 28 members in the 6.6 scenario, not a country: he is a citizen of France or Germany, with grip there
 and in Brussels.
 
-## Taking country play out
-1. Hide "Pick a country" and "Play as a group". 2. Stop sending country-game rules. 3. Delete, once nothing the one-person game uses leans on it.
-Stays: the map, the countries, the war engine, the record of who governs. Country saves stop opening; shared games are the owner's to decide.
-**Nobody starts on this before his word.**
+## Decided by the owner (20:36)
+- The Middle Eastern country is **Saudi Arabia**. In the European Union he can be a citizen of **any member country**.
+- **Shared games are not a goal at all.** Ignore them.
+- **War:** he is one person. He can give orders, but he does not play the war. It plays out from the armed forces, which will probably need a rework.
+- **Country and group play can be removed altogether**, if it saves engine code. It does: see below.
 
-## Order (replaces the one below)
-1. Hide country play. 2. Britain start to finish: the country's sums, what people want, politics by pulling strings. 3. Business depth.
-4. America and the European Union. 5. China, Russia, Saudi Arabia. 6. War and taking countries over.
+## Taking country play out
+1. Remove "Pick a country" and "Play as a group" from the new game screen. 2. Stop building and sending the country-game rules. 3. Delete the
+screens and parts only they use, one piece to a branch, each checked against a one-person game.
+A first count by file name, tests left out, on `d37a545f`: shared games 17,300 lines, national statistics screens 4,100, projects screens 3,200,
+War Room screens 3,100, group play 2,100. About 30,000 of 516,000. **Not checked line by line: prove a part is unused before deleting it.**
+Stays: the map, the countries, `fronts` (25,700 lines, to be reworked for war without a player), the record of who governs. Old country and group
+saves stop opening: say so on screen, never by a crash. A save that opens today as a person must open the same afterwards.
+
+## Who decides what happens in a skip (proposed, he asked how hard it is; not agreed)
+In his save all 44 events were the AI's. Proposed: the game settles votes, crises, wars, countries and business news and hands the AI the results
+as facts; the AI still reads his Actions, writes everything, and may add small surprises that move no money, power or borders. It comes in with
+each system as it is built, never as one switch.
+
+## Order
+1. Remove country play. 2. Britain start to finish: the country's sums, what people want, politics by pulling strings. 3. Business depth.
+4. America and the European Union. 5. China, Russia, Saudi Arabia. 6. Armed forces and war, then taking countries over.
 
 ## For the owner
-Which Middle Eastern country (my pick: Saudi Arabia); the start in the European Union (France or Germany); whether country saves and shared games go
-for good (hide now, delete later); war by telling generals, not moving units (yes); the extra 1,200 characters a skip (**still needs his yes**).
+Whether the game takes over what happens in a skip; the extra 1,200 characters a skip about countries (**still needs his yes**).
 
 ---
 
