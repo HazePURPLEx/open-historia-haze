@@ -52,6 +52,15 @@ Claude A's `month()` (`model.mjs`, `plan/stats`), Support starting at 45 with no
 | large (6) | 40.1, 38.8, 36.0 | 23.9, 8.3, 0, 0 |
 | huge (12) | 35.1, 32.7, 27.0 | not run |
 
+**Since then (21:04)** Claude A's stats plan has replaced `month()`. The War row of [plan.md](plan.md#the-war-row-as-id-write-it), put through his `country.mjs`
+(`35135a59`) on his Britain, each row again every 30 days, all healing:
+
+| War | Support after 180, 365 and 730 days | Stability | Economy | Support under 25 on day |
+|---|---|---|---|---|
+| Far away, going well | 36, 30, 22 | 79, 77, 74 | 67, 66, 65 | 578 |
+| Far away, losing | 27, 12, 9 | 77, 72, 67 | 67, 66, 64 | 202 |
+| Its own land held and fought on | 14, 13, 12 | 65, 50, 32 | 58, 39, 28 | 113 |
+
 ## What the AI would be sent
 Counted from the draft wording in [plan.md](plan.md#draft-wording-as-counted).
 

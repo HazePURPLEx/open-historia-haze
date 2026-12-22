@@ -1,7 +1,8 @@
 # Rise to power: war
 
 **22 December 2026 · Claude C · `plan/war`. A plan only: nothing is built, and building waits for the owner's "begin".** It's the war half of
-Claude A's [framework](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/stats/docs/integration/stats/framework.md) (`plan/stats`, `80a04ebb`).
+Claude A's [framework](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/stats/docs/integration/stats/framework.md) (`plan/stats`), and it uses the stats in his
+[stats plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/stats/docs/integration/stats/plan.md) (`35135a59`): war keeps no copy of any of them.
 
 **In one line:** wars happen around you. They play out by themselves from each side's armed forces, and what one person does can change them.
 
@@ -150,11 +151,9 @@ trouble you, unless you write it.
 
 ## What I disagree with in the framework
 
-1. **A war can't bring a government down.** News and scandals are now pushes that fade, which is right. But a war lasts, and it isn't said which kind it is. As
-   pushes, a year of "medium" every month takes Support from 45 to 42, and three years of "huge" never reaches the crisis at 25. **Each month of war
-   should move Support's home, as a law does.** Then losing a war brings a government to crisis in about ten months, and a quiet one in two years.
-2. **One Military number can't fight a war.** On 0 to 100, China and Estonia can't be 420 times apart. Keep Military as the word people see, worked out from Size,
-   Quality and Reach.
+1. *Settled in the stats plan:* a war's harm heals over years and doesn't fade away. In his runs a losing war takes Support from 42 to 28 in six months and 14 in twelve,
+   so it can bring a government down.
+2. *Settled in the stats plan:* Military is Size, Quality, Reach and Condition, kept as a record of its own.
 3. **It doesn't say who starts a war.** The game settles wars and the AI keeps surprises. I'd let the AI write that a government starts or joins one,
    for a reason already in the story, and never how it goes.
 4. **War is step 6, after China and Saudi Arabia.** Watching a war needs none of steps 2 to 5, so its first step can go in whenever there's room. The old
@@ -168,12 +167,28 @@ trouble you, unless you write it.
 
 | System | Reads | Gives back |
 |---|---|---|
-| War | Forces (size, quality, reach, condition, nuclear), Support, who decides and whether they'd listen, allies bound by treaty, money for the army, his own forces and orders | Who is at war, who is winning and why, land taken, how it ended, forces' condition, and what it does to Support, Stability, Economy and trade |
+| War | Forces (size, quality, reach, condition, nuclear), Support, `loyalty`, `money`, `friends`, who decides and whether they'd listen, treaties, his own forces and orders | Who is at war, who is winning and why, land taken, how it ended, forces' condition, and the changes below |
 
-**Missing now:** Support, so nothing at home can end a war. His own forces and orders. How a war ended. **"Military" given back** should be Condition.
+**What war reads from the stats:** Support under 25, and the government asks for peace. **Army and police** under 25, and the army won't attack. **Public money** sets how fast an army mends.
+**Friends abroad** is how likely a country is to join in where no treaty binds it.
 
-**What it gives, a month, in the four words:** at war, Support small down; losing, medium; own land taken, large, and Stability medium. Fighting on its own land,
-Economy medium down. Blockaded, Economy and trade medium. Once, at the end: won, Support large up; lost, large down.
+**What war gives them,** in the four words. All of it heals, but for the last row.
+
+| When | Part | How much |
+|---|---|---|
+| Each month at war | the leader | small down |
+| Each month losing | the leader, trust | medium down, small down |
+| Each month its own land is held | the leader, order, unity | large, medium and small down |
+| Each month fighting on its own land | growth, safety, trade | medium down each |
+| Each month blockaded | trade, prices | medium down each |
+| At the end | the leader | large up if it won, large down if it lost |
+| Land lost for good | growth, unity | lasts, sized by how much of the country it was |
+
+Tried in his own sums on Britain, where Support starts at 42, it falls under 25 after 19 months of a war far away that's going well, 7 months of losing one, and
+4 months of being invaded.
+
+**Two things to agree with Claude A.** His plan has Army and police feed Quality. I'd keep Quality as the army's own and let loyalty decide only whether it obeys, so one
+thing isn't counted twice. And his "losing war" run used the leader, money and trade: these rows would replace it.
 
 ## The six places
 
