@@ -54,6 +54,22 @@ You open a café in Hackney. This is run on the game's own sums, with the change
 
 That is with nobody hurrying it. You can open anywhere the day you like, buy a chain that's already there, or write an Action and have it at once.
 
+## Your first sixty days
+| When | What you can do | What you get |
+|---|---|---|
+| **The first week** | Sell something: what you made, or your time | Your first money, and a customer with a name |
+| **The first month** | Take on your first person, or a machine | You're an employer. In Hackney that gets you noticed |
+| **The second month** | The council needs something small done: lunches, repairs, a website | Your first contract. It's small, and somebody signed it |
+
+The person who signs is the councillor from politics' first month, met through whoever owes you one.
+
+## What it gives each path
+| | Warlord | Architect | Paragon |
+|---|---|---|---|
+| **Start** | Doors: a security job, a market stall nobody bothers | A quiet share in somebody else's shop | The boss everybody wants to work for |
+| **Midway** | Ports, guards, arms contracts | Debts bought, suppliers nobody knows are yours | Inventions given away, whole towns in work |
+| **Top** | They're afraid you'll stop | They don't know how much is yours | They'd march for your company |
+
 ## The five steps
 
 These describe where you stand. They are never locks.
@@ -176,8 +192,8 @@ A share is his `audience` in a place by the kind's ceiling there. Nothing stores
 **Jobs:** `20 × (share of all who work there, in percent) ^ 0.55`, at most 20, nothing under 0.003%. Worked out from the staff each time, as `lasting` from him, never added up skip by skip.
 `aiRun` and robots count for none.
 
-**Grip from business** is Claude B's (`plan/politics`): jobs 10, contracts 15, press 10. His jobs go by 100, 1,000, 10,000 and 100,000 people. That should go by the share too, or a hundred
-thousand jobs count the same in China as in Estonia.
+**Grip from business** is Claude B's (`plan/politics`): jobs are half of the sum above, at most 10; contracts 2, 5, 10 or 15; press at most 10; a loan under what he holds over them.
+Would a minister sign: `listens(world, place, person)`, his too.
 
 **Takeovers:** `enterprise.js` `acquisitions` keeps only `earnings`. A bought issuer becomes a venture of the nearest kind with staff worked out from its `revenue`. The 48 listed firms have no
 country: the scenario gives them one.
