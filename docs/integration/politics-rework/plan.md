@@ -16,13 +16,13 @@
 
 ## What's wrong today
 
-All of this was tested on 6.6 with `repro/politics-today.mjs` on the board, not guessed.
+All of this was tested on 6.6's own code with `repro/politics-today.mjs` on the board, not guessed. No AI was called.
 
 | You try to | What happens |
 | --- | --- |
 | Stand for the council | Works only while your home is the starting Hackney room |
 | The same, from a penthouse, a warehouse or another flat in Hackney | "Which district do they live in?" Nothing in the game can take the answer |
-| Stand again later | There is one election, 3 May 2018, and no other |
+| Stand after May 2018 | There is one election, on 3 May 2018, and no other. After it, the game asks you to confirm you're eligible, and when you do, it asks again, for ever |
 | Join a party, become an MP, ask a friend to stand | Refused every time. The game waits for approvals that nothing ever gives |
 | Use your fame | Full fame and influence scores 41 of the 50 needed. So does a nobody |
 | Win | You can table a motion. It stays "tabled" for good |
