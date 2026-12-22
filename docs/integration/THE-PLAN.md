@@ -139,7 +139,7 @@ his answer. The old career rules (1,375 to the Advisor) go in step 4. **Every pi
 | a venture's `in` | Places: audience, staff, sites | the loop, on the 1st | with `ventures` | one place: where it is based, or his home |
 | a deal's `state`, `gives`, `size`, `lent`, `owed` | Contracts and loans | the Advisor, his Actions | with `deals` | none |
 | a card's `wants`, `soFar`, `owes` | One want, what is owed | the Advisor, a skip | with `circle` | filled as people come up |
-| a build's `robot`, `count`, `job` | A squad | the Advisor, his Actions | with `character` | robots with no job |
+| a build's `worker`, `count`, `job` | A squad | the Advisor, his Actions | with `character` | robots with no job |
 | `laws` | as now | as now | **isn't in it today: add it** | unchanged |
 
 ## Every piece, before it is Ready
