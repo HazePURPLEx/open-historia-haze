@@ -118,14 +118,15 @@ export const structureKindFamily = (kind) => {
 
 // A structure's family: the one it was given, else its kind's when that is one
 // of the game's own, else the neutral one.
-// One said to be of space with a kind that is one of the game's own for something on the ground ("launch site", an id of
-// STRUCTURE_KIND_FAMILIES) is on the ground: a launch site he built in London was put in orbit, and a rocket drawn
-// taking it there (HazePURPLEx, 2026-12-22, BUGS.md B-33).
+// The two of the game's own kinds that serve space from the ground, by id. Said to be of space, they are on the ground
+// all the same: a launch site he built in London was put in orbit, and a rocket drawn taking it there (HazePURPLEx,
+// 2026-12-22, BUGS.md B-33). Any other kind said to be of space is up there: a laboratory, a power plant, a shipyard.
+const GROUND_KINDS_OF_SPACE = new Set(["launch site", "ground station"]);
 export const markerFamilyOf = (marker) => {
   const said = normalizeMarkerFamily(marker?.family);
   if (said === "space") {
     const key = kindKey(marker?.kind);
-    if (Object.hasOwn(STRUCTURE_KIND_FAMILIES, key)) return STRUCTURE_KIND_FAMILIES[key];
+    if (GROUND_KINDS_OF_SPACE.has(key)) return STRUCTURE_KIND_FAMILIES[key];
   }
   return said || kindFamily(marker?.kind) || NEUTRAL_MARKER_FAMILY;
 };

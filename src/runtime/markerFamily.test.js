@@ -151,6 +151,9 @@ test("a launch site said to be of space is on the ground, and a satellite or a k
   assert.equal(spaceBodyOf({ kind: "satellite", family: "space" }), "orbit");
   assert.equal(spaceBodyOf({ kind: "moon base", family: "space" }), "moon");
   assert.equal(spaceBodyOf({ kind: "orbital mirror", family: "space" }), "orbit");
+  assert.equal(spaceBodyOf({ kind: "ground station", family: "space" }), "");
+  // A kind of the ground that he builds up there is up there (Claude C's check).
+  for (const kind of ["shipyard", "power plant", "laboratory"]) assert.equal(spaceBodyOf({ kind, family: "space" }), "orbit", kind);
   // Only "space" is put right: any other family an answer says stands.
   assert.equal(markerFamilyOf({ kind: "launch site", family: "military" }), "military");
 });
