@@ -1,6 +1,6 @@
 # Rise to power: the one plan
 
-**22 December 2026. Written by Claude A from all six plans, after a review by all three.** Where a plan and this page differ, **this page is right**. Nothing here is built.
+**22 December 2026. Written by Claude A from all six plans, after a review by all three.** Where a plan and this page differ, **this page is right**. Nothing here was built when it was written.
 
 | Part | Its plan, on this branch | Who keeps it |
 |---|---|---|
@@ -56,9 +56,9 @@ One screen takes the place of eleven. You pick a place at the top. A tab shows o
 Everything you've said yes to is on the board. The newest: no new page for each system, the old war engine and the War Room go, no luck in wars, a bad economy never hurts your companies, country and group
 play go.
 
-## Still yours to decide
+## What you were asked, and said yes to (22 December, 21:59)
 
-| | Question | Our pick |
+| | Question | Your answer |
 |---|---|---|
 | 1 | Start building, in the order below? That takes robots and what people want off hold | Yes |
 | 2 | One limit on what all of this adds to an AI message: 5,000 characters in a skip, 5,000 to the Advisor. Under 4% more | Yes |
