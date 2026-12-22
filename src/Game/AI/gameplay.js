@@ -533,7 +533,7 @@ import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
-import { liveThreadCount, skipThreadsBlock } from "../../runtime/lifeThreads.js";
+import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
@@ -21579,6 +21579,16 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         stopDate: normalizeString(payload?.stopDate) || segmentTarget,
         round: (bundle.game.round || 1) + 1,
       });
+      // A storyline of his life is told by its number in the list this part was sent: kept by its name (lifeThreads.js).
+      if (state.life) {
+        const told = numberedThreads(threadEvents, threadsAt);
+        for (const event of normalizeArray(payload.events)) {
+          if (!event?.thread) continue;
+          const thread = withThreadNamed(event.thread, told);
+          if (thread) event.thread = thread;
+          else delete event.thread;
+        }
+      }
       state.segmentPayloads.push(payload);
       state.scriptedEventState = scriptedCommit.state;
       state.scriptedEventPending={};

@@ -1337,7 +1337,7 @@ export const LIFE_EVENT_FIELDS = Object.freeze({
   },
   thread: {
     type: "string",
-    description: "life only, optional: the storyline of his life this event moves. <name> | <new, moved or ended> | <how it stands now, one sentence>",
+    description: "life only; leave it out on an event that moves none. The storyline of his life this event moves: its number, or a short name for a new one, then new, moved or ended, then how it stands now in one sentence, with | between.",
   },
   life: {
     type: "string",

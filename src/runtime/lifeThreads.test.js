@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addGameDays } from "./gameDates.js";
 import { normalizeEvents, normalizeWorldState } from "./gameState.js";
-import { advisorThreadsBlock, fileThreadReply, lifeThreads, liveThreadCount, normalizeThread, skipThreadsBlock, THREAD_MOST, withThreadDropped, withThreadKept } from "./lifeThreads.js";
+import { advisorThreadsBlock, fileThreadReply, lifeThreads, liveThreadCount, normalizeThread, numberedThreads, skipThreadsBlock, THREAD_MOST, withThreadDropped, withThreadKept, withThreadNamed } from "./lifeThreads.js";
 import { lifeMostFor } from "./hisOwnDoing.js";
 import { describeRecordChanges, undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { publicEvents } from "./lifeEvents.js";
@@ -51,6 +51,38 @@ test("what a thread line may be, and what is no thread", () => {
   assert.deepEqual(lifeThreads([event("2016-01-02", "Lease | ended | x")], { date: "2016-02-01" }), []);
 });
 
+test("one name however it is written, and only \"new\" starts one", () => {
+  const start = event("2016-01-01", "Mia's secret | new | She nearly told him.");
+  for (const name of ["Mia’s secret", "\"Mia's secret\"", "<Mia's secret>", "“Mia's secret”", "MIA'S SECRET.", "**Mia's secret**", "- Mia's secret"]) {
+    assert.deepEqual(lifeThreads([start, event("2016-01-08", `${name} | ended | Told.`)], { date: "2016-02-01" }).map((one) => [one.name, one.state, one.steps]), [["Mia's secret", "ended", 2]], name);
+  }
+  // Shown without what a model put round it.
+  assert.equal(normalizeThread("“The Bupa offer” | new | x").name, "The Bupa offer");
+  // A model that fills the field on every event starts nothing with it.
+  const idle = ["none", "N/A", "none | none | none", "null | moved | ", "-"].map((said, index) => event(`2016-01-0${index + 2}`, said));
+  assert.deepEqual(lifeThreads([start, ...idle], { date: "2016-02-01" }).map((one) => one.name), ["Mia's secret"]);
+  // Begun and settled on one day, whichever way round the log has them.
+  assert.equal(lifeThreads([event("2016-01-08", "X | ended | over"), event("2016-01-08", "X | new | begins")], { date: "2016-02-01" })[0].state, "ended");
+});
+
+test("a skip may name one by its number in the list it was sent, and it is kept by its name", () => {
+  const events = [...investor, event("2016-05-20", "The clip of his robot | new | It spreads.")];
+  const told = numberedThreads(events, { date: "2016-06-01" });
+  assert.deepEqual(told, ["The clip of his robot", "The investor he turned down"]);
+  assert.match(skipThreadsBlock(events, { date: "2016-06-01" }), /\n1\. The clip of his robot \|.*\n2\. The investor he turned down \|/);
+  const named = (said) => withThreadNamed(said, told);
+  for (const said of ["2 | ended | Settled.", "2. | ended | Settled.", "2. The investor he turned down | ended | Settled.", "2 | The investor he turned down | ended | Settled.", "2. The Holt business | ended | Settled.", "The investor he turned down | ended | Settled.", { name: "2", step: "ended", now: "Settled." }]) {
+    assert.deepEqual(named(said), { name: "The investor he turned down", step: "ended", now: "Settled." }, JSON.stringify(said));
+  }
+  // Its number with "new" is a step on; one numbered as the next of the list is new.
+  assert.equal(named("1 | new | On the news.").step, "moved");
+  assert.deepEqual(named("3. The lease in Bow | new | Two months to go."), { name: "The lease in Bow", step: "new", now: "Two months to go." });
+  assert.equal(named("10 Downing Street | new | Asked to tea.").name, "10 Downing Street");
+  // A number that is on no list starts nothing.
+  assert.deepEqual(lifeThreads([event("2016-05-21", named("9 | moved | x")), event("2016-05-22", named("9 | new | x"))], { date: "2016-06-01" }), []);
+  assert.equal(named(""), null);
+});
+
 test("an event undone, deleted or still to come takes its step with it", () => {
   assert.equal(lifeThreads(investor.slice(0, 1), { date: "2016-06-01" })[0].now, "She left angry.");
   assert.equal(lifeThreads(investor, { date: "2016-04-01" })[0].now, "She left angry.");
@@ -61,7 +93,7 @@ test("one he leaves alone goes quiet, comes back with its past, and ends", () =>
   assert.equal(lifeThreads(investor, { date: "2016-06-01" })[0].state, "live");
   assert.equal(lifeThreads(investor, { date: "2018-01-01" })[0].state, "quiet");
   // Still told, shortly, with how it stood.
-  assert.match(skipThreadsBlock(investor, { date: "2018-01-01" }), /Quiet for now, but not over:\n- The investor he turned down \| last 2016-05-02 \| She has backed a rival robotics firm\./);
+  assert.match(skipThreadsBlock(investor, { date: "2018-01-01" }), /Quiet for now, but not over:\n1\. The investor he turned down \| last 2016-05-02 \| She has backed a rival robotics firm\./);
   const back = [...investor, event("2019-02-01", "The investor he turned down | moved | She wants in on the float.")];
   assert.deepEqual([lifeThreads(back, { date: "2019-02-08" })[0].state, lifeThreads(back, { date: "2019-02-08" })[0].opened], ["live", "2016-03-12"]);
   const over = [...back, event("2019-06-01", "The investor he turned down | ended | They shook hands.")];
@@ -81,9 +113,17 @@ test("he lets one go by name, by his Advisor or on the page, and can take it up 
   assert.deepEqual(normalizeWorldState(JSON.parse(JSON.stringify(filed.world))).lifeThreads, { dropped: ["The investor he turned down"] });
   assert.equal(lifeThreads(investor, { date: "2016-06-01", dropped: filed.world.lifeThreads })[0].state, "dropped");
   assert.doesNotMatch(skipThreadsBlock(investor, { date: "2016-06-01", dropped: filed.world.lifeThreads }), /investor/);
-  // A name that is none of his changes nothing, and is not claimed.
-  const wrong = fileThreadReply(world, "[STORYLINE] drop | name: The landlord", { events: investor });
+  // However the Advisor writes the line.
+  for (const line of ["name: \"The investor he turned down\"", "name: <The investor he turned down>", "name: The investor he turned down | why: bored", "The investor he turned down."]) {
+    assert.deepEqual(fileThreadReply(world, `Done.\n1. **[STORYLINE]** drop | ${line}`, { events: investor }).notes, ["Storyline let go: The investor he turned down"], line);
+  }
+  // One that lets nothing go says so, as the Advisor has just said it is done.
+  const wrong = fileThreadReply(world, "Done, it's gone.\n[STORYLINE] drop | name: The landlord", { events: investor });
   assert.deepEqual([wrong.changed, wrong.notes, wrong.world], [false, [], world]);
+  assert.equal(wrong.reply, "Done, it's gone.\n\nNo open storyline is called \"The landlord\", so nothing changed. The open ones are on your Storylines page.");
+  assert.match(fileThreadReply(filed.world, "[STORYLINE] drop | name: The investor he turned down", { events: investor }).reply, /was already let go, so nothing changed/);
+  assert.match(fileThreadReply(world, "[STORYLINE] end it", { events: investor }).reply, /couldn't be read, so nothing changed/);
+  assert.equal(fileThreadReply(world, "Nothing to file.", { events: investor }).reply, "Nothing to file.");
   assert.deepEqual(withThreadKept(filed.world.lifeThreads, "THE INVESTOR HE TURNED DOWN"), { dropped: [] });
   // In the history of changes, with its Undo.
   const kept = withRecordChange(world, { ...world, lifeThreads: withThreadDropped(world.lifeThreads, "Lease") }, { source: "You (Storylines)", date: "2016-06-01", round: 3, player: "P1" });
