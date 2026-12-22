@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-living-atlas",
+    kind: "major",
+    date: "2026-12-22",
+    banners: [{
+      theme: "livingAtlas",
+      title: "Living Atlas",
+      lead: "On the flat political map, use the compass beside the map controls to try Living Atlas.",
+      sections: [
+        { heading: "Follow the river", icon: "map", items: ["Zoom into a city with a local map pack to see streets, parks and bridges. Elsewhere the world map stays in view."] },
+        { heading: "Find your way home", icon: "people", items: ["Use Find me to return to your marker. Switch Atlas off to restore your usual view. Your choice stays with this game on this device."] },
+      ],
+    }],
+  },
+  {
     // hisActionLines.js, companyManagement.js, deals.js scheduleOf, time.jsx (BUGS.md B-6, B-11 to B-15, B-18, B-20; HazePURPLEx, 2026-12-21).
     id: "2026-12-actions-in-records",
     kind: "minor",

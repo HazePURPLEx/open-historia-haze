@@ -8,6 +8,7 @@ import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
 import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
+import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
@@ -228,6 +229,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             </button>
           ))}
 
+          <AtlasControl compact={isMobile} />
           {/* Find me: the map flies to where he is today (Map/LifeLayers.jsx). */}
           {whereHeIs && !onMoon && (
             <button

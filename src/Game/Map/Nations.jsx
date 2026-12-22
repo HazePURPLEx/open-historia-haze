@@ -322,7 +322,7 @@ const DISPUTED_TILE_FILL_OPACITY = POLITICAL_FILL_OPACITY;
 
 const PERF_MAP_WARN_MS = 40;
 
-const WorldMap = ({ isGlobe = false }) => {
+const WorldMap = ({ isGlobe = false, atlasFill = null }) => {
   const { current: map } = useMap();
   // Between a WebGL context loss and its restore MapLibre has no style, and
   // getLayer throws. A render in that window (a turn landing) must not crash;
@@ -387,7 +387,8 @@ const WorldMap = ({ isGlobe = false }) => {
   // A player's own choice from Settings > Map. Empty means "whatever the
   // scenario author set", so it changes nothing until it is filled in.
   const labelFontOverride = useMapSettingValue(MAP_SETTING_KEYS.labelFont);
-  const labelMaxZoom = usePolityLabelMaxZoom();
+  const preferredLabelZoom = usePolityLabelMaxZoom();
+  const labelMaxZoom = atlasFill ? Math.min(6.5, preferredLabelZoom) : preferredLabelZoom;
   const labelVisibility = useMemo(() => polityLabelVisibilityFor(labelMaxZoom), [labelMaxZoom]);
   // PTR-1.7 is the default polity-name renderer The old MapLibre
   // label stack remains mounted only as a last-resort fallback while PTR is
@@ -3232,7 +3233,7 @@ const WorldMap = ({ isGlobe = false }) => {
 
   // A scenario's own lighter fill ramp, only while its relief tiles are shown.
   const shownRelief = useSyncExternalStore(subscribeShownRelief, getShownRelief, getShownRelief);
-  const reliefFillStops = shownRelief?.fillOpacity || null;
+  const reliefFillStops = atlasFill || shownRelief?.fillOpacity || null;
   const politicalFillOpacity = useMemo(
     () => (reliefFillStops ? buildScenarioReliefFillOpacity(reliefFillStops) : POLITICAL_FILL_OPACITY),
     [reliefFillStops],
@@ -3278,8 +3279,8 @@ const WorldMap = ({ isGlobe = false }) => {
     // font wins over it, and the player's own Settings > Map override wins over
     // both - it is the one setting whose whole purpose is to overrule what the
     // author picked.
-    () => [labelFontOverride || labelFont || "Georgia", "Georgia", "Times New Roman", "Palatino Linotype", "serif"],
-    [labelFont, labelFontOverride],
+    () => [labelFontOverride || labelFont || (atlasFill ? "Cinzel" : "Georgia"), "Georgia", "Times New Roman", "Palatino Linotype", "serif"],
+    [labelFont, labelFontOverride, atlasFill],
   );
 
   // PTR-1.7 consumes every canonical worker polity record regardless of the
