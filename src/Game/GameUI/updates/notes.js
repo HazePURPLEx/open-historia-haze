@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // lifeOnMap.js, lifeLayerStyle.js, Roboticist 6.6 (HazePURPLEx, 2026-12-22).
+    id: "2026-12-people-on-the-map",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "People stand where they are",
+      items: [
+        "The people in your life now stand in their own part of the city, not in one ring around you.",
+        "People a few streets apart share a number until you zoom in. Click it to part them.",
+        "Names move to a clear side, so they no longer cover another icon.",
+        "New 6.6 games: you start on the map in Hackney, and each woman is in her own district.",
+      ],
+    }],
+  },
+  {
     // character.js regularEvery, household.js night remove, companyManagement.js, MapModeSelector.jsx (BUGS.md B-22, B-24, B-25 and B-26; HazePURPLEx, 2026-12-22).
     id: "2026-12-regular-nights-managers",
     kind: "minor",
