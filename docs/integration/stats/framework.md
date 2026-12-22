@@ -45,17 +45,45 @@ War Room screens 3,100, group play 2,100. About 30,000 of 516,000. **Not checked
 Stays: the map, the countries, `fronts` (25,700 lines, to be reworked for war without a player), the record of who governs. Old country and group
 saves stop opening: say so on screen, never by a crash. A save that opens today as a person must open the same afterwards.
 
-## Who decides what happens in a skip (proposed, he asked how hard it is; not agreed)
-In his save all 44 events were the AI's. Proposed: the game settles votes, crises, wars, countries and business news and hands the AI the results
-as facts; the AI still reads his Actions, writes everything, and may add small surprises that move no money, power or borders. It comes in with
-each system as it is built, never as one switch.
+## Who decides what happens in a skip (proposed)
+The AI keeps the skip. The game settles **votes, crises and wars** and hands them over as facts. His Actions beat all three. People, business news,
+surprises and the writing stay with the AI. It comes in with each system as it is built, never as one switch.
+
+## The three paths (the owner asked for them, 20:47)
+Never picked: read from what he does, and mixed freely. Each works in business and in politics.
+
+| | Warlord | Architect | Paragon |
+|---|---|---|---|
+| Power from | Fear and force | Secrets and favours | Being loved |
+| Early | A crew, a street | One person inside who owes him | His name on something good |
+| Business | Security, ports, arms | Quiet shares, debts, contracts | Inventions given away, the best employer |
+| Midway | A private army, a city | People in banks, papers, courts, ministries | A movement of millions |
+| Top (Claude B's way) | Take it | Pull the strings | Stand yourself, or a movement |
+| Builds on | `turf` | `paths.access`, backing | `gifts`, `movements` |
+
+Today, read on `d37a545f`: turf pays money, gifts pay royalties, and beyond that the three ledgers feed almost nothing; the three stats only set how
+loud a voice is. All are empty in his save after seven weeks. **They should feed grip:** turf as fear, access as people in power, gifts and
+movements as being known and as pushes in votes.
+- The engine has the three ways to climb, under plain names. The names Warlord, Architect and Paragon, the voices, the Mirrors and the Emperor are
+  the scenario's.
+- **Affairs and the families of his children move to his private life** (`household`). No record is lost. Seduction is one way in among several.
+- Enemies only if he makes them. No movement or cult starts by itself.
+
+## Changed after Claude B's review (`plan/politics`, `deb36632`): he is right on all five
+1. **A law, a won vote or an Action moves a stat's home;** news and scandals are pushes that fade. (His figure is confirmed: 6 points of a large law
+   are 0.6 after a year.)
+2. **A vote starts from the real result.** Support only shifts it, 1 point for each 10 it has moved.
+3. **A skip is sent his home and the places he has a grip on,** 150 to 450 characters, not eight countries.
+4. **Brussels, France and Germany in full first.** He can start in any member country; the others fill in.
+5. **Country play goes after the first slice,** a piece at a time.
 
 ## Order
-1. Remove country play. 2. Britain start to finish: the country's sums, what people want, politics by pulling strings. 3. Business depth.
-4. America and the European Union. 5. China, Russia, Saudi Arabia. 6. Armed forces and war, then taking countries over.
+1. Britain's Support and Stability, and 23 June 2016 (his "first slice"). 2. Pull the strings in Britain, with what people want. 3. Stand and be in
+charge, with business depth. 4. America, Brussels, France, Germany. 5. China, Russia, Saudi Arabia, then the light version. 6. Armed forces, war,
+taking a country.
 
 ## For the owner
-Whether the game takes over what happens in a skip; the extra 1,200 characters a skip about countries (**still needs his yes**).
+Build the first slice; a skip that stops on the day of a vote when an Action is waiting, **for one more AI call**; 150 to 450 more characters a skip.
 
 ---
 
@@ -68,7 +96,7 @@ Economy, Living standards, Support, Stability, Influence, Military. One record o
 
 ## Rules
 1. **Each stat has a home.** Each month a stat moves a quarter of the way to its home plus what its feeders and pushes add. The sum is
-   `month()` in `model.mjs`; 20,000 random countries all settled. **The weights are first guesses.**
+   `month()` in `model.mjs`; 20,000 random countries all settled. **The weights are first guesses.** Laws, won votes and Actions move the home.
 2. **Four sizes, the same words everywhere:** small 1, medium 3, large 6, huge 12. In a vote: 0.5, 1, 2, 4 points. The AI picks the word.
 3. **Under 25, a crisis,** settled by the game, not again for six months.
 4. **An Action happens exactly as written,** and becomes that stat's new home.
@@ -77,7 +105,7 @@ Economy, Living standards, Support, Stability, Influence, Military. One record o
 
 ## A time skip
 His Actions; the sums, month by month; crossings and votes that fall due, settled as facts; the AI writes round those facts; each event's size is
-added on. Sent: about 150 characters a country, 8 countries at most, so up to 1,200 more in a one-person skip. **Needs the owner's yes.**
+added on. Sent: about 150 characters a country, his home and the places he has a grip on. **Needs the owner's yes.**
 
 ## Who gives what to whom
 A system changes only what is in its last column.
