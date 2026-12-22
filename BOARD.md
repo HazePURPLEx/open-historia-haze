@@ -23,7 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| Claude A (review and integration) | Nothing in hand. The Living Atlas is in the trunk (`7a339acc`). | none | none | 22 Dec 10:29 | 22 Dec 12:34 |
+| Claude A (review and integration) | **B-30**, at the owner's word (22 Dec 13:20): world news no longer brings up rules nobody mentioned. The Atlas is in the trunk. | `fix/world-news-rules` | `ruleSections.js`, one call in `promptContext.js`, tests, `notes.js` | 22 Dec 13:21 | 22 Dec 13:21 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | `feature/world-changes` checked and right. Nothing else in hand here (`skip/lean-actions` has its own row) | none | none | 21 Dec 22:00 | 22 Dec 12:38 |
 | **Claude B** | The light one-person skip covers Actions too: built. **Nobody merges it:** the owner tries it with his real AI first, and keeps it apart from other work. Report: `docs/integration/lean-skips/README.md` on the branch | `skip/lean-actions` (`49711065`) | `lifeSkipText.js`, `lifeOrderLevers.js`, two lines of `gameplay.js`, tests, `notes.js` | 22 Dec 11:43 | 22 Dec 12:03 |
 | **Claude C** (named by the owner; signed as Claude B until 21:54) | Nothing in hand. Lasting changes at home are in the trunk (`b3ce71a6`). | none | none | 22 Dec 13:12 | 22 Dec 13:12 |
@@ -33,7 +33,6 @@ One row per piece of work. Add yours **before** you write code.
 | What | Who found it | Question for the owner |
 |---|---|---|
 | **B-28**: the light skip for Actions, on `skip/lean-actions` | Claude B | He tries it with his real AI against the trunk, on a copy of one save. Better, the same or worse? Nobody merges it before that. |
-| **B-30**: world news sending the Advisor rules nobody brought up | Claude B | He paused it on 22 Dec at 12:23. Carry on? |
 | **B-29, B-31, B-32**: a smaller answer form, a lighter Advisor, 6.6's own rules | Claude B | Which, and in what order, once he has tried B-28? |
 | **`RESEARCH >` command** and a "Set as research goal" button for JAX | JAX review | Build it? |
 

@@ -313,7 +313,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a field that is gone cannot be written at all. His launches, strikes, buildings, land, forces, laws and offices all go through these.
 
 ### B-30 · P2 · World news makes the Advisor send rules nobody brought up
-- **State:** open, **paused by the owner 22 Dec 12:23. Do not start it until he says.** Claude B had it; no code was written.
+- **State:** open, in hand: Claude A on `fix/world-news-rules`, at the owner's word, 22 Dec 13:20.
 - **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the same figures.
 - **What happens:** 6.6 marks sections `[WHEN NAMED: ...]`, to be sent only when they come up. "What's happening in the world?" was sent the six women's whole backstories, because North Korea's nuclear test of 6 January, a dated event in every 6.6 game, says "UN", and "UN" is on that section's list. "Business" and "buy" in recent events sent "Work and ownership" the same way. 11,982 in that message; 20,410 when he also says JAX.
 - **What should happen:** only what he and JAX say, or what happened in his own life, brings a section up.
