@@ -32,6 +32,7 @@ import { enqueueEventStrings } from "./translator.js";
 import { normalizeTagList } from "./countryTags.js";
 import { MAX_PUPPETS as MAX_WORLD_PUPPETS, PUPPET_KINDS, PUPPET_SECRECY_LEVELS, PUPPET_STATUSES } from "./puppets.js";
 import { displayNameMigrations, renamePolityInColors, renamePolityInWorld, samePolityName } from "../../server/polityRename.js";
+import { polityChanged } from "../../server/polityChanged.js";
 import { nameId } from "../../server/nameId.js";
 import { nameKey } from "../../server/nameKey.js";
 import { renameInBattlefields, renameInTransports } from "../../server/battlefieldNames.js";
@@ -6417,6 +6418,7 @@ export const dissolvePolity = (world, code, { heir = "", heirOf = null, date = "
     ...(world.polityOverrides[code] ?? { aliases: [], code, color: "", name: "", note: "" }),
     status: "dissolved",
   };
+  Object.assign(world, polityChanged(world, { how: "taken", from: code, to: heir, same: samePolityName }));
   for (const field of POLITY_LIFECYCLE_STORES) {
     if (world[field] && typeof world[field] === "object" && !Array.isArray(world[field])) delete world[field][code];
   }

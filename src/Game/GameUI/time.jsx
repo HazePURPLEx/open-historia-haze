@@ -36,13 +36,16 @@ import { describeJumpCost, requestDay, savingRequests, unlimitedRequests } from 
 import { REQUEST_AGENT, describeRequestActivity, formatElapsedClock, requestActivity } from "../AI/requestActivity.js";
 import { agentClient, openAgentFolder } from "../AI/agentConnection.js";
 import { AGENT_BUTTON_STYLE } from "./agentWaitingNotice.jsx";
-import { getActivePlayerFocus, useActiveFeatures } from "../../runtime/gameFeatures.js";
+import { getActivePlayerFocus, getActiveWorldDirection, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { logDebugEvent, setDebugLogContext } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
 import { documentsForEvent } from "../../runtime/reportDelivery.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import YourWeek from "./YourWeek.jsx";
+import VoteCards from "./voteCard.jsx";
+import { daysBefore, voteCards, voteThatStops } from "../../runtime/votes.js";
+import { playerIsPerson } from "../../runtime/groups.js";
 import { isSceneInProgress } from "../AI/interactiveRewind.js";
 const LazyInteractiveTranscript = React.lazy(() => import("./interactive.jsx").then(module => ({ default: module.InteractiveTranscript })));
 import { olderLedgerEvents, filterOlderEvents, olderEventPage, uniqueLedgerEvent, projectTimelineHistory, OLDER_EVENT_PAGE_SIZE } from "./olderEventHistory.js";
@@ -1646,8 +1649,11 @@ const TimelineSkipPanel = ({
     // lengths no page of a shared game can run (each answered with a line of
     // text before).
     sharedRound = null,
+    // How many days a skip of `days` really runs: to the day of a vote of his, where it would reach it (runtime/votes.js).
+    lengthOf = (days) => days,
     topOffset,
     undoCount,
+    votes = [],
 }) => {
     const [customValue, setCustomValue] = useState("");
     const [customUnit, setCustomUnit] = useState("days");
@@ -1661,7 +1667,7 @@ const TimelineSkipPanel = ({
     const [asked, setAsked] = useState(null);
     const asking = asked && asked.from === currentDate && meeting ? asked : null;
     const skipTo = (days, run) => {
-        if (meeting && days > meeting.days) setAsked({ from: currentDate, run });
+        if (meeting && lengthOf(days) > meeting.days) setAsked({ from: currentDate, run });
         else run();
     };
     // A turn is being made: a skip, or the retry of a held one. The retry
@@ -1686,7 +1692,7 @@ const TimelineSkipPanel = ({
     // before pressing Go instead of after a turn has been spent finding out.
     const customDays = Number(customValue) * (unitToDays[customUnit] ?? 1);
     const customLanding = Number.isFinite(customDays) && customDays > 0
-        ? jumpLandingLabel(currentDate, customDays)
+        ? jumpLandingLabel(currentDate, lengthOf(customDays))
         : "";
     // Where a shared game's round lands, by the same rule (the host's skip is of
     // the round's days).
@@ -1705,14 +1711,14 @@ const TimelineSkipPanel = ({
         if (isOpen && (error || parkedHeld || held)) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
     }, [isOpen, error, parkedHeld, held]);
     const jumpOptions = [
-        { label: "6 hours", sublabel: jumpLandingLabel(currentDate, 0.25), days: 0.25 },
-        { label: "1 day", sublabel: jumpLandingLabel(currentDate, 1), days: 1 },
-        { label: "3 days", sublabel: jumpLandingLabel(currentDate, 3), days: 3 },
-        { label: "1 week", sublabel: jumpLandingLabel(currentDate, 7), days: 7 },
-        { label: "1 month", sublabel: jumpLandingLabel(currentDate, 30), days: 30 },
-        { label: "3 months", sublabel: jumpLandingLabel(currentDate, 90), days: 90 },
-        { label: "6 months", sublabel: jumpLandingLabel(currentDate, 180), days: 180 },
-        { label: "1 year", sublabel: jumpLandingLabel(currentDate, 365), days: 365 },
+        { label: "6 hours", sublabel: jumpLandingLabel(currentDate, lengthOf(0.25)), days: 0.25 },
+        { label: "1 day", sublabel: jumpLandingLabel(currentDate, lengthOf(1)), days: 1 },
+        { label: "3 days", sublabel: jumpLandingLabel(currentDate, lengthOf(3)), days: 3 },
+        { label: "1 week", sublabel: jumpLandingLabel(currentDate, lengthOf(7)), days: 7 },
+        { label: "1 month", sublabel: jumpLandingLabel(currentDate, lengthOf(30)), days: 30 },
+        { label: "3 months", sublabel: jumpLandingLabel(currentDate, lengthOf(90)), days: 90 },
+        { label: "6 months", sublabel: jumpLandingLabel(currentDate, lengthOf(180)), days: 180 },
+        { label: "1 year", sublabel: jumpLandingLabel(currentDate, lengthOf(365)), days: 365 },
     ];
 
     return (
@@ -1821,6 +1827,7 @@ const TimelineSkipPanel = ({
         )}
         </div>
         )}
+        <VoteCards votes={votes} />
         <div
         style={{
             alignItems: "center",
@@ -3131,7 +3138,7 @@ const DateWidget = ({
 
         // Worked out before the flag goes up: only the finally lowers it, so a
         // throw before the try would leave the panel live for good.
-        const landingDate = mode === "auto" ? "" : jumpTargetDate(currentDate, days);
+        const landingDate = mode === "auto" ? "" : jumpTargetDate(currentDate, lengthOf(days));
         // Settings, AI: off leaves the skip behind the Timeline panel's spinner.
         const live = getMapSettingDefaultOn(MAP_SETTING_KEYS.liveSkipEvents);
 
@@ -3864,6 +3871,13 @@ const DateWidget = ({
     const currentDate = hasValidGameDate
     ? normalizeGameDate(rawGameDate)
     : dayjs().format("YYYY-MM-DD");
+    // His votes, and where a skip lands by them: the rule the skip itself runs by (runtime/votes.js).
+    const hasVotes = playerIsPerson(worldState, gameData?.country) && !inSharedGame() && !(sharedDays > 0);
+    const calendar = hasVotes ? getActiveWorldDirection()?.scriptedEvents : null;
+    const { votes, stop } = useMemo(() => (hasVotes
+        ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: voteThatStops(worldState, { from: currentDate, beats: calendar }) }
+        : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar]);
+    const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
 
     // Readable by the async turn handlers, which close over the render that made
     // them while a skip outlives a great many renders.
@@ -4299,8 +4313,10 @@ const DateWidget = ({
         progressStartedAt={progressStartedAt}
         sceneInProgress={sceneInProgress}
         sharedRound={sharedDays > 0 || inSharedGame() ? { days: sharedDays } : null}
+        lengthOf={lengthOf}
         topOffset={topOffset}
         undoCount={undoCount}
+        votes={votes}
         />
         <TimelineHistoryPanel
         isOpen={openPanel === "history"}

@@ -1,0 +1,49 @@
+/*! Open Historia — the lines that say how big something was © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One reader for every line by which the AI says that something moved a vote or a country (docs/integration/THE-PLAN.md, "Shared
+// pieces"; HazePURPLEx said yes to it, 2026-12-22). The AI picks one of four words for the size; the game does the sum.
+//
+//   [PUSH] vote: EU referendum | side: Remain | size: large | what: … | as: … | secret: yes       a side in a vote (votes.js)
+//   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | why: …            a country's number (countrySums.js)
+//
+// From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
+// the Action of his that did it. Every part is named. One that is not is the size where it is a size word and nothing else, and
+// otherwise what it was about: a line without its names lost its reason in the first test skips.
+//
+// By a line's exact form alone: nothing here reads his words or the story's. An unknown word is never guessed at: what uses a
+// line says what it refused. A kind of line more (the war's) is a row in FORMS.
+//
+// Pure.
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+
+export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
+const FORMS = {
+  push: { parts: ["vote", "side", "size", "what", "as", "secret", "action"], about: "what" },
+  country: { parts: ["place", "part", "way", "size", "why", "action"], about: "why" },
+};
+const KINDS = Object.keys(FORMS);
+const TAGGED = taggedLine(`(${KINDS.join("|")})`);
+const WORDED = wordLine(`(${KINDS.join("|")})`);
+const clean = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const fold = (value) => clean(value).toLowerCase();
+
+// Whether a line of the Advisor's reply is one of these, by its tag.
+export const isPowerLine = (line) => TAGGED.test(String(line ?? ""));
+// One line read: { kind, <each part it names> }, sizes, ways and parts in lower case; null for any other line.
+export const readPowerLine = (line) => {
+  const found = TAGGED.exec(String(line ?? "")) || WORDED.exec(String(line ?? ""));
+  if (!found) return null;
+  const kind = found[1].toLowerCase(), form = FORMS[kind];
+  const named = new RegExp(`^(${form.parts.join("|")})\\s*:\\s*(.*)$`, "i");
+  const row = { kind };
+  for (const part of lineBody(found[2]).split("|").map((one) => one.trim())) {
+    if (!part || fold(part) === kind) continue;
+    const said = part.match(named);
+    if (said) row[said[1].toLowerCase()] = clean(said[2]);
+    else row[SIZES.includes(fold(part)) || fold(part) === "wins" ? "size" : form.about] ??= clean(part);
+  }
+  for (const key of ["size", "way", "part"]) if (row[key]) row[key] = fold(row[key]);
+  if ("secret" in row) row.secret = /^(yes|true)$/i.test(row.secret);
+  // An id set off as the list of Actions sets it ("(a12)", "[a12]").
+  if (row.action) row.action = row.action.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  return row;
+};

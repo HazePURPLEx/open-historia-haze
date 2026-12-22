@@ -174,6 +174,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "lifeMix",
   // And the storylines of his life he let go of (runtime/lifeThreads.js).
   "lifeThreads",
+  // And his votes and his country's numbers (runtime/votes.js, countrySums.js): one person's own game alone.
+  "votes", "countrySums",
   // And a scene on his scene screen, while it is played (runtime/scene.js).
   "scene", "pendingSceneCompletion", "sceneNights",
   // And each adult's drive between scenes (runtime/sceneDrive.js).
