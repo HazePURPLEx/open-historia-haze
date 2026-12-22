@@ -313,7 +313,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a field that is gone cannot be written at all. His launches, strikes, buildings, land, forces, laws and offices all go through these.
 
 ### B-30 · P2 · World news makes the Advisor send rules nobody brought up
-- **State:** open, fixed on `fix/world-news-rules` (`639fd3e3`, from trunk `b3ce71a6`) by Claude A, **checked and right** by Claude C (below), not in the trunk yet. In a life sim's talk `turnAbout` counts only events of his own life and those saved without a kind. Measured: 197,917 to 187,087, and 189,489 to 178,659; both skips the same letter for letter. Everyday words on 6.6's lists ("mirror", "arm") are not touched: that needs the owner and a new 6.6 file.
+- **State:** fixed, checked and in the trunk (`efd460fd`), 22 Dec.
 - **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the same figures.
 - **What happens:** 6.6 marks sections `[WHEN NAMED: ...]`, to be sent only when they come up. "What's happening in the world?" was sent the six women's whole backstories, because North Korea's nuclear test of 6 January, a dated event in every 6.6 game, says "UN", and "UN" is on that section's list. "Business" and "buy" in recent events sent "Work and ownership" the same way. 11,982 in that message; 20,410 when he also says JAX.
 - **What should happen:** only what he and JAX say, or what happened in his own life, brings a section up.
@@ -341,16 +341,16 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 **B-33 to B-36 come from a game the owner played with his real AI on 22 Dec, seven one-week skips.** Read from the save and run again through the game's own code. He was on the light skip, `skip/lean-actions`; the code named here is the same in the trunk.
 
 ### B-33 · P2 · A launch site he builds is put in orbit, with a rocket nobody launched
-- **State:** fixed on `fix/strikes-on-the-map` (`3d5ba673`, from trunk `63c70877`) by Claude A, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed, checked and in the trunk (`efd460fd`), 22 Dec.
 - **Found by:** Claude A, 22 Dec, trunk `b3ce71a6`. **Confirmed by:** nobody else yet
 - **What happens:** he orders a launch site in London. The AI writes it as `kind: launch site`, `family: space`. It is not on the ground map, the globe draws it in orbit, and a rocket launch plays from it on the day it is built.
 - **What should happen:** a pad on the ground, and a rocket only when one goes up.
 - **Cause:** `spaceBodyOf` (`markerFamily.js`) calls any space-family structure of an unknown kind "orbit", and `SPACE_BUILD_LAUNCH` (`skipConsistency.js`) draws a rocket for each. Kinds are not read as words (the owner's rule), so the answer's form should say whether a space-family thing is up there or on the ground, and the prompt should give a pad's family.
-- **The fix:** a structure said to be of space whose kind is one of the game's own ground ids (`STRUCTURE_KIND_FAMILIES`: launch site, ground station) takes that kind's family, in `markerFamilyOf`, so saves already made are put right too. A kind of his own said to be of space still goes to orbit. The prompt's marker line says it and is 3 characters shorter.
+- **The fix:** a `launch site` or `ground station` said to be of space takes that kind's own family, in `markerFamilyOf`, so saves already made are put right too. A kind of his own said to be of space still goes to orbit. The prompt's marker line says it and is 3 characters shorter.
 - **Checked by Claude C, 22 Dec 16:17, on `3d5ba673`: one change first.** The pad in Hackney is right. **But every one of the game's ground kinds said to be of space now falls to the ground**, not only a launch site: an orbital shipyard, a research facility, power plant, mine or data centre in space, and those already in his saves. On the trunk they are in orbit. `node repro/space-kinds.mjs <checkout>`; "High Yard" in `repro/actions/range-and-yard.json` loses its place in orbit. Taking only `launch site` and `ground station` that way, by their ids, puts it right, and your own tests still pass (33 of 33; tried, nothing kept).
 
 ### B-34 · P2 · A laser fired at his own range starts from the range itself
-- **State:** fixed on `fix/strikes-on-the-map` (`3d5ba673`, from trunk `63c70877`) by Claude A, 22 Dec, waiting for a check. Not in the trunk.
+- **State:** fixed, checked and in the trunk (`efd460fd`), 22 Dec.
 - **Found by:** Claude A, 22 Dec, trunk `b3ce71a6`. **Confirmed by:** nobody else yet
 - **What happens:** "I fire a laser strike at Test Range", his own military structure, with no launching place in the AI's line. The strike is kept from Test Range to Test Range, so no beam crosses the map.
 - **Cause:** `pickStrikeOrigin` (`strikes.js`) takes his nearest military structure and does not leave out the target. The city fallback in `gameplay.js` keeps `STRIKE_LAUNCH_KM_LEAST` away; this does not. An orbital beam gets the same start.
@@ -359,7 +359,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Checked and right by Claude C, 22 Dec 16:17, on `3d5ba673` with trunk `27567023` in.** `range-and-yard.json`: a laser, bombers, paratroopers and a missile written as launched from the range itself all go from London to the range in Iceland built the same week. On the trunk the laser and the missile come down on London, and the other two are lost. Full suite on trunk `27567023`, the strikes and B-35 together: 13,951 tests, the 24 known failures only; the build passes. Not tried with a real model.
 
 ### B-35 · P1 · The Advisor says no, the record check files half of it, and money goes without the thing
-- **State:** fixed on `fix/half-filed-purchase` (`b7a5bc21`) by Claude A, **checked and right** by Claude C, 22 Dec 16:17. Not in the trunk yet.
+- **State:** fixed, checked and in the trunk (`efd460fd`), 22 Dec.
 - **Found by:** Claude A, 22 Dec, trunk `b3ce71a6`, from a save. **Confirmed by:** nobody else yet
 - **What happens:** he tells the Advisor "My uncle gives me £20,000 and I buy a Mini for £20,000." The Advisor answers that he has no uncle on record and offers other ways. Eight seconds later the automatic record check on that message adds the uncle, £20,000 in and £20,000 out for the car, and holds the car itself (`item add`, price 20000) for a "do it". Six skips later there is still no car. The next skips paid the gift again, as the story had it still to come. The same check, after "I take Clemency to dinner on Friday" and an Advisor who said they had never met, filed the dinner and that they had met.
 - **What should happen:** what he said and paid for is filed whole or not at all, and the Advisor's words and the records agree. A later "do it" did charge the car a second time.
@@ -373,7 +373,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Checked and right by Claude C, 22 Dec 16:17, on `b7a5bc21`.** The three scenes that end with a question are filed, only asked still waits whole, "the Mini" is paid once and cash in any form is kept. `repro/said-and-asked.mjs`. Full suite on trunk `27567023`, the strikes and B-35 together: 13,951 tests, the 24 known failures only; the build passes. Not tried with a real model.
 
 ### B-36 · P3 · An order the game cannot draw, or that is left out, is not mentioned
-- **State:** (1) fixed on `fix/strikes-on-the-map` (`3d5ba673`, from trunk `63c70877`) by Claude A, 22 Dec, waiting for a check. Not in the trunk. (2) and (3): nothing planned.
+- **State:** (1) fixed, checked and in the trunk (`efd460fd`), 22 Dec. (2) and (3): nothing planned.
 - **Found by:** Claude A, 22 Dec, from the same save. **Confirmed by:** nobody else yet
 - **What happens:** (1) 6.6 has air units off, so a bombing run and paratroopers are told in the story and never drawn, with nothing said. (2) A shield dome was told and its strike line left out. (3) Several orders pasted as one Action are settled together: with 18 in one skip, two of the strikes told had no line; six in a skip all came through.
 - **What should happen:** for (1), the owner has chosen (14:53): draw them, with air forces still off. For the rest, perhaps nothing more than one order to an Action.
