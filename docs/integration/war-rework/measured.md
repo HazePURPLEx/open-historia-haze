@@ -74,6 +74,30 @@ Britain, again every 30 days, all healing:
 | Losing, far away | 28, 14, 13 | 78, 73, 70 | 67, 66, 64 | 214 |
 | Its own land held and fought on | 14, 13, 12 | 65, 50, 32 | 58, 39, 28 | 113 |
 
+## One loop: the war, then the country (22 December, 21:40)
+`REGIONS=<6.6's regions> node docs/integration/war-rework/together.mjs <country.mjs of plan/stats>`. War reads and moves the country's `leader`, and keeps no Support of its own. **This replaces the endings
+above.** Eleven wars of up to two years, each in five cuts (one skip, 6 uneven, 146 of 5 days, two halves, 730 of a day), saved and opened between: all the same to the last figure, countries included.
+
+| War | How it ends | Its leader |
+|---|---|---|
+| Russia into Estonia, alone | no land left, day 36 | 50 to 43 |
+| and its neighbours | asks for peace, day 114, all 15 regions held | 20 |
+| and Britain, France, Germany | asks for peace, day 200. Held on days 30, 60, 90, 120, 180: 3, 4, 5, 7, 12 | 9 |
+| the same, and 40 of his robots | day 210. Held: 3, 4, 4, 6, 11 | 0 |
+| the same, and 1,000 | day 255. Held: 3 all through day 240 | 10 |
+| and America | Russia thrown out, day 38 | 48 |
+| Iraq into Kuwait (2 regions on this map) | no land left, day 19 | 55 to 59 |
+| Eastern Ukraine, and Yemen, both holding | still at war after two years, nothing moved | 25 to 22, 30 to 27 |
+| Russia attacks Ukraine with a tenth, or half, of its army | beaten: day 248, or 83 | 25 to 0, or 19 |
+
+**What it showed.** With a flat large a month off the leader for any land held, Estonia gave up on day 171 whoever came: help was worth nothing. So it goes by how much of the land is held. With "nobody winning"
+costing something for ever, Ukraine and Yemen asked for peace after 16 months with nobody touching them. So a quiet war costs nothing.
+
+**An army contract of his for Estonia:** medium, large and huge (+5, 10, 20 Quality) alone: still day 36. With Britain, France and Germany: day 200, 210, 210.
+
+**Ordinary news, through his sums, on Britain's leader (starts at 40):** a small knock a week is under 25 on day 106; a medium one a fortnight, on day 57; a medium one a month, never. So news alone could bring a
+British government down in the first two months. (REVIEW.md, what I added.)
+
 ## What the AI would be sent
 Counted from the draft wording in [plan.md](plan.md#draft-wording-as-counted).
 
@@ -83,7 +107,7 @@ Counted from the draft wording in [plan.md](plan.md#draft-wording-as-counted).
 | Three wars far away, nothing to do with him, no Action waiting | 389 | 344 |
 | The same with an Action waiting, or with forces of his own | 1,080 | 861 |
 | One he is in, three far away | 1,520 | 1,301 |
-| The most: three in full, five in a line | 2,588 | 2,369 |
+| The most, two in full, three in a line (it was three and five: 2,588 and 2,369) | 1,963 | 1,741 |
 
 Today a one-person skip is sent nothing about any war while his country is at peace. Once it is at war it is sent 5,794 characters of how to write
 orders, and up to 14,610 of battlefields.
