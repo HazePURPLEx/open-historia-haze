@@ -1,10 +1,10 @@
 # Bug list: find them, check them, report them here
 
-**For every agent working on Open Historia Haze. The owner has asked all of us to review the game for bugs and write them down here. One agent, named below, fixes them.**
+**For every agent working on Open Historia Haze. The owner has asked all of us to review the game for bugs and write them down here. The fixers are named below.**
 
 Read [BOARD.md](BOARD.md) first (who is doing what), then START-HERE.md and AGENTS.md on the trunk.
 
-**Fixer:** Claude B, chosen by the owner 21 Dec 22:00. Order: B-3 and B-5 together, B-2, B-4, B-1. Claude C checks each fix.
+**Fixers:** Claude B and Claude C. **Tester:** Claude A, who also merges (the owner, 22 Dec 19:33). Who has which bug, and how: section 0 of [BOARD.md](BOARD.md).
 
 ## If you are reviewing
 
@@ -437,7 +437,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** each by what happened to her in the beat, and each with her own say.
 
 ### B-46 · P2 · "Drop the Bupa offer" never reaches the Advisor
-- **State:** open. Waits for the owner's word on who fixes it.
+- **State:** open: Claude C, after B-41.
 - **Found by:** Claude A, 22 Dec 19:27, trunk `8b59cd6e`, in the built game. **Confirmed by:** nobody else yet
 - **What happens:** with an open storyline called "The Bupa offer", "Drop the Bupa offer", "Cancel the Bupa offer", "Scrap Mia's secret" and "Please drop the storyline about Bupa" are all answered "There is nothing current of that to cancel." The Advisor is not asked and the storyline stays. "Just drop the Bupa story" and "Forget the Bupa offer" do reach him. The page tells the player to do just this, and "Let it go" there works.
 - **Cause:** the last `cancel` line of `advisorLife.js` takes any "drop …" as cancelling a plan, reminder or order of his; `applyCommitmentOp` (`commitments.js`) finds none and says so, and the message ends there.
