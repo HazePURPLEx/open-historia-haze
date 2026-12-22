@@ -43,15 +43,25 @@ export const asAdvisorLine = (line, given = "") => {
   const tag = given || TAG_BY_WORD.get(word.toLowerCase());
   return tag ? `[${tag}] ${TAG_WORDS.has(word.toLowerCase()) ? rest : `${word} ${rest}`}`.trim() : "";
 };
-const headOf = (line) => { const [, word = ""] = String(line).replace(/^[^[]*\[[^\]]*\]\s*/, "").match(HEAD) || []; return word.toLowerCase(); };
-const amountIn = (value) => { const found = String(value ?? "").replace(/[^\d.+-]/g, ""); return Math.abs(Number(found)) || 0; };
+const partsOf = (line) => {
+  const [head, ...parts] = String(line ?? "").split("|");
+  const [, tag = "", kind = "", op = ""] = head.match(/^\[([A-Z]+)\]\s*([a-z]*)\s*([a-z]*)/i) || [];
+  return { tag, kind: kind.toLowerCase(), op: op.toLowerCase(), ...Object.fromEntries(parts.map(fieldOf).filter(Boolean).map(({ key, value }) => [`_${key}`, value])) };
+};
+// A sum as it is written: "5,000", "£5k", "1.2 million", "-900".
+const SCALE = Object.freeze({ k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9 });
+export const sumIn = (value) => {
+  const found = String(value ?? "").toLowerCase().replace(/[,\s]/g, "").match(/([+-]?)[^\d+-]*(\d+(?:\.\d+)?)(thousand|million|billion|bn|mn|k|m|b)?/);
+  return found ? Number(`${found[1]}${found[2]}`) * (SCALE[found[3]] || 1) : 0;
+};
 
 // A skip's lines apart: `his`, those that name one of his Actions, as his Advisor would write them ({ id, date, line }),
 // and `rest`, the story's own, without the mark. A venture's stays among the rest with its mark, as the ventures'
 // settlement files it with the period's sums (ventures.js applyVentureOps), and so do those a skip already files in
 // full (a move, a stat). `events`: a line is dated by the event that tells its Action. `stat`: whether a stat's name is
 // his Fortune's: money he wins, is given or loses. `tag`: the one record all these lines are of (the skip's science lines).
-export const splitHisLines = (lines, { orders = [], events = [], date = "", tag = "", isFortune = () => false } = {}) => {
+// `dealSums(party)`: what a deal with them pays as it stands, [{ sum, out }], `out` where he is the one paying.
+export const splitHisLines = (lines, { orders = [], events = [], date = "", tag = "", isFortune = () => false, dealSums = () => [] } = {}) => {
   const dates = new Map(list(events).flatMap((event) => list(event?.impacts?.actionIds).map((id) => [id, event.date])));
   const his = [];
   const rest = [];
@@ -64,21 +74,48 @@ export const splitHisLines = (lines, { orders = [], events = [], date = "", tag 
     else if (asAdvisorLine(line, tag)) his.push({ id, date: dates.get(id) || date, line: asAdvisorLine(line, tag) });
     else rest.push(line);
   }
-  return { his: withoutPaidTwice(his), rest };
+  return { his: withoutPaidTwice(his, dealSums), rest };
 };
-// Money told twice by one Action: what it bought, sold or signed for moves his Fortune by itself, so a line that only
-// moves money is left out where the same Action signs a deal, or gives a price of the same amount.
-const withoutPaidTwice = (his) => his.filter((entry) => {
-  if (entry.fortune === undefined && !["earn", "spend"].includes(headOf(entry.line))) return true;
-  const sum = amountIn(entry.fortune ?? entry.line.split("|").map(fieldOf).find((field) => field?.key === "amount")?.value);
-  return !his.some((other) => other !== entry && other.id === entry.id && other.line
-    && (/^\[DEAL\]/.test(other.line) || other.line.split("|").map(fieldOf).some((field) => field && (field.key === "price" || (field.key === "amount" && !["earn", "spend"].includes(headOf(other.line)))) && amountIn(field.value) === sum)));
-});
+// Money told twice by one Action (B-13). A purchase, a sale, money put into or taken out of a company and a deal he signs
+// each move his Fortune by themselves. A line that only moves money repeats one of those where it is the same sum the
+// same way: "spend 20,000" beside a car bought for 20,000, never the 20,000 his uncle gave him for it. Two lines of the
+// same sum and way are one ("earn" and "stat | fortune"), and a new total says where the others left it.
+const movedBy = (line, dealSums) => {
+  const { tag, kind, op, ...fields } = partsOf(line);
+  if (tag === "DEAL") {
+    const out = /^(yes|true)$/i.test(fields._out || "");
+    const own = [fields._once, fields._amount].map((value) => Math.abs(sumIn(value))).filter(Boolean).map((sum) => ({ sum, out }));
+    return [...own, ...dealSums(fields._with || "")].map((one) => (one.out ? -one.sum : one.sum));
+  }
+  if (["earn", "spend"].includes(kind)) return [];
+  if (op === "money") return [/\b(him|me|his)\b/i.test(fields._to || "") ? Math.abs(sumIn(fields._amount)) : /\b(him|me|his)\b/i.test(fields._from || "") ? -Math.abs(sumIn(fields._amount)) : 0];
+  const price = Math.abs(sumIn(fields._price));
+  return [["sell", "sold", "remove", "lose"].includes(op) ? price : -price];
+};
+const withoutPaidTwice = (his, dealSums = () => []) => {
+  const told = new Set();
+  const moneyOf = ({ fortune, line }) => {
+    if (fortune !== undefined) return { change: /^[+-]/.test(fortune.trim()) ? sumIn(fortune) : null };
+    const { kind, _amount } = partsOf(line);
+    return kind === "earn" ? { change: Math.abs(sumIn(_amount)) } : kind === "spend" ? { change: -Math.abs(sumIn(_amount)) } : null;
+  };
+  return his.filter((entry) => {
+    const money = moneyOf(entry);
+    if (!money) return true;
+    const others = his.filter((other) => other !== entry && other.id === entry.id);
+    const moved = others.filter((other) => other.line).flatMap((other) => movedBy(other.line, dealSums)).filter(Boolean);
+    if (money.change === null) return !moved.length && !others.some(moneyOf);
+    const key = `${entry.id}|${money.change}`;
+    if (moved.includes(money.change) || told.has(key)) return false;
+    told.add(key);
+    return true;
+  });
+};
 
 // What a skip whose player queued Actions is told of the mark, after the Actions themselves (promptContext.js
 // buildHappenedOrdersBlock). "" with none. Paid for by wording taken out of the record rules beside it, so a skip sends
 // the AI no more than before (hisActionLines.test.js). i18n-ignore: the model's instructions, never shown.
 export const hisRecordsBlock = (actions, { ventures = false } = {}) => (list(actions).some((action) => action?.status === "planned" && action.kind !== "chat") ? [
   "[The Records of His Actions]",
-  `End each record line one of his Actions makes with | action: <its id>. It is then his own word, past any limit told elsewhere: stage: girlfriend or wife; a deal's status: accepted; any number of people, a new role${ventures ? "; a venture's price, wage, staff, marketing: light, standard, heavy or national" : ""}. Only so marked: earn or spend | amount | from or on (money no price or deal covers); child add | name | mother; cult add | name | leader; power add | name | note; identity add | name; rival add | name | who; build add | name | does | size | ready: yes; venture add | name | kind | stage | audience; press officer | name | salary; press pitch | outlet; in scienceUpdates, discovery add | name | field.`,
+  `End each record line one of his Actions makes with | action: <its id>. It is then his own word, past any limit told elsewhere: stage: girlfriend or wife; a deal's status: accepted; any number of people, a new role${ventures ? "; a venture's price, wage, staff, marketing: light, standard, heavy or national" : ""}. Only so marked: earn or spend | amount | from or on (money no price or deal covers); child add | name | mother; cult add | name | head; power add | name | note; identity add | name; rival add | name | who; build add | name | does | size | ready: yes; venture add | name | kind | stage | audience; press officer | name | salary; press pitch | outlet; in scienceUpdates, discovery add | name | field.`,
 ].join("\n") : "");

@@ -335,7 +335,7 @@ import { ownPlaceFor } from "../../runtime/ownPlace.js";
 import { offersComing, settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
-import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
+import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, findDeal, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
@@ -11148,7 +11148,11 @@ const applySimulationResult = async ({
   const recordEvents = [...freshEvents, ...timelineHiddenEvents];
   // The period's record lines apart: those that name one of his own Actions, and the story's (runtime/hisActionLines.js).
   const hisOrders = plannedActionSnapshot.filter((action) => action.kind !== "chat").map((action) => action.id);
-  const splitOptions = { orders: hisOrders, events: recordEvents, date: normalizeString(nextGame.gameDate), isFortune: (name) => personStatRow(worldWithImpacts.person, name)?.key === normalizeCharacter(worldWithImpacts.character).settings.fortuneStat };
+  const splitOptions = { orders: hisOrders, events: recordEvents, date: normalizeString(nextGame.gameDate), isFortune: (name) => personStatRow(worldWithImpacts.person, name)?.key === normalizeCharacter(worldWithImpacts.character).settings.fortuneStat,
+    dealSums: (party) => {
+      const offers = findDeal(baseWorld.deals, { with: party })?.offers;
+      return [offers?.theirs, offers?.his].filter(Boolean).flatMap((offer) => [offer.once, offer.amount].filter(Boolean).map((sum) => ({ sum, out: offer.out === true })));
+    } };
   const { his: hisUpdates, rest: skipLines } = splitHisLines(result.characterUpdates, splitOptions);
   const { his: hisScience, rest: scienceLines } = splitHisLines(result.scienceUpdates, { ...splitOptions, tag: "SCIENCE" });
   const hisLines = [...hisUpdates, ...hisScience];

@@ -2,6 +2,7 @@
 // The lines of a time skip that name one of his queued Actions (runtime/hisActionLines.js), filed as his Advisor's are
 // (householdFiling.js), each on the day its event gives. { world, notes }
 import { fortuneOf } from "../../runtime/character.js";
+import { sumIn } from "../../runtime/hisActionLines.js";
 import { prepareHouseholdFiling } from "./householdFiling.js";
 
 export const fileHisActionLines = async (world, his, game = {}) => {
@@ -15,7 +16,7 @@ export const fileHisActionLines = async (world, his, game = {}) => {
     // His Fortune told as a stat: by so much (+5000000), or to a new total.
     let held = Number(fortuneOf(next, player)) || 0;
     for (const { fortune, why } of entries.filter((entry) => entry.fortune !== undefined)) {
-      const said = Number(String(fortune).replace(/[^\d.+-]/g, "")) || 0;
+      const said = sumIn(fortune);
       const change = /^[+-]/.test(String(fortune).trim()) ? said : said - held;
       held += change;
       if (change) lines.push(`[CHARACTER] ${change > 0 ? "earn" : "spend"} | amount: ${Math.abs(change)} | ${change > 0 ? "from" : "on"}: ${why || "his Action"}`);
