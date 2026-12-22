@@ -26,7 +26,7 @@ pointless, there are several, and there is some depth. It takes the place of "Si
 | support | **Trust in the system** `trust` | 540 | services 0.3, leader 0.15, prices 0.1 | unity, calm; movements grow faster when low | people look for something new | start a movement |
 | stability | **Order** `order` | 45 | leader 0.35, trust 0.3, pay 0.3 | growth, the country's name | riots | calm it or use it |
 | stability | **Unity** `unity` | 365 | trust 0.4, order 0.2 | loyalty | a region votes on leaving | pick a side |
-| stability | **Army and police** `loyalty` | 180 | leader 0.25, money 0.25, unity 0.2 | how well it fights (war's Quality), whom it obeys | a coup is possible | generals who are his |
+| stability | **Army and police** `loyalty` | 180 | leader 0.25, money 0.25, unity 0.2 | whom it obeys: under 25 it won't attack | a coup is possible | generals who are his |
 | influence | **Trade** `trade` | 120 | friends 0.4, name 0.3 | growth, prices | empty shelves | own the ships |
 | influence | **Friends abroad** `friends` | 240 | name 0.4 | who joins its wars, trade | cut off | be the one who can still talk to them |
 | influence | **Good name** `name` | 90 | order 0.3 | trade, friends | an outcast | clean it up, or buy cheap |
@@ -49,7 +49,7 @@ Sizes on one part: small 2, medium 5, large 10, huge 20. On a headline that come
 - A scandal (leader, large): Support 42 to 38 after a month, 42 again after six.
 - 100,000 jobs from him, for good: after three years Economy 67 to 74, Living 60 to 66, Support 42 to 48, Stability 80 to 84.
 - A bank crash: Economy 67 to 57 after a year; Support is at its lowest, 34, only after three.
-- A losing war: Support 42 to 28 after six months, 14 after twelve. Claude C's war row sets the final figures.
+- A losing war: Support 42 to 28 after six months, 14 after twelve. **Claude C's war row (`plan/war`) replaces this run,** but for a war being won: see `war-review.md`.
 - The real news in the 6.6 save, sized by me: Support 42 to 38 in 60 days.
 
 ## A fault in the old sums, put right here

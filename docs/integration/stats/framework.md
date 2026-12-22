@@ -120,7 +120,7 @@ A system changes only what is in its last column.
 |---|---|---|---|
 | Economy | Claude A | Stability, influence, trade, projects, his companies | Economy, living standards, budget |
 | Politics | Claude B | Support, stability, his grip, who is winning a war | Who governs, who decides on war and peace, laws, pushes on support and stability |
-| War | Claude C | Military, budget, allies, supplies | Who is at war, who is winning, land taken, weariness, blockades, pushes on economy and military |
+| War | Claude C | See the War row in `plan/war`, with the changes in `war-review.md` | The same |
 | The world | Claude A | Influence, treaties kept or broken | Trade, allies |
 | The player | | All of it | Companies, money, grip, Actions |
 
