@@ -8,6 +8,7 @@ import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
 import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
+import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 
@@ -157,6 +158,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           </div>
         )}
 
+        {/* On a phone the Living Atlas stands above the bar, beside the advisor's button: one more in the bar put its
+            first under search. */}
+        {isMobile && <AtlasControl alone />}
+
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}
         <div
           ref={bar}
@@ -255,6 +260,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             </button>
           ))}
 
+          {!isMobile && <AtlasControl compact={wordless} />}
           {/* Find me: the map flies to where he is today (Map/LifeLayers.jsx). */}
           {whereHeIs && !onMoon && (
             <button

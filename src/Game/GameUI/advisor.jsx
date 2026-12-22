@@ -1782,6 +1782,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     if (world.activeInteractive || world.scene) throw new Error("Finish the current scene first.");
                     outcome = executeAdvisorCommand(world, text, {
                         player: playerCountry, date: gameDate, round: gameRound, id: request.id, chief: true, shared: false,
+                        events: moment.events,
                     });
                     if (!outcome) throw new Error("The Advisor or order changed. Please check before sending again.");
                     if (outcome.fileLines?.length) {

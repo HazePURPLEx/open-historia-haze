@@ -9,6 +9,7 @@ import { basemapShownFor, scenarioMapsOfWorld } from "../../runtime/basemapPick.
 import { buildScenarioTerrainStyle, publishShownRelief } from "./scenarioTerrain.js";
 import TiledBasemapOffer from "./TiledBasemapOffer.jsx";
 import { dismissTiledUpdate, isTiledUpdateDismissed } from "../../runtime/tiledBasemaps.js";
+import { useAtlasChoice } from "./atlas/host/useAtlas.js";
 import MapScene from "./MapScene.jsx";
 import { loadNatGeoDarkStyle } from "./natGeoDarkStyle.js";
 
@@ -840,6 +841,8 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     else if (earthViewRef.current) viewStateRef.current = earthViewRef.current;
     lastBodyRef.current = body;
   }
+  const atlasOwner = useAtlasChoice({ globe: isGlobe, body, background: worldBackground || effectiveBgDeclared,
+    builtin: shownMap.kind === "builtin" && !natGeoDarkActive });
   const worldStyle = useMemo(() => {
     if (onMoon) return buildBodyStyle(body);
     if (natGeoDarkActive) {
@@ -1309,7 +1312,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         // after the first mount's idle was lost with that instance.
         pixelRatio={1}
         projection={mapProjection}
-        terrain={terrain}
+        terrain={atlasOwner ? null : terrain}
         mapStyle={worldStyle}
         onLoad={handleMapLoad}
         onIdle={handleIdle}
@@ -1317,7 +1320,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         onMove={handleMove}
         onMoveEnd={handleMoveEnd}
       >
-        <MapScene isGlobe={isGlobe} body={body} />
+        <MapScene isGlobe={isGlobe} body={body} atlasOwner={atlasOwner} />
       </Map>
       {isGlobe && (
         <canvas

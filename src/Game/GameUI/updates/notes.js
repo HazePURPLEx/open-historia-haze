@@ -68,6 +68,50 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // Lasting public changes (runtime/worldChanges.js): a life-sim skip's tagged reports and adopted inventions.
+    id: "2026-12-world-changes",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "What changed at home",
+      items: [
+        "Time skips now remember lasting public changes at home, like a new rail line opening or closing, long after the headline.",
+        "Your inventions that your country has adopted are remembered the same way.",
+        "Say World changes to your chief Advisor to see the list.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-living-atlas",
+    kind: "major",
+    date: "2026-12-22",
+    banners: [{
+      theme: "livingAtlas",
+      title: "Living Atlas",
+      lead: "On the flat political map, press Atlas beside the map modes to try it. Press it again for your usual map.",
+      sections: [
+        { heading: "A sharper world", icon: "palette", items: ["Countries in deeper colours, with real mountains, sea depths and coasts that stay sharp as you zoom in."] },
+        { heading: "Streets anywhere", icon: "map", items: ["Zoom in anywhere in the world to see its real streets, parks, railways and buildings.", "Streets come over the internet as you look. If you're offline, you still have the world map."] },
+        { heading: "Find your way home", icon: "people", items: ["Your home, people and places show on the streets wherever the game knows the spot. Your choice stays with this game on this device."] },
+      ],
+    }],
+  },
+  {
+    // lifeOnMap.js, lifeLayerStyle.js, Roboticist 6.6 (HazePURPLEx, 2026-12-22).
+    id: "2026-12-people-on-the-map",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "People stand where they are",
+      items: [
+        "The people in your life now stand in their own part of the city, not in one ring around you.",
+        "People a few streets apart share a number until you zoom in. Click it to part them.",
+        "Names move to a clear side, so they no longer cover another icon.",
+        "New 6.6 games: you start on the map in Hackney, and each woman is in her own district.",
+      ],
+    }],
+  },
+  {
     // advisorProposals.js homeOfLine, character.js withHomeNamed, advisorFiling.js homeMove (BUGS.md B-27; HazePURPLEx, 2026-12-22).
     id: "2026-12-moving-home",
     kind: "minor",

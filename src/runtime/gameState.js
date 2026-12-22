@@ -151,6 +151,7 @@ import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
 import { syncPeople } from "./people.js";
+import { changeSubject } from "./worldChanges.js";
 import { normalizeKnownBy, normalizeLifeKind } from "./lifeEvents.js";
 import { BECAUSE } from "./lifeBecause.js";
 import { normalizeVentures } from "./ventures.js";
@@ -3878,6 +3879,8 @@ export const normalizeEventEntry = (entry, index = 0) => {
   const concerns = normalizeEventConcerns(entry.concerns, { toName: (name) => toCountryName(name) });
   const interactiveTranscript = normalizeRenamedKind(entry.kind) === "interactive"
     ? normalizeInteractiveTranscript(entry.interactiveTranscript) : null;
+  // Checked on the event as it is saved (its kind folded as normalizeLifeKind folds it), so "Country" counts too.
+  const subject = entry.changeSubject && changeSubject({ ...entry, life: normalizeLifeKind(entry.life), title, concerns, audience });
   const ordinaryFiscalEffect=normalizeOrdinaryFiscalEffect(entry.fiscalEffect);
   const fiscalClaim=normalizeFiscalClaim(entry.fiscalClaim,presentation.description);
   const fiscalIncomplete=entry.fiscalEffectIncomplete===true
@@ -3898,6 +3901,7 @@ export const normalizeEventEntry = (entry, index = 0) => {
     ...(audience.length ? { audience } : {}),
     // A life-sim skip's kind of event (runtime/lifeEvents.js): his private life, his country's news or a world
     // roundup, and for his life who was there. Only when present, so an event without saves exactly as before.
+    ...(subject ? { changeSubject: subject } : {}),
     ...(normalizeLifeKind(entry.life) ? { life: normalizeLifeKind(entry.life) } : {}),
     ...(normalizeLifeKind(entry.life) === "life" && normalizeKnownBy(entry.knownBy).length ? { knownBy: normalizeKnownBy(entry.knownBy) } : {}),
     // And whether he did it in front of the world: then it is everyone's news (lifeEvents.js isPrivateLifeEvent).

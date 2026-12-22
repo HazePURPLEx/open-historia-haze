@@ -11,7 +11,7 @@
 // No guessing from words: a name is on the map or it is asked about.
 //
 // Pure, and runs in bare node: the map's places are handed in (placeFinder).
-import { normalizeCharacter } from "./character.js";
+import { holderOf, normalizeCharacter } from "./character.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizePlaceText } from "./placeSearch.js";
 import { dayPlan, normalizeSchedule } from "./schedule.js";
@@ -143,20 +143,35 @@ const ringed = (things, him) => {
   });
 };
 
-// Near him: what is within this of where he is goes with him (shown round him close in, and further out counted on his
-// marker, where a count of its own would be hidden under him).
+// Near him: what is within this of where he is is counted on his marker further out, where a count of its own would be
+// hidden under him.
 export const NEAR_HIM_KM = 15;
+// At his door: close enough that his marker would cover it until the map is down to its streets. It is set round him;
+// anything further stands where it is ("These icons all appear directly on the player atm looks awkward", HazePURPLEx,
+// 2026-12-22: everyone within 15 km was in one ring round him, from Putney to Hackney).
+export const AT_HIS_DOOR_KM = 1;
 
 // Him and his world on `date`: { him, things, unplaced }.
 //   him       { lng, lat, where, away } where he is that day (his schedule's day), or null where it is not known
 //   things    [{ kind, name, detail, where, lng, lat, secret, offset }] his homes, cars, businesses, studies, work and
 //             people; `offset` where to draw it from its spot, in pixels (ringed); `spot` whether it is the place's own
-//             spot or only its town's; `nearHim` within NEAR_HIM_KM of him
+//             spot or only its town's; `nearHim` within NEAR_HIM_KM of him, `atHim` within AT_HIS_DOOR_KM
 //   unplaced  [{ kind, name, place }] what could not be found: `place` the name not found ("" where none is given)
 export const lifeOnMap = (world, date, find) => {
   const locate = typeof find === "function" ? find : () => null;
   const unplaced = [];
   const ask = (kind, name, place) => unplaced.push({ kind, name: oneLine(name, 120), place: oneLine(place, 120) });
+
+  const c = normalizeCharacter(world?.character);
+  // A home of his by its own name where that is pinned ("Rented room in a shared house in Hackney"), else by where it
+  // says it is ("London", no more than the city's middle).
+  const homeAt = (item) => {
+    const own = locate(item.name);
+    return own?.spot ? own : (item.location ? locate(item.location) : null) || own;
+  };
+  // The one he lives in himself (not one of his identities').
+  const lived = c.possessions.find((item) => item.home && item.category === HOMES && !holderOf(c, item)) || null;
+  const sameName = (a, b) => Boolean(normalizePlaceText(a)) && normalizePlaceText(a) === normalizePlaceText(b);
 
   // Where he is: the day's place, else what the day says it is near, else his home.
   let him = null;
@@ -176,17 +191,19 @@ export const lifeOnMap = (world, date, find) => {
     const home = locate(schedule.settings.home);
     if (home) him = { lng: home.lng, lat: home.lat, where: schedule.settings.home, away: false };
   }
+  // At home, and his sheet says which home that is: at its own spot, where the diary knows only its town or nothing.
+  const atHome = !day?.away && lived && (!where || [lived.name, lived.location].some((said) => sameName(where, said))) ? homeAt(lived) : null;
+  if (atHome?.spot || (atHome && !him && !where)) him = { lng: atHome.lng, lat: atHome.lat, where: where || lived.location || lived.name, away: false };
 
   const things = [];
-  const place = (kind, name, said, detail = "", { secret = false, askIfNone = false } = {}) => {
-    const at = said ? locate(said) : null;
+  const place = (kind, name, said, detail = "", { secret = false, askIfNone = false, found = null } = {}) => {
+    const at = found || (said ? locate(said) : null);
     if (at) things.push({ kind, name: oneLine(name, 120), detail: oneLine(detail, 160), where: oneLine(said, 120), lng: at.lng, lat: at.lat, spot: at.spot !== false, secret: Boolean(secret) });
     else if (said || askIfNone) ask(kind, name, said);
   };
 
-  const c = normalizeCharacter(world?.character);
   for (const item of c.possessions) {
-    if (item.category === HOMES) place("home", item.name, item.location || item.name, item.location && item.location !== item.name ? item.location : "", { secret: item.secret });
+    if (item.category === HOMES) place("home", item.name, item.location || item.name, item.location && item.location !== item.name ? item.location : "", { secret: item.secret, found: homeAt(item) });
     else if (item.category === VEHICLES && item.location) place("vehicle", item.name, item.location, item.location, { secret: item.secret });
   }
   for (const business of c.businesses) {
@@ -211,8 +228,8 @@ export const lifeOnMap = (world, date, find) => {
     seen.add(key);
     return true;
   });
-  const near = (thing) => Boolean(him) && kilometres(thing, him) <= NEAR_HIM_KM;
-  return { him, things: ringed(things, him).map((thing) => ({ ...thing, nearHim: near(thing) })), unplaced: once };
+  const within = (thing, km) => Boolean(him) && kilometres(thing, him) <= km;
+  return { him, things: ringed(things, him).map((thing) => ({ ...thing, nearHim: within(thing, NEAR_HIM_KM), atHim: within(thing, AT_HIS_DOOR_KM) })), unplaced: once };
 };
 
 // The size of a thing's name on the map (Game/Map/LifeLayers.jsx), in pixels.
@@ -244,25 +261,27 @@ const thingFeatures = (things, first = 1) => ({
     properties: { kind: thing.kind, name: thing.name, detail: thing.detail, where: thing.where, secret: thing.secret ? 1 : 0, slot: thing.slot ?? 0, nameAnchor: nameOf(thing.offset).nameAnchor },
   })),
 });
-// The map's data: his marker (with how many of his things are near him); his things near him, round him in a ring
-// (nearRing: closer in than their counts, but not yet close enough to tell a street apart, where a count of them sat
-// half under his marker) and each at its own spot (nearHim: once close enough); and the rest (counted together
-// further out).
+// The map's data: his marker (with how many of his things are near him); those at his door, round him in a ring
+// (nearRing: until the map is close enough to tell a street apart) and each at its own spot (nearHim: once it is);
+// those further off but near him, each where it is (around); and the rest (counted together further out).
 export const lifeFeatures = ({ him, things } = {}, { label = "" } = {}) => {
   const all = things ?? [];
   const near = all.filter((thing) => thing.nearHim);
+  const door = near.filter((thing) => thing.atHim);
+  const around = near.filter((thing) => !thing.atHim);
   const far = all.filter((thing) => !thing.nearHim);
   return {
     him: {
       type: "FeatureCollection",
       features: him ? [{ type: "Feature", geometry: { type: "Point", coordinates: [him.lng, him.lat] }, properties: { label: oneLine(label, 40) || "You", initial: (oneLine(label, 40).match(/\p{L}|\p{N}/u)?.[0] || "•").toUpperCase(), where: him.where, away: him.away ? 1 : 0, near: near.length } }] : [],
     },
-    nearHim: thingFeatures(near, 1),
-    nearRing: thingFeatures(him ? near.map((thing, index) => {
-      const slot = hisRingSlot(near.length, index);
+    nearHim: thingFeatures(door, 1),
+    nearRing: thingFeatures(him ? door.map((thing, index) => {
+      const slot = hisRingSlot(door.length, index);
       return { ...thing, lng: him.lng, lat: him.lat, slot, offset: ringOffsetOf(slot) };
-    }) : [], near.length + 1),
-    things: thingFeatures(far, 2 * near.length + 1),
+    }) : [], door.length + 1),
+    around: thingFeatures(around, 2 * door.length + 1),
+    things: thingFeatures(far, 2 * door.length + around.length + 1),
   };
 };
 
