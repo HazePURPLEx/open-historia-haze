@@ -69,6 +69,20 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // skipNights.js (HazePURPLEx, 2026-12-21).
+    id: "2026-12-skip-nights",
+    kind: "minor",
+    date: "2026-12-21",
+    banners: [{
+      title: "Nights during a time skip count",
+      items: [
+        "When a time skip has you spend the night with a woman you've been with before, it now goes in the night log.",
+        "Dick's numbers, his regular and his mood keep up with it. His stage still goes by the scenes you play.",
+        "A first night with someone still waits for its own scene.",
+      ],
+    }],
+  },
+  {
     // ventures.js withAiStaff, workBoost, launchCrowd, staffOrder (BUGS.md B-1, B-2, B-3 and B-5; HazePURPLEx, 2026-12-21).
     id: "2026-12-ventures-grow",
     kind: "minor",

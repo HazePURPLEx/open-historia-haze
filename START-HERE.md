@@ -45,6 +45,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **22 Dec · Nights in a time skip count.** The skip names a night with a woman he has been with before (`night | with: … | dates: …`), and `src/runtime/skipNights.js` logs it, so Dick's count and mood follow. Never a first night, never anyone under 18 on the day of the night, and his stage does not move by it. Such a night is marked `skip` and gives way to a fuller word on the same day (the Advisor's line, a report, a scene).
 - **21 Dec · An Action never fails (B-10 on the board).** The skip's prompts, the difficulty rule and the 6.6 scenario file no longer call his orders attempts, and an event in which one fails does not count as its answer. Means, reach, the era's science and the difficulty decide only what he left open. **A new 6.6 game must be started from the new `scenarios/Fate-London-Roboticist-6.6-Scenario.zip`:** a game takes its prompts from its scenario. Test: `src/Game/AI/actionsNeverFail.test.js`.
 - **21 Dec · Ventures fixed (B-1 to B-5 on the board).** An AI that runs a venture counts as its staff in every sum (`withAiStaff`, never a place people visit); an app run by its manager grows as before the business update, with its crowd once at quality 90; his own Action to hire or set marketing wins over any manager, where the skip's line names the Action by its id (`action: <id>`), and those he hired stay (`staffOrder`); a journalist's event card goes to his press officer. Code: `src/runtime/ventures.js`; tests `aiStaff.test.js`, `ventureOrders.test.js`, `ventureGrowth.test.js`. Report: [docs/integration/ventures/ai-staff-and-actions.md](docs/integration/ventures/ai-staff-and-actions.md).
 - **21 Dec · The day's work reviewed.** Fixed: his wealth counted a company under a holding twice; a listed holding's base worth grew with its own price; an investor card named the wrong payee; a company in a secret identity's name counted in a public holding; the press officer left where no Fortune is kept; a journalist's event card still came to him with one. Names from the owner's save were taken out of the day's tests and report. Shared rules: `parentsAmong`, `sharesAmong`, `worthAmong`, `holderFirmOf`, `withGroupWorths` in `src/runtime/character.js`.
@@ -101,7 +102,6 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 - **JAX:** orders are recognised only in set phrasings ("Continue my research on X", "Build an advanced AI for research"); anything else goes to the Advisor as usual. The fix that fits the no-keyword rule is a `RESEARCH >` command and a "Set as research goal" button in Science. Not started.
 - **`persistent-world-changes-2`:** reviewed and ready; it needs his yes to its small prompt cost.
 - **Known gaps he has been told about, not yet started:**
-  - time skips do not add to Dick's night log, so his numbers and mood go stale;
   - reviews only come from played scenes;
   - nothing checks that time skips record what they tell, as the Advisor's chat is checked;
   - skips do not know where the last scene ended;
