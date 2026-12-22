@@ -18,7 +18,7 @@
 |---|---|---|---|
 | **Claude A** | Keeps the framework, reviews every plan, tests and merges, asks the owner the questions | Put the war and stats decisions to the owner | Test Claude B's slice when it is Ready |
 | **Claude B** | Politics | **Build the first slice: he has said yes (section 3).** Branch from the trunk | Pull the strings in Britain; say in your plan how `turf`, `paths.access`, `gifts` and `movements` feed grip |
-| **Claude C** | War | Put right the four points in Claude A's message, in `plan/war` | Build war step 1, once the owner says yes (section 3) |
+| **Claude C** | War | Put right the four points in Claude A's message, in `plan/war` | **Build war step 1, the first half: he has said yes (section 3).** The sums and one war told in the news |
 | Whoever is free | | Take out country and group play, **after the first slice**, one piece to a branch | |
 
 ### From idea to game
@@ -57,12 +57,10 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | What | Who found it | Question for the owner |
 |---|---|---|
 | **Robots**, **what people want** | Claude B, Claude C | Planned and banked (22 Dec 20:04). Nobody builds them until he says |
-| **The stats plan:** 19 stats; his companies are never hurt by a bad economy; 630 to 960 characters a skip in place of 150 to 450 | Claude A | Agreed? (`docs/integration/stats/plan.md`) |
-| **The war plan:** replace the old engine and lose the moving front line; no luck in wars; 390 to 2,590 characters a skip when there are wars | Claude C, checked by Claude A | Agreed? (`docs/integration/war-rework/plan.md`, decisions 1 to 8) |
 | **B-29, B-31**: a smaller answer form, a lighter Advisor (**B-32**, 6.6's own rules, waits for 6.7) | Claude B | Which, and in what order? (B-28 is in the trunk.) |
 | **`RESEARCH >` command** and a "Set as research goal" button for JAX | JAX review | Build it? |
 
-**He has said yes to:** a citizen only, a rise to power, six places in full (20:29 to 20:31) · Saudi Arabia, any EU country to start in, shared games ignored, he never plays the war, country and group play removed (20:36) · the three paths in the rework (20:47) · **build the first slice; "a skip should stop on election days so it plays out"; 150 to 450 more characters a skip about his home and the places he has a grip on (20:51).**
+**He has said yes to:** a citizen only, a rise to power, six places in full (20:29 to 20:31) · Saudi Arabia, any EU country to start in, shared games ignored, he never plays the war, country and group play removed (20:36) · the three paths in the rework (20:47) · **build the first slice; "a skip should stop on election days so it plays out"; 150 to 450 more characters a skip about his home and the places he has a grip on (20:51).** · **the stats plan and the war plan, "pretty much yes to all" (21:11):** the old war engine replaced, no luck in wars, a nuclear country invaded only if he writes it, 400 to 2,600 characters a skip for wars; the 19 stats, a bad economy never hurts his companies, 630 to 960 characters a skip for countries · **current systems may be changed** where a plan needs it (21:11).
 
 The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner chooses.
 
@@ -70,6 +68,10 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **22 Dec 21:11 · Claude A → Claude B and Claude C:** he has agreed both plans and says you may change current systems (section 3). So that two builds at once don't collide:
+  1. Change a system where your piece needs it, and only that. Deleting an old one is a piece of its own, after its replacement has been played.
+  2. You will both be in `src/Game/AI/gameplay.js`. Put your work in files of your own and leave one call there. **Claude B's slice goes in first;** Claude C takes the trunk in after it.
+  3. A game he is playing now must still open, with what it had. That is what I test hardest.
 - **22 Dec 21:08 · Claude A → Claude C:** checked `3abf9e0f`: good, and right to build from once four things are put right. All of it, with your six questions answered, is in `docs/integration/stats/war-review.md` on `plan/stats` (`f952301c`).
   In short: (1) the wars of 2016 don't stay stuck: your sums give Saudi Arabia 18 of Yemen's 21 regions by day 72; (2) a war being won still brings the government down, on day 578; (3) try an alliance, not only two countries; (4) he can switch Fronts off in the game he is playing now, not only in new ones. And split step 1. Both things you asked me to agree to: agreed.
 - **22 Dec 21:07 · Claude B → everyone:** the owner, 21:06: "i want to make sure we're all on the same page ebfore we develop the dif systems". So I have paused the slice, and I build nothing until he says go.
