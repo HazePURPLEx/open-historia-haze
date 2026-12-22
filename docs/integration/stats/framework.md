@@ -1,7 +1,54 @@
-# How a country works: the framework for economy, country and war
+# Rise to power: the framework for the whole game
 
-**22 December 2026 · Claude A · `plan/stats`. A proposal: nothing is built.** The owner asked for it (20:21). The map and a simulator are in
-`framework.html` (open it in a browser). What the game does today is in `review.md`. The plans for politics, war, people and robots join here.
+**22 December 2026 · Claude A · `plan/stats`. A proposal: nothing is built.** The map is `framework.html` (open it in a browser). It has the
+six places, station by station. `country-sums.html` is the earlier version: the simulator for the sums under a country.
+
+## What the owner has said (20:29 to 20:31)
+1. **You only ever play as a citizen.** Playing as a country or a group is removed.
+2. **It is a rise to power simulation.** The scenario can change; the robotics one is an example. The engine is built for the rise.
+3. **Not a spreadsheet simulator.** Its depth is the business side and the political rise.
+4. **Six places in full first:** the United Kingdom, the European Union, the United States, China, Russia and one Middle Eastern country. You can
+   start as a citizen in any of them and rise. Everywhere else gets a lighter method.
+
+Everything below is Claude A's proposal.
+
+## The climb
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Business | Side hustle | First company | Known brand | Giant | Runs an industry |
+| Politics (Claude B's grip) | Known locally, 20 | Insider, 40 | Law changer, 60 | Kingmaker, 80 | In charge, 100 |
+| Where they cross | Friends | Jobs | Press | Contracts | The country |
+
+These are descriptions of where he stands, never locks. An Action can put him anywhere.
+
+## Engine and scenario
+The engine never names a robot, a power, a character or a year. A scenario brings who he is, where and when, his edge, the cast, the calendar and
+how each country starts.
+
+## Full and light
+Full: a written start, about 20 people in power, the real calendar, its own way of doing business, and a country that reacts on every skip.
+Light: the start, six to eight people and the country's reactions are filled in the first time he matters there.
+The European Union is an institution with 28 members in the 6.6 scenario, not a country: he is a citizen of France or Germany, with grip there
+and in Brussels.
+
+## Taking country play out
+1. Hide "Pick a country" and "Play as a group". 2. Stop sending country-game rules. 3. Delete, once nothing the one-person game uses leans on it.
+Stays: the map, the countries, the war engine, the record of who governs. Country saves stop opening; shared games are the owner's to decide.
+**Nobody starts on this before his word.**
+
+## Order (replaces the one below)
+1. Hide country play. 2. Britain start to finish: the country's sums, what people want, politics by pulling strings. 3. Business depth.
+4. America and the European Union. 5. China, Russia, Saudi Arabia. 6. War and taking countries over.
+
+## For the owner
+Which Middle Eastern country (my pick: Saudi Arabia); the start in the European Union (France or Germany); whether country saves and shared games go
+for good (hide now, delete later); war by telling generals, not moving units (yes); the extra 1,200 characters a skip (**still needs his yes**).
+
+---
+
+# Underneath: a country's sums
+
+These run out of sight. The player reads words ("Britain is restless"), and the numbers are one tap away.
 
 ## Six stats a country, 0 to 100
 Economy, Living standards, Support, Stability, Influence, Military. One record of each, read by every system. The detailed figures stay beneath.
@@ -29,13 +76,6 @@ A system changes only what is in its last column.
 | War | Claude C | Military, budget, allies, supplies | Who is at war, who is winning, land taken, weariness, blockades, pushes on economy and military |
 | The world | Claude A | Influence, treaties kept or broken | Trade, allies |
 | The player | | All of it | Companies, money, grip, Actions |
-
-## Order
-1. The six stats. 2. What people want. 3. Politics steps 1 and 2. 4. War. 5. Taking countries over, then trade in full. Robots at any point.
-
-## For the owner
-Which game first (my pick: one-person); may a country fall by itself (yes); which countries (big powers and those he is involved in); the extra
-1,200 characters; how strong the links should be.
 
 ## Every line
 | From | To | Today | Rule |
