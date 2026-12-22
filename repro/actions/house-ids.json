@@ -168,7 +168,7 @@
  ],
  "lines": [
   "child add | name: Ivy | mother: Harriet Penrose | born: 2016-01-05 | action: e-1",
-  "cult add | name: The Quiet Flame | leader: Saskia Lowther-Hale | action: e-2",
+  "cult add | name: The Quiet Flame | head: Saskia Lowther-Hale | action: e-2",
   "venture add | name: Pingle | kind: app | stage: launched | audience: 40000 | subscription: 3 | paying: 10 | action: e-3",
   "business sell | name: Nova Ltd | price: 500000 | action: e-4",
   "earn | amount: 500000 | from: selling Nova Ltd | action: e-4",

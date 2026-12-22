@@ -1,0 +1,37 @@
+{
+ "actions": [
+  {
+   "id": "a-6",
+   "title": "Law",
+   "text": "Parliament passes the Robot Rights Act on 5 January"
+  },
+  {
+   "id": "a-7",
+   "title": "Old law",
+   "text": "Parliament repeals the Dangerous Dogs Act 1991"
+  }
+ ],
+ "events": [
+  {
+   "date": "2016-01-05",
+   "title": "Robot Rights Act passed",
+   "description": "Parliament passes the Robot Rights Act.",
+   "importance": "major",
+   "kind": "world",
+   "tags": [
+    "Politics"
+   ],
+   "impacts": {
+    "actionIds": [
+     "a-6",
+     "a-7"
+    ]
+   }
+  }
+ ],
+ "lines": [
+  "law pass | country: United Kingdom | title: Robot Rights Act | area: Justice | summary: Robots gain rights. | action: a-6",
+  "law pass | title: Homes Act | summary: Homes for all. | action: a-6",
+  "law pass | title: Story Act | summary: Nobody ordered this."
+ ]
+}
