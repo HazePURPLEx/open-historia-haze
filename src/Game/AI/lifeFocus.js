@@ -12,6 +12,7 @@
 // by the map's own shapes and names: no guess from words.
 import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { getActiveFeatures, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { livingHomeOf } from "../../runtime/character.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { lifeCountriesOf, lifePlacesOf, placeFinder } from "../../runtime/lifeOnMap.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex } from "../../runtime/placeSearch.js";
@@ -68,9 +69,15 @@ export const requireLifeCountryScope = countries => {
   return countries;
 };
 
-// The country holding the place his schedule calls home, by the map; "" where it cannot be placed.
+// The country holding the place his schedule calls home, by the map; "" where it cannot be placed. A home he put on the
+// map himself (runtime/placeProperty.js): by its spot, so one out at sea moves him to no other country.
 export const homeCountryOf = (world, ownerAt) => {
   try {
+    const home = typeof ownerAt === "function" ? livingHomeOf(world?.character) : null;
+    const diary = String(world?.schedule?.settings?.home ?? "").trim().toLowerCase();
+    if (home && Number.isFinite(home.lng) && Number.isFinite(home.lat) && [home.name, home.location].some((said) => String(said ?? "").trim().toLowerCase() === diary)) {
+      return String(ownerAt(home.lng, home.lat)?.owner ?? "").trim();
+    }
     const find = typeof ownerAt === "function" ? finderOf(world) : null;
     const at = find ? find(String(world?.schedule?.settings?.home ?? "")) : null;
     return at ? String(ownerAt(at.lng, at.lat)?.owner ?? "").trim() : "";

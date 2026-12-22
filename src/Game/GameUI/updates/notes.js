@@ -70,6 +70,22 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // placeProperty.js, placingProperty.js, lifeOnMap.js, characterScreen.jsx Properties (BUGS.md B-37 to B-40; HazePURPLEx, 2026-12-22).
+    id: "2026-12-place-your-property",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Put your property on the map",
+      items: [
+        "When you buy a warehouse, tower or island, you click the map where you want it. An island can go out at sea.",
+        "Property you already own has \"Place it\" or \"Move\" on its card. Until you place it, it stays off the map instead of sitting on you.",
+        "You can buy a place without moving in.",
+        "Pick who lives at each property from the people in your life. They show there on the map.",
+        "Fixed: owning an island crashed the game when you opened Properties.",
+      ],
+    }],
+  },
+  {
     // runtime/lifeThreads.js, storylines.jsx (HazePURPLEx, 2026-12-22).
     id: "2026-12-life-storylines",
     kind: "minor",

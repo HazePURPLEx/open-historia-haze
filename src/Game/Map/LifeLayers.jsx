@@ -28,7 +28,7 @@ const selectLife = (world) => {
   return JSON.stringify([
     world?.schedule || null,
     character.places || [],
-    (character.possessions || []).filter((item) => /^(properties|vehicles)$/i.test(String(item?.category ?? ""))).map(({ name, category, location, secret, home, heldBy }) => [name, category, location, secret, home, heldBy]),
+    (character.possessions || []).filter((item) => /^(properties|vehicles)$/i.test(String(item?.category ?? ""))).map(({ name, category, location, secret, home, heldBy, lng, lat, stay, residents }) => [name, category, location, secret, home, heldBy, lng, lat, stay, residents]),
     (character.identities || []).map(({ name }) => name),
     (character.businesses || []).map(({ name, kind, status, location, secret }) => [name, kind, status, location, secret]),
     (character.studies || []).map(({ name, subject, status }) => [name, subject, status]),
@@ -44,7 +44,7 @@ const lifeOf = (text) => {
       schedule,
       character: {
         places,
-        possessions: rows(possessions, ["name", "category", "location", "secret", "home", "heldBy"]),
+        possessions: rows(possessions, ["name", "category", "location", "secret", "home", "heldBy", "lng", "lat", "stay", "residents"]),
         identities: (identities || []).map((name) => ({ name })),
         businesses: rows(businesses, ["name", "kind", "status", "location", "secret"]),
         studies: rows(studies, ["name", "subject", "status"]),

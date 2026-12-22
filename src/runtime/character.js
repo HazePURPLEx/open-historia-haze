@@ -27,7 +27,7 @@ import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmploy
 import { aisOf, aisText } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
-import { grownValue, isProperty, monthlyPayment, owedAfter } from "./property.js";
+import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
@@ -289,6 +289,21 @@ const percentOf = (value, low, high) => {
   const number = Number(String(value ?? "").replace(/[%\s,]/g, ""));
   return value === undefined || value === null || value === "" || !Number.isFinite(number) ? null : Math.max(low, Math.min(high, number));
 };
+// Where he put it on the map (placeProperty.js): its spot, and the town it is off where that is at sea; or, for a home he
+// moved into before placing it, where he lived until then (`stay`), as his marker waits there (lifeOnMap.js).
+const spotOf = (raw) => {
+  const lng = coordinate(raw?.lng, 180);
+  const lat = coordinate(raw?.lat, 90);
+  return lng === null || lat === null ? null : { lng, lat };
+};
+const spotFields = (raw) => {
+  const spot = spotOf(raw);
+  if (spot) return { ...spot, ...(oneLine(raw.near, 120) ? { near: oneLine(raw.near, 120) } : {}) };
+  const stay = yes(raw.home) ? spotOf(raw.stay) : null;
+  return stay ? { stay } : {};
+};
+// What only he sets, by clicking the map: a line that gives them has them left out.
+const HIS_SPOT = ["lng", "lat", "near", "stay"];
 const propertyFields = (raw) => {
   const owed = amount(raw.owed);
   const rate = owed ? percentOf(raw.rate, 0, 30) ?? 0 : 0;
@@ -299,6 +314,7 @@ const propertyFields = (raw) => {
   const features = [...new Set((Array.isArray(raw.features) ? raw.features : String(raw.features ?? "").split(/[,;\n]/)).map((entry) => oneLine(entry, 80)).filter(Boolean))].slice(0, 20);
   return {
     ...(yes(raw.home) ? { home: true } : {}),
+    ...spotFields(raw),
     // What kind of place it is, for what living there lets him do (homeRise.js).
     ...(homeKindSaid(raw.homeKind) ? { homeKind: homeKindSaid(raw.homeKind) } : {}),
     ...(oneLine(raw.residents, 300) ? { residents: oneLine(raw.residents, 300) } : {}),
@@ -826,11 +842,30 @@ export const livingHomeOf = (character) => {
 export const withHomeFollowed = (world, before, after) => {
   const home = livingHomeOf(after);
   const was = livingHomeOf(before);
-  if (!home || (was?.id === home.id && was?.location === home.location) || (!world?.schedule && !world?.person)) return world;
+  // One out at sea goes by its own name: "lives in Haze Island", not "in Off Cork" (placeProperty.js).
+  const called = (item) => (item?.near ? item.name : item?.location || item?.name);
+  // Sold, given away or lost, a home out at sea leaves its name in his diary, which no map knows: he and "Find me" were
+  // gone (BUGS.md B-39). He is back where he lived when his country was last set (person.js `at`), so losing an island
+  // moves him to no other country; else at the town it was off.
+  if (!home && was?.near && same(world?.schedule?.settings?.home, was.name)) {
+    const at = oneLine(world.person?.at, 120);
+    return { ...world, schedule: withScheduleHome(world.schedule, at && !same(at, was.name) ? at : was.near) };
+  }
+  if (!home || (was?.id === home.id && called(was) === called(home)) || (!world?.schedule && !world?.person)) return world;
   // (And his person told where he lived till now, for the country he moves to: person.js withHome. A game a few days old
   // keeps no schedule yet.)
   const lived = world.schedule?.settings?.home || was?.location || world.person?.home || "";
-  return { ...world, schedule: withScheduleHome(world.schedule, home.location || home.name), ...(world.person && !world.person.at && lived ? { person: { ...world.person, at: lived } } : {}) };
+  return { ...world, schedule: withScheduleHome(world.schedule, called(home)), ...(world.person && !world.person.at && lived ? { person: { ...world.person, at: lived } } : {}) };
+};
+// His sheet with where he lived till now kept on a new home he has not put on the map yet: his marker stays there until he
+// does ("your icon stays where it was", HazePURPLEx's plan, 2026-12-22).
+export const withStay = (before, after) => {
+  const home = livingHomeOf(after);
+  const was = livingHomeOf(before);
+  if (!home || home.stay || spotOf(home) || !was || was.id === home.id) return after;
+  const pinned = list(before?.places).find((place) => same(place.name, was.name));
+  const stay = spotOf(was) || spotOf(pinned) || spotOf(was.stay);
+  return stay ? { ...after, possessions: after.possessions.map((item) => (item.id === home.id ? { ...item, stay } : item)) } : after;
 };
 // And the other way: his Schedule's home set to a property of his by its name ("[SCHEDULE] home set | where: Hackney
 // flat") makes it the one he lives in on his sheet too, or the two would name different homes (BUGS.md B-27). `was`: his
@@ -841,7 +876,7 @@ export const withHomeNamed = (world, was) => {
   const c = normalizeCharacter(world.character);
   const named = c.possessions.filter((item) => isProperty(item) && !item.heldBy && same(item.name, place));
   if (named.length !== 1 || named[0].home) return world;
-  return { ...world, character: normalizeCharacter({ ...c, possessions: c.possessions.map((item) => (item === named[0] ? { ...item, home: true } : item.home && !holderOf(c, item) ? { ...item, home: false } : item)) }) };
+  return { ...world, character: withStay(c, normalizeCharacter({ ...c, possessions: c.possessions.map((item) => (item === named[0] ? { ...item, home: true } : item.home && !holderOf(c, item) ? { ...item, home: false } : item)) })) };
 };
 // A property saved from its card on the Properties tab: its mortgage's monthly payment worked out again when what is
 // owed, the rate or the years changed; one home at a time, as a line keeps it (applyCharacterOps).
@@ -853,7 +888,11 @@ export const withPropertyEdit = (character, values, initial = {}) => {
     const saved = c.possessions.find((item) => (record.id ? item.id === record.id : same(item.name, record.name)));
     if (saved) c = normalizeCharacter({ ...c, possessions: c.possessions.map((item) => (item !== saved && item.home ? { ...item, home: false } : item)) });
   }
-  return c;
+  // Somebody lives in one place: taken off any other property of his.
+  const here = c.possessions.find((item) => (record.id ? item.id === record.id : same(item.name, record.name)));
+  const live = new Set(residentsOf(here).map(fold));
+  if (live.size) c = normalizeCharacter({ ...c, possessions: c.possessions.map((item) => (item === here || !item.residents ? item : { ...item, residents: residentsOf(item).filter((name) => !live.has(fold(name))).join(", ") })) });
+  return withStay(normalizeCharacter(character), c);
 };
 // A finished project of his that was work on one of his properties ("Work done on a property", HazePURPLEx, 2026-12-15):
 // the property it names (`property`), or the one of his whose name its own name holds ("Fabrication bay at the Hackney
@@ -1570,6 +1609,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // What he gets while he is one of his identities is that identity's: its gear, its property, its business.
     if (["item", "business"].includes(kind) && op === "add" && !found && !given.heldBy && worn) given.heldBy = worn.name;
     if (ownLine) delete given.heldBy;
+    if (kind === "item") for (const key of HIS_SPOT) delete given[key];
     for (const key of ["with", "in", "method", "paidwith", "payment", "by"]) delete given[key];
     // A company's director ("director: him | role: Managing director | salary: 40000", "remove director: Clem"): kept on
     // its list after the rest of the line, never merged into the company as fields.
@@ -1745,7 +1785,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
   // A new home of his moves where his Schedule says he is on a day with nothing planned (runtime/property.js).
   const homed = withHomeFollowed(world, before, done.character);
-  const moved = withFortune({ ...homed, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
+  const moved = withFortune({ ...homed, character: withStay(before, done.character) }, player, done.delta, done.character.settings.fortuneStat);
   // Bought past what he had: kept, as the story told it, and said (review, 2026-12-10: Fortune went below zero unsaid).
   const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
     ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
@@ -2183,6 +2223,8 @@ const propertyText = (c, item) => {
     item.usedBy ? `${item.use || "premises"} of ${item.usedBy}${premisesPayerOf(c, item) ? ` (its upkeep${item.let ? " and its rent to him" : ""} paid from ${premisesPayerOf(c, item).name}'s account)` : ""}` : "",
     item.let ? `let${item.usedBy ? ` to ${item.usedBy}` : item.tenant ? ` to ${item.tenant}` : ""} for ${money(item.let)} a year (paid in by the game)` : "",
     item.features?.length ? `has ${item.features.join(", ")}` : "",
+    // (Who lives with him at home is said below: "He lives at …, with …".)
+    item.residents && !item.home ? `living there: ${item.residents}` : "",
     companyHolderOf(c, item) ? `held by ${companyHolderOf(c, item).name}` : "",
   ].filter(Boolean);
   return bits.length ? ` [${bits.join("; ")}]` : "";
