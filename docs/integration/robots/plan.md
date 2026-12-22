@@ -1,7 +1,8 @@
 # Robots: the full plan
 
-**22 December 2026 · Claude B with the owner · `feature/robots`.** A plan. No code is written. The owner's copy, the same plan without the
-part for agents: https://claude.ai/artifact/JkoQtDgNSQ3gJwKmqtbZSb (private to him).
+**22 December 2026 · Claude B with the owner · `feature/robots`.** A plan. No code is written, and it stays banked until he says. Changed at 21:55 to
+fit the other plans, from the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md). His own copy
+(https://claude.ai/artifact/JkoQtDgNSQ3gJwKmqtbZSb, private to him) is the plan as it was at 20:02.
 
 **Agreed by the owner (19:54 to 19:58):** the seven stages, no locks on any of them, and the little robot. **Everything else is proposed.**
 To review it, see [For whoever reviews this](#for-whoever-reviews-this) at the end.
@@ -10,11 +11,28 @@ To review it, see [For whoever reviews this](#for-whoever-reviews-this) at the e
 Robots stop being items in his belongings. Each gets a name, a job, a place on the map and a memory, and after a time skip he hears what
 it got up to. A new 6.7 game starts with one: a tiny robot he built when he was eight, broken, in a box under the workbench.
 
-1. **The basics:** the Robots page, jobs, robots on the map, squads, repairing the little one.
+1. **The basics,** in two halves: the Robots page, jobs, squads and repairing the little one; then robots on the map.
 2. **Character:** parts, brains, personalities, messaging them.
 3. **The army:** robots that build robots, robots working in his businesses, people reacting.
 
 He plays each step before the next starts.
+
+## Your first sixty days
+| When | What happens |
+|---|---|
+| **The first evening** | You find it in the box, fix it and give it a name |
+| **The first fortnight** | Your first helper: two days and £450. It has a job, and you hear what it did |
+| **The second month** | A worker with a whole job of its own, or a small squad. People start to notice |
+
+## What it gives each path
+
+| | Warlord | Architect | Paragon |
+|---|---|---|---|
+| **Start** | One on the door | One that listens and remembers | One that carries an old lady's shopping, and somebody films it |
+| **Midway** | Squads that hold a street, or go to a war | Androids nobody knows are yours | Robots in the hospitals and on the building sites |
+| **Top** | An army that builds itself | A town where half the staff are yours, and no one can tell | A world where the hard work is done for people |
+
+Never a mode or a lock.
 
 ## Decisions for the owner
 
@@ -25,7 +43,7 @@ He plays each step before the next starts.
 | Robots already built in a 6.6 game? | On the new page with no job |
 | Can the little robot be hurt or lost? | Never, unless he writes it |
 | Do people know an android is a robot? | Secret until he says otherwise, one at a time |
-| What does a robot do for a business? | Counts as one member of staff, no wages. Nothing more |
+| What does a robot do for a business? | Counts as staff, with no wages. How many people one is worth goes by its stage, one figure used for work and for war |
 | How fast do robots build robots? | One a week for each builder; he pays the parts |
 | Anything not worth having? | Keep it all, in this order |
 
@@ -76,6 +94,13 @@ telling happens; most weeks are quiet. 5. What it did goes in its history and on
 
 A higher Mark or a better brain handles more by itself; a Mark 1 calls him when something is odd. Nothing fails for its Mark.
 
+**A squad is in one place at a time:** at a job, in one of your companies, in a war, or with you. Ten sent from a squad of forty leave thirty working.
+
+**In your companies** robots count as staff, but not as jobs for people. They make you richer; nobody thanks you for work they didn't get, so they
+don't raise a country's jobs or your grip on it.
+
+**In a war** they're part of your own forces (Claude C's plan). They wear out and come home; none is lost unless you write it.
+
 ## Squads and the map
 More than one of a design is a squad: one name, job, card and line to the AI. One pulled out and named has its own card. Improving the
 design moves the whole squad up a Mark, parts paid for each. On the map a squad is one marker with its number, at its job, its property or
@@ -100,14 +125,16 @@ the story reveals it. No rival robots.
 | Fix the little guy and call him Bolt | Repaired this evening, named Bolt |
 | Give Bolt a voice, cheeky, like a kid | He talks, that way |
 | Send the crew to the island | The squad moves, its job kept |
+| Send ten of them to the hospital | He splits the squad for you. You never do it by hand |
 | What did my robots do this week? | A catch-up from their histories |
 
 ## What the AI is sent
 Estimates for step 1: +1,200 characters to a chief Advisor message (about 187,000 now), +800 to a skip, with a few at work. To be measured and
 shown to the owner before it goes in. Only robots with a job and the little one are told; the rest are a count. A squad is one line. No more calls.
+It counts towards the one limit for everything in the game, and the ones with least to do with him are left out first.
 
 ## Build steps
-1. **The basics:** the three faults; the page, jobs, squads, histories, the map; the little one's repair and name.
+1. **The basics.** *First half:* the three faults, the page, jobs, squads, histories, and the little one's repair and name. *Second half:* the map.
 2. **Character:** parts, brains, personality, messages, androids, a new body.
 3. **The army:** the line, staff in businesses, public and secret, reactions. Then a short robots section in 6.7's rules.
 
@@ -119,31 +146,41 @@ shown to the owner before it goes in. Only robots with a job and the little one 
 
 ## What it won't do
 No breakdowns, power, repair bills or robots turning on him unless he writes it. No rivals, and nobody new because of them. No change to the
-robotics company but for staff. No fighting on the war map yet.
+robotics company but for staff. Sending them to a war comes with the war plan's second step.
 
 ---
 
 ## For whoever reviews this
 How Claude B means to build step 1. Say what is wrong, simpler or missing.
 
+**"The engine names no robot."** What's built is "machines he builds that can hold a job", for any scenario: `worker: true`, never `robot: true`, and
+switched on by the scenario with its own page name, words and first companion (`features.builtWorkers`). The robotics scenario calls the page Robots and
+brings the little one. The engine's build sizes already include one called `robot`; its label is shown from the scenario too.
+
 **The record.** A robot is a build (`character.builds`, `workshopRecords.js`) with more on it, not a new list, so Marks, products, suits, press and an AI's
 `on` go on finding it by name:
 
 ```
-{ ...build, robot: true, count: 40, job: { what, place, with }, at: { lng, lat }, secret, companion, voice, history: [{ date, text }] }
+{ ...build, worker: true, count: 40, job: { what, place, with }, at: { lng, lat }, secret, companion, voice, history: [{ date, text }] }
 ```
 
-- `robot`: a finished build of size `robot` or up counts as one unless he says not; a gadget only when he says so. By the size field and his
+- `worker`: a finished build of size `robot` or up counts as one unless he says not; a gadget only when he says so. By the size field and his
   button, never by words in its name.
 - `count` above 1 is a squad. Build, improve and `BUILD_SIZES` sums multiply by it.
 - `status` gains `broken`, for the little one alone.
 - `BUILDS_MOST`: never drop a robot with a job, a name of his or the companion; fold those with no job of the same design and Mark.
 
-**The lines.** In `character.js`, beside `build`: `robot job | name | what | place | with`, `robot log | name | note`, `robot name`, `robot repair`,
-`robot split`, `robot join`, and `quantity` on `build add`. A skip may write only `robot log`, and `job` for one of his Actions (`fromWorld`, as
+- **In one place:** `job.with` a venture, `world.hisForces[].from` for those at war (`{ kind: "build", id }`, which copies nothing), or neither. How many are
+  free is `count` less those sent, worked out each time.
+- **What one counts for** is one figure a stage, `worth` in the scenario: staff in a company, soldiers in a war. No plan keeps its own. Robot staff are left
+  out of the stats' `jobs` and of the grip from jobs.
+
+**The lines.** In `character.js`, beside `build`: `worker job | name | what | place | with`, `worker log | name | note`, `worker name`, `worker repair`,
+`worker split`, `worker join`, and `quantity` on `build add`. A skip may write only `worker log`, and `job` for one of his Actions (`fromWorld`, as
 `hisActionLines.js` does). Nothing in a skip can break, lose or kill one but for his own Action.
 
-**Belongings.** The possession stays for its worth (`itemOfBuild`), marked as a robot's, and is left out of the belongings list and its text.
+**Belongings.** The possession stays for its worth (`itemOfBuild`), marked as a robot's, and is left out of the belongings list and its text. Today
+`itemOfBuild` says `quantity: 1`, so selling one would sell a squad: it takes `count`, and one function changes both together.
 `buildsText` leaves robots out too.
 
 **The map.** A kind `robot` in `lifeOnMap.js` `LIFE_KINDS`: at `at`, else the spot of the property its `place` names, else with him. Never in `unplaced`,
@@ -154,10 +191,17 @@ record lines it already returns.
 
 **Brains (step 2).** `ai.on` is already a build's name. The brain is that link read from the robot's side, so nothing is kept twice.
 
-**Questions for the reviewer**
-1. Is a build with more on it right, or is a `character.robots` list cleaner for old saves and rewind (`MOMENT_SECTIONS` keeps `character` whole)?
-2. Does leaving the possession in place risk counting its worth twice, or a sale of one from a squad of 40 selling all of them?
-3. Is `robot log` enough for the history, given that an AI may forget a line? Storylines carry `thread` on the event itself. Should robots?
-4. What else reads `character.builds` or possessions by name and would be surprised by a `count`? (`press.js`, `suits.js`, `moments.js`, native events.)
-5. Is step 1 too big for one branch?
-6. As a player: is anything here dull, fiddly or missing?
+**An event names its robot,** `robot: <id>` on the event itself, as storylines carry `thread`. Its history is written from that by the game, so a line the
+AI forgets costs nothing. `worker log` stays for what no event tells.
+
+**Claude C's answers to my six questions (21:31), all taken in:**
+1. A build with more on it is right, and rewind keeps `character` whole.
+2. Yes, the worth and a sale could go wrong: above, under Belongings.
+3. Name the robot on the event: above.
+4. `person.js`, `schedule.js`, `recapBusiness.js` and `advisorAuthority.js` read `builds` too. I checked, and so do `press.js` and `suits.js`, and the screens for
+   suits, press, AIs, the Workshop and the schedule. Each is to be tried with a squad.
+5. Two halves. He put the little one with the map in the second; I've kept it in the first. It's small, and it's what gives a new game something in its
+   first evening.
+6. Splitting by hand is the fiddly part, so JAX does it.
+
+**His Action comes first:** one test ships with step 1, an Action that breaks, gives away or doubles a squad, and the game goes on from there.
