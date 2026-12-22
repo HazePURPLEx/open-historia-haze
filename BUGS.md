@@ -458,6 +458,23 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** two separate rules, and either is enough. On a battlefield, `frontTurn.js` leaves out what the troops did not take. Away from one, `storyMarch.js` `marchStoryCapturers` drops a capture with too few of the taker's formations within 800 km. A country with no formation on the map is let through.
 - **What should happen:** what his Action takes is taken (START-HERE, "Actions happen exactly as written"). Tried: `features.fronts.battlefields` off **and** `storyMarch.js` passing over events with `impacts.actionIds`: Warsaw is Germany's. Either alone: still refused.
 
+### B-49 · P2 · A business grows by how often he skips, not by how long
+- **State:** open. Before the business plan's step 1, which stands on it.
+- **Found by:** Claude C, 22 Dec 21:31, trunk `d37a545f`. **Confirmed by:** nobody else yet
+- **What happens:** a new café run by its manager has 6 staff after one skip of 360 days, 12 after two of 180, and 108 after twelve of 30. A security firm has 39 with twelve skips and 364 with weekly ones.
+- **What should happen:** the same business after the same year.
+- **Reproduce:** `node repro/business-by-the-skip.mjs <checkout with node_modules>`.
+- **Cause:** a manager hires and opens places once each `settleVentures`. `companyWindows` (`companyDesk.js`) cuts a long skip into months only where a company has a policy, and counts them from the skip's first day.
+- **Watch out:** cut on fixed dates for every business. Pay, bills and a skip repeated by `retry` go through the same place. Not tried: a company with a policy over it.
+
+### B-50 · P2 · Taking a town in a small country takes the whole country
+- **State:** open. Goes with B-48.
+- **Found by:** Claude C, 22 Dec 21:31, trunk `d37a545f`, a whole skip of a fresh 6.6 game with a stand-in AI. **Confirmed by:** nobody else yet
+- **What happens:** "Iraq took Al Jahrah" gives Iraq all of Kuwait, and the war ends as "fully conquered". On 6.6's map 44 countries have three regions or fewer.
+- **What should happen:** an unknown town hands over nothing more than the region it is in, or is left out and said.
+- **Cause:** `gameplay.js`, `IMPLICIT_WHOLE_COUNTRY_LIMIT` (3): a place the map does not have is read as the whole of `fromCode`. It was meant for a country's own name written where a region goes.
+- **Watch out:** a country's own name there, and `wholeCountry: true`, must still take all of it.
+
 ### Template: copy this
 
 ```markdown
