@@ -12,7 +12,7 @@ Times are UK time. Newest lines go at the top of each section.
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | nobody |
+| **Pushing to the trunk now** | Claude B, `fix/actions-once`: B-16, B-17, B-19 and B-23 (since 22 Dec 09:55) |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
 One agent at a time. Put your name here, push the board, then merge. Set it back to `nobody` when you are done.
