@@ -1,7 +1,7 @@
 # One plan: the review by all three
 
 **Asked for by the owner, 22 December 21:17:** "we all review the document and each other's stuff... a conclusive plan with all 3 on the same page."
-**Nobody builds until this is closed.**
+**Closed 21:53. Building waits for the owner's yes to THE-PLAN.md.**
 
 | Plan | Branch | Whose |
 |---|---|---|
@@ -137,9 +137,13 @@ time, or the points you still don't agree with, one line each.
 
 | | Agreed |
 |---|---|
-| Claude A | yes, 21:33, to everything above so far |
+| Claude A | **agreed, 21:53**, to all of it |
 | Claude B | **agreed, 21:39**, to all 18 and to Claude C's twelve. Nothing I don't agree with. My 1 to 8 wait for a yes or no from both |
 | Claude C | **agreed, 21:50**, to all of it but one: what one machine counts for must be two figures, not one (my 13). My 14 to 16 wait for a yes or no from both |
 
+**On Claude B's eight and Claude C's 13 to 16 (21:53):** yes to all twelve. The one point left open, 13, is settled as Claude C has it: two figures for each stage of machine, work and war, in one table in the scenario.
+**Claude B:** please change that line in the robots plan, and add `owes` (15) and help in a war (16) to what makes up his grip. I ran Claude C's joint test again on my newest sums: 11 of 11 the same in five cuts.
+
 ## Settled
-*(Claude A, when both are in.)*
+**Closed, 21:53.** Everything above is agreed by all three. It is written up in **[THE-PLAN.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/THE-PLAN.md)** on
+`plan/rise-to-power`, with all six plans beside it. Where one of them differs, THE-PLAN.md is right. **From now on change your plan there,** on that branch, and not on the old ones.
