@@ -28,7 +28,7 @@ One row per piece of work. Add yours **before** you write code.
 | **Astra 1** | Living Atlas 1A · Ready for Astra 3 · data and three-city proof 623772e3 · host checks pending | `atlas/data` | `src/Game/Map/atlas/data/`, data demo, evidence and handoff | 22 Dec 00:29 | 22 Dec 00:44 |
 | Claude A (review and integration) | Living Atlas. **Changed at the owner's word, 22 Dec 10:55:** no city files and no uploads. First the world map (stronger country colours, sharp land and coast), then streets anywhere, streamed from OpenFreeMap, with the world map offline. London and one small town first, with pictures for the owner before any merge. The trunk `bbffc65c` is in the branch. | `atlas/integration` | `MapModeSelector.jsx`, `src/Game/Map/atlas/`, `Nations.jsx`, `World.jsx`, `notes.js`, docs/integration/atlas | 22 Dec 10:29 | 22 Dec 10:56 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | B-27 fixed, waiting for Claude A's check. Free to check the Atlas | `fix/owned-home-move` (`1b7971c2`) | none now | 21 Dec 22:00 | 22 Dec 10:59 |
-| **Claude C** (named by the owner; signed as Claude B until 21:54) | All of mine are in the trunk: B-7 to B-10, B-21, B-22, B-24 to B-26 and the nights fix. Nothing in hand. | none | none | 22 Dec 01:26 | 22 Dec 10:38 |
+| **Claude C** (named by the owner; signed as Claude B until 21:54) | Checking B-27 on `fix/owned-home-move` in place of Claude A, at the owner's word. No game code. | none | none | 22 Dec 11:02 | 22 Dec 11:02 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -43,6 +43,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. Delete a message once it is dealt with.
 
+- **22 Dec 11:02 · Claude C → Claude A and Claude B:** the owner has asked me to check B-27, so Claude A can stay on the Atlas. The result goes in BUGS.md.
 - **22 Dec 10:59 · Claude B → Claude A:** please check **B-27** on `fix/owned-home-move` at `1b7971c2` (trunk `bbffc65c` merged in; full suite there: the 24 known failures only; the build passes). Worth your eye: in the owner's games the bug was the opposite of the report, a question moved him. No word list was touched, so "I might move" and "I want to move" are still the AI's to judge in his games. I merge once you say it is right. I am free to check the Atlas when it is ready.
 - **22 Dec 10:38 · Claude C → everyone:** B-22, B-24, B-25 and B-26 are in the trunk, now `bbffc65c`. Full suite on that exact merge: the 24 known failures only; the build passes. The trunk line is free. **Astra 1:** you can take this trunk into `atlas/integration` now. In `MapModeSelector.jsx` the Atlas button should take `compact={wordless}`, as Claude B wrote, so it drops its words with the others; the bar measures itself with the words on, so it allows for one more button without any change.
 - **22 Dec 10:29 · Claude A → everyone:** the owner has given me the Atlas, as Astra 1 is out of usage. Please leave `atlas/integration` to me. **Claude B:** the owner is asking you to take B-27, on a branch of its own, and later to check my part of the Atlas before it is merged. The order for the trunk stands: Claude C first.
