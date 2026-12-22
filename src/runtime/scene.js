@@ -268,13 +268,23 @@ export const sceneWomen = (run) => {
 export const SCENE_MOST_BEATS = 80; // legacy history-window constant, not a record limit
 // Whether anything passed between them in a scene, so there is a night to file: never from talk alone.
 export const sceneHappened = (scene) => list(scene?.beats).some((beat) => list(beat.acts).length > 0 || list(beat.came).length > 0);
+// Whether one of several had a part in it: not one the beats have only watching, resting or stopped. Always so of the
+// only one, and of a scene from before the beats said it.
+export const tookPart = (scene, name) => {
+  const hers = list(scene?.beats).filter((beat) => list(beat.acts).length || list(beat.came).length).map((beat) => list(beat.women).find((woman) => fold(woman.name) === fold(name)));
+  return list(scene?.with).length < 2 || !hers.length || hers.some((woman) => !woman?.part || !["watching", "out"].includes(woman.part)) || list(scene?.beats).some((beat) => list(beat.came).some((who) => fold(who) === fold(name)));
+};
 // The scene before its last beat: taken back, or to have that beat written again.
 export const withoutLastBeat = (scene) => { const s = normalizeScene(scene); return s ? { ...s, beats: s.beats.slice(0, -1) } : null; };
 // His bar's most in the beat after he finished: his break.
 export const AFTER_FINISH_MOST = 20;
 export const SCENE_TEXT_MOST = 6000;
 const intOrNull = (value) => ((typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(Number(value)) ? pct(value) : null);
-const normalizeWomen = (raw) => list(raw).map((woman) => (typeof woman === "string" ? { name: clean(woman), pct: null } : { name: clean(woman?.name).slice(0, 80), pct: intOrNull(woman?.pct ?? woman?.bar) }))
+// What a beat was for each of several women, as its answer says (sceneBars.js, sceneDrive.js groupTurn): he is inside her,
+// he is with her another way, she is with another of them, she watches or rests, or she has stopped for tonight.
+export const PARTS = Object.freeze(["inside", "with", "other", "watching", "out"]);
+const partOf = (value) => (PARTS.includes(clean(value).toLowerCase()) ? clean(value).toLowerCase() : "");
+const normalizeWomen = (raw) => list(raw).map((woman) => (typeof woman === "string" ? { name: clean(woman), pct: null } : { name: clean(woman?.name).slice(0, 80), pct: intOrNull(woman?.pct ?? woman?.bar), ...(partOf(woman?.part) ? { part: partOf(woman.part) } : {}) }))
   .filter((woman) => woman.name)
   .filter((woman, at, all) => all.findIndex((other) => fold(other.name) === fold(woman.name)) === at)
   .slice(0, 8);
@@ -318,7 +328,7 @@ const normalizeSessionBeat = (raw) => ({
   // these, so taking the beat back or writing it again takes or repeats exactly its effects.
   ...(raw?.turn && typeof raw.turn === "object" && clean(raw.turn.response) ? { turn: {
     kind: clean(raw.turn.kind).slice(0, 20), response: clean(raw.turn.response).slice(0, 20), reason: clean(raw.turn.reason).slice(0, 200),
-    action: clean(raw.turn.action).slice(0, 200), sexual: raw.turn.sexual !== false, initiative: raw.turn.initiative === true,
+    action: clean(raw.turn.action).slice(0, 200), sexual: raw.turn.sexual !== false, initiative: raw.turn.initiative === true, ...(raw.turn.group === true ? { group: true } : {}),
     ...(clean(raw.turn.plan) ? { plan: clean(raw.turn.plan).slice(0, 80) } : {}), beat: Math.max(0, Math.trunc(Number(raw.turn.beat) || 0)),
   } } : {}),
 });
@@ -366,13 +376,17 @@ export const readSceneAsk = (text) => {
 export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null, turn = null } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
+  const before = normalizeScene(scene)?.beats.at(-1);
+  const stoppedAlready = new Set(list(normalizeScene(scene)?.beats).flatMap((beat) => list(beat.women).filter((woman) => woman.part === "out").map((woman) => fold(woman.name))));
   // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
   const women = names.map((name, at) => {
     const found = given.find((woman) => sameName(woman?.name, name));
     const bar = intOrNull(found?.bar ?? found?.pct);
     const now = bar ?? (at === 0 ? intOrNull(payload?.her) : null);
+    // One of several who has stopped for tonight stays stopped, her bar where it was, whatever the answer says of her.
+    if (names.length > 1 && stoppedAlready.has(fold(name))) return { name, pct: list(before?.women).find((woman) => fold(woman.name) === fold(name))?.pct ?? now, part: "out" };
     // `warm`: where their texts had her already, at its start (dirtyTexts.js).
-    return { name, pct: warm?.[name] ? Math.max(now ?? 0, warm[name]) : now };
+    return { name, pct: warm?.[name] ? Math.max(now ?? 0, warm[name]) : now, ...(names.length > 1 && partOf(found?.part) ? { part: partOf(found.part) } : {}) };
   });
   const by = clean(payload?.herMoveBy);
   // The beat after he finished is his break: his bar starts again from near the bottom, whatever the model said.
@@ -391,7 +405,8 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     // whatever the reply says: the game's decision stands over the model's words.
     acts: turn && turn.sexual === false ? [] : payload?.acts,
     turn,
-    came: turn && turn.sexual === false ? [] : list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
+    came: turn && turn.sexual === false ? [] : list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who))))
+      .filter((who) => women.find((woman) => woman.name === who)?.part !== "out"),
     liked: payload?.liked,
     kept: payload?.kept,
     // (Her answer to a bet is hers: taken only where she took it.)
@@ -567,7 +582,8 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
       ...[...columns.values()].filter((column) => !practices.some((practice) => fold(practice.counts || practice.name) === fold(column.name) && practice.label))]
     : [...columns.values()];
   const lines = [`[NIGHT REPORT] ${date || s.started} | ${place || s.place || "where the story was"}`];
-  for (const name of s.with) {
+  // (Of several, one who only watched or stopped before anything passed had no such night.)
+  for (const name of s.with.filter((who) => tookPart(s, who))) {
     const bride = list(h.brides).some((record) => sameName(record?.name, name));
     const girlfriend = list(h.girlfriends).some((record) => sameName(record?.name, name));
     const lover = list(h.lovers).find((record) => sameName(record?.name, name));

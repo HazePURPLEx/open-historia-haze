@@ -3983,6 +3983,7 @@ const ROSTRA_MESSAGE_SCHEMA = {
 
 // A beat of a scene on the scene screen (runtime/scene.js, gameplay.js playSceneBeat): its text, the bars, her move
 // and his next choices, in a fixed form so the screen never reads them off prose.
+const SCENE_WENT = Object.freeze(["on", "talk", "pause", "no", "stop"]);
 const SCENE_BEAT_SCHEMA = {
   type: "object",
   description: "The next beat of the scene.",
@@ -3995,7 +3996,7 @@ const SCENE_BEAT_SCHEMA = {
       description: "Each woman in the scene, by name, with her bar, 0 to 100.",
       items: {
         type: "object",
-        properties: { name: { type: "string" }, bar: { type: "integer" } },
+        properties: { name: { type: "string" }, bar: { type: "integer" }, part: { type: "string", enum: ["inside", "with", "other", "watching", "out"], description: "Only with several women." } },
         required: ["name", "bar"],
         additionalProperties: false,
       },
@@ -4008,10 +4009,11 @@ const SCENE_BEAT_SCHEMA = {
     acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act), and in a beat where he peaks the practice he finished with, where the Bedroom has one; empty for none.", items: { type: "string" } },
     came: { type: "array", description: "Who reached their peak in this beat: \"Him\", or her name; empty for nobody.", items: { type: "string" } },
     liked: { type: "string", description: "An act from this beat she clearly loved, by its practice name; empty otherwise." },
+    went: { type: "string", enum: ["on", "talk", "pause", "no", "stop"], description: "on, unless [Tonight] says otherwise." },
     betTaken: { type: "boolean", description: "Whether she has just taken a bet he offered in this beat, as Tonight says; false otherwise." },
     kept: { type: "array", description: "A photo, video or training he asked for that this beat settles, one line each as Tonight says; empty otherwise.", items: { type: "string" } },
   },
-  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "betTaken", "kept"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "went", "betTaken", "kept"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
@@ -6185,8 +6187,8 @@ export const normalizeGameplayPayload = (taskKey, value) => {
     return { ...value, women: value.women.map((woman) => (isPlainRecord(woman) ? { ...Object.fromEntries(["feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "fantasy", "nextText"].map((key) => [key, ""])), ...woman } : woman)) };
   }
   // (Nothing kept is nothing said: a beat without the list is whole.)
-  if (taskKey === "sceneBeat" && isPlainRecord(value) && (!Array.isArray(value.kept) || typeof value.betTaken !== "boolean")) return { ...value, kept: Array.isArray(value.kept) ? value.kept : [], betTaken: value.betTaken === true || value.betTaken === "true" };
-  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", betTaken: false, kept: [] };
+  if (taskKey === "sceneBeat" && isPlainRecord(value) && (!Array.isArray(value.kept) || typeof value.betTaken !== "boolean" || !SCENE_WENT.includes(value.went))) return { ...value, went: SCENE_WENT.includes(String(value.went ?? "").trim().toLowerCase()) ? String(value.went).trim().toLowerCase() : "on", kept: Array.isArray(value.kept) ? value.kept : [], betTaken: value.betTaken === true || value.betTaken === "true" };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", went: "on", betTaken: false, kept: [] };
   if (taskKey === "rostraFeed") {
     // A post's words as a list of lines (DeepSeek, 2026-12-18: "$.posts[1].text must be string; received array", a second
     // request each time): the lines, one under another.
