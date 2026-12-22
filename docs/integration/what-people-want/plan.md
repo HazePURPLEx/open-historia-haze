@@ -4,7 +4,7 @@
 
 Everyone who matters in your life gets one thing they are after, saved on their card. Time skips move it along, and you can back it, bargain over it, block it or ignore it.
 
-*Changed on 22 December, 21:40, to fit the other plans: see the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md). New: politicians have a want from the start, asking him for
+*Changed on 22 December, 21:30, to fit the other plans: see the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md). New: politicians have a want from the start, asking him for
 something counts towards one limit for the whole game, and the most the AI is told went down.*
 
 ## What is already decided
