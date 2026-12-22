@@ -443,6 +443,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** the last `cancel` line of `advisorLife.js` takes any "drop …" as cancelling a plan, reminder or order of his; `applyCommitmentOp` (`commitments.js`) finds none and says so, and the message ends there.
 - **What should happen:** where nothing of that name can be cancelled, the message goes on to the Advisor, or the storyline of that name is let go.
 
+### B-47 · P2 · A political career goes nowhere, and a Prime Minister has no powers
+- **State:** open, waiting for the owner. The plan that would replace all of it: `docs/integration/politics-rework/plan.md` on `plan/politics`.
+- **Found by:** Claude B, 22 Dec 20:16, trunk `d37a545f`, at the owner's word (20:05). **Confirmed by:** nobody else yet
+- **What happens:** he can stand only for Hackney council, only from the starting room, and only at 3 May 2018; after it the same question comes back for ever. A party, Parliament and a friend standing are always refused. Fame counts for nothing. A motion stays "tabled". An Action that makes him Prime Minister changes the country's record, but he has no powers, no office is shown, and he cannot resign.
+- **Cause:** `domesticPolitics.js` waits for `membershipAllowed`, `appointments`, `divisions` and a district that nothing in the game ever supplies; `londonEligibilityReview` knows one home by its exact name; `domesticPermission` reads `terms` alone.
+- **Shown by:** `node repro/politics-today.mjs <checkout with node_modules>`.
+- **The part worth doing on its own:** the country's record of who leads it should count as his office (the owner: Actions happen as written).
+
 ### Template: copy this
 
 ```markdown
