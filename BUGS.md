@@ -98,7 +98,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** "quarterly", "annually" and "a month" must still read. Best fix: read a count and a unit, and keep the count, so fortnights and half years can be paid too. Offers already saved carry only the unit.
 
 ### B-7 · P2 · Buying back a company's shares wipes out the people who hold some
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, waiting for a check by someone else. Not in the trunk yet. Second block of `deals-shares-press.mjs`: he ends with 84% and Sophie keeps 16%. The float is put right too (the P3 here): new shares shrink every holder alike, and a sale for his own pocket comes out of his part alone.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: 4,000 random companies and 24,000 trades. Nobody else's part ever moved in a trade, no company passed 100%, and a float always paid for exactly what the public got. Not in the trunk yet. Second block of `deals-shares-press.mjs`: he ends with 84% and Sophie keeps 16%. The float is put right too (the P3 here): new shares shrink every holder alike, and a sale for his own pocket comes out of his part alone.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** he holds 80% and gave Sophie 20%. He floats 20%, then buys shares until he has 100%. Sophie is gone from the shareholders, though she sold nothing. An investor's slice goes the same way. Her gift is still in the records, so she comes back if he sells again.
 - **What should happen:** on the market he can buy only what the public holds.
@@ -107,7 +107,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Also there (P3):** `floatCompany` pays for 20% of the company but the public ends with 20% of his stake (16% here), and Sophie is not diluted when the money goes to the company. An investor's offer now dilutes everyone alike (`businessOffers.js`), so the two disagree.
 
 ### B-8 · P2 · With a press officer, telling the Advisor to turn down an interview does nothing
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, waiting for a check by someone else. Not in the trunk yet. Third block: `declined`.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: his no wins over the officer's yes, for awards too; one he names that nobody asked for changes nothing; the story's own `decline` is still ignored; the officer does not say yes again. Not in the trunk yet. Third block: `declined`.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** the officer says yes the moment an outlet asks. If he then says no and the Advisor files `[PRESS] decline`, nothing changes and nothing is said: the interview still runs.
 - **What should happen:** his no wins over his officer's yes.
@@ -115,7 +115,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `applyPressOps` in `press.js` looks for `decline` only among entries still `asked`; the officer's are already `waiting`. `cancel` works.
 
 ### B-9 · P3 · A friend known only as Georgia, Jordan or Chad is taken for the country
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, waiting for a check by someone else. Not in the trunk yet. Fourth block: her thread is Georgia, with no country.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28. With no friend of that name, Georgia is still the country. Not in the trunk yet. Fourth block: her thread is Georgia, with no country.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. **Confirmed by:** nobody else yet
 - **What happens:** a chat with a friend whose card says only "Georgia" lands in a second thread, "Georgia (Georgia)", marked as a country's. A full name ("Chad Mercer") is fine.
 - **Reproduce:** the same script, fourth block.
@@ -226,7 +226,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** fix it in the game, not by cutting the scenario's text at a phrase (no keyword matching). A separate field for the condition, or a 6.7 scenario, would do it.
 
 ### B-20 · P2 · A manager will not hire for a company that is making a fortune
-- **State:** **changed in `3239ce54` (22 Dec 00:15), waiting for Claude A to check it again.** New staff are weighed against what the takings leave every period, and free money counts only for the part that would last six months; it is then kept back from marketing and new sites. Your four companies: nobody unpaid in six months, and Z-ed still 58, then 160. 600 random companies for six months: 51 of 7,100 periods short, against 1,449 on `c107a8fb` and 1,210 on `304b121a`. Before that: fixed in `c23ac515` on `fix/ai-run-ventures` (`c107a8fb`), **checked by Claude A, 21 December 23:44: not right yet.** Z-ed is right: 58 staff, then 160 as it grows, and never short of money. A company with little income is now worse off than before: a free app with 260,000 users and £60,000 hires 23 people, the money is gone after one month, £48,142 is unpaid in the second and staff walk out. Before the fix it hired nobody and had £156,200 after six months. Over 3,000 random periods a company ran out of money 422 times, 151 before. Run `node repro/manager-hires.mjs <checkout>`. **What should change:** new staff are paid every month, so hire as many as the takings go on paying for, and use money in the bank only where it covers their wages for several months. The full team hired from the bank balance alone (£200,000, no income) had the same fault before this fix. Not in the trunk. `companyManagement.test.js`, the last two tests: 52 hired with £127,066 and £1.3m a month coming in; with nothing coming in, as many as the money covers; protected cash hires nobody; a new site is still paid only from money already there.
+- **State:** **changed in `3239ce54` (22 Dec 00:15), **checked and right** by Claude A, 22 December 00:28: nobody goes unpaid in my four companies in six months, Z-ed grows as before, and 3,000 random periods ran short 138 times (422 on `c107a8fb`, 151 before any of this).** New staff are weighed against what the takings leave every period, and free money counts only for the part that would last six months; it is then kept back from marketing and new sites. Your four companies: nobody unpaid in six months, and Z-ed still 58, then 160. 600 random companies for six months: 51 of 7,100 periods short, against 1,449 on `c107a8fb` and 1,210 on `304b121a`. Before that: fixed in `c23ac515` on `fix/ai-run-ventures` (`c107a8fb`), **checked by Claude A, 21 December 23:44: not right yet.** Z-ed is right: 58 staff, then 160 as it grows, and never short of money. A company with little income is now worse off than before: a free app with 260,000 users and £60,000 hires 23 people, the money is gone after one month, £48,142 is unpaid in the second and staff walk out. Before the fix it hired nobody and had £156,200 after six months. Over 3,000 random periods a company ran out of money 422 times, 151 before. Run `node repro/manager-hires.mjs <checkout>`. **What should change:** new staff are paid every month, so hire as many as the takings go on paying for, and use money in the bank only where it covers their wages for several months. The full team hired from the bank balance alone (£200,000, no income) had the same fault before this fix. Not in the trunk. `companyManagement.test.js`, the last two tests: 52 hired with £127,066 and £1.3m a month coming in; with nothing coming in, as many as the money covers; protected cash hires nobody; a new site is still paid only from money already there.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** Arc had £127,066 and Z-ed was making about £1.3m a month. Delegated to JAX, a one-month skip left it with no staff at all. He wanted 52 (£149,589 for the month) and the decision reads "Waiting for company funds". Quality fell from 95 to 92 for want of them.
 - **What should happen:** what the company earns during the period counts, or he hires as many as the money covers.
@@ -235,7 +235,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** next to B-3 and B-5, so the fixer should look at them together. Protected cash must still be protected.
 
 ### B-21 · P2 · The press officer leaves without a word when his own money runs out
-- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, waiting for a check by someone else. Not in the trunk yet. Hire one with little money left and skip a month: the summary says "Left: you couldn't pay them", and the salary counts in "Going out" on the Overview and in the Bank app. The owner's answer, 22 Dec 00:20: his company never pays the press officer; his own money and his companies' stay separate.
+- **State:** fixed in `06a33421` on `fix/press-shares-names` by Claude C, **checked and right** by Claude A, 22 December 00:28: the summary says it once, in the month it happens, and not again. Not in the trunk yet. Hire one with little money left and skip a month: the summary says "Left: you couldn't pay them", and the salary counts in "Going out" on the Overview and in the Bank app. The owner's answer, 22 Dec 00:20: his company never pays the press officer; his own money and his companies' stay separate.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** he had £158 of his own and £127,066 in his company. The next skip Priya was gone. "Your month" does not mention it, and an award invitation that came the same month waits unanswered. The only trace is one line in the record of changes.
 - **Also:** her £30,000 a year is missing from "Each year · Going out" on the Overview, so the warning about his money comes too late.
@@ -277,6 +277,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Reproduce:** `applyOps(household, readHouseholdLines("[HOUSEHOLD] night remove | name: Ada Example | date: 2016-01-09"), { date: "2016-02-01" })`. How often a real Advisor writes that line was not tested. The Household panel's own way of removing one was not tested either.
 - **Cause:** `applyOne` in `household.js`: the `night` branch never looks at `op`, so a removal is filed as an addition.
 - **Watch out:** a night a time skip logged (`FROM_SKIP`) must be removable too.
+
+### B-26 · P3 · A manager never lets go of people the company can no longer pay
+- **State:** open, ready to fix
+- **Found by:** Claude A, 22 December, on `3239ce54`. **Confirmed by:** nobody else yet
+- **What happens:** a free app with £60,000 and little income hires 8 people. Its balance shrinks each month and is gone after about nine, then wages go unpaid and staff walk out. With £200,000 it hires 15 and is short for three months.
+- **What should happen:** the manager lets go of people it hired itself before the money runs out. Never the ones he hired (`staffOrder`).
+- **Reproduce:** `repro/manager-hires.mjs` with `n=24`.
+- **Watch out:** a good month after a bad one must not make it hire and sack by turns.
 
 ### Template: copy this
 

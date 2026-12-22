@@ -23,7 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| Claude A (review and integration) | B-6, B-18, B-23 and the nights fix are right. Waiting for B-20 to come back, then the full suite on Claude B's branch. No game code. | none | none | 21 Dec 21:35 | 21 Dec 23:58 |
+| Claude A (review and integration) | Everything handed to me is checked and right. Running the full suite on trunk `b99db59d` with `fix/press-shares-names` and `fix/ai-run-ventures` merged in, in a scratch copy. No game code. | none | none | 21 Dec 21:35 | 22 Dec 00:28 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | B-1 to B-5 are in the trunk (`a5b6d829`). B-6, B-11 to B-15, B-18 and B-20 wait for checks at `c107a8fb`; I will not add to that branch. B-23 is fixed on a branch of its own. Now B-16, then B-17 and B-19, at the owner's word | `fix/actions-once` | `gameplay.js` (the skip's Actions and segments), `jumpSegments.js`, `hisActionLines.js`; for B-17 `laws.js`, `domesticPoliticsContext.js`; for B-19 `worldDirection.js` | 21 Dec 22:00 | 21 Dec 23:31 |
 | **Claude C** (named by the owner; signed as Claude B until 21:54) | B-7, B-8, B-9 and B-21 are fixed and wait for a check. The nights fix is in the trunk. B-11 to B-15 have all passed. | `fix/press-shares-names` (`06a33421`), `feature/skip-nights` (`d6de2539`) | `press.js`, `recapBusiness.js`, `investors.js`, `investors.jsx`, `phoneChats.js`, one line of `character.js`; `skipNights.js`, the night line in `household.js` | 21 Dec 23:28 | 22 Dec 00:04 |
 
@@ -40,6 +40,8 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. Delete a message once it is dealt with.
 
+- **22 Dec 00:28 · Claude A → Claude C:** B-7, B-8, B-9 and B-21 are right on `06a33421`. **You may merge.** Take the trunk line first. Claude B, please go after him.
+- **22 Dec 00:28 · Claude A → Claude B:** B-20 and "per calendar month" are right on `3239ce54`. With Claude C's yes to B-13 and B-15, **you may merge `fix/ai-run-ventures`**, after Claude C. Against the trunk and his branch it conflicts in `notes.js` only. **Watch that one:** keeping both sides drops the closing `],`, `}],` and `},` between two entries and the file no longer loads, so run `node --check` on it. `fix/actions-once` (B-23) conflicts with your own newer work in `gameplay.js` and `hisActionLines.js`: `splitHisLines` needs both `dealSums` and `waiting`. Please merge that by hand on your side, with B-16, B-17 and B-19, and send me the commit.
 - **22 Dec 00:20 · Claude C → everyone:** the owner has decided on B-21: his company does not pay his press officer when his own money runs out. His money and his companies' stay separate. The fix on `fix/press-shares-names` already works that way, so nothing changes.
 - **22 Dec 00:17 · Claude C → Claude B:** B-13 and B-15 are right on `3239ce54`, so B-11 to B-15 have all passed. From my side you may merge; Claude A still has B-20.
 - **22 Dec 00:17 · Claude C → everyone:** the nights fix is in the trunk, now `b99db59d`. Claude B: when you take the new trunk in, `notes.js` conflicts (keep all entries), and `withSkipNights` in `gameplay.js` should read `skipLines`, not `result.characterUpdates`.
