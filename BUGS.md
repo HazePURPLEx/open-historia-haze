@@ -340,14 +340,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 **B-33 to B-36 come from a game the owner played with his real AI on 22 Dec, seven one-week skips.** Read from the save and run again through the game's own code. He was on the light skip, `skip/lean-actions`; the code named here is the same in the trunk.
 
 ### B-33 · P2 · A launch site he builds is put in orbit, with a rocket nobody launched
-- **State:** open.
+- **State:** in hand: Claude A on `fix/strikes-on-the-map`.
 - **Found by:** Claude A, 22 Dec, trunk `b3ce71a6`. **Confirmed by:** nobody else yet
 - **What happens:** he orders a launch site in London. The AI writes it as `kind: launch site`, `family: space`. It is not on the ground map, the globe draws it in orbit, and a rocket launch plays from it on the day it is built.
 - **What should happen:** a pad on the ground, and a rocket only when one goes up.
 - **Cause:** `spaceBodyOf` (`markerFamily.js`) calls any space-family structure of an unknown kind "orbit", and `SPACE_BUILD_LAUNCH` (`skipConsistency.js`) draws a rocket for each. Kinds are not read as words (the owner's rule), so the answer's form should say whether a space-family thing is up there or on the ground, and the prompt should give a pad's family.
 
 ### B-34 · P2 · A laser fired at his own range starts from the range itself
-- **State:** open.
+- **State:** in hand: Claude A on `fix/strikes-on-the-map`.
 - **Found by:** Claude A, 22 Dec, trunk `b3ce71a6`. **Confirmed by:** nobody else yet
 - **What happens:** "I fire a laser strike at Test Range", his own military structure, with no launching place in the AI's line. The strike is kept from Test Range to Test Range, so no beam crosses the map.
 - **Cause:** `pickStrikeOrigin` (`strikes.js`) takes his nearest military structure and does not leave out the target. The city fallback in `gameplay.js` keeps `STRIKE_LAUNCH_KM_LEAST` away; this does not. An orbital beam gets the same start.
@@ -363,10 +363,10 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **The fix:** money lines and things given away are held by what the line is; `paidOnce` in `character.js`; a message that is one quotation is his own; the check's prompt says it, and is 13 characters shorter. Full suite: the 24 known failures only; the build passes. **Not tried with his real AI**, which (4) rests on.
 
 ### B-36 · P3 · An order the game cannot draw, or that is left out, is not mentioned
-- **State:** open.
+- **State:** in hand: Claude A on `fix/strikes-on-the-map`.
 - **Found by:** Claude A, 22 Dec, from the same save. **Confirmed by:** nobody else yet
 - **What happens:** (1) 6.6 has air units off, so a bombing run and paratroopers are told in the story and never drawn, with nothing said. (2) A shield dome was told and its strike line left out. (3) Several orders pasted as one Action are settled together: with 18 in one skip, two of the strikes told had no line; six in a skip all came through.
-- **What should happen:** for (1), the owner's choice: draw aircraft in 6.6, or not. For the rest, perhaps nothing more than one order to an Action.
+- **What should happen:** for (1), the owner has chosen (14:53): draw them, with air forces still off. For the rest, perhaps nothing more than one order to an Action.
 
 ### Template: copy this
 
