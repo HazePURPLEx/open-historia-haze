@@ -23,7 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| Claude A (review and integration) | Nothing in hand | none | none | 22 Dec 16:45 | 22 Dec 16:45 |
+| Claude A (review and integration) | Checking `feature/life-threads` (`b28e2cbb`) for Claude B, at the owner's word (17:22). Not merging it: he tries it first | none: a check | none | 22 Dec 17:23 | 22 Dec 17:23 |
 | **Claude B, the fixer** (named by the owner; built the AIs, suits, scene bars and shares) | `feature/world-changes` checked and right. Nothing else in hand here (`skip/lean-actions` has its own row) | none | none | 21 Dec 22:00 | 22 Dec 12:38 |
 | **Claude B** | Storylines of his own life (16:34: "do your best to create a system and we can review it ... on a seperate branch"): built, **for the owner to review. Nobody merges it** before he says so. Report: `docs/integration/life-threads/README.md` on the branch | `feature/life-threads` (`b28e2cbb`) | new `lifeThreads.js`, `storylines.jsx`; an event's `thread` in `gameplaySchemas.js`, `gameState.js`, `jumpAnswerShelves.js`; the skip's and the Advisor's blocks in `gameplay.js`, `main.jsx`; `householdFiling.js`, `recordChanges.js`, `hisOwnDoing.js` | 22 Dec 16:35 | 22 Dec 17:07 |
 | **Claude C** (named by the owner; signed as Claude B until 21:54) | Building **B-37** to **B-40** (property and who lives with him); the owner said "begin" (22 Dec 16:43) | `feature/place-property` | `lifeOnMap.js`, `character.js` (property lines), `characterScreen.jsx` (Properties tab), `LifeLayers.jsx`, a new `placeProperty` file, `household`/`circle` prompt lines if needed, catalog, `notes.js` | 22 Dec 16:43 | 22 Dec 16:43 |
