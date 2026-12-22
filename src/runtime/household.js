@@ -29,6 +29,8 @@ import { bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } 
 import { EXPERIENCE, SIZE_TASTE } from "./sceneEase.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
+// The mark on a night a time skip's story logged (skipNights.js), kept where a standing arrangement's id is.
+export const FROM_SKIP = "skip";
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
 export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
@@ -985,6 +987,10 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
     const at = fields.date ? when(fields.date) || date : date;
+    // A night a time skip logged from its story (skipNights.js) gives way to the fuller word on it: the Advisor's line, a
+    // report of it, or its scene. Told of after, it had counted as a second night.
+    const brief = at && !fields.__byHand && fields.__arrangement !== FROM_SKIP ? h.log.nights.find((night) => night.date === at && night.arrangement === FROM_SKIP && same(night.name, name)) : null;
+    if (brief) return applyOne({ ...h, log: { ...h.log, nights: h.log.nights.filter((night) => night !== brief), rows: h.log.rows.map((row) => (same(row.name, name) ? { ...row, times: Math.max(0, row.times - 1) } : row)) } }, { kind, op, fields: written, soft, resolved }, { date, cult: inCult });
     // The same woman's night on the same day is filed once, however many times its report is pasted (the date compared
     // first: a long skip's arrangements file thousands of nights against a log of up to 2,000).
     // Fork: a night from a report is told apart by what the report says (where, and its counts), so a second or third

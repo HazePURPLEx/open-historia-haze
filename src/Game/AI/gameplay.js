@@ -526,6 +526,7 @@ import { herAfterText } from "../../runtime/afterHim.js";
 import { spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
+import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
 import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
@@ -3568,6 +3569,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
     const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true });
     if (ledger) blocks.push(ledger);
+    // And the line for a night with a woman already his (runtime/skipNights.js).
+    const nights = keepsPerson(world) ? skipNightsBlock(world, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) }) : "";
+    if (nights) blocks.push(nights);
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
@@ -11521,6 +11525,13 @@ const applySimulationResult = async ({
     if (arranged.nights.length) {
       worldWithImpacts = { ...worldWithImpacts, household: arranged.household };
       logDebugEvent("turn", `Household: ${arranged.nights.length} arranged night(s) logged.`, arranged.nights, { verbose: true });
+    }
+    // Then those the period's story had him spend with a woman of his (runtime/skipNights.js).
+    const spent = withSkipNights(worldWithImpacts, skipLines, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    if (spent.nights.length) {
+      recordEffectsApplied = true;
+      worldWithImpacts = spent.world;
+      logDebugEvent("turn", `Household: ${spent.nights.length} night(s) of the story logged.`, spent.nights, { verbose: true });
     }
     // The period's texts count as word from the contacts they were with, so none of them is "gone quiet".
     if (worldWithImpacts.household && worldWithImpacts.phone) worldWithImpacts = { ...worldWithImpacts, household: withContactsTexted(worldWithImpacts.household, normalizePhone(worldWithImpacts.phone).threads) };

@@ -49,3 +49,9 @@ test("someone new who texts for an office keeps who they write for, on the phone
   assert.equal(synced.circle.people[0].role, "writes for Example Council");
   assert.match(synced.phone.threads[0].role, /writes for Example Council/);
 });
+
+test("a friend known only as Georgia is herself; a country he knows nobody by the name of is still a country (B-9)", () => {
+  const friend = { ...world(), circle: { people: [{ id: "g", name: "Georgia", group: "people", stage: "friend" }, { id: "k", name: "United Kingdom", group: "people" }] } };
+  const out = withChatsOnPhone(friend, [letter("c1", "Georgia", "Pub later?", "Georgia"), letter("c2", "Chad", "A notice.", "Chad"), letter("c3", "Your licence", "It is due.")], { mine: ["Test Player"], round: 2 });
+  assert.deepEqual(out.world.phone.threads.map((t) => [t.author, t.country]).sort(), [["Chad", "Chad"], ["Georgia", ""], ["Your licence", "United Kingdom"]], "and his own country is never a person");
+});

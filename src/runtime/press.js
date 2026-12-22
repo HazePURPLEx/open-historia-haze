@@ -111,6 +111,9 @@ export const normalizePressOfficer = (raw) => {
   return { name, salary: Math.max(0, Math.round(Number(raw.salary) || 0)), since, paidThrough: dateOf(raw.paidThrough) || since };
 };
 export const pressOfficerOf = (world) => normalizePressOfficer(world?.deals?.pressOfficer);
+// One who left because he could not pay them, and the day, so the period's summary says so (world.deals.pressOfficerLeft,
+// recapBusiness.js; BUGS.md B-21). Gone once he hires another.
+export const normalizeOfficerLeft = (raw) => (oneLine(raw?.name, 60) && dateOf(raw?.date) ? { name: oneLine(raw.name, 60), date: dateOf(raw.date) } : null);
 // What he has been asked, answered yes by his officer. The world as it was where he has none or nothing is asked.
 export const withOfficerAnswers = (world, { date = "", player = "" } = {}) => {
   if (!pressOfficerOf(world)) return world;
@@ -118,7 +121,7 @@ export const withOfficerAnswers = (world, { date = "", player = "" } = {}) => {
 };
 // Hired (or another in their place) the day `date`; `null` lets them go.
 export const withPressOfficer = (world, officer, { date = "", player = "" } = {}) => {
-  const { pressOfficer: _gone, ...deals } = world?.deals || {};
+  const { pressOfficer: _gone, pressOfficerLeft: _left, ...deals } = world?.deals || {};
   // (The one he has, written again, is a change of their pay: hired when they were, and owed since they were last paid.)
   const had = pressOfficerOf(world);
   const kept = officer && had && fold(officer.name) === fold(had.name) ? had : null;
@@ -136,7 +139,7 @@ const payOfficer = (world, to, player) => {
   const has = fortuneOf(world, player);
   if (owed > 0 && paid.paid < owed && has !== null && Number.isFinite(has)) {
     const { pressOfficer: _gone, ...deals } = paid.world.deals || {};
-    return { world: { ...paid.world, deals }, notes: [`${officer.name} left: he could not pay them`] };
+    return { world: { ...paid.world, deals: { ...deals, pressOfficerLeft: { name: officer.name, date: to } } }, notes: [`${officer.name} left: he could not pay them`] };
   }
   return { world: { ...paid.world, deals: { ...paid.world.deals, pressOfficer: { ...officer, paidThrough: to } } }, notes: paid.paid > 0 ? [`${officer.name} paid ${count(paid.paid)}`] : [] };
 };
@@ -374,8 +377,11 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
       else if (op === "show") { const shown = showBuild(next, { build: fields.build || fields.about, place: fields.place || fields.size, where: fields.where, mention: fields.mention, angle: fields.angle }, { date }); if (shown !== next) { next = shown; notes.push(`${pressTitle(pressOf(next).at(-1))}: set`); } }
       else if (op === "party") { const thrown = throwParty(next, { mention: fields.mention, angle: fields.angle }, { date, player }); notes.push(thrown !== next ? `A party is set, ${count(pressOf(thrown).at(-1).cost)} paid` : "No party: one is set already, or he can't pay for it"); next = thrown; }
       else {
-        const meant = byName(press, fields, op === "cancel" ? ["waiting"] : ["asked"]);
-        if (meant) { next = answerPress(next, meant.id, op === "accept", { date, player }); notes.push(`${pressTitle(meant)}: ${op === "accept" ? "you said yes" : op === "decline" ? "you said no" : "called off"}`); }
+        const meant = byName(press, fields, op === "cancel" ? ["waiting"] : ["asked"])
+          // His no wins over a yes already given for him by his press officer, or by himself (BUGS.md B-8).
+          || (op === "decline" ? byName(press.filter((entry) => entry.sure), fields, ["waiting"]) : null);
+        if (meant && op === "decline" && meant.status === "waiting") { next = withPress(next, press.map((entry) => { if (entry.id !== meant.id) return entry; const { sure: _yes, ...rest } = entry; return { ...rest, status: "declined" }; })); notes.push(`${pressTitle(meant)}: you said no`); }
+        else if (meant) { next = answerPress(next, meant.id, op === "accept", { date, player }); notes.push(`${pressTitle(meant)}: ${op === "accept" ? "you said yes" : op === "decline" ? "you said no" : "called off"}`); }
       }
     }
   }
