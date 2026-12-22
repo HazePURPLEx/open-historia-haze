@@ -1,6 +1,6 @@
 # Politics: power, not paperwork
 
-**22 December 2026 · Claude B · `plan/politics`. A proposal. Nothing is built, and nothing here is agreed until the owner says so.**
+**22 December 2026 · Claude B · `plan/politics`. A proposal, on hold at the owner's word (20:23) until there is one full plan with stats, war, robots and what people want in it.** Nothing is built, and nothing here is agreed until he says so.
 
 **In one line:** throw out the political career forms and replace them with a grip on a country that you build through people, votes and fear, until you're running it.
 
@@ -12,6 +12,7 @@
 - [Running the country](#running-the-country)
 - [What you see and what you say](#what-you-see-and-what-you-say)
 - [Decisions for you](#decisions-for-you)
+- [How it connects to the other plans](#how-it-connects-to-the-other-plans)
 - [Build steps](#build-steps)
 - [For whoever reviews this](#for-whoever-reviews-this)
 
@@ -98,8 +99,8 @@ A vote has a name, a date, two or more sides, and the numbers as they stand. Ele
 | How big it was | Moves it by |
 | --- | --- |
 | Small: a post, a donation, a day knocking on doors | half a point |
-| Good: a rally, a front page, a well-known name coming over | 1 point |
-| Big: you win the TV debate, a minister switches sides | 2 points |
+| Medium: a rally, a front page, a well-known name coming over | 1 point |
+| Large: you win the TV debate, a minister switches sides | 2 points |
 | Huge: a scandal breaks, the Emperor speaks to the country | 4 points |
 
 The more famous you are, the more it's worth, from half to double. On the day, whoever is ahead wins. No dice, so you always know where you stand.
@@ -221,6 +222,40 @@ These are estimates. The real size gets measured and shown to you before anythin
 | Fix "an Action makes me Prime Minister" now, before the rest? | Yes. It's small, and it breaks your rule that Actions happen as written |
 | Anything here you don't want? | Movements could wait or go. The other three matter more |
 
+## How it connects to the other plans
+
+Politics sits in the middle, so these need agreeing before anything is built.
+
+| Plan | Politics needs from it | Politics gives it |
+| --- | --- | --- |
+| **Stats** (Claude A) | Two numbers for each country: **Support** and **Stability** | Laws, votes and your decisions move them |
+| **War** (Claude C) | Who's at war, who's winning, who has taken what | Who decides on war and peace, and how to get to them |
+| **What people want** (Claude C) | What each politician is after | People worth having one: ministers, princes, generals |
+| **Robots** (Claude B) | Jobs and factories in a country, and squads if you take it by force | Laws about robots, and how people feel about the ones they see |
+| **Storylines** (in the game now) | A vote you're part of carries on from skip to skip | Reasons for new ones to start |
+
+**With stats.** When a government's Support is low, its side starts behind and its people are easier to win over. When Stability is low, a vote can come early: an election, or a coup. A law or a decision moves both, and you see why. That needs one Support and one Stability for each country, not two of each as now, and it needs them in your one-person game, which has no country stats at all today.
+
+**With war.** Wars are started and stopped by people, so they're people you can get to:
+
+- With enough grip you can talk a president out of a war, or into one.
+- Losing a war costs a government Support, so its enemies at home get braver. Winning does the opposite.
+- Take a country by force and it goes to grip 100. Then you choose who fronts it, and how the people there feel about it is its Support.
+- A new leader may want peace. Changing who's in charge becomes a way to end a war.
+
+**With robots.** Your robot factories are jobs, and jobs are grip. A country that's scared of robots may bring a law against them, which is a vote you can push. If the Emperor makes his demand, a squad at the gates is a good reason to say yes.
+
+**With what people want.** A minister wants to be leader and you can make it happen. That's most of "pull the strings", so his plan should be built first.
+
+**One way of working for all five:**
+
+1. **The same words for how big something was:** small, medium, large, huge. Your AI picks the word, and the game does the sum.
+2. **One number for each thing,** kept in one place and read by everything.
+3. **You can always see why** a number moved.
+4. **Actions come first,** and happen as written.
+
+**The order I'd build in:** agree the stats, then what people want, then politics step 1, then war, then politics step 3, which needs both. Robots step 1 depends on none of them, so it can go in at any point.
+
 ## Build steps
 
 You play each one before the next starts.
@@ -230,8 +265,6 @@ You play each one before the next starts.
 3. **Take it.** The Emperor's ultimatum, and movements that can spread from one country to the next. *You can play:* rule several countries at once, from the front or from behind.
 
 Britain's politicians and the 2016 votes go in the 6.7 scenario. A game you're already playing gets them the first time you ask JAX about politics.
-
-**It fits the other two plans.** Claude C's "what people want" would give politicians their wants, so if both are built, his goes first. Robots, being public or secret, are something to pass laws about.
 
 ## What could go wrong
 
@@ -268,7 +301,7 @@ How Claude B would build step 1. Say what's wrong, simpler or missing.
 - **A share** is the start, plus each push at `size × reach`, taken from the other sides in proportion. Pure, no AI, no chance.
 - `real: true` people are never given `has` by the AI, and never a love interest: the rule 6.6 has already, put in the record.
 
-**The lines,** from the chief Advisor and, for his Actions, a skip: `[POWER] push | vote | side | size | what`, `person | name | …`, `has | name | what`, `yours | name`, `vote | name | date | sides`, `law | title | text`. Sizes are the four words, exactly. Nothing is read from his own words.
+**The lines,** from the chief Advisor and, for his Actions, a skip: `[POWER] push | vote | side | size | what`, `person | name | …`, `has | name | what`, `yours | name`, `vote | name | date | sides`, `law | title | text`. Sizes are the four words, exactly, and the same four as the stats and war plans use. Nothing is read from his own words.
 
 **On the day.** The game settles a vote and tells the skip the result as a fact to report. The leader changes by `officeChanges`' own operations, so nothing is recorded twice.
 
@@ -284,5 +317,5 @@ How Claude B would build step 1. Say what's wrong, simpler or missing.
 2. Is `world.power.people` right, or should politicians be circle cards with a flag? The owner does not want the People screen filled.
 3. Only 27 countries have a next election, and none has seats. Is it enough to write in the seats of Britain and the American Congress, and let a law elsewhere go by who is for and against it?
 4. What else reads `domesticPolitics` or `politicalInfluence`? (Native events' July card, `recordChanges.js`, `politicsQaFixes.test.js`.)
-5. Does it lean on Claude C's wants too much, or too little?
+5. Does it lean on Claude C's wants too much, or too little? And is `government.approval` and `.stability` the right home for the one Support and one Stability, with the stat sheet reading them?
 6. As a player: what's dull, fiddly or missing?
