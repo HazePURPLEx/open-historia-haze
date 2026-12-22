@@ -1,0 +1,11 @@
+<!doctype html><link rel=stylesheet href="/@fs__GAME__/node_modules/maplibre-gl/dist/maplibre-gl.css"><style>body,#m{margin:0;width:100vw;height:100vh}</style><div id=m></div>
+<script type=module>
+import * as maplibregl from "/@fs__GAME__/node_modules/maplibre-gl/dist/maplibre-gl.mjs";
+import {mountAtlas} from "/@fs__GAME__/src/Game/Map/atlas/host/mount.js";
+import {COUNTRY_STOPS,deepened} from "/@fs__GAME__/src/Game/Map/atlas/style/buildAtlasStyle.js";
+const reg={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-4,50.6],[1.6,51],[1.4,53],[-1,55],[-3.2,54.6],[-4,50.6]]]}}]}; const q=new URLSearchParams(location.search);
+const map=new maplibregl.Map({container:"m",center:[-1.5,52.3],zoom:+q.get("z"),fadeDuration:0,preserveDrawingBuffer:true,style:{version:8,sources:{r:{type:"geojson",data:reg}},layers:[{id:"custom-regions-fill",type:"fill",source:"r",paint:{"fill-color":deepened(["literal","#8a7f99"]),"fill-opacity":0.8}}]}});
+window.log=[]; const t0=performance.now(); const ramp=s=>["interpolate",["linear"],["zoom"],...s.flat()];
+map.on("load",()=>{ window.un=mountAtlas(map,{heightTiles:"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",reducedMotion:false,report:s=>{const l=window.log; if(l.at(-1)?.[1]!==s) l.push([Math.round((performance.now()-t0)/100)/10,s]); map.setPaintProperty("custom-regions-fill","fill-opacity",ramp(s==="offline"?COUNTRY_STOPS.world:COUNTRY_STOPS.streets));}}); window.ready=1;});
+window.map=map; map.on("error",e=>{(window.errs??=[]).push((e.sourceId||"")+" "+(e.error?.message||"").slice(0,80))});
+</script>
