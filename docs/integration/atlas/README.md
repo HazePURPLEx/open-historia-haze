@@ -31,11 +31,13 @@ The credit on the map (OpenStreetMap, OpenFreeMap, OpenMapTiles, Mapzen, NOAA) i
 
 Layers that lie over the countries carry `ABOVE_FILLS` (`mapLayerOrder.js`), which keeps them under borders, names and everything the player clicks.
 
-**Zooming fast.** MapLibre drops the tiles it was waiting for at each step, and where it holds neither a tile nor those inside it, it draws
-nothing: the land was the deep sea's colour until its heights came. `FAR_SOURCE` is the same heights at levels 0 to 3, 85 tiles that stay in the
-map's cache, drawn beneath the near ones at every zoom. Measured with a slow server (a quarter of a second a tile), 23 seconds of zooming between London and
-New York: a quarter or more of the picture wrong for about 8 seconds before, under 4 after. [Before and after](pictures/zoom.png), on stand-in tiles.
-Tried and left out, as they gained nothing: keeping dropped requests going, and a cache of 400 tiles.
+**Zooming fast.** MapLibre drops the tiles it was waiting for at each step, and where it holds neither a tile nor those inside it, it draws nothing. Three things answer that:
+
+- `FAR_SOURCE`, the same heights at levels 0 to 3, lies beneath the near ones at every zoom. Without it the land was the deep sea's colour until its heights came. It has colours of its own (`HEIGHTS_FAR`), as there is no water yet to tell shallow sea from low ground.
+- `maxTileCacheZoomLevels` in `World.jsx`: 12 levels of tiles kept, not MapLibre's 5, up to the same 256 a source; a phone keeps 5. With 5, a zoom to the streets threw away the world's own country colours, and zooming out drew them again, cream until then. This is for every map, not the Atlas alone, and uses more memory.
+- `cover` in `mount.js`: the satellite pictures and hills under the Atlas, which nobody can see, are hidden while it is on, so they are not fetched.
+
+Measured in the real game with the 6.6 file, London's streets out to the world twice, on stand-in tiles at 150 ms each: a quarter or more of the picture wrong for 5.0 seconds with the first alone, 1.2 with all three. [The two, step by step](pictures/zoom.png). Left: the first time he sees a place its tiles still have to come, and close in the picture is soft until they do.
 
 Below 5 the height tiles have holes in the Caspian, in blocks. `CASPIAN` in `mount.js` covers them.
 

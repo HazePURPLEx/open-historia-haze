@@ -54,7 +54,7 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // atlas/host/mount.js, the far heights (HazePURPLEx, 2026-12-22).
+    // atlas/host/mount.js, World.jsx maxTileCacheZoomLevels (HazePURPLEx, 2026-12-22).
     id: "2026-12-atlas-zoom",
     kind: "minor",
     date: "2026-12-22",
@@ -62,8 +62,8 @@ const NEW_UPDATES = [
       title: "Smoother zooming in the Atlas",
       items: [
         "Zooming out quickly no longer turns countries dark blue while the map loads.",
-        "You see a softer map first, then the sharp one comes in over it.",
-        "The deep sea fills in sooner when you look at the whole world.",
+        "The map remembers where you have been, so countries no longer load again in blocks each time.",
+        "It also stops loading the satellite map hidden underneath, so streets have less to wait for.",
       ],
     }],
   },

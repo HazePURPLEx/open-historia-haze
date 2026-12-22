@@ -44,7 +44,7 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
       { id: "atlas-ocean", type: "background", paint: { "background-color": paint.ocean } },
       { id: "atlas-relief", type: "raster", source: "atlas-relief", paint: paint.relief },
       ...(offline ? [] : [
-        { id: "atlas-heights-far", type: "color-relief", source: FAR_SOURCE, paint: paint.heights },
+        { id: "atlas-heights-far", type: "color-relief", source: FAR_SOURCE, paint: paint.heightsFar },
         { id: "atlas-heights", type: "color-relief", source: HEIGHTS_SOURCE, paint: paint.heights },
         { id: "atlas-land", type: "background", paint: paint.land },
         ...streets.slice(0, ground),
@@ -57,6 +57,22 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
     ];
   };
   const ids = ["atlas-ocean", "atlas-relief", "atlas-heights-far", "atlas-heights", "atlas-land", "atlas-depths-far", "atlas-depths", "atlas-hills", "atlas-caspian", ...streets.map(({ id }) => id)];
+
+  // The usual map's own pictures lie under all of this, where none can be seen: not shown, they are not fetched either,
+  // and the Atlas's tiles come sooner. Asked again at each draw, as a new base style brings them back shown.
+  const covered = new Set();
+  function cover() {
+    const order = map.getLayersOrder();
+    for (const id of order.slice(0, order.indexOf("atlas-ocean"))) {
+      if (!["raster", "hillshade"].includes(map.getLayer(id)?.type) || map.getLayoutProperty(id, "visibility") === "none") continue;
+      map.setLayoutProperty(id, "visibility", "none");
+      covered.add(id);
+    }
+  }
+  function uncover() {
+    if (map.style) for (const id of covered) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    covered.clear();
+  }
 
   function clear() {
     if (!map.style) return;
@@ -82,6 +98,7 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
     const missing = world().filter(({ id }) => !map.getLayer(id));
     for (const layer of missing) map.addLayer(layer);
     if (missing.length) enforceMapLayerOrder(map);
+    cover();
   }
 
   const waiting = () => live() && !offline && !map.isSourceLoaded(STREETS_SOURCE);
@@ -168,5 +185,6 @@ export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline =
     events.removeEventListener?.("online", back);
     events.removeEventListener?.("offline", gone);
     clear();
+    uncover();
   };
 }

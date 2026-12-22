@@ -31,6 +31,7 @@ import {
   resolveBasemapId,
 } from "../../runtime/assets.js";
 import { configureMapRuntime, ensureBasemapProtocol } from "./mapLibreSetup.js";
+import { isConstrainedDevice } from "../../runtime/deviceProfile.js";
 import { useBrowserOnline } from "../../runtime/networkStatus.js";
 import { SETTLE_MARGIN_MS, awaitingSettledIdle, markMapIdle } from "../../runtime/mapReadiness.js";
 import { imageQuad } from "../../../server/mapProjection.js";
@@ -1302,6 +1303,10 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         // structure and are never evicted by this, so it never re-fetches what's on
         // screen. Orthogonal to the fixed R5.1 framebuffer density.
         maxTileCacheSize={256}
+        // How many zoom levels' tiles are kept, up to that cap. MapLibre keeps five, so zooming in to the streets threw the
+        // world's own tiles away, and zooming out drew every country again in blocks ("it loads the blocks each time",
+        // HazePURPLEx, 2026-12-22). Twelve is the world down to the streets. A phone keeps five, for its memory.
+        maxTileCacheZoomLevels={isConstrainedDevice() ? 5 : 12}
         // R5.1: one renderer density for the whole session. R5.0 switched
         // between 1x and native DPR around z4.5/z5.0, and setPixelRatio()
         // rebuilds the render targets: a hitch exactly as the player zoomed

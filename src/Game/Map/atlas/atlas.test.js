@@ -22,6 +22,8 @@ function fakeMap(zoom = 13) {
     addLayer(layer) { assert.ok(!layer.source || sources.has(layer.source), layer.id); layers.push(layer); },
     removeLayer(id) { layers.splice(layers.findIndex((layer) => layer.id === id), 1); },
     getSource: (id) => sources.get(id), addSource: (id, source) => sources.set(id, source), removeSource: (id) => sources.delete(id),
+    getLayoutProperty: (id, name) => layers.find((layer) => layer.id === id)?.layout?.[name],
+    setLayoutProperty(id, name, value) { const layer = layers.find((one) => one.id === id); layer.layout = { ...layer.layout, [name]: value }; },
     getStyle: () => ({ layers }), getLayersOrder: () => layers.map(({ id }) => id), moveLayer() {},
     on: (name, fn) => heard.set(name, fn), off: (name, fn) => heard.get(name) === fn && heard.delete(name),
     fire: (name, event) => heard.get(name)?.(event), heard,
@@ -98,6 +100,31 @@ test("the far heights lie under the near ones, so a tile not yet come is never t
   // Too coarse for a steep coast close in.
   assert.equal(atlasWorldPaint().depthsFar["color-relief-opacity"].at(-1), 0);
   unmount();
+});
+
+test("the usual map's pictures, hidden under the Atlas, are not fetched while it is on, and come back after", async () => {
+  const map = fakeMap();
+  map.sources.set("photo", { type: "raster" });
+  map.layers.push({ id: "photo", type: "raster", source: "photo" }, { id: "off", type: "raster", source: "photo", layout: { visibility: "none" } });
+  const { unmount, network } = mounted({}, map);
+  const seen = (id) => map.getLayoutProperty(id, "visibility");
+  await tick();
+  assert.equal(seen("photo"), "none");
+  assert.notEqual(seen("atlas-heights-far"), "none");
+  network(false);
+  await tick();
+  assert.equal(seen("photo"), "none");
+  unmount();
+  assert.equal(seen("photo"), "visible");
+  assert.equal(seen("off"), "none");
+});
+
+test("until the water comes, shallow sea is sea and low ground is ground", () => {
+  const made = expression.createExpression(atlasWorldPaint().heightsFar["color-relief-color"], "paint.color-relief-color", latest["paint_color-relief"]["color-relief-color"]);
+  assert.equal(made.result, "success");
+  const at = (elevation) => made.value.evaluate({ zoom: 3, elevation });
+  assert.ok(at(-100).b > at(-100).r);
+  assert.ok(at(-5).r > at(-5).b);
 });
 
 test("streets that cannot be had leave the world map, and come back with the network", async () => {

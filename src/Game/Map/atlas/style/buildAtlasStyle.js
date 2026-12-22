@@ -1,5 +1,5 @@
 /*! Open Historia — Living Atlas cartography, AGPL-3.0-or-later. */
-import { ramp } from "./streets.js";
+import { SEA, ramp } from "./streets.js";
 
 // The world beneath the countries. With the network: the land's height and the sea's depth, in their own colours and
 // as sharp as the ground they were measured on (HEIGHTS). Without it: the small relief the game carries.
@@ -7,6 +7,10 @@ import { ramp } from "./streets.js";
 // sea's level (the Netherlands, the Caspian's shore) is land all the same: what is water, the water's own shapes say.
 export const HEIGHTS = ["interpolate", ["linear"], ["elevation"],
   -8000, "#052E46", -3000, "#0C4A69", -400, "#2B7F9E", -140, "#CFC5B0", 1500, "#D3C6AC", 4000, "#DCD6CB", 5500, "#F4F2EE"];
+
+// The same without the water's shapes to tell shallow sea from low ground: under 30 metres down is sea.
+export const HEIGHTS_FAR = ["interpolate", ["linear"], ["elevation"],
+  -8000, "#052E46", -3000, "#0C4A69", -700, "#2B7F9E", -160, SEA, -30, SEA, -20, "#CFC5B0", 1500, "#D3C6AC", 4000, "#DCD6CB", 5500, "#F4F2EE"];
 
 // Over the countries and the water: the sea's depths, clear over its shelves, and the snow of the highest mountains.
 export const DEPTHS = ["interpolate", ["linear"], ["elevation"],
@@ -25,6 +29,8 @@ export const deepened = (color) => {
 export const atlasWorldPaint = ({ reducedMotion = false, online = true } = {}) => ({
   ocean: "#073953",
   heights: { "color-relief-color": HEIGHTS, "color-relief-opacity": 1 },
+  // Seen only until the near ones and the water come, so here the shallow sea has to be sea by itself.
+  heightsFar: { "color-relief-color": HEIGHTS_FAR, "color-relief-opacity": 1 },
   depths: { "color-relief-color": DEPTHS, "color-relief-opacity": ramp(6, 1, 11, 0.55) },
   // The same from the far tiles, until the near ones come. Gone close in, where they are too coarse for a steep coast.
   depthsFar: { "color-relief-color": DEPTHS, "color-relief-opacity": ramp(4, 1, 5, 0) },
