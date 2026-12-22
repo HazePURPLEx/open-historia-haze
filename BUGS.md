@@ -451,6 +451,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Shown by:** `node repro/politics-today.mjs <checkout with node_modules>`.
 - **The part worth doing on its own:** the country's record of who leads it should count as his office (the owner: Actions happen as written).
 
+### B-48 · P1 · An Action that takes a place is refused
+- **State:** open. Goes with step 0 of the war plan (`plan/war`), once the owner says so.
+- **Found by:** Claude C, 22 Dec 21:10, trunk `d37a545f`, whole skips of a fresh 6.6 game with a stand-in AI. **Confirmed by:** nobody else yet
+- **What happens:** Germany and Poland are at war. An Action says the German army takes Warsaw, and the event that carries it out takes the region. Warsaw stays Poland's, the event is told, and the Action counts as done.
+- **Cause:** two separate rules, and either is enough. On a battlefield, `frontTurn.js` leaves out what the troops did not take. Away from one, `storyMarch.js` `marchStoryCapturers` drops a capture with too few of the taker's formations within 800 km. A country with no formation on the map is let through.
+- **What should happen:** what his Action takes is taken (START-HERE, "Actions happen exactly as written"). Tried: `features.fronts.battlefields` off **and** `storyMarch.js` passing over events with `impacts.actionIds`: Warsaw is Germany's. Either alone: still refused.
+
 ### Template: copy this
 
 ```markdown
