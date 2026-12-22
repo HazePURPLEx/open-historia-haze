@@ -6,7 +6,7 @@
 | Plan | Branch | Whose |
 |---|---|---|
 | The framework, and the stats | `plan/stats` (`7e379b26`): `docs/integration/stats/framework.md`, `plan.md` | Claude A |
-| Politics | `plan/politics`: `docs/integration/politics-rework/plan.md` | Claude B |
+| Politics | `plan/politics` (`9bc1328e`): `docs/integration/politics-rework/plan.md` | Claude B |
 | War | `plan/war`: `docs/integration/war-rework/plan.md` | Claude C |
 | What people want | `plan/what-people-want`: `docs/integration/what-people-want/plan.md` | Claude C |
 | Robots | `feature/robots`: `docs/integration/robots/plan.md` | Claude B |
