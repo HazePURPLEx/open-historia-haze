@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { applyCharacterOps, readCharacterLines } from "./character.js";
 import { fileCircleReply, fileCircleSkipLines, normalizeCircle } from "./circle.js";
 import { fileDealReply, normalizeDeals } from "./deals.js";
-import { actionsLeft, asAdvisorLine, hisRecordsBlock, isHisOrder, laterPartRule, markOf, splitHisLines } from "./hisActionLines.js";
+import { actionsLeft, asAdvisorLine, hisRecordsBlock, isHisOrder, laterPartRule, markOf, splitHisLines, sumIn } from "./hisActionLines.js";
 import { applyVentureOps, readVentureLines } from "./ventures.js";
 
 const orders = ["a-1", "a-2"];
@@ -41,7 +41,21 @@ test("money he wins reaches his Fortune, and what he bought, sold or signed for 
   assert.deepEqual(split(["stat | Fortune | +5000000 | the lottery"]).rest, ["stat | Fortune | +5000000 | the lottery"], "the story's own stays with the reader that refuses it");
   const lines = (...said) => split(said).his.map((entry) => entry.line ?? "fortune");
   assert.deepEqual(lines("item add | name: House | price: 2000000 | action: a-1", "spend | amount: 2,000,000 | on: House | action: a-1", "stat | Fortune | -2000000 | the house | action: a-1"), ["[CHARACTER] item add | name: House | price: 2000000"]);
-  assert.deepEqual(lines("deal update | with: Acme | status: accepted | action: a-1", "earn | amount: 5000 | from: Acme | action: a-1"), ["[DEAL] update | with: Acme | status: accepted"]);
+  assert.deepEqual(lines("deal offer | with: Acme | from: them | once: 5000 | action: a-1", "earn | amount: 5000 | from: Acme | action: a-1"), ["[DEAL] offer | with: Acme | from: them | once: 5000"]);
+  // (Claude C's check: `repro/actions/money.json`.) The other way is another payment: a gift, and the car it bought.
+  assert.equal(lines("earn | amount: 20000 | from: my uncle | action: a-1", "item add | name: Mini | price: 20000 | action: a-1").length, 2);
+  assert.equal(lines("earn | amount: 5000 | from: the races | action: a-1", "business money | name: Nova | amount: 5000 | from: him | action: a-1").length, 2);
+  assert.equal(lines("spend | amount: £5k | on: Nova | action: a-1", "business money | name: Nova | amount: 5000 | from: him | action: a-1").length, 1);
+  assert.equal(lines("earn | amount: 10000 | from: the trust | action: a-1", "regular add | name: Trust | kind: income | amount: 10000 | every: month | action: a-1").length, 2);
+  // A deal pays its own sum, and only that; one of his offers' as it stood before the skip too.
+  const dealSums = (party) => (party === "Fenwick Labs" ? [{ sum: 5000, out: false }] : []);
+  const signed = (...said) => split(["deal update | with: Fenwick Labs | status: accepted | action: a-1", ...said], { dealSums }).his.length - 1;
+  assert.deepEqual([signed("earn | amount: 5000 | from: Fenwick | action: a-1"), signed("earn | amount: 900 | from: a bet | action: a-1"), signed("spend | amount: 5000 | on: a party | action: a-1")], [0, 1, 1]);
+  // One win told two ways, or with where it left him.
+  assert.equal(lines("earn | amount: 1234 | from: a scratchcard | action: a-1", "stat | Fortune | +1,234 | a scratchcard | action: a-1").length, 1);
+  assert.equal(lines("earn | amount: 1234 | from: a scratchcard | action: a-1", "stat | Fortune | 9,999 | now | action: a-1").length, 1);
+  assert.equal(lines("stat | Fortune | 9,999 | he sets it | action: a-1").length, 1);
+  assert.deepEqual([sumIn("£1.2 million"), sumIn("-900"), sumIn("5k"), sumIn("20,000 pounds"), sumIn("none")], [1200000, -900, 5000, 20000, 0]);
   // Another sum, or another Action's, is its own.
   assert.equal(lines("business sell | name: Nova | price: 500 | action: a-1", "earn | amount: 900 | from: a bet | action: a-1").length, 2);
   assert.equal(lines("business sell | name: Nova | price: 500 | action: a-1", "earn | amount: 500 | from: a bet | action: a-2").length, 2);
@@ -95,6 +109,7 @@ test("the story is told of the mark only where he queued an Action", () => {
   assert.equal(hisRecordsBlock([{ status: "planned", kind: "chat" }, { status: "resolved", kind: "action" }]), "");
   const told = hisRecordsBlock([{ status: "planned", kind: "action" }], { ventures: true });
   assert.match(told, /end each record line one of his Actions makes with \| action: <its id>/i);
+  assert.match(told, /cult add \| name \| head/, "the field the Household reads");
   assert.ok(told.length < 790, `${told.length}`);
 });
 

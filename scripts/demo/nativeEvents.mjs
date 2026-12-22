@@ -116,8 +116,8 @@ if (mode === "seed") {
       stage: "growing", quality: 70, audience: 100, subscription: 5, paying: 100, rate: 0 }] };
     if (managed) {
       const firm = bundle.world.character.businesses.find(b => b.name === "Nova Ltd");
-      firm.bank += 499800;
-      firm.books.unshift({ date: bundle.game.gameDate, text: "Opening balance", amount: 499800 });
+      firm.bank += 999800;
+      firm.books.unshift({ date: bundle.game.gameDate, text: "Opening balance", amount: 999800 });
       Object.assign(bundle.world.ventures.ventures[0], {
         staff: 40, wage: 36500, audience: 205000, auto: true, marketing: "none",
       });

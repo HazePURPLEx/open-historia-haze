@@ -8,6 +8,10 @@ const cash = value => "£" + value.toLocaleString("en-GB", { maximumFractionDigi
 export const withinTerm = (policy, date) => !policy.until ||
   (isGameDate(date) && isGameDate(policy.until) && diffGameDays(date, policy.until) >= 0);
 
+// New staff are paid every period from then on: what the company's money may still be short by, it must hold for this long
+// ("use money in the bank only where it covers their wages for several months", the check of B-20, 2026-12-21).
+const STAFF_RUNWAY_DAYS = 180;
+
 // The venture engine owns postings. Reserve the existing payroll, fixed costs,
 // rent, production and player campaigns first, even for an unmanaged sibling.
 function forecast(v, owners, days) {
@@ -52,8 +56,17 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
     remaining += fixed.takes - fixed.base - (manual ? Math.round(fixed.promo * fixed.share) : 0);
     return { v, operating, manual, fixed, oneReview: pinned && (managed || !v.marketing) };
   });
-  const reserve = (cost, approved = false) => {
-    if (cost > 0 && cost > remaining) return "waits";
+  // What the company goes on having for new wages each period: what its takings leave once everything already running is
+  // paid, and the part of its free money that would last the runway. A free app's one good balance had hired 23 people
+  // it could pay for a month (B-20).
+  const surplus = remaining - pennies(available);
+  const periods = Math.max(1, STAFF_RUNWAY_DAYS / Math.max(1, days));
+  let hired = 0;
+  const lasting = () => Math.min(remaining, Math.floor(surplus + (available > 0 ? pennies(available) / periods : pennies(available))) - hired);
+  // The wages of those hired past the takings are kept in the bank for the periods to come, from marketing and new sites.
+  const kept = (wages) => Math.round(Math.max(0, wages - Math.max(0, surplus)) * (periods - 1));
+  const reserve = (cost, approved = false, most = remaining) => {
+    if (cost > 0 && cost > (approved ? remaining : most)) return "waits";
     if (!approved && cost > limit) return "approval";
     remaining -= cost;
     if (!approved) limit -= cost;
@@ -81,10 +94,10 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
       actions.push(row);
       if (status === "waits" || status === "approval") decisions.push({ ...row, routine: true });
     };
-    const decide = (field, target, cost, why) => {
+    const decide = (field, target, cost, why, most = remaining) => {
       const approved = policy.decisions?.some(d => d.routine && d.approved && d.ventureId === v.id &&
         d.field === field && d.target === target && d.cost >= amount(cost));
-      const status = reserve(cost, approved);
+      const status = reserve(cost, approved, most);
       const reason = status === "waits" ? "Waiting for company funds" : status === "approval" ? "Above the remaining limit" : why;
       record(field, target, cost, reason, status, approved ? "player" : by);
       if (approved && status === "waits") {
@@ -103,14 +116,17 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
     } else if (allowed) {
       const wanted = Math.max(before, staffNeeded(operating, boostOf(v, owners)));
       const costOf = (staff) => Math.max(0, forecast({ ...operating, staff }, owners, days).base - fixed.base);
-      // Short of the whole team, as many as the money covers.
+      // Short of the whole team, as many as it can go on paying. (The whole team where he approved it himself.)
+      const most = lasting();
+      const his = policy.decisions?.some(d => d.routine && d.approved && d.ventureId === v.id && d.field === "staff" && d.target === wanted && d.cost >= amount(costOf(wanted)));
       let target = wanted;
-      if (costOf(wanted) > remaining && remaining > 0) {
-        const part = before + Math.floor((wanted - before) * remaining / costOf(wanted));
-        if (part > before && costOf(part) <= remaining) target = part;
+      if (!his && costOf(wanted) > most && most > 0) {
+        const part = before + Math.floor((wanted - before) * most / costOf(wanted));
+        if (part > before && costOf(part) <= most) target = part;
       }
       const cost = costOf(target);
-      const decision = decide("staff", target, cost, target === before ? "Keep the current team" : target < wanted ? `As many as the money covers, of ${wanted}` : "Cover current demand");
+      const decision = decide("staff", target, cost, target === before ? "Keep the current team" : target < wanted ? `As many as it can go on paying, of ${wanted}` : "Cover current demand", most);
+      if (decision.ok) { remaining -= kept(hired + cost) - kept(hired); hired += cost; }
       locks.staff = { by: decision.by, target: decision.ok ? target : before };
       if (decision.ok && target > before) next = { ...next, staff: target };
     }

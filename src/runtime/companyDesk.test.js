@@ -102,6 +102,7 @@ test("the front page: profitable but cash-poor, insolvent, short of staff", () =
 
 test("a delegated company's manager hires and markets within its money, once a period", () => {
   let world = { ...controlled(), ventures: { ventures: [{ id: "v", name: "Bean There", kind: "cafe", stage: "growing", audience: 300, staff: 2, sites: 1, owner: "Aldwych Holdings" }] } };
+  world.character = { businesses: [{ ...world.character.businesses[0], bank: 400000 }] };
   world = withPolicy(world, "P1", "Aldwych Holdings", { mode: "delegate", manager: { kind: "ceo", name: "Eleanor Whitcombe", style: "ambitious", rating: 5 } });
   const run = settleCompanyPolicies(world, "P1", "2016-01-06", "2016-02-06");
   const venture = normalizeVentures(run.world.ventures).ventures[0];

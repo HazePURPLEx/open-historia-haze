@@ -23,12 +23,12 @@ const reload = value => JSON.parse(JSON.stringify(value));
 const bank = w => w.character.businesses[0].bank;
 
 test("40 to 41 is one CEO target and one payroll, explicit marketing off wins", () => {
-  const world = policy(base([app("v1", { staff: 40, audience: 205000, auto: true })]));
+  const world = policy(base([app("v1", { staff: 40, audience: 205000, auto: true })], 1000000));
   const run = week(world);
   assert.deepEqual(run.controls.v1, {
     staff: { by: "ceo", target: 41 }, marketing: { by: "player", level: "none", maxSpend: 0 },
   });
-  assert.equal(bank(run.world), 500000);
+  assert.equal(bank(run.world), 1000000);
   assert.equal(world.ventures.ventures[0].staff, 40);
   assert.equal(run.world.ventures.ventures[0].staff, 41);
   const posted = settleVentures(run.world.ventures, from, to, { owners: venturesOwners(world, player),
@@ -81,11 +81,11 @@ test("JAX, scoped authority, player holds, expiry and revocation", () => {
 });
 
 test("reserve and commitments leave only one hire across two ventures, even with a high valuation", () => {
-  const w = policy(base([app("a"), app("b")], 1000), { reserve: 200, committed: [{ id: "lease", sum: 100 }] });
+  const w = policy(base([app("a"), app("b")], 19000), { reserve: 200, committed: [{ id: "lease", sum: 100 }] });
   w.character.businesses[0].valuation = 1e9;
   const result = week(w);
   assert.deepEqual(result.world.ventures.ventures.map(v => v.staff), [1, 0]);
-  assert.equal(bank(result.world), 1000);
+  assert.equal(bank(result.world), 19000);
   assert.equal(result.world.countryStats.P.customStats.fortune, 500);
   const [waiting] = read(result.world).decisions;
   assert.equal(waiting.status, "waits");
@@ -271,31 +271,51 @@ test("an authorised opening budgets its team once and respects a staffing hold",
 test("a legacy site decision survives reload and approval reserves the opening without a debit", () => {
   const cafe = app("c", { kind: "cafe", audience: 800, staff: 6, sites: 1, siteRent: 0 });
   const decision = { id: "c-site-2", what: "Another site for Note c", cost: 60000, status: "approval" };
-  const w = policy(base([cafe], 100000), { scope: { expand: true }, ceiling: 1000, decisions: [decision] });
+  const w = policy(base([cafe], 400000), { scope: { expand: true }, ceiling: 1000, decisions: [decision] });
   assert.equal(read(week(w).world).decisions.at(-1).ventureId, "c");
   const approved = authoriseProject(reload(w), player, company, decision.id, { date: from });
-  assert.equal(bank(approved.world), 100000);
+  assert.equal(bank(approved.world), 400000);
   assert.equal(approved.world.ventures.ventures[0].opening, 1);
   assert.equal(week(approved.world).controls.c.staff.target, 6);
   assert.equal(week(withPolicy(approved.world, player, company, { ceiling: 10000 })).controls.c.staff.target, 12);
 });
 
-test("what the period takes pays for its team: a company making a fortune hires, the protected cash still protected (B-20)", () => {
+test("a manager hires whom the company can go on paying: from what it takes, and from savings that last (B-20)", () => {
   const month = "2016-02-01";
   const rich = app("z", { quality: 95, audience: 260000, subscription: 5, paying: 100, auto: true });
   const setup = (attrs = {}, bank = 127066, change = {}) => policy(base([{ ...rich, ...attrs }], bank), { manager: { kind: "advisor", name: "JAX", style: "balanced" }, ...change });
   const run = (w) => settleCompanyPolicies(w, player, from, month);
   const staff = (w) => run(w).world.ventures.ventures[0].staff;
+  // Arc: £127,066 in the bank and about £1.3m a month coming in. All 52 it needs, though a month of them costs more
+  // than the bank holds.
   assert.equal(staff(setup()), 52);
   assert.equal(read(run(setup()).world).decisions.length, 0);
-  // Nothing coming in: as many as the money there covers, not none at all.
+  // Little coming in: never a team one good balance pays for a month. Those hired can be paid for six.
   const poor = { subscription: 0, paying: 0, rate: 0, marketing: "none" };
-  const some = staff(setup(poor, 60000));
-  assert.ok(some > 0 && some < 52, String(some));
-  assert.ok(some * 36500 * 30 / 365 <= 60000);
-  assert.equal(staff(setup(poor, 60000, { reserve: 60000 })), 0, "protected cash hires nobody");
-  // One paid in cash brings the account nothing.
+  for (const bank of [60000, 200000]) {
+    const some = staff(setup(poor, bank));
+    assert.ok(some > 0 && some < 52, `${bank}: ${some}`);
+    assert.ok(some * 36500 * 180 / 365 <= bank, `${some} for six months out of ${bank}`);
+  }
+  // Out of takings alone too: as many as they leave room for.
+  const modest = staff(setup({ paying: 3 }, 0));
+  assert.ok(modest > 0 && modest * 36500 * 30 / 365 <= 260000 * 0.03 * 5 + 260000 * 0.05, String(modest));
+  // Protected cash hires nobody, and one paid in cash brings the account nothing.
+  assert.equal(staff(setup(poor, 60000, { reserve: 60000 })), 0);
   assert.ok(staff(setup({ cash: true }, 60000)) < 52);
+});
+
+test("the wages of those hired from savings are kept from marketing, and his own approval is his to give (B-20)", () => {
+  const month = "2016-02-01";
+  const free = app("z", { quality: 95, audience: 260000, rate: 0, marketing: undefined, auto: true });
+  const w = policy(base([free], 60000), { manager: { kind: "advisor", name: "JAX", style: "balanced" } });
+  const run = settleCompanyPolicies(w, player, from, month);
+  const v = run.world.ventures.ventures[0];
+  assert.ok(v.staff * 36500 * 180 / 365 + run.controls.z.marketing.maxSpend <= 60000);
+  const full = 52, cost = full * 36500 * 30 / 365;
+  const approved = withPolicy(base([free], 200000), player, company, { mode: "delegate", manager: { kind: "advisor", name: "JAX", style: "balanced" },
+    decisions: [{ id: "d", ventureId: "z", field: "staff", target: full, cost: cost + 1, routine: true, approved: true, status: "approval", what: "52 staff" }] });
+  assert.equal(settleCompanyPolicies(approved, player, from, month).world.ventures.ventures[0].staff, full);
 });
 
 test("a new site is never paid from takings that have not come in yet (B-20)", () => {
