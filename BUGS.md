@@ -335,6 +335,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** waits for 6.7, at the owner's word (22 Dec 16:26): the features are finished first, then 6.6's rules are tightened into 6.7 with all the changes. They are his words: show him each cut.
 - **Found by:** Claude B, 22 Dec, trunk `fbffb954`. **Confirmed by:** Claude A, 22 Dec 13:15, trunk `7a339acc`: the skip carries 20,559 and 15,397, as measured.
 - **What happens:** a skip carries about 20,500 of rules and 15,400 of powers; an Advisor message about 65,000 of rules. The chat rules are 61,730 in the file and the simulation rules 20,748.
+- **For 6.7's list:** "A minor event runs to two or three full paragraphs" ([How to Write an Event]): one for a small event is less for the AI to write (Claude B, 22 Dec, told to the owner at 16:29).
 - **Suggested:** look for what is said twice in different words, what contradicts, and what the engine now does by itself.
 - **Watch out:** Claude B told the owner he would see every cut first; `roboticist66.test.js` holds 6.6 to 6.5 but for named changes.
 
