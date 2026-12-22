@@ -69,6 +69,20 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // advisorProposals.js homeOfLine, character.js withHomeNamed, advisorFiling.js homeMove (BUGS.md B-27; HazePURPLEx, 2026-12-22).
+    id: "2026-12-moving-home",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Moving home",
+      items: [
+        "Asking the Advisor \"Could I move into the flat?\" no longer moves you. Say \"do it\" when you want to go.",
+        "When you move into a home you own, your diary and your Properties tab now always agree on where you live.",
+        "Fixed: in some games the Advisor refused to move you into a home you already owned.",
+      ],
+    }],
+  },
+  {
     // character.js regularEvery, household.js night remove, companyManagement.js, MapModeSelector.jsx (BUGS.md B-22, B-24, B-25 and B-26; HazePURPLEx, 2026-12-22).
     id: "2026-12-regular-nights-managers",
     kind: "minor",

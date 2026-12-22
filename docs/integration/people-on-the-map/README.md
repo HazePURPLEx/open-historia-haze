@@ -1,6 +1,6 @@
 # The people in his life stand where they are on the map
 
-**22 December 2026 · Claude B · `fix/people-on-the-map`.** Built on the trunk at `bbffc65c`.
+**22 December 2026 · Claude B · `fix/people-on-the-map`.** Started from the trunk at `bbffc65c`; `1b7971c2` (B-27) is merged in.
 
 ## For the owner
 The people in your life stand in their own part of the city instead of in one ring. In a new 6.6 game you are in Hackney, Saskia is in Mayfair and Harriet is in Putney. A game you already started keeps its people on London's centre, as the places are in the 6.6 file.
@@ -20,7 +20,7 @@ The people in your life stand in their own part of the city instead of in one ri
 Nothing more is sent to the AI.
 
 ## Tests
-- `lifeOnMap.test.js` and `roboticist66.test.js`: one new test each. `npm test`, the full suite on the branch: 13,887 pass, the 24 known failures and no others. `npx vite build` passes.
+- `lifeOnMap.test.js` and `roboticist66.test.js`: one new test each. `npm test`, the full suite before B-27 was merged in: 13,887 pass, the 24 known failures and no others. `npx vite build` passes.
 - The pictures are the game's own layers and the 6.6 file's own people, drawn by the game's map library in Chrome on a plain ground, not the whole game: [zoom 9](z9.png), [zoom 10](z10.png), [phone](phone.png).
 
 ## Players see
