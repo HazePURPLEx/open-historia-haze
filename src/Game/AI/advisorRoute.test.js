@@ -1,4 +1,4 @@
-import { recordLinesOf } from "../../runtime/advisorProposals.js";
+import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 // Run the actual async sendMessage function body from the JSX module with a
@@ -67,7 +67,7 @@ function route(over = {}) {
     },
     // Filing as the Advisor's records are (householdFiling.js), in the campaign asked in: what is filed is kept on
     // x.filed, and its record lines come out of the text.
-    TYPED_LINES_FILED:new Set(), recordLinesOf, campaignIdentity:()=>x.id, idleForFiling:async()=>true, autoRecordCheckOn:()=>false, checkChangeId:id=>id?id+"-check":"",
+    TYPED_LINES_FILED:new Set(), recordLinesOf, withoutAsked, campaignIdentity:()=>x.id, idleForFiling:async()=>true, autoRecordCheckOn:()=>false, checkChangeId:id=>id?id+"-check":"",
     mayFileReply:(campaign)=>!x.busy && campaign===x.id,
     fileHouseholdReply:async (text,opts)=>{ (x.filed ||= []).push({text,opts}); return String(text).split("\n").filter(line=>!filing.hasRecordLines(line)).join("\n"); },
     ...over,
@@ -896,7 +896,8 @@ test("asking about a move, or supposing one, never moves him; what he asked abou
     "Could I move to another flat in Hackney?", "Could I move into the Hackney flat?", "Hey JAX. Could I move into the Hackney flat?",
     "What if I move into the Hackney flat?", "I don't move into the Hackney flat.", "How much is the Hackney flat worth?",
   ]) {
-    const x = moving(kept, lines);
+    // What is no question is the Advisor's to mark, where his records are kept (BUGS.md B-41).
+    const x = moving(kept, kept && !said.endsWith("?") ? ["[ONLY ASKED]", ...lines] : lines);
     await x.send(said);
     assert.deepEqual(x.livesIn(), ["London", "Camden house"], `${said} ${lines} ${kept}`);
     if (kept) assert.deepEqual(x.world.advisorOrders.proposals.map((row) => [row.status, row.lines]), [["held", lines]]);

@@ -12,7 +12,7 @@ import { assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { playerWriteOptions } from "../../runtime/playerControlActions.js";
 import { isSharedMultiplayerSession } from "../../multiplayer/client/sharedGameBridge.js";
 import { applyFilingSteps, filingReplay, prepareFilingSteps, rejectedTurn, validFilingTurn } from "../../runtime/advisorFiling.js";
-import { proposalsOf, heldNote, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
+import { proposalsOf, heldNote, marksAsked, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
 import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
@@ -73,8 +73,8 @@ const withoutOrderLines = (text) => String(text ?? "").split("\n").filter((line)
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
 // `asked`: the player's own message the Advisor answered, where the caller knows it. Then its lines are checked first
-// (runtime/advisorProposals.js): what would change something lasting while he was only discussing it is held as a
-// proposal he can confirm with "do it", repeats are filed once, and [ORDER] lines are done only through the game's own
+// (runtime/advisorProposals.js): what the Advisor marks as only asked about, or would last where he sent nothing but
+// questions, is held as a proposal he can confirm with "do it", repeats are filed once, and [ORDER] lines are done only through the game's own
 // parser (advisorCommands.js applyOrderLines). Without `asked`, filing is as it always was (a reply he ticked lines of).
 // One of the Mirrors in her own chat (a text, her chat window): the one change hers to make is that she knows him
 // (runtime/mirrors.js fileHerRecognition). Her Mirror lines are taken out of what is filed and shown either way.
@@ -97,7 +97,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   const original = String(reply ?? "");
   // `typed`: the record lines he typed himself in the message, already filed as his (main.jsx): the reply's repeat of
   // one is not his purchase again.
-  const vetted = advisor && !fromSkip && asked !== null && asked !== undefined ? vetAdvisorReply(withoutFences(original).text, { asked, filed: typed }) : null;
+  const vetted = advisor && !fromSkip && ((asked !== null && asked !== undefined) || marksAsked(original)) ? vetAdvisorReply(withoutFences(original).text, { asked, filed: typed }) : null;
   const orders = vetted ? orderLinesIn(vetted.reply) : [];
   const pendingPayment = vetted?.held.some(companyPayment);
   const parts = vetted && [withoutOrderLines(vetted.reply), pendingPayment

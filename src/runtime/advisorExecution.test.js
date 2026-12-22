@@ -163,7 +163,8 @@ test("chat undo reverses only the last order, duplicate undo cannot reach the pr
 test("model replies to suggestions, roleplay or withdrawn instructions stay proposals",()=>{
   const line = "[ORDER] Establish a company";
   for (const asked of ["Roleplay. Establish a company.","Establish a company. Actually, cancel that.","Maybe establish a company.","If I had capital, would you establish a company?"]) {
-    assert.deepEqual(vetAdvisorReply(line,{asked}).held,[line]);
+    // The Advisor marks what he only talked of (BUGS.md B-41); the executor of a game with no records reads his words.
+    assert.deepEqual(vetAdvisorReply("[ONLY ASKED]\n"+line,{asked}).held,[line]);
     assert.equal(advisorIntent(asked),null);
   }
 });

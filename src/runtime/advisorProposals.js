@@ -3,12 +3,12 @@
 // produce invented records" (the owner's direction for the Advisor, 2026-12-19). The model may write record lines in
 // a reply. Before they are filed (Game/AI/householdFiling.js), they are checked against what the player actually said:
 //
-//   discussion   he talked about it ("imagine…", "what if…", "should I…?", "would it be worth…"): every line that would
-//                start, buy, sell, move money, build or hire something is held, not filed, and kept as a proposal he can
-//                confirm with "do it" (advisorCommands.js). Lines that only record what happened in the scene are kept.
-//   order        he told it to do something: lines are filed as before; an [ORDER] line is read by the game's own parser
-//                (advisorLife.js and advisorCommands.js) and done only if it is something the game can do, else
-//                reported as not done.
+//   asked        what the Advisor marks as only asked about ([ONLY ASKED]), and what would last (start, buy, sell, move
+//                money, build, hire) where all he sent is questions: held, not filed, and kept as a proposal he can
+//                confirm with "do it" (advisorCommands.js).
+//   done         everything else: what he says he does is filed, whatever words it is said in. An [ORDER] line is read by
+//                the game's own parser (advisorLife.js and advisorCommands.js) and done only if it is something the game
+//                can do, else reported as not done.
 //   repeats      the same line twice in one reply, or a line already filed for the same message, is filed once.
 // Pure, and runs in bare node.
 import { readCharacterLines } from "./character.js";
@@ -18,7 +18,8 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 export const PROPOSALS_MOST = 30;
 
-// What kind of message the player sent: "order" | "discussion" | "question" | "chat".
+// What kind of message the player sent: "order" | "discussion" | "question" | "chat". By its words, so only for the
+// order executor of a game that keeps no records of him (advisorActions.js), never for what a reply files.
 const HYPOTHETICAL = /\b(imagine|pretend|suppose|hypothetically|what if|would it|could i|should i|shall i|would you|could you see|thinking (?:about|of)|considering|wondering|maybe|perhaps|in theory|daydream|fantasi[sz]e|role[ -]?play)\b/i;
 const IMPERATIVE = /^(?:(?:please|ok(?:ay)?|right|jax|chief|advisor|now|go ahead and|i want you to|i'd like you to|i need you to)[, ]+)*(?:buy|sell|fund|invest|transfer|move|launch|schedule|book|appoint|hire|recruit|offer|sign|delegate|assign|replace|cancel|revoke|float|put|keep|protect|coordinate|arrange|organi[sz]e|plan|let|have|continue|develop|build|upgrade|establish|start|found|set|create|form|invite|remind|reschedule|approve|make|give|pause|resume|stop|open|close|pay|send|get|find|research|study|train|register|file|add|record|log|note)\b/i;
 export const classifyRequest = (text) => {
@@ -52,14 +53,14 @@ export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").r
 // spend | amount: 20000 | on: Mini"). Without this, asking whether to buy a car paid for it and held the car (B-35).
 const MOVES_MONEY = new Set(["spend", "earn", "cash", "regular"]);
 const movesHis = (line) => readCharacterLines(line).some(({ kind, op }) => MOVES_MONEY.has(kind) || (kind === "item" && op === "remove"));
-const lastsByItself = (line) => {
+export const isLastingLine = (line) => {
   const tag = recordTagOf(line);
+  if (tag === "CHARACTER" && movesHis(line)) return true;
   // These record types can change company state with just an ID and a value.
   // Never let a quality update or a refusal bypass a held proposal.
   if (["VENTURE", "VENTURES", "DEAL", "DEALS", "INVESTOR", "INVESTORS"].includes(tag)) return true;
   return Boolean(tag) && LASTING_TAGS.has(tag) && (tag === "ORDER" || LASTING_WORDS.test(String(line)));
 };
-export const isLastingLine = (line) => lastsByItself(line) || (recordTagOf(line) === "CHARACTER" && movesHis(line));
 
 // Where a line has him live from now on, by its form: "[SCHEDULE] home set | where: <place>", a property of his made the
 // one he lives in ("[CHARACTER] item update | name: <it> | home: yes") or "[HOME] <country> | in: <town>". Each place it
@@ -73,25 +74,25 @@ export const homeOfLine = (line) => {
   if (tag === "CHARACTER") return /^item (?:add|update|set)$/i.test(head) && /^(?:yes|true)$/i.test(field("home")) ? [field("name")].filter(Boolean) : [];
   return [];
 };
-// Whether he says something of one of `places` outright, in a sentence that neither asks nor supposes: then it is for
-// the Advisor to read whether he moves there. "I move into the Hackney flat. What should I buy?" is a move; "Hey JAX.
-// Could I move into the Hackney flat?" only asks (BUGS.md B-27).
-const wordsIn = (text) => String(text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-const saysOf = (asked, places) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/).some((sentence) => {
-  const said = new Set(wordsIn(sentence));
-  return ["order", "chat"].includes(classifyRequest(sentence)) && places.some((place) => wordsIn(place).every((word) => said.has(word)));
-});
-
-// Whether he also says or orders something outright beside what he asks: "I give Mia the necklace. How does she react?".
-// A word or two alone ("Hey JAX.") is only how he starts.
-const saysSomething = (asked) => String(asked ?? "").split(/(?<=[.!?])\s+|\n+/)
-  .some((sentence) => wordsIn(sentence).length > 2 && ["order", "chat"].includes(classifyRequest(sentence)));
+const wordsIn = (text) => String(text ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// What he only asked about, as the Advisor marks it: the record lines after this line, or the one it stands in front of
+// (household.js FILING_CHECKLIST). Whether he did a thing or only asked is the Advisor's to read. The game went by words
+// before: "I buy the watch, I don't haggle" waited for his "do it" for its "don't" (HazePURPLEx, 2026-12-22, BUGS.md B-41).
+export const ASKED_MARK = "[ONLY ASKED]";
+const ASKED = taggedLine("ONLY ASKED");
+// A message that is nothing but questions orders nothing, whatever the Advisor wrote for it: by its question marks alone.
+// A word or two before one ("Hey JAX. Should I…?") is only how he starts.
+const onlyQuestions = (text) => {
+  const sentences = oneLine(text, 4000).split(/(?<=[.!?…][”"’')\]]*)\s+/).filter((sentence) => /[\p{L}\p{N}]/u.test(sentence));
+  const asks = (sentence) => /\?[”"’')\]]*$/.test(sentence);
+  return sentences.some(asks) && sentences.every((sentence) => asks(sentence) || wordsIn(sentence).length <= 2);
+};
 
 const ORDER_TAG = taggedLine("ORDER");
 // The [ORDER] lines of a reply: the model's proposal in plain words, for the game's parser. [{ line, text }].
 export const orderLinesIn = (reply) => String(reply ?? "").split("\n").map((line) => ({ line, text: lineBody(ORDER_TAG.exec(line)?.[1]) })).filter((row) => row.text);
 
-// Checks a reply's lines against what he asked. { reply (what is filed), held: [lines], repeats: [lines], kind }.
+// Checks a reply's lines against what he asked. { reply (what is filed), held: [lines], repeats: [lines] }.
 // `filed`: lines already filed for the same message (a retried or rechecked reply), never filed again.
 // The record lines of a text, in order.
 export const recordLinesOf = (text) => String(text ?? "").split("\n").filter((line) => recordTagOf(line));
@@ -107,33 +108,39 @@ const recordOf = (line) => {
 // for the same record, is a repeat, never held for "do it" and never filed again (Astra 1's watch charged twice, the
 // politics QA, 2026-12-20).
 export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
-  const kind = asked === null || asked === undefined ? "unknown" : classifyRequest(asked);
+  const asks = asked !== null && asked !== undefined && onlyQuestions(asked);
   const seen = new Set(list(filed).map((line) => oneLine(line).toLowerCase()));
   const records = new Set(list(filed).map(recordOf).filter(Boolean));
   const kept = [];
   const held = [];
   const repeats = [];
-  const waits = kind === "discussion" || kind === "question";
-  // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
-  // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
-  // Where he lives waits the same way, unless he also says something of that place outright (saysOf).
-  const lasts = (line) => {
-    const places = homeOfLine(line);
-    return places.length ? !saysOf(asked, places) : lastsByItself(line);
-  };
-  // Money and things given away wait with the rest of what they pay for, or when he only asks. A dinner paid or a gift
-  // given in a scene that ends with a question is his doing (Claude C's check of B-35, 2026-12-22).
-  const moneyWaits = waits && (!saysSomething(asked) || String(reply ?? "").split("\n").some((line) => recordTagOf(line) && lasts(line)));
-  for (const line of String(reply ?? "").split("\n")) {
+  let marked = false;
+  for (const written of String(reply ?? "").split("\n")) {
+    const mark = ASKED.exec(written);
+    // The mark on a line of its own is for every record line after it; in front of one, for that one.
+    const line = mark ? mark[1].trim() : written;
+    if (mark && !line) { marked = true; continue; }
     const tag = recordTagOf(line);
     if (!tag) { kept.push(line); continue; }
     const key = oneLine(line).toLowerCase();
     if (seen.has(key) || records.has(recordOf(line))) { repeats.push(line); continue; }
     seen.add(key);
-    if (waits && (lasts(line) || (moneyWaits && !homeOfLine(line).length && isLastingLine(line)))) { held.push(line); continue; }
+    // Held: what the Advisor says he only asked about, and what would last where all he sent is questions. Everything
+    // else is his doing, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).
+    if (marked || mark || (asks && (homeOfLine(line).length || isLastingLine(line)))) { held.push(line); continue; }
     kept.push(line);
   }
-  return { reply: kept.join("\n"), held, repeats, kind };
+  return { reply: kept.join("\n"), held, repeats };
+};
+// Whether a reply marks anything as only asked, and the reply without what it marks (for the check of what it missed).
+export const marksAsked = (reply) => String(reply ?? "").split("\n").some((line) => ASKED.test(line));
+export const withoutAsked = (reply) => {
+  let marked = false;
+  return String(reply ?? "").split("\n").filter((line) => {
+    const mark = ASKED.exec(line);
+    if (mark) { marked ||= !mark[1].trim(); return false; }
+    return !(marked && recordTagOf(line));
+  }).join("\n");
 };
 
 // The proposals held for him, newest last: { id, player, date, lines, status: "held" | "confirmed" | "dropped" }.

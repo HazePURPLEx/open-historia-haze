@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyRequest, confirmProposal, isLastingLine, vetAdvisorReply, withProposal } from "./advisorProposals.js";
+import { ASKED_MARK, classifyRequest, confirmProposal, isLastingLine, vetAdvisorReply, withoutAsked, withProposal } from "./advisorProposals.js";
 import { advisorIntent, applyOrderLines, executeAdvisorCommand } from "./advisorCommands.js";
 import { commitmentsOf } from "./commitments.js";
 
@@ -21,9 +21,9 @@ test("what he said decides: orders, discussion, questions and chat", () => {
   assert.equal(classifyRequest("Lovely evening."), "chat");
 });
 
-test("while he only discusses, lasting changes are held; what happened in the scene is filed; repeats once", () => {
+test("while he only asks, lasting changes are held; what happened in the scene is filed; repeats once", () => {
   const reply = ["Here is how it could look.", "[VENTURES] add | name: Northgate | kind: robotics", "[CHARACTER] money -5000 | robotics kit", "[HOUSEHOLD] night | Sophie Sterling", "[HOUSEHOLD] night | Sophie Sterling"].join("\n");
-  const discussed = vetAdvisorReply(reply, { asked: "Imagine starting a robotics company with Sophie." });
+  const discussed = vetAdvisorReply(reply, { asked: "Should I start a robotics company with Sophie? What would it cost?" });
   assert.deepEqual(discussed.held, ["[VENTURES] add | name: Northgate | kind: robotics", "[CHARACTER] money -5000 | robotics kit"]);
   assert.match(discussed.reply, /\[HOUSEHOLD\] night \| Sophie Sterling/);
   assert.equal(discussed.repeats.length, 1);
@@ -76,14 +76,26 @@ test("a message that is all in quotation marks is his own; someone else's words 
   assert.equal(classifyRequest("\"Buy it,\" she said. \"Buy it now.\""), "discussion");
 });
 
-// Claude C's check of B-35 (22 December 2026): most of a scene is something he does, then a question.
-test("what he does in a scene that ends with a question is filed; a greeting before a question is not something he does", () => {
+// "I buy the silver watch, I don't haggle" (HazePURPLEx, 22 December 2026, BUGS.md B-41): no word of his holds it.
+test("what he says he does is filed, whatever else he says or asks", () => {
   const held = (asked, ...lines) => vetAdvisorReply(lines.map((line) => `[CHARACTER] ${line}`).join("\n"), { asked }).held.length;
-  assert.equal(held("I give Mia the necklace. How does she react?", "item give | name: Necklace | to: Mia"), 0);
-  assert.equal(held("I take Mia to dinner and pay the £90 bill. What does she say?", "spend | amount: 90 | on: dinner with Mia"), 0);
-  assert.equal(held("I buy two coffees for £8. How's Mia today?", "spend | amount: 8 | on: two coffees"), 0);
-  // Money stays with the thing it pays for: both wait, or neither.
-  assert.equal(held("My uncle gives me £20,000 and I buy a Mini. What colour is it?", "earn | amount: 20000 | from: his uncle", "spend | amount: 20000 | on: Mini", "item add | name: Mini | price: 20000"), 3);
-  assert.equal(held("Hey JAX. Should I buy a coffee?", "spend | amount: 4 | on: coffee"), 1);
-  assert.equal(held("Should I buy a coffee?", "spend | amount: 4 | on: coffee"), 1);
+  const watch = "item add | name: Silver watch | price: 400", necklace = "item give | name: Necklace | to: Mia";
+  for (const asked of ["I buy the silver watch", "I buy the silver watch, I don't haggle", "I buy the silver watch and ask if she likes it", "I buy the silver watch. What time is it?", "Hey JAX. I buy the silver watch! Nice, isn't it?", "\"I buy the silver watch.\""]) assert.equal(held(asked, watch), 0, asked);
+  for (const asked of ["I give Mia the necklace and wait to see if she smiles", "I give Mia the necklace. How does she react?", "I give Mia the necklace, maybe she'll wear it tonight"]) assert.equal(held(asked, necklace), 0, asked);
+  assert.equal(held("My uncle gives me £20,000 and I buy a Mini. What colour is it?", "earn | amount: 20000 | from: his uncle", "spend | amount: 20000 | on: Mini", "item add | name: Mini | price: 20000"), 0);
+  // Nothing but questions buys nothing, even where the Advisor wrote it down as done.
+  for (const asked of ["Should I buy the silver watch?", "Can you see the watch? Could I afford it?", "Hey JAX. Should I buy the silver watch?", "“Shall I buy it?”", "Do I buy it?\nOr the gold one?"]) assert.equal(held(asked, watch), 1, asked);
+});
+
+test("what the Advisor marks as only asked waits, all of it, and the mark is not shown", () => {
+  const add = "[CHARACTER] item add | name: Silver watch | price: 400", met = "[HOUSEHOLD] contact add | name: Nell | met: at the jeweller's";
+  const after = vetAdvisorReply(["It is £400.", met, "", ASKED_MARK, add, "[SCHEDULE] plan | date: 2016-01-09 | what: collect it"].join("\n"), { asked: "Maybe I'll buy the silver watch." });
+  assert.deepEqual(after.held, [add, "[SCHEDULE] plan | date: 2016-01-09 | what: collect it"]);
+  assert.equal(after.reply, ["It is £400.", met, ""].join("\n"));
+  // Set off, or in front of the one line it is about.
+  assert.deepEqual(vetAdvisorReply(`**[Only asked]**\n${add}`, { asked: "Maybe." }).held, [add]);
+  const front = vetAdvisorReply(`${ASKED_MARK} ${add}\n${met}`, { asked: "Maybe." });
+  assert.deepEqual([front.held, front.reply], [[add], met]);
+  // What it marks is not looked for again by the check of what a reply missed.
+  assert.equal(withoutAsked(`It is £400.\n${ASKED_MARK}\n${add}\nShall I?`), "It is £400.\nShall I?");
 });
