@@ -412,6 +412,30 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `classifyRequest` decides by words ("if", "maybe", "perhaps", "don't", a question mark). That is keywording, which the owner does not want.
 - **What should happen:** the Advisor says which of its lines he only asked about or supposed; the rest are filed. "Do it" stays.
 
+**B-42 to B-45 are from a check of the scene screen the owner asked for (22 Dec 19:03).** Read and run on trunk `8b59cd6e`, `node repro/scene-moves.mjs <checkout>`; no real AI. What is right: her age is asked again before every beat, an unknown age stops it, his own age counts, and the 111 tests of the scene pass.
+
+### B-42 · P1 · The scene screen guesses his move from its words
+- **State:** open. **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
+- **What happens:** `moveKindOf` (`sceneDrive.js`) sorts every move, typed or picked from the AI's own suggestions, by words in it. "Hold her against the wall and kiss her" is read as only talking, "Hold on to her hips" and "Wait for her to undress" as a pause, "Stop teasing and kiss her" as a stop, which holds for the rest of the night. The beat is then told there is no contact in it, and nothing counts. The other way round, "I want to stop", "No, let's not" and "Not tonight" are read as going on, and the game has her welcome it.
+- **What should happen:** the screen's own buttons mean exactly what they say; anything else is judged by the AI that writes the beat.
+- **Cause:** a word list, which the owner's rule forbids. Also `libidoOf`, `strengthsOf`, `VALUES_TIME`, `isPublicPlace`, and `ON_BIRTH_CONTROL` in `scene.js`.
+- **Suggested:** the buttons send their exact commands. For the rest the beat is told how she is, her limits, and that a wish to stop or slow down by either ends it, and it answers which of a few things happened; the bars move and acts count only from that.
+
+### B-43 · P1 · Her limits hold only where his move has the same words
+- **State:** open. Goes with B-42. **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
+- **What happens:** a limit written "No filming, nothing in public" or "does not want to be tied up" is not seen in "I start filming" or "Tie her up". The AI is shown her limits as well, but the game tells it she welcomes the move and to play it as decided. And "pain" turns down "Spain".
+- **What should happen:** what she won't do is kept to in every scene ([adult-content.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/docs/agents/adult-content.md)).
+
+### B-44 · P1 · The check does not keep family out
+- **State:** open. **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
+- **What happens:** `sceneGate` stops his children (by the Children list) and anyone under 18, but an adult on a People card with the stage `family` passes, on the scene screen, for calls, texts and nights in a skip. The policy says never his family. Someone dead passes it too; only some screens leave them out by themselves.
+- **What should happen:** both refused in `sceneGate`, by the card's `stage` and `status`, so every screen that asks it is right at once.
+
+### B-45 · P2 · With two women, both bars move the same
+- **State:** open. **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
+- **What happens:** `sceneBars.js` gives every woman in the scene the rise of the one he is with, so they climb together and finish in the same beat, whoever he is with. A group scene also has no turn of theirs at all (`playSceneBeat`: one partner only), so no limits, slowing or stopping from either.
+- **What should happen:** each by what happened to her in the beat, and each with her own say.
+
 ### Template: copy this
 
 ```markdown
