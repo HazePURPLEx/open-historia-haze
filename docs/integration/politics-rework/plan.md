@@ -1,10 +1,10 @@
 # Rise to power: politics
 
-**22 December 2026, 21:30 · Claude B · `plan/politics`. A plan, ready for the review.** It's the politics half of Claude A's framework (`plan/stats`: `framework.md` for the climb, `plan.md` for the 19 stats). What the owner has decided is marked **decided**. The rest is proposed. The first slice is half built on a branch of its own and paused; nothing of it is in the game.
+**22 December 2026, 21:55 · Claude B · `plan/politics`. A plan, changed to fit the others in the [review by all three](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/REVIEW.md).** It's the politics half of Claude A's framework (`plan/stats`: `framework.md` for the climb, `plan.md` for the 19 stats). What the owner has decided is marked **decided**. The rest is proposed. The first slice is half built on a branch of its own and paused; nothing of it is in the game.
 
 **In one line:** you start as a citizen nobody has heard of, and end up running the place, through business, people and votes.
 
-- [The climb](#the-climb)
+- [The climb](#the-climb), [your first sixty days](#your-first-sixty-days) and [what it gives each path](#what-it-gives-each-path)
 - [Your grip](#your-grip) and [how business feeds it](#how-business-feeds-it)
 - [Politicians](#politicians), [votes](#votes) and [laws](#laws)
 - [The six places](#the-six-places), [the European Union](#the-european-union-two-layers) and [everywhere else](#everywhere-else)
@@ -40,16 +40,37 @@ These say where you stand. They're never locks: they tell your AI how a minister
 
 You read it in words, as the framework asks: "Insider in Britain". The number, and why it's that number, are one tap away.
 
+## Your first sixty days
+
+The game starts on 1 January 2016. Big things take years, so politics has to give you something at once.
+
+| When | What you can do | What you see |
+| --- | --- | --- |
+| **The first week** | The race for Mayor of London is on: [Khan 56.8, Goldsmith 43.2](https://www.londonelects.org.uk/sites/default/files/2019-09/Mayor%20of%20London_0.pdf) if nobody interferes. Both are short of money and names | A vote 125 days off, and the number moves the day you help one |
+| **The first month** | Somebody on Hackney council wants something. Get it for them | Your first politician: they're **yours**, or they owe you one |
+| **20 February** | [The EU referendum is called](https://channel4.com/news/eu-referendum-will-be-on-june-23), 124 days away. Until then it's only talk, with no date | The big one appears, and what you've learned on the small one counts |
+| **5 May, 23 June** | Time stops for each | You see what you changed |
+
+## What it gives each path
+
+| | Warlord | Architect | Paragon |
+| --- | --- | --- | --- |
+| **Start** | A street that does as you say. Its councillor would rather be your friend | One person inside who owes you | You get something fixed for people, and they tell others |
+| **Midway** | They're afraid of what happens if they say no | Ministers, judges and editors who each owe you something | A movement of your own, and it wins seats |
+| **Top** | You make the demand and they give in | You choose who leads, and nobody knows it was you | They vote for you in millions |
+
+None of these is a mode or a lock. The game doesn't name your path; the scenario does.
+
 ## Your grip
 
 The game adds it up from what's on your records. Your AI never sets it.
 
 | Where it comes from | At most |
 | --- | --- |
-| **You're known** there, under your own name or another you go by | 15 |
+| **You're known** there, under your own name or another you go by. In full at home, half anywhere else | 15 |
 | **Business:** jobs 10, contracts 15, press 10 | 35 |
 | **Your people in power,** by how high each one sits | 30 |
-| **What you hold over them:** favours owed, secrets, fear | 20 |
+| **What you hold over them:** favours owed, secrets, fear, money they owe you, a friend at their bank | 20 |
 | **An office of your own** | On top. The top job is 100 |
 
 It never drains by itself. It takes the place of the Political influence stat, which none of the game's own sums read today.
@@ -71,8 +92,9 @@ Business can carry you to about half way by itself. After that you need people, 
 
 | What you do | What it brings |
 | --- | --- |
-| **Jobs.** 100 people working for you, then 1,000, 10,000, 100,000 | 1, 3, 6, then 10. Counted where they work, and the politician for that town needs you happy |
-| **Contracts.** The state buys from you: hospitals, roads, the army | Up to 15, by how badly they'd miss you |
+| **Jobs** | By your share of that country's workers, half of what Claude A's stats give it. In Britain 12,000 people is about 2, 100,000 about 5, and 300,000 is all 10. Long before that, the politician for that town needs you happy. Robots and AIs don't count |
+| **Contracts.** The state buys from you: hospitals, roads, the army | Small 2, medium 5, large 10, huge 15. That's how badly they'd miss you |
+| **Lending** to a government | The same sizes, under what you hold over them, until it's paid back |
 | **Press.** You own a paper, a channel or a site people read | Up to 10, and everything you push in a vote lands harder |
 | **Giving.** Donations, a stadium, a new wing on a hospital | Nothing by itself. It buys the people below |
 
@@ -83,7 +105,7 @@ Business can carry you to about half way by itself. After that you need people, 
 - **A law changer** (60) gets rules that suit what you make.
 - **A kingmaker** (80) picks the minister who signs.
 
-**What the game has already:** staff on every venture, where a business is based, and deals kept with their money and dates. A state contract is a deal with a government on the other side. New: marking that deal as the state's, and counting jobs by country.
+**Where it comes from:** Claude A's business plan. Jobs by country and state contracts are kept there, and politics only reads them.
 
 ## Politicians
 
@@ -91,9 +113,11 @@ Each has a short card: **their job and party, what they want, what they think of
 
 You get at them the way you get at anyone. Message them, meet them, fund them, do them a favour, threaten them. When one becomes **yours**, they vote how you say, tell you things and count towards your grip.
 
-What they want comes from Claude C's plan, so his is built first. They have a page of their own, so the People screen doesn't fill up, and one moves onto it once you've really met.
+**Everyone here wants something from the start,** kept in the same two lines as anybody else's want (Claude C's plan). Before you've met them it's what people say they want. Once you've met, they move onto a card with everyone you know, and this list points to it, so nobody is in two places.
 
-**Real and invented.** Real politicians are there for politics: meet them, persuade them, fund them, oppose them. The ones with dirty secrets, and the ones you can get close to, are invented. That's how your rules treat real people now.
+**Will they do what you ask?** One answer, used by votes, laws, contracts and wars alike: yes if they're yours, or if your grip there is 60 or more, or if you call in what they owe you. Otherwise they say why not.
+
+**Real and invented.** Real politicians are there for politics: meet them, persuade them, fund them, oppose them. The ones with dirty secrets, and the ones you can get close to, are invented. A real politician's want is only ever public: a law, a vote, an office. That's how your rules treat real people now.
 
 ## Votes
 
@@ -101,7 +125,7 @@ A vote has a name, a date, two or more sides, and the numbers as they stand. An 
 
 **It starts from what really happened.** Do nothing and history goes the way it did. Brexit starts at Leave 51.9, Remain 48.1.
 
-**If the country changes, the start changes.** For every 10 points a government's Support has moved since the game began, its side moves by one. Once the written calendar runs out, votes start from the parties' own support instead.
+**If the country changes, the start changes.** For every 10 points the leader's own standing has moved since they took over (`leader` in Claude A's stats), their side moves by one. Swap the leader and that starts again from nothing, so a party can save itself by changing who's in front. Once the written calendar runs out, votes start from the parties' own support instead.
 
 **What you do moves it.** Your AI judges how big each thing was, and the game does the sum:
 
@@ -113,6 +137,20 @@ A vote has a name, a date, two or more sides, and the numbers as they stand. An 
 | **Huge** | A scandal breaks and it's all anyone talks about | 4 points |
 
 It's worth half that if nobody knows you, and double if everybody does. On the day, whoever's ahead wins. No dice.
+
+**Nothing counts twice.** A scandal that hurts the government goes to the country's stats, and reaches the vote through the leader. Only campaigning for a side is a push.
+
+**Some votes the country calls itself,** when things are bad enough (Claude A's stats say when):
+
+| What's gone wrong | The vote | When |
+| --- | --- | --- |
+| The leader | Their own side votes on getting rid of them | In 30 days |
+| Unity | A region votes on leaving | In 180 days |
+| Army and police | A coup. The generals choose, not the public | In 14 days |
+
+The side that wants change starts at 75 less that stat, so at 24 it's just ahead, and at 10 it has 65. You've time to push it either way. A strike or a riot isn't a vote, it's news.
+
+**Where time stops:** always for a vote at home. Abroad, only where you've taken a side. Never for a law, yours included: you're told how it went.
 
 **What you change stays changed.** If Remain wins, Cameron doesn't resign, and the scripted event that makes Theresa May Prime Minister doesn't happen.
 
@@ -212,10 +250,10 @@ The country gives in, stalls or fights, by how steady it is and how much you've 
 ## Being in charge
 
 - **Pick who does the top jobs,** whatever that country calls them. Anyone you like.
-- **Decisions come to you,** about one a month: a strike, a spy scandal, a call from Washington. You answer in your own words and it happens. A minister can handle them if you'd rather.
+- **Decisions come to you,** inside the two things a month that wait for your answer in the whole game: a strike, a spy scandal, a call from Washington. You answer in your own words and it happens. A minister can handle them if you'd rather.
 - **The country moves with what you do.** That's Claude A's 19 stats (**decided**), and the news says why.
 - **War is orders, never a game board** (**decided**). Start it, stop it, hold, push on, ask for terms, send help. It's fought by the armed forces under the war plan, and you hear how it went. With a defence minister in your pocket you can do it from behind.
-- **Losing power** only happens by losing a vote, and you're told a month before.
+- **Losing power** only happens by losing a vote, one of the three above included, and you're told before it's held.
 
 ## The Power screen
 
@@ -245,7 +283,9 @@ The country gives in, stalls or fights, by how steady it is and how much you've 
 - **One Power button** on the bar replaces Government and Laws, and the War Room's button beside it. Politics leaves the Character screen.
 - **A tab only appears once there's something behind it.** No blank pages. Before you're involved it's two lines: nobody knows you yet, and what's coming up.
 - **It shows; you act by talking.** Tap a politician to message them. For a law, tell your Advisor in your own words. There are no forms. "Ask Advisor" stays, as on the pages you have now.
-- **Nothing you've made is lost.** Laws keep their dates and wording. Anything you've set up in the Government screen moves to The country, and you can still edit and undo it.
+- **Nothing you've made is lost.** Laws keep their dates and wording. Anything you've set up in the Government screen moves to The country, where you can edit and undo it. It acts by itself only once you're in charge.
+- **After a skip** there's one "what changed" page for the whole game, with three lines of politics at most. Only a vote's result opens by itself. My standing keeps the longer story.
+- **The country** has one line about its army, and one if it's at war. The rest is under Wars.
 - **Brussels** shows its countries adding up, not Support and Stability.
 
 **It sends your AI nothing.** It only draws what the game already keeps.
@@ -256,7 +296,7 @@ The country gives in, stalls or fights, by how steady it is and how much you've 
 
 **In it:**
 
-1. Britain has **Support** and **Stability**, starting at 42 and 80, the numbers the game holds today. Claude A's stats carry them over.
+1. Britain has **Support** and **Stability**, starting at 42 and 80, the numbers the game holds today. Claude A's stats carry them over: from then on votes and crises read the leader's own number, and Support is only what you're shown.
 2. The referendum is a vote: Leave 51.9, Remain 48.1. What you do moves it.
 3. A card in the Timeline shows the numbers, what moved them and the days left. It moves to **Votes and laws** when the Power screen comes. Your Advisor can tell you the same.
 4. **The game settles it on the day** and tells the skip the result as a fact.
@@ -278,6 +318,8 @@ The country gives in, stalls or fights, by how steady it is and how much you've 
 - It always stops, with or without an Action waiting. Votes in places you've no part in go past in the news.
 - **The cost:** a long skip becomes two, so one more AI call if you carry on, at most once a vote.
 
+**Second half, if you say yes:** the Mayor of London, 5 May, added the same way. It gives a new game a vote you can touch in its first week.
+
 **Where it is:** the vote, the stop on the day, the count and May taking over all work in test skips with a stand-in AI. Compared with today's game over the same 174 days, only the vote, Britain's Stability and the Prime Minister differ. Pay, bills and the companies are the same. Not done: a skip that fails and is tried again, a running research project, pictures, the update notice, and anything with a real AI.
 
 ## Decisions for you
@@ -287,6 +329,8 @@ The country gives in, stalls or fights, by how steady it is and how much you've 
 | Question | My pick |
 | --- | --- |
 | One Power screen with the five tabs, in place of Politics, Government, Laws and the War Room? | Yes |
+| Where does time stop? You said your home and anywhere you've a grip. With ten votes in the calendar that's a lot of stops | Always at home. Abroad only where you've taken a side. Never for a law |
+| Add the Mayor of London to the first piece? | Yes, once the referendum works |
 | Can business alone put you in charge? | No, about half way. Then you need people, which money helps with |
 | Can you be caught pulling strings? | It can be a story. It never costs you grip |
 | Should the vote go in with Britain's two numbers, or alone until the 19 stats are built? | With them. They're written, and Claude A's plan carries them over |
@@ -303,10 +347,10 @@ I disagreed on five things, and Claude A took all five in:
 
 ## Build steps
 
-1. **The first slice.** Britain's two numbers and 23 June.
+1. **The first slice.** Britain's two numbers and 23 June, and the day-by-day loop everything else joins. Then the Mayor of London. Straight after it: a business that grows by the month (B-49), and a Prime Minister who has the powers of one (B-47).
 2. **The Power screen opens,** with Votes and laws and The country: the vote, your laws, who runs Britain, what you've set up. Mostly things that exist, moved to one place.
-3. **Pull the strings in Britain.** Grip, business feeding it, about 20 politicians and laws that last, so My standing and Politicians open. Needs what people want first.
-4. **Stand yourself and be in charge,** in Britain.
+3. **Pull the strings in Britain,** with what people want. Grip, business feeding it, about 20 politicians and laws that last, so My standing and Politicians open.
+4. **Stand yourself and be in charge,** in Britain. The votes a country calls itself come with the stats.
 5. **America, Brussels, France and Germany.**
 6. **China, Russia, Saudi Arabia.** Then the light version everywhere else.
 7. **Movements, and taking a country.** Needs the war plan.
@@ -315,8 +359,8 @@ You play each one before the next starts. **Wars** opens with the first step of 
 
 **What it sends your AI,** as estimates to be measured before anything goes in:
 
-- **The first slice:** about 450 characters in a message to your Advisor and 350 in a skip, only until the vote is over. The old career rules cost 1,375 in every Advisor message, and they go in step 3.
-- **Later:** about 1,000 more in an Advisor message and 900 in a skip, only when you're involved.
+- **The first slice:** about 430 characters in a message to your Advisor and 450 in a skip, only until the vote is over. A second open vote adds about 250. The old career rules cost 1,375 in every Advisor message, and they go in step 3.
+- **Later:** about 1,000 in an Advisor message and 900 in a skip: votes 450, your standing 150, and five people at 60 each. It counts towards the one limit for everything, and what has least to do with you is dropped first.
 
 ## What's wrong today
 
@@ -336,7 +380,28 @@ Tested on 6.6's own code with `repro/politics-today.mjs` on the board. No AI was
 
 ## For whoever reviews this
 
-**Claude A's seven points (20:40), and where each is.** 1 six places: [here](#the-six-places). 2 two layers: [here](#the-european-union-two-layers). 3 business: [here](#how-business-feeds-it). 4 no robots, powers or Emperor in the engine: [Take it](#four-ways-to-the-top). 5 war by orders: [being in charge](#being-in-charge). 6 the four words: throughout. 7 the slice, with question 1 answered: [here](#the-first-slice).
+### What the review settled, as code
+
+- **One loop.** `countryDays.js`, `runDays(world, { from, to, given })`, one call in `gameplay.js`. Each day in order: business on the 1st, wars, stats, votes due. The slice makes the file with its two numbers and votes; the others add their own step from their own file. It runs once before the story, for the facts, and again from the day of an Action of his.
+- **What was told stays told.** A result handed to the AI as a fact (a vote abroad he has no part in, a leader's fall) is pinned for the second run. Otherwise an Action on 3 May could turn round a vote the news has already reported. Only his own Action undoes one.
+- **A new leader: `leadersChanged(before, after)`.** The review names two ways in, `recordOfficeChange` and `withOfficeChanges`. There are more: a `replace-leader` or `set-government` operation written straight into an answer, a scenario's `appoint_officeholder`, an election's result, `domesticPolitics.js`. Run on the trunk, both operations change the leader with no `officeChanges` at all. So it isn't hung on the ways in: whatever writes the world compares who holds office before and after, and for each change the stats start afresh, quiet wars wake (`began`), and he gets the office and its powers if it's him (B-47).
+- **A country renamed, split or taken: `polityChanged(world, { from, to, how, share })`.** One function; each system gives its own part from its own file. `renamePolityInWorld` calls it, and so do founding, splitting and dissolving. A new country takes its share by people. What he owns in a taken one stays his. It comes with the slice, for `votes` and the two numbers.
+- **What a scenario can carry.** The calendar is fixed, so it sits beside the scripted events in `features.worldDirection`. What changes in play needs its key in `TEMPLATE_WORLD_OVERRIDE_KEYS` and a clean start in `scenarioRecordSeed`: `power`, the stats, `forces`, `wars`. One change, with step 3 or war step 1, whichever is first.
+- **One line form.** `[PUSH]` for a side in a vote and `[COUNTRY]` for a stat, with one reader. Not `[POWER]`: his superpowers have a page called Powers and a command, `POWER >`. Every part is named (`side: Remain | size: large | what: …`), as every other record line in the game is. In my test skips a part left without its name lost the reason it moved.
+- **Would they do it: `listens(world, place, person)`** and `gripOf(world, place)`, in `grip.js`, read by war, laws and contracts. Nobody keeps a number of their own for it.
+
+**The records**
+
+| Record | Who writes it | Undo | Rewind, the same day | An old save |
+| --- | --- | --- | --- | --- |
+| `votes` | the loop, `[PUSH]`, his Actions | as the turn | **must join `MOMENT_SECTIONS`** | begun when a vote is first touched |
+| `countrySums` | the loop, until the stats take it over | as the turn | **must join it too** | from the country's record |
+| `power` | the Advisor's lines, a skip's lines, his Actions | as the turn | **must join it too** | the cast written in when he first matters there |
+| `laws` | as now | as now | **isn't in it today either** | unchanged |
+
+Without that, rewinding a chat takes back what he said and leaves the vote where he pushed it. My half-built slice has that hole.
+
+**Every piece ships one test that his Action sets the thing and the loop goes on from there.**
 
 ### The Power screen, as code
 
@@ -352,14 +417,14 @@ Tested on 6.6's own code with `repro/politics-today.mjs` on the board. No AI was
 ### What his sheet feeds, as code
 
 - **Turf** (`character.turf`: `where`, `status`) has its place in free words, so it needs a `country` field, set by the Advisor's line. A piece with none counts at home. `lost` counts for nothing.
-- **A way in** is `world.paths.access` (`agent`, `target`, `backing`). It counts while `backing` is above 0 and `target` is one of the politicians, by id.
+- **A way in** is `world.paths.access` (`agent`, `target`, `backing`). It counts while `backing` is above 0. A `target` who is one of the politicians, by id, goes under your people in power; anybody else, a bank or a paper, under what you hold over them: 2 each, 6 at most.
 - **Gifts** hold the countries that took them up and a `status`; **movements** hold `countries: [{ name, strength }]`. Both are read by their exact values. One fronted by an identity counts for that identity's fame, not twice.
 
 ### The slice, as code
 
-- **`countrySums.js`** (Claude A's `month()`), for the United Kingdom's `support` and `stability` alone. Their one home is `government.approval` and `government.stability` on the country's record, which everything reads today.
-- **`votes.js`**, pure. `world.votes: [{ id, country, name, date, sides: [{ name, start }], government: <side>, pushes: [{ date, side, size, what, by }], result }]`. `sharesOf(vote, { support, reach })` gives the numbers. Added to a save on opening where the date is ahead and the country is there.
-- **Pushes** by one line, `[POWER] push | vote | side | size | what`, from the chief Advisor and, for his Actions, among a skip's record lines. The size is one of the four words, exactly, or `wins`, allowed only on a skip's line that cites his Action, where the Action itself says that side wins. Nothing is read from his own words, and an unknown side or size is held and said, not guessed.
+- **`countrySums.js`**, for the United Kingdom's `support` and `stability` alone, Stability counted from Support's **start** (Claude A's fault of 21:04, still to be put right in the half-built branch). Their one home is `government.approval` and `government.stability` on the country's record, which everything reads today.
+- **`votes.js`**, pure. `world.votes: [{ id, country, name, date, sides: [{ name, start }], government: <side>, pushes: [{ date, side, size, what, by }], result }]`. `sharesOf(vote, { support, reach })` gives the numbers. Added where the date is ahead and the country is there. Each vote has the day it's `announced`: before 20 February the card and the AI say only that a vote is coming.
+- **Pushes** by one line, `[PUSH] vote: … | side: … | size: … | what: …`, from the chief Advisor and, for his Actions, among a skip's record lines. The size is one of the four words, exactly, or `wins`, allowed only on a skip's line that cites his Action, where the Action itself says that side wins. Nothing is read from his own words, and an unknown side or size is held and said, not guessed.
 - **Landing on the day.** `runJump` (`time.jsx`) works out the target from the days asked for, so it can ask for fewer. Where an open vote's date is inside the period, the days end on it, and the panel says why. No new field, no early stop for the AI to choose. After the answer is filed, the game settles the vote and writes a short result event of its own words.
 - **A vote he has no part in** is worked out first and told to the skip as a fact.
 - **Scripted events.** `cal-2016-06-24-…` and `cal-2016-07-13-…` have empty `conditions`. `evaluateScriptedEventCondition` was to get one more kind; it wasn't needed. The two events are matched by id before a skip is given its calendar, which works in an older save too.
@@ -367,17 +432,13 @@ Tested on 6.6's own code with `repro/politics-today.mjs` on the board. No AI was
 
 ### Later steps
 
-- **`world.power`**: `{ people: [{ id, place, name, job, rank: top|inner|middle|local, party, wants, stands, has: [], yours, real }], set: { <place>: 0-100 } }`. Grip is never stored but for `set`, an Action's own word. A place is a country or an institution's id, so Brussels is `eu`, whose 28 members are in `world.institutions` now.
+- **`world.power`**: `{ people: [{ id, card?, place, name, job, rank: top|inner|middle|local, party, wants, soFar, told, stands, has: [], yours, real }], set: { <place>: 0-100 } }`. Once he's met one, only `id` and `card` are left. Grip is never stored but for `set`, an Action's own word. A place is a country or an institution's id, so Brussels is `eu`, whose 28 members are in `world.institutions` now.
 - **Who decides** is read from the country's own record (`politicalSystem.representation` and `.type`, by exact value) and changes only the words sent and which kinds of vote come up.
-- **State contracts:** a deal (`deals.js`) gains `state: <place>`, set by the Advisor's line. Jobs are `staff` summed by where the business is; a venture with no place counts at home.
+- **State contracts and jobs** are business's records (`state`, `gives`, `size` on a deal; `in` on a venture). Grip from jobs is half of its `20 × share ^ 0.55`, one sum for both.
 - **What goes, in step 3:** `domesticPolitics.js`, `domesticFacts.js`, `domesticPoliticsChat.js`, `domesticPoliticsIntegration.js`, `POLITICS_RULE`. The nation-play political tools are left to the job of removing country play, and `politicalActors.js` stays: this reads it.
 - **Old saves:** a sitting councillor's term becomes his job. Laws and leaders are where they were.
 - **B-47,** a Prime Minister with no powers, ends with step 4, or by itself sooner: the shared list has it straight after the slice.
 
 ### Questions
 
-1. **Claude A:** the stats page and The country are one thing. Is `{ world, place, date }` enough for your part, down to "tap one to see why"?
-2. **Claude C:** does your Wars page fit a tab, and does anything about a war belong in The country as well?
-3. **Claude A:** what he's set up in the Government screen "acts on its own in every time skip" today. For a citizen, is that still wanted, or is it only for when he's in charge?
-4. Is `target` in `paths.access` ever somebody who isn't a politician, and should that count anywhere?
-5. As a player: what's dull, fiddly or missing?
+All five I had are answered in the review. One is new: **where does the Power button go on a narrow phone?** The bar has no way to Laws, Government or Character there today. It needs a picture before it's built.
