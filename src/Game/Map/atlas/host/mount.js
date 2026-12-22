@@ -1,117 +1,109 @@
-/*! Open Historia — local detail beneath the existing political map. AGPL-3.0-or-later. */
-import { atlasView, checkLocalPack } from "./coverage.js";
-import { buildAtlasStyle, atlasWorldPaint } from "../style/buildAtlasStyle.js";
-import { enforceMapLayerOrder } from "../../mapLayerOrder.js";
+/*! Open Historia — the Living Atlas beneath and over the political map. AGPL-3.0-or-later. */
+import { atlasWorldPaint } from "../style/buildAtlasStyle.js";
+import { SEA, STREETS_FROM, streetLayers } from "../style/streets.js";
+import { enforceMapLayerOrder, ABOVE_FILLS } from "../../mapLayerOrder.js";
+import { HEIGHTS_SOURCE, STREETS_SOURCE, STREETS_URL } from "./source.js";
 
-// Ease in the land tint to avoid a hard rectangle at the first pack zoom.
-// Streets and rivers remain visible at z9. Keep the old map under gaps.
-export function cityLayers(sources) {
-  return buildAtlasStyle({ sources }).layers.map(layer => {
-    if (!Array.isArray(layer.paint["fill-opacity"]) || !["earth", "landuse", "landcover"].includes(layer["source-layer"])) return layer;
-    const opacity = layer.paint["fill-opacity"].slice();
-    opacity[4] = 0;
-    return { ...layer, paint: { ...layer.paint, "fill-opacity": opacity } };
-  });
-}
+const RETRY_MS = 20_000;
 
-export function mountAtlas(map, { packs, register, report, reducedMotion, probe = checkLocalPack }) {
-  const request = new AbortController();
-  const verified = [];
-  const active = new Map();
-  const failed = new Set();
-  const world = atlasWorldPaint({ reducedMotion });
-  let frame, pending = packs.length;
-  const live = () => !request.signal.aborted && !!map.style;
+// From afar the heights have holes in the Caspian, in blocks: its middle is one colour until they are whole.
+const CASPIAN = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[
+  [48, 43], [48.7, 42], [49.6, 41], [50.6, 40.6], [50, 39.8], [49.6, 39], [49.2, 38.3], [50.1, 37.6], [51.2, 37], [53.4, 37.1],
+  [53.6, 38], [53, 39], [52.6, 40], [52.4, 41], [52.2, 42], [51.1, 43], [50, 44.2], [48, 44], [48, 43]]] } };
 
-  function drop(id) {
-    const layers = active.get(id) || [];
-    active.delete(id);
+// Under the countries' colours: the sea, the ground's own shape and colour, and land for the streets to stand on. Over
+// them, under the borders and every name: the water and its depths, the hills' shade and the streets.
+// `report`: "loading", "streets" (they are there), "world" (too far out for any) or "offline" (they cannot be had: the
+// world map stays, and they are asked for again when the network comes back, or a while later).
+export function mountAtlas(map, { heightTiles, report, reducedMotion, isOnline = () => navigator.onLine !== false, events = globalThis }) {
+  let done = false, frame = 0, retry = 0, offline = !isOnline();
+  const live = () => !done && !!map.style;
+  const streets = streetLayers(STREETS_SOURCE).map((layer) => ({ ...layer, metadata: ABOVE_FILLS }));
+  const ground = streets.findIndex(({ id }) => id === "atlas-water") + 1;
+
+  const world = () => {
+    const paint = atlasWorldPaint({ reducedMotion, online: !offline });
+    return [
+      { id: "atlas-ocean", type: "background", paint: { "background-color": paint.ocean } },
+      { id: "atlas-relief", type: "raster", source: "atlas-relief", paint: paint.relief },
+      ...(offline ? [] : [
+        { id: "atlas-heights", type: "color-relief", source: HEIGHTS_SOURCE, paint: paint.heights },
+        { id: "atlas-land", type: "background", paint: paint.land },
+        ...streets.slice(0, ground),
+        { id: "atlas-depths", type: "color-relief", source: HEIGHTS_SOURCE, paint: paint.depths, metadata: ABOVE_FILLS },
+        { id: "atlas-hills", type: "hillshade", source: HEIGHTS_SOURCE, paint: paint.hills, metadata: ABOVE_FILLS },
+        { id: "atlas-caspian", type: "fill", source: "atlas-caspian", maxzoom: 5, paint: { "fill-color": SEA }, metadata: ABOVE_FILLS },
+        ...streets.slice(ground),
+      ]),
+    ];
+  };
+  const ids = ["atlas-ocean", "atlas-relief", "atlas-heights", "atlas-land", "atlas-depths", "atlas-hills", "atlas-caspian", ...streets.map(({ id }) => id)];
+
+  function clear() {
     if (!map.style) return;
-    for (const layer of layers.slice().reverse()) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
-    if (map.getSource(id)) map.removeSource(id);
+    for (const id of [...ids].reverse()) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of ["atlas-relief", "atlas-caspian", HEIGHTS_SOURCE, STREETS_SOURCE]) if (map.getSource(id)) map.removeSource(id);
   }
 
-  function relief() {
+  function draw() {
     if (!map.getSource("atlas-relief")) {
       map.addSource("atlas-relief", { type: "raster", tileSize: 256, maxzoom: 3,
         tiles: ["/offline-relief/{z}/{y}/{x}.jpg"], attribution: "Relief: NOAA/NCEI ETOPO1" });
     }
-    if (!map.getLayer("atlas-ocean")) map.addLayer({ id: "atlas-ocean", type: "background",
-      paint: { "background-color": world.ocean, "background-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.95, 6, 0.75, 9, 0] } });
-    if (!map.getLayer("atlas-relief")) map.addLayer({ id: "atlas-relief", type: "raster", source: "atlas-relief", paint: world.relief });
+    if (!offline) {
+      if (!map.getSource(HEIGHTS_SOURCE)) {
+        map.addSource(HEIGHTS_SOURCE, { type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12, tiles: [heightTiles] });
+      }
+      if (!map.getSource("atlas-caspian")) map.addSource("atlas-caspian", { type: "geojson", data: CASPIAN });
+      if (!map.getSource(STREETS_SOURCE)) map.addSource(STREETS_SOURCE, { type: "vector", url: STREETS_URL });
+    }
+    const missing = world().filter(({ id }) => !map.getLayer(id));
+    for (const layer of missing) map.addLayer(layer);
+    if (missing.length) enforceMapLayerOrder(map);
   }
 
   function settle() {
     frame = 0;
     if (!live() || !map.isStyleLoaded()) return;
-    const { sources, inside } = atlasView(verified.filter(pack => !failed.has("atlas-" + pack.assetKey)),
-      map.getBounds().toArray().flat(), map.getZoom());
-    let changed = !map.getLayer("atlas-relief");
-    relief();
-    for (const id of active.keys()) {
-      if (!sources.some(s => s.id === id) || !map.getSource(id) || active.get(id).some(layer => !map.getLayer(layer.id))) drop(id);
-    }
-    for (const source of sources) {
-      if (active.has(source.id)) continue;
-      const layers = cityLayers([source]);
-      try {
-        register(source.url.slice("pmtiles://".length));
-        active.set(source.id, layers);
-        map.addSource(source.id, { type: "vector", url: source.url, bounds: source.bounds,
-          minzoom: source.minZoom, maxzoom: source.maxZoom, attribution: source.attribution });
-        for (const layer of layers) map.addLayer(layer);
-        changed = true;
-      } catch {
-        failed.add(source.id);
-        drop(source.id);
-      }
-    }
-    if (changed) enforceMapLayerOrder(map);
-    if (!active.size) {
-      report(pending ? "checking" : failed.size ? "error" : verified.length ? "outside" : "missing");
-      return;
-    }
-    // Descriptor validity says nothing about current viewport content.
-    // A sparse archive, a pending tile or half a city keeps the base visible.
-    const loaded = sources.every(s => active.has(s.id) && map.isSourceLoaded(s.id));
-    const visible = loaded && sources.some(s => map.queryRenderedFeatures({
-      layers: active.get(s.id).filter(layer => ["water", "roads", "buildings"].includes(layer["source-layer"])).map(layer => layer.id),
-    }).length > 0);
-    report(!loaded ? "loading" : !visible ? "sparse" : inside ? "covered" : "partial");
+    draw();
+    if (offline) return report("offline");
+    if (map.getZoom() < STREETS_FROM) return report("world");
+    // Once they have been seen they count as there: a pan's next tiles are on their way.
+    if (map.isSourceLoaded(STREETS_SOURCE)) report("streets");
   }
+  const schedule = () => { if (!frame && live()) frame = requestAnimationFrame(settle); };
 
-  function schedule() {
-    if (!frame && live()) frame = requestAnimationFrame(settle);
+  function turn(next) {
+    if (done || offline === next) return;
+    offline = next;
+    clear();
+    schedule();
   }
-  function onError(event) {
-    if (active.has(event.sourceId)) {
-      failed.add(event.sourceId);
-      report("error");
-      schedule();
-    }
+  // One tile that is missing is a gap; the source itself failing, or tiles with no network under them, is offline.
+  function failed(event) {
+    if (event?.sourceId !== STREETS_SOURCE || offline) return;
+    const status = Number(event.error?.status) || 0;
+    if (event.tile && status >= 400 && status < 500) return;
+    turn(true);
+    clearTimeout(retry);
+    retry = setTimeout(() => { if (isOnline()) turn(false); }, RETRY_MS);
   }
-  function move() {
-    if (active.size) report("loading");
-  }
-  const events = { load: schedule, "style.load": schedule, idle: schedule, moveend: schedule, movestart: move, error: onError };
-  for (const [name, fn] of Object.entries(events)) map.on(name, fn);
+  const back = () => turn(false);
+  const gone = () => turn(true);
+
+  const heard = { load: schedule, "style.load": schedule, idle: schedule, moveend: schedule, error: failed };
+  for (const [name, fn] of Object.entries(heard)) map.on(name, fn);
+  events.addEventListener?.("online", back);
+  events.addEventListener?.("offline", gone);
+  report("loading");
   schedule();
-  for (const pack of packs) {
-    probe(pack, request.signal).then(ok => {
-      if (ok && !request.signal.aborted) verified.push(pack);
-    }).catch(() => { /* Missing local files are optional. */ }).finally(() => {
-      pending--;
-      schedule();
-    });
-  }
   return () => {
-    request.abort();
+    done = true;
+    clearTimeout(retry);
     cancelAnimationFrame(frame);
-    for (const [name, fn] of Object.entries(events)) map.off(name, fn);
-    for (const id of active.keys()) drop(id);
-    if (map.style) {
-      for (const id of ["atlas-relief", "atlas-ocean"]) if (map.getLayer(id)) map.removeLayer(id);
-      if (map.getSource("atlas-relief")) map.removeSource("atlas-relief");
-    }
+    for (const [name, fn] of Object.entries(heard)) map.off(name, fn);
+    events.removeEventListener?.("online", back);
+    events.removeEventListener?.("offline", gone);
+    clear();
   };
 }

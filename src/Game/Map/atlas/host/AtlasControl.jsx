@@ -11,15 +11,14 @@ export default function AtlasControl({ compact = false, alone = false }) {
   const session = useAtlasSession();
   if (!session) return null;
   const { enabled, state } = session;
-  const message = state === "missing" ? "No city maps downloaded" : state === "error" ? "City detail unavailable" :
-    state === "partial" ? "Partial city coverage" : "";
+  const message = state === "offline" ? "Streets need the internet" : "";
   return <>
     {enabled && <div data-atlas-credit="" style={{ position: "absolute", right: BESIDE_BUTTONS, bottom: "calc(100% + 4px)",
       color: "white", background: "#14212cee", padding: "3px 7px", borderRadius: 5, fontSize: 11,
       lineHeight: 1.4, textAlign: "right", width: "max-content", maxWidth: "min(70vw, 360px)" }}>
       {message && <div role="status">{message}</div>}
       <a href="https://www.openstreetmap.org/copyright" style={{ color: "white" }} target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
-      <div>Protomaps · Natural Earth · NOAA/NCEI ETOPO1</div>
+      <div><a href="https://openfreemap.org" style={{ color: "white" }} target="_blank" rel="noreferrer">OpenFreeMap</a>{" "}<a href="https://www.openmaptiles.org/" style={{ color: "white" }} target="_blank" rel="noreferrer">© OpenMapTiles</a> · Mapzen · NOAA</div>
     </div>}
     <button type="button" onClick={toggleAtlas} aria-pressed={enabled} aria-label="Living Atlas" title="Living Atlas"
       style={{ ...(alone && { marginRight: BESIDE_BUTTONS, minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),

@@ -1,57 +1,47 @@
 /*! Open Historia — Living Atlas cartography, AGPL-3.0-or-later. */
-import { protomapsV4 } from "./protomapsV4.js";
+import { ramp } from "./streets.js";
 
-export const ramp = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops];
+// The world beneath the countries. With the network: the land's height and the sea's depth, in their own colours and
+// as sharp as the ground they were measured on (HEIGHTS). Without it: the small relief the game carries.
+// Land is one plain ground, so that a country's colour is its own whatever lies under it, and so that ground below the
+// sea's level (the Netherlands, the Caspian's shore) is land all the same: what is water, the water's own shapes say.
+export const HEIGHTS = ["interpolate", ["linear"], ["elevation"],
+  -8000, "#052E46", -3000, "#0C4A69", -400, "#2B7F9E", -140, "#CFC5B0", 1500, "#D3C6AC", 4000, "#DCD6CB", 5500, "#F4F2EE"];
 
-// Host overrides for EXISTING layers. Keep live ownership, selection and glyph placement.
-export function atlasWorldPaint({ fonts = {}, reducedMotion = false } = {}) {
-  return {
-    ocean: "#073953",
-    relief: {
-      "raster-saturation": -0.27, "raster-contrast": 0.18, "raster-hue-rotate": -11,
-      "raster-brightness-min": 0.015, "raster-brightness-max": 0.86,
-      "raster-opacity": ramp(2, 0.72, 5, 0.82, 9, 0.58),
-      "raster-fade-duration": reducedMotion ? 0 : 180,
-    },
-    border: {
-      "line-color": "#253036", "line-width": ramp(2, 0.65, 5, 1.12, 11, 1.65),
-      "line-opacity": ramp(2, 0.82, 9, 0.76, 14, 0.48),
-    },
-    internal: {
-      "line-color": "#463F36", "line-width": ramp(3, 0.35, 8, 0.8),
-      "line-opacity": ramp(3, 0, 5, 0.28, 9, 0.38, 13, 0),
-    },
-    country: {
-      family: fonts.country || "Cinzel", ink: "#F8F3E7", halo: "rgba(15,24,29,0.88)",
-      minSize: 16, maxSize: 23, tracking: 0.19, padding: 9,
-    },
-    city: { family: fonts.city || "EB Garamond", ink: "#252B2D", halo: "#F8F3E7" },
-  };
-}
+// Over the countries and the water: the sea's depths, clear over its shelves, and the snow of the highest mountains.
+export const DEPTHS = ["interpolate", ["linear"], ["elevation"],
+  -8000, "#052E46", -5000, "#073953", -3500, "#0B4765", -1800, "#135A7B", -700, "rgba(24,97,128,0.9)",
+  -160, "rgba(44,122,152,0)", 4500, "rgba(250,250,248,0)", 5700, "rgba(250,250,248,0.72)"];
 
-// RGB in, new CSS value out. Never write this value back to the scenario palette.
-export function atlasTint([r, g, b]) {
-  const light = 0.25 * r + 0.6 * g + 0.15 * b;
-  const channel = c => Math.round(0.68 * c + 0.09 * light + 0.23 * 245);
-  return "rgb(" + [r, g, b].map(channel).join(",") + ")";
-}
+// The countries' own colours, deeper: on the ground's they would otherwise read as grey. For the eye alone: nothing
+// is written back. `color`: any colour expression.
+export const deepened = (color) => {
+  const part = (index) => ["at", index, ["var", "own"]];
+  const light = ["+", ["*", 0.3, part(0)], ["*", 0.59, part(1)], ["*", 0.11, part(2)]];
+  const channel = (index) => ["max", 0, ["min", 255, ["*", 0.88, ["+", ["var", "light"], ["*", 1.5, ["-", part(index), ["var", "light"]]]]]]];
+  return ["let", "own", ["to-rgba", ["to-color", color]], ["let", "light", light, ["rgba", channel(0), channel(1), channel(2), part(3)]]];
+};
 
-// Only pass loaded, covering packs when applying the returned opacity globally.
-// The host may attach layers before loading while still using the no-pack opacity.
-export function buildAtlasStyle({ sources = [] } = {}) {
-  const layers = [];
-  const seen = new Set();
-  for (const source of Array.isArray(sources) ? sources : []) {
-    if (source?.schema !== "protomaps-basemaps-v4" || typeof source.id !== "string" ||
-        !source.id.trim() || seen.has(source.id)) continue;
-    seen.add(source.id);
-    layers.push(...protomapsV4(source, ramp));
-  }
-  // Fonts and transitions belong to atlasWorldPaint. Packs carry no labels.
-  return {
-    layers,
-    politicalOpacity: ramp(2, 0.45, 5, 0.34, 9, 0.18, 12, layers.length ? 0.04 : 0.14,
-      14, layers.length ? 0 : 0.14),
-    labelRules: { countryFade: [4.75, 6.5], cityFade: [4.25, 5.75], selectedOnlyAt: 14 },
-  };
-}
+export const atlasWorldPaint = ({ reducedMotion = false, online = true } = {}) => ({
+  ocean: "#073953",
+  heights: { "color-relief-color": HEIGHTS, "color-relief-opacity": 1 },
+  depths: { "color-relief-color": DEPTHS, "color-relief-opacity": ramp(6, 1, 11, 0.55) },
+  hills: {
+    "hillshade-exaggeration": ramp(2, 0.5, 6, 0.42, 9, 0.34, 12, 0.24, 15, 0.12),
+    "hillshade-shadow-color": "#1B2A2E", "hillshade-highlight-color": "#FFF7E2", "hillshade-accent-color": "#3A4436",
+  },
+  land: { "background-color": ramp(9, "#CFC5B0", 13, "#D3CAB9"), "background-opacity": ramp(8.5, 0, 11, 0.9, 12.5, 1) },
+  relief: {
+    "raster-saturation": -0.27, "raster-contrast": 0.18, "raster-hue-rotate": -11,
+    "raster-brightness-min": 0.015, "raster-brightness-max": 0.86,
+    "raster-opacity": online ? 0 : ramp(2, 0.72, 5, 0.82, 9, 0.58),
+    "raster-fade-duration": reducedMotion ? 0 : 180,
+  },
+});
+
+// How strongly the countries' colours lie on it, as [zoom, opacity] stops: strong from afar, and gone among streets.
+// Where the streets cannot be had the colours stay, so a close view is never empty.
+export const COUNTRY_STOPS = Object.freeze({
+  streets: [[2, 0.8], [5, 0.74], [8, 0.55], [10, 0.26], [12, 0.06], [13, 0]],
+  world: [[2, 0.8], [5, 0.74], [9, 0.6], [14, 0.5]],
+});

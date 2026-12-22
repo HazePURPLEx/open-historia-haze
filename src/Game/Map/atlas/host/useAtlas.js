@@ -1,22 +1,16 @@
 /*! Open Historia — opt-in 2D detail for a compatible Earth game. AGPL-3.0-or-later. */
 import { useEffect } from "react";
 import { useMap } from "react-map-gl/maplibre";
+import { TERRAIN_TILE_TEMPLATE } from "../../../../runtime/assets.js";
 import { useLibraryState } from "../../../../runtime/library.js";
 import { useRuntimeState } from "../../../../runtime/useRuntimeState.js";
 import { isFictionalWorld } from "../../../../runtime/scenarioCanon.js";
 import { MAP_SETTING_KEYS, reduceMotionEnabled, useMapSettingValue } from "../../../../runtime/mapSettings.js";
-import { registerPmtilesArchive } from "../../../../runtime/assets.js";
-import { ensurePmtilesProtocol } from "../../mapLibreSetup.js";
-import { atlasAvailable, atlasStops } from "./coverage.js";
+import { COUNTRY_STOPS } from "../style/buildAtlasStyle.js";
 import { mountAtlas } from "./mount.js";
 import { offerAtlas, reportAtlas, useAtlasSession } from "./session.js";
-import london from "../../../../../scripts/demo/atlas/data/london.json";
-import tokyo from "../../../../../scripts/demo/atlas/data/tokyo.json";
-import rio from "../../../../../scripts/demo/atlas/data/rio.json";
+import { atlasAvailable } from "./source.js";
 
-const packs = [london, tokyo, rio];
-const fallback = atlasStops([]);
-const covered = atlasStops([{ id: "local", schema: london.schema }]);
 const earthId = world => world && !isFictionalWorld(world) ? world.builtInMap : null;
 
 export function useAtlasChoice(options) {
@@ -36,12 +30,11 @@ export function useAtlasLayers(owner) {
   const session = useAtlasSession();
   useEffect(() => {
     if (!owner || !map) return;
-    ensurePmtilesProtocol();
     const previous = map.getPitch();
     const maxPitch = map.getMaxPitch();
     map.setPitch(0);
     map.setMaxPitch(0);
-    const unmount = mountAtlas(map, { packs, register: registerPmtilesArchive,
+    const unmount = mountAtlas(map, { heightTiles: TERRAIN_TILE_TEMPLATE,
       reducedMotion: reduceMotionEnabled(), report: state => reportAtlas(owner, state) });
     return () => {
       unmount();
@@ -51,5 +44,6 @@ export function useAtlasLayers(owner) {
       }
     };
   }, [map, owner]);
-  return owner ? session?.state === "covered" ? covered : fallback : null;
+  if (!owner) return null;
+  return session?.state === "offline" ? COUNTRY_STOPS.world : COUNTRY_STOPS.streets;
 }

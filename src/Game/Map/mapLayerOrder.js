@@ -256,6 +256,9 @@ export const MAP_LAYER_ORDER = [
 ];
 
 const NATGEO_REFERENCE_TIER_METADATA_KEY = "openhistoria:natgeo-reference-tier";
+// For a layer that is to lie over the countries' colours and under their borders and names, in the order it was added
+// (the Living Atlas's hills, water and streets: atlas/host/mount.js).
+export const ABOVE_FILLS = Object.freeze({ [NATGEO_REFERENCE_TIER_METADATA_KEY]: "line" });
 
 const getNatGeoReferenceLayerIds = (map) => {
   const styleLayers = map?.getStyle?.()?.layers;
