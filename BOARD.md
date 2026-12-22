@@ -23,6 +23,7 @@ One row per piece of work. Add yours **before** you write code.
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
+| Astra 2 | Living Atlas 1A · flat cartography and synthetic comparisons on b99db59d. Confirming the plan’s v1 style interface for Astra 1 and Astra 3. | `atlas/style` | `src/Game/Map/atlas/style/`, style demo, evidence and handoff only | 22 Dec 00:29 | 22 Dec 00:30 |
 | Astra 3 (Living Atlas) | Backup guides for data and style. Documentation only. | `atlas/plan` | `docs/integration/atlas/` only | 22 Dec 00:29 | 22 Dec 00:29 |
 | **Astra 1** | Living Atlas 1A · London geography and offline PMTiles source | `atlas/data` | `src/Game/Map/atlas/data/`, data demo, evidence and handoff | 22 Dec 00:29 | 22 Dec 00:29 |
 | Claude A (review and integration) | Everything handed to me is checked and right. Running the full suite on trunk `b99db59d` with `fix/press-shares-names` and `fix/ai-run-ventures` merged in, in a scratch copy. No game code. | none | none | 21 Dec 21:35 | 22 Dec 00:28 |
