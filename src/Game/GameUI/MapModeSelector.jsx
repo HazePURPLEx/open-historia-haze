@@ -1,5 +1,5 @@
 /*! Open Historia — Map Mode Selector & Legend © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { memo, useEffect, useSyncExternalStore } from "react";
+import React, { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { getDiplomaticMapState, loadDiplomaticMapStateForGame, setDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
 import { useLibraryState } from "../../runtime/library.js";
@@ -9,9 +9,11 @@ import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
 import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
 import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
+import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
+const SEARCH_ROOM_REM = 3.6;
 
 const MAP_MODE_LABELS = Object.freeze({
   showLegend: "Show legend",
@@ -80,8 +82,32 @@ const useMapModeKeptPerGame = (mapMode) => {
   }, [mapMode]);
 };
 
-export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE }) {
+// Whether there is no room for the words on its buttons: with a drawer open on a narrow window it had slid under the
+// search button (BUGS.md B-22). `bar`: its box, measured with the words on, as they are longer in some languages.
+const useNarrow = ({ bar, drawerWidth, besideWarRoom, mobile }) => {
+  const dock = useDockGeometry();
+  const [full, setFull] = useState(0);
+  const [wide, setWide] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const note = () => setWide(window.innerWidth);
+    window.addEventListener("resize", note);
+    return () => window.removeEventListener("resize", note);
+  }, []);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  // Search begins beside the dock (search.jsx), and is a button and a gap wide.
+  const taken = (parseFloat(besideWarRoom ? dock.besideWarRoomLeft : dock.besideDockLeft) + SEARCH_ROOM_REM) * rem;
+  const narrow = !mobile && full > 0 && wide - drawerWidth - 0.5 * rem - taken < full;
+  useLayoutEffect(() => {
+    const now = narrow ? 0 : bar.current?.offsetWidth || 0;
+    if (now && now !== full) setFull(now);
+  });
+  return narrow;
+};
+
+export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE, drawerWidth = 0, besideWarRoom = false }) {
   const isMobile = useIsMobile();
+  const bar = useRef(null);
+  const wordless = useNarrow({ bar, drawerWidth, besideWarRoom, mobile: isMobile }) || isMobile;
   const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
   useMapModeKeptPerGame(mapMode);
   const { legendOpen } = useDiplomaticMapState();
@@ -132,8 +158,13 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           </div>
         )}
 
+        {/* On a phone the Living Atlas stands above the bar, beside the advisor's button: one more in the bar put its
+            first under search. */}
+        {isMobile && <AtlasControl alone />}
+
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}
         <div
+          ref={bar}
           style={{
             background: "var(--oh-ui-glass-pill, var(--oh-hud-bg))",
             backdropFilter: "var(--oh-hud-blur)",
@@ -155,7 +186,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               display: "flex",
               alignItems: "center",
               gap: "0.35rem",
-              padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+              padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
@@ -167,7 +198,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             }}
           >
             <MapIcon />
-            {!isMobile && <span>Political</span>}
+            {!wordless && <span>Political</span>}
           </button>
 
           <button
@@ -182,7 +213,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               display: "flex",
               alignItems: "center",
               gap: "0.35rem",
-              padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+              padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
@@ -197,7 +228,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             }}
           >
             <DiplomaticIcon />
-            {!isMobile && <span>Diplomatic</span>}
+            {!wordless && <span>Diplomatic</span>}
           </button>
 
           {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
@@ -213,7 +244,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
                 display: "flex",
                 alignItems: "center",
                 gap: "0.35rem",
-                padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+                padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
                 borderRadius: "8px",
                 border: "none",
                 cursor: "pointer",
@@ -225,11 +256,11 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               }}
             >
               <Icon />
-              {!isMobile && <span>{label}</span>}
+              {!wordless && <span>{label}</span>}
             </button>
           ))}
 
-          <AtlasControl compact={isMobile} />
+          {!isMobile && <AtlasControl compact={wordless} />}
           {/* Find me: the map flies to where he is today (Map/LifeLayers.jsx). */}
           {whereHeIs && !onMoon && (
             <button
@@ -242,7 +273,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
                 display: "flex",
                 alignItems: "center",
                 gap: "0.35rem",
-                padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+                padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
                 borderRadius: "8px",
                 border: "none",
                 cursor: "pointer",
@@ -254,7 +285,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               }}
             >
               <FindMeIcon />
-              {!isMobile && <span>{MAP_MODE_LABELS.findMe}</span>}
+              {!wordless && <span>{MAP_MODE_LABELS.findMe}</span>}
             </button>
           )}
 

@@ -952,7 +952,7 @@ const Main = ({
               mapRef={mapRef}
               actionsTab={actionsTab}
             />
-            <MapModeSelector dockStyle={advisorDockStyle} />
+            <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} />
             <Other
               dockStyle={advisorDockStyle}
               active={isCountryOpen}

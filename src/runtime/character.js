@@ -12,6 +12,7 @@
 
 import { normalizeIdentityWomen } from "./identityWomen.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { scheduleOf } from "./paySchedule.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -194,14 +195,28 @@ const normalizeStudy = (raw) => {
 };
 // His regular money ("money doesnt seem to show", HazePURPLEx's save, 2026-12-13: nine months of a student's life cost
 // him nothing, as nothing was ever set to): what comes in and goes out on its own, the game paying and charging it every
-// time skip as it pays wages. { id, name, kind: income or cost, amount (each time), every: week, month, term or year,
+// time skip as it pays wages. { id, name, kind: income or cost, amount (each time), every: week, month, term or year, or a count of them ("3 months"),
 // from, until, notes, secret }.
 export const REGULAR_KINDS = Object.freeze(["income", "cost"]);
 export const REGULAR_EVERY = Object.freeze(["week", "month", "term", "year"]);
 export const TIMES_A_YEAR = Object.freeze({ week: 52, month: 12, term: 3, year: 1 });
 // The kinds and how often, as the Advisor writes them: exact words only.
 const REGULAR_KIND_WORDS = { income: "income", in: "income", earning: "income", earnings: "income", allowance: "income", loan: "income", grant: "income", stipend: "income", pension: "income", cost: "cost", out: "cost", expense: "cost", expenses: "cost", bill: "cost", bills: "cost", rent: "cost", spending: "cost" };
-const REGULAR_EVERY_WORDS = { week: "week", weekly: "week", "a week": "week", "per week": "week", month: "month", monthly: "month", "a month": "month", "per month": "month", term: "term", termly: "term", "a term": "term", "per term": "term", year: "year", yearly: "year", annually: "year", annual: "year", "a year": "year", "per year": "year" };
+// How often, as it is kept: a unit, or a count of them ("month", "3 months"). One nobody gave is a month; one it cannot
+// read is held, paid nothing until he says (it was taken for a month: "every 3 months" came in three times too often,
+// BUGS.md B-24).
+export const REGULAR_CHOICES = Object.freeze(["week", "2 weeks", "month", "3 months", "6 months", "term", "year"]);
+const REGULAR_HELD = "unclear";
+const regularEvery = (value) => {
+  if (!oneLine(value, 40)) return "month";
+  const found = scheduleOf(value);
+  if (!found) return REGULAR_HELD;
+  const [unit, count] = found.every === "quarter" ? ["month", found.count * 3] : [found.every, found.count];
+  return count > 1 ? `${count} ${unit}s` : unit;
+};
+// How many times a year that is (0 for one held), and how it is said ("a month", "every 3 months").
+export const regularTimes = (every) => { const found = scheduleOf(every); return found ? (TIMES_A_YEAR[found.every] || 0) / found.count : 0; };
+export const regularSaid = (every) => (every === REGULAR_HELD ? "(how often not yet said)" : /^\d/.test(every) ? `every ${every}` : `a ${every}`);
 const normalizeRegular = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
@@ -210,7 +225,7 @@ const normalizeRegular = (raw) => {
   const kind = REGULAR_KIND_WORDS[said(raw.kind)] || (raw.income !== undefined && raw.income !== "" ? "income" : raw.price !== undefined || raw.upkeep !== undefined ? "cost" : "cost");
   const sum = amount(raw.amount ?? raw.income ?? raw.price ?? raw.upkeep);
   return {
-    id: oneLine(raw.id, 60), name, kind, amount: sum, every: REGULAR_EVERY_WORDS[said(raw.every)] || "month",
+    id: oneLine(raw.id, 60), name, kind, amount: sum, every: regularEvery(raw.every),
     // ("until" and "start" are read as a study's "ends" and "started")
     from: dateOf(raw.from ?? raw.started), until: dateOf(raw.until ?? raw.ends), notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
   };
@@ -927,7 +942,7 @@ export const wagesFor = (character, from, to) => {
 // His regular money a year: { in, out }.
 export const yearlyRegular = (character) => {
   const c = normalizeCharacter(character);
-  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0).reduce((total, entry) => total + entry.amount * TIMES_A_YEAR[entry.every], 0));
+  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0).reduce((total, entry) => total + entry.amount * regularTimes(entry.every), 0));
   return { in: sum("income"), out: sum("cost") };
 };
 // What his regular money comes to from one date to another, each entry over the days it ran: { lines: [{ name, kind,
@@ -938,7 +953,7 @@ export const regularFor = (character, from, to) => {
     const start = entry.from && diffGameDays(from, entry.from) > 0 ? entry.from : from;
     const end = entry.until && diffGameDays(entry.until, to) > 0 ? entry.until : to;
     const days = Math.max(0, diffGameDays(start, end));
-    const sum = cents((entry.amount * TIMES_A_YEAR[entry.every] * days) / 365);
+    const sum = cents((entry.amount * regularTimes(entry.every) * days) / 365);
     return { name: entry.name, kind: entry.kind, amount: entry.kind === "income" ? sum : -sum, days };
   }).filter((line) => line.amount);
   return { lines, in: cents(lines.filter((line) => line.amount > 0).reduce((total, line) => total + line.amount, 0)), out: cents(lines.filter((line) => line.amount < 0).reduce((total, line) => total - line.amount, 0)) };
@@ -2164,7 +2179,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (c.jobs.length) lines.push(`Jobs: ${c.jobs.map((job) => `${job.role ? `${job.role} at ` : ""}${job.name}, ${job.status}${job.pay ? `, pay ${money(job.pay)} a year` : ""}${job.hours ? `, ${job.hours}` : ""}${job.started ? `, since ${job.started}` : ""}${job.notes ? `; ${job.notes}` : ""}`).join("; ")}`);
   // His regular money, paid and charged by the game every time skip (regularFor).
   const regular = c.regular.filter((entry) => secrets || !entry.secret);
-  if (regular.length) lines.push(`Regular money (the game pays and charges it every time skip): ${regular.map((entry) => `${entry.name}${mark(entry)}: ${entry.kind === "income" ? "+" : "-"}${money(entry.amount)} a ${entry.every}${entry.from ? `, from ${entry.from}` : ""}${entry.until ? `, until ${entry.until}` : ""}`).join("; ")}`);
+  if (regular.length) lines.push(`Regular money (the game pays and charges it every time skip): ${regular.map((entry) => `${entry.name}${mark(entry)}: ${entry.kind === "income" ? "+" : "-"}${money(entry.amount)} ${regularSaid(entry.every)}${entry.from ? `, from ${entry.from}` : ""}${entry.until ? `, until ${entry.until}` : ""}`).join("; ")}`);
   for (const category of c.settings.categories) {
     const here = items.filter((item) => item.category === category);
     if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : item.carried ? " (on him)" : ""}${item.location && !item.wearing && !item.carried ? ` @ ${item.location}` : ""}${secrets && needsSlot(item) ? " [slot?]" : ""}${secrets && item.from ? ` (from ${item.from}${item.got ? `, ${item.got}` : ""})` : ""}${secrets && !item.wearing && item.lastWorn ? ` (last worn ${item.lastWorn})` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${propertyText(c, item)}${mark(item)}`).join("; ")}`);

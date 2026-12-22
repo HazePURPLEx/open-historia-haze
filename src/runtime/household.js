@@ -986,6 +986,27 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   if (kind === "night") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
+    // Taken out: hers of the day given, the last filed of them, with the counts it brought. No such night, or no day
+    // said: nothing is changed (it was filed as one more, BUGS.md B-25).
+    if (op === "remove") {
+      const day = fields.date ? when(fields.date) : "";
+      const gone = day ? h.log.nights.findLast((night) => night.date === day && same(night.name, name)) : null;
+      if (!gone) return { household: h, notes };
+      const left = h.log.nights.filter((night) => night !== gone);
+      const again = left.some((night) => night.date === day && same(night.name, name));
+      // (The others of a group's night no longer had her in it.)
+      const nights = again ? left : left.map((night) => (night.date === day && night.with?.some((other) => same(other, name)) ? { ...night, with: night.with.filter((other) => !same(other, name)) } : night));
+      const acts = actsFrom(gone.report ? gone.report.slice(gone.report.lastIndexOf("|") + 1) : h.arrangements.find((entry) => entry.id === gone.arrangement)?.acts || "");
+      const brought = new Map(Object.entries(acts.__labels || {}).map(([key, label]) => [label.toLowerCase().replace(/^count /, ""), Number(acts[key]) || 0]));
+      const row = h.log.rows.find((entry) => same(entry.name, name));
+      const times = Math.max(0, (row?.times || 0) - 1);
+      const counts = Object.fromEntries(Object.entries(row?.counts || {}).map(([column, value]) => [column, Math.max(0, value - (brought.get(column) || 0))]).filter(([, value]) => value));
+      const rows = h.log.rows.flatMap((entry) => (entry !== row ? [entry] : times || row.earlier ? [{ ...row, times, counts, lastNight: nights.filter((night) => same(night.name, name)).map((night) => night.date).sort().at(-1) || "" }] : []));
+      // One who was on his list of lovers for that night alone comes off it with it.
+      const only = !times && !row?.earlier;
+      const lovers = h.lovers.filter((lover) => !(only && same(lover.name, name) && lover.firstNight === day && !lover.bride && !lover.cheatingOn && !lover.notes));
+      return { household: { ...h, lovers, log: { ...h.log, nights, rows } }, notes: [`the night of ${day} with ${name} taken out`] };
+    }
     const at = fields.date ? when(fields.date) || date : date;
     // A night a time skip logged from its story (skipNights.js) gives way to the fuller word on it: the Advisor's line, a
     // report of it, or its scene. Told of after, it had counted as a second night.

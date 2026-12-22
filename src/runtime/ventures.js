@@ -424,6 +424,9 @@ const tradeOf = (raw, kind = "business") => {
     // Run by JAX ("we have a quatum AI that should be uselful", HazePURPLEx, 2026-12-14): the game manages it each skip.
     // The staff he ordered by an Action, whom no manager lets go while they are there (B-2).
     ...(whole(raw.staffOrder) > 0 && whole(raw.staffOrder) <= whole(raw.staff) ? { staffOrder: whole(raw.staffOrder) } : {}),
+    // How many of its staff its manager took on by itself, and so may let go (companyManagement.js; BUGS.md B-26).
+    ...(whole(raw.managerHired) > 0 && whole(raw.staff) > 0 ? { managerHired: Math.min(whole(raw.managerHired), whole(raw.staff)) } : {}),
+    ...(dateOf(raw.letGo) ? { letGo: dateOf(raw.letGo) } : {}),
     ...(raw.aiRun === true && VENTURE_KINDS[kind]?.type !== "place" ? { aiRun: true } : {}),
     ...(raw.auto === true || /^(yes|true|on)$/i.test(String(raw.auto ?? "").trim()) ? { auto: true } : {}),
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
@@ -1270,7 +1273,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const arrears = next.owed || 0;
     if (arrears > 0) {
       const walked = Number(next.staff) > 0 ? Math.ceil(next.staff / 2) : 0;
-      if (walked) next.staff -= walked;
+      if (walked) { next.staff -= walked; if (next.managerHired) next.managerHired = Math.max(0, next.managerHired - walked); }
       next.quality = Math.max(0, next.quality - UNPAID_QUALITY);
       next.momentum = "falling";
       notes.push(`${venture.name}: ${money(arrears)} of its bills unpaid${walked ? `, ${walked} of its staff walked out` : ""}, quality down ${UNPAID_QUALITY}`);

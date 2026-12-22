@@ -8,7 +8,7 @@
 //   unfinishedBlock  what the records hold half set up now, for it to finish
 //
 // Both only ever ask for what is blank; nothing here changes a record.
-import { normalizeCharacter } from "./character.js";
+import { normalizeCharacter, regularTimes } from "./character.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { GROWING_STAGES, normalizeVentures } from "./ventures.js";
@@ -50,6 +50,7 @@ export const unfinishedIn = (world, { date = "" } = {}) => {
   const fresh = (started) => !isGameDate(started) || !isGameDate(date) || diffGameDays(started, date) <= 31;
   for (const job of sheet.jobs) if (job.status === "working" && !(job.pay > 0) && fresh(job.started)) add(job.name, "a job with no pay, so it pays him nothing: pay a year, on a [CHARACTER] job update line");
   for (const regular of sheet.regular) if (!(regular.amount > 0)) add(regular.name, "no amount, so nothing is paid: amount, on a [CHARACTER] regular update line");
+    else if (!regularTimes(regular.every)) add(regular.name, "how often isn't clear, so nothing is paid: every, on a [CHARACTER] regular update line");
   for (const person of normalizeCircle(world?.circle).people) {
     if (["dead", "retired"].includes(person.status)) continue;
     if (person.group === "secret" && !person.deal && !person.loyalty) add(person.name, "a secret agent with no deal: deal, on a [CIRCLE] update line");

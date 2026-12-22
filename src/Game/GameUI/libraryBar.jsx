@@ -73,6 +73,7 @@ import { flattenStatSheetRows, normalizeStatSheetDefinition, serializeStatSheet 
 import {validateStartingStatBaselines,assertScenarioBaselineDefinition} from "../../runtime/scenarioStatBaselines.js";
 import { UNIT_TYPES } from "../../runtime/gameState.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { DIFFICULTY_LEVELS } from "../../runtime/difficulty.js";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { bundledFlagUrl, flagImageUrlFromGid, gidToAlpha2 } from "../../runtime/countryFlags.js";
@@ -190,6 +191,7 @@ const scenarioUpdates = createWorkInProgress();
 // widget, forces panel, editor drawer) starts at the screen edge, below a
 // status bar or camera cutout the page is drawn under (Android Chrome in
 // fullscreen, a home-screen app); the inset is 0 everywhere else.
+const selectGameDate = (game) => String(game?.gameDate || "");
 const TOP_BAR_OFFSET = `calc(0.5rem + ${SAFE_TOP})`;
 
 const DEFAULT_SCENARIO_COVER = "/scenario-placeholder.webp";
@@ -3463,13 +3465,15 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // Full country name in the summary, never the code. The summary is the
   // in-game bar's, so nothing is looked up before a game is opened.
   const activeCountryName = useCountryDisplayName(activeGame?.country || "", { wait: !gameEntered });
+  // The day it is in the open game itself: the library's own is the day the game was opened on (BUGS.md B-22).
+  const liveDate = useRuntimeState("game", selectGameDate);
   const summaryText = useMemo(() => {
     if (activeGame) {
-      return `${activeGame.name} / ${activeCountryName || "No country"} / ${activeGame.currentDate || "No date"}`;
+      return `${activeGame.name} / ${activeCountryName || "No country"} / ${liveDate || activeGame.currentDate || "No date"}`;
     }
 
     return "No active game";
-  }, [activeGame, activeCountryName]);
+  }, [activeGame, activeCountryName, liveDate]);
 
   const isMobile = useIsMobile();
   const touch = useTouchPrimary();

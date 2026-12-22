@@ -60,10 +60,27 @@ const NEW_UPDATES = [
     banners: [{
       theme: "livingAtlas",
       title: "Living Atlas",
-      lead: "On the flat political map, use the compass beside the map controls to try Living Atlas.",
+      lead: "On the flat political map, press Atlas beside the map modes to try it. Press it again for your usual map.",
       sections: [
-        { heading: "Follow the river", icon: "map", items: ["Zoom into a city with a local map pack to see streets, parks and bridges. Elsewhere the world map stays in view."] },
-        { heading: "Find your way home", icon: "people", items: ["Use Find me to return to your marker. Switch Atlas off to restore your usual view. Your choice stays with this game on this device."] },
+        { heading: "Follow the river", icon: "map", items: ["Zoom into London to see its real streets, parks, railways and the Thames. Other cities don't have a street map yet."] },
+        { heading: "Find your way home", icon: "people", items: ["Your home, your people and your places stand on their streets. Your choice stays with this game on this device."] },
+      ],
+    }],
+  },
+  {
+    // character.js regularEvery, household.js night remove, companyManagement.js, MapModeSelector.jsx (BUGS.md B-22, B-24, B-25 and B-26; HazePURPLEx, 2026-12-22).
+    id: "2026-12-regular-nights-managers",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Regular money, managers and small fixes",
+      items: [
+        "Regular money can come every 2 weeks, 3 months or 6 months. It was paid every month before.",
+        "Tell your Advisor to take a night out of the log and it's gone, with her count put right.",
+        "A manager lets go of people it hired before the company runs out of money. Anyone you hired stays.",
+        "Your company page only blames cash when there's less than a week of bills in the bank.",
+        "A deal paid into your company says so, and the top bar shows today's date.",
+        "The map buttons no longer slide under search when the Advisor is open.",
       ],
     }],
   },

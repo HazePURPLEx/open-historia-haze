@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { moodOf, boastsOf } from "./dicksBook.js";
-import { applyOps, normalizeHousehold, stageOf } from "./household.js";
+import { applyOps, normalizeHousehold, readHouseholdLines, stageOf } from "./household.js";
 import { nightsMayBeWith, skipNightsBlock, withSkipNights } from "./skipNights.js";
 
 const world = (household = {}, people = []) => ({
@@ -79,4 +79,25 @@ test("told of again more fully, a skip's night gives way: it is one night, and t
   }
   assert.equal(times(add(add(after, { __report: "the kitchen" }), { __report: "the sea" })), 4);
   assert.equal(times(add(after, { __arrangement: "arr-1" })), 3, "a standing arrangement's too");
+});
+
+test("a night is taken out by her name and its day, with the counts it brought (B-25)", () => {
+  const line = (text) => (h) => applyOps(h, readHouseholdLines(text), { date: "2016-02-01" }).household;
+  const rowIn = (h, name) => h.log.rows.find((row) => row.name === name);
+  const skipped = withSkipNights(world(), ["night | with: Ada Example | dates: 2016-01-09, 2016-01-16"], period).world.household;
+  const one = line("[HOUSEHOLD] night remove | name: Ada Example | date: 2016-01-16")(skipped);
+  assert.deepEqual([rowIn(one, "Ada Example").times, rowIn(one, "Ada Example").lastNight, one.log.nights.length], [2, "2016-01-09", 3], "one a skip logged too");
+  for (const text of ["[HOUSEHOLD] night remove | name: Ada Example | date: 2016-01-20", "[HOUSEHOLD] night remove | name: Ada Example", "[HOUSEHOLD] night remove | name: Nobody Example | date: 2016-01-09"]) assert.deepEqual(line(text)(skipped).log, skipped.log, `nothing changes: ${text}`);
+  // One report's night: its counts go with it, and the other of a group's night no longer had her there.
+  const report = applyOps(normalizeHousehold({}), [
+    { kind: "night", op: "add", resolved: true, fields: { name: "Ada Example", date: "2016-01-09", with: ["Cat Example"], acts: "kiss 2", __report: "the flat | count kiss 2" } },
+    { kind: "night", op: "add", resolved: true, fields: { name: "Cat Example", date: "2016-01-09", with: ["Ada Example"], acts: "kiss 1", __report: "the flat | count kiss 1" } },
+    { kind: "night", op: "add", resolved: true, fields: { name: "Ada Example", date: "2016-01-12", acts: "kiss 3" } },
+  ], { date: "2016-02-01" }).household;
+  assert.equal(rowIn(report, "Ada Example").counts.kiss, 5);
+  const less = line("[HOUSEHOLD] night remove | name: Ada Example | date: 2016-01-09")(report);
+  assert.deepEqual([rowIn(less, "Ada Example").times, rowIn(less, "Ada Example").counts.kiss, less.log.nights.find((night) => night.name === "Cat Example").with?.length || 0], [1, 3, 0]);
+  const none = line("[HOUSEHOLD] night remove | name: Cat Example | date: 2016-01-09")(less);
+  assert.equal(rowIn(none, "Cat Example"), undefined, "her only night: she is off the log, and off his lovers with it");
+  assert.equal(none.lovers.some((lover) => lover.name === "Cat Example"), false);
 });

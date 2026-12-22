@@ -371,7 +371,7 @@ export const settleCompanyPolicies = (world, player, from, to) => {
     for (const [id, change] of plan.changes) {
       next = { ...next, ventures: withVenture(next.ventures, change) };
       const v = ventures.find(one => one.id === id);
-      if (change.staff !== v.staff) lines.push(`${v.name}: hired to ${change.staff} staff`);
+      if (change.staff !== v.staff) lines.push(change.staff < v.staff ? `${v.name}: let ${v.staff - change.staff} go, the money was running out` : `${v.name}: hired to ${change.staff} staff`);
       if (marketingOf(change) !== marketingOf(v)) lines.push(`${v.name}: marketing ${change.marketing}`);
     }
     for (const action of plan.actions) {
@@ -406,7 +406,7 @@ export const settleCompanyPolicies = (world, player, from, to) => {
           plan.limit = cents(plan.limit - kind.siteCost - extra);
           if (staff > current.staff) {
             const opened = normalizeVentures(next.ventures).ventures.find(row => row.id === v.id);
-            next = { ...next, ventures: withVenture(next.ventures, { ...opened, staff }) };
+            next = { ...next, ventures: withVenture(next.ventures, { ...opened, staff, managerHired: (opened.managerHired || 0) + staff - current.staff }) };
             lock.target = staff;
             action.cost = cents(action.cost + extra);
             action.target = staff;
@@ -451,6 +451,9 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
   const short = ventures.find((venture) => staffNeeded(venture, boostOf(venture, owners)) > (Number(venture.staff) || 0));
   const full = ventures.find((venture) => isPlace(venture) && venture.audience >= SITE_FULL * (venture.sites || 1) * VENTURE_KINDS[venture.kind].holds);
   const idle = ventures.find((venture) => GROWING_STAGES.includes(venture.stage) && venture.momentum === "falling");
+  // Cash holds it back where what is free is less than a week of its bills. (It was held against its last profit: a
+  // company that made £155,642 in a week was told to conserve for having only £127,066 free, BUGS.md B-22.)
+  const bills = cents(ventures.reduce((sum, venture) => sum + (venture.last?.days > 0 ? ((venture.last.spent || 0) * 7) / venture.last.days : 0), 0));
   let bottleneck = "none";
   let recommendation = "Carry on as you are.";
   let reason = "Nothing is holding it back.";
@@ -458,10 +461,10 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
     bottleneck = "insolvency";
     recommendation = `Fund it with ${pounds(committed - (Number(firm.bank) || 0))} or let commitments lapse.`;
     reason = `It owes ${pounds(committed)} and holds ${pounds(firm.bank)}. Nothing is paid from your own account unless you say so.`;
-  } else if (available < 0 || (result > 0 && available < result)) {
+  } else if (available < 0 || available < bills) {
     bottleneck = "cash";
     recommendation = "Keep the strategy on conserve until cash builds, or fund it.";
-    reason = result > 0 ? `It is profitable (${pounds(result)} last period) but only ${pounds(Math.max(0, available))} is free after what is protected and committed.` : `Only ${pounds(Math.max(0, available))} is free after what is protected and committed.`;
+    reason = result > 0 ? `It is profitable (${pounds(result)} last period) but only ${pounds(Math.max(0, available))} is free after what is protected and committed, less than a week of its bills.` : `Only ${pounds(Math.max(0, available))} is free after what is protected and committed.`;
   } else if (short) {
     bottleneck = "staff";
     recommendation = `Hire for ${short.name}.`;
