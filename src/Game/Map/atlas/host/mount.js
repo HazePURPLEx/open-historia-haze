@@ -7,7 +7,7 @@ import { enforceMapLayerOrder } from "../../mapLayerOrder.js";
 // Streets and rivers remain visible at z9. Keep the old map under gaps.
 export function cityLayers(sources) {
   return buildAtlasStyle({ sources }).layers.map(layer => {
-    if (!["earth", "landuse", "landcover"].includes(layer["source-layer"])) return layer;
+    if (!Array.isArray(layer.paint["fill-opacity"]) || !["earth", "landuse", "landcover"].includes(layer["source-layer"])) return layer;
     const opacity = layer.paint["fill-opacity"].slice();
     opacity[4] = 0;
     return { ...layer, paint: { ...layer.paint, "fill-opacity": opacity } };
