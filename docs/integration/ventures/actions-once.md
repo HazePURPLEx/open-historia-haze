@@ -12,7 +12,7 @@ An Action that has happened can't happen again at the next skip. An Action that 
 - `scenarios/Fate-London-Roboticist-6.6-Scenario.zip` (B-19): the closing condition of its 20 dated events stands in square brackets, which the engine already keeps for the AI and out of its own copy (`withoutAsides`). 40 characters, nothing else in the file.
 
 ## Tests
-- `npm test`, the full suite on the branch: 13,869 pass, the 24 known failures and no others. `npx vite build` passes.
+- `npm test`, the full suite on the branch: 13,880 pass, the 24 known failures and no others. `npx vite build` passes.
 - `NE_CLEAR=0 NE_VARIANT=ordered scripts/demo/nativeEvents.sh <file>`: two whole skips whose answers say `clearActions: false`. 60 staff stays 60 and the Action is ticked off; with the old `jumpSegments.js` it fails.
 - On the board, `repro/actions/`: `SEGMENTS=1 run.sh <checkout> seg-ids.json 330` (four parts: the Actions block is in three, until none is left; a win told by two parts is paid once) and `law-ids.json` (two laws his Action passes are kept, one nobody ordered is not).
 - **AI requests:** an ordinary skip is no larger than on `304b121a` (with an Action and no venture 203,082 characters before, 203,077 now). A long skip in parts, off by default, gets the block again in each part with Actions left: about 3,600 characters more over the four requests of a 330-day skip (760,000 in all), which B-16 needs.
