@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HIM, afterTurn, contextChoices, desireAfterDays, driveAtStart, driveOfScene, encounterOf, lastEncounterText, libidoOf, moveKindOf, nextTurn, partnerTurn, strengthsOf, withEncounterKept, withLibido, withoutEncounter } from "./sceneDrive.js";
+import { HIM, afterTurn, contextChoices, desireAfterDays, driveAtStart, driveOfScene, encounterOf, groupTurn, groupTurnText, lastEncounterText, libidoOf, moveKindOf, nextTurn, outTonight, partnerTurn, strengthsOf, turnAsPlayed, turnText, withEncounterKept, withLibido, withoutEncounter } from "./sceneDrive.js";
 
 // A controlled couple: an adult protagonist with the Roboticist's high-drive Bedroom and a partner with written likes.
 // No name is assumed: the player is "Him", she is whatever the records call her.
@@ -25,14 +25,76 @@ test("libido is read from the save, the Roboticist premise gives him a high driv
   assert.deepEqual(libidoOf(withLibido(world(), "Ava Hart", 20), "Ava Hart"), { libido: 20, from: "you" });
 });
 
-test("his move is read for what it is; her written limit is recognised", () => {
-  const ctx = { likes: "slow kisses", limits: "choking" };
-  assert.equal(moveKindOf("Stop", ctx), "stop");
-  assert.equal(moveKindOf("Check in with her", ctx), "checkin");
-  assert.equal(moveKindOf("Let her lead", ctx), "lead");
-  assert.equal(moveKindOf("Spend time together: hold her and talk", ctx), "together");
-  assert.equal(moveKindOf("Slow kisses down her neck", ctx), "liked");
-  assert.equal(moveKindOf("Try choking (pace: intense)", ctx), "limit");
+test("a button is what it says, by its exact words; anything else is a move in his own words (HazePURPLEx, 2026-12-22)", () => {
+  assert.equal(moveKindOf("Stop"), "stop");
+  assert.equal(moveKindOf("stop. (pace: intense; protection: None)"), "stop");
+  assert.equal(moveKindOf("Check in with her"), "checkin");
+  assert.equal(moveKindOf("Let her lead"), "lead");
+  assert.equal(moveKindOf("Slow down (pace: intense)"), "slower");
+  assert.equal(moveKindOf("Spend time together: hold her and talk"), "together");
+  assert.equal(moveKindOf(""), "begin");
+  // Each of these was taken for something else by a word in it.
+  for (const move of ["Hold her against the wall and kiss her", "Wait for her to undress", "Hold on to her hips", "Stop teasing and kiss her", "I want to stop", "Not tonight", "Slow kisses down her neck", "Ask her what she wants", "Break the kiss and smile"]) {
+    assert.equal(moveKindOf(`${move} (pace: intense)`), "move", move);
+  }
+});
+
+test("a move in his own words: the beat is told to read it, and its answer can only hold it back", () => {
+  const w = world();
+  const turn = nextTurn(w, scene([beat("Begin the scene", { kind: "begin", response: "welcomes", sexual: true, reason: "", action: "" })]), "I want to stop (pace: intense)");
+  assert.equal(turn.sexual, true);
+  assert.match(turnText(turn, driveOfScene(w, scene()), "Ava Hart"), /take it for what he means/);
+  assert.equal(turnAsPlayed(turn, "on", { name: "Ava Hart" }), turn);
+  assert.equal(turnAsPlayed(turn, undefined, { name: "Ava Hart" }), turn);
+  for (const [went, response] of [["talk", "together"], ["pause", "pauses"], ["no", "declines"], ["stop", "stops"]]) {
+    const played = turnAsPlayed(turn, went, { name: "Ava Hart" });
+    assert.deepEqual([played.response, played.sexual, played.initiative], [response, false, false]);
+    assert.match(played.action, /^Ava /);
+  }
+  // What the game had her say no to stays a no, whatever the answer claims.
+  const no = nextTurn(w, scene(), "Stop");
+  assert.equal(turnAsPlayed(no, "on", { name: "Ava Hart" }).sexual, false);
+  // Stopped by the beat's own reading, it stays stopped for the night, as by the button.
+  const stopped = scene([beat("Not tonight", turnAsPlayed(turn, "stop", { name: "Ava Hart" }))]);
+  assert.equal(nextTurn(w, stopped, "Kiss her").response, "stops");
+});
+
+test("an ordinary move is not too much for her because the pace is set to intense", () => {
+  for (const libido of [40, 50, 75]) {
+    const w = withLibido(world({ character: { born: "1990-01-01", powers: [] }, household: { ...world().household, bedroom: { body: "x" } } }), "Ava Hart", libido);
+    let s = { ...scene(), pace: "intense" };
+    const seen = [];
+    for (const move of ["", "Kiss her", "Undress her", "Kiss her neck", "Pull her closer", "Carry her to the bed", "Kiss her again", "Hold her against the wall"]) {
+      const turn = nextTurn(w, s, `${move || "Begin the scene"} (pace: intense)`, { date: "2016-03-04" });
+      seen.push(turn.response);
+      s = { ...s, beats: [...s.beats, beat(move, turn)] };
+    }
+    assert.ok(seen.every((response) => ["welcomes", "initiates", "leads"].includes(response)), `${libido}: ${seen.join(" ")}`);
+    assert.ok(driveOfScene(w, s, { date: "2016-03-04" }).now["Ava Hart"].desire >= 60);
+  }
+});
+
+test("several women: each has her own say, one who stops stays out, and Stop is a stop for all of them", () => {
+  const names = ["Ava Hart", "Mia Cole"];
+  const w = world();
+  const s = (beats = []) => ({ ...scene(beats), with: names });
+  const women = (ava, mia) => [{ name: names[0], pct: 40, part: ava }, { name: names[1], pct: 20, part: mia }];
+  const on = groupTurn(s(), "Kiss them both (pace: intense)");
+  assert.deepEqual([on.group, on.response, on.sexual], [true, "welcomes", true]);
+  assert.match(groupTurnText(w, s(), on, { date: "2016-03-04" }), /Each of them decides for herself.*Ava Hart.*Mia Cole/);
+  for (const [move, response] of [["Stop", "stops"], ["Pause", "pauses"], ["Spend time together: just talk", "together"]]) {
+    const turn = groupTurn(s(), move);
+    assert.deepEqual([turn.response, turn.sexual], [response, false]);
+    assert.match(groupTurnText(w, s(), turn), /No sexual contact in this beat/);
+  }
+  const later = s([{ ...beat("Kiss them", on), women: women("with", "out") }]);
+  assert.deepEqual(outTonight(later), ["Mia Cole"]);
+  assert.equal(groupTurn(later, "Kiss Ava").sexual, true);
+  assert.match(groupTurnText(w, later, groupTurn(later, "Kiss Ava"), { date: "2016-03-04" }), /Mia Cole has stopped for tonight/);
+  assert.equal(groupTurn(s([{ ...beat("x", on), women: women("out", "out") }]), "Kiss them").response, "stops");
+  assert.equal(groupTurn(s([beat("Stop", groupTurn(s(), "Stop"))]), "Kiss them").response, "stops");
+  // A night with several is not folded into any one of them.
+  assert.equal(driveOfScene(w, later, { date: "2016-03-04" }).turns.length, 0);
 });
 
 test("checkpoint 1: the same move meets a different partner differently, and her own state decides", () => {
@@ -43,10 +105,6 @@ test("checkpoint 1: the same move meets a different partner differently, and her
   assert.equal(partnerTurn(keen, his, "Let her lead", { name: "Ava" }).response, "leads");
   assert.equal(partnerTurn(flat, his, "Let her lead", { name: "Ava" }).response, "together");
   assert.equal(partnerTurn(tired, his, "Kiss her", { name: "Ava" }).response, "rests");
-  // A limit is declined, and no sexual contact follows in that beat.
-  const no = partnerTurn(keen, his, "Try choking", { name: "Ava", limits: "choking" });
-  assert.equal(no.response, "declines");
-  assert.equal(no.sexual, false);
   // Stop is granted at once, whatever her desire.
   const stop = partnerTurn(keen, his, "Stop", { name: "Ava" });
   assert.equal(stop.response, "stops");
@@ -63,8 +121,10 @@ test("asking the same thing again does not loop the same reaction", () => {
   assert.equal(second.response, "leads");
   const a = partnerTurn(state, { desire: 80 }, "Kiss her", { name: "Ava", previous: [], beatIndex: 1, sceneId: "s" });
   const b = partnerTurn(state, { desire: 80 }, "Kiss her", { name: "Ava", previous: [{ ...a, beat: 1 }], beatIndex: 2, sceneId: "s" });
-  const c = partnerTurn(state, { desire: 80 }, "Kiss her", { name: "Ava", previous: [{ ...a, beat: 1 }, { ...b, beat: 2 }], beatIndex: 3, sceneId: "s" });
+  const c = partnerTurn(state, { desire: 80 }, "Kiss her", { name: "Ava", previous: [{ ...a, beat: 1 }, { ...b, beat: 2 }], again: 2, beatIndex: 3, sceneId: "s" });
   assert.equal(c.response, "leads");
+  // Two different moves before it are not the same thing twice.
+  assert.equal(partnerTurn(state, { desire: 80 }, "Kiss her", { name: "Ava", previous: [{ ...a, beat: 1 }, { ...b, beat: 2 }], again: 0, beatIndex: 3, sceneId: "s" }).response, "welcomes");
   assert.notEqual(a.action, b.action);
 });
 
@@ -159,11 +219,9 @@ test("contextual choices follow her state, and stopping is always offered", () =
   assert.ok(declined.some((choice) => choice.key === "together"));
 });
 
-test("a private limit outranks a keyword and a stopped turn stays stopped",()=>{
+test("a stopped turn stays stopped",()=>{
   const w=world({circle:{people:[{id:"a",name:"Ava Hart"}]}});
-  w.household.personal=[{id:"a",name:"Ava Hart",limit:"dancing"}];
   const s=scene();
-  assert.equal(nextTurn(w,s,"Let her lead with dancing").response,"declines");
   const stop=nextTurn(w,s,"Stop");
   assert.equal(nextTurn(w,scene([beat("Stop",stop)]),"Let her lead").sexual,false);
 });

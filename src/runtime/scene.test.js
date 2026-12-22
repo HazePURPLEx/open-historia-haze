@@ -472,7 +472,7 @@ test("a band he picks is his, changes what every beat is told, and is the Adviso
 test("a beat with a field too many is kept without it, not written again (HazePURPLEx, 2026-12-17)", async () => {
   const { validateGameplayPayload } = await import("../Game/AI/gameplaySchemas.js");
   const { salvageTaskAnswer } = await import("../Game/AI/answerImpactOps.js");
-  const beat = { text: "She laughs.", him: 5, her: 5, women: [], own: 0, herMove: "", herMoveBy: "", choices: ["Talk"], acts: [], came: [], liked: "", betTaken: false, kept: [] };
+  const beat = { text: "She laughs.", him: 5, her: 5, women: [], own: 0, herMove: "", herMoveBy: "", choices: ["Talk"], acts: [], came: [], liked: "", went: "on", betTaken: false, kept: [] };
   const check = (value) => validateGameplayPayload("sceneBeat", value);
   assert.equal(check({ ...beat, herMoveByImplement: "" }).error, "$.herMoveByImplement is not allowed.");
   const kept = salvageTaskAnswer("sceneBeat", { ...beat, herMoveByImplement: "" }, check);
@@ -488,4 +488,25 @@ test("a scene ended on this game date: a reply's empty tally offers the screen i
   assert.equal(sceneEndedOn([ended], "2016-01-20"), false);
   assert.equal(sceneEndedOn([{ ...ended, scene: { id: "a", status: "playing" } }], "2016-01-19"), false);
   assert.equal(sceneEndedOn([ended], ""), false);
+});
+
+test("with several women: one who stopped stays stopped, whatever the answer says, and only those who took part have the night", async () => {
+  const { beatFromAnswer, newScene, sceneNightReport, tookPart, withSceneBeat } = await import("./scene.js");
+  const names = ["Ava Hart", "Mia Cole"];
+  let scene = newScene({ with: names, place: "home", date: "2016-02-06" });
+  const answer = (one, two, more = {}) => ({ text: "x", him: 30, women: [{ name: names[0], bar: 30, part: one }, { name: names[1], bar: 20, part: two }], acts: ["Kissing"], came: [], ...more });
+  const add = (payload) => { scene = withSceneBeat(scene, beatFromAnswer(scene, payload, { asked: "Go on" })); return scene.beats.at(-1); };
+  assert.deepEqual(add(answer("with", "out")).women.map((woman) => woman.part), ["with", "out"]);
+  const next = add(answer("inside", "inside", { women: [{ name: names[0], bar: 50, part: "inside" }, { name: names[1], bar: 90, part: "inside" }], came: [names[1], names[0]] }));
+  assert.deepEqual(next.women[1], { name: names[1], pct: 20, part: "out" });
+  assert.deepEqual(next.came, [names[0]]);
+  assert.deepEqual(names.map((name) => tookPart(scene, name)), [true, false]);
+  const report = sceneNightReport(scene, {}, { date: "2016-02-06" });
+  assert.match(report, /Ava Hart/);
+  assert.doesNotMatch(report, /Mia Cole/);
+  // A scene from before the beats said each one's part counts them both, and a scene with one woman keeps no part.
+  const old = { ...scene, beats: scene.beats.map((beat) => ({ ...beat, women: beat.women.map(({ part: _part, ...woman }) => woman) })) };
+  assert.deepEqual(names.map((name) => tookPart(old, name)), [true, true]);
+  const one = newScene({ with: ["Ava Hart"], place: "home", date: "2016-02-06" });
+  assert.equal(beatFromAnswer(one, { text: "x", him: 3, her: 3, women: [{ name: "Ava Hart", bar: 3, part: "out" }] }, { asked: "x" }).women[0].part, undefined);
 });

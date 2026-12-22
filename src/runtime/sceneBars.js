@@ -58,8 +58,14 @@ const AFTER_HER_MOST = 15;
 // writes no body.
 export const depthCap = (household, name) => (clean(household?.bedroom?.body) ? takesOf(profileOf(household, name)) : 100);
 
-// How much each bar rises in this beat, from where the last beat left him: { him, women: { name: rise } }.
-const risesOf = (s, household, character, { asked, depth }) => {
+// What a beat is worth to one of several women who is not the one he is with (scene.js PARTS; "with two women, both bars
+// move together", B-45, 2026-12-22). One he is inside climbs as the only one does; one he is with another way as one
+// before he is.
+const ASIDE = Object.freeze({ other: 5, watching: 1.5, out: 0 });
+
+// How much each bar rises in this beat, from where the last beat left him: { him, women: { name: rise } }. `parts`: what
+// the beat was for each of several women; without it each as if he were with her.
+const risesOf = (s, household, character, { asked, depth, parts = null }) => {
   const { pace, hard, hold } = moveOf(asked);
   const speed = PACE[pace] * (hard ? HARD : 1);
   const inside = depth > 0;
@@ -77,7 +83,9 @@ const risesOf = (s, household, character, { asked, depth }) => {
     : ((inside ? 8 + depth * 0.08 : 5) + (grip ? 2 : 0)) * speed * himBand * pull * (firstStage ? FIRST_STAGE : 1);
   const women = Object.fromEntries(s.with.map((name, at) => {
     const now = herNow(last, name);
-    const base = (inside ? 8 + depth * 0.15 : 6) + creamer + grip;
+    const part = parts?.[name] || "";
+    const hers = inside && part !== "with";
+    const base = part in ASIDE ? ASIDE[part] : hers ? 8 + depth * 0.15 + creamer + grip : 6;
     return [name, base * speed * herBand(profiles[at]?.band, now) * (heFinished ? AFTER_HIM : 1)];
   }));
   return { him, women, hold, justFinished };
@@ -88,6 +96,8 @@ const herNow = (last, name) => {
   const pct = list(last?.women).find((woman) => fold(woman.name) === fold(name))?.pct ?? 0;
   return list(last?.came).some((who) => fold(who) === fold(name)) ? Math.min(pct, AFTER_HER_MOST) : pct;
 };
+
+const hasStopped = (s, name) => s.with.length > 1 && s.beats.some((beat) => list(beat.women).some((woman) => woman.part === "out" && fold(woman.name) === fold(name)));
 
 // What this beat's bars reach at least, before it is written: { him: { at, peak, rest }, women: [{ name, at, peak }] };
 // `rest`: he holds back, or it is his break after finishing, so his bar is not pushed.
@@ -100,12 +110,20 @@ export const barsAhead = (scene, household, character, { asked = "" } = {}) => {
   const himAt = bounded(himNow(last) + rises.him);
   return {
     him: { at: himAt, peak: !rises.hold && !rises.justFinished && himAt >= 100, rest: rises.hold || rises.justFinished },
-    women: s.with.map((name) => { const at = bounded(herNow(last, name) + rises.women[name]); return { name, at, peak: at >= 100 }; }),
+    ...(s.with.length > 1 ? { group: true } : {}),
+    women: s.with.filter((name) => !hasStopped(s, name)).map((name) => { const at = bounded(herNow(last, name) + rises.women[name]); return { name, at, peak: at >= 100 }; }),
   };
 };
 // i18n-ignore: the model's instructions, never shown.
 export const barsText = (ahead) => {
   if (!ahead) return "";
+  // With several women, hers by whether he is with her: which of them he goes to is the beat's to tell.
+  if (ahead.group) return [
+    ahead.him.rest ? "" : `The game sets the bars: in this beat his ${ahead.him.at} at least (higher if the beat earns it).`,
+    ahead.him.peak ? "He reaches 100 and comes in this beat: write it, and put \"Him\" in came." : "",
+    ahead.women.length ? `Theirs, for the one he is with in it: ${ahead.women.map((woman) => `${woman.name}'s ${woman.at}${woman.peak ? " (she comes: write it, and put her in came)" : ""}`).join(", ")} at least. One with another of them climbs slower, one watching hardly at all.` : "",
+    "depth: for the one he is inside, 0 to 100 (0 for none).",
+  ].filter(Boolean).join(" ");
   const peaks = [ahead.him.peak ? "he" : "", ...ahead.women.filter((woman) => woman.peak).map((woman) => woman.name)].filter(Boolean);
   const floors = [ahead.him.rest ? "" : `his ${ahead.him.at}`, ...ahead.women.map((woman) => `${woman.name}'s ${woman.at}`)].filter(Boolean);
   return [
@@ -113,6 +131,14 @@ export const barsText = (ahead) => {
     peaks.length ? `${peaks.map((who) => (who === "he" ? "He" : who)).join(" and ")} ${peaks.length > 1 ? "reach 100 and come" : "reaches 100 and comes"} in this beat: write it, and put ${peaks.map((who) => (who === "he" ? "\"Him\"" : who)).join(" and ")} in came.` : "",
     "depth: how much of his length is inside her right now, 0 to 100 (0 when he is not inside her).",
   ].filter(Boolean).join(" ");
+};
+
+// A beat with no sexual contact in it (they talk, rest or stop): every bar stays where the last beat left it, whatever
+// the answer wrote, so a word with her doesn't start them both again from nothing.
+export const withBarsHeld = (beat, scene) => {
+  const last = normalizeScene(scene)?.beats.at(-1);
+  if (!last) return beat;
+  return { ...beat, him: himNow(last), women: list(beat.women).map((woman) => ({ ...woman, pct: herNow(last, woman.name) })) };
 };
 
 // The answer's beat (scene.js beatFromAnswer), held to what the game set: no bar lower than this beat reaches given how
@@ -123,7 +149,9 @@ export const withBarsPushed = (beat, ahead, { scene, household, character, asked
   if (!s || !ahead || !beat) return beat;
   const last = s.beats.at(-1);
   const depth = Math.min(bounded(beat.depth ?? 0), depthCap(household, s.with[0]));
-  const rises = risesOf(s, household, character, { asked, depth: Math.max(depth, last?.depth ?? 0) });
+  const group = s.with.length > 1;
+  const parts = group ? Object.fromEntries(list(beat.women).map((woman) => [woman.name, woman.part || "with"])) : null;
+  const rises = risesOf(s, household, character, { asked, depth: Math.max(depth, last?.depth ?? 0), parts });
   const came = new Set(list(beat.came));
   const held = (now, floor, told, who) => {
     if (told) { came.add(who); return 100; }
@@ -132,7 +160,9 @@ export const withBarsPushed = (beat, ahead, { scene, household, character, asked
   };
   const him = rises.hold || rises.justFinished ? beat.him : held(beat.him, himNow(last) + rises.him, ahead.him.peak, "Him");
   const women = list(beat.women).map((woman) => {
-    const told = ahead.women.find((entry) => fold(entry.name) === fold(woman.name));
+    if (group && woman.part === "out") return { ...woman, pct: herNow(last, woman.name) };
+    // (Told what she reaches if he is with her: hers only where he was.)
+    const told = group && (parts[woman.name] in ASIDE) ? null : ahead.women.find((entry) => fold(entry.name) === fold(woman.name));
     return { ...woman, pct: held(woman.pct, herNow(last, woman.name) + (rises.women[woman.name] ?? 0), told?.peak, woman.name) };
   });
   return { ...beat, him, women, came: [...came], depth };

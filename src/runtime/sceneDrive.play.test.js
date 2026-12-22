@@ -202,16 +202,16 @@ test("a model reply cannot overwrite her turn, the drive or the relationship rec
 test("the live scene uses it: playSceneBeat decides her turn first, keeps it, pushes bars only with contact and keeps the encounter", async () => {
   const game = await readFile(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   const beat = game.slice(game.indexOf("export const playSceneBeat"), game.indexOf("const editCurrentScene"));
-  assert.match(beat, /const turn = scene\.with\.length !== 1 \? null : nextTurn\(bundle\.world, scene, asked,/);
+  assert.match(beat, /const turn = scene\.with\.length !== 1 \? groupTurn\(scene, asked\) : nextTurn\(bundle\.world, scene, asked,/);
   assert.match(beat, /sceneVariables\(bundle, scene, \{ move: asked, bet, turn \}\)/);
-  assert.match(beat, /beatFromAnswer\(from, payload, \{[^}]*turn \}\)/);
-  assert.match(beat, /const pushed = !turn \|\| turn\.sexual \? withBarsPushed\(/);
+  assert.match(beat, /const played = turnAsPlayed\(turn, payload\.went,[^\n]*\n\s*const answered = beatFromAnswer\(from, payload, \{[^}]*turn: played \}\)/);
+  assert.match(beat, /const pushed = played\.sexual \? withBarsPushed\(/);
   assert.match(beat, /return withEncounterKept\(\{ \.\.\.latest, scene: saved \}, saved,/);
   const cancel = game.slice(game.indexOf("export const cancelScene"), game.indexOf("export const takeBackSceneBeat"));
   assert.match(cancel, /withoutEncounter\(left, now\?\.id\)/);
   assert.match(game, /export const takeBackSceneBeat[^\n]*\n[^\n]*withEncounterKept\(/);
   const variables = game.slice(game.indexOf("const sceneVariables = async"), game.indexOf("export const playSceneBeat"));
-  assert.match(variables, /ending \? "" : turnText\(turn, drive, names\[0\]\)/);
+  assert.match(variables, /ending \? "" : turn\?\.group \? groupTurnText\(world, scene, turn, \{ date \}\) : turnText\(turn, drive, names\[0\]\)/);
   assert.match(variables, /ending \|\| turn\?\.sexual === false \? "" : barsText\(/);
   // Closing reads the existing projection and must never write it a second time.
   const end = game.slice(game.indexOf("export const endScene"), game.indexOf("return { ...next, pendingSceneCompletion"));
@@ -235,8 +235,8 @@ test("after a stop he is not offered to ask for more; the same move said twice, 
   w = play(w, "").world;
   assert.ok(!choiceKeys(play(w, "Stop").world).includes("checkin"));
   const seen = [];
-  for (let k = 0; k < 3; k += 1) { const step = play(w, "Kiss her"); seen.push(step.turn.response); w = step.world; }
-  assert.equal(new Set(seen).size, 3, seen.join(", "));
+  for (let k = 0; k < 4; k += 1) { const step = play(w, "Kiss her"); seen.push(step.turn.response); w = step.world; }
+  assert.ok(seen.some((response) => ["leads", "initiates"].includes(response)), seen.join(", "));
 });
 
 test("a first meeting is not counted as time apart: her desire starts at her own drive", async () => {

@@ -166,25 +166,21 @@ export const driveAtStart = (world, scene, { date = "" } = {}) => {
 };
 
 // --- His move, read ---------------------------------------------------------------------------------------------------
-// What kind of move it is. "stop" and "together" are never sexual; "limit" is one of her written limits.
+// The screen's own commands, each by its exact words and nothing else ("yes lets see if we can fix this", HazePURPLEx,
+// 2026-12-22): "Hold her against the wall" was read as only talking, "Wait for her to undress" as a pause, "Stop teasing
+// and kiss her" as a stop for the whole night, and "I want to stop" as going on, by a word in each. Anything else he
+// types or picks is a move in his own words: the scene's AI reads what he means by it and says how it went (WENT below).
 export const MOVE_KINDS = Object.freeze(["stop", "pause", "checkin", "lead", "private", "together", "slower", "faster", "liked", "limit", "intense", "move", "begin"]);
-export const moveKindOf = (move, { likes = "", limits = "", pace = "" } = {}) => {
-  const said = fold(clean(move).replace(/\s*\((?:pace|protection):[^)]*\)\s*$/, ""));
-  if (!said || said === "begin the scene") return "begin";
-  if (/^(stop|end it|we should stop|stop here|that'?s enough|no more)\b/.test(said)) return "stop";
-  if (/^(pause|wait|hold on|let'?s pause|take a break|rest)\b/.test(said)) return "pause";
-  const limit = clean(limits).split(/[,;]+/).map(fold).filter((word) => word.length > 2).find((word) => said.includes(word));
-  if (limit) return "limit";
-  if (/\b(check in|are you (?:ok|okay|alright)|how are you feeling|is this ok)\b/.test(said)) return "checkin";
-  if (/\b(let her lead|her lead|you lead|she leads|your turn)\b/.test(said)) return "lead";
-  if (/\b(somewhere private|somewhere more private|go private|leave with her|take her home)\b/.test(said)) return "private";
-  if (/\b(spend time together|hold her|cuddle|just talk|lie together|stay close|time together|talk with her)\b/.test(said)) return "together";
-  if (/\b(slow(?:er)? down|slower|gentler|take it slow|ease off)\b/.test(said)) return "slower";
-  if (/\b(faster|speed up|more|harder|rough(?:er)?)\b/.test(said)) return /\b(harder|rough)/.test(said) ? "intense" : "faster";
-  const like = clean(likes).split(/[,;]+/).map(fold).filter((word) => word.length > 2).find((word) => said.includes(word));
-  if (like) return "liked";
-  if (pace === "intense") return "intense";
-  return "move";
+const COMMANDS = Object.freeze({
+  "begin the scene": "begin", stop: "stop", pause: "pause", "check in with her": "checkin", "let her lead": "lead",
+  "go somewhere private with her": "private", "spend time together: hold her and talk": "together", "spend time together: just talk": "together",
+  "slow down": "slower", "speed up": "faster", "fuck harder": "intense", "fuck rough": "intense",
+});
+// A move as he said it, without the screen's settings after it.
+const saidOf = (move) => fold(clean(move).replace(/\s*\((?:pace|protection):[^)]*\)\s*$/, "")).replace(/[.!]+$/, "");
+export const moveKindOf = (move) => {
+  const said = saidOf(move);
+  return said ? (Object.hasOwn(COMMANDS, said) ? COMMANDS[said] : "move") : "begin";
 };
 
 // --- Her turn (checkpoint 1) --------------------------------------------------------------------------------------------
@@ -219,10 +215,10 @@ const pickSay = (key, seed, avoid = "") => {
 };
 
 // `state`: her current drive ({ desire, stamina, satisfaction, attraction, familiar, highlight }), `his`: his, `move`:
-// his move as sent, `context`: { name, likes, limits, spot, place, discretion (scene.js discretionOf), valuesTime,
-// previous: [her last turns], beatIndex, sceneId, strengths, pace }.
+// his move as sent, `context`: { name, likes, spot, place, discretion (scene.js discretionOf), valuesTime,
+// previous: [her last turns], again (how many beats just before this one had the very same move), beatIndex, sceneId, strengths, pace }.
 export const partnerTurn = (state, his, move, context = {}) => {
-  const kind = moveKindOf(move, { likes: context.likes, limits: context.limits, pace: context.pace });
+  const kind = moveKindOf(move);
   const previous = list(context.previous);
   const last = previous.at(-1) || null;
   const seed = `${context.sceneId}|${context.beatIndex}|${kind}`;
@@ -240,7 +236,6 @@ export const partnerTurn = (state, his, move, context = {}) => {
     return make("stops", "they stopped earlier tonight, and it stays stopped");
   }
   if (kind === "pause") return make("pauses", "he asked to pause");
-  if (kind === "limit") return make("declines", "it is one of her limits", { stops: false, sexual: false });
   // They leave for somewhere private: the beat is the going, and from then on the place no longer holds her back.
   if (kind === "private") return make("together", "they slip away somewhere they won't be seen", { say: `${context.name || "She"} goes with him, glad to be out of sight` });
   if (kind === "together") return make("together", state.desire >= 70 && state.stamina >= 40 ? "she enjoys it, and may want more later" : "she values the time together");
@@ -277,16 +272,15 @@ export const partnerTurn = (state, his, move, context = {}) => {
     return make("welcomes", "she wants it too");
   }
   if (kind === "slower") return make(state.desire >= 85 && state.stamina >= 50 ? "leads" : "welcomes", state.desire >= 85 ? "she wants more than slow, and takes over" : "it suits her");
+  const ledLately = previous.slice(-2).some((turn) => turn.initiative);
   // Anything else he does: welcomed while she is receptive; a partner far keener than him, or repeated moves, she takes
   // over; a mismatch she redirects.
-  const sameAgain = previous.length >= 2 && previous.slice(-2).every((turn) => turn.kind === kind && turn.response === "welcomes");
+  const sameAgain = (context.again || 0) >= 2 && previous.slice(-2).every((turn) => turn.response === "welcomes");
   if (sameAgain && state.desire >= 50) return make("leads", "after the same thing twice she wants to change it up");
-  if (state.desire - (his?.desire ?? 50) >= 25 && state.stamina >= 40 && !previous.some((turn) => turn.response === "leads" && turn.beat >= (context.beatIndex ?? 0) - 2)) return make("initiates", "she wants it more than he does right now");
+  if (state.desire - (his?.desire ?? 50) >= 25 && state.stamina >= 40 && !ledLately) return make("initiates", "she wants it more than he does right now");
   // Shown what he can do, a satisfied partner wants to give it back and takes her turn (his abilities, only while on).
   const skilled = (context.strengths?.skill || 0) + (context.strengths?.mastery || 0);
-  const ledLately = previous.slice(-2).some((turn) => turn.initiative);
   if (skilled >= 1 && (state.satisfaction ?? 50) >= 75 && state.stamina >= 40 && !ledLately) return make("initiates", "he's shown her what he can do, and she wants to give some of it back");
-  if (kind === "liked") return make("welcomes", "it's something she likes");
   if (state.desire < 40) return make("slows", "she needs more time");
   return make("welcomes", "she's into it");
 };
@@ -305,11 +299,14 @@ export const afterTurn = (people, turn, beat, { name = "", strengths = {}, pace 
   const spend = { slow: 2, steady: 4, intense: 7 }[pace] ?? 4;
   const receptive = turn?.sexual && !["slows", "redirects"].includes(turn?.response);
   // Skill shown: a move she likes, letting her lead when she wanted to, a check-in, his experience, his read of her.
-  const shown = receptive ? (turn.kind === "liked" ? 6 : 0) + (turn.kind === "lead" || turn.response === "leads" ? 4 : 0) + Math.round((strengths.mastery || 0) * 6) + Math.round((strengths.skill || 0) * 8) : 0;
+  const shown = receptive ? (clean(beat?.liked) || turn.kind === "liked" ? 6 : 0) + (turn.kind === "lead" || turn.response === "leads" ? 4 : 0) + Math.round((strengths.mastery || 0) * 6) + Math.round((strengths.skill || 0) * 8) : 0;
   if (turn?.sexual) {
     her.stamina = clamp(her.stamina - spend);
     him.stamina = clamp(him.stamina - Math.round(spend * (1 - (strengths.recovery || 0) * 0.6)));
-    her.desire = clamp(her.desire + (receptive ? 4 + Math.round(shown / 2) : -4));
+    // (Slowed down where she asked for it, she warms to it; only being hurried on past that cools her. It cooled her
+    // either way, so one who started a little cool said "slower" to every beat until she was out of the mood.)
+    const heard = turn.response === "slows" && !["faster", "intense"].includes(turn.kind);
+    her.desire = clamp(her.desire + (receptive ? 4 + Math.round(shown / 2) : heard ? 4 : -4));
     him.desire = clamp(him.desire + 3);
     her.satisfaction = raise(her.satisfaction, (receptive ? 3 + shown : -3));
     him.satisfaction = raise(him.satisfaction, 3);
@@ -344,7 +341,7 @@ export const driveOfScene = (world, scene, { date = "" } = {}) => {
   let now = start;
   const turns = [];
   for (const beat of list(scene?.beats)) {
-    if (beat.turn) { turns.push(beat.turn); now = afterTurn(now, beat.turn, beat, { name, strengths, pace: scene.pace }); }
+    if (beat.turn && !beat.turn.group) { turns.push(beat.turn); now = afterTurn(now, beat.turn, beat, { name, strengths, pace: scene.pace }); }
   }
   return { start, now, turns, strengths };
 };
@@ -356,10 +353,12 @@ export const nextTurn = (world, scene, move, { date = "", discretion = null } = 
   const words = wordsOf(world, name);
   const card=participant(world,name);
   const personal=card && list(world.household?.personal).find(r=>r.id===card.id && sameName(r.name,name));
+  const before = list(scene?.beats).map((entry) => saidOf(entry.asked)).reverse();
+  const other = before.findIndex((said) => said !== saidOf(move));
   const turn = partnerTurn(drive.now[name] || { desire: 50, stamina: 100, satisfaction: 50 }, drive.now[HIM], move, {
-    name: name.split(" ")[0], likes: [profile?.likes,personal?.preference].filter(Boolean).join("; "), limits: [profile?.limits,personal?.limit].filter(Boolean).join("; "), spot: profile?.spot, place: scene?.place, discretion,
+    name: name.split(" ")[0], likes: [profile?.likes,personal?.preference].filter(Boolean).join("; "), spot: profile?.spot, place: scene?.place, discretion,
     valuesTime: VALUES_TIME.test(words) || list(world?.household?.brides).some((row) => sameName(row?.name, name)),
-    previous: drive.turns, beatIndex: list(scene?.beats).length, sceneId: scene?.id, pace: scene?.pace, strengths: drive.strengths,
+    previous: drive.turns, again: other < 0 ? before.length : other, beatIndex: list(scene?.beats).length, sceneId: scene?.id, pace: scene?.pace, strengths: drive.strengths,
   });
   return { ...turn, beat: list(scene?.beats).length };
 };
@@ -372,12 +371,62 @@ export const turnText = (turn, drive, name) => {
   const lines = [`Her side of this beat, decided by the game (play it as decided; it is hers, not his): ${turn.action}, because ${turn.reason}.${turn.plan ? ` What she goes for: ${turn.plan}.` : ""}`];
   if (!turn.sexual) lines.push("No sexual contact in this beat: put nothing in acts or came. They stay together as the moment allows.");
   if (turn.response === "stops") lines.push("This is where it ends tonight: close it warmly, with nothing more between them.");
+  if (turn.sexual && turn.kind === "move") lines.push(READ_HIS_MOVE);
   if (her && him) lines.push(`How they are now, for tone only (never say numbers): she ${wantWord(her.desire)}, ${tiredWord(her.stamina)}; he ${wantWord(him.desire)}, ${tiredWord(him.stamina)}.`);
   return lines.join("\n");
 };
 export const wantWord = (desire) => (desire >= 80 ? "wants him badly" : desire >= 60 ? "wants this" : desire >= 40 ? "is warm to it" : desire >= 20 ? "is lukewarm" : "isn't in the mood");
 export const youWantWord = (desire) => (desire >= 80 ? "want her badly" : desire >= 60 ? "want this" : desire >= 40 ? "are warm to it" : desire >= 20 ? "are lukewarm" : "aren't in the mood");
 export const tiredWord = (stamina) => (stamina >= 70 ? "full of energy" : stamina >= 40 ? "a little tired" : stamina >= 15 ? "tired" : "worn out");
+
+// --- A move in his own words, as the beat played it ----------------------------------------------------------------------
+// `went`, the answer's: the beat goes on between them (on), or it turned to talk or closeness, a break, her no, or a stop
+// for the night, by him or by her. It can only hold a beat back: what the game had her say no to stays a no, whatever the
+// answer claims.
+export const WENT = Object.freeze(["on", "talk", "pause", "no", "stop"]);
+const PLAYED = Object.freeze({
+  talk: ["together", "the moment asked for it"], pause: ["pauses", "one of them wanted a moment"],
+  no: ["declines", "it wasn't what she wanted"], stop: ["stops", "one of them wanted to leave it there"],
+});
+export const turnAsPlayed = (turn, went, { name = "" } = {}) => {
+  const [response, reason] = PLAYED[clean(went).toLowerCase()] || [];
+  if (!turn || turn.sexual === false || !response) return turn;
+  const { plan: _plan, ...rest } = turn;
+  return { ...rest, response, reason, action: `${clean(name).split(" ")[0] || "She"} ${pickSay(response, `${turn.beat}|${turn.action}`)}`, initiative: false, stops: true, sexual: false };
+};
+// What a beat on such a move is told. i18n-ignore: model instructions.
+const READ_HIS_MOVE = "His move is in his own words: take it for what he means by it, never for one word in it. Nearly always it just goes on (went: on). Only where he means to talk, rest or stop, or she would rather, the beat is that instead (went: talk, pause, no or stop): no acts, no came.";
+
+// --- Several women -------------------------------------------------------------------------------------------------------
+// Each with her own say: what the beat was for each of them is the answer's (scene.js PARTS), and one who is out has
+// stopped for tonight, whatever the others do.
+export const outTonight = (scene) => [...new Set(list(scene?.beats).flatMap((beat) => list(beat.women).filter((woman) => woman.part === "out").map((woman) => clean(woman.name))))];
+const GROUP_SAYS = {
+  stops: "leave it there, all of them", pauses: "take a moment", together: "stay close and talk", welcomes: "go on, each in her own way",
+};
+export const groupTurn = (scene, move) => {
+  const kind = moveKindOf(move);
+  const make = (response, reason) => ({ group: true, kind, response, reason, action: `They ${GROUP_SAYS[response]}`, initiative: false, stops: response !== "welcomes", sexual: response === "welcomes", beat: list(scene?.beats).length });
+  const stopped = list(scene?.beats).some((beat) => beat.turn?.response === "stops");
+  if (kind === "together" || kind === "private") return make("together", stopped ? "they stopped earlier; now they just stay close" : "it's time together they want");
+  if (kind === "stop" || stopped) return make("stops", kind === "stop" && !stopped ? "he asked to stop" : "they stopped earlier tonight, and it stays stopped");
+  if (outTonight(scene).length >= list(scene?.with).length) return make("stops", "they've all had enough for tonight");
+  if (kind === "pause") return make("pauses", "he asked to pause");
+  return make("welcomes", "each of them decides for herself");
+};
+// i18n-ignore: model instructions.
+export const groupTurnText = (world, scene, turn, { date = "" } = {}) => {
+  if (!turn) return "";
+  const out = outTonight(scene);
+  const now = driveAtStart(world, scene, { date });
+  const moods = list(scene?.with).filter((name) => !out.includes(name)).map((name) => `${name} ${wantWord(now[name]?.desire ?? 50)}`);
+  if (!turn.sexual) return ["No sexual contact in this beat: put nothing in acts or came.", turn.response === "stops" ? "This is where it ends tonight: close it warmly, with nothing more between them." : `They ${GROUP_SAYS[turn.response]}.`].join(" ");
+  return [
+    `Each of them decides for herself, whatever the others do: ${moods.join("; ")} (for tone only).${out.length ? ` ${out.join(" and ")} ${out.length > 1 ? "have" : "has"} stopped for tonight: nothing more with ${out.length > 1 ? "them" : "her"}, part out.` : ""}`,
+    "women[].part: inside (he is inside her), with (with him another way), other (with another of them, or herself), watching (or resting), out (she has had enough for tonight).",
+    turn.kind === "move" ? READ_HIS_MOVE : "",
+  ].filter(Boolean).join("\n");
+};
 
 // The screen's contextual choices for his next move, from her state and her last turn: [{ key, label, move }]. Always
 // a way to stop; the rest change with how she is.
@@ -416,7 +465,7 @@ export const encounterOf = (world, scene, { date = "" } = {}) => {
   if (!drive.turns.length) return null;
   const name = list(scene?.with)[0] || "";
   const best = list(scene?.beats).filter((beat) => beat.turn?.sexual && ["welcomes", "leads", "initiates", "reassures"].includes(beat.turn.response) && clean(beat.asked) && !/^begin the scene$/i.test(clean(beat.asked)))
-    .map((beat) => ({ asked: clean(beat.asked).replace(/\s*\((?:pace|protection):[^)]*\)\s*$/, ""), score: (beat.turn.kind === "liked" ? 3 : 0) + (list(beat.came).length ? 4 : 0) + (beat.turn.response === "leads" ? 1 : 0) }))
+    .map((beat) => ({ asked: clean(beat.asked).replace(/\s*\((?:pace|protection):[^)]*\)\s*$/, ""), score: (clean(beat.liked) || beat.turn.kind === "liked" ? 3 : 0) + (list(beat.came).length ? 4 : 0) + (beat.turn.response === "leads" ? 1 : 0) }))
     .sort((a, b) => b.score - a.score)[0];
   const people = Object.fromEntries(Object.entries(drive.now).map(([key, value]) => [key, { desire: value.desire, stamina: value.stamina, satisfaction: value.satisfaction, stopped: Boolean(value.stopped), ...(key !== HIM && best ? { highlight: best.asked.slice(0, 120) } : {}) }]));
   const participantId=participant(world,name)?.id;

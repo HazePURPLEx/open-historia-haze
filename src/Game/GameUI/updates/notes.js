@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // runtime/sceneDrive.js, sceneBars.js (HazePURPLEx, 2026-12-22).
+    id: "2026-12-scene-moves",
+    kind: "minor",
+    date: "2026-12-22",
+    banners: [{
+      title: "Scenes read what you mean",
+      items: [
+        "A move you type in a scene is now taken for what you mean, not for one word in it. \"Stop teasing and kiss her\" no longer ends the night.",
+        "The buttons still do exactly what they say, and Stop is always a stop.",
+        "An ordinary move is no longer too much for her just because the pace is set to intense.",
+        "With two or more women, each one's bar goes by what happens to her, and one can stop while the others go on.",
+        "When you stop to talk or rest, the bars stay where they were.",
+      ],
+    }],
+  },
+  {
     // runtime/lifeThreads.js, storylines.jsx (HazePURPLEx, 2026-12-22).
     id: "2026-12-life-storylines",
     kind: "minor",

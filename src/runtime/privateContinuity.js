@@ -50,11 +50,12 @@ const interrupted = scene => {
 // In the live-scenes branch, turn is supplied by partnerTurn, never from
 // model text. Require a player request and an affirmative answer for every
 // counted beat. Openers, redirects and general enthusiasm are insufficient.
-function agreedInPlay(scene) {
+// A move in his own words counts where the beat was one of her written likes, by its own name (`likes`, folded).
+function agreedInPlay(scene, likes) {
   const events=scene.beats.filter(b=>b.acts?.length || b.came?.length);
-  return events.length>0 && !interrupted(scene) && events.every(({asked,turn})=>
+  return events.length>0 && !interrupted(scene) && events.every(({asked,turn,liked})=>
     words(asked) && !/^begin the scene/i.test(words(asked)) && turn?.sexual===true &&
-    ["liked","slower","faster","lead"].includes(turn.kind) && turn.response==="welcomes");
+    (["liked","slower","faster","lead"].includes(turn.kind) || (turn.kind==="move" && likes.includes(fold(liked)))) && turn.response==="welcomes");
 }
 
 export function closingParticipant(world,scene) {
@@ -102,7 +103,7 @@ export const rememberEncounter = (world,scene) => {
     const e={id:scene.id,date:scene.started,favourite,choice,satisfied,attentive,blocked,
       matched:!!favourite,bonus:capabilities(world.character),result:blocked ? "Boundary recorded" : ""};
     r.encounters.push(e);
-    const agreed=scene.mutualParticipant ? scene.mutualParticipant===c.id : single && agreedInPlay(scene);
+    const agreed=scene.mutualParticipant ? scene.mutualParticipant===c.id : single && agreedInPlay(scene,likes);
     if (single && agreed && c.status==="active") credit(r,e,profile);
     world = savePersonal(world,r);
   }
