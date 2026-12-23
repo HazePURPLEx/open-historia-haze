@@ -26,7 +26,7 @@ import { getPoliticalProfile, isParliamentarySystem } from "./politicalActors.js
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { figuresOf } from "./regions/figures.js";
-import { placeNamed } from "./regions/provinces.js";
+import { citiesIn, placeNamed, provinceTable } from "./regions/provinces.js";
 import { VOTES } from "./votes.js";
 
 export const KINDS = Object.freeze(["council", "parliament", "party", "country"]);
@@ -203,6 +203,8 @@ const operated = (world, operation) => {
 const slug = (name) => fold(name).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "party";
 const HIS_COLOUR = "#3fc9b0";
 
+// (Where, for one who hasn't said and has no home there.)
+const biggestTown = (country) => provinceTable().filter((one) => one.from === country).flatMap((one) => citiesIn(one.id)).sort((a, b) => (b.people || 0) - (a.people || 0))[0]?.name || country;
 // What he would stand for, before he does: { race } or { problem }. The screen asks it for where he would begin.
 export const raceFor = (world, row, { date = "", beats = [], player = "" } = {}) => {
   const said = fold(row.for), kind = KINDS.includes(said) ? said : "", country = countryNow(world, row.country) || countryNow(world, world?.person?.home);
@@ -216,7 +218,7 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
   const party = partyNamed(world, country, row.party), open = list(world?.votes).filter((entry) => entry?.race && !entry.result && entry.race.who === who);
   if (kind === "council" || kind === "parliament") {
     if (open.some((entry) => entry.race.kind === kind)) return { problem: `${who} is already standing for ${open.find((entry) => entry.race.kind === kind).race.title}.` };
-    const at = placeNamed(clean(row.in), country), home = placeNamed(clean(world?.schedule?.settings?.home).split(",")[0], country), place = at?.id || (clean(row.in) ? "" : home?.id || ""), town = clean(row.in) || (place ? place.split("|")[1] : country);
+    const at = placeNamed(clean(row.in), country), home = placeNamed(clean(world?.schedule?.settings?.home).split(",")[0], country), place = at?.id || (clean(row.in) ? "" : home?.id || placeNamed(biggestTown(country), country)?.id || ""), town = clean(row.in) || (place ? place.split("|")[1] : biggestTown(country));
     const has = seatsOf(world).find((seat) => seat.kind === kind && seat.country === country && samePerson(seat.who, who));
     if (has && fold(has.town) === fold(town)) return { problem: `${who} is ${has.title} already.` };
     const rows = backing(world, country, place, date), theirs = party ? rows.find((each) => fold(each.name) === fold(party.name))?.share || 0 : 0, pull = pullOf(world, country, about);
