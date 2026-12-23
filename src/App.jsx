@@ -279,7 +279,7 @@ function GameApp() {
 
   return (
     <>
-    <div style={WorldShell}>
+    <div className="oh-world-shell" style={WorldShell}>
     {gameEntered && (
       <Suspense fallback={null}>
       <WorldMap

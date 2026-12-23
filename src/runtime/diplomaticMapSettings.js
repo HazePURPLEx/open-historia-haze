@@ -1,5 +1,6 @@
 /*! Open Historia — what the diplomatic map shows, kept for each game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The diplomatic map's choices: the map mode (political or diplomatic), the
+// The diplomatic map's choices: the map mode (political, diplomatic, or world, which is the map with its
+// sea and hills where Political is the flat one, Game/PoliticalMap/store.js), the
 // view (diplomaticViews.js), the Relations view's focus country, the Blocs
 // view's institution, what the Government view colours by, and whether the
 // legend is open. They are kept for each game, on this device, like a game's
@@ -33,7 +34,7 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0
 export const normalizeDiplomaticSettings = (value) => {
   const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   return {
-    mode: source.mode === "diplomatic" ? "diplomatic" : "political",
+    mode: ["diplomatic", "world"].includes(source.mode) ? source.mode : "political",
     view: normalizeDiplomaticView(source.view),
     focus: clean(source.focus),
     institution: clean(source.institution),

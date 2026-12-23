@@ -11,6 +11,7 @@ import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
 import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
+import { useFlatMap } from "../PoliticalMap/store.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
 const SEARCH_ROOM_REM = 3.6;
@@ -35,6 +36,13 @@ const MapIcon = () => (
     <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
     <line x1="9" y1="3" x2="9" y2="18" />
     <line x1="15" y1="6" x2="15" y2="21" />
+  </svg>
+);
+
+const WorldIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 19l6-9 4 5 3-4 7 8z" />
+    <circle cx="17" cy="6" r="2" />
   </svg>
 );
 
@@ -77,7 +85,7 @@ const useMapModeKeptPerGame = (mapMode) => {
     setMapSettingValue(MAP_SETTING_KEYS.mapMode, kept.mode);
   }, [gameId]);
   useEffect(() => {
-    const mode = mapMode === "diplomatic" ? "diplomatic" : "political";
+    const mode = ["diplomatic", "world"].includes(mapMode) ? mapMode : "political";
     if (getDiplomaticMapState().mode !== mode) setDiplomaticMapState({ mode });
   }, [mapMode]);
 };
@@ -121,9 +129,43 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   };
 
   const isDiplo = mapMode === "diplomatic" && !onMoon;
+  // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
+  const flat = useFlatMap().can;
+  const isWorld = flat && mapMode === "world" && !onMoon, isPolitical = !isDiplo && !isWorld && !onMoon;
   // Where he is, while the map knows (Map/whereHeIs.js): a game played as one person.
   const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
   const legendShown = isDiplo && legendOpen;
+  // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets,
+  // and the flat map keeps the Moon, Mars and the Diplomatic map a press further away, on World.
+  const apart = isMobile && flat, few = apart && isPolitical;
+  // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
+  const findMe = whereHeIs && !onMoon && (
+    <button
+      type="button"
+      onClick={flyToHim}
+      title={whereHeIs.label ? `${MAP_MODE_LABELS.findMeTitle}: ${whereHeIs.label}` : MAP_MODE_LABELS.findMeTitle}
+      aria-label={MAP_MODE_LABELS.findMeTitle}
+      data-oh-theme-hud=""
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "0.35rem",
+        padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+        borderRadius: "8px",
+        border: "none",
+        cursor: "pointer",
+        background: apart ? "var(--oh-ui-glass-pill, var(--oh-hud-bg))" : "transparent",
+        color: "#f2c14e",
+        fontSize: "0.75rem",
+        fontWeight: 600,
+        transition: "all 0.15s ease",
+        ...(apart && { minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
+      }}
+    >
+      <FindMeIcon />
+      {!wordless && <span>{MAP_MODE_LABELS.findMe}</span>}
+    </button>
+  );
 
   return (
     <>
@@ -160,7 +202,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
 
         {/* On a phone the Living Atlas stands above the bar, beside the advisor's button: one more in the bar put its
             first under search. */}
-        {isMobile && <AtlasControl alone />}
+        {isMobile && <div style={{ display: "flex", gap: "0.4rem" }}>
+          {apart && findMe}
+          <AtlasControl alone away={flat && !isWorld} onAway={() => setMode("world")} />
+        </div>}
 
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}
         <div
@@ -177,31 +222,36 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          <button
-            type="button"
-            onClick={() => setMode("political")}
-            title="Political map mode"
-            data-oh-theme-hud=""
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
-              borderRadius: "8px",
-              border: "none",
-              cursor: "pointer",
-              background: !isDiplo && !onMoon ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
-              color: !isDiplo && !onMoon ? "#ffffff" : "rgba(255,255,255,0.55)",
-              fontSize: "0.75rem",
-              fontWeight: !isDiplo && !onMoon ? 600 : 400,
-              transition: "all 0.15s ease",
-            }}
-          >
-            <MapIcon />
-            {!wordless && <span>Political</span>}
-          </button>
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical], ...(flat ? [["world", "World", "The world, with its sea, hills and streets", WorldIcon, isWorld]] : [])].map(([key, label, title, Icon, on]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setMode(key)}
+              title={title}
+              aria-label={label}
+              aria-pressed={on}
+              data-oh-theme-hud=""
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+                borderRadius: "8px",
+                border: "none",
+                cursor: "pointer",
+                background: on ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+                color: on ? "#ffffff" : "rgba(255,255,255,0.55)",
+                fontSize: "0.75rem",
+                fontWeight: on ? 600 : 400,
+                transition: "all 0.15s ease",
+              }}
+            >
+              <Icon />
+              {!wordless && <span>{label}</span>}
+            </button>
+          ))}
 
-          <button
+          {!few && <button
             type="button"
             onClick={() => {
               setMode("diplomatic");
@@ -229,10 +279,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           >
             <DiplomaticIcon />
             {!wordless && <span>Diplomatic</span>}
-          </button>
+          </button>}
 
           {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
-          {[["moon", "Moon", "The Moon", MoonIcon], ["mars", "Mars", "Mars", MarsIcon]].map(([key, label, title, Icon]) => (
+          {!few && [["moon", "Moon", "The Moon", MoonIcon], ["mars", "Mars", "Mars", MarsIcon]].map(([key, label, title, Icon]) => (
             <button
               key={key}
               type="button"
@@ -260,34 +310,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             </button>
           ))}
 
-          {!isMobile && <AtlasControl compact={wordless} />}
-          {/* Find me: the map flies to where he is today (Map/LifeLayers.jsx). */}
-          {whereHeIs && !onMoon && (
-            <button
-              type="button"
-              onClick={flyToHim}
-              title={whereHeIs.label ? `${MAP_MODE_LABELS.findMeTitle}: ${whereHeIs.label}` : MAP_MODE_LABELS.findMeTitle}
-              aria-label={MAP_MODE_LABELS.findMeTitle}
-              data-oh-theme-hud=""
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
-                borderRadius: "8px",
-                border: "none",
-                cursor: "pointer",
-                background: "transparent",
-                color: "#f2c14e",
-                fontSize: "0.75rem",
-                fontWeight: 600,
-                transition: "all 0.15s ease",
-              }}
-            >
-              <FindMeIcon />
-              {!wordless && <span>{MAP_MODE_LABELS.findMe}</span>}
-            </button>
-          )}
+          {!isMobile && <AtlasControl compact={wordless} away={flat && !isWorld} onAway={() => setMode("world")} />}
+          {!apart && findMe}
 
           {/* The legend, hidden, comes back from here without leaving the diplomatic map. */}
           {isDiplo && !legendOpen && (
