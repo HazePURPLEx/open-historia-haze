@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { fileReply } from "../../household.js";
 import { faithDay, faithWord, followersBy, followersOf, followingsOf } from "./faith.js";
 import { advisorHistoryBlock, historyLine, historyOfCountry, historyOfProvince, historyWord, leaderInHistory } from "./historyChanged.js";
+import { provinceTable } from "../provinces.js";
 import { hisPlaces, holdOf } from "./hisPlaces.js";
+import { canSend, placeOfProvince, robotsLost, robotsWhere, withRobotsSent } from "./robots.js";
 import { hisSide } from "./layers.js";
 
 const UK = "United Kingdom", Y = `${UK}|Yorkshire`, N = `${UK}|North East`, L = `${UK}|London`;
@@ -101,4 +103,70 @@ test("nobody of his story is his before he has met them", () => {
   const names = (value) => (hisPlaces(value, at).by.get(L) || []).map((row) => row.name);
   assert.deepEqual(names(world({})), []);
   assert.deepEqual(names(world({ met: "at a reading in Dalston", stage: "met" })), ["Clemency Ashworth"]);
+});
+
+// --- His robots on the map (robots.js) ---------------------------------------------------------------------------------------
+const robot = (name, more = {}) => ({ id: name.toLowerCase(), name, does: "Works", size: "robot", mark: 1, status: "ready", worker: true, ...more });
+const spots = { London: { lng: -0.1, lat: 51.5, spot: false }, Leeds: { lng: -1.5, lat: 53.8, spot: false } };
+const ground = { find: (name) => (spots[name] ? { ...spots[name], name } : null), provinceAt: (lng) => (lng < -1 ? Y : L) };
+const life = { him: { lng: -0.1, lat: 51.5 }, things: [{ kind: "home", name: "Warehouse in Leeds, by the canal", lng: -1.5, lat: 53.8 }, { kind: "circle", name: "Imogen Thursfield", lng: -0.1, lat: 51.5 }], towns: [{ name: "The old mill", lng: -1.5, lat: 53.8 }] };
+const where = (job, more) => robotsWhere({ character: { builds: [robot("Atlas", { ...(job ? { job } : {}), ...more })] } }, { ...ground, life })[0];
+
+test("a robot is where its job is: by a thing of his, a town, a province, a country, or whoever it is with", () => {
+  assert.equal(where({ what: "guards", place: "Leeds" }).id, Y);
+  assert.equal(where({ what: "guards", place: "the warehouse" }).id, Y, "the one of his whose name has it");
+  assert.equal(where({ what: "guards", place: "The Old Mill" }).id, Y, "a place of his he hasn't put on the map yet, by its town");
+  assert.equal(where({ what: "cleans", place: "Normandy" }).id, "France|Normandy");
+  assert.match(where({ what: "digs", place: "Libya" }).id, /^Libya\|/);
+  assert.equal(where({ what: "drives her", with: "Imogen Thursfield" }).id, L);
+  const docks = (home) => robotsWhere({ person: { home }, character: { builds: [robot("Atlas", { job: { what: "unloads", place: "the Leeds canal docks" } })] } }, { ...ground, life })[0].id;
+  assert.deepEqual([docks(UK), docks("France")], [Y, Y], "a town named in it");
+  assert.equal(where({ what: "drives them", with: "Georgia" }).id, where({ what: "drives them", with: "him" }).id, "with somebody the map hasn't got: beside him, and in no country of her name");
+  assert.equal(where(null).id, L, "one with no job is with him");
+  assert.deepEqual([where({ what: "digs", place: "the old Blackmoor pit" }).id, where({ what: "digs", place: "the old Blackmoor pit" }).lost], ["", "the old Blackmoor pit"]);
+  assert.equal(where(null, { status: "broken" }), undefined);
+  assert.equal(where({ what: "guards", place: "Leeds" }, { status: "building" }), undefined, "one still on the bench is nowhere yet");
+});
+
+test("those at a war are the war's, and the rest of the squad is where it was", () => {
+  const world = { character: { builds: [robot("Atlas", { count: 40, job: { what: "guards", place: "Leeds" } })] }, wars: [] };
+  assert.equal(robotsWhere(world, { ...ground, life })[0].count, 40);
+  assert.deepEqual(robotsLost({ character: { builds: [robot("Atlas", { job: { what: "digs", place: "Nowhere at all" } })] } }, { find: ground.find }), ["Atlas"]);
+  assert.deepEqual(robotsLost({ character: { builds: [robot("Atlas", { job: { what: "digs", place: "Nowhere at all" } })] } }, {}), [], "with no map to ask, nothing is said");
+});
+
+test("sent where he clicks, its job goes with it, and there is where it is found", () => {
+  const world = { person: { home: UK }, character: { possessions: [], builds: [robot("Atlas", { count: 40, job: { what: "guards the works", place: "Leeds" } }), robot("Bit"), robot("Bench", { status: "building", ready: "2016-09-01" })] } };
+  assert.deepEqual(canSend(world).map((one) => one.name), ["Atlas", "Bit"]);
+  for (const { id } of provinceTable()) {
+    const sent = withRobotsSent(world, { id, name: "Atlas" }, { date: "2016-07-21" }).world, [job] = sent.character.builds.map((one) => one.job);
+    assert.equal(job.what, "guards the works");
+    assert.equal(robotsWhere(sent, { find: () => null, provinceAt: ground.provinceAt, life: { ...life, things: [], towns: [] } })[0].id, id, placeOfProvince(id, UK));
+  }
+  assert.deepEqual([placeOfProvince(Y, UK), placeOfProvince("France|Normandy", UK), placeOfProvince("United States|Georgia", "United States")], ["Yorkshire", "Normandy, France", "Georgia, United States"]);
+  const waits = withRobotsSent(world, { id: Y, name: "Bit" }, { date: "2016-07-21" }).world.character.builds[1].job;
+  assert.deepEqual([waits.what, waits.place], ["Waiting there", "Yorkshire"]);
+  assert.ok(withRobotsSent(world, { id: Y, name: "Bench" }).problem);
+  assert.ok(withRobotsSent(world, { id: Y, name: "Nobody" }).problem);
+});
+
+test("a place is read as somebody who lives there means it, and left off where it could be somewhere else", () => {
+  const read = (place, more = {}) => robotsWhere({ person: { home: UK }, character: { builds: [robot("Atlas", { job: { what: "works", place } })] } }, { find: () => null, provinceAt: ground.provinceAt, life: { ...life, things: [], towns: [], ...more } })[0].id.replace(`${UK}|`, "");
+  const right = { Newcastle: "North East", "St James's Park, Newcastle": "North East", "the turkey farm, Norfolk": "East of England", Kent: "South East", Richmond: "London", Birmingham: "West Midlands", Washington: "United States|Washington DC", Boston: "United States|Massachusetts", "the port of Rotterdam": "Netherlands|Rotterdam", "São Paulo": "Brazil|Sao Paulo", Mexico: "Mexico|Mexico City", "Liverpool docks": "North West", "the docks at Hull": "Yorkshire", home: "London", "Normandy, France": "France|Normandy",
+    "Paris, Texas": "United States|Texas", "Birmingham, Alabama": "United States|Alabama", "Naples, Florida": "United States|Florida", "Portland, Maine": "United States|Maine", "Chelsea, New York": "United States|New York", "Victoria, London": "London", "Stratford, London": "London", "Boston, Lincolnshire": "East Midlands", "Perth, Scotland": "Scotland", "Sale, Manchester": "North West", "Washington, Tyne and Wear": "North East", "Leeds, by the river": "Yorkshire", "Washington, DC": "United States|Washington DC" };
+  for (const [place, id] of Object.entries(right)) assert.equal(read(place), id, place);
+  for (const place of ["Oxford Street", "the shop on Oxford Street", "Liverpool Street station", "Manchester Square", "outside Parliament", "the garage", "everywhere", "Hull University", "Statue of Liberty", "Marks and Spencer", "Lake Victoria", "Hotel Florence", "Project Phoenix", "The Duke of Wellington", "Prince of Wales pub", "Bradford on Avon", "Stratford", "Windsor", "Lancaster", "Rochester", "Scarborough", "Sale", "Victoria", "Temple", "Alexandria", "Lancaster, England", "Windsor, England"]) assert.equal(read(place), "", place);
+  const friend = { things: [{ kind: "circle", name: "Georgia", lng: -0.1, lat: 51.5 }, { kind: "business", name: "Normandy Robotics", lng: -0.1, lat: 51.5 }, { kind: "home", name: "Mayfair penthouse", lng: -0.1, lat: 51.5 }] };
+  assert.deepEqual([read("Georgia", friend), read("Normandy", friend), read("his penthouse in Mayfair", friend)], ["Georgia|Tbilisi", "France|Normandy", "London"]);
+});
+
+test("away is away by whatever name, and one ordered off can't be sent somewhere else", () => {
+  const war = { id: "w", title: "The War", status: "active", sideA: ["Russia"], sideB: ["Ukraine"], startedDate: "2016-07-01", fight: { on: "2016-07-10", help: [{ side: 1, by: "Zed", what: "15 Atlas", thousands: 1, from: "2016-07-01", his: true, condition: 100, force: { kind: "robots", id: "atlas", name: "Atlas", count: 15, each: 10 } }] } };
+  const world = (name) => ({ character: { builds: [robot(name, { id: "atlas", count: 40, job: { what: "guards", place: "Leeds" } })] }, wars: [war] });
+  for (const name of ["Atlas", "Longshoremen"]) assert.equal(robotsWhere(world(name), { ...ground, life })[0].count, 25, name);
+  const going = { ...world("Atlas"), wars: [{ ...war, fight: { ...war.fight, help: [] } }], warOrders: [{ id: "o", war: "w", do: "send", date: "2016-07-20", country: "Ukraine", side: 1, count: 40, thousands: 4, force: { kind: "robots", id: "atlas", name: "Atlas", count: 40, each: 10 } }] };
+  assert.equal(robotsWhere(going, { ...ground, life })[0].count, 40, "still at home until they go");
+  assert.deepEqual(canSend(going), []);
+  const some = { ...going, warOrders: [{ ...going.warOrders[0], count: 15, force: { ...going.warOrders[0].force, count: 15 } }] };
+  assert.deepEqual(canSend(some).map((one) => one.count), [25], "only those who are free");
 });

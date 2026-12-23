@@ -13,6 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
+import { robotNamed, robotTexting } from "./robotPeople.js";
 import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
@@ -139,7 +140,7 @@ export const peopleOfHisLife = (world) => {
   for (const girl of list(household.girlfriends)) add(girl?.name, ["his girlfriend", girl?.job].filter(Boolean).join(", "), girl?.notes);
   for (const contact of list(household.contacts)) add(contact?.name, ["someone he met", contact?.met].filter(Boolean).join(", "), contact?.notes);
   // Those he has texted with, whoever they are; a country's conversation (phoneChats.js, `country`) is no person.
-  for (const thread of normalizePhone(world?.phone).threads) if (!thread.country) add(thread.author, thread.role);
+  for (const thread of normalizePhone(world?.phone).threads) if (!thread.country && !thread.robot) add(thread.author, thread.role);
   return people.slice(0, PEOPLE_MOST);
 };
 // Where he studies and works, where a boss, a colleague or a classmate can text from; and where he studies nowhere
@@ -171,6 +172,8 @@ export const resolveTextName = (world, from) => {
   }
   const exact = people.find((person) => fold(person.name) === key);
   if (exact) return exact.name;
+  // (A robot of his that can text goes by its own name, before anybody's first name.)
+  if (robotTexting(world, said)) return robotNamed(world, said).name;
   const byFirst = people.filter((person) => fold(person.name).split(" ")[0] === key);
   if (byFirst.length === 1) return byFirst[0].name;
   const byRole = people.filter((person) => person.role.split(",").map(fold).some((part) => part && (part === key || part === `his ${key}`)));

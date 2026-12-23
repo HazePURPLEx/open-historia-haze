@@ -10,6 +10,7 @@ import { ageNumber, ageOn, normalizeBorn } from "./ages.js";
 import { findPerson } from "./circle.js";
 import { adultByRecords, normalizeHousehold } from "./household.js";
 import { keepsPerson } from "./person.js";
+import { robotNamed } from "./robotPeople.js";
 
 export const ADULT = 18;
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -35,6 +36,8 @@ export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => 
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
   if (!wanted.length) return no("Say who the scene is with.");
+  const robot = wanted.find((name) => robotNamed(world, name));
+  if (robot) return no(`${robot} is a robot.`);
   const him = bySaid(world?.character?.born, date);
   if (him === "under") return no("Scenes are for adults. Your character is under 18.");
   if (!him && keepsPerson(world)) return no("Scenes are for adults. Put your date of birth on your Character screen first.");

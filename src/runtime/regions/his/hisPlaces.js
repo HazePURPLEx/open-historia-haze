@@ -10,11 +10,10 @@ import { lifeOnMap } from "../../lifeOnMap.js";
 import { provinceOfBranch } from "../../ventureAbroad.js";
 import { movementsOf } from "../../movements.js";
 import { seatsOf } from "../../races.js";
-import { countOf } from "../../workshopRecords.js";
-import { jobText, workersOf } from "../../workers.js";
 import { hisArmies } from "../../wars.js";
 import { provincesOf, tableProvince } from "../provinces.js";
 import { followingsOf } from "./faith.js";
+import { robotsWhere } from "./robots.js";
 
 const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power" });
 // What counts most first: how the rows stand on a card.
@@ -30,14 +29,13 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     if (!by.has(id)) by.set(id, []);
     by.get(id).push({ kind: row.kind, name: clean(row.name), say: clean(row.say), open: OPEN[row.kind] || "", count: row.count || 1 });
   };
-  const { him, things } = lifeOnMap(world, date, find);
+  const life = lifeOnMap(world, date, find), { him, things } = life;
   // (The people of his story are on the circle from the first day: none is his until he has met them, or a card would give them away.)
   const strangers = new Set((world?.circle?.people || []).filter(neverMet).map((one) => clean(one.name).toLowerCase()));
   for (const thing of things) if (!(OPEN[thing.kind] === "circle" && strangers.has(clean(thing.name).toLowerCase()))) put(thing, { kind: thing.kind, name: thing.name, say: thing.detail });
   // What he has sent to a war is in the biggest province of the country it is beside (hisPart.js), and nowhere else.
-  const sent = partsOf(world).filter((one) => one.force && !one.coming), away = new Map();
+  const sent = partsOf(world).filter((one) => one.force && !one.coming);
   for (const one of sent) {
-    away.set(one.force.name, (away.get(one.force.name) || 0) + one.force.count);
     const id = provincesOf(world).filter((each) => each.holder === one.country).sort((a, b) => (tableProvince(b.id)?.people || 0) - (tableProvince(a.id)?.people || 0) || (a.id < b.id ? -1 : 1))[0]?.id;
     if (!id) continue;
     if (!by.has(id)) by.set(id, []);
@@ -51,11 +49,12 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     if (!by.has(one.id)) by.set(one.id, []);
     by.get(one.id).push({ kind: "army", name: who, say: who === one.holder ? "Holds it" : "Holds some of it", open: "", count: 1 });
   }
-  // A robot is where its job is; one with no place of its own is with him.
-  for (const robot of workersOf(world?.character)) {
-    if (robot.status === "broken" || (away.get(robot.name) || 0) >= countOf(robot)) continue;
-    const place = clean(robot.job?.place);
-    put((place && find(place)) || him, { kind: "robot", name: robot.name, say: jobText(robot.job) || "No job yet", count: countOf(robot) - (away.get(robot.name) || 0) });
+  // A robot is where its job is; one with no place of its own is with him (robots.js).
+  const robots = robotsWhere(world, { find, provinceAt, life });
+  for (const robot of robots) {
+    if (!robot.id) continue;
+    if (!by.has(robot.id)) by.set(robot.id, []);
+    by.get(robot.id).push({ kind: "robot", name: clean(robot.name), say: robot.say || "No job yet", open: OPEN.robot, count: robot.count });
   }
   // A company of his in another country, in the province it opened in.
   for (const venture of world?.ventures?.ventures || []) {
@@ -78,7 +77,7 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     by.get(id).push({ kind: "faith", name: cult, say: `${n.toLocaleString("en-GB")} followers`, open: OPEN.faith, count: n });
   }
   for (const rows of by.values()) rows.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.count - a.count || a.name.localeCompare(b.name));
-  return { by, at: him ? provinceAt(him.lng, him.lat) : "" };
+  return { by, at: him ? provinceAt(him.lng, him.lat) : "", robots };
 };
 
 // How much of him is in a place, 0 to 100, for the colour of it: a home and a business weigh most, and more of a kind weighs less.

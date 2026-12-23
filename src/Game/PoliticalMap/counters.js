@@ -12,11 +12,11 @@ const FONT = "Figtree, system-ui, sans-serif", INK = "#0b0f13", DARK = "#12181e"
 export const TAG = [72, 28], CARD = [172, 58];
 const paths = new Map();
 const pathOf = (key) => { if (!paths.has(key)) paths.set(key, new Path2D(UNIT_ICONS[key] || UNIT_ICONS.infantry)); return paths.get(key); };
-const icon = (g, key, x, y, size, face) => { g.save(); g.translate(x, y); g.scale((face * size) / 512, size / 512); g.translate(-256, -256); g.fillStyle = "#fff"; g.fill(pathOf(key)); g.restore(); };
+export const icon = (g, key, x, y, size, face) => { g.save(); g.translate(x, y); g.scale((face * size) / 512, size / 512); g.translate(-256, -256); g.fillStyle = "#fff"; g.fill(pathOf(key)); g.restore(); };
 
 // --- Drawing one ------------------------------------------------------------------------------------------------------------------
 // The tag or the card itself: a dark plate, the badge's end of it in the side's colour, and his own with a white edge.
-const plate = (g, x, y, w, h, s, { colour, his, many = 0 }, badge, round) => {
+export const plate = (g, x, y, w, h, s, { colour, his, many = 0 }, badge, round) => {
   const box = (down, grow) => { g.beginPath(); g.roundRect(x - w / 2 - grow, y - h / 2 - grow + down, w + grow * 2, h + grow * 2, round * s); };
   g.fillStyle = "rgba(5,8,10,.35)"; box(2.5 * s, s); g.fill();
   // (A formation, all of it in one: others behind it.)

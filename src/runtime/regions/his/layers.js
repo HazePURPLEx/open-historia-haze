@@ -14,9 +14,9 @@ const MOVEMENTS = 2; // buttons on the map
 const list = (value) => (Array.isArray(value) ? value : []);
 const heads = (rows) => list(rows).reduce((sum, row) => sum + (row.kind === "robot" ? row.count : 0), 0);
 
-// Everything read once for a world and a day: { rows(id), layers, home }.
+// Everything read once for a world and a day: { view(id), layers, home, robots }, `robots` where each is (robots.js).
 export const hisSide = (world, map = {}, { date = "" } = {}) => {
-  const { by, at } = hisPlaces(world, { date, find: map.find, provinceAt: map.provinceAt });
+  const { by, at, robots } = hisPlaces(world, { date, find: map.find, provinceAt: map.provinceAt });
   const followers = followersBy(world), provinces = new Map(list(map.provinces).map((one) => [one.id, one]));
   const history = new Map();
   const historyAt = (id) => {
@@ -43,5 +43,5 @@ export const hisSide = (world, map = {}, { date = "" } = {}) => {
       ...(moved?.value ? { history: { value: moved.value, word: historyWord(moved.value), why: moved.why } } : {}),
     };
   };
-  return { layers, view, home: at };
+  return { layers, view, home: at, robots };
 };

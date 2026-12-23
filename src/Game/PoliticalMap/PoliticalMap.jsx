@@ -13,7 +13,7 @@ import { MAP_CARD_OPENED } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { changedSince, countryView2, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
+import { changedSince, countryView2, hisRobots, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
@@ -34,6 +34,7 @@ import { Player } from "./Player.jsx";
 import { onFlyFlat, onStrikeFlat } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
+import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { WarBox } from "./WarBox.jsx";
 import { partsOf } from "../../runtime/hisPart.js";
@@ -52,6 +53,8 @@ const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25;
+// (A heading is as wide as the page: its words are not.)
+const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
@@ -119,7 +122,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // (On a phone the buttons stand over the land itself: a name half under one can't be read, so none is begun there.)
   const buttons = useRef([]);
   useLayoutEffect(() => {
-    const now = phone ? [...top.current.querySelectorAll("button, p"), ...zoom.current.querySelectorAll("button")].map((one) => one.getBoundingClientRect()).map(({ left, top: high, right, bottom }) => [left, high, right, bottom]) : [];
+    const now = phone ? [...top.current.querySelectorAll("button, p"), ...zoom.current.querySelectorAll("button"), words(top.current.querySelector("h1"))].map((one) => one.getBoundingClientRect()).map(({ left, top: high, right, bottom }) => [left, high, right, bottom]) : [];
     if (String(now) === String(buttons.current)) return;
     buttons.current = now;
     map.current?.draw();
@@ -141,7 +144,13 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
   const home = world?.person?.home || "", where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
   const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
-  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places }); }, [land, pick, home, on, hurt, him, places]);
+  // His robots, each squad where its job is: on the plain map and on Yours, as they are today.
+  const showRobots = !watch && (!layer || layer.key === "yours"), robots = useMemo(() => {
+    const by = new Map();
+    if (world && showRobots) for (const one of hisRobots(world, when)) if (one.id) by.set(one.id, [...(by.get(one.id) || []), one]);
+    return by;
+  }, [world, when, showRobots]);
+  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots }); }, [land, pick, home, on, hurt, him, places, robots]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
   const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);
   const fought = useMemo(() => (land ? wars.filter((war) => war.about === land || war.leads.includes(land)) : NO_WARS), [wars, land]);
@@ -263,6 +272,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {pick && !watch && <SpendHere key={pick} world={world} id={pick} date={date} player={player} round={round} />}
+        {pick && !watch && <RobotsHere key={`robots:${pick}`} world={world} id={pick} here={(view.his || []).filter((one) => one.kind === "robot").map((one) => one.name)} date={date} player={player} round={round} />}
         {pick && !watch && elects(world, land) && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: "standing", stand: view.name })}>Stand here</button>}
         {!pick && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: land === home ? "standing" : "politicians" })}>Power</button>}
         {!pick && led.includes(land) && <button type="button" className="oh-flat-more" onClick={() => openPower({ place: land, tab: "votes" })}>Make a law</button>}

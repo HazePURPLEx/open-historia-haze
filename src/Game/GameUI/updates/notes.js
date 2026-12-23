@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // His robots on the Political map, with voices and minds (runtime/regions/his/robots.js, PoliticalMap/squads.js, runtime/workers.js;
+  // HazePURPLEx, 2026-12-22: the robots plan, and 2026-12-23: "carry on with the game please").
+  {
+    id: "2026-12-robots-on-the-map",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Your robots are on the map",
+      items: [
+        "Every squad has a small badge on the Political map, where it works, with how many there are. Close up they stand in their province; from far off, each country has one.",
+        "Open a province to see what they're doing there, or press Send robots here. Their job goes with them.",
+        "Give a robot a voice, in your own words, and it's in your phone's contacts. Text it, ring it, or tell it what to do next.",
+        "Give it a mind: minor, medium, advanced, core, or one of the AIs you've built. One mind can run a whole squad.",
+      ],
+    }],
+  },
   {
     // A day's building as one update (it was twelve small cards, of which a device shows four): politics-rework/plan.md "Four ways to the
     // top", units/plan.md, business-rework/plan.md step 3, good-times, firms-at-home, told-once, told-as-new, on-a-phone, runtime/laterYears.js.

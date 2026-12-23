@@ -31,7 +31,7 @@ test("record lines in a code fence are shown, never filed", () => {
   const filing = read("../Game/AI/householdFiling.js");
   assert.match(filing, /const FENCED = \/```\[\\s\\S\]\*\?```\/g;/);
   assert.match(filing, /const \{ text, blocks \} = withoutFences\(whole\);/);
-  assert.match(filing, /reply: restored\(shown\)/);
+  assert.match(filing, /reply: told\(restored\(shown\)\)/);
 });
 
 test("the Advisor's prompt: no private channel, the voices, the keeper's records in its own room, the filing checklist", () => {

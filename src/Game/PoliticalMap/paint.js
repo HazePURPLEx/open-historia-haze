@@ -112,6 +112,7 @@ const drawTag = (g, view, text, { box }, lift = 0) => {
 //   coloured            what a button colours: { layer, spread, shade }, or null
 //   hurt                Map(province id → { war, damage }), and `wars`: the button that puts them before everything else
 //   him, places         where he is, { x, y }, or null; cities built since the game began: [{ id, name, at? }]
+//   robots              Map(province id → those of his there), drawn over all this by squads.js
 //   scene               the armies on show (warScene.js), or null. With them: taken, Map(area → who), ground that has changed hands
 //                       since the world the model is of; recolour, Map(country → colour); beside, countries lit with the one opened
 //   pulse               { ids, light: 0 to 1 }, what has just changed, or null
@@ -194,12 +195,12 @@ export const paint = (g, model, view, state) => {
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
   const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
   const unnamed = new Set(), spaces = [...off];
-  // (Where the names and marks are, on the map: the counters of a war keep off them, warScene.js.)
-  view.named = scene ? [] : null;
+  // (Where the names and marks are, on the map: the counters of a war and his robots keep off them, warScene.js and squads.js.)
+  view.named = scene || state.robots?.size ? [] : null;
   for (const country of model.countries) if (country.name && country !== open && !drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: Boolean(shade) && !open, taken: spaces })) unnamed.add(country);
   // His own country always has its name, beside it where it is too small to carry it, and a press on that name opens it (flatMap.js).
   const his = !open && state.home ? model.country.get(state.home) : null;
-  view.homeAt = null;
+  view.homeAt = null; view.homeName = his?.name || "";
   if (his) {
     const box = his.main, x = X((box[0] + box[2]) / 2), y = Y(box[1]), text = names(his.name);
     if (unnamed.has(his) && far) {

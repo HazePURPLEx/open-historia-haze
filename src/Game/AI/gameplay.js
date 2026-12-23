@@ -325,7 +325,8 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
-import { canBuild, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
+import { canBuild, talkerText, talks, withTalkerJob, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
+import { isRobotRole, personNamed, robotNamed, robotTexting } from "../../runtime/robotPeople.js";
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
@@ -11301,7 +11302,7 @@ const applySimulationResult = async ({
     // Action was filed, so forty robots begun on the 8th for the 10th were still on the bench on 3 June (found 2026-12-23).
     if (worldWithImpacts.character?.builds?.length) worldWithImpacts = { ...worldWithImpacts, character: withBuildsDone(worldWithImpacts.character, normalizeString(nextGame.gameDate)) };
     // What his robots were in, by the period's own events (runtime/workers.js).
-    if (workersOf(worldWithImpacts.character).length) worldWithImpacts = { ...worldWithImpacts, character: withWorkerDeeds(worldWithImpacts.character, recordEvents) };
+    if (workersOf(worldWithImpacts.character).length) worldWithImpacts = { ...worldWithImpacts, character: withWorkerDeeds(worldWithImpacts.character, recordEvents, (name) => personNamed(worldWithImpacts, name)) };
     // The texts people in his life sent him during the period, from the same lines (runtime/phoneTexts.js).
     if (keepsPerson(worldWithImpacts) && skipLines.length) {
       const texted = withSkipTexts(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
@@ -11324,7 +11325,7 @@ const applySimulationResult = async ({
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
-    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
+    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { robot: (name) => Boolean(robotNamed(worldWithImpacts, name)), date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
     recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
@@ -15043,6 +15044,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const keeps = author ? keeperBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate) }) : "";
   const kept = keeps ? `${keeps}\n\nHere those lines go in "records", one to a line, and never in "text"; leave it empty when nothing changes.` : "";
   const own = author ? [
+    // (A robot of his with a voice: what it is, and the job he may give it. runtime/workers.js.)
+    robotTexting(world, author) ? talkerText(world.character, author, { him }) : "",
     // (What they are after for themselves is on an agent's card; everyone else is told it here: runtime/wants.js.)
     worksForHim(findPerson(world.circle, author, { loose: false }) || {}) ? speakerCircleBlock(world.circle, author, { date: normalizeString(bundle.game?.gameDate) }) : ownWantText(findPerson(world.circle, author, { loose: false })),
     speakerGovernmentBlock(world.government, author),
@@ -15091,7 +15094,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author) }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -15115,6 +15118,8 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 // He rings them, or says something on a call they are on (GameUI/phoneCall.jsx): `call`, its id, marks every line of it in
 // their conversation; `ringing`, its first moment, when they pick up or do not. { replied, reply, ended }
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
+// What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
+const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
 export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "" } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
@@ -15124,25 +15129,34 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   let bundle = await readGameStateBundle({ force: true });
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
-  const role = normalizeString(person?.role);
-  if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
+  // (A robot of his answers while it has a voice, and is never asked as a person is: runtime/robotPeople.js.)
+  const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
+  if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
+  if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
+  if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   bundle = await readGameStateBundle({ force: true });
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };
   const thread = textThreadWith(bundle.world?.phone, author);
   const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), ask: ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
-  const { payload } = await runJsonTask("phoneText", {
+  const { payload: said } = await runJsonTask("phoneText", {
     signal,
     userMessage: `${him} has texted you. Answer.`,
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
-  const reply = normalizeString(payload?.text);
+  const payload = built ? { ...said, ...ROBOT_ANSWER } : said, reply = normalizeString(payload?.text);
   if (!reply) return { replied: false, reply: "" };
-  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role) }, payload, { campaign, date, round, call, player: normalizeString(bundle.game?.country) });
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = normalizeArray(payload?.records).map(normalizeString).filter(Boolean).join("\n");
-  if (lines && !leftCampaign(campaign)) await fileHouseholdReply(lines, { speaker: author, source: `Text from ${author}` });
+  // A robot of his files its own job and nothing else.
+  if (built) {
+    if (lines) await mutateWorldState((latest) => {
+      const done = leftCampaign(campaign) ? null : withTalkerJob(latest.character, author, lines.split("\n"), date);
+      return done ? withRecordChange(latest, { ...latest, character: done.character }, { source: `Text from ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
+    });
+  } else if (lines && !leftCampaign(campaign)) await fileHouseholdReply(lines, { speaker: author, source: `Text from ${author}` });
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"${did.length ? ` (${did.join("; ")})` : ""}`);
   return { replied: true, reply, ended: payload?.endsCall === true };
 };
@@ -15207,7 +15221,7 @@ export const findDates = async ({ signal } = {}) => {
   const character = normalizeCharacter(world.character);
   const age = ageOn(character.born, date);
   if (!(age >= 18)) throw new Error("The dating app is for adults: your Character screen has to say you're 18 or over.");
-  const known = [...peopleOfHisLife(world).map((person) => person.name), ...normalizeDating(world.phone?.dating).profiles.map((entry) => entry.name)];
+  const known = [...peopleOfHisLife(world).map((person) => person.name), ...workersOf(character).map((robot) => robot.name), ...normalizeDating(world.phone?.dating).profiles.map((entry) => entry.name)];
   const looking = normalizeDating(world.phone?.dating).looking;
   const { him, variables } = await phoneVariables(bundle);
   const { payload } = await runJsonTask("datingProfiles", {

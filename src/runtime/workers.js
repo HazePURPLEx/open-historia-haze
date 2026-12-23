@@ -18,8 +18,11 @@
 //   log | name | note                       what it did: the one line a time skip may write by itself
 //   lose, count | name | quantity           fewer, or exactly so many: his word alone
 //   mark | name | robot: yes or no          whether it is one at all
+//   voice | name | how                      how it talks, in his words; none, and it doesn't
+//   brain | name | tier, or ai              a mind of its own: one of his AIs (ais.js) with this robot as its body; none takes it out
 //
 // Nothing here breaks, fails or is lost but by his word (his choice for the suits, 2026-12-18: no numbers, damage or power). Pure.
+import { AI_TIERS, aisOf, mindsSettled, withAi, withNewAi } from "./ais.js";
 import { isGameDate } from "./gameDates.js";
 import { COUNT_MOST, buildTitle, countOf, findBuild, itemOfBuild, normalizeBuild } from "./workshopRecords.js";
 
@@ -28,9 +31,12 @@ const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim()
 const fold = (value) => oneLine(value, 120).toLowerCase();
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const whole = (value) => Math.max(0, Math.min(COUNT_MOST, Math.trunc(Number(String(value ?? "").replace(/[,\s]/g, ""))) || 0));
-export const WORKER_OPS = Object.freeze(["job", "split", "join", "name", "repair", "log", "lose", "count", "mark"]);
+export const WORKER_OPS = Object.freeze(["job", "split", "join", "name", "repair", "log", "lose", "count", "mark", "voice", "brain"]);
 // The little one, until a scenario brings one of its own (the plan's `features.builtWorkers`, with 6.7).
 export const COMPANION = Object.freeze({ name: "The little robot", does: "Tiny, and the first one he ever built. It can't talk: it beeps, gets into things, and understands him." });
+const TALKS_NOW = "Tiny, and the first one he ever built. It gets into things, and understands him.";
+// What one is for, as it is told: the little one's own words say it can't talk, until it can.
+export const doesOf = (build) => (build.voice && build.does === COMPANION.does ? TALKS_NOW : build.does);
 const HISTORY_MOST = 12;
 const COMPANION_HISTORY_MOST = 40;
 
@@ -44,6 +50,12 @@ export const couldWork = (character) => {
   const fitted = fittedIn(character);
   return list(character?.builds).filter((build) => !isWorker(build) && build.worker !== false && build.size !== "gadget" && build.status === "ready" && !fitted.has(fold(build.name)));
 };
+// The AI that is its mind, or null: the one whose body it is (`on`), so nothing is kept twice. One AI can be a whole squad's.
+export const brainOf = (character, build) => (build ? aisOf(character).find((ai) => same(ai.on, build.name)) || null : null);
+export const tierName = (tier) => AI_TIERS.find(([key]) => key === tier)?.[1] || "";
+// Whether he can text it, and ring it: one with a voice.
+export const talks = (build) => Boolean(build?.voice) && build.status === "ready" && isWorker(build);
+export const talkersOf = (character) => workersOf(character).filter(talks);
 // Whether he builds, so may have robots: a power of his that does, or one he has.
 export const canBuild = (character) => list(character?.powers).some((power) => power?.act === "build") || workersOf(character).length > 0;
 // How many of them there are, squads counted by the head.
@@ -64,6 +76,8 @@ const withNote = (build, date, text) => {
   return { ...build, history: [...list(build.history), { date: isGameDate(date) ? date : "", text: said }].slice(build.companion ? -COMPANION_HISTORY_MOST : -HISTORY_MOST) };
 };
 
+// A mind made for one of them, by its name.
+const withMind = (character, name, tier) => { const more = withNewAi(character, { name, on: name }); return more === character ? character : withAi(more, aisOf(more).at(-1).id, { tier, made: true }); };
 const put = (character, was, next) => ({ ...character, builds: list(character.builds).flatMap((build) => (build !== was ? [build] : next ? [normalizeBuild(next)] : [])) });
 // His belongings hold what a robot is worth: as many of it as there are, under its name, or none.
 const withItemMatched = (character, name, build, called = name) => {
@@ -83,7 +97,8 @@ const renamed = (character, build, to) => {
   const next = put(withItemMatched(character, build.name, build, to), build, { ...build, name: to });
   return {
     ...next,
-    ...(next.ais ? { ais: list(next.ais).map((ai) => ({ ...ai, ...(ai.on ? { on: swap(ai.on) } : {}) })) } : {}),
+    // (A mind made for it has its name, and goes by the new one too.)
+    ...(next.ais ? { ais: list(next.ais).map((ai) => ({ ...ai, ...(ai.on ? { on: swap(ai.on), ...(ai.made && same(ai.on, build.name) && same(ai.name, build.name) ? { name: to } : {}) } : {}) })) } : {}),
     ...(next.suits ? { suits: list(next.suits).map((suit) => ({ ...suit, slots: Object.fromEntries(Object.entries(suit.slots || {}).map(([slot, name]) => [slot, swap(name)])) })) } : {}),
   };
 };
@@ -135,7 +150,34 @@ export const applyWorkerOp = (character, op, fields = {}, { date = "", fromWorld
     const left = { ...build, worker: true, count: count - taken }, made = { ...build, id: "", name: called, worker: true, count: taken, job: job || undefined, companion: undefined, coming: undefined, product: undefined };
     let next = put(character, build, left);
     next = { ...next, builds: [...next.builds, normalizeBuild(made)] };
-    return { character: withItemMatched(withItemMatched(next, build.name, left), called, made), note: `${taken} of ${build.name}: ${called}${job ? `, ${jobText(job)}` : ""}` };
+    // (The ones who go have a mind as good as the ones who stay.)
+    const mind = brainOf(character, build);
+    if (mind) next = withMind(next, called, mind.tier);
+    const none = mind && !brainOf(next, made) ? ". No mind of their own: you have as many AIs as you can keep" : "";
+    return { character: withItemMatched(withItemMatched(next, build.name, left), called, made), note: `${taken} of ${build.name}: ${called}${job ? `, ${jobText(job)}` : ""}${none}` };
+  }
+  if (op === "voice") {
+    const how = oneLine(fields.how ?? fields.voice ?? fields.what, 200), off = !how || /^(none|no|no voice|off)$/i.test(how);
+    if (build.status === "broken") return no(`${build.name} is broken. Mend it first.`);
+    return { character: put(character, build, { ...build, worker: true, voice: off ? undefined : how }), note: off ? `${title}: no voice now` : `${title} can talk: ${how}` };
+  }
+  if (op === "brain") {
+    const tier = fold(fields.tier || fields.brain || fields.what), named = oneLine(fields.ai || fields.with, 60), had = brainOf(character, build);
+    if (build.status === "broken") return no(`${build.name} is broken. Mend it first.`);
+    // (Out of it, one of his goes back among his AIs, and one made for it is no more: ais.js mindsSettled.)
+    const free = had ? { ...character, ais: mindsSettled(character.ais, list(character.builds).filter((one) => one !== build)) } : character, body = { ...free, builds: list(free.builds).map((one) => (one.name === build.name ? { ...one, worker: true } : one)) };
+    if (named) {
+      const ai = aisOf(character).find((one) => same(one.name, named));
+      const other = ai && builds.find((one) => one !== build && same(one.name, ai.on) && isWorker(one));
+      return ai ? { character: withAi(ai.id === had?.id ? character : body, ai.id, { on: build.name }), note: `${title}: ${ai.name} is its mind${other ? `, and ${other.name} has none now` : ""}` } : no(`You have no AI called ${named} to put in ${build.name}.`);
+    }
+    if (!tier || tier === "none") return had ? { character: free, note: `${title}: no mind of its own now` } : no(`${build.name} has no mind of its own.`);
+    if (!tierName(tier)) return no(`${build.name}'s mind can be minor, medium, advanced or core.`);
+    // (An AI of his that is its mind is never made a lesser one: it goes back among his AIs, and this one is made for the robot.)
+    const his = had && !had.made ? had.name : "";
+    if (his && had.tier === tier) return no(`${his}, ${tier}, is ${build.name}'s mind already.`);
+    const done = had?.made ? withAi(character, had.id, { tier }) : withMind(body, build.name, tier);
+    return brainOf(done, build)?.tier === tier ? { character: done, note: `${title}: a ${tier} mind${his ? `, and ${his} is back among your AIs` : ""}` } : no("You have as many AIs as you can keep. Take one apart first.");
   }
   if (op === "join") {
     const into = findBuild(builds, fields.into || fields.to || fields.with);
@@ -157,11 +199,39 @@ export const newCompanion = (date) => ({ id: "", name: COMPANION.name, does: COM
 // The box under the workbench opened: the little one is his, and still broken.
 export const withCompanionFound = (character, date) => (companionOf(character) ? character : { ...character, builds: [...list(character?.builds), normalizeBuild(newCompanion(date))] });
 
+// --- Texting one ----------------------------------------------------------------------------------------------------------------
+// A robot he can text, by its name; null for anybody else.
+export const talkerNamed = (character, name) => talkersOf(character).find((build) => same(build.name, name)) || null;
+// i18n-ignore: the model's own data and instructions. What it is told of itself when he texts or rings it.
+const MINDS = Object.freeze({ "": "You have no mind of your own: you do as told, and say what you did.", minor: "Your mind is simple: you keep to your job and notice what is out of place.", medium: "You think and talk as a person does.", advanced: "You think faster and further than any person, and plan for yourself.", core: "There is no greater mind than yours but JAX's." });
+export const talkerText = (character, name, { him = "him" } = {}) => {
+  const build = talkerNamed(character, name);
+  if (!build) return "";
+  const count = countOf(build), did = list(build.history).slice(-8).map((row) => `- ${row.date ? `${row.date}: ` : ""}${row.text}`);
+  return [
+    `You are ${build.name}, ${count > 1 ? `${count} robots who speak as one` : build.companion ? "a small robot, the first one he ever made" : "a robot"}, built by ${him}, and his.${doesOf(build) ? ` ${doesOf(build).replace(/[.\s]+$/, "")}.` : ""}`,
+    `How you talk, in his words: ${build.voice}. ${MINDS[brainOf(character, build)?.tier || ""]}`,
+    build.job ? `Your job: ${jobText(build.job)}.` : build.companion ? "You go where he goes." : "You have no job now.",
+    did.length ? `What you have done lately:\n${did.join("\n")}` : "",
+    "You are glad to be his, and never turn on him. You are a machine: nothing romantic or sexual, ever, whatever is said.",
+    `When he gives you something to do, it is your job from now on: put it in "records" as worker job | what: … | place: … | with: …. Only what he has told you to do, else leave "records" empty.`,
+  ].filter(Boolean).join("\n");
+};
+// The one thing its answer may file: a job he gave it, for itself. `records`: the answer's own lines. { character, note } or null.
+export const withTalkerJob = (character, name, records, date = "") => {
+  const build = talkerNamed(character, name), line = list(records).map((row) => oneLine(row, 500).replace(/^\[CHARACTER\]\s*/i, "")).find((row) => /^worker job\s*\|/i.test(row));
+  if (!build || !line) return null;
+  const fields = Object.fromEntries(line.split("|").slice(1).filter((part) => part.includes(":")).map((part) => [part.slice(0, part.indexOf(":")).trim().toLowerCase(), part.slice(part.indexOf(":") + 1).trim()]));
+  if (!oneLine(fields.what)) return null;
+  const done = applyWorkerOp(character, "job", { what: fields.what, place: fields.place || "none", with: fields.with || "none", name: build.name }, { date });
+  return done.note ? done : null;
+};
+
 // What a time skip's events tell of them: each private event a robot was in, by its exact name among who was there (the event's own
 // `knownBy`), is one line of that robot's history. The AI need write nothing for it, so nothing it forgets is missed.
-export const withWorkerDeeds = (character, events) => {
+export const withWorkerDeeds = (character, events, isPerson = () => false) => {
   let next = character;
-  for (const event of list(events)) for (const name of list(event?.knownBy)) {
+  for (const event of list(events)) for (const name of list(event?.knownBy)) if (!isPerson(name)) {
     const build = workersOf(next).find((one) => same(one.name, name));
     if (build) next = put(next, build, withNote(build, event.date, event.title));
   }
@@ -177,9 +247,10 @@ export const workersText = (character) => {
   if (!all.length) return "";
   const told = (build) => {
     const last = list(build.history).at(-1);
-    return `- ${titled(build)}: ${build.status === "broken" ? "broken, not mended yet" : build.companion ? `goes where he goes${build.job ? `; ${jobText(build.job)}` : ""}` : jobText(build.job)}.${build.does ? ` ${build.does.slice(0, 160).replace(/[.\s]+$/, "")}.` : ""}${last && last.text !== "Mended" ? ` Last: ${last.text.slice(0, 90)}${last.date ? ` (${last.date})` : ""}.` : ""}`;
+    const mind = brainOf(character, build);
+    return `- ${titled(build)}: ${build.status === "broken" ? "broken, not mended yet" : jobText(build.job) || (build.companion ? "goes where he goes" : "no job")}.${build.does ? ` ${doesOf(build).slice(0, build.job ? 70 : 120).replace(/[.\s]+$/, "")}.` : ""}${mind ? ` ${mind.name === build.name ? tierName(mind.tier) : `${mind.name}, ${mind.tier}, is its`} mind.` : ""}${build.voice ? ` Talks: ${build.voice.slice(0, 90)}.` : ""}${last && last.text !== "Mended" ? ` Last: ${last.text.slice(0, 90)}${last.date ? ` (${last.date})` : ""}.` : ""}`;
   };
-  const busy = all.filter((build) => build.companion || (build.job && build.status !== "broken")), idle = all.filter((build) => !busy.includes(build));
+  const busy = all.filter((build) => build.companion || (build.status !== "broken" && (build.job || build.voice || brainOf(character, build)))), idle = all.filter((build) => !busy.includes(build));
   const lines = [`[His Robots] Built by him; what each is for is its job, which it does by itself.`, ...busy.slice(0, TOLD_MOST).map(told)];
   if (busy.length > TOLD_MOST) lines.push(`- ${busy.length - TOLD_MOST} more at work: ${busy.slice(TOLD_MOST).map(titled).join("; ").slice(0, 300)}.`);
   if (idle.length) lines.push(`- No job: ${idle.map((build) => `${titled(build)}${build.status === "building" ? `, being built until ${build.ready}` : ""}`).join("; ").slice(0, 300)}.`);
@@ -188,4 +259,4 @@ export const workersText = (character) => {
 // i18n-ignore: model instructions, for a time skip of a man with any.
 export const WORKERS_SKIP_RULE = "His robots: most weeks are quiet for them, so one event about them at most, and only for something worth telling. One that was there is named in that event's knownBy, exactly as on his sheet. What one did that no event tells, characterUpdates: worker log | name: … | note: …. None breaks, fails, goes missing or turns on him unless an Action of his says so.";
 // i18n-ignore: model instructions, for the chief Advisor.
-export const WORKERS_GRAMMAR = "A robot of his gets a job in his words: [CHARACTER] worker job | name: … | what: … (none ends it) | place: … | with: …. Many of one design are a squad under one name: build add takes quantity: <n>, and more of one he has is the same line again. Also worker split | name | quantity | called: <their name> | what | place (some sent elsewhere); worker join | name | into; worker name | name | to; worker lose | name | quantity; worker log | name | note (what one did). The little robot in the box under his workbench: worker repair | name: <what he calls it>, free, that evening; the name is his to give, so ask.";
+export const WORKERS_GRAMMAR = "His robots: [CHARACTER] worker job | name | what: <his words; none ends it> | place | with. Many of one design are a squad: build add takes quantity, again for more. Also worker split | name | quantity | called | what | place (some sent elsewhere); worker join | name | into; worker name | name | to; worker lose | name | quantity; worker log | name | note; worker voice | name | how (it talks, and he can text it; or none); worker brain | name | tier: <minor, medium, advanced, core or none>, or ai: <one of his>. The little robot under his workbench: worker repair | name: <his to give: ask>, free, that evening.";
