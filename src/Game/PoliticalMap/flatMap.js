@@ -133,7 +133,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const onUp = (event) => {
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
-    if (moved < CLICK_PX && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone() })) { drawMen(); if (scene.pointed) return; }
+    if (moved < CLICK_PX && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
     if (moved < CLICK_PX) { const [x, y] = at(event); onClick(under(x, y), { direct: (province) => direct(province, view) }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);

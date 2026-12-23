@@ -152,10 +152,10 @@ export const createWarScene = ({ still = () => false } = {}) => {
     // (The one under the pointer, open, and whole on the screen.)
     if (open) { const s = Math.max(1, open.s), [w, h] = CARD.map((px) => (px * s) / 2 + 6); card(g, between(w, open.unit.x, view.width - w), between(h, open.unit.y, view.height - h), s, open.unit); }
   };
-  // The pointer is at a place on the screen, or off it: whether that opens another unit, or none.
-  const point = (at, view, { land = null, phone = false } = {}) => {
-    let found = "";
-    if (at) for (const war of wars) if (near(war, view, land) && !opens(war, view)) { const [w, h] = boxOf(war, view, phone); for (const { id } of war.units) { const one = war.at.get(id); if (one && Math.abs((one.x - view.x) * view.k + view.width / 2 - at[0]) < w / 2 && Math.abs((one.y - view.y) * view.k + view.height / 2 - at[1]) < h / 2) found = id; } }
+  // The pointer is at a place on the screen, or off it: whether that opens another unit, or none. `slack`: px round one for a finger.
+  const point = (at, view, { land = null, phone = false, slack = 0 } = {}) => {
+    let found = "", least = Infinity;
+    if (at) for (const war of wars) if (near(war, view, land) && !opens(war, view)) { const [w, h] = boxOf(war, view, phone); for (const { id } of war.units) { const one = war.at.get(id); if (!one) continue; const dx = Math.abs((one.x - view.x) * view.k + view.width / 2 - at[0]), dy = Math.abs((one.y - view.y) * view.k + view.height / 2 - at[1]); if (dx < w / 2 + slack && dy < h / 2 + slack && dx + dy < least) { least = dx + dy; found = id; } } }
     if (found === pointed) return false;
     pointed = found;
     return true;
