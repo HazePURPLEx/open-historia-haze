@@ -45,8 +45,9 @@ as it stood that day, and the country has the people who work for him by then. 9
 - 9 tests of its own; 3,237 in the 307 files that touch it, where the one that fails is `projection.test.js`, as in the trunk.
 - Whole skips with a stand-in AI: 60 days in one and in two, and 90 with a war the story began, the same to the penny. A quiet country's skip is the trunk's to the letter.
 - C2's own runs, on the version with her finds put right: 120 made-up cases cut different ways, none differ; 135 quiet ones, the same as the trunk to the byte.
-- **The AI:** not one character more, by `prompt-size.mjs` on a real save (263,594 a skip, 245,404 an Advisor message, both as in the trunk). No request more. Only the
-  figure for what a business makes is the card's now.
+- **The AI:** nothing more. Measured with `prompt-size.mjs` on a made-up game of one life with businesses in it: a skip 123,896 characters (123,894 before) and an Advisor
+  message 177,699 (177,647; the 52 are My standing's, which came with it). (This said before that it was measured on a real save. That one had been read as a country's
+  game, which has no such lines.) No request more. Only the figure for what a business makes is the card's now.
 - **Money:** only his businesses' takings, by the rule above. **Saves:** nothing new is kept.
 
 ## Worth knowing

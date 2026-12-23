@@ -14,7 +14,7 @@
 **Left as they are:** what a person's card says of a wish ("so far: written, it runs on the 5th"), which only the AI's own line can bring up to date; and a public event of his that has
 been folded into the summary while the private one that began it still stands. Putting that right would take about 55 characters an event, and there isn't the room.
 
-**The AI:** nothing for the Advisor. A skip: 21 characters more where somebody is at work for him, and fewer with a deal whose day has gone. No request more. **Saves:** nothing new.
+**The AI** (on a made-up game of one life): nothing for the Advisor. A skip: 21 characters more where somebody is at work for him, and fewer with a deal whose day has gone. No request more. **Saves:** nothing new.
 
 **To be sure of Clemency's,** whoever has that game can look at how it stood before 16 July: her card's "so far", any orders about the profile, a storyline about it, a deal with a next
 step on 25 June, and how far the last summary reached.
