@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Candlelight</title>
+<meta name="claude:search" content="A romantic shadow play. Two dressed silhouettes on a candlelit wall above red silk, with nine buttons: dance, kiss, dip, hold hands, in your lap, her over you, you over her, hold her, and she sits in front of you. Tap one and that animation plays until another is chosen; plus and minus move the two of them by hand. Warm, dark and quiet, like a film still.">
+<style>
+html,body{margin:0;height:100%;background:#0b0705;color:#f6eadb;font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#none{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;margin:0}#none[hidden]{display:none}
+#row{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-width:460px;margin:auto;padding:0 14px calc(16px + env(safe-area-inset-bottom))}
+#row button{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:48px;border-radius:999px;border:1px solid rgba(246,234,219,.24);background:rgba(18,10,7,.66);color:inherit;cursor:pointer;padding:0 12px;-webkit-tap-highlight-color:transparent}
+#row button[aria-pressed=true]{background:#e2ab55;border-color:#e2ab55;color:#22140a}
+#push{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;display:flex;gap:10px}
+#push button{width:56px;height:56px;border-radius:50%;border:1px solid rgba(246,234,219,.3);background:rgba(18,10,7,.66);color:inherit;font-family:inherit;font-size:28px;font-weight:500;line-height:1;padding:0 0 3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#push button:active{background:#e2ab55;color:#22140a}#push button[aria-disabled=true]{opacity:.4}
+#push button:focus-visible,#row button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#row button:last-child{grid-column:1/-1}
+@media(min-width:620px){#row{grid-template-columns:repeat(3,minmax(0,1fr));max-width:660px}#row button:last-child{grid-column:auto}}
+</style></head><body><canvas id="c" role="img" aria-label="Two shadows on a candlelit wall, over red silk"></canvas>
+<p id="none" hidden>This browser can't draw the room. Try Chrome or Safari.</p><div id="push" role="group" aria-label="Move them yourself"><button type="button" data-w="-1" aria-label="Pull back">&minus;</button><button type="button" data-w="1" aria-label="Push on">+</button></div><div id="row" role="group" aria-label="How they hold each other"></div>
+<script type="module" src="js/page.js"></script></body></html>
