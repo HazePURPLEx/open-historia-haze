@@ -15,6 +15,7 @@
 // One quote (quoteOf) serves the panel and the Advisor. Pure, and runs in bare node.
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { lineBody, taggedLine } from "./recordLine.js";
+import { countryNamed } from "./regions/whereSaid.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -31,10 +32,10 @@ export const SECTORS = Object.freeze([
   { key: "robotics", label: "Robotics and automation", exposed: true, growth: 0.12, margin: 0.12, words: ["Automata", "Servo", "Kinetix", "Mechanica"], at: ["Osaka, Japan", "Stuttgart, Germany", "Boston, United States", "Birmingham, United Kingdom"] },
   { key: "semiconductors", label: "Semiconductors", exposed: true, growth: 0.1, margin: 0.18, words: ["Silicon", "Wafer", "Photon", "Lattice"], at: ["San Francisco, United States", "Taipei, Taiwan", "Shenzhen, China", "Cambridge, United Kingdom"] },
   { key: "energy", label: "Energy", exposed: false, growth: 0.03, margin: 0.1, words: ["Northsea", "Solent", "Ember", "Gridline"], at: ["Aberdeen, United Kingdom", "Southampton, United Kingdom", "Riyadh, Saudi Arabia", "Lyon, France"] },
-  { key: "pharma", label: "Pharmaceuticals", exposed: false, growth: 0.05, margin: 0.2, words: ["Helix", "Meridian Bio", "Cellwright", "Apothec"], at: ["Basel, Switzerland", "San Diego, United States", "Cambridge, United Kingdom", "Copenhagen, Denmark"] },
+  { key: "pharma", label: "Pharmaceuticals", exposed: false, growth: 0.05, margin: 0.2, words: ["Helix", "Meridian Bio", "Cellwright", "Apothec"], at: ["Zurich, Switzerland", "San Diego, United States", "Cambridge, United Kingdom", "Copenhagen, Denmark"] },
   { key: "retail", label: "Retail", exposed: true, growth: 0.02, margin: 0.05, words: ["Marchmont", "Highbury", "Tillman", "Basket"], at: ["Edinburgh, United Kingdom", "London, United Kingdom", "Chicago, United States", "Madrid, Spain"] },
   { key: "banking", label: "Banking", exposed: false, growth: 0.03, margin: 0.25, words: ["Threadneedle", "Lombard", "Guildhall", "Sterling"], at: ["London, United Kingdom", "Milan, Italy", "London, United Kingdom", "Edinburgh, United Kingdom"] },
-  { key: "telecoms", label: "Telecoms", exposed: false, growth: 0.04, margin: 0.15, words: ["Relay", "Beacon", "Signal", "Arcwave"], at: ["Paris, France", "London, United Kingdom", "Toronto, Canada", "Stockholm, Sweden"] },
+  { key: "telecoms", label: "Telecoms", exposed: false, growth: 0.04, margin: 0.15, words: ["Relay", "Beacon", "Signal", "Arcwave"], at: ["Paris, France", "London, United Kingdom", "Montreal, Canada", "Stockholm, Sweden"] },
   { key: "aerospace", label: "Aerospace", exposed: true, growth: 0.06, margin: 0.09, words: ["Skyward", "Contrail", "Avonair", "Stratos"], at: ["Seattle, United States", "Toulouse, France", "Bristol, United Kingdom", "Moscow, Russia"] },
   { key: "logistics", label: "Shipping and logistics", exposed: true, growth: 0.04, margin: 0.07, words: ["Harbourline", "Tideway", "Cargonaut", "Mercia Freight"], at: ["Rotterdam, Netherlands", "Singapore", "Hamburg, Germany", "Birmingham, United Kingdom"] },
   { key: "media", label: "Media and entertainment", exposed: false, growth: 0.05, margin: 0.14, words: ["Limelight", "Broadcast", "Pinewood", "Encore"], at: ["Los Angeles, United States", "Manchester, United Kingdom", "London, United Kingdom", "Paris, France"] },
@@ -143,10 +144,12 @@ export const searchIssuers = (enterprise, query, { date = "" } = {}) => {
   const r = registryOf(enterprise);
   const want = fold(query);
   if (!r || !want) return [];
+  // (A country by any name the game knows: "USA", "Britain".)
+  const land = fold(countryNamed(query));
   return r.issuers.filter((row) => {
     const sector = SECTORS.find((one) => one.key === row.sector);
     const hay = [row.name, row.ticker, row.sector, sector?.label, row.location, ...list(row.aliases)].map(fold).join(" | ");
-    return hay.includes(want);
+    return hay.includes(want) || Boolean(land && hay.includes(land));
   }).map((row) => ({ ...row, listedNow: isListedOn(row, date) }));
 };
 export const findIssuer = (enterprise, said) => {

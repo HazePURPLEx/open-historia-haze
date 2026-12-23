@@ -106,6 +106,13 @@ test("one abroad taken over is his there, with its people; the companies of a ma
   const w = businessCommand(world, "P1", date, { id: "t", type: "takeover", issuer: issuer.id, premium: 0.3 }), firm = w.ventures.ventures.find((row) => row.name === issuer.name);
   assert.equal(firm.country, country);
   assert.ok(staffAbroad(w.ventures, "United Kingdom")[country] === firm.staff && firm.staff > 0);
+  // By any name the game knows a country by.
+  assert.deepEqual(searchIssuers(enterpriseOf(world), "Britain", { date }).map((row) => row.id), searchIssuers(enterpriseOf(world), "United Kingdom", { date }).map((row) => row.id));
+  // Sold, it goes with its people; closed, nobody works there.
+  const after = (status) => settleEnterprise({ ...w, character: { ...w.character, businesses: w.character.businesses.flatMap((row) => (row.name !== issuer.name ? [row] : status ? [{ ...row, status }] : [])) } }, date, "2016-02-06").ventures;
+  assert.ok(settleEnterprise(w, date, "2016-02-06").ventures.ventures.some((row) => row.name === issuer.name && row.stage !== "closed"));
+  for (const status of ["sold", ""]) assert.ok(!after(status).ventures.some((row) => row.name === issuer.name));
+  assert.equal(after("closed").ventures.find((row) => row.name === issuer.name).stage, "closed");
   // One from before: a town with no country said.
   const old = JSON.parse(JSON.stringify(world));
   for (const row of registryOf(enterpriseOf(old)).issuers) row.location = "Leeds";

@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Listed companies all over the world",
       items: [
-        "The companies on the stock market used to be British, every one. Now about half are abroad: robots in Osaka, medicine in Basel, ships in Rotterdam.",
+        "The companies on the stock market used to be British, every one. Now about half are abroad: robots in Osaka, medicine in Zurich, ships in Rotterdam.",
         "Take one over and it stands on the map where it really is, with its people, and gives that country work.",
         "You can search them by country too. In a game whose market is already open, they stay where they were.",
       ],
@@ -125,9 +125,9 @@ const NEW_UPDATES = [
         "When the story changed something about you or your people but wrote it down in the wrong place, the game threw it away. Now it's kept, on the right page.",
         "Your Advisor and the story are told the same facts in fewer words, so what's new costs you less to play: your seat, your army, your firms.",
         "The rules of your story now call you by your name. They used to have a blank where it goes.",
+        "Once something has happened, a deal or a storyline no longer says it's still to come, so it isn't told to you as new a second time.",
         "Your story can't take back what you've won. An old rule said a person has no party or government: your seat, your party, your movement and your army are yours.",
         "Power and your Character page stand beside your Advisor now, not over him, and Escape closes them.",
-        "Once something has happened, a deal or a storyline no longer says it's still to come, so it isn't told to you as new a second time.",
       ],
     }],
   },
