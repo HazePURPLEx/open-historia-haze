@@ -28,21 +28,23 @@ const hash = (text) => {
 const unit = (text) => (hash(text) % 10000) / 10000;
 
 export const SECTORS = Object.freeze([
-  { key: "robotics", label: "Robotics and automation", exposed: true, growth: 0.12, margin: 0.12, words: ["Automata", "Servo", "Kinetix", "Mechanica"] },
-  { key: "semiconductors", label: "Semiconductors", exposed: true, growth: 0.1, margin: 0.18, words: ["Silicon", "Wafer", "Photon", "Lattice"] },
-  { key: "energy", label: "Energy", exposed: false, growth: 0.03, margin: 0.1, words: ["Northsea", "Solent", "Ember", "Gridline"] },
-  { key: "pharma", label: "Pharmaceuticals", exposed: false, growth: 0.05, margin: 0.2, words: ["Helix", "Meridian Bio", "Cellwright", "Apothec"] },
-  { key: "retail", label: "Retail", exposed: true, growth: 0.02, margin: 0.05, words: ["Marchmont", "Highbury", "Tillman", "Basket"] },
-  { key: "banking", label: "Banking", exposed: false, growth: 0.03, margin: 0.25, words: ["Threadneedle", "Lombard", "Guildhall", "Sterling"] },
-  { key: "telecoms", label: "Telecoms", exposed: false, growth: 0.04, margin: 0.15, words: ["Relay", "Beacon", "Signal", "Arcwave"] },
-  { key: "aerospace", label: "Aerospace", exposed: true, growth: 0.06, margin: 0.09, words: ["Skyward", "Contrail", "Avonair", "Stratos"] },
-  { key: "logistics", label: "Shipping and logistics", exposed: true, growth: 0.04, margin: 0.07, words: ["Harbourline", "Tideway", "Cargonaut", "Mercia Freight"] },
-  { key: "media", label: "Media and entertainment", exposed: false, growth: 0.05, margin: 0.14, words: ["Limelight", "Broadcast", "Pinewood", "Encore"] },
-  { key: "property", label: "Property", exposed: false, growth: 0.04, margin: 0.3, words: ["Belgravia", "Cornerstone", "Ashlar", "Kensal"] },
-  { key: "food", label: "Food and drink", exposed: true, growth: 0.03, margin: 0.08, words: ["Harvest", "Larder", "Brewhouse", "Orchard"] },
+  { key: "robotics", label: "Robotics and automation", exposed: true, growth: 0.12, margin: 0.12, words: ["Automata", "Servo", "Kinetix", "Mechanica"], at: ["Osaka, Japan", "Stuttgart, Germany", "Boston, United States", "Birmingham, United Kingdom"] },
+  { key: "semiconductors", label: "Semiconductors", exposed: true, growth: 0.1, margin: 0.18, words: ["Silicon", "Wafer", "Photon", "Lattice"], at: ["San Francisco, United States", "Taipei, Taiwan", "Shenzhen, China", "Cambridge, United Kingdom"] },
+  { key: "energy", label: "Energy", exposed: false, growth: 0.03, margin: 0.1, words: ["Northsea", "Solent", "Ember", "Gridline"], at: ["Aberdeen, United Kingdom", "Southampton, United Kingdom", "Riyadh, Saudi Arabia", "Lyon, France"] },
+  { key: "pharma", label: "Pharmaceuticals", exposed: false, growth: 0.05, margin: 0.2, words: ["Helix", "Meridian Bio", "Cellwright", "Apothec"], at: ["Basel, Switzerland", "San Diego, United States", "Cambridge, United Kingdom", "Copenhagen, Denmark"] },
+  { key: "retail", label: "Retail", exposed: true, growth: 0.02, margin: 0.05, words: ["Marchmont", "Highbury", "Tillman", "Basket"], at: ["Edinburgh, United Kingdom", "London, United Kingdom", "Chicago, United States", "Madrid, Spain"] },
+  { key: "banking", label: "Banking", exposed: false, growth: 0.03, margin: 0.25, words: ["Threadneedle", "Lombard", "Guildhall", "Sterling"], at: ["London, United Kingdom", "Milan, Italy", "London, United Kingdom", "Edinburgh, United Kingdom"] },
+  { key: "telecoms", label: "Telecoms", exposed: false, growth: 0.04, margin: 0.15, words: ["Relay", "Beacon", "Signal", "Arcwave"], at: ["Paris, France", "London, United Kingdom", "Toronto, Canada", "Stockholm, Sweden"] },
+  { key: "aerospace", label: "Aerospace", exposed: true, growth: 0.06, margin: 0.09, words: ["Skyward", "Contrail", "Avonair", "Stratos"], at: ["Seattle, United States", "Toulouse, France", "Bristol, United Kingdom", "Moscow, Russia"] },
+  { key: "logistics", label: "Shipping and logistics", exposed: true, growth: 0.04, margin: 0.07, words: ["Harbourline", "Tideway", "Cargonaut", "Mercia Freight"], at: ["Rotterdam, Netherlands", "Singapore", "Hamburg, Germany", "Birmingham, United Kingdom"] },
+  { key: "media", label: "Media and entertainment", exposed: false, growth: 0.05, margin: 0.14, words: ["Limelight", "Broadcast", "Pinewood", "Encore"], at: ["Los Angeles, United States", "Manchester, United Kingdom", "London, United Kingdom", "Paris, France"] },
+  { key: "property", label: "Property", exposed: false, growth: 0.04, margin: 0.3, words: ["Belgravia", "Cornerstone", "Ashlar", "Kensal"], at: ["London, United Kingdom", "New York, United States", "Dubai, United Arab Emirates", "London, United Kingdom"] },
+  { key: "food", label: "Food and drink", exposed: true, growth: 0.03, margin: 0.08, words: ["Harvest", "Larder", "Brewhouse", "Orchard"], at: ["Sao Paulo, Brazil", "Leeds, United Kingdom", "Munich, Germany", "Auckland, New Zealand"] },
 ]);
+// (`at`: where a firm of each name is, for one of them; the firms are made up, so the game says. A second of the same name is in a British
+// town, as all of them were before 23 December, and as those of a market already made stay.)
 const ENDINGS = ["plc", "Holdings", "Group", "Systems"];
-const PLACES = ["London", "Manchester", "Leeds", "Bristol", "Edinburgh", "Cambridge", "Birmingham", "Glasgow"];
+const PLACES = ["London, United Kingdom", "Manchester, United Kingdom", "Leeds, United Kingdom", "Bristol, United Kingdom", "Edinburgh, United Kingdom", "Cambridge, United Kingdom", "Birmingham, United Kingdom", "Glasgow, United Kingdom"];
 export const COMPETITORS = 4;
 // How much of a sector's demand moves in a month, either way, and how much the seeded noise may add.
 const DEMAND_SWING = 0.12;
@@ -70,17 +72,17 @@ export const seededUniverse = (seed, date) => {
     for (let at = 0; at < COMPETITORS; at += 1) {
       const pick = hash(`${seed}|${sector.key}|${at}`);
       // The first name of its word and ending not already taken: every sector gets all its competitors.
-      let name = "";
+      let name = "", word = 0;
       for (let k = 0; k < sector.words.length * ENDINGS.length && !name; k += 1) {
         const candidate = `${sector.words[(pick + at + k) % sector.words.length]} ${ENDINGS[(pick + Math.floor(k / sector.words.length)) % ENDINGS.length]}`;
-        if (!issuers.some((row) => fold(row.name) === fold(candidate))) name = candidate;
+        if (!issuers.some((row) => fold(row.name) === fold(candidate))) { name = candidate; word = (pick + at + k) % sector.words.length; }
       }
       if (!name) continue;
       const ticker = tickerOf(name, taken);
       taken.add(ticker);
       const size = 0.4 + unit(`${seed}|size|${sector.key}|${at}`) * 2.6;
       issuers.push({
-        id: `sim-${sector.key}-${at + 1}`, name, ticker, sector: sector.key, location: PLACES[pick % PLACES.length], currency: "GBP",
+        id: `sim-${sector.key}-${at + 1}`, name, ticker, sector: sector.key, location: issuers.some((row) => row.location === sector.at[word] && row.sector === sector.key) ? PLACES[pick % PLACES.length] : sector.at[word], currency: "GBP",
         shares: Math.round(size * 50) * 1e6, float: 0.4, base: Math.round(150 + unit(`${seed}|price|${sector.key}|${at}`) * 3850),
         listed: date, delisted: "", revenue: Math.round(size * 400) * 1e6, margin: sector.margin * (0.7 + unit(`${seed}|m|${sector.key}|${at}`) * 0.6),
         debt: Math.round(unit(`${seed}|d|${sector.key}|${at}`) * 60) / 100, growth: sector.growth * (0.5 + unit(`${seed}|g|${sector.key}|${at}`)),

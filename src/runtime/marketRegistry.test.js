@@ -4,7 +4,10 @@ import { SECTORS, priceOn, registryOf, searchIssuers, seededUniverse } from "./m
 import { businessCommand, enterpriseOf, ensureMarket, quoteOf, settleEnterprise, withMarketLines } from "./enterprise.js";
 import { executeAdvisorCommand } from "./advisorCommands.js";
 import { fortuneOf } from "./character.js";
+import { listedAsVenture } from "./firmsForSale.js";
 import { undoRecordChange } from "./recordChanges.js";
+import { whereSaid } from "./regions/whereSaid.js";
+import { provinceOfBranch, staffAbroad } from "./ventureAbroad.js";
 
 const date = "2016-01-06";
 const ctx = { player: "P1", date, round: 1, chief: true };
@@ -79,4 +82,32 @@ test("a third company listed in play: bought by chat, reloaded, sold in the pane
   const cashAfter = fortuneOf(sold, "P1");
   assert.equal(Math.round(cashAfter * 100), Math.round(fortuneOf(renamed, "P1") * 100) + m.price * 1000);
   assert.equal(enterpriseOf(sold).market.find((row) => row.id === m.id).units, 0);
+});
+
+test("each company is in a country, known to the map: about half in Britain, the rest all over the world, and a second of a name in Britain", () => {
+  for (const seed of ["P1|2016-01-06", "a", "b"]) {
+    const where = seededUniverse(seed, date).map((row) => ({ ...whereSaid(row.location), row }));
+    for (const { country, row } of where) {
+      assert.ok(country && row.location.endsWith(country), row.location);
+      assert.ok(provinceOfBranch(listedAsVenture({ ...row, owner: row.name }, "acq", date)), `${row.location} is on the map`);
+    }
+    const home = where.filter(({ country }) => country === "United Kingdom").length;
+    assert.ok(home >= 12 && home <= 34, `${home} at home`);
+    assert.ok(new Set(where.map(({ country }) => country)).size >= 8);
+  }
+  for (const sector of SECTORS) assert.equal(sector.at.length, sector.words.length, sector.key);
+});
+
+test("one abroad taken over is his there, with its people; the companies of a market already made stay where they were", () => {
+  const rich = { ...fresh(), countryStats: { P1: { customStats: { fortune: 5e10 } } }, person: { home: "United Kingdom" } };
+  const world = ensureMarket(rich, "P1", date), issuer = registryOf(enterpriseOf(world)).issuers.find((row) => row.id.startsWith("sim-") && whereSaid(row.location).country !== "United Kingdom");
+  const { country } = whereSaid(issuer.location);
+  assert.ok(searchIssuers(enterpriseOf(world), country, { date }).some((row) => row.id === issuer.id), "found by its country");
+  const w = businessCommand(world, "P1", date, { id: "t", type: "takeover", issuer: issuer.id, premium: 0.3 }), firm = w.ventures.ventures.find((row) => row.name === issuer.name);
+  assert.equal(firm.country, country);
+  assert.ok(staffAbroad(w.ventures, "United Kingdom")[country] === firm.staff && firm.staff > 0);
+  // One from before: a town with no country said.
+  const old = JSON.parse(JSON.stringify(world));
+  for (const row of registryOf(enterpriseOf(old)).issuers) row.location = "Leeds";
+  assert.ok(registryOf(enterpriseOf(ensureMarket(old, "P1", date))).issuers.every((row) => row.location === "Leeds"));
 });
