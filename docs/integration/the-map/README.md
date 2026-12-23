@@ -120,6 +120,10 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - Calling in a favour spends it: a leader who owed him one sends the army once. (Claude A)
 - An order from him never sends an army into a country with nuclear weapons. An Action can. (Claude A)
 - A name of his that nobody knows is him makes him no better known: Power counts his own name only, and says so to him alone. (Claude A)
+- A firm for sale costs five years of what it makes, which is what the game says his own companies are worth: nothing to be made by buying one and selling it on. Half that in a country having bad times. (Claude C)
+- A company known for something is never worse off for it: each of the four earns a little more in its own way. (Claude C)
+- A supplier can't save a company more than it takes in itself, so a small farm doesn't feed two thousand cafés. (Claude C)
+- If he writes in an Action that he buys a firm and hasn't the money, it's his all the same and nothing is taken. (Claude C)
 
 ![A politician's page, in the game](9-politician.webp)
 
