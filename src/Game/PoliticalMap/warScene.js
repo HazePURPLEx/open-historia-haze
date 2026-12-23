@@ -160,7 +160,7 @@ export const createWarScene = ({ still = () => false } = {}) => {
     pointed = found;
     return true;
   };
-  return { show, tick, ground, troops, staged, alive, point, get wars() { return wars; } };
+  return { show, tick, ground, troops, staged, alive, point, get pointed() { return pointed; }, get wars() { return wars; } };
 };
 
 // Which areas touch which, worked out once for a map as it stands.

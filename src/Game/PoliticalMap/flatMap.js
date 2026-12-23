@@ -132,6 +132,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   };
   const onUp = (event) => {
     if (!fingers.delete(event.pointerId) || fingers.size) return;
+    // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
+    if (moved < CLICK_PX && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone() })) { drawMen(); if (scene.pointed) return; }
     if (moved < CLICK_PX) { const [x, y] = at(event); onClick(under(x, y), { direct: (province) => direct(province, view) }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
@@ -141,7 +143,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = () => { hoverAt = null; if (scene.point(null, view)) drawMen(); if (hover) { hover = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover) { hover = null; draw(); } };
   const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
   const onKey = (event) => {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];
