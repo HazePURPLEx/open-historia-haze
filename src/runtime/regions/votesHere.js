@@ -5,7 +5,7 @@ import { getPoliticalProfile } from "../politicalActors.js";
 import { sharesOf, votesOf } from "../votes.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
 import { regionsOf } from "./kept.js";
-import { realCountry, realProvince, realVote } from "./real.js";
+import { realCountries, realCountry, realProvince, realVote } from "./real.js";
 import { list } from "./words.js";
 
 const SHOWN = 30; // days a result stays on the map
@@ -52,3 +52,24 @@ export const votesHere = (world, country, from, { date = "", beats = [] } = {}) 
 export const aheadIn = (shares) => [...shares].sort((a, b) => b.share - a.share)[0];
 // The colour a side is drawn in: its party's, where one of its name has one.
 export const colourOf = (world, country, name) => list(getPoliticalProfile(world, country)?.parties).find((party) => party.name === name)?.color || "";
+
+// The night of a vote, province by province: [{ id, name, shares, ahead, soFar }], the ones with fewer votes to count first, and after each
+// how the whole country stands. The last of them is the result. [] for a vote nobody counted by province.
+export const voteNight = (world, voteId, { beats = [] } = {}) => {
+  const vote = votesOf(world, beats).find((one) => one.id === voteId);
+  if (!vote?.result) return [];
+  for (const from of realCountries()) {
+    const here = voteByProvince(world, vote, from);
+    if (!here) continue;
+    const rows = [...here.at].map(([id, shares]) => ({ id, name: id.split("|")[1], shares, ahead: aheadIn(shares).name, cast: here.cast.get(id) || 1 })).sort((a, b) => a.cast - b.cast);
+    const sum = Object.fromEntries(vote.sides.map(({ name }) => [name, 0]));
+    let all = 0;
+    return rows.map(({ cast, ...row }, at) => {
+      all += cast;
+      for (const { name, share } of row.shares) sum[name] += (share * cast) / 100;
+      const last = at === rows.length - 1;
+      return { ...row, counted: Math.round((100 * all) / rows.reduce((total, one) => total + one.cast, 0)), soFar: vote.sides.map(({ name }) => ({ name, share: last ? vote.result.shares[name] : (100 * sum[name]) / all })) };
+    });
+  }
+  return [];
+};

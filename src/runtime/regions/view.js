@@ -31,8 +31,8 @@ import { warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { hisSide } from "./his/layers.js";
 import { keptOf, regionsOf } from "./kept.js";
-import { citiesIn, mapKnown, peopleAt, provinceAt, provinceTable, provincesOf, tableProvince } from "./provinces.js";
-import { realCountry, realProvince } from "./real.js";
+import { citiesIn, mapKnown, peopleAt, provinceAt, provincesOf, tableProvince } from "./provinces.js";
+import { realCountries, realCountry, realProvince } from "./real.js";
 import { REGION_STATS, cardStats, damageWord, statOf } from "./stats.js";
 import { aheadIn, votesHere } from "./votesHere.js";
 import { capital, clean, list } from "./words.js";
@@ -97,8 +97,7 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
   const layers = REGION_STATS.filter((stat) => stat.colour).map((stat) => ({
     key: stat.key, name: stat.button || stat.name, kind: stat.kind, countries: null, worse: Boolean(stat.worse), value: value(stat), say: stat.say, short: stat.short,
   }));
-  const asked = [...new Set(provinceTable().map((one) => one.from))].filter((from) => realProvince(provinceTable().find((one) => one.from === from)?.id));
-  for (const from of asked) for (const { vote, here } of votesHere(world, countryNowOf(world, from), from, { date: on, beats })) {
+  for (const from of realCountries()) for (const { vote, here } of votesHere(world, countryNowOf(world, from), from, { date: on, beats })) {
     const [first, second] = vote.sides.map(({ name }) => name), two = vote.sides.length === 2;
     layers.push({
       key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: vote.sides.map(({ name }) => name), over: Boolean(vote.result), when: vote.result?.date || vote.date,

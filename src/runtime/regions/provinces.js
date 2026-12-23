@@ -19,20 +19,21 @@ const fold = (value) => clean(value).toLowerCase();
 let made = null;
 const table = () => {
   if (made) return made;
-  const all = [], byId = new Map(), byArea = new Map(), people = new Map();
+  const all = [], byId = new Map(), byArea = new Map(), people = new Map(), wide = new Map();
   for (const [country, rows] of Object.entries(PROVINCE_TABLE)) for (const row of rows.split(";")) {
-    const [name, areas, counted, near, km2] = row.split("~"), ids = areas.split(","), each = counted.split(",").map((n) => Number(n) * 1000);
+    const [name, areas, counted, near, km2, across] = row.split("~"), ids = areas.split(","), each = counted.split(",").map((n) => Number(n) * 1000);
     const one = { id: `${country}|${name}`, from: country, name, areas: Object.freeze(ids), near, km2: Number(km2), people: each.reduce((sum, n) => sum + n, 0) };
     all.push(one); byId.set(one.id, one);
-    ids.forEach((id, at) => { byArea.set(id, one.id); people.set(id, each[at]); });
+    ids.forEach((id, at) => { byArea.set(id, one.id); people.set(id, each[at]); wide.set(id, Number(across.split(",")[at])); });
   }
   for (const one of all) one.near = Object.freeze(one.near ? one.near.split(",").map((n) => all[Number(n)].id) : []);
-  return (made = { all: Object.freeze(all.map(Object.freeze)), byId, byArea, people });
+  return (made = { all: Object.freeze(all.map(Object.freeze)), byId, byArea, people, wide });
 };
 // The table's own: { id, from, name, areas, near, km2, people } with `from` the country it began in and `people` its people in 2016.
 export const provinceTable = () => table().all;
 export const tableProvince = (id) => table().byId.get(id) || null;
 export const provinceAt = (area) => table().byArea.get(String(area)) || "";
+export const widthAt = (area) => table().wide.get(String(area)) || 20;
 export const peopleAt = (area) => table().people.get(String(area)) || 0;
 
 // Another scenario may have a map of its own, whose areas are not these: told by nearly all of them being somebody's.
