@@ -13,8 +13,10 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { countryView } from "../../../runtime/countryTold.js";
 import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { ensureScreenStyles } from "../characterScreen.jsx";
+import { useUnseenEventIds } from "../useUnseenEvents.js";
 import { GovernmentPanel } from "../government.jsx";
 import { CountryTab } from "./CountryTab.jsx";
+import { HomeHere } from "./HomeHere.jsx";
 import { powerView } from "./model.js";
 import { onWantedPower, POWER_TABS, takeWantedPower } from "./openPower.js";
 import { PoliticiansTab } from "./PoliticiansTab.jsx";
@@ -56,6 +58,8 @@ export function PowerScreen({ onClose }) {
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
+  // (What a time skip did isn't given away here before he has read it.)
+  const unread = useUnseenEventIds().size > 0;
   if (!view) return null;
   return <section className="ohc-screen oh-power oh-politics" role="dialog" aria-label="Power">
     <header className="ohc-header">
@@ -69,14 +73,17 @@ export function PowerScreen({ onClose }) {
     <div className="oh-power-body">
       <nav className="oh-power-nav" aria-label="Power" ref={strip}>{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => go({ tab: key, person: "" })}>{name}</button>)}</nav>
       <div className="ohc-main" key={`${place}:${tab}:${at.person}`}>
+        {unread ? <p>Finish reading the latest events first. This page has what came of them.</p> : <>
         {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country })} onTab={(key) => go({ tab: key })} />}
         {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}
         {tab === "country" && <>
           {counted ? <CountryTab world={world} place={place} date={date} /> : <PlainCountry world={world} place={place} when={when} />}
           {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
+          <div className="oh-power-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
         {tab === "wars" && <WarsTab world={world} />}
+        </>}
       </div>
     </div>
   </section>;
