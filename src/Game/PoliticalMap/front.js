@@ -22,7 +22,7 @@ export const frontOf = (model, area, ours, holderAt) => {
   const edge = points(shape.near), [x, y] = shape.name;
   if (!arcs.length) {
     let best = null, near = Infinity;
-    for (const [id, holder] of model.holderOf) if (id !== String(area) && ours.has(holderAt(id) ?? holder)) { const [ax, ay] = areaShape(shapes, id).name, away = Math.hypot(ax - x, ay - y); if (away < near) { near = away; best = [ax, ay]; } }
+    for (const [id, holder] of model.holderOf) if (id !== String(area) && ours.has(holderAt(id) ?? holder)) { const { box } = areaShape(shapes, id), ax = (box[0] + box[2]) / 2, ay = (box[1] + box[3]) / 2, away = Math.hypot(ax - x, ay - y); if (away < near) { near = away; best = [ax, ay]; } }
     if (!best) return null;
     const beach = edge.reduce((a, b) => (gap(a, best) < gap(b, best) ? a : b));
     arcs.push(Float64Array.of(beach[0], beach[1], beach[0] + 0.01, beach[1]));
