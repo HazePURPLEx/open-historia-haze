@@ -125,7 +125,7 @@ export const paint = (g, model, view, state) => {
   const open = land ? model.country.get(land) : null, picked = pick ? model.province.get(pick) : null;
   const shade = coloured?.shade || null, lit = (country) => (open ? country === open || beside.has(country.name) : !wars);
   const tint = (name, bright = true) => (recolour.has(name) ? (bright ? recolour.get(name) : mix(recolour.get(name), SEA, DIM)) : colourOf(model, name, bright));
-  const staged = scene?.staged(view, Boolean(open)) || NOBODY_ELSE;
+  const staged = (shade ? null : scene?.staged(view, land)) || NOBODY_ELSE;
   const hurtOnes = [...hurt.keys()].map((id) => model.province.get(id)).filter((province) => province && seen(province.shape.box, view));
 
   if (shade && !open) for (const [colour, path] of worldPaths(model, coloured, far)) { g.fillStyle = colour; g.fill(path); }
@@ -232,7 +232,6 @@ export const paint = (g, model, view, state) => {
   }
   for (const mark of marksOf(model, view, hurt, { open, picked, lift, phone, staged })) { g.globalAlpha = open && mark.holder !== land ? 0.45 : 1; badge(g, mark.x, mark.y, mark.size, mark); }
   g.globalAlpha = 1;
-  if (!shade) scene?.troops(g, view, { open: Boolean(open), phone });
 
   if (picked && unnamed.has(picked)) drawTag(g, view, picked.name, picked.shape, lift * 6);
   if (hover && hover !== picked) {
