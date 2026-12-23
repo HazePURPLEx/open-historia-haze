@@ -30,6 +30,10 @@ units: [{ id, name, badge, count, condition, does, back, his: true }]
 // does: "attacking" | "holding" | "in reserve" | "coming ashore" | "worn". back: true for whoever stands behind the front.
 ```
 
+**Each row with `units` is his alone.** His own army's row (`own: true`) gets them; whoever he sends to help a country gets a row of their own beside
+that country's (`{ who: <his name>, side, lead: false, units }`), and the country's own army is still drawn from its number. It is drawn already
+(`armyUnits.js`, with a test): add the rows in `film.js` and look.
+
 His robots and guards of today are units too: they need nothing from him, and have a badge from the first day (`robot`, `infantry`).
 
 ## Step 1: a unit
