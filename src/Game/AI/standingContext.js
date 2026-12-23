@@ -25,6 +25,7 @@ import { normalizeWorldState } from "../../runtime/gameState.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { normalizeWarOutcome, outcomeSideOf, sideLabel } from "../../runtime/warEndings.js";
 import { intelligenceOf } from "../../runtime/spycraft.js";
+import { hisArmies } from "../../runtime/wars.js";
 
 const asText = (value) => String(value ?? "").trim();
 const asObject = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
@@ -295,8 +296,10 @@ export const territorialControlRows = (world, catalog = []) => {
 // ceasefire, and that are not between a puppet and its overlord: each is for the next time skip to settle. Who keeps
 // the land is the story's to say (a surrender, a treaty, an annexation), so nothing is handed back here.
 const SETTLING_WAR_STATUSES = new Set(["active", "ceasefire"]);
+// (What an army of his own holds is none of them: it is that country's land in his hands, his until he brings them home (wars.js heldByHim,
+// takenByHim). A skip after Libya had given up, its land was made the army's own, and it was a country he had taken no longer.)
 export const occupationsAfterTheirWar = (rows, world) => {
-  const fold = (value) => asText(value).toLowerCase();
+  const fold = (value) => asText(value).toLowerCase(), his = new Set(hisArmies(world).map(fold));
   const wars = (Array.isArray(world?.wars) ? world.wars : [])
     .filter((war) => SETTLING_WAR_STATUSES.has(fold(war?.status) || "active"))
     .map((war) => [new Set((war?.sideA ?? []).map(fold)), new Set((war?.sideB ?? []).map(fold))]);
@@ -307,7 +310,7 @@ export const occupationsAfterTheirWar = (rows, world) => {
   return (Array.isArray(rows) ? rows : []).filter((row) => {
     const controller = fold(row?.controller);
     const sovereign = fold(row?.sovereign);
-    return controller && sovereign && controller !== sovereign
+    return controller && sovereign && controller !== sovereign && !his.has(controller)
       && !atWar(controller, sovereign) && !tied.has(`${controller}|${sovereign}`);
   });
 };
