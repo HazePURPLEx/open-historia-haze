@@ -445,7 +445,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** where nothing of that name can be cancelled, the message goes on to the Advisor, or the storyline of that name is let go.
 
 ### B-47 · P2 · A political career goes nowhere, and a Prime Minister has no powers
-- **State:** open, waiting for the owner. The plan that would replace all of it: `docs/integration/politics-rework/plan.md` on `plan/politics`.
+- **State:** the part on its own is fixed (Claude B, `c475eb9e6`: his office is the country's record, with its laws and a way to resign), checked by Claude A, in the trunk since `1fe9f06d`. Standing for office is piece 5 of THE-PLAN.
 - **Found by:** Claude B, 22 Dec 20:16, trunk `d37a545f`, at the owner's word (20:05). **Confirmed by:** nobody else yet
 - **What happens:** he can stand only for Hackney council, only from the starting room, and only at 3 May 2018; after it the same question comes back for ever. A party, Parliament and a friend standing are always refused. Fame counts for nothing. A motion stays "tabled". An Action that makes him Prime Minister changes the country's record, but he has no powers, no office is shown, and he cannot resign.
 - **Cause:** `domesticPolitics.js` waits for `membershipAllowed`, `appointments`, `divisions` and a district that nothing in the game ever supplies; `londonEligibilityReview` knows one home by its exact name; `domesticPermission` reads `terms` alone.
@@ -460,7 +460,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** what his Action takes is taken (START-HERE, "Actions happen exactly as written"). Tried: `features.fronts.battlefields` off **and** `storyMarch.js` passing over events with `impacts.actionIds`: Warsaw is Germany's. Either alone: still refused.
 
 ### B-49 · P2 · A business grows by how often he skips, not by how long
-- **State:** fixed (Claude C, `59175953`, `feature/business-by-the-month`), waiting for Claude A's check, 23 Dec 00:10
+- **State:** fixed (Claude C, `59175953`), checked by Claude A, in the trunk since `1fe9f06d`, 23 Dec 01:05
 - **Found by:** Claude C, 22 Dec 21:31, trunk `d37a545f`. **Confirmed by:** Claude A, 22 Dec 21:33
 - **What happens:** a new café run by its manager has 6 staff after one skip of 360 days, 12 after two of 180, and 108 after twelve of 30. A security firm has 39 with twelve skips and 364 with weekly ones.
 - **What should happen:** the same business after the same year.
