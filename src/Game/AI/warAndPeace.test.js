@@ -515,6 +515,11 @@ test("a war in which one side's countries hold no land at all ends at the end of
   assert.equal(war(endConqueredWars(world(), { date: "1914-10-01", round: 4 })).status, "active");
   const insurgents = world({ wars: [{ ...WAR, sideB: ["Black Hand"] }], groups: { "Black Hand": { name: "Black Hand" } } });
   assert.equal(war(endConqueredWars(insurgents, { date: "1914-10-01", round: 4 })).status, "active");
+  // Nor against a movement no record of groups names, where the world knows its countries; nor one fought on ground it names.
+  const states = { politicalActors: { byPolity: { Aland: {}, Borduria: {}, Cisland: {} } } };
+  assert.equal(war(endConqueredWars({ ...conquered, ...states, wars: [{ ...WAR, sideB: ["The Black Hand"] }] }, { date: "1914-10-01", round: 4 })).status, "active");
+  assert.equal(war(endConqueredWars({ ...conquered, ...states }, { date: "1914-10-01", round: 4 })).status, "ended");
+  assert.equal(war(endConqueredWars({ ...conquered, wars: [{ ...WAR, zones: ["b1"] }] }, { date: "1914-10-01", round: 4 })).status, "active");
   // Nor on a count of only the regions that changed hands (a map the turn could not read).
   assert.equal(war(endConqueredWars(conquered, { held: new Map([["aland", 20]]), date: "1914-10-01", round: 4 })).status, "active");
   const frontApply = read("frontApply.js");
