@@ -115,7 +115,8 @@ const REAL = Object.freeze({
   China: { growth: 6.9, out: 4.05, inflation: 1.4, balance: -2.8, debt: 46, income: 13345, life: 76, school: 7.6, killed: 0.62, cpi: 37, gpi: 2.288, soft: 45.04, gap: 2, trade: 88, friends: 45, workers: 774.5,
     trends: [{ part: "growth", month: -0.3, until: 8 }] },
   Russia: { growth: -2.8, out: 5.6, inflation: 12.9, balance: -3.4, debt: 9.1, income: 23286, life: 70.3, school: 12, killed: 10.82, cpi: 29, gpi: 3.079, soft: 46.58, gap: 12, trade: 45, friends: 35, workers: 72.3,
-    trends: [{ part: "growth", month: 1.5, until: 18 }, { part: "prices", month: 2.3, until: 28 }] },
+    // (Out of its recession, while what people had to live on went on falling, and the lift the Crimea gave its leader wore off.)
+    trends: [{ part: "growth", month: 1.5, until: 18 }, { part: "prices", month: 2.3, until: 28 }, { part: "pay", month: -0.8, until: 20 }, { part: "leader", month: -0.4, until: 18 }] },
   "Saudi Arabia": { growth: 4.1, out: 11.4, inflation: 2.2, balance: -15.8, debt: 14.8, income: 51320, life: 74.4, school: 9.6, killed: 1.27, cpi: 52, gpi: 2.338, soft: 40, gap: 9, trade: 62, friends: 60, workers: 11.5,
     trends: [{ part: "growth", month: -1.6, until: 19 }, { part: "money", month: -0.8, until: 14 }] },
 });
