@@ -20,6 +20,7 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { countriesHeLeads } from "../../runtime/leadersChanged.js";
 import { elects } from "../../runtime/races.js";
 import { openPower } from "../GameUI/power/openPower.js";
+import { useMapBack } from "../GameUI/window/trail.js";
 import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
 import { createFlatMap } from "./flatMap.js";
@@ -31,7 +32,7 @@ import { openHis } from "./openHis.js";
 import { PALETTE, shadeOf, UNKNOWN } from "./paint.js";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { Player } from "./Player.jsx";
-import { onFlyFlat, onStrikeFlat } from "./store.js";
+import { flyFlat, onFlyFlat, onShowOnFlat, onStrikeFlat, takeShown } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
 import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
@@ -250,6 +251,18 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     return true;
   }), [model, choose]);
 
+  // A link to a place opens it here (GameUI/window/openSpot.js), and Back goes where he pressed it.
+  const wayBack = useMapBack();
+  useEffect(() => {
+    if (!ready) return undefined;
+    const take = () => {
+      const { province = "", country = "", lng, lat } = takeShown() || {}, holder = model.province.get(province)?.holder;
+      if (holder) choose({ land: holder, pick: province }); else if (model.country.has(country)) choose({ land: country, pick: null }); else if (Number.isFinite(lng)) flyFlat({ lng, lat, zoom: 6, open: true });
+    };
+    take();
+    return onShowOnFlat(take);
+  }, [ready, model, choose]);
+
   const view = useMemo(() => (!world || !land ? null : pick ? provinceView(world, pick, when) : countryView2(world, land, when) || { ...EMPTY, name: land, country: land, holder: land }), [world, land, pick, when]);
   const within = useMemo(() => (land ? model.country.get(land).provinces.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) : []), [land, model]);
   // How much of the other's land whoever attacks has, on the day shown.
@@ -277,6 +290,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
         </>}
     </div>
     <div className="oh-flat-zoom" ref={zoom}>
+      {wayBack && !watch && <button type="button" onClick={wayBack}>Back</button>}
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
       <button type="button" onClick={() => { if (land) out.current = true; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>

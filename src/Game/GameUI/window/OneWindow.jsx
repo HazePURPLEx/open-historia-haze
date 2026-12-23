@@ -1,0 +1,35 @@
+/*! Open Historia — the one window every screen opens in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "we need to redesign some of the other patches to match the same system" (HazePURPLEx, 2026-12-23; docs/integration/one-look/plan.md):
+// everything opens in the same place, at the same size, in the look of Power. This is that window: its name, whatever stands beside it, a
+// way back and a way out, the menu down the side (along the top on a phone), and the page. What is on the page is the screen's own.
+import React, { useEffect, useRef } from "react";
+import { ensureScreenStyles } from "../characterScreen.jsx";
+import { useEscape } from "../useEscape.js";
+import { useWayBack } from "./trail.js";
+import "../politics/politics.css";
+import "./window.css";
+
+// `tabs`: [[key, name]], none for a window of one page; `beside`: what stands beside its name (the countries, on Power). `page`: a new page
+// has another, so that it begins at its top. `spot`: where he is in it, { screen, … }, for coming back (trail.js). `close`: what its ✕ and
+// Escape do.
+export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, onClose, children }) {
+  useEffect(() => { ensureScreenStyles(); }, []);
+  useEscape(onClose);
+  const back = useWayBack(spot);
+  // (On a phone the menu is a strip: the page he is on is brought into it.)
+  const strip = useRef(null);
+  useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
+  return <section className={`ohc-screen oh-win ${className}`.trim()} role="dialog" aria-label={name}>
+    <header className="ohc-header">
+      {back && <button type="button" className="oh-win-back" onClick={back}>Back</button>}
+      <h2>{name}</h2>
+      {beside}
+      <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
+    </header>
+    {tabs.length ? <div className="oh-win-body">
+      <nav className="oh-win-nav" aria-label={name} ref={strip}>{tabs.map(([key, label]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => onTab(key)}>{label}</button>)}</nav>
+      <div className="ohc-main" key={page}>{children}</div>
+    </div> : children}
+  </section>;
+}
+export default OneWindow;

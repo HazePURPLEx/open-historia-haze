@@ -910,6 +910,8 @@ const Main = ({
         setIsAdvisorOpen(true);
         return;
       }
+      // (The map is under them all: window/openSpot.js.)
+      if (panel === "map") { setActiveBottomPanel(null); return; }
       if (!["character", "circle", "household", "week", "power"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };

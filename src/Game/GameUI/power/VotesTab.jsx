@@ -13,7 +13,7 @@ import { VoteCard } from "../voteCard.jsx";
 export function VotesTab({ world, place, names, cards, later, leaning, carriers, grip, own }) {
   const [law, setLaw] = useState(""), said = law.trim();
   const inForce = own ? [] : lawsOf(world?.laws || [], place).filter((one) => one.status === "in force").reverse();
-  return <div className="oh-power-two">
+  return <div className="oh-win-two">
     {cards.map((vote) => { const leans = Object.entries(leaning[vote.id] || {}).sort((a, b) => b[1] - a[1]); return <div key={vote.id} className="oh-power-vote">
       <VoteCard vote={vote} country={place} />
       {leans.length > 0 && !vote.won && <p><span>Among the people in power:</span> <b data-no-translate>{leans.map(([side, weight]) => `${side} ${weight}`).join(", ")}</b></p>}
@@ -28,7 +28,7 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
     </article>
-    {own ? <article className="ohc-card oh-power-wide"><small>The law book</small><LawsPanel inPage /></article>
+    {own ? <article className="ohc-card oh-win-wide"><small>The law book</small><LawsPanel inPage /></article>
       : <article className="ohc-card"><small>Laws in force</small>{inForce.length ? inForce.map((one) => <div key={one.id}><b data-no-translate>{one.title}</b><p data-no-translate>{one.summary}</p></div>) : <p>None passed since the game began that you know of.</p>}</article>}
   </div>;
 }

@@ -1,0 +1,66 @@
+/*! Open Historia — the one window every screen opens in. AGPL-3.0-or-later. */
+@import "../../../assets/fonts/figtree.css";
+
+/* Power's look (docs/integration/one-look/plan.md): dark cards and gold, the menu down the side, and along the top on a phone. It stands on
+   the Character screen's own frame (characterScreen.jsx, .ohc-screen), which says where on the page a window is. */
+.oh-win { --gold: #d6a54b; --ink: #f4f1ea; --soft: #bfc5cb; --line: rgba(244, 241, 234, .12); font-family: Figtree, system-ui, sans-serif !important; font-size: 1rem; }
+.oh-win .ohc-header { flex-wrap: wrap; padding-right: 4.2rem; position: relative; }
+.oh-win h2 { font-size: 1.5rem; font-weight: 800; margin: 0; }
+.oh-win .oh-win-close { align-items: center; background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font-size: .95rem; height: 2.6rem; justify-content: center; position: absolute; right: .9rem; top: .8rem; width: 2.6rem; }
+.oh-win .oh-win-back { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 .88rem inherit; font-family: inherit; min-height: 2.6rem; padding: .35rem 1.05rem; }
+/* A name that leads to its page: as the words round it, underlined. */
+.oh-link { background: none !important; border: none !important; border-radius: 3px; color: inherit; cursor: pointer; display: inline; font: inherit; min-height: 0; padding: 0 !important; text-align: inherit; text-decoration: underline; text-decoration-color: rgba(214, 165, 75, .7); text-underline-offset: .2em; }
+.oh-link:hover { text-decoration-color: currentColor; }
+.oh-win-top { display: flex; flex-wrap: wrap; gap: .45rem; }
+.oh-win-top button, .oh-win-top select { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font: 600 .88rem inherit; font-family: inherit; min-height: 2.4rem; padding: .3rem .95rem; }
+.oh-win-top button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
+.oh-win-top option { background: #171b20; }
+.oh-win-body { display: grid; flex: 1; grid-template-columns: 12rem minmax(0, 1fr); min-height: 0; }
+.oh-win-nav { border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: .25rem; overflow-y: auto; padding: .9rem .7rem; }
+.oh-win-nav button { background: transparent; border: none; border-radius: 9px; color: var(--soft); cursor: pointer; font: 600 .95rem inherit; font-family: inherit; min-height: 2.75rem; padding: .5rem .8rem; text-align: left; white-space: nowrap; }
+.oh-win-nav button:hover { color: var(--ink); }
+.oh-win-nav button[aria-pressed=true] { background: rgba(214, 165, 75, .14); box-shadow: inset 2px 0 0 var(--gold); color: var(--ink); }
+.oh-win .ohc-card { border-color: var(--line); border-radius: 13px; box-sizing: border-box; padding: 1rem 1.1rem; }
+.oh-win small { color: var(--soft); display: block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; margin-bottom: .45rem; text-transform: uppercase; }
+.oh-win h3 { color: var(--ink); font-size: 1.2rem; font-weight: 800; margin: 0; }
+.oh-win p { color: var(--soft); font-size: .92rem; line-height: 1.5; margin: .2rem 0 0; }
+.oh-win .pol-line { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; margin: 0; padding: .34rem 0; }
+.oh-win .pol-line > span { flex: none; max-width: 60%; }
+.oh-win .pol-line > b { color: var(--ink); overflow-wrap: anywhere; text-align: right; }
+.oh-win em { color: var(--soft); display: block; font-size: .84rem; font-style: normal; font-weight: 400; }
+.oh-win-two { align-items: start; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.oh-win-wide { grid-column: 1 / -1; }
+.oh-win p > b { color: var(--ink); }
+.oh-win .oh-win-quiet { background: transparent; border: none; border-radius: 6px; color: var(--gold); cursor: pointer; font: 600 .88rem inherit; font-family: inherit; min-height: 2.4rem; padding: .3rem 0; text-align: left; }
+.oh-win .oh-win-row { align-items: center; background: transparent; border: none; border-radius: 0; border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; display: flex; font: inherit; font-size: .92rem; gap: 1rem; justify-content: space-between; min-height: 2.75rem; padding: .5rem 0; text-align: left; width: 100%; }
+.oh-win .oh-win-row:first-of-type { border-top: none; }
+.oh-win .oh-win-row:hover:not(:disabled) > span:first-child { color: var(--gold); }
+.oh-win .oh-win-row:disabled { color: rgba(244, 241, 234, .5); cursor: default; }
+.oh-win .oh-win-row > b, .oh-win .oh-win-row > em { flex: none; text-align: right; }
+.oh-win-note { margin-top: .9rem !important; text-align: center; }
+.oh-win-badge { background: rgba(214, 165, 75, .16); border-radius: 999px; color: #f0cd8b; flex: none; font-size: .78rem; font-weight: 700; margin-left: auto; padding: .15rem .65rem; }
+.oh-win-badge[data-yours] { background: rgba(74, 222, 128, .15); color: #9be3b4; }
+.oh-win textarea { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; margin: .6rem 0; padding: .55rem .7rem; resize: vertical; width: 100%; }
+.oh-win form button, .oh-person-press button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 .88rem inherit; font-family: inherit; min-height: 2.6rem; padding: .35rem 1.05rem; }
+.oh-win form button:disabled { cursor: default; opacity: .45; }
+.oh-win-set { margin-top: .9rem; }
+.oh-win :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .oh-win { gap: 0; }
+  .oh-win .ohc-header { gap: .4rem .7rem; padding: .6rem 4rem .7rem 1rem; }
+  .oh-win .oh-win-close { height: 2.75rem; top: .55rem; width: 2.75rem; }
+  .oh-win h2 { font-size: 1.35rem; line-height: 2.6rem; }
+  .ohc-header .oh-win-top { flex-basis: calc(100% + 3rem); flex-wrap: nowrap; margin-right: -3rem; overflow-x: auto; scrollbar-width: none; }
+  .ohc-header .oh-win-top > * { flex: none; }
+  .oh-win-top :is(button, select) { min-height: 2.75rem; }
+  .oh-win-top select { width: 9.8rem; }
+  .oh-win-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .oh-win-nav { border-bottom: 1px solid var(--line); border-right: none; flex-direction: row; gap: 0; overflow-x: auto; padding: 0 .4rem; scrollbar-width: none; }
+  .oh-win-nav button { border-radius: 0; min-height: 2.9rem; padding: .5rem .7rem; }
+  .oh-win-nav button[aria-pressed=true] { background: transparent; box-shadow: inset 0 -3px 0 var(--gold); }
+  .oh-win .oh-win-quiet { min-height: 2.75rem; }
+  .oh-win .ohc-main { padding: .7rem .8rem 1.2rem; }
+  .oh-win .ohc-card { padding: .85rem .9rem; }
+  .oh-win-two { gap: .7rem; }
+}

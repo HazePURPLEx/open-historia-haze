@@ -13,8 +13,8 @@ const width = (value, at) => { const from = STEPS[at].at, to = STEPS[at + 1].at;
 // How he stands, and why.
 function Standing({ grip, done, names }) {
   const [more, setMore] = useState(false), roles = [grip.office, grip.seat].filter(Boolean), said = grip.rows.filter((row) => row.why.length > 0);
-  return <article className="ohc-card oh-power-wide oh-standing">
-    {(said.length > 0 || done.length > 0) && <button type="button" className="oh-power-quiet" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "What's in it"}</button>}
+  return <article className="ohc-card oh-win-wide oh-standing">
+    {(said.length > 0 || done.length > 0) && <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "What's in it"}</button>}
     <h3><span>{grip.leads ? "You lead" : grip.title}</span>{grip.leads ? " " : <> <span>in</span> </>}<span data-no-translate>{withThe(names(grip.country))}</span></h3>
     <p><span>{grip.says}</span>{roles.length > 0 && <> <b data-no-translate>{roles.join(", ")}.</b></>}</p>
     <ol className="oh-power-climb" aria-label="The climb">
@@ -33,9 +33,9 @@ export function StandingTab({ grip, coming, done, elsewhere, names, onPlace, onT
   const there = elsewhere.filter((one) => one.foothold), panel = useRef(null);
   // (On a phone what he opens is under the four: it is brought up to where he can read it.)
   useEffect(() => { if (way) panel.current?.scrollIntoView({ block: "nearest" }); }, [way]);
-  return <div className="oh-power-two">
+  return <div className="oh-win-two">
     <Standing grip={grip} done={done} names={names} />
-    <section className="oh-power-wide oh-ways" aria-label="Ways to the top">
+    <section className="oh-win-wide oh-ways" aria-label="Ways to the top">
       <small>Ways to the top</small>
       <div className="oh-ways-row">
         {ways.map((one) => <button type="button" key={one.key} aria-expanded={one.key === way} data-on={one.on ? "" : undefined} data-alert={one.alert ? "" : undefined} onClick={() => onWay(one.key === way ? "" : one.key)}>
@@ -44,15 +44,15 @@ export function StandingTab({ grip, coming, done, elsewhere, names, onPlace, onT
       </div>
       {children && <div className="oh-ways-open" ref={panel}>{children}</div>}
     </section>
-    {coming.length > 0 && <article className={`ohc-card${there.length ? "" : " oh-power-wide"}`}>
+    {coming.length > 0 && <article className={`ohc-card${there.length ? "" : " oh-win-wide"}`}>
       <small>Coming up</small>
-      {coming.map((one) => <button type="button" key={one.id} className="oh-power-row" onClick={() => onTab("votes")}>
+      {coming.map((one) => <button type="button" key={one.id} className="oh-win-row" onClick={() => onTab("votes")}>
         <span><b data-no-translate>{one.name}</b>{one.say && <em data-no-translate>{one.say}</em>}</span><b>{one.days === null ? <span data-no-translate>{one.when}</span> : one.days === 1 ? "Tomorrow" : `${one.days} days`}</b>
       </button>)}
     </article>}
     {there.length > 0 && <article className="ohc-card">
       <small>Everywhere else</small>
-      {there.map((one) => <button type="button" key={one.country} className="oh-power-row" onClick={() => onPlace(one.country)}><span data-no-translate>{names(one.country)}</span><b>{one.title}</b></button>)}
+      {there.map((one) => <button type="button" key={one.country} className="oh-win-row" onClick={() => onPlace(one.country)}><span data-no-translate>{names(one.country)}</span><b>{one.title}</b></button>)}
     </article>}
   </div>;
 }

@@ -49,6 +49,13 @@ export const openOnFlat = () => { setMapBody("earth"); if (getMapSettingValue(MA
 
 // Somebody asks for a place, { lng, lat, zoom } or { bounds: [[west, south], [east, north]] }. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
+// Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken
+// up as soon as it is.
+let sought = null;
+const askers = new Set();
+export const showOnFlat = (what) => { openOnFlat(); sought = what; for (const asker of [...askers]) asker(); };
+export const takeShown = () => { const what = sought; sought = null; return what; };
+export const onShowOnFlat = (asker) => { askers.add(asker); return () => askers.delete(asker); };
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
 let sky = null;
 export const strikeFlat = (strikes, endsOf) => sky?.(strikes, endsOf) ?? null;

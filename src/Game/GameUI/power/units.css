@@ -2,7 +2,7 @@
 .oh-power { --teal: #39ab98; --card: #12181e; --amber: #ffc04a; }
 .oh-power.oh-unit .ohc-header { border-bottom: none; padding: 1.5rem 4.6rem .4rem 1.8rem; }
 .oh-power.oh-unit h2 { font-size: 1.7rem; }
-.oh-power.oh-unit .oh-power-close { right: 1.6rem; top: 1.3rem; }
+.oh-power.oh-unit .oh-win-close { right: 1.6rem; top: 1.3rem; }
 .oh-unit-body { align-content: start; display: grid; flex: 1; gap: 1rem 1.8rem; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); min-height: 0; overflow-y: auto; padding: .9rem 1.8rem 1.6rem; }
 .oh-unit-side, .oh-unit-form { align-content: start; display: grid; gap: 1rem; min-width: 0; }
 .oh-unit-form > *, .oh-unit-two > * { display: block; margin: 0; min-width: 0; }
@@ -74,7 +74,7 @@
 .oh-power .pol-line.oh-army-line { align-items: center; }
 .oh-power .pol-line.oh-army-line > span { align-items: center; display: flex; flex: 1; gap: .75rem; max-width: none; min-width: 0; }
 .oh-power .pol-line.oh-army-line > b { align-items: center; display: flex; flex-wrap: wrap; gap: .1rem .9rem; justify-content: flex-end; }
-.oh-power .oh-army-line .oh-power-badge { margin-left: 0; }
+.oh-power .oh-army-line .oh-win-badge { margin-left: 0; }
 
 /* A formation. */
 .oh-formations { border-top: 1px solid var(--line); margin-top: .7rem; padding-top: .8rem; }
@@ -112,7 +112,7 @@
   .oh-form-map .oh-unit-counter span { display: none; }
   .oh-power.oh-unit .ohc-header { padding: .9rem 4rem .3rem 1rem; }
   .oh-power.oh-unit h2 { font-size: 1.35rem; }
-  .oh-power.oh-unit .oh-power-close { right: .8rem; top: .7rem; }
+  .oh-power.oh-unit .oh-win-close { right: .8rem; top: .7rem; }
   .oh-unit-body { gap: 1rem; grid-template-columns: minmax(0, 1fr); padding: .6rem 1rem 1.2rem; }
   .oh-unit-side { display: contents; }
   .oh-unit-map { height: 16rem; order: 1; }

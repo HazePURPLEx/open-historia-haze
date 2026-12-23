@@ -1,0 +1,71 @@
+/*! Open Historia — the one window, its links and the way back: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/Game/GameUI/window/window.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { LATER_YEARS } from "../../../runtime/laterYears.js";
+import { LINK_KINDS, spotOf } from "./spots.js";
+import { goBack, goTo, leave, setDoors, standAt, whereHeIs } from "./trail.js";
+
+const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+const world = {
+  person: { name: "Rowan Marsh", home: "United Kingdom" },
+  circle: { people: [{ id: "p-1", name: "Maya Osei" }, { id: "p-2", name: "Emmanuel Macron" }] }, household: { people: [{ name: "Sophie Lane" }] },
+  ventures: { ventures: [{ id: "v-1", name: "Marsh Cafés" }] }, character: { businesses: [{ id: "b-1", name: "Marsh Holdings" }] },
+  laws: [{ id: "law-1", country: "France", title: "Free buses", summary: "Buses are free.", status: "in force" }],
+  politicalActors: { byPolity: { France: { polityKey: "France" }, "United Kingdom": { polityKey: "United Kingdom" } } },
+};
+
+test("a name leads to what the game keeps of it, by its id or by its name as it is kept, and to nothing where it keeps nothing", () => {
+  const to = (link) => spotOf(world, link, { date: "2016-05-01", beats: LATER_YEARS });
+  assert.deepEqual(to({ kind: "person", name: "maya  osei" }), { screen: "circle", name: "Maya Osei" });
+  assert.deepEqual(to({ kind: "person", id: "p-1", name: "What she is called now" }), { screen: "circle", name: "Maya Osei" });
+  assert.deepEqual(to({ kind: "person", name: "Sophie Lane" }), { screen: "circle", name: "Sophie Lane" });
+  assert.equal(to({ kind: "person", name: "Maya" }), null, "part of a name is not that name");
+  assert.equal(to({ kind: "person", name: "Marine Le Pen" }), null, "nor is it known where she is in power");
+  const { person, ...lepen } = to({ kind: "person", name: "Marine Le Pen", country: "France" });
+  assert.deepEqual([lepen, Boolean(person)], [{ screen: "power", place: "France", tab: "politicians" }, true]);
+  assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "circle", "one he knows has a page of their own first");
+  assert.deepEqual([to({ kind: "company", id: "v-1" }).tab, to({ kind: "company", name: "Marsh Holdings" }).tab, to({ kind: "company", name: "Marsh" })], ["ventures", "corporation", null]);
+  assert.deepEqual(to({ kind: "place", id: "France|Corsica" }), { screen: "map", province: "France|Corsica" });
+  assert.deepEqual([to({ kind: "place", name: "france" }), to({ kind: "place", lng: 1, lat: 2 }), to({ kind: "place", name: "Narnia" })], [{ screen: "map", country: "France" }, { screen: "map", lng: 1, lat: 2 }, null]);
+  assert.deepEqual(to({ kind: "law", country: "France", id: "law-1" }), { screen: "power", place: "France", tab: "votes" });
+  assert.equal(to({ kind: "law", country: "Germany", id: "law-1" }), null);
+  const trump = [{ id: "cal-2016-11-08-donald-trump-wins-the-us-election", date: "2016-11-08", title: "Donald Trump Wins the US Election", text: "x" }];
+  assert.deepEqual(spotOf(world, { kind: "vote", id: "us-president-2016" }, { date: "2016-05-01", beats: trump }), { screen: "power", place: "United States", tab: "votes" });
+  assert.equal(to({ kind: "vote", id: "us-president-2016" }), null, "a game without that vote");
+  assert.deepEqual([to({ kind: "event", id: "e-9" }), to({ kind: "event", name: "A storm" })], [{ screen: "events", event: "e-9" }, null]);
+  assert.deepEqual([to({ kind: "robot", name: "JAX" }), to(null)], [null, null]);
+  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "event"]);
+});
+
+test("Back goes where he pressed the name, as far back as he came, and what he opens himself begins afresh", () => {
+  const went = [], door = (screen) => (spot) => { went.push(spot); if (screen !== "map") standAt(spot); };
+  setDoors({ power: door("power"), circle: door("circle"), map: door("map") });
+  assert.equal(goTo({ screen: "nowhere" }), false);
+  assert.equal(goBack(), false);
+  // From the map to a politician, to somebody he knows, to a place.
+  const france = { screen: "power", place: "France", tab: "politicians", person: "fr-1" }, maya = { screen: "circle", name: "Maya Osei" }, corsica = { screen: "map", province: "France|Corsica" };
+  goTo(france); goTo(maya); goTo(corsica); leave("circle");
+  assert.deepEqual([whereHeIs().now, whereHeIs().behind], [corsica, [{ screen: "map" }, france, maya]]);
+  goBack(); assert.deepEqual([went.at(-1), whereHeIs().behind.length], [maya, 2]);
+  goBack(); assert.deepEqual(went.at(-1), france);
+  // Moving about in the window is where he comes back to.
+  standAt({ ...france, tab: "wars" }); goTo(maya); goBack();
+  assert.equal(went.at(-1).tab, "wars");
+  // The same place again is no step.
+  const steps = whereHeIs().behind.length; goTo({ ...france, tab: "wars" });
+  assert.equal(whereHeIs().behind.length, steps);
+  // Shut by himself, or another opened from the bar.
+  leave("power"); assert.deepEqual([whereHeIs().now, whereHeIs().behind], [null, []]);
+  goTo(maya); standAt(france); assert.deepEqual(whereHeIs().behind, []);
+  for (let n = 0; n < 60; n += 1) goTo({ screen: "circle", name: `P${n}` });
+  assert.ok(whereHeIs().behind.length <= 20);
+});
+
+test("Power and the unit designer stand on the one window, and its look is written once", () => {
+  for (const file of ["../power/PowerScreen.jsx", "../power/UnitDesigner.jsx"]) { const source = read(file); assert.match(source, /<OneWindow /, file); assert.doesNotMatch(source, /ohc-screen|ohc-close/, file); }
+  const power = read("../power/power.css"), own = read("./window.css");
+  for (const part of ["win-nav", "win-body", "win-top", "win-close"]) { assert.ok(own.includes(`.oh-${part}`), part); assert.ok(!power.includes(`.oh-${part}`), part); }
+  assert.doesNotMatch(own, /gradient/);
+});

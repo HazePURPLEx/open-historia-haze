@@ -1,0 +1,19 @@
+/*! Open Historia — a name that leads to its page © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// <Link to={{ kind: "person", id, name, country }}>Emmanuel Macron</Link>: a press opens what the game keeps of it, and Back comes back
+// (spots.js, trail.js). With nothing kept, the name alone.
+import React from "react";
+import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
+import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import "./openSpot.js";
+import { spotOf } from "./spots.js";
+import { goTo } from "./trail.js";
+import "./window.css";
+
+const dateOf = (game) => String(game?.gameDate ?? "");
+export function Link({ to, children }) {
+  const date = useRuntimeState("game", dateOf) || "", said = children ?? to?.name;
+  const key = useRuntimeState("world", (world) => { const spot = spotOf(world, to, { date, beats: getActiveWorldDirection()?.scriptedEvents || [] }); return spot ? JSON.stringify(spot) : ""; }, JSON.stringify(to)) || "";
+  if (!key) return <span data-no-translate>{said}</span>;
+  return <button type="button" className="oh-link" onClick={(event) => { event.stopPropagation(); goTo(JSON.parse(key)); }} data-no-translate>{said}</button>;
+}
+export default Link;

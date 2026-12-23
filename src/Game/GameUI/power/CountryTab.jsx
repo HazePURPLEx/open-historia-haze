@@ -51,7 +51,7 @@ export function CountryTab({ world, place, date = "", beats = [], onAsk = null }
       <p className="country-said">{view.said.map((line) => <span key={line}>{line}. </span>)}</p></article>
     {view.crises.map((crisis) => <article className="ohc-card country-crisis" key={crisis.part}>
       <small>{`Crisis · ${crisis.name}`}</small><h3>{crisis.what}</h3><p>{crisis.opening}</p>
-      {onAsk && <button type="button" className="oh-power-quiet" onClick={() => onAsk(`${place}: "${crisis.what}" "${crisis.opening}" How would I go about it?`)}>How would I do that?</button>}</article>)}
+      {onAsk && <button type="button" className="oh-win-quiet" onClick={() => onAsk(`${place}: "${crisis.what}" "${crisis.opening}" How would I go about it?`)}>How would I do that?</button>}</article>)}
     <article className="ohc-card">
       {view.heads.map((head) => <div key={head.key} className="country-head" data-tone={tone(head.value)}>
         <button type="button" aria-expanded={open === head.key} onClick={() => setOpen(open === head.key ? "" : head.key)}>
@@ -72,7 +72,7 @@ export function CountryTab({ world, place, date = "", beats = [], onAsk = null }
     {onAsk && <article className="ohc-card"><small>What they need you for</small>
       {contractsOf(world?.deals, date, place).map((deal) => <div className="pol-line" key={deal.id}><span>{FOR[deal.state.does]}</span><b data-no-translate>{deal.ends ? `until ${formatGameDateReadable(deal.ends)}` : `since ${formatGameDateReadable(deal.signed)}`}</b></div>)}
       <p>A contract with a government pays you, makes the country better at what it's for, and gives you a hold over them. You can end it whenever you like.</p>
-      <button type="button" className="oh-power-quiet" onClick={() => onAsk(`What does the government of ${withThe(place)} need done that I could do for them on a contract, and who would I sign it with?`)}>What could I do for them?</button>
+      <button type="button" className="oh-win-quiet" onClick={() => onAsk(`What does the government of ${withThe(place)} need done that I could do for them on a contract, and who would I sign it with?`)}>What could I do for them?</button>
     </article>}
     <article className="ohc-card"><small>Armed forces</small><p data-no-translate>{armyText(armyOf(world, place))}</p></article>
   </div>;
