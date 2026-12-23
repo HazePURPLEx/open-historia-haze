@@ -75,7 +75,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // Who holds what today; and, while he watches days gone by, who held it the day before the first of them.
   const today = useMemo(() => buildModel(shapes, provinces, BUILT), [shapes, provinces]);
   // What the numbers ask of the screen: the day, the calendar's events (for the votes), and where a place is (for what is his).
-  const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, find, today]);
+  const when = useMemo(() => ({ date, player, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, player, find, today]);
   const every = useMemo(() => (world ? mapLayers(world, when) : []), [world, when]);
   const votes = useMemo(() => every.filter((one) => one.over).map((one) => ({ key: one.key, id: one.key.slice(one.key.indexOf(":") + 1), name: one.name, country: one.countries?.[0] || "" })), [every]);
   const began = useRuntimeState("game", startOf) || "", game1 = useMemo(() => ({ startDate: began }), [began]);

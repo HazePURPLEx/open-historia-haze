@@ -22,7 +22,7 @@ import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
 import { electionWhen } from "../electionSchedule.js";
 import { compareGameDates } from "../gameDates.js";
-import { leaderOf, samePerson } from "../leadersChanged.js";
+import { frontedFor, leaderOf, samePerson, takenByArmy } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
@@ -170,7 +170,7 @@ export const provinceView = (world, id, { date = "", beats = [], find = null, lo
 };
 
 // --- A country's card ---------------------------------------------------------------------------------------------------------
-export const countryView2 = (world, country, { date = "", beats = [] } = {}) => {
+export const countryView2 = (world, country, { date = "", beats = [], player = "" } = {}) => {
   const all = provincesOf(world), mine = all.filter((one) => one.country === country), held = all.filter((one) => one.holder === country && one.country !== country);
   if (!mine.length && !held.length) return null;
   const on = dayOf(world, date), figures = reader(world, on), government = getPoliticalProfile(world, country)?.government || {}, leader = leaderOf(world, country);
@@ -185,13 +185,15 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   const from = tableProvince(mine[0]?.id)?.from, own = from && countryNowOf(world, from) === country ? figures(from) : null;
   // (An army of his own has no land that is its own: its people are those of what it holds, and its army is what he has sent.)
   const his = hisArmies(world).includes(country), its = his ? held : mine;
+  // A country his army has taken is his to run, whoever its record still names, unless he has put somebody in front (leadersChanged.js).
+  const army = takenByArmy(world).includes(country) ? leadsOf(list(world.wars).findLast((war) => war.own === true && leadsOf(war)[1] === country))[0] : "", runs = army && !samePerson(leader.name, player) && !frontedFor(world).some((one) => one.country === country);
   const people = its.reduce((sum, one) => sum + figures(tableProvince(one.id).from).at.get(one.id).people, 0);
   const rows = [
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
-    { key: "headOfState", name: "Head of state", say: samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
-    { key: "leader", name: "Runs the government", say: leader.name },
-    { key: "inPower", name: "In power", say: parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
+    { key: "headOfState", name: "Head of state", say: runs || samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
+    { key: "leader", name: "Runs the government", say: runs ? "You" : leader.name },
+    { key: "inPower", name: "In power", say: runs ? "" : parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
     { key: "election", name: "Next election", say: electionWhen(government) },
     ...(() => {
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
@@ -204,7 +206,7 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   const wars = warCards(world, { date: on }).filter((card) => !card.over && sideIn(list(world.wars).find((war) => war.id === card.id), country) >= 0);
   const hurt = mine.map((one) => ({ id: one.id, name: one.name, damage: keptOf(world, one.id).damage })).filter((one) => one.damage >= 0.5).sort((a, b) => b.damage - a.damage), at = warsNow(world);
   return {
-    name: country, country, holder: country, note: capital(government.form), said: sums && hasFigures(country) ? sums.said : [], crises: sums?.crises || [], rows: [...heads.map(headRow), ...rows],
+    name: country, country, holder: country, note: army ? `Held by ${army}, your army` : his ? "Your army" : capital(government.form), said: sums && hasFigures(country) ? sums.said : [], crises: sums?.crises || [], rows: [...heads.map(headRow), ...rows],
     war: wars[0] || null, wars, warzones: mine.filter((one) => at.has(one.id)).map((one) => one.name),
     damage: hurt.length ? { value: Math.round(hurt[0].damage), word: damageWord(hurt[0].damage), where: hurt.map((one) => one.name) } : null,
     // (By how many live there, so that far islands aren't the first to be offered.)

@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "Open a province to see what they're doing there, or press Send robots here. Their job goes with them.",
         "Give a robot a voice, in your own words, and it's in your phone's contacts. Text it, ring it, or tell it what to do next.",
         "Give it a mind: minor, medium, advanced, core, or one of the AIs you've built. One mind can run a whole squad.",
+        "A country your army has taken says so on its card: held by your army, and run by you.",
       ],
     }],
   },

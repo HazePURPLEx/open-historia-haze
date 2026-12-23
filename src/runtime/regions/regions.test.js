@@ -147,3 +147,16 @@ test("nothing is saved of a world where nothing has happened, and nothing but nu
   const kept = normalizeRegions({ on: START, kept: { [YORKSHIRE]: { people: 5, out: "x", damage: 140, cities: [{ name: "" }] }, "Atlantis|Reef": { people: 5 } } });
   assert.deepEqual(kept, { on: START, kept: { [YORKSHIRE]: { people: 5, damage: 100 } } });
 });
+
+test("a country his army has taken says whose it is, whoever its record still names", () => {
+  const land = provinceTable().filter((one) => one.from === "Libya").flatMap((one) => one.areas);
+  const war = { id: "own-libya", own: true, title: "The Titans in Libya", status: "ended", sideA: ["The Titans"], sideB: ["Libya"], startedDate: START, endedDate: "2016-01-20", outcome: { lost: ["Libya"] } };
+  const libya = { polityKey: "Libya", leader: { name: "Khalifa Haftar" }, government: { form: "republic", headOfState: "Aguila Saleh Issa", headOfGovernment: "Khalifa Haftar" }, parties: [] }, actors = { byPolity: { ...world().politicalActors.byPolity, Libya: libya } };
+  const now = world({ wars: [war], politicalActors: actors, regionOwnershipOverrides: holding(Object.fromEntries(land.map((area) => [area, "The Titans"]))), regionSovereigntyOverrides: Object.fromEntries(land.map((area) => [area, "Libya"])) });
+  const said = (value, name, more = {}) => { const card = countryView2(value, name, { ...at("2016-02-01"), ...more }); return [card.note, row(card, "leader"), row(card, "headOfState")]; };
+  assert.deepEqual(said(world({ politicalActors: actors }), "Libya"), ["Republic", "Khalifa Haftar", "Aguila Saleh Issa"], "before he came");
+  assert.deepEqual(said(now, "Libya", { player: "Zed Smith" }), ["Held by The Titans, your army", "You", undefined]);
+  assert.equal(said(now, "The Titans")[0], "Your army");
+  const his = { ...now, politicalActors: { byPolity: { ...actors.byPolity, Libya: { ...libya, leader: { name: "Zed Smith" }, government: { ...libya.government, headOfState: "Zed Smith", headOfGovernment: "Zed Smith" } } } } };
+  assert.equal(said(his, "Libya", { player: "Zed Smith" })[1], "Zed Smith", "one he leads by name says his name");
+});
