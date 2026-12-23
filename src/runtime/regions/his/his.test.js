@@ -1,32 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { faithWord, followersOf, followingDay, followingOf, withFollowingBegun } from "./faith.js";
+import { fileReply } from "../../household.js";
+import { faithDay, faithWord, followersBy, followersOf, followingsOf } from "./faith.js";
 import { historyLine, historyOfCountry, historyOfProvince, historyWord, leaderInHistory } from "./historyChanged.js";
 import { hisPlaces, holdOf } from "./hisPlaces.js";
 
 const UK = "United Kingdom", Y = `${UK}|Yorkshire`, N = `${UK}|North East`, L = `${UK}|London`;
-const cult = { household: { cults: [{ id: "cult-1", name: "The Dawn", members: [] }] } };
 const places = new Map([[Y, { people: 5.39e6, lean: 7.7, near: [N] }], [N, { people: 2.62e6, lean: 8, near: [Y] }], [L, { people: 8.67e6, lean: 0, near: [] }]]);
 const months = (from, n) => Array.from({ length: n }, (_, i) => { const at = from + i; return `${2016 + Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}-01`; });
 
-test("a following only ever grows from a cult that is his", () => {
-  assert.equal(followingOf(withFollowingBegun({}, { cult: "The Dawn", place: Y, date: "2016-07-21" })), null);
-  const world = withFollowingBegun(cult, { cult: "the dawn", place: Y, date: "2016-07-21" });
-  assert.deepEqual(followingOf(world), { cult: "The Dawn", began: "2016-07-21", secret: true, by: { [Y]: 500 } });
-  // Begun in a second place, the first keeps what it had. Gone with its cult.
-  assert.deepEqual(followingOf(withFollowingBegun(world, { cult: "The Dawn", place: L, date: "2016-08-01" })).by, { [Y]: 500, [L]: 500 });
-  assert.equal(followingOf({ ...world, household: { cults: [] } }), null);
+const map = { provinces: places, find: (name) => ({ Leeds: Y, London: L })[name] || "" };
+const told = (world, line, date) => ({ ...world, household: fileReply(world.household, line, { date }).household });
+
+test("a cult spreads only from a place he names", () => {
+  const plain = told({}, "[HOUSEHOLD] cult add | name: The Dawn | head: him | secret: yes", "2016-07-20");
+  assert.equal(followingsOf(plain).length, 0);
+  assert.equal(faithDay(plain, "2016-08-01", map), plain);
+  let world = told(plain, "[HOUSEHOLD] cult update | name: The Dawn | place: Leeds", "2016-07-21");
+  assert.deepEqual(followingsOf(world), [{ cult: "The Dawn", secret: true, followers: { began: "2016-07-21", starts: [{ place: "Leeds", date: "2016-07-21" }], by: {} } }]);
+  world = faithDay(world, "2016-07-21", map);
+  assert.deepEqual(followersBy(world), { [Y]: 500 });
+  // In a second place, the first keeps what it had; one the map can't find waits; ended, it is gone.
+  world = faithDay(told(world, "[HOUSEHOLD] cult update | name: The Dawn | place: London", "2016-07-25"), "2016-07-25", map);
+  assert.deepEqual(followersBy(world), { [Y]: 500, [L]: 500 });
+  world = faithDay(told(world, "[HOUSEHOLD] cult update | name: The Dawn | place: Nowhere", "2016-07-26"), "2016-07-26", map);
+  assert.deepEqual([followersBy(world), followingsOf(world)[0].followers.starts.length], [{ [Y]: 500, [L]: 500 }, 1]);
+  assert.equal(followingsOf(told(world, "[HOUSEHOLD] cult remove | name: The Dawn", "2016-07-27")).length, 0);
 });
 
 test("it grows by the month, spreads next door once it is big, and never past a quarter of a place", () => {
-  let now = followingOf(withFollowingBegun(cult, { cult: "The Dawn", place: Y, date: "2016-07-21" }));
-  assert.equal(followingDay(now, "2016-07-31", places), now, "nothing on any day but the 1st");
-  for (const date of months(7, 12)) now = followingDay(now, date, places);
-  assert.ok(now.by[Y] > 5000 && now.by[Y] < 100000, `a year: ${now.by[Y]}`);
-  assert.ok(now.by[N] > 0 && !now.by[L], "next door only");
-  for (const date of months(19, 240)) now = followingDay(now, date, places);
-  assert.ok(now.by[Y] <= 5.39e6 * 0.25 && now.by[N] <= 2.62e6 * 0.25);
-  assert.equal(followersOf(now), now.by[Y] + now.by[N]);
+  let world = faithDay({ household: { cults: [{ name: "The Dawn", members: [], followers: { began: "2016-07-21", by: { [Y]: 500 } } }] } }, "2016-07-31", map);
+  assert.deepEqual(followersBy(world), { [Y]: 500 }, "nothing on any day but the 1st");
+  for (const date of months(7, 12)) world = faithDay(world, date, map);
+  const year = followersBy(world);
+  assert.ok(year[Y] > 5000 && year[Y] < 100000, `a year: ${year[Y]}`);
+  assert.ok(year[N] > 0 && !year[L], "next door only");
+  for (const date of months(19, 240)) world = faithDay(world, date, map);
+  const late = followersBy(world);
+  assert.ok(late[Y] <= 5.39e6 * 0.25 && late[N] <= 2.62e6 * 0.25);
+  assert.equal(followersOf(followingsOf(world)[0].followers), late[Y] + late[N]);
   assert.equal(faithWord(500, 5.39e6), "A few front rooms");
   assert.equal(faithWord(3e5, 5.39e6), "They swing a vote");
 });
@@ -56,7 +68,7 @@ test("his Advisor gives odds only where it has changed, and only to someone who 
 
 test("everything of his stands in its province, once", () => {
   const at = { London: { lng: -0.1, lat: 51.5, name: "London", spot: false }, Leeds: { lng: -1.5, lat: 53.8, name: "Leeds", spot: false } };
-  const world = { ...withFollowingBegun(cult, { cult: "The Dawn", place: Y, date: "2016-07-21" }), schedule: { settings: { home: "London" } },
+  const world = { household: { cults: [{ name: "The Dawn", members: [], followers: { began: "2016-07-21", by: { [Y]: 500 } } }] }, schedule: { settings: { home: "London" } },
     character: { businesses: [{ id: "b1", name: "Forge Works", location: "Leeds", kind: "Factory", status: "open" }],
       builds: [{ id: "r1", name: "Atlas", does: "Lifts", size: "human", status: "ready", worker: true, count: 12, job: { what: "guards the works", place: "Leeds" } }, { id: "r2", name: "Bit", does: "Beeps", size: "gadget", status: "ready", worker: true }] } };
   const { by } = hisPlaces(world, { date: "2016-07-21", find: (name) => at[name] || null, provinceAt: (lng) => (lng < -1 ? Y : L) });

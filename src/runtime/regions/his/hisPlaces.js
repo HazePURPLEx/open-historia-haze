@@ -7,7 +7,7 @@
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { countOf } from "../../workshopRecords.js";
 import { jobText, workersOf } from "../../workers.js";
-import { followingOf } from "./faith.js";
+import { followingsOf } from "./faith.js";
 
 const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle" });
 // What counts most first: how the rows stand on a card.
@@ -30,10 +30,9 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     const place = clean(robot.job?.place);
     put((place && find(place)) || him, { kind: "robot", name: robot.name, say: jobText(robot.job) || "No job yet", count: countOf(robot) });
   }
-  const following = followingOf(world);
-  for (const [id, n] of Object.entries(following?.by || {})) {
+  for (const { cult, followers } of followingsOf(world)) for (const [id, n] of Object.entries(followers.by)) {
     if (!by.has(id)) by.set(id, []);
-    by.get(id).push({ kind: "faith", name: following.cult, say: `${n.toLocaleString("en-GB")} followers`, open: OPEN.faith, count: n });
+    by.get(id).push({ kind: "faith", name: cult, say: `${n.toLocaleString("en-GB")} followers`, open: OPEN.faith, count: n });
   }
   for (const rows of by.values()) rows.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.count - a.count || a.name.localeCompare(b.name));
   return { by, at: him ? provinceAt(him.lng, him.lat) : "" };
