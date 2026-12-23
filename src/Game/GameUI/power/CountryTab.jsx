@@ -8,10 +8,12 @@ import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { countryView } from "../../../runtime/countryTold.js";
 import { electionWhen } from "../../../runtime/electionSchedule.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { moreIn } from "../../../runtime/goodTimes.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { leaderOf } from "../../../runtime/leadersChanged.js";
 import { contractsOf, FOR } from "../../../runtime/stateContracts.js";
+import { tradesIn } from "../../../runtime/ventureAbroad.js";
 import { armyOf, armyText } from "../../../runtime/warForces.js";
 import "../politics/politics.css";
 import "./country.css";
@@ -37,6 +39,8 @@ function Part({ part }) {
 export function CountryTab({ world, place, date = "", onAsk = null }) {
   const [open, setOpen] = useState("");
   const view = useMemo(() => countryView(withSumsBegun(world, place, date), place, { before: world?.whatChanged?.was?.[place] ? { now: world.whatChanged.was[place] } : null }), [world, place, date]);
+  // Good times bring his businesses here customers (runtime/goodTimes.js), where he has one.
+  const more = tradesIn(world?.ventures, place, world?.person?.home) ? Math.round(moreIn(world, place) * 100) : 0;
   if (!view) return <p>Nothing is kept of how this country is doing yet.</p>;
   const government = getPoliticalProfile(world, place)?.government || {}, leader = leaderOf(world, place);
   const parties = getPoliticalProfile(world, place)?.parties || [];
@@ -53,6 +57,7 @@ export function CountryTab({ world, place, date = "", onAsk = null }) {
           <span className="country-row"><span><b>{head.name}</b> · <span>{head.word}</span></span><b data-no-translate>{change(head.change)}</b></span>
           <span className="pol-track" aria-hidden="true"><span style={{ width: `${head.value}%` }} /></span>
         </button>
+        {head.key === "economy" && more > 0 && <p className="country-good">{`Good times: ${more}% more customers for your businesses here.`}</p>}
         {open === head.key && <div className="country-parts">{head.parts.map((part) => <Part key={part.key} part={part} />)}</div>}
       </div>)}
       <p>Tap one to see what it's made of and why it moved. Changes are since your last time skip.</p>
