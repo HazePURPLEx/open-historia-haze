@@ -89,7 +89,7 @@ export const AMERICA = Object.freeze({
   },
   // Whoever is ahead in a state has all its electors, but for one in each of two that a district chooses for itself: how much further each of
   // those stood from its state in 2016, in points of the lead, for the side named (Maine's second, Nebraska's second).
-  votes: { "us-president-2016": {
+  votes: { election: { sides: { "Democratic Party": "clinton", "Republican Party": "trump", Others: "others16" }, electors: "electors", apart: { Maine: { side: "Republican Party", over: "Democratic Party", by: 13.3, electors: 1 }, Nebraska: { side: "Democratic Party", over: "Republican Party", by: 22.8, electors: 1 } } }, "us-president-2016": {
     sides: { "Hillary Clinton": "clinton", "Donald Trump": "trump", Others: "others16" }, electors: "electors",
     apart: { Maine: { side: "Donald Trump", over: "Hillary Clinton", by: 13.3, electors: 1 }, Nebraska: { side: "Hillary Clinton", over: "Donald Trump", by: 22.8, electors: 1 } },
   } },

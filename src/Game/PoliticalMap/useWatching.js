@@ -19,7 +19,7 @@ const NOBODY = new Map(), NONE = Object.freeze([]);
 // Who has won by the regions that are in, `row` the last of them: once they are all in, or, by electors, once one side has more than half.
 export const electorsAll = (night) => Object.values(night.at(-1)?.electors || {}).reduce((sum, n) => sum + n, 0);
 export const wonBy = (row, night) => {
-  if (row?.electors) return Object.entries(row.electors).find(([, n]) => n > electorsAll(night) / 2)?.[0] || "";
+  if (row?.electors) return Object.entries(row.electors).find(([, n]) => n > electorsAll(night) / 2)?.[0] || (row === night.at(-1) ? Object.entries(row.electors).filter(([name]) => !row.soFar.find((side) => side.name === name)?.rest).sort((a, b) => b[1] - a[1])[0]?.[0] || "" : "");
   return row && row === night.at(-1) ? [...row.soFar].sort((a, b) => b.share - a.share)[0]?.name || "" : "";
 };
 // Fewer regions than this is no night to sit up for.

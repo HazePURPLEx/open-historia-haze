@@ -12,6 +12,7 @@ const Mark = ({ war }) => {
 export function MapKey({ on: { layer, spread, wars } }) {
   if (wars) return <ul className="oh-flat-key"><li><Mark war />Warzone</li><li><Mark />Damaged</li></ul>;
   if (layer.kind === "two sides") return <ul className="oh-flat-key">{(layer.sides || []).slice(0, 2).map((side, at) => <li key={side}><i style={{ background: sidesOf(layer)[at] }} /><span data-no-translate>{side}</span></li>)}</ul>;
+  if (layer.kind === "sides") return <ul className="oh-flat-key">{layer.ahead.map((at) => <li key={layer.sides[at]}><i style={{ background: layer.colours[at] }} /><span data-no-translate>{layer.sides[at]}</span></li>)}</ul>;
   if (spread.alike) return null;
   const say = layer.short || layer.say;
   return <p className="oh-flat-key" data-no-translate><span>{say(spread.low)}</span><span aria-hidden="true">{RAMP.map((colour) => <i key={colour} style={{ background: colour }} />)}</span><span>{say(spread.high)}</span></p>;

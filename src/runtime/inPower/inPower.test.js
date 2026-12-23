@@ -66,7 +66,7 @@ test("people move on: by the day, and by how a vote went in this game", () => {
   const ids = new Set(COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).map((one) => one.id));
   for (const [id, { from = [], after = {} }] of Object.entries(LATER)) {
     assert.ok(ids.has(id), id);
-    for (const { on, ...change } of from) assert.ok(isGameDate(on) && on > "2016-01-01" && Object.keys(change).every((key) => ["role", "wants", "stuck", "weight"].includes(key)), id);
+    for (const { on, ...change } of from) assert.ok(isGameDate(on) && on > "2016-01-01" && Object.keys(change).every((key) => ["role", "wants", "stuck", "weight", "leadsParty"].includes(key)), id);
     for (const [vote, sides] of Object.entries(after)) for (const side of Object.keys(sides)) assert.ok(side === "*" || VOTES.find((one) => one.id === vote).sides.some((each) => each.name === side), `${id}: ${vote} ${side}`);
   }
   const at = (name, date, votes) => castOf("United Kingdom", date, votes).find((one) => one.name === name);

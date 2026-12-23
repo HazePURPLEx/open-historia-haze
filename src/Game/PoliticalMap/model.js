@@ -105,6 +105,11 @@ export const provinceAt = (model, x, y, reach = 0) => {
 // Where all of a province goes to whoever is ahead in it (`whole`), the closest of them still has a colour that says whose it is.
 const ENDS = 0.02, FEW = 60, AHEAD = 24, WHOLE = 0.5;
 export const spreadOf = (layer, provinces) => {
+  // (Several sides: which is ahead, and by how much.)
+  if (layer.kind === "sides") {
+    const at = new Map(provinces.map(({ id }) => [id, layer.value(id)]).filter(([, value]) => value)), by = (value) => WHOLE + (1 - WHOLE) * Math.min(1, value.by / AHEAD);
+    return { of: ({ id }) => (at.has(id) ? { value: at.get(id), share: by(at.get(id)) } : null), low: 0, high: 0, known: at.size, alike: false };
+  }
   const two = layer.kind === "two sides", values = new Map(provinces.map(({ id }) => [id, layer.value(id)]).filter(([, value]) => Number.isFinite(value)));
   const known = [...values.values()].sort((a, b) => a - b), cut = known.length > FEW ? Math.floor(known.length * ENDS) : 0, low = layer.most ? 0 : known[cut], high = layer.most || known[known.length - 1 - cut];
   const lead = (value) => { const by = Math.max(-1, Math.min(1, value / AHEAD)); return layer.whole && value ? Math.sign(value) * (WHOLE + (1 - WHOLE) * Math.abs(by)) : by; };
