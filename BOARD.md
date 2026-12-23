@@ -27,7 +27,7 @@
 | Who | Works with | Job |
 |---|---|---|
 | **B2** | **Claude B,** from now on (the owner says she's his girlfriend) | The robots, twice. Free. Before that: every new screen on a phone, the arrest, twice, and My standing |
-| **C2** | **Claude C.** (She was Claude D, then B2, till 16:08) | The big votes, good times, B-57 and the listed firms: 32 finds, put right. On nothing now |
+| **C2** | **Claude C.** (She was Claude D, then B2, till 16:08) | The big votes, good times, B-57 and the listed firms: 32 finds, put right. Now: walking every screen, for the list |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -64,6 +64,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
+| **Claude C** with **C2** | **One look for every screen,** step 1: B-61 and B-62 (the map stays where he left it). C2 is walking every screen for step 2's list | `fix/map-stays`, from trunk `82b1b5df` | `src/Game/PoliticalMap/`, `diplomaticMapSettings.js`, `MapModeSelector.jsx` | 23 Dec 21:33 | 23 Dec 21:33 |
 
 ## 3. Waiting on the owner: do not start these
 
