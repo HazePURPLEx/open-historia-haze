@@ -26,7 +26,7 @@ import { mapKnown, placeNamed } from "./regions/provinces.js";
 import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
-import { firstHit, standoffText } from "./standoff.js";
+import { heldText, nextStop, standoffText } from "./standoff.js";
 import { afterRace, governed, normalizeRace, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
@@ -101,7 +101,7 @@ const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.na
 const sayOf = (vote, name) => vote.sides.find((side) => side.name === name)?.short || name;
 const standing = (vote) => vote.sides.filter((side) => !side.rest);
 // A country by the name it goes by now, or "" where there is no such country any more.
-const countryNow = (world, name) => (clean(name) ? resolveScriptedPolityIdentity(world, clean(name)) : "");
+export const countryNow = (world, name) => (clean(name) ? resolveScriptedPolityIdentity(world, clean(name)) : "");
 export const homeNow = (world) => countryNow(world, world?.person?.home);
 
 const normalizePush = (vote, raw) => {
@@ -302,8 +302,8 @@ export const numbersSaid = (world, events, country) => {
 // in ("abroad only where he has taken a side": his yes, 2026-12-22 21:59). null for none.
 export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
   const home = homeNow(world);
-  // (Time stops too on the day a country first hits back at him, so that he can answer it: standoff.js.)
-  const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote)).map((vote) => { const day = vote.race?.kind === "rule" ? firstHit(world, vote, from) : ""; return day ? { ...vote, date: day, name: `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
+  // (Time stops too on the day a country first hits back at him, and the day its police come for him, so that he can answer it: standoff.js.)
+  const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote)).map((vote) => { const stop = vote.race?.kind === "rule" ? nextStop(world, vote, from) : null; return stop ? { ...vote, date: stop.day, name: stop.on === "him" ? "The police come for you" : `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
   return open.sort((a, b) => compareGameDates(a.date, b.date)).find((vote) => !to || compareGameDates(vote.date, to) <= 0) || null;
 };
 // How many days a skip of `days` runs, where `vote` is the next to stop for: to its day, where it would reach it. The time panel
@@ -490,7 +490,7 @@ const STAND_PARTS = "for: council, parliament, party (to lead it), country (to l
 export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
   const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote));
-  const lines = [seatsText(world), ...resultsTold(votes, world, from, home)].filter(Boolean);
+  const lines = [seatsText(world), heldText(world, from), ...resultsTold(votes, world, from, home)].filter(Boolean);
   for (const vote of open) {
     const last = isGameDate(to) && compareGameDates(vote.date, to) <= 0;
     if (tooFar(vote, isGameDate(to) ? to : from)) continue;
@@ -499,7 +499,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
   const abroad = orders ? openVotes(world, { date: from, beats }).filter((vote) => !his(home, vote)) : [], all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
-  if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call (or act: he does what he threatened) | for: … | action: <id>`);
+  if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call (or act: he does what he threatened; out: he is out of custody; lawyer, with who:) | for: … | action: <id>`);
   if (orders && mapKnown(world)) lines.push("An Action that founds a movement of his: movement add | name: … | creed: … | place: <the town it begins in> | action: <id>");
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
@@ -507,7 +507,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
 export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
   const open = openVotes(world, { date, beats }).filter((vote) => his(home, vote));
-  const lines = [seatsText(world), ...resultsTold(votes, world, date, home)].filter(Boolean);
+  const lines = [seatsText(world), heldText(world, date, { chat: true }), ...resultsTold(votes, world, date, home)].filter(Boolean);
   for (const vote of open) {
     if (tooFar(vote, date)) continue;
     const moved = vote.pushes.slice(-3).map(pushText).join("; "), when = whenText(vote, date);

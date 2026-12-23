@@ -610,6 +610,8 @@ export const normalizeCharacter = (raw) => {
     ...(aisOf(source).length ? { ais: aisOf(source) } : {}),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
+    // Who gets him out when the police have him, by name: one of his people (standoff.js). None: an ordinary lawyer.
+    ...(oneLine(source.lawyer, 100) ? { lawyer: oneLine(source.lawyer, 100) } : {}),
     // The identity he is wearing now (its id), or "" for himself.
     wearing: oneLine(source.wearing, 60),
     // The cash he has on him, apart from his bank (his Fortune): never below nothing.

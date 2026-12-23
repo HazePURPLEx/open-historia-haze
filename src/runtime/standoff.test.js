@@ -1,6 +1,7 @@
 /*! Open Historia — a country that fights back © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { normalizeCharacter } from "./character.js";
 import { runDays } from "./countryDays.js";
 import { sumsOf } from "./countrySums.js";
 import { normalizeDeals } from "./deals.js";
@@ -9,9 +10,9 @@ import { behindIt, movementsOf, withMovementIn } from "./movements.js";
 import { fileParagonReply } from "./paragonsLedger.js";
 import { withStand } from "./races.js";
 import { provinceTable } from "./regions/provinces.js";
-import { howNow, threatOpen } from "./standoff.js";
+import { heldNow, howNow, lawyerOf, threatOpen } from "./standoff.js";
 import { behindHim, wordOf } from "./takeover.js";
-import { fileVoteReply, normalizeVotes, openVotes, skipVotesBlock, voteCards, voteThatStops } from "./votes.js";
+import { advisorVotesBlock, fileVoteReply, normalizeVotes, openVotes, skipVotesBlock, voteCards, voteThatStops } from "./votes.js";
 
 const player = "Rowan Marsh", GB = "United Kingdom", date = "2016-05-05", at = { date, player, beats: [] };
 const regionOwnershipOverrides = Object.fromEntries(provinceTable().flatMap((one) => one.areas.map((area) => [area, one.from])));
@@ -45,10 +46,12 @@ test("one who worries them and threatens nothing is hit back at, for what counts
   assert.equal(stop.date, "2016-05-10"); assert.equal(stop.name, "The United Kingdom hits back");
   const first = play(world, "2016-05-10");
   assert.match(first.events[0].title, /^Soldiers seize 600 robots$/); assert.equal(robots(first.world), 3400);
-  assert.equal(voteThatStops(first.world, { from: "2016-05-10", beats: [] }).date, "2016-06-04", "only the first time");
+  const next = voteThatStops(first.world, { from: "2016-05-10", beats: [] });
+  assert.equal(next.date, "2016-05-18"); assert.equal(next.name, "The police come for you");
+  assert.equal(voteThatStops(play(first.world, "2016-05-18", "2016-05-10").world, { from: "2016-05-18", beats: [] }).date, "2016-06-04", "and after that only for the day itself");
   const whole = play(world, "2016-05-30").world;
-  assert.deepEqual(race(whole).hits.map((one) => one.on).slice(0, 2), ["guns", "people"]);
-  assert.ok(people(whole) < people(play(start, "2016-05-30").world));
+  assert.deepEqual(race(whole).hits.map((one) => one.on), ["guns", "him", "people"]);
+  assert.ok(people(play(world, "2016-05-26").world) < people(play(world, "2016-05-25").world));
   // The same however the days are cut, and kept in a save.
   const cut = play(play(play(world, "2016-05-10").world, "2016-05-13", "2016-05-10").world, "2016-05-30", "2016-05-13").world;
   assert.deepEqual(race(cut), race(whole)); assert.equal(robots(cut), robots(whole));
@@ -56,15 +59,16 @@ test("one who worries them and threatens nothing is hit back at, for what counts
 });
 
 test("a threat they believe keeps them off him; a bluff he let go doesn't the next time, and one he carried out counts for more", () => {
-  const world = demand(strong(), { threat: "army" }), { world: refused, events } = play(world, "2016-06-10");
+  const world = demand(strong(9000), { threat: "army" }), { world: refused, events } = play(world, "2016-06-10");
+  assert.equal(howNow(world, openVotes(world, at).at(-1).id, date), "stalls");
   assert.equal(events.length, 1); assert.match(events[0].description, /had said that if they refused, his robots and guards would move in/);
-  assert.equal(robots(refused), 4000);
+  assert.equal(robots(refused), 9000);
   const word = (w, day) => wordOf(w, { player, date: day }).value;
   assert.equal(word(refused, "2016-06-10"), 1, "he has thirty days to do it");
   assert.ok(threatOpen(refused, GB, "2016-06-10")); assert.equal(threatOpen(refused, GB, "2016-07-20"), null);
   assert.ok(word(refused, "2016-07-20") < 1);
   const later = { date: "2016-07-20", player, beats: [] }, again = withStand(refused, { for: "rule", country: GB, threat: "army" }, later).world;
-  assert.equal(howNow(again, openVotes(again, later).find((vote) => vote.race?.kind === "rule").id, later.date), "fights");
+  assert.equal(howNow(again, openVotes(again, later).find((vote) => vote.race?.kind === "rule").id, later.date), "wavers");
   const did = withStand(refused, { do: "act", for: "rule" }, { ...at, date: "2016-06-12" });
   assert.match(did.note, /did it: his robots and guards hold the streets/); assert.ok(word(did.world, "2016-07-20") > 1);
   assert.match(withStand(did.world, { do: "act", for: "rule" }, { ...at, date: "2016-06-12" }).problem, /no threat standing/);
@@ -73,7 +77,7 @@ test("a threat they believe keeps them off him; a bluff he let go doesn't the ne
 });
 
 test("done while the demand stands, it is felt, and there is nothing left to hold them off", () => {
-  const few = demand(strong(200), { threat: "strike" }), id = openVotes(few, at).at(-1).id;
+  const few = demand(strong(9000), { threat: "army" }), id = openVotes(few, at).at(-1).id;
   assert.equal(howNow(few, id, date), "stalls");
   const done = withStand(few, { do: "act", for: "rule" }, at).world;
   const steady = (w) => behindHim(w, GB, { date, player }).steady;
@@ -103,7 +107,7 @@ test("what they seized is his again when he takes it or calls it off, and a thre
   const off = withStand(hit, { do: "withdraw", for: "rule" }, { ...at, date: "2016-05-12" }).world;
   assert.equal(robots(off), 4000); assert.ok(!off.votes.some((entry) => entry.race?.kind === "rule"));
   const pushed = fileVoteReply(hit, `[PUSH] vote: The demand for the United Kingdom | side: ${player} | size: huge | what: a million march`, { ...at, date: "2016-05-12" }).world;
-  const pushedMore = fileVoteReply(pushed, `[PUSH] vote: The demand for the United Kingdom | side: ${player} | size: huge | what: the army stays home`, { ...at, date: "2016-05-12" }).world;
+  const pushedMore = ["the army stays home", "a general strike", "two ministers walk out", "the banks close"].reduce((w, what) => fileVoteReply(w, `[PUSH] vote: The demand for the United Kingdom | side: ${player} | size: huge | what: ${what}`, { ...at, date: "2016-05-12" }).world, pushed);
   const won = play(pushedMore, "2016-06-04", "2016-05-12");
   assert.equal(leaderOf(won.world, GB).name, player); assert.equal(robots(won.world), 4000);
   assert.ok(won.events.at(-1).date < "2016-06-04", "ahead, they have three days left in them");
@@ -115,4 +119,38 @@ test("what they seized is his again when he takes it or calls it off, and a thre
 test("where nobody can vote them out they go further", () => {
   const world = strong(); world.politicalActors.byPolity[GB].politicalSystem.representation = "elite_factions";
   assert.equal(robots(play(demand(world), "2016-05-10").world), 3000);
+});
+
+test("they come for him once they've gone for something of his, and his lawyer has him out", () => {
+  const start = demand(strong()), run = (w, to = "2016-06-03", from = date) => play(w, to, from), taken = run(start, "2016-05-18");
+  assert.match(taken.events.at(-1).title, /^Rowan Marsh is arrested$/);
+  const held = heldNow(taken.world, "2016-05-18");
+  assert.equal(held.until, "2016-05-20", "three days with an ordinary lawyer, and half of it with that crowd outside");
+  assert.ok(people(taken.world) > people(run(start, "2016-05-17").world), "more people are behind him for it");
+  assert.match(advisorVotesBlock(taken.world, { date: "2016-05-18", beats: [] }), /\[In custody\].*out on 2016-05-20/); assert.match(skipVotesBlock(taken.world, { from: "2016-05-18", to: "2016-05-25", beats: [], orders: false }), /\[In custody\]/);
+  const out = play(taken.world, "2016-05-24", "2016-05-18");
+  assert.match(out.events[0].title, /^Rowan Marsh is out$/); assert.equal(heldNow(out.world, "2016-05-24"), null); assert.doesNotMatch(skipVotesBlock(out.world, { from: "2016-05-24", to: "2016-05-25", beats: [], orders: false }), /custody/);
+  // One of his own people is quicker, from the day he names them.
+  const circle = { people: [{ name: "Livia Marchetti", group: "circle", status: "active" }, { name: "Priya Nair", group: "people", status: "active" }] }, own = { ...taken.world, circle };
+  const named = withStand(own, { do: "lawyer", who: "Livia Marchetti" }, { ...at, date: "2016-05-18" });
+  assert.equal(named.problem, undefined); assert.equal(lawyerOf(named.world), "Livia Marchetti"); assert.equal(heldNow(named.world, "2016-05-18").until, "2016-05-19");
+  assert.match(withStand(own, { do: "lawyer", who: "Priya Nair" }, at).problem, /isn't one of your people/);
+  assert.equal(lawyerOf({ ...named.world, character: normalizeCharacter(JSON.parse(JSON.stringify(named.world.character))) }), "Livia Marchetti", "kept in a save");
+  // Out by an Action, or by his word in the chat, whatever the lawyer does.
+  const free = fileVoteReply(taken.world, "[STAND] do: out", { ...at, date: "2016-05-18" }).world;
+  assert.equal(heldNow(free, "2016-05-18"), null); assert.ok(!play(free, "2016-05-24", "2016-05-18").events.some((event) => /is out/.test(event.title)));
+});
+
+test("where nobody can vote them out he is in for longer; abroad there is a warrant, and it waits; nobody arrests a leader, or a name they can't put a face to", () => {
+  const hard = strong(); hard.politicalActors.byPolity[GB].politicalSystem.representation = "elite_factions";
+  assert.equal(heldNow(play(demand(hard), "2016-05-18").world, "2016-05-18").until, "2016-05-25");
+  const abroad = strong(); abroad.person = { ...abroad.person, at: "France" };
+  const wanted = play(demand(abroad), "2016-05-18").world;
+  assert.ok(race(wanted).hits.at(-1).warrant); assert.equal(heldNow(wanted, "2016-05-18"), null);
+  const back = play({ ...wanted, person: { ...wanted.person, at: GB } }, "2016-05-19", "2016-05-18");
+  assert.match(back.events[0].title, /is arrested/); assert.ok(heldNow(back.world, "2016-05-19"));
+  const hidden = play(demand(strong(), { as: "The Emperor" }), "2016-06-03").world;
+  assert.ok(!race(hidden).hits.some((one) => one.on === "him"));
+  const leader = strong(); leader.politicalActors.byPolity.France = { politicalSystem: { type: "semi_presidential", representation: "electoral" }, parties: [], leader: { name: player, title: "President" }, government: { approval: 50, stability: 60, headOfGovernment: player, headOfState: player } };
+  assert.ok(!race(play(demand(leader), "2016-06-03").world).hits.some((one) => one.on === "him"));
 });

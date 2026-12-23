@@ -40,7 +40,8 @@ export const THREATS = Object.freeze({
 const THREATENS = 0.5;                                  // of what it rests on, how much more it counts for being said
 const KEPT = 0.3, EMPTY = 0.35, WORD = [0.2, 1.6];      // what each one he carried out, or let go, does to his word
 export const TO_DO_IT = 30;                             // how many days after a refusal before it was only talk
-const AFRAID = 0.15;                                    // a threat worth so much of how steady they are, and they leave him alone
+const DIGS_IN = 1.3;                                    // how much more than steady they are it takes: nobody hands a country over for the asking
+const AFRAID = 0.15, UNEASY = 0.08;                     // a threat worth so much of that, and they leave him alone, or think twice first
 const WORRIED = 0.25;                                   // with so much of it behind him, he worries them
 const SHUT_OUT = 0.5;                                   // what his people inside, and his guards, are still worth once they went for them
 const STREETS = 0.15;     // of a country's people behind him, how many are all of it
@@ -60,8 +61,8 @@ export const wordOf = (world, { player = "", as = "", date = "" } = {}) => {
 };
 // Whether they know who is behind it: a name of his that nobody has found out leads them to nothing of his.
 export const hiddenAs = (world, as) => { const one = clean(as) && normalizeCharacter(world?.character).identities.find((each) => fold(each.name) === fold(as)); return Boolean(one) && one.status !== "burned"; };
-// What stands behind a demand of his, and how steady the country is: { rows: [{ key, name, got, most, why }], sum, steady, share }, `share` where
-// he would start, of 100. `as`: the identity he makes it as, whose name they are afraid of. `threat`: what he says follows, one of THREATS;
+// What stands behind a demand of his, and how steady the country is: { rows: [{ key, name, got, most, why }], sum, steady, takes, share }, `takes` what
+// it needs of him to be handed over, `share` where he would start, of 100. `as`: the identity he makes it as, whose name they are afraid of. `threat`: what he says follows, one of THREATS;
 // `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
 export const behindHim = (world, country, { date = "", player = "", as = "", threat = "", done = "", hits = [] } = {}) => {
   const character = normalizeCharacter(world?.character), grip = gripOf(world, country, { date, player, people: crowdOf(world, country, date) }), row = (key) => grip.rows.find((one) => one.key === key) || { got: 0, why: [] };
@@ -79,11 +80,12 @@ export const behindHim = (world, country, { date = "", player = "", as = "", thr
   ].map((one) => ({ ...one, got: Math.round(bounded(one.got, BEHIND_MOST[one.key])), most: BEHIND_MOST[one.key] }));
   const got = Object.fromEntries(rows.map((one) => [one.key, one.got])), rests = { ...got, need: Math.min(got.need, Math.round(worth(others) * 1.5)) };
   const can = Object.keys(THREATS).filter((key) => rests[THREATS[key].on] > 0), word = wordOf(world, { player, as, date });
-  if (can.includes(threat)) rows.push({ key: "threat", name: "Your threat", got: Math.round(bounded(rests[THREATS[threat].on] * THREATENS * word.value, BEHIND_MOST.threat)), why: [word.says], most: BEHIND_MOST.threat });
+  // (Once he has done it, it is no longer hanging over them: they feel it instead, in how steady they are.)
+  if (can.includes(threat) && !done) rows.push({ key: "threat", name: "Your threat", got: Math.round(bounded(rests[THREATS[threat].on] * THREATENS * word.value, BEHIND_MOST.threat)), why: [word.says], most: BEHIND_MOST.threat });
   const sum = rows.reduce((all, one) => all + one.got, 0), steady = Math.max(10, Math.round(feelingOf(world, country)?.stability ?? STEADY));
-  // (Once he has done it there is nothing left to hold back for.)
-  const afraid = !done && (rows.find((one) => one.key === "threat")?.got || 0) >= steady * AFRAID, how = sum >= steady ? "gives" : sum < steady * WORRIED ? "laughs" : afraid ? "stalls" : "fights";
-  return { rows, sum, steady, how, can, share: Math.round((1000 * sum) / Math.max(1, sum + steady)) / 10 };
+  const takes = Math.round(steady * DIGS_IN), hangs = rows.find((one) => one.key === "threat")?.got || 0;
+  const how = sum >= takes ? "gives" : sum < takes * WORRIED ? "laughs" : hangs >= takes * AFRAID ? "stalls" : hangs >= takes * UNEASY ? "wavers" : "fights";
+  return { rows, sum, steady, takes, how, can, share: Math.round((1000 * sum) / Math.max(1, sum + takes)) / 10 };
 };
 // How they answer today: { days, says }, and what they are doing about one he has made already.
 export const GIVES_IN = 3, STALLS = 30;
@@ -91,6 +93,7 @@ const ANSWERS = Object.freeze({
   gives: ["They'd give in within three days.", "They're about to give in."],
   stalls: ["They'd play for time, and leave you alone: they're afraid of what you'd do. You'd have thirty days to bring more.", "They're playing for time. They're afraid of what you'd do, so they leave you alone."],
   fights: ["They'd hit back. You worry them, and nothing holds them off. You'd have thirty days to bring more.", "They're hitting back. You worry them, and nothing holds them off."],
+  wavers: ["They'd think twice, then hit back. The threat worries them, but not enough. You'd have thirty days to bring more.", "They're weighing it up. The threat worries them, but it won't hold them off for long."],
   laughs: ["They'd laugh at it, and do nothing. You'd have thirty days to change that.", "They're not taking you seriously."],
 });
 export const answerOf = ({ how }) => ({ days: how === "gives" ? GIVES_IN : STALLS, says: ANSWERS[how][0], now: ANSWERS[how][1] });
