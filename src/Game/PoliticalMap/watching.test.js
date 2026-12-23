@@ -45,6 +45,17 @@ test("one nobody beside it holds is landed on from the nearest beach", () => {
   assert.equal(frontOf(model, "no such area", new Set(["France"]), holderAt), null);
 });
 
+test("his own army, with no land anywhere, comes ashore on the coast, or over the border where there is none", () => {
+  const edges = (area) => shapes.areas.get(area).flat().map((arc) => (arc < 0 ? ~arc : arc)), sea = (key) => model.sides.get(key).length < 2;
+  const on = (keys, [x, y]) => keys.some((key) => { const arc = shapes.near[key]; for (let at = 0; at < arc.length; at += 2) if (arc[at] === x && arc[at + 1] === y) return true; return false; });
+  for (const country of ["Libya", "Kuwait", "Luxembourg", "Bhutan"]) for (const area of [...model.holderOf].filter(([id, who]) => who === country && shapes.areas.has(id)).map(([id]) => id)) {
+    const front = frontOf(model, area, new Set(["The Vanguard"]), holderAt), keys = edges(area), coast = keys.filter(sea), border = keys.filter((key) => model.sides.get(key).some((id) => id !== area && holderAt(id) !== country));
+    assert.ok(front?.far > 0, `${country} ${area}`);
+    assert.ok(on(coast.length ? coast : border.length ? border : keys, front.arcs[0]), `${country} ${area} from the right side of it`);
+    assert.ok(groundOf(shapes, front).line(front.far * 0.3).length > 0, `${country} ${area} has a line`);
+  }
+});
+
 test("the days of a war end exactly where the save is, and nothing in the save is changed", () => {
   const before = JSON.stringify(world), line = timelineOf(world, { from: START, to: "2016-04-10" });
   assert.equal(line.days.length, 41);

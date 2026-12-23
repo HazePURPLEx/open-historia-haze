@@ -12,13 +12,15 @@ import { movementsOf } from "../../movements.js";
 import { seatsOf } from "../../races.js";
 import { countOf } from "../../workshopRecords.js";
 import { jobText, workersOf } from "../../workers.js";
+import { hisArmies } from "../../wars.js";
 import { provincesOf, tableProvince } from "../provinces.js";
 import { followingsOf } from "./faith.js";
 
 const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power" });
 // What counts most first: how the rows stand on a card.
-const ORDER = Object.freeze(["seat", "movement", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
+const ORDER = Object.freeze(["army", "seat", "movement", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const list = (value) => (Array.isArray(value) ? value : []);
 
 export const hisPlaces = (world, { date = "", find = () => null, provinceAt = () => "" } = {}) => {
   const by = new Map();
@@ -40,6 +42,14 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     if (!id) continue;
     if (!by.has(id)) by.set(id, []);
     by.get(id).push({ kind: "robot", name: clean(one.what), say: "At war", open: one.force.kind === "guards" ? OPEN.business : OPEN.robot, count: one.force.count });
+  }
+  // What an army of his own holds.
+  const armies = new Set(hisArmies(world));
+  if (armies.size) for (const one of provincesOf(world)) {
+    const who = armies.has(one.holder) ? one.holder : list(one.parts).find((part) => armies.has(part.holder))?.holder;
+    if (!who) continue;
+    if (!by.has(one.id)) by.set(one.id, []);
+    by.get(one.id).push({ kind: "army", name: who, say: who === one.holder ? "Holds it" : "Holds some of it", open: "", count: 1 });
   }
   // A robot is where its job is; one with no place of its own is with him.
   for (const robot of workersOf(world?.character)) {
@@ -72,7 +82,7 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
 };
 
 // How much of him is in a place, 0 to 100, for the colour of it: a home and a business weigh most, and more of a kind weighs less.
-const WEIGHS = Object.freeze({ seat: 20, movement: 15, home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
+const WEIGHS = Object.freeze({ army: 60, seat: 20, movement: 15, home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
 export const holdOf = (rows) => {
   const kinds = {};
   for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (["robot", "faith", "movement"].includes(row.kind) ? Math.log10(1 + row.count) : 1);

@@ -9,7 +9,7 @@
 // the same. The country's own record (politicalActors, government.approval and .stability) stays the one place Support and
 // Stability are read from: it is written from here.
 //
-//   countrySums  [{ country, on, start, now: { growth, jobs, … }, lasting, scar, yours: { <part>: n }, trends, log: [{ date, stat, by, what, chat }], led: { date, support }, healed }]
+//   countrySums  [{ country, on, start, now: { growth, jobs, … }, lasting, scar, yours: { <part>: n }, firms: { <part>: n }, trends, log: [{ date, stat, by, what, chat }], led: { date, support }, healed }]
 //
 // `led`: when whoever leads it now took over in the game, and what Support began again at. `healed`: what was only told in the chat
 // has been taken off what lasts (withChatHealed). `real`: { now, lasting, scar }, what the calendar's own events alone have done,
@@ -20,6 +20,7 @@ import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameD
 import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { SIZES } from "./powerLines.js";
 import { contractCountries, contractParts } from "./stateContracts.js";
+import { companyParts } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
 
 export const STATS = Object.freeze(["support", "stability"]);
@@ -64,6 +65,7 @@ export const normalizeSums = (raw) => list(raw).map((entry) => {
   return {
     country, on: entry.on, ...sums, ...(isGameDate(entry.led?.date) && num(entry.led.support) !== null ? { led: { date: entry.led.date, support: bounded(entry.led.support) } } : {}), ...(entry.healed === true ? { healed: true } : {}),
     ...(whole15(entry.real?.now) ? { real: { now: whole15(entry.real.now), lasting: some(entry.real.lasting), scar: some(entry.real.scar) } } : {}),
+    ...(Object.keys(some(entry.firms)).length ? { firms: some(entry.firms) } : {}),
     log: list(entry.log).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what), ...(row?.chat === true ? { chat: true } : {}) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST),
   };
 }).filter(Boolean);
@@ -113,14 +115,18 @@ const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world
 // from his staff each time, never added up skip by skip. (A company is in the country he lives in, or in the one it was opened in:
 // ventureAbroad.js. One his AIs run, and robots, count for no jobs: his yes, 21:59.)
 // And what he does for a government, for as long as he does it (stateContracts.js): `date`, the day it is asked for.
-const yoursIn = (world, country, counted = null, date = "") => some({ jobs: jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)), ...contractParts(world?.deals, country, date) });
+// And what his companies do there beside giving work (industry.js), kept as `firms` from one count to the next.
+const firmsIn = (world, country) => some(companyParts(world?.ventures, country, world?.person?.home));
+const yoursOf = (jobs, firms, contracts) => some(Object.fromEntries(PART_KEYS.map((part) => [part, (part === "jobs" ? jobs || 0 : 0) + (firms?.[part] || 0) + (contracts?.[part] || 0)])));
+const yoursIn = (world, country, counted = null, date = "", firms = firmsIn(world, country)) => yoursOf(jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)), firms, contractParts(world?.deals, country, date));
+const withFirms = ({ firms: _was, ...entry }, firms) => (Object.keys(firms).length ? { ...entry, firms } : entry);
 // A country's sums begun from its record on `date`, where it has none yet.
 export const withSumsBegun = (world, country, date) => {
   if (sumsOf(world, country) || !isGameDate(date)) return world;
   const now = feelingOf(world, country);
   if (!now) return world;
   const start = startOf(country, now);
-  return keep(world, { country, on: date, start, now: { ...start }, lasting: {}, scar: {}, yours: yoursIn(world, country, null, date), trends: trendsOf(country), log: [], healed: true });
+  return keep(world, withFirms({ country, on: date, start, now: { ...start }, lasting: {}, scar: {}, yours: yoursIn(world, country, null, date), trends: trendsOf(country), log: [], healed: true }, firmsIn(world, country)));
 };
 
 const noted = (entry, rows) => ({ ...entry, log: [...entry.log, ...rows.map((row) => ({ ...row, by: Math.round(row.by * 10) / 10, what: clean(row.what) }))].slice(-LOG_MOST) });
@@ -164,9 +170,9 @@ export const withSumsSaid = (world, country, said, date) => {
   return !entry || !given.length ? world : keep(world, given.reduce((next, stat) => pushed(next, { stat, to: said[stat], date, what: "your Action" }), entry));
 };
 // How many work for him, as they stand in `at`, or `staff` of them: what they give his country from here on.
-export const withSumsYours = (world, country, at = world, staff = null, date = "") => {
-  const entry = sumsOf(world, country), yours = entry && yoursIn(at, country, staff, date || entry.on);
-  return !entry || JSON.stringify(entry.yours) === JSON.stringify(yours) ? world : keep(world, { ...entry, yours });
+export const withSumsYours = (world, country, at = world, staff = null, date = "", does = null) => {
+  const entry = sumsOf(world, country), firms = entry && (does ? some(does) : firmsIn(at, country)), yours = entry && yoursIn(at, country, staff, date || entry.on, firms);
+  return !entry || JSON.stringify([entry.yours, entry.firms || {}]) === JSON.stringify([yours, firms]) ? world : keep(world, withFirms({ ...entry, yours }, firms));
 };
 // The country's own record written from its sums, whatever else wrote on it meanwhile.
 export const withSumsOnRecord = (world, country) => {
@@ -242,11 +248,11 @@ export const statsDay = (state, { date, given }) => {
   for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => fold(push.country) === fold(country)));
   // (Where enough people work for him that a country would notice, its numbers are followed from then on.)
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
-  if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date);
+  if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date, counted.does?.[country] || {});
   // What he does for a government begins and ends on its own day, whether or not his companies did their books on it (stateContracts.js).
   for (const country of contractCountries(next?.deals, date)) next = withSumsBegun(next, country, date);
   for (const entry of normalizeSums(next?.countrySums)) {
-    const yours = some({ jobs: entry.yours.jobs, ...contractParts(next?.deals, entry.country, date) });
+    const yours = yoursOf(entry.yours.jobs, entry.firms, contractParts(next?.deals, entry.country, date));
     if (Object.keys(yours).length !== Object.keys(entry.yours).length || Object.entries(yours).some(([part, by]) => entry.yours[part] !== by)) next = keep(next, { ...entry, yours });
   }
   return next === state.world ? state : { ...state, world: next };

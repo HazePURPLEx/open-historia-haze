@@ -76,7 +76,7 @@ test("somebody may front it: it is his all the same, until they are gone", () =>
   assert.equal(leaderOf(won, KSA).name, "Denise Okafor"); assert.equal(leaderOf(won, KSA).title, "Ruler");
   assert.deepEqual(frontedFor(won), [{ country: KSA, front: "Denise Okafor" }]);
   assert.ok(countriesHeLeads(won, player).includes(KSA)); assert.equal(gripOf(won, KSA, { date: day, player }).value, 100);
-  assert.match(advisorOfficeText(won, player), /runs Saudi Arabia from behind Denise Okafor, who leads it in name\..*\[LAW\]/); assert.match(skipOfficeBlock(won, player), /Denise Okafor carries out what he orders/);
+  assert.match(advisorOfficeText(won, player), /runs Saudi Arabia from behind Denise Okafor, who leads it in name\..*\[LAW\]/); assert.match(skipOfficeBlock(won, player), /it does what he orders and nothing he did not/);
   const other = withStand(won, { for: "rule", country: KSA, front: "Priya Nair" }, { ...at, date: day }).world;
   assert.equal(leaderOf(other, KSA).name, "Priya Nair"); assert.deepEqual(frontedFor(other), [{ country: KSA, front: "Priya Nair" }]);
   const himself = withStand(other, { for: "rule", country: KSA, front: player }, { ...at, date: day }).world;

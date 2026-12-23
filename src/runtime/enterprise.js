@@ -3,7 +3,9 @@ import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { beginPrototype } from "./factoryResearch.js";
 import { withKnownTechs } from "./science.js";
 import { netWorthOf, normalizeCharacter, sharesAmong, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
-import { normalizeVentures, companyBoost, directorRoleOf } from "./ventures.js";
+import { normalizeVentures, companyBoost, directorRoleOf, VENTURES_MOST } from "./ventures.js";
+import { BARGAIN, badTimes, listedAsVenture } from "./firmsForSale.js";
+import { whereSaid } from "./regions/whereSaid.js";
 import { aisOf, powerAtWork } from "./ais.js";
 import { applyMarketLines, dividendPerShare, findIssuer, isListedOn, nextDividendDate, picksOf, priceOn, readMarketLines, registryOf, sectorDemand, SECTORS, withRegistry } from "./marketRegistry.js";
 import { futureKnowledgeOf } from "./foresight.js";
@@ -795,7 +797,8 @@ function investmentCommand(w,e,cmd,date) {
   const needed=Math.max(0.1,(TAKEOVER_PREMIUM-(stakeOf(e,issuer.id)>=INFLUENCE?0.1:0))*negotiator(w));
   requireThat(premium>=needed,"The board turned the offer down: it wants at least "+Math.ceil(needed*100)+"% over the price. Nothing was paid.");
   const rest=issuer.shares-m.units;
-  const cost=Math.round(rest*price*(1+premium));
+  // (Half of it where the country it is in is having bad times: firmsForSale.js.)
+  const cost=Math.round(rest*price*(1+premium)*(badTimes(w,whereSaid(issuer.location)?.country)?BARGAIN:1));
   const parent=cmd.company ? normalizeCharacter(w.character).businesses.find(b=>b.account&&key(b.name)===key(cmd.company)) : null;
   requireThat(!cmd.company || parent,"Choose one of your companies with an account.");
   if (parent) { const firm={id:parent.id,name:parent.name}; requireThat(cash(w,firm)>=cost,parent.name+" cannot pay "+(cost/100)+"."); w=move(w,e,firm,-cost,"Takeover of "+issuer.name,date); }
@@ -804,23 +807,35 @@ function investmentCommand(w,e,cmd,date) {
   const value=issuer.shares*price/100;
   const earnings=Math.round(issuer.revenue*issuer.margin);
   const business={id,name:issuer.name,kind:(SECTORS.find(x=>x.key===issuer.sector)?.label||"")+" company",status:"running",account:true,bank:Math.round(earnings*0.25),stake:100,
-    since:date,acquired:date,value,worthAuto:value,books:[{date,text:"Acquired",amount:0}],...(parent?{heldBy:"",parent:parent.name}:{})};
+    since:date,acquired:date,value,books:[{date,text:"Acquired",amount:0}],...(parent?{heldBy:"",parent:parent.name}:{})};
   w={...w,character:normalizeCharacter({...w.character,businesses:[...normalizeCharacter(w.character).businesses.filter(b=>b.id!==id),business]})};
-  e.acquisitions=[...(e.acquisitions||[]),{issuer:issuer.id,business:id,name:issuer.name,date,cost,earnings,parent:parent?.name||""}];
+  const bought={issuer:issuer.id,business:id,name:issuer.name,date,cost,earnings,parent:parent?.name||""};
+  w=withItsPeople(w,issuer,bought,date);
+  e.acquisitions=[...(e.acquisitions||[]),bought];
   issuer.delisted=date; issuer.acquiredBy=e.player;
   m.realised+=0; m.basis+=cost; m.units=issuer.shares; m.eligible=false; m.last={date,side:"takeover",units:rest,value:cost,fee:0};
   return w;
 }
-// Each acquired company earns into its own account, at its sector's demand that month.
+// It comes with its people, its places and its share of the trade, as a company of his to run (firmsForSale.js), which earns what it earned.
+// Where he has as many companies as there can be, it stays an income, as every takeover was before 23 December.
+function withItsPeople(w,issuer,bought,date) {
+  const v=normalizeVentures(w.ventures);
+  if (v.ventures.length>=VENTURES_MOST.ventures || v.ventures.some(x=>x.id===bought.business || key(x.name)===key(issuer.name))) return w;
+  bought.venture=bought.business;
+  return {...w,ventures:{...w.ventures,ventures:[...v.ventures,listedAsVenture({name:issuer.name,sector:issuer.sector,revenue:issuer.revenue,margin:issuer.margin,location:issuer.location,owner:issuer.name},bought.business,date)]}};
+}
+// Each acquired company earns into its own account, at its sector's demand that month. One from before it came with its people has them from
+// here on, and earns by them.
 function settleAcquisitions(w,e,from,to) {
   const days=diffGameDays(from,to);
   if (!(days>0)) return w;
   for (const a of e.acquisitions||[]) {
     const issuer=issuerById(e,a.issuer);
     const f={id:a.business,name:a.name};
-    if (!company(w,f) || !issuer) continue;
+    if (a.venture || !company(w,f) || !issuer) continue;
     const sum=Math.round(a.earnings*days/365*sectorDemand(registryOf(e).seed,issuer.sector,to)*100);
     if (sum>0) w=move(w,e,f,sum,a.name+" earnings",to,true);
+    w=withItsPeople(w,{...issuer,name:a.name},a,to);
   }
   return w;
 }

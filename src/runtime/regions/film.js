@@ -17,7 +17,7 @@
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
 import { EFFORT, normalizeFight } from "../warFight.js";
 import { armyOf } from "../warForces.js";
-import { leadsOf } from "../wars.js";
+import { isOwn, leadsOf, ownArmy } from "../wars.js";
 import { regionsOf } from "./kept.js";
 import { provinceAt, tableProvince, widthAt } from "./provinces.js";
 import { clean, list } from "./words.js";
@@ -74,7 +74,7 @@ export const warFilm = (world, warId, { from = "", to = "" } = {}) => {
     // How each army stood: fresh when it began, and as it is now on its last day.
     const tired = (side) => Math.round(100 - (100 - now[side]) * Math.min(1, day / all));
     const armies = [...leads.map((who, side) => ({ who, side, lead: true, size: fight.aims[side].size })), ...fight.came.filter((one) => before(one.from) && !leads.includes(one.who)).map((one) => ({ who: one.who, side: one.side, lead: false, size: one.size }))]
-      .map(({ who, side, lead, size }) => { const force = armyOf(world, who); return { who, side, lead, thousands: Math.round(force.size * (lead && side === 1 ? Math.max(EFFORT[size], EFFORT.large) : EFFORT[size]) * 10) / 10, quality: Math.round(force.quality), condition: lead ? tired(side) : Math.round(force.condition) }; });
+      .map(({ who, side, lead, size }) => { if (lead && isOwn(war, side)) { const his = ownArmy(fight, date); return { who, side, lead, thousands: Math.round(his.size * 10) / 10, quality: his.quality, condition: Math.round(his.condition) }; } const force = armyOf(world, who); return { who, side, lead, thousands: Math.round(force.size * (lead && side === 1 ? Math.max(EFFORT[size], EFFORT.large) : EFFORT[size]) * 10) / 10, quality: Math.round(force.quality), condition: lead ? tired(side) : Math.round(force.condition) }; });
     frames.push({ date, day, holders, going, armies, strikes: strikesOn(world, war, date, day, { going, parties, armies, leads }), said: lines(war, fight, takes, date, leads) });
   }
   return frames;

@@ -14,6 +14,8 @@ import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoney
 import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
 import { leaderOf } from "./socialFeed.js";
+import { settleFirmsBought } from "./firmsForSale.js";
+import { companyDoes } from "./industry.js";
 import { settleBuiltOn } from "./ventureReach.js";
 import { settleAbroad, staffAbroad, staffIn } from "./ventureAbroad.js";
 import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, shareOf, unitOf, venturesOwners, VENTURES_MOST } from "./ventures.js";
@@ -139,7 +141,8 @@ const asOneLine = (rows, posted) => {
 // `staffDays`: who works for him after each count, [{ date, staff }], from the day the skip began, for the country's jobs
 // (countrySums.js counts the same people: not a closed business's, nor one run by his AIs).
 // `staff` is those at home, `abroad` those in each other country, where he has any (ventureAbroad.js).
-const staffOn = (record, home) => { const abroad = staffAbroad(record, home); return { staff: staffIn(record, home, home), ...(Object.keys(abroad).length ? { abroad } : {}) }; };
+// `does`: what his companies do for each country beside (industry.js), where they do anything.
+const staffOn = (record, home) => { const abroad = staffAbroad(record, home), does = companyDoes(record, home); return { staff: staffIn(record, home, home), ...(Object.keys(abroad).length ? { abroad } : {}), ...(Object.keys(does).length ? { does } : {}) }; };
 export const settleBusiness = (world, player, { from = "", to = "", lines = [], orders = [] } = {}) => {
   const began = normalizeVentures(world?.ventures);
   const steps = booksSteps(began, from, to);
@@ -159,7 +162,8 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     const filed = settleVentures(next.ventures, to, to, { lines, routines: routinesOf(next), owners, funds, unmanaged: next.ventures, orders });
     // (Where its next books begin is kept: the days of this skip are counted in them.)
     const books = isGameDate(from) ? { ...began.books, to: booksFrom(began, from) } : began.books;
-    return { world: { ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, steps, staffDays, totals, notes: filed.notes, paid, managed, changed: Boolean(filed.recordChanged) };
+    const bought = settleFirmsBought({ ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, player, lines, { date: to, orders });
+    return { world: bought.world, steps, staffDays, totals, notes: [...filed.notes, ...bought.notes], paid, managed, changed: Boolean(filed.recordChanged) || bought.notes.length > 0 };
   }
   for (const [index, [start, end]] of steps.entries()) {
     // Each company's manager under its standing policy (companyDesk.js): staff and marketing for the days set before the
@@ -233,7 +237,9 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
       ...(sheet.businesses ? { businesses: sheet.businesses.map((firm) => (firm.books?.length ? { ...firm, books: asOneLine(firm.books, posted) } : firm)) } : {}),
     } };
   }
-  return { world: next, steps, staffDays, totals, notes, paid, managed, changed };
+  // Last, a firm an Action of his bought: it is his from the end of the skip.
+  const bought = settleFirmsBought(next, player, lines, { date: to, orders });
+  return { world: bought.world, steps, staffDays, totals, notes: [...notes, ...bought.notes], paid, managed, changed: changed || bought.notes.length > 0 };
 };
 
 // --- What changed -----------------------------------------------------------------------------------
@@ -247,6 +253,7 @@ export const businessChanged = (before, after) => {
   return normalizeVentures(after?.ventures).ventures.flatMap((now) => {
     const was = had.get(now.id);
     if (now.stage === "closed") return was && was.stage !== "closed" ? [{ size: Infinity, line: `${now.name} has closed.` }] : [];
+    if (!was && now.bought) return [{ size: Infinity, line: `${now.name} is yours, with its ${Number(now.staff) === 1 ? "one person" : `${(Number(now.staff) || 0).toLocaleString("en-GB")} people`}.` }];
     if (!was) return [{ size: Infinity, line: `${now.name} has started.` }];
     const moved = [gained(now.staff, was.staff, "person on staff", "people on staff"), gained(now.sites, was.sites, "place", "places"), gained(now.audience, was.audience, unitOf(now))].filter(Boolean);
     return moved.length ? [{ size: Math.abs((now.staff || 0) - (was.staff || 0)), line: `${now.name}: ${moved.join(", ")}.` }] : [];

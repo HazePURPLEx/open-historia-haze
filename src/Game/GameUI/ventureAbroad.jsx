@@ -1,28 +1,24 @@
 /*! Open Historia — a company of his in other countries, on its card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Where it is, in a sentence ("A giant in the United Kingdom, known in France"), each of its places abroad in a row that opens that
+// Each of its places abroad in a row that opens that
 // company's own card, and the button that takes it to another country (runtime/ventureAbroad.js). It opens at the next count and is paid
 // for then, as another location at home is.
 import React, { useMemo, useState } from "react";
-import { withThe } from "../../runtime/hisOffice.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { millions } from "../../runtime/regions/stats.js";
 import { GROWING_STAGES, monthlyIncome, ownerOf, unitOf } from "../../runtime/ventures.js";
-import { branchesOf, countriesFor, openCostOf, peopleOf, whereItIs } from "../../runtime/ventureAbroad.js";
+import { branchesOf, countriesFor, openCostOf, peopleOf } from "../../runtime/ventureAbroad.js";
 
 const soft = { color: "rgba(255,255,255,0.62)", fontSize: "0.75rem", lineHeight: 1.45 };
 const button = { background: "transparent", border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.18))", borderRadius: "999px", color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 600, minHeight: "36px", padding: "0.3rem 0.8rem" };
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
-const named = (country) => withThe(polityDisplayName(country));
 
 export function VentureAbroad({ record, venture, home, owners, fmt, locked, busy, open, onOpen, onAsk, onCancel }) {
   const [picking, setPicking] = useState(false), [where, setWhere] = useState("");
-  const there = useMemo(() => branchesOf(record, venture), [record, venture]), said = useMemo(() => whereItIs(record, venture, home), [record, venture, home]);
+  const there = useMemo(() => branchesOf(record, venture), [record, venture]);
   const may = !locked && !venture.branchOf && GROWING_STAGES.includes(venture.stage) && ownerOf(venture, owners) !== "other", places = useMemo(() => (picking ? countriesFor(record, venture, home) : []), [picking, record, venture, home]);
   const waiting = venture.openIn || [], cost = openCostOf(venture);
   if (!there.length && !waiting.length && !may) return null;
-  const sentence = said.map(({ word, country }) => `${word} in ${named(country)}`).join(", ");
   return <div style={{ borderTop: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))", display: "grid", gap: "0.35rem", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
-    {sentence && <div data-no-translate style={{ fontSize: "0.86rem", fontWeight: 700 }}>{`${sentence[0].toUpperCase()}${sentence.slice(1)}.`}</div>}
     {there.map((one) => <button type="button" key={one.id} className="oh-tap-row" aria-expanded={open === one.id} onClick={() => onOpen(open === one.id ? "" : one.id)} style={{ alignItems: "baseline", background: "transparent", border: "none", color: "inherit", cursor: "pointer", display: "flex", flexWrap: "wrap", font: "inherit", gap: "0.1rem 0.8rem", justifyContent: "space-between", padding: "0.3rem 0", textAlign: "left", width: "100%" }}>
       <span data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700 }}>{polityDisplayName(one.country)}{one.place && one.place !== one.country ? <span style={soft}> · {one.place}</span> : null}</span>
       <span style={soft}><span data-no-translate>{count(one.audience)}</span> <span>{unitOf(one)}</span> · <span data-no-translate>{count(one.staff)}</span> <span>staff</span> · <span data-no-translate>{fmt(monthlyIncome(one) - one.costs, { signed: true })}</span> <span>a month</span> <span aria-hidden="true">{open === one.id ? "▴" : "▾"}</span></span>

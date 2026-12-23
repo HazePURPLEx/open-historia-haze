@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/wars.js (ownArmy), hisPart.js; GameUI/power/OwnArmy.jsx (docs/integration/his-own-army/README.md).
+  {
+    id: "2026-12-an-army-of-your-own",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "An army of your own",
+      items: [
+        "Send your robots and guards into a country as an army of your own, with a name you give it. It's under Wars in Power, or just tell your Advisor.",
+        "You're told the odds first: what yours are worth, what that country is worth, and who would come to its help.",
+        "Watch it land on the map. Tell it to attack, hold, go home or ask for peace, and send more whenever you like.",
+        "What it takes, it holds, with your army's name on the map. A country it takes does what you say.",
+      ],
+    }],
+  },
   // runtime/races.js, inCharge.js; GameUI/power/StandPart.jsx (politics-rework/plan.md, "Four ways to the top"; the-map, steps 6 and 7).
   {
     id: "2026-12-stand-and-win",
@@ -66,6 +81,22 @@ const NEW_UPDATES = [
         "Lead the party in power and the country is yours that day. Lead another one, and win the general election: 650 seats, counted region by region on the map.",
         "Found a party of your own, or put somebody of yours up instead of you.",
         "Once you lead a country, spend its money on any province from its card: jobs, hospitals, homes, police, or rebuilding what was hit. You can call the election early too.",
+      ],
+    }],
+  },
+  {
+    // runtime/firmKnown.js, firmsForSale.js, industry.js, ventures.js suppliedIn (business-rework/plan.md, step 3, "Owning it").
+    id: "2026-12-owning-an-industry",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Own an industry",
+      items: [
+        "Buy a firm that's already there, in any country and any trade: gyms in France, a farm in Kansas, a bank in Cardiff. Press Buy a firm in Ventures, or tell your Advisor.",
+        "It comes with its people, its places and its customers, and its manager stays. A listed company you take over does too. When a country's having bad times, its firms go at half price.",
+        "Choose what each company is known for: cheap, the best, good to work for, or not to be crossed. Each one changes how it earns, and what the country gets from it.",
+        "Let one of yours supply another, the farm to the cafés. Each one takes a tenth off what it costs to run, up to a quarter.",
+        "Lead a trade and own what supplies it, and that country can't do without you. It counts in how much say you have there.",
       ],
     }],
   },

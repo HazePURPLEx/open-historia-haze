@@ -26,12 +26,13 @@ function War({ war, open, onToggle, part }) {
   </article>;
 }
 
-// `part`: draws his own part in one (WarPart.jsx), on the Power screen.
-export function WarsTab({ world, part = null }) {
+// `part`: draws his own part in one (WarPart.jsx), on the Power screen; `own`: an army of his own (OwnArmy.jsx).
+export function WarsTab({ world, part = null, own = null }) {
   const cards = useMemo(() => warCards(world), [world]);
   const [turned, setTurned] = useState({});
-  if (!cards.length) return <p>No war is being fought. When one is, you'll see here who is winning and why.</p>;
+  if (!cards.length) return <div className="oh-country">{own}<p>No war is being fought. When one is, you'll see here who is winning and why.</p></div>;
   return <div className="oh-country">
+    {own}
     {cards.map((war) => { const open = turned[war.id] ?? war.open; return <War key={war.id} war={war} open={open} part={part} onToggle={() => setTurned((was) => ({ ...was, [war.id]: !open }))} />; })}
     <p>Wars play out by themselves as time passes. To change one, write an Action: what you write is what happens, and the war goes on from there.</p>
   </div>;
