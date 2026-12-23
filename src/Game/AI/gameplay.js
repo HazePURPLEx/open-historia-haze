@@ -22485,12 +22485,12 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
       const placed = splitRegionLines(world, war.rest, { events: merged.events, orders, country: homeNow(world) });
-      const { pushes, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, beats });
+      const { pushes, stands, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, beats, player: normalizeString(context.bundle.game?.country) });
       const refused = [...war.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, ...(stands.length ? { stands } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);

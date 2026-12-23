@@ -247,7 +247,7 @@ import { warsForAdvisor } from "../../runtime/warsTold.js";
 import { advisorHistoryBlock } from "../../runtime/regions/his/historyChanged.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { lifeFocusOn } from "./lifeFocus.js";
-import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
+import { acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { withNotRecorded } from "../../runtime/recordChanges.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
@@ -4145,7 +4145,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
     const stays = (text) => { if (!lifeView) return text; if (text) standing.push(text); return ""; };
     const directives = [
         lifeView ? stays(ADVISOR_LIFE_LETTERS_DIRECTIVE) : advisorPoliticalDiplomacy.text,
-        politics ? POLITICS_RULE : "",
+        // (Standing for something is told with the votes: runtime/votes.js advisorVotesBlock, races.js.)
         domesticAdvisorContext(worldData, {
             player: gameData?.country, life: lifeView, shared: isSharedMultiplayerSession(),
             chief: !recipient && !meetingMode && !discussionOnly && threadId === CHIEF_ADVISOR_THREAD,
