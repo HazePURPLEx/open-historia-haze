@@ -9,18 +9,24 @@
 ![The world](1-world.webp)
 
 ## Where it stands
-**Steps 1 to 5 are in the trunk, and more of steps 6 and 7 than was planned for the first night.** (Claude A, 23 December, 07:50.)
+**Steps 1 to 5 are in the trunk, and more of steps 6 and 7 than was planned for the first night.** (Claude A, 23 December, 09:25.)
 
 | In the game | Still to come |
 |---|---|
-| The map as his home, every province in the world by its English name | Contracts with a state, and lending to one |
+| The map as his home, every province in the world by its English name | What a firm of his is known for, buying firms worth running, owning the chain |
 | Real regions and figures for all six places in full: Britain, America's 50 states, France, Germany, China, Russia, Saudi Arabia | Standing for a seat, a party and Number 10; Britain's next general election as a day time stops for |
 | Wars you can watch, damage that lasts, looking back to any day | Being in charge: orders from the map |
-| Power, with a page for each of 144 people | His own part in a war |
+| Power, with a page for each of 144 people | An army of his own as a side of its own |
 | **America votes state by state, by electors,** and he can turn it | Movements, and taking a country |
 | **His companies in other countries,** each on the map, with jobs that count there | More of the casts' own politics |
+| **Contracts with a government, and lending to one:** paid, needed, and felt when he stops | |
+| **His part in a war:** help, his own robots and guards, and orders to whoever listens to him | |
 
 ![America votes, in the game](10-america-votes.webp)
+
+![His robots in a war, with Britain brought in by a favour](11-his-robots-in-a-war.webp)
+
+![His part in a war, on its page](12-his-part-in-a-war.webp)
 
 ## What the game becomes
 **He opens the game on this map.** Everything he does shows on it, and everything about a place is one click from it.
@@ -109,6 +115,10 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - Germany counts more people as out of work than others do. Its Länder are brought down alike, so that they match the country's own figure. (Claude A)
 - A company abroad costs what another location at home does, always has a manager, and starts a little less good than home. How many customers there are goes by people and what they earn. (Claude A)
 - Germany, France and the rest get their numbers followed from the day he employs enough people there for it to be noticed. (Claude A)
+- A contract with a government is worth what its size says to them, whatever he is paid. If they pull out, nobody goes short; if he does, they do, and their leader is blamed. (Claude A)
+- His robots and guards wear out after about four months of hard fighting and come home by themselves. None is lost, and his firm's income stays as it is while its guards are away. (Claude A)
+- Calling in a favour spends it: a leader who owed him one sends the army once. (Claude A)
+- An order from him never sends an army into a country with nuclear weapons. An Action can. (Claude A)
 - A name of his that nobody knows is him makes him no better known: Power counts his own name only, and says so to him alone. (Claude A)
 
 ![A politician's page, in the game](9-politician.webp)
