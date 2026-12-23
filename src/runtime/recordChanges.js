@@ -31,10 +31,12 @@ import { droppedThreads } from "./lifeThreads.js";
 import { normalizeVotes, votesMoved } from "./votes.js";
 import { jobText } from "./workers.js";
 import { normalizeSums, withSumsWoundBack } from "./countrySums.js";
+import { regionsMoved, withRegionsBack } from "./regions/days.js";
+import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "offices"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "offices"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -48,7 +50,7 @@ const schedulePlan = (raw) => {
 const NORMALIZE = {
   laws: normalizeLaws,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
-  votes: normalizeVotes, countrySums: normalizeSums,
+  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {},
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {} };
@@ -92,7 +94,7 @@ const wholeList = (key, idOf) => (now, was) => {
 };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
-  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country),
+  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack,
   laws: (_now, was) => normalizeLaws(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
@@ -105,6 +107,7 @@ const RESTORE = {
 const keptOf = (key, before, after) => {
   if (key === "phone") return phoneContactSnapshot(before, after);
   if (key === "offices") return officesMoved(before, after);
+  if (key === "regions") return regionsMoved(before, after);
   const was = NORMALIZE[key](before);
   if (RESTORE[key]) return was;
   const now = NORMALIZE[key](after);
@@ -538,7 +541,7 @@ const NOTES_OF = {
   domesticPolitics: () => ["Political career or office updated"],
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
-  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"],
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"],
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
     const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));

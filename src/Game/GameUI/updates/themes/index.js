@@ -54,8 +54,10 @@ import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 const LIVING_ATLAS_CHROME = { ...DIPLOMATIC_ATLAS_CHROME, button: { ...DIPLOMATIC_ATLAS_CHROME.button, background: "#f2c14e", borderColor: "#f2c14e" } };
+const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ffc04a", borderRadius: "999px", color: "#12171c" }, arrow: { background: "#1a2128", border: "1px solid #4d5963", borderRadius: "999px", color: "#f3f1ea" }, dot: { on: "#ffc04a", off: "#4d5963", radius: "999px" }, skip: { color: "#b3bac0" } };
 
 export const THEMES = Object.freeze({
+  theMap: { Page: lazy(() => import("./TheMap.jsx")), chrome: THE_MAP_CHROME },
   livingAtlas: { Page: lazy(() => import("./LivingAtlas.jsx")), chrome: LIVING_ATLAS_CHROME },
   herTurn: { Page: lazy(() => import("./HerTurn.jsx")), chrome: HER_TURN_CHROME },
   contactSheet: { Page: lazy(() => import("./ContactSheet.jsx")), chrome: CONTACT_SHEET_CHROME },

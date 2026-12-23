@@ -30,9 +30,11 @@ import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileDealReply } from "../../runtime/deals.js";
 import { fileThreadReply } from "../../runtime/lifeThreads.js";
-import { fileVoteReply } from "../../runtime/votes.js";
+import { fileVoteReply, homeNow } from "../../runtime/votes.js";
 import { fileLawReply } from "../../runtime/hisOffice.js";
 import { withStatPushes } from "../../runtime/countrySums.js";
+import { withRegionPushes } from "../../runtime/regions/days.js";
+import { fileRegionReply } from "../../runtime/regions/lines.js";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
@@ -174,8 +176,11 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       // And a storyline of his life he has had enough of (runtime/lifeThreads.js), by its name.
       const letGo = threadEvents ? fileThreadReply(minds.world, minds.reply, { events: threadEvents }) : { world: minds.world, changed: false, notes: [], reply: minds.reply };
       // And what he did for a side of a vote (runtime/votes.js), by the size his Advisor says it was.
-      const voted = advisor && !fromSkip && /\[(?:PUSH|COUNTRY)\]/i.test(letGo.reply) ? fileVoteReply(letGo.world, letGo.reply, { date, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: letGo.world, changed: false, notes: [], reply: letGo.reply, stats: [] };
-      if (voted.stats.length) voted.world = withStatPushes(voted.world, voted.stats, date);
+      // (A line about one place of his country alone is that place's, runtime/regions/lines.js, and the country's by its share.)
+      const placed = advisor && !fromSkip && /\[COUNTRY\]/i.test(letGo.reply) ? fileRegionReply(letGo.world, letGo.reply, { country: homeNow(letGo.world), date }) : { regions: [], stats: [], notes: [], reply: letGo.reply };
+      const voted = advisor && !fromSkip && /\[(?:PUSH|COUNTRY)\]/i.test(placed.reply) ? fileVoteReply(letGo.world, placed.reply, { date, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: letGo.world, changed: false, notes: [], reply: placed.reply, stats: [] };
+      if (voted.stats.length || placed.stats.length) voted.world = withStatPushes(voted.world, [...voted.stats, ...placed.stats], date);
+      if (placed.regions.length) { voted.world = withRegionPushes(voted.world, placed.regions, date); voted.changed = true; voted.notes = [...placed.notes, ...voted.notes]; }
       // And a law of the country he leads (runtime/hisOffice.js), made as he decides it.
       const lawful = advisor && !fromSkip && /\[LAW\]/i.test(voted.reply) ? fileLawReply(voted.world, voted.reply, { player, date, round: Number(game?.round) || 0 }) : { world: voted.world, changed: false, notes: [], reply: voted.reply };
       const days = { ...scheduled, world: lawful.world, reply: lawful.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed };

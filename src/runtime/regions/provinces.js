@@ -52,26 +52,26 @@ const mostOf = (areas, of) => {
   for (const [who, n] of by) if (n > most || (n === most && who < best)) { best = who; most = n; }
   return { best, by };
 };
-let last = { owners: null, sovereigns: null, list: Object.freeze([]) };
+let last = { owners: null, sovereigns: null, renames: null, list: Object.freeze([]) };
 export const provincesOf = (world) => {
   if (!mapKnown(world)) return Object.freeze([]);
-  const owners = world.regionOwnershipOverrides, sovereigns = world.regionSovereigntyOverrides || null;
-  if (last.owners === owners && last.sovereigns === sovereigns) return last.list;
+  const owners = world.regionOwnershipOverrides, sovereigns = world.regionSovereigntyOverrides || null, renames = world.regionRenames || null;
+  if (last.owners === owners && last.sovereigns === sovereigns && last.renames === renames) return last.list;
   const before = last.list;
   let same = before.length > 0;
   const list = table().all.map((one, at) => {
     const held = mostOf(one.areas, (area) => owners[area]), lawful = sovereigns && one.areas.some((area) => sovereigns[area]) ? mostOf(one.areas, (area) => sovereigns[area] || owners[area]) : held;
     const parts = held.by.size > 1 ? [...held.by.keys()].map((holder) => ({ holder, areas: one.areas.filter((area) => owners[area] === holder) })) : null;
-    const was = before[at];
-    if (was && was.holder === held.best && was.country === lawful.best && JSON.stringify(was.parts || null) === JSON.stringify(parts)) return was;
+    const was = before[at], name = clean(renames?.[fold(one.name)]) || one.name;
+    if (was && was.name === name && was.holder === held.best && was.country === lawful.best && JSON.stringify(was.parts || null) === JSON.stringify(parts)) return was;
     same = false;
-    return Object.freeze({ id: one.id, country: lawful.best, name: one.name, areas: one.areas, holder: held.best, near: one.near, km2: one.km2, ...(parts ? { parts } : {}) });
+    return Object.freeze({ id: one.id, country: lawful.best, name, areas: one.areas, holder: held.best, near: one.near, km2: one.km2, ...(parts ? { parts } : {}) });
   });
-  last = { owners, sovereigns, list: same ? before : Object.freeze(list) };
+  last = { owners, sovereigns, renames, list: same ? before : Object.freeze(list) };
   return last.list;
 };
 // (Tests alone.)
-export const forgetProvinces = () => { last = { owners: null, sovereigns: null, list: Object.freeze([]) }; };
+export const forgetProvinces = () => { last = { owners: null, sovereigns: null, renames: null, list: Object.freeze([]) }; };
 
 // --- A place by its name -----------------------------------------------------------------------------------------------------
 let names = null;
@@ -94,9 +94,13 @@ export const placeNamed = (name, country = "") => {
   const first = found.filter((one, at) => found.findIndex((other) => from(other.id) === from(one.id)) === at);
   return first.sort((a, b) => tableProvince(b.id).people - tableProvince(a.id).people)[0] || null;
 };
-// The cities the map has in a province, the largest first as it was made: names only, as the map's own figures are rough.
+// The cities the map draws in a province, the biggest first: [{ name, area, lng, lat, people }], `people` null where nobody has counted.
 let towns = null;
 export const citiesIn = (id) => {
-  if (!towns) { towns = new Map(); for (const row of CITY_AREAS.split(";")) { const [name, area] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push(name); } }
+  if (!towns) {
+    towns = new Map();
+    for (const row of CITY_AREAS.split(";")) { const [name, area, lng, lat, people] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push({ name, area, lng: Number(lng), lat: Number(lat), people: Number(people) * 1000 || null }); }
+    for (const list of towns.values()) list.sort((a, b) => (b.people || 0) - (a.people || 0));
+  }
   return towns.get(id) || [];
 };

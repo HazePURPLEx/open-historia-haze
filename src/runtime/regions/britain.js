@@ -7,7 +7,7 @@
 //   leave, remain  votes counted on 23 June 2016, the Electoral Commission
 // `towns`: what its card says it is. Another country with figures of its own is a file like this one and a line in real.js.
 export const BRITAIN = Object.freeze({
-  country: "United Kingdom",
+  country: "United Kingdom", capital: "London",
   // How the parties stood in all of it as 2016 began: what they have now, beside this, is how each has done since.
   parties: { Conservatives: 37, Labour: 30, UKIP: 13, "Lib Dems": 8, SNP: 5 },
   provinces: {
@@ -24,6 +24,8 @@ export const BRITAIN = Object.freeze({
     "North East": { people: 2.62e6, out: 7.8, made: 18927, towns: "Newcastle, Sunderland, Middlesbrough, Durham", parties: { Conservatives: 25.3, Labour: 46.9, UKIP: 16.7, "Lib Dems": 6.5, Greens: 3.6 }, leave: 778103, remain: 562595 },
     "Northern Ireland": { people: 1.85e6, out: 6, made: 18584, towns: "Belfast, Derry, Lisburn", parties: { DUP: 25.7, "Sinn Féin": 24.5, "Ulster Unionists": 16, SDLP: 13.9, Alliance: 8.6, UKIP: 2.6, Conservatives: 1.3 }, leave: 349442, remain: 440707 },
   },
+  // How many live in a city, where the count behind the others is an old one: London's as its region.
+  cities: { London: 8.67e6 },
   // Other names a place in it goes by: counties, boroughs, and towns the map has under another.
   names: {
     "South East": ["Kent", "Surrey", "Sussex", "East Sussex", "West Sussex", "Hampshire", "Berkshire", "Buckinghamshire", "Oxfordshire"],

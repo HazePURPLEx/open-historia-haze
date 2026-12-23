@@ -242,7 +242,10 @@ import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { advisorThreadsBlock } from "../../runtime/lifeThreads.js";
 import { advisorVotesBlock, homeNow } from "../../runtime/votes.js";
 import { advisorCountryBlock } from "../../runtime/countryTold.js";
+import { advisorRegionsBlock } from "../../runtime/regions/told.js";
 import { advisorWarsBlock } from "../../runtime/warsTold.js";
+import { advisorHistoryBlock } from "../../runtime/regions/his/historyChanged.js";
+import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
@@ -4300,9 +4303,11 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The votes still to come where he lives, and how the country feels about its government (runtime/votes.js), the same.
     const votesDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorVotesBlock(worldData, { date: gameData?.gameDate || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // And how his country is doing (runtime/countryTold.js).
-    const countryDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorCountryBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" }) : "";
+    const countryDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? [advisorCountryBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" }), advisorRegionsBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" })].filter(Boolean).join("\n") : "";
     // And the wars going on (runtime/warsTold.js), only while there are any.
     const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorWarsBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "" }) : "";
+    // Where history has left the one they both remember (runtime/regions/his/historyChanged.js): odds there, not a promise.
+    const historyDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorHistoryBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), remembers: futureKnowledgeOf(worldData).known }) : "";
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
     // The names already in his life (runtime/takenNames.js): a new person never gets one of them.
@@ -4383,7 +4388,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, historyDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,
         filingScope: keepsRecords && soloChief ? recordCheckScope(savedGame, savedWorld) : null,

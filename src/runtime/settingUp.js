@@ -25,7 +25,7 @@ export const SETTING_UP = [
   "- A home or a building: item add with category Properties, location, price, value and, where it is so, home: yes, residents, owed, rate, years.",
   "- Money in or out that repeats (rent, a loan, a subscription, an allowance): regular add with kind, amount, every.",
   "- Someone new he met: circle add with group, role, born (or their age), met, stage and notes. Someone who now works for him: role, where, orders and, for a secret agent, the deal.",
-  "- A cult: cult add with head, ranks (lowest first), rules and duties; then a member line for each who joins, with her rank.",
+  "- A cult: cult add with head, ranks (lowest first), rules and duties (place: a town, only where he says to spread it there); then a member line for each who joins, with her rank.",
   "- A false name: identity add with cover, look, voice, known by and status; then its papers as items held by it.",
   "- Something he does regularly: a routine with every, where and builds. Something agreed for one day: plan add with date, time, where and with.",
   "- Research: science research start with the technology's name and funding. Ground he takes: ledger turf add with kind, where, pays and per.",

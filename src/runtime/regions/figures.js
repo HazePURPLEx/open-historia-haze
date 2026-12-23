@@ -22,7 +22,10 @@ const POUNDS = 0.7406;      // a US dollar in pounds, the average of 2016 (the W
 const PULL = 0.004;         // how much faster a year a place twice as well off as its country grows than the country does
 const GOVERNED = 0.6;       // of how much better or worse those in power did there than in all of it, how much is how happy people are with them now
 // What damage does, at 100: more out of work, and less made.
-export const DAMAGE_OUT = 11, DAMAGE_MADE = 0.45;
+const DAMAGE_OUT = 11, DAMAGE_MADE = 0.45;
+// Who works for him there: how many of a place's people are at work or looking for it, how much of those out of work he can take on
+// before others move in for the jobs, and how many come with each who does.
+const AT_WORK = 0.5, TAKES = 0.5, COMES = 1.6;
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -75,7 +78,12 @@ export const figuresOf = (world, from, on = "") => {
   const weigh = (one) => (one.real ? one.real.people * Math.exp(PULL * between(one.real.made / madeAll - 1, -1, 1) * years) : one.people);
   const born = (rows, of) => { const start = rows.reduce((sum, one) => sum + of(one), 0), now = start * (1 + (facts.growth || 0) / 100) ** years, all = rows.reduce((sum, one) => sum + weigh(one), 0); return (one) => (all ? (now * weigh(one)) / all : 0); };
   const natural = [born(counted, (one) => one.real?.people || 0), born(rest, (one) => one.people)];
-  const people = new Map(provinces.map((one) => [one.id, Math.max(0, natural[one.real ? 0 : 1](one) + one.kept.people)]));
+  const hired = (one, crowd) => { const free = one.real ? crowd * AT_WORK * (one.real.out / 100) * TAKES : 0, taken = Math.min(one.kept.staff, free); return { taken, come: (one.kept.staff - taken) * COMES, points: crowd ? (100 * taken) / (crowd * AT_WORK) : 0 }; };
+  const before = new Map(provinces.map((one) => [one.id, Math.max(0, natural[one.real ? 0 : 1](one) + one.kept.people)]));
+  const jobs = new Map(provinces.map((one) => [one.id, one.kept.staff ? hired(one, before.get(one.id)) : { come: 0, points: 0 }]));
+  // (Who comes for his jobs comes from the rest of the country: its total is as it was.)
+  const come = [...jobs.values()].reduce((sum, one) => sum + one.come, 0), everybody = [...before.values()].reduce((sum, n) => sum + n, 0) || 1;
+  const people = new Map(provinces.map((one) => [one.id, before.get(one.id) + jobs.get(one.id).come - (come * before.get(one.id)) / everybody]));
   const crowd = (one) => people.get(one.id);
   // --- Work and economy: the country's, and how far each stands from it.
   const growth = sums?.now.growth ?? (feeling ? startOf(country, feeling).growth : 50);
@@ -84,12 +92,12 @@ export const figuresOf = (world, from, on = "") => {
   const parties = list(getPoliticalProfile(world, country)?.parties), national = real?.parties || {};
   const ruled = (one) => Object.entries(one.real?.parties || {}).reduce((sum, [name, share]) => { const party = partyNamed(parties, name); return sum + (party && (party.ruling || party.coalition) ? share : 0); }, 0);
   const ruledAll = mean(counted, ruled, crowd);
-  const moved = { out: mean(counted, (one) => one.kept.out, crowd), made: mean(counted, (one) => one.kept.made, crowd), happy: mean(counted, (one) => one.kept.happy, crowd) };
+  const moved = { out: mean(counted, (one) => one.kept.out - (one.kept.alone.out || 0) - jobs.get(one.id).points, crowd), made: mean(counted, (one) => one.kept.made - (one.kept.alone.made || 0), crowd), happy: mean(counted, (one) => one.kept.happy - (one.kept.alone.happy || 0), crowd) };
   const at = new Map(provinces.map((one) => {
     const hurt = one.kept.damage;
     return [one.id, {
       people: people.get(one.id), damage: hurt,
-      out: one.real ? between(one.real.out + worked + one.kept.out - moved.out + (hurt / 100) * DAMAGE_OUT, 0.3, 90) : null,
+      out: one.real ? between(one.real.out + worked + one.kept.out - jobs.get(one.id).points - moved.out + (hurt / 100) * DAMAGE_OUT, 0.3, 90) : null,
       made: one.real ? Math.max(0, one.real.made * index * ((100 + one.kept.made) / (100 + moved.made)) * (1 - (hurt / 100) * DAMAGE_MADE)) : null,
       happy: one.real && support !== null ? between(support + (ruled(one) - ruledAll) * GOVERNED + one.kept.happy - moved.happy, 0, 100) : null,
       backs: backsOf(one, parties, national, counted),
@@ -100,4 +108,5 @@ export const figuresOf = (world, from, on = "") => {
 };
 // How far a country's economy has come since January 2016, brought from one day to the next by how fast it grows.
 export const madeAfter = (made, growth, from) => made * (1 + Math.max(-0.2, ((growth - 40) / 7 - (COUNTRY_FACTS[from]?.growth || 0)) / 100)) ** (1 / 365.25);
+// The same reckoned at once from how fast it grows now, for one whose days nobody has kept.
 export const madeBy = (world, from, date) => { const sums = sumsOf(world, countryNowOf(world, from)); return Math.max(0, yearsTo(date)) ? (1 + Math.max(-0.2, (((sums?.now.growth ?? 50) - 40) / 7 - (COUNTRY_FACTS[from]?.growth || 0)) / 100)) ** yearsTo(date) : 1; };

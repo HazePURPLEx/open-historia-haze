@@ -22,6 +22,7 @@ import { devotionOf, devotionWord } from "./devotion.js";
 import { normalizeDick } from "./dicksBookRecords.js";
 import { normalizeBests } from "./sexRecords.js";
 import { normalizeMirrors } from "./mirrorsRecords.js";
+import { normalizeFollowers, withStart } from "./regions/his/faith.js";
 import { normalizeForms } from "./threeFormsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
@@ -265,6 +266,7 @@ const normalizeChild = (raw) => {
 //   { id, name, head, ranks ("Bud, Bloom, Rose", lowest first; none: no ranks), rules (its beliefs, rites, how one
 //     joins), duties (what its members must do, by rank, in bed or not: "it shouldn't just be a sex cult"), secret (never in an event, the press or a time skip), members:
 //     [{ id, name, rank, joined, notes }] }
+//   followers: { began, starts: [{ place, date }], by: { "<province id>": number } }, only where he has set it spreading
 // Anyone may belong, to more than one. Its channel (a chat of its name) is shown its members, its rules and duties.
 const CULT_TEXT_MOST = 8000;
 const textBlock = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
@@ -275,6 +277,7 @@ const normalizeMember = (raw) => {
     // How devoted she is (devotion.js), and whether she has turned on it.
     devotion: devotionOf(raw.devotion), ...(raw.betrayed === true || yes(raw.betrayed) ? { betrayed: true } : {}) };
 };
+const withFollowers = (raw) => { const followers = normalizeFollowers(raw?.followers); return followers ? { followers } : {}; };
 const normalizeCult = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
@@ -289,6 +292,8 @@ const normalizeCult = (raw) => {
     // Which of his forms it is kept by, and so which ledger shows it: the Architect's where nobody has said.
     voice: ["warlord", "architect", "paragon"].find((voice) => voice === oneLine(raw.voice, 20).toLowerCase()) || "architect",
     members: withIds(uniqueBy(list(raw.members).map(normalizeMember).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.order), "member", (r) => r.name),
+    // Those who follow it who are nobody in the story by name, by province of the map (regions/his/faith.js).
+    ...withFollowers(raw),
   };
 };
 // A cult's ranks from the lowest: ["Bud", "Bloom", "Rose"]; none for a cult without ranks.
@@ -902,8 +907,11 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (op === "remove") return was ? { household: { ...h, cults: h.cults.filter((cult) => !match(cult)) }, notes: [`${was.name} disbanded`] } : { household: h, notes };
     if (!was && h.cults.length >= HOUSEHOLD_MOST.cults) return { household: h, notes };
     const given = pick({ head: fields.head, ranks: fields.ranks, rules: fields.rules, duties: fields.duties, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, voice: fields.voice }, ["head", "ranks", "rules", "duties", "secret", "voice"]);
+    // "Spread it in Leeds": it takes root there from this day (regions/his/faith.js). Only ever by a line of his.
+    const place = oneLine(fields.place, 80);
+    if (place && !soft && dateOf(date)) given.followers = withStart(was?.followers, { place, date: dateOf(date) });
     const cults = upsert(h.cults, match, () => normalizeCult({ name, members: [], ...given }), (cult) => normalizeCult({ ...cult, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    return { household: { ...h, cults }, notes: [was ? `${name} updated` : `${name} founded`] };
+    return { household: { ...h, cults }, notes: [`${name} ${was ? (place ? `takes root in ${place}` : "updated") : "founded"}`] };
   }
   // Someone in one of his cults ("sister", as the one order's lines were written): the cult named, else the channel's
   // own (`inCult`), else the one whose ranks have the rank given, else the only or first one.

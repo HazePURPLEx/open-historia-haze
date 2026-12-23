@@ -4,6 +4,7 @@
 //
 //   [PUSH] vote: EU referendum | side: Remain | size: large | what: … | as: … | secret: yes       a side in a vote (votes.js)
 //   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | lasts: fades | on: … | why: …   a country's number (countrySums.js)
+//   … | in: Yorkshire | …                                                                             felt in one province alone (regions/days.js)
 //   army | do: attack | war: … | country: … | size: large | place: … | action: …                      a war (warsTold.js): a skip's only, by the word
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //
@@ -19,8 +20,8 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 
 export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
 const FORMS = {
-  push: { parts: ["vote", "side", "size", "what", "as", "secret", "action"], about: "what" },
-  country: { parts: ["place", "part", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
+  push: { parts: ["vote", "side", "size", "in", "what", "as", "secret", "action"], about: "what" },
+  country: { parts: ["place", "part", "in", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
   army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "action"], about: "why" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };
