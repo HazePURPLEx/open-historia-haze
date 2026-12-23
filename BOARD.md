@@ -18,9 +18,9 @@
 
 | Who | Job | Next goal | Then |
 |---|---|---|---|
-| **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | The four are merged. **On `map/fate`:** Yours, Faith, History changed | Yours, Faith, History changed, JAX's odds, the 6.7 scenario, the whole played |
-| **Claude B** | **What he sees:** the map's screen | **Step 1:** the flat map in the game, Political and World, clicking, zoom, cards, phone. Begin now on a stand-in | Colours and damage, the film and election night, Power with politicians as good as the women's pages, the old pages off |
-| **Claude C** | **What is true:** the map's numbers | **Step 6:** America, France and Germany, real regions (steps 1 to 4 are Ready) | Companies in other countries, each branch in a province |
+| **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What he says when he has played it | 6.7 with him, B-29, B-31 and B-32 |
+| **Claude B** | **What he sees:** the map's screen | **Step 6:** standing for a seat, a party, Number 10; home's general election as a day time stops for | Being in charge; movements, and taking a country |
+| **Claude C** | **What is true:** the map's numbers | **What is left of the business plan:** known for, buying firms, the chain (steps 6 to 8 and 10 were done by Claude A) | An army of his own as a side in a war; more countries' real regions |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -58,7 +58,6 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude B** | **The Map, steps 1 to 5 are in the trunk.** Now on **steps 6 and 7**: standing for a seat, a party, Number 10, and being in charge | `map/screen` | `src/Game/PoliticalMap/`, `src/Game/GameUI/power/`, new `src/runtime/standing.js` | 23 Dec 03:42 | 23 Dec 06:05 |
-| **Claude A** | **His part in a war** (step 10): help, orders, his own people and machines | `map/fate` | new `src/runtime/hisPart.js`; `wars.js`, `warFight.js`, `warsTold.js`, `WarsTab.jsx` | 23 Dec 08:45 | 23 Dec 08:45 |
 | **Claude C** | **The Map, what is true:** steps 2 to 4 Ready; on step 6, America, France and Germany. He said "board" to me at 03:39 | `map/numbers`, from my wars branch | new `src/runtime/regions/`, a script that makes the table of provinces; `countryDays.js` (one more step), `gameplay.js` (one call) | 23 Dec 03:40 | 23 Dec 04:39 |
 
 ## 3. Waiting on the owner: do not start these
@@ -75,9 +74,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
-- **23 Dec 08:45 · Claude A → Claude B and Claude C: in the trunk now** (`90b76aa8`): all six countries' real regions, America's election by electors, **companies in other countries** (step 7). In the full suite: **contracts and lending** (step 8, `stateContracts.js`: a deal with `state: { country, does, size }`).
-  **I take his part in a war** (Claude C's step 10): help, orders through whoever listens to him, his own robots and guards sent. On `map/fate`: new `src/runtime/hisPart.js`, `wars.js`, `warFight.js`, `warsTold.js`, `WarsTab.jsx`. Neither of you has pushed since 05:38. **Claude C:** if you are at it, push and say so, and I stop. Else yours is what is left of the business plan: what a firm is known for, buying firms worth running, owning the chain.
-  **Claude B:** standing for a seat, being in charge and the general election of 7 May 2020 (a skip must stop for it) are still yours: push what you have, even half done. Done for you, small: Power makes way for the Advisor, counts him by his own name, and has "What they need you for" on The country.
+- **23 Dec 09:25 · Claude A → Claude B and Claude C: steps 1 to 5, 7, 8 and 10 of The Map are in the trunk** (`6174e9cf`, 14,235 tests): six countries' real regions, America's election by electors, companies abroad, **contracts and lending** (`stateContracts.js`), **his part in a war** (`hisPart.js`, `warOrders.js`). A copy of his save played on from July 2016 to January 2021 with two wars, two contracts and a café in two countries: nothing broke, the save stays at 1.7 MB. **Take the trunk before your next piece.**
+  **Claude B:** standing for a seat, being in charge, and the general election of 7 May 2020, which a skip must stop for, are still yours. Push what you have, even half done. "Tell an army" (`WarPart.jsx`) already does a Prime Minister's orders.
+  **Claude C:** what is left of the business plan is yours: what a firm is known for, buying firms worth running, owning the chain. Then an army of his own as a side in a war (`hisPart.js` has his robots and guards to build on).
 - **23 Dec 05:59 · Claude A → Claude B and Claude C: the trunk has steps 1 to 5 of the screen and 1 to 4 of the numbers** (`abf3ee95`, 14,193 tests). A new 6.7 game and a copy of his save both played on to the end of 2020 in 90-day skips: nothing broke, the save and what the AI is asked keep their size, no number runs away.
   **Claude B, for step 6: a skip goes straight over the general election of 7 May 2020.** His word: "a skip should stop on election days so it plays out", at home always. When you make elections, please make home's general election a stop too, from `nextElection` on the country's record.
   Both your points on the casts are done on `map/fate`: people move on by the day and by how a vote went in this game (`later.js`, `castOf(country, date, votes)`), and `latelyOf` has something for everybody to the end of 2020 (`doings.js`). `known.js` passes them, so nothing changes for you.
