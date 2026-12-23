@@ -84,8 +84,8 @@ const START_RULE = "A government goes to war only for a reason already in this s
 export const skipWarsBlock = (before, after, { from = "", to = "", home = "", about = "", orders = false } = {}) => {
   const was = new Set(liveWars(before).map((war) => war.id));
   const all = list(after?.wars).map((war) => ({ ...war, fight: normalizeFight(war.fight) })).filter((war) => war.fight && was.has(war.id));
-  // (One with a side that holds no land on the map, a movement or a militia, can't be worked out: it is the story's own.)
-  const untold = list(after?.wars).filter((war) => was.has(war.id) && !war.fight).slice(0, LINES).map((war) => `- ${war.title}${orders ? ` (${war.id})` : ""}, since ${String(war.startedDate).slice(0, 4)}: ${leadsOf(war).join(" against ")}. The game does not work this one out: it stands as the story has it.`);
+  // (One with a side that holds no land on the map, a movement or a militia, can't be worked out: it is the story's own. The widest first.)
+  const untold = list(after?.wars).filter((war) => was.has(war.id) && !war.fight).sort((a, b) => list(b.zones).length - list(a.zones).length).slice(0, LINES).map((war) => `- ${war.title}${orders ? ` (${war.id})` : ""}, since ${String(war.startedDate).slice(0, 4)}: ${leadsOf(war).join(" against ")}. The game does not work this one out: it stands as the story has it.`);
   if (!all.length) return [`[Wars]`, START_RULE, ...untold].join("\n");
   const ranked = [...all].sort((a, b) => Number(near(b, { home, about })) - Number(near(a, { home, about })) || happened(b, { from, to }).rows.length - happened(a, { from, to }).rows.length || (a.id < b.id ? -1 : 1));
   const full = ranked.filter((war) => near(war, { home, about })).slice(0, FULL), far = ranked.filter((war) => !full.includes(war)).slice(0, LINES);

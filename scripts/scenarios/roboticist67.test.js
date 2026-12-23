@@ -7,6 +7,7 @@ import { leaderOf, samePerson } from "../../src/runtime/leadersChanged.js";
 import { politicalSystemTypeOf } from "../../src/runtime/politicalActors.js";
 import { countryView2, mapLayers, provinceView } from "../../src/runtime/regions/index.js";
 import { liveWars } from "../../src/runtime/wars.js";
+import { skipWarsBlock } from "../../src/runtime/warsTold.js";
 
 const read = async (version) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/Fate-London-Roboticist-${version}-Scenario.zip`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
 const { zip, pack } = await read("6.7"), old = await read("6.6"), { world } = pack.data;
@@ -39,4 +40,9 @@ test("the map shows those wars, and what they have already done", () => {
   const worst = on.sort((a, b) => world.regions.kept[b].damage - world.regions.kept[a].damage)[0];
   assert.match(worst, /^Syria\|/);
   assert.equal(provinceView(world, "United Kingdom|Yorkshire", at).damage, null);
+});
+test("a skip is told of the widest of those wars", () => {
+  const told = skipWarsBlock(world, world, { from: "2016-01-01", to: "2016-01-08", home: "United Kingdom" });
+  for (const title of ["The Syrian civil war", "The war in Yemen"]) assert.ok(told.includes(title), title);
+  assert.equal(told.split("\n").filter((line) => line.includes("stands as the story has it")).length, 3);
 });
