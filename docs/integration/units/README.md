@@ -1,6 +1,6 @@
 # Units he designs
 
-Branch `feature/units`, on `feature/army-of-his-own`. Claude C, 23 December 2026. Step 1 of
+Branch `feature/units`, with the trunk `c46164c9` in it. Claude C, 23 December 2026. Step 1 of
 [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/units/plan.md). Formations are step 2.
 
 ## What he sees
@@ -11,8 +11,11 @@ Branch `feature/units`, on `feature/army-of-his-own`. Claude C, 23 December 2026
 
 The Titans of the picture come out of the sums as they stood in it: worth 9 each, £84,000,000, £2,100,000 a month, 14 March 2016.
 
-**Where it differs, and why.** Under the figures it says in words what each strength does, as he presses it: the plan asks that he can see it. The
-badges are the 13 in Claude A's prototype, in its order; the picture has 16, and the screen draws whatever `unitIcons.js` holds.
+**Where it differs, and why.** Under the figures it says in words what each strength does, as he presses it: the plan asks that he can see it.
+
+**On the map,** each is a counter of its own, as many as they are. His picture on the left, a war in the game on the right:
+
+![On the map](built-on-the-map.webp)
 
 **Your own army** lists them by their badge, with his robots and guards. More can be made later, or all of them let go.
 
@@ -53,11 +56,11 @@ cost four times as much to keep.
 | **By an Action** | His that day. What he can't pay for isn't taken |
 | **Their keep** | With the rest of his costs (`character.js`). Where he can't pay all of it, none is taken and nobody leaves |
 | **In a war** | Beside his robots and guards everywhere: helping a side, an army of his own, wear, coming home. What they are good at goes with them on the war's record |
-| **For the map** | `units` on a row of `warFilm`'s `armies`, as the plan has it, with his robots and guards in it too |
+| **For the map** | `units` on the row of an army of his own, and on a row of his name beside a country he helps (`warFilm`'s `armies`), with his robots and guards in it too. The war's card counts them as the counters do (`WarBox.jsx`) |
 
 ## Checked
 
-12 tests of its own; 1,819 in the 170 files that touch it, where the one that fails is `projection.test.js`, as in the trunk. Six wars without a
+12 tests of its own; 1,821 in the 170 files that touch it, where the one that fails is `projection.test.js`, as in the trunk. Six wars without a
 unit of his come out exactly as they did. Thirteen with one, on the real map, cut two ways, are the same each time. Three whole skips with a
 stand-in AI: an Action grew 20,000 clones and sent them into Bhutan that day; a line no Action of his was behind made nobody.
 

@@ -18,6 +18,8 @@ const count = (value) => Number(value || 0).toLocaleString("en-GB");
 // As many as a counter on the map says it: 900, 4k, 1.2m.
 const short = (value) => (value >= 1e6 ? `${Number((value / 1e6).toPrecision(2))}m` : value >= 1000 ? `${value >= 1e4 ? Math.round(value / 1000) : Number((value / 1000).toPrecision(2))}k` : String(value));
 export const UnitBadge = ({ badge }) => <svg viewBox="0 0 512 512" aria-hidden="true"><path d={UNIT_ICONS[badge] || UNIT_ICONS.special} /></svg>;
+// To pick from, as in the picture he was shown.
+const BADGES = ["enhanced", "strong", "clone", "robot", "golem", "mask", "cyborg", "special", "helmet", "infantry", "armour", "air", "drone", "turret", "wolf", "lightning"];
 const FIRST = "enhanced";
 const begin = (kind) => ({ kind, badge: UNIT_KINDS[kind].badge, way: UNIT_KINDS[kind].way, good: { ...UNIT_KINDS[kind].good } });
 
@@ -85,7 +87,7 @@ export function UnitDesigner({ world, date, player, round, onDone }) {
         <label><span>Name</span><input value={unit.name} maxLength={80} placeholder="Titans" onChange={(event) => set({ name: event.target.value })} /></label>
         <label><span>What are they?</span><textarea value={unit.what} maxLength={400} rows={2} placeholder="Anything you like, in your own words" onChange={(event) => set({ what: event.target.value })} /></label>
         <div className="oh-unit-chips" role="group" aria-label="What are they?">{Object.entries(UNIT_KINDS).map(([key, one]) => <button type="button" key={key} aria-pressed={unit.kind === key} data-full="" onClick={() => set(begin(key))}>{one.label}</button>)}</div>
-        <div><span className="oh-unit-title">Badge</span><div className="oh-unit-badges" role="radiogroup" aria-label="Badge">{Object.keys(UNIT_ICONS).map((key, at) => <button type="button" role="radio" key={key} aria-checked={unit.badge === key} aria-label={`Badge ${at + 1}`} onClick={() => set({ badge: key })}><UnitBadge badge={key} /></button>)}</div></div>
+        <div><span className="oh-unit-title">Badge</span><div className="oh-unit-badges" role="radiogroup" aria-label="Badge">{BADGES.map((key, at) => <button type="button" role="radio" key={key} aria-checked={unit.badge === key} aria-label={`Badge ${at + 1}`} onClick={() => set({ badge: key })}><UnitBadge badge={key} /></button>)}</div></div>
         <div><span className="oh-unit-title">What they're good at</span><div className="oh-unit-goods">{Object.entries(GOOD).map(([key, name]) => <Strength key={key} name={name} value={unit.good[key]} onPick={(step) => set({ good: { ...unit.good, [key]: step } })} />)}</div></div>
         <div><span className="oh-unit-title">They can also</span><div className="oh-unit-chips" role="group" aria-label="They can also">
           {Object.entries(CAN).map(([key, name]) => <button type="button" key={key} aria-pressed={unit.can.includes(key)} onClick={() => set({ can: unit.can.includes(key) ? unit.can.filter((one) => one !== key) : [...unit.can, key] })}>{name}</button>)}

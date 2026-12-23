@@ -138,6 +138,11 @@ test("a war's film carries his units, as many as they are, for the map to draw",
   assert.deepEqual(at(2), [{ id: "unit-titans", name: "Titans", badge: "enhanced", count: 4000, condition: at(2)[0].condition, does: "coming ashore", his: true }]);
   assert.ok(["attacking", "worn"].includes(at(last)[0].does));
   assert.equal(film[2].armies.find((one) => one.side === 1).units, undefined, "a country's own mix is the map's to draw");
+  // Beside a country he helps they are a row of their own, and those of one name sent twice are one.
+  const war = { id: "w", title: "The War", status: "active", sideA: ["Big"], sideB: ["Small"], startedDate: START }, begun = play(world({ units: [unit("Titans", {}, [], 4000, { id: "unit-titans" })], wars: [war] }), [2]);
+  const help = (from, count) => withWarOrder(from, { do: "send", war: "w", country: "Small", name: "Titans", count }, { date: "2016-01-17", player: ME }).world, two = play(help(help(begun, "1000"), "2000"), [10], "2016-01-17");
+  const beside = warFilm(two, "w").at(-1).armies.filter((one) => one.side === 1);
+  assert.deepEqual(beside.map((one) => [one.who, one.lead, one.units?.map((mine) => [mine.name, mine.count])]), [["Small", true, undefined], [ME, false, [["Titans", 3000]]]]);
 });
 
 test("he lets some go, and never those who are away", () => {

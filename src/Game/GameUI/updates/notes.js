@@ -68,6 +68,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // PoliticalMap/counters.js, armyUnits.js (docs/integration/units/plan.md; HazePURPLEx, 2026-12-23 14:25: "style 2 does look good").
+  {
+    id: "2026-12-counters",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Counters for armies",
+      items: [
+        "The little soldiers are gone. Each part of an army is a counter now: what it is, how many, and a bar for how worn out they are.",
+        "Infantry, tanks, artillery and aircraft each have their own badge. Friends who come to help have their own colour and name.",
+        "Put the pointer on one, or zoom in close, and it opens into a card that says what it's doing.",
+        "From further off each army is one counter. They slide to their next place as land is taken, and the fighting is cleaner too.",
+      ],
+    }],
+  },
   // runtime/wars.js (ownArmy), hisPart.js; GameUI/power/OwnArmy.jsx (docs/integration/his-own-army/README.md).
   {
     id: "2026-12-an-army-of-your-own",
@@ -121,12 +136,12 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-23",
     banners: [{
-      title: "Armies look like armies",
+      title: "Armies along the front",
       items: [
-        "Soldiers stand along the whole of the front now, in companies with their armour, and only on ground their own side holds.",
-        "Zoom out and they get smaller, then fold into one war marker. Zoom in and you see each company.",
-        "There's gunfire, shells and smoke along the line while a war goes on, not only while you watch it.",
-        "Watching a war is slower, so you can follow it, and each company marches to its next place together.",
+        "Armies stand along the whole of the front now, and only on ground their own side holds.",
+        "Zoom out and they fold into one war marker.",
+        "There's fire along the line while a war goes on, not only while you watch it.",
+        "Watching a war is slower, so you can follow it.",
       ],
     }],
   },
