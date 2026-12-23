@@ -12,7 +12,7 @@ const exists = (rows,name) => Array.isArray(rows) && rows.some(row => fold(row?.
 // The workshop alone derives a parts cost from the established build size.
 // Each policy lists its authorised arguments, grounded in the player's words.
 const operations = new Map([
-  ["[character] build add", {verbs:"build construct assemble make", fields:"name size does"}],
+  ["[character] build add", {verbs:"build construct assemble make", fields:"name size does quantity"}],
   ["[science] research update", {verbs:"pause resume continue", fields:"tech funding", target:"tech"}],
   ["[character] study add", {verbs:"enrol enroll join study start attend begin take", fields:"name subject kind started", collection:w=>w.character?.studies}],
   ["[character] job add", {verbs:"accept join start begin take", fields:"name role started", collection:w=>w.character?.jobs}],

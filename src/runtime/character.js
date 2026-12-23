@@ -21,7 +21,8 @@ import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { withScheduleHome } from "./schedule.js";
-import { beginBuild, buildTitle, buildsText, isDone, itemOfBuild, normalizeBuild, sizeOf as buildSizeOf, BUILDS_MOST } from "./workshopRecords.js";
+import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuild, keepBuilds, normalizeBuild, sizeOf as buildSizeOf } from "./workshopRecords.js";
+import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
 import { aisOf, aisText } from "./ais.js";
@@ -601,7 +602,7 @@ export const normalizeCharacter = (raw) => {
     ...(looksRating(source.looks) ? { looks: looksRating(source.looks) } : {}),
     born: bornDate(source.born),
     // What he has built in his workshop (workshopRecords.js), in a game where he builds.
-    ...(list(source.builds).length ? { builds: withIds(list(source.builds).map(normalizeBuild).filter(Boolean).slice(-BUILDS_MOST), "build") } : {}),
+    ...(list(source.builds).length ? { builds: withIds(keepBuilds(list(source.builds).map(normalizeBuild).filter(Boolean)), "build") } : {}),
     // His suits, a Workshop build in each slot, and the one he wears (suits.js).
     ...(suitsOf(source).length ? { suits: suitsOf(source), suitOn: suitWorn(source)?.id || "" } : {}),
     // The AIs he built and the job each does (ais.js).
@@ -1071,7 +1072,7 @@ const keyOf = (raw) => {
 };
 // "spend" and "earn": money out of or into his Fortune with nothing bought or sold ("the pints i bought didnt spend
 // money", HazePURPLEx, 2026-12-14: a pint, a taxi, a meal, a bet won), a ledger line each.
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn", "cash", "outfit", "build"]);
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn", "cash", "outfit", "build", "worker"]);
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
@@ -1085,6 +1086,7 @@ const LEAD = wordLine("");
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born",
   places: "place", spot: "place", outfits: "outfit",
   regularmoney: "regular", money: "regular", budget: "regular",
+  workers: "worker", robot: "worker", robots: "worker", squad: "worker",
   wallet: "cash", cashinhand: "cash", spent: "spend", spends: "spend", spending: "spend", expense: "spend", earned: "earn", earns: "earn", won: "earn", win: "earn", winnings: "earn", received: "earn",
   studies: "study", education: "study", school: "study", college: "study", university: "study", course: "study", jobs: "job", work: "job", employment: "job", career: "job" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
@@ -1142,6 +1144,13 @@ const scanCharacterLines = (reply) => {
     const [kindWord, opWord] = swapped ? [wordOf(words[1]), wordOf(words[0])] : [wordOf(words[0]), wordOf(words[1])];
     const kind = KIND_OF[kindWord] || kindWord;
     if (!KINDS.has(kind)) continue;
+    // A robot's own changes (workers.js). One built, bettered or taken apart is a build's: "robot add | name: Atlas".
+    if (kind === "worker" && WORKER_OPS.includes(opWord)) {
+      const said = Object.fromEntries(parts.filter((part) => part.includes(":")).map((part) => [part.slice(0, part.indexOf(":")).toLowerCase().replace(/[^a-z]/g, ""), part.slice(part.indexOf(":") + 1).trim()]).filter(([key]) => key));
+      const plain = parts.filter((part) => part.trim() && !part.includes(":")).map(bareName);
+      ops.push({ kind, op: opWord, fields: { ...said, name: bareName(said.name || words.slice(2).join(" ").replace(/^:\s*/, "") || plain[0] || "") } });
+      continue;
+    }
     let op = OPS.includes(opWord) ? opWord : "";
     const verbOf = (word) => (VERB_OF[word] ? "remove" : word);
     // What follows the kind and the change on the head: "item add Rolex Daytona", "item add: Rolex Daytona".
@@ -1381,7 +1390,13 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       notes.push(`${holder ? `${holder.name}'s ` : ""}cash: ${verb} ${money(sum)}`);
       continue;
     }
-    if (kind === "build") {
+    if (kind === "worker" && WORKER_OPS.includes(op)) {
+      const done = applyWorkerOp(c, op, fields, { date, fromWorld });
+      if (done.note) { c = normalizeCharacter(done.character); notes.push(done.note); }
+      else if (done.problem) warn(done.problem);
+      continue;
+    }
+    if (kind === "build" || kind === "worker") {
       if (fromWorld) continue;
       const name = oneLine(fields.name, 80);
       if (op === "remove") {
@@ -1400,13 +1415,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
       if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
-      const begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size }, date);
+      const begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0 }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
-      if (finished) begun.build = { ...begun.build, ready: date };
-      const holder = holderOfLine();
-      throughBank(holder, -begun.cost, `Parts for ${buildTitle(begun.build)}`);
+      if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
+      const holder = holderOfLine(), many = begun.more || countOf(begun.build);
+      throughBank(holder, -begun.cost, `Parts for ${many > 1 ? `${many}× ` : ""}${buildTitle(begun.build)}`);
       c = { ...c, builds: [...list(c.builds).filter((build) => !same(build.name, begun.build.name)), begun.build] };
-      notes.push(`${begun.next ? "improving" : "building"} ${buildTitle(begun.build)}, parts ${money(begun.cost)}${begun.build.ready && begun.build.ready !== date ? `, ready ${begun.build.ready}` : ""}`);
+      const readyOn = begun.more ? begun.build.coming?.ready : begun.build.ready;
+      notes.push(`${begun.next ? "improving" : "building"} ${begun.more ? `${many} more ` : many > 1 ? `${many}× ` : ""}${buildTitle(begun.build)}, parts ${money(begun.cost)}${readyOn && readyOn !== date ? `, ready ${readyOn}` : ""}`);
       c = withBuildsDone(c, date);
       continue;
     }
@@ -1586,6 +1602,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const quantity = all ? found.quantity : Math.max(1, Math.trunc(Number(fields.quantity)) || 1);
       const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
+      // (One that is a robot of his is one fewer among them too.)
+      if (kind === "item") c = withWorkerItem(c, found.name, remaining);
       const sellerIdentity = holderOf(c, found);
       // A mortgaged property sold pays off what is owed first; the rest is his (runtime/property.js).
       const owing = kind === "item" && price && found.owed ? Math.min(found.owed, price) : 0;
@@ -2235,7 +2253,9 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const shown = (record) => secrets || (!record.secret && his(c, record));
   const mark = (record) => `${secrets && record.secret ? " [secret]" : ""}${secrets && holderOf(c, record) ? ` [held by ${holderOf(c, record).name}]` : ""}`;
   const businesses = c.businesses.filter(shown);
-  const items = c.possessions.filter(shown);
+  // (His robots are told of by themselves: workers.js.)
+  const robots = new Set(workersOf(c).map((build) => fold(build.name)));
+  const items = c.possessions.filter((item) => shown(item) && !robots.has(fold(item.name)));
   // (Powers that say when they matter are told on their own, read last: powersInPlay.js.)
   const powers = powersToldLast(c) ? [] : c.powers.filter(shown);
   const lines = [];
@@ -2277,7 +2297,8 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
   if (c.looks) lines.push(looksText(c, { separateReactions: powersToldLast(c) }));
   if (powers.length) lines.push(powersText(powers, { date, mark }));
-  if (list(c.builds).length) lines.push(buildsText(c.builds));
+  { const things = list(c.builds).filter((build) => !isWorker(build)); if (things.length) lines.push(buildsText(things)); }
+  if (workersText(c)) lines.push(workersText(c));
   if (suitsText(c)) lines.push(suitsText(c));
   if (aisText(c)) lines.push(aisText(c));
   if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => {
@@ -2298,7 +2319,7 @@ const GRAMMAR = [
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
   "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, part of: <another company of his it sits under, where he says so>, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, slot: where it is worn, one of coat, top, suit (a dress too), bottoms, shoes, accessory or scent, carried: yes where he has it on him and not on show, from: <who gave it to him, by full name>, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
   "Whenever he calls on one of his powers in the story (one that is always at work needs no line), write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
-  "Something he builds himself (a robot, a drone, a device; only where his powers let him build) is build add | name: <what he calls it> | does: <what it can do> | size: <gadget, robot, machine, giant (as big as a house: only where he lives in a warehouse, a tower or on his island) or colossus (only on his island)>: the game charges the parts (no price, no item line) and says when it is ready (a gadget the same evening, a robot in two days, a big machine in a week, a giant in three, a colossus in two months). Making one he has better is build improve | name: <it> | does: <what it can do now>. Until it is ready he cannot use it.",
+  "Something he builds himself (a robot, a drone, a device; only where his powers let him build) is build add | name: <what he calls it> | does: <what it can do> | quantity: <how many, where more than one> | size: <gadget, robot, machine, giant (as big as a house: only where he lives in a warehouse, a tower or on his island) or colossus (only on his island)>: the game charges the parts (no price, no item line) and says when it is ready (a gadget the same evening, a robot in two days, a big machine in a week, a giant in three, a colossus in two months). Making one he has better is build improve | name: <it> | does: <what it can do now>. Until it is ready he cannot use it.",
   "Property (a home, a flat, a building, land): the one he lives in is home: yes, with residents: <who lives there with him> and, where it is one, kind of place: <warehouse, tower or island>; moving in elsewhere is home: yes on that one. Bought with a mortgage, price is the deposit he pays, value the full price, owed what he borrows, with rate (a percent a year) and years: the game charges the monthly payment every time skip and pays it off. Let to a tenant: let: <rent a year> | tenant: <name>, which the game pays in every time skip (let: 0 when it ends). Held by one of his companies: held by: <the company>, paid for and paid through its account. A business of his based there (its head office, its café, its shop): used by: <the company or business> | used as: <Head office, Office, Café, Shop, Restaurant, Warehouse, Workshop, Studio…>; that business's company then pays its upkeep, and its rent to him where he lets it to the business (let: <rent a year>). Set it when the story moves a business in, and tell the story there. Sold, the game pays off what is owed first. Its value grows with the market by itself: never write a new value for that, only for real work done on it. Work done on it (a new kitchen, a gym, an extension, a security fit-out) is an update with value: <what it is worth now> | features: <what the work added>, which the game adds to the list of what work has added (never repeat earlier work).",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. The game takes off what it replaces (one coat, top, pair of shoes or scent at a time). A whole saved outfit goes on with outfit wear | name: <it>: write it when he dresses for a plan that names one. Something he picks up to have with him is item carry | name: <it>; something he puts down or leaves is item leave | name: <it> | at: <where, or home>. Dress him only in what is on this sheet.",
   "People he meets notice only what shows: the clothes, accessories and scent he has on. They see nothing that is only on him (a phone in a pocket, a wallet, a passport) and nothing marked [secret]. They may remark on it as themselves where it fits, and someone who gave him a thing he has on may notice it. A thing marked [slot?] has no slot yet: set it once with item update | name: <it> | slot: <where it is worn>, in your next reply.",
@@ -2336,6 +2357,7 @@ export const advisorCharacterBlock = (character, { fortune = null, player = "", 
     ...(normalizeCharacter(character).regular.length ? [] : [NO_REGULAR_MONEY]),
     "This is what he owns, is and can do, as it stands: describe him, dress him and spend his money by it, and never invent a possession or a business he does not have. The powers, gifts and body the scenario's rules give him stand too, whether or not they are listed here; a power the rules give him that is missing from the sheet may be added with a power line when he asks. Items marked [secret] are known to him and to you alone.",
     GRAMMAR,
+    ...(canBuild(character) ? [WORKERS_GRAMMAR] : []),
   ].join("\n\n");
 };
 
@@ -2485,7 +2507,8 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   const powers = secret.length
     ? `\n${powersText(secret, { date })}\nThose powers are secret: known to him alone. They work in full this period and shape what he does and how it goes for him (his studies, his work, a fight, an injury, his luck), as each says. They never appear in the news, in what anyone else sees or knows, or in any event's public account, unless he uses one openly before witnesses.`
     : "";
-  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own; events that touch them change their value, income or status.\n${[sheet, `${owed}${opens}${life}${ending}${regular}${powers}`.trim()].filter(Boolean).join("\n")}`;
+  const robots = workersOf(c).length ? `\n${WORKERS_SKIP_RULE}` : "";
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own; events that touch them change their value, income or status.\n${[sheet, `${owed}${opens}${life}${ending}${regular}${robots}${powers}`.trim()].filter(Boolean).join("\n")}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
   // Retitled (review, 2026-12-10): the inner circle's, government's and schedule's lines go in the same field, and
@@ -2534,11 +2557,11 @@ export const withBuildsDone = (character, date) => {
   const done = list(character?.builds).filter((build) => isDone(build, date));
   if (!done.length) return character;
   let { possessions } = character;
-  for (const build of done) {
-    const item = itemOfBuild(build);
+  for (const was of done) {
+    const build = asDone(was, date), item = itemOfBuild(build);
     const had = possessions.find((entry) => same(entry.name, build.name));
-    possessions = had ? possessions.map((entry) => (entry === had ? { ...entry, notes: item.notes, value: Math.max(entry.value || 0, item.value) } : entry)) : [...possessions, { ...item, id: "", location: "" }];
+    possessions = had ? possessions.map((entry) => (entry === had ? { ...entry, notes: item.notes, value: Math.max(entry.value || 0, item.value), ...(isWorker(build) ? { quantity: item.quantity } : {}) } : entry)) : [...possessions, { ...item, id: "", location: "" }];
   }
-  return normalizeCharacter({ ...character, possessions, builds: character.builds.map((build) => (done.includes(build) ? { ...build, status: "ready" } : build)) });
+  return normalizeCharacter({ ...character, possessions, builds: character.builds.map((build) => (done.includes(build) ? asDone(build, date) : build)) });
 };
 export const withCharacterFields = (character, fields) => normalizeCharacter({ ...normalizeCharacter(character), ...fields });

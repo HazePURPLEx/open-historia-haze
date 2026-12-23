@@ -40,7 +40,7 @@ const TAG_OF = Object.freeze({
   LEDGER: ["ledger", "rival", "enemy", "feud", "turf", "movement"],
   SCIENCE: ["tech", "technology", "research", "lab", "scientist", "discovery", "steal", "share", "unshare", "manifest"],
   HOUSEHOLD: ["household", "bride", "wife", "girlfriend", "lover", "pregnancy", "child", "sister", "member", "cult", "contact", "arrangement"],
-  CHARACTER: ["character", "business", "item", "power", "identity", "injury", "health", "body", "study", "job", "regular", "build", "earn", "spend", "cash"],
+  CHARACTER: ["character", "business", "item", "power", "identity", "injury", "health", "body", "study", "job", "regular", "build", "worker", "robot", "earn", "spend", "cash"],
 });
 const TAG_BY_WORD = new Map(Object.entries(TAG_OF).flatMap(([tag, words]) => words.map((word) => [word, tag])));
 // (A word that only names the tag is not part of the line under it: "circle add" is "[CIRCLE] add".)
@@ -145,7 +145,7 @@ const withoutPaidTwice = (his, dealSums = () => []) => {
 // What a skip whose player queued Actions is told of the mark, after the Actions themselves (promptContext.js
 // buildHappenedOrdersBlock). "" with none. Paid for by wording taken out of the record rules beside it, so a skip sends
 // the AI no more than before (hisActionLines.test.js). i18n-ignore: the model's instructions, never shown.
-export const hisRecordsBlock = (actions, { ventures = false } = {}) => (list(actions).some((action) => action?.status === "planned" && action.kind !== "chat") ? [
+export const hisRecordsBlock = (actions, { ventures = false, workers = false } = {}) => (list(actions).some((action) => action?.status === "planned" && action.kind !== "chat") ? [
   "[The Records of His Actions]",
-  `End each record line one of his Actions makes with | action: <its id>. It is then his own word, past any limit told elsewhere: stage: girlfriend or wife; a deal's status: accepted; any number of people, a new role${ventures ? "; a venture's price, wage, staff, marketing: light, standard, heavy or national" : ""}. Only so marked: earn or spend | amount | from or on (money no price or deal covers); child add | name | mother; cult add | name | head; power add | name | note; identity add | name; rival add | name | who; build add | name | does | size | ready: yes; venture add | name | kind | stage | audience; press officer | name | salary; press pitch | outlet; law pass, amend or repeal | country | title | area | summary; in scienceUpdates, discovery add | name | field.`,
+  `End each record line one of his Actions makes with | action: <its id>. It is then his own word, past any limit told elsewhere: stage: girlfriend or wife; a deal's status: accepted; any number of people, a new role${ventures ? "; a venture's price, wage, staff, marketing: light, standard, heavy or national" : ""}. Only so marked: earn or spend | amount | from or on (money no price or deal covers); child add | name | mother; cult add | name | head; power add | name | note; identity add | name; rival add | name | who; build add | name | does | size | ready: yes${workers ? " (quantity: <n> for many); a robot of his: worker job, split, join, lose or count | name | quantity | what | place" : ""}; venture add | name | kind | stage | audience; press officer | name | salary; press pitch | outlet; law pass, amend or repeal | country | title | area | summary; in scienceUpdates, discovery add | name | field.`,
 ].join("\n") : "");
