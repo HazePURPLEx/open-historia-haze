@@ -16,6 +16,7 @@
 // Advisor and a time skip change it with lines (readPersonLines): the Advisor's tagged ([HOME], [STATS]), a skip's
 // among its characterUpdates (home | …, stat | …). The game files them and does the sums. Pure, and runs in bare node.
 
+import { toldOnce } from "./toldOnce.js";
 import COUNTRY_NAMES from "./generated/countryNames.js";
 import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
@@ -378,12 +379,17 @@ const homeLine = (world, person, name) => (person.home && person.at && clean(wor
   ? `${name} lives in ${fold(homeOf(world)) !== fold(person.home) ? `${homeOf(world)}, ` : ""}${person.home}${person.moves.length ? ` (before that: ${person.moves.slice(-3).map((move) => move.from).filter(Boolean).join(", ") || "nowhere recorded"})` : ""}.`
   : `Where ${name} lives is not recorded yet.`);
 
+// i18n-ignore: the model's instructions, never shown.
+const MOVED_NOTES = [
+  { long: "counted by the game from his Household: never write a line for it", short: "counted by the game", once: "One counted by the game comes from his Household: never write a line for it." },
+  { long: ": write a line only for anything else)", short: ")", once: "One the game moves gets a line only for anything else." },
+];
 // For the Advisor: where he lives, his stats, and the lines that change them.
 export const advisorPersonBlock = (world, { player = "" } = {}) => {
   const person = normalizePerson(world?.person);
   if (!person.home && !person.stats.length) return "";
   const name = clean(player) || "He";
-  const stats = personStatsText(world);
+  const stats = toldOnce(personStatsText(world).split("\n").filter(Boolean), MOVED_NOTES).join("\n");
   return [
     `[${name}'s Home and Personal Stats, Kept by the Game]`,
     homeLine(world, person, name),
