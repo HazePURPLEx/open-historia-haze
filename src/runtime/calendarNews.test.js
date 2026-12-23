@@ -28,7 +28,7 @@ test("the real events of 2016 move Britain by themselves, and the votes left alo
   const { world: after, settled } = play(world(), ["2016-01-01", "2016-05-05", "2016-06-23", "2016-12-31"]);
   const { log } = sumsOf(after, UK);
   assert.deepEqual([...new Set(log.map((row) => row.what))], ["The bombings in Brussels", "The Panama Papers", "Britain voted to leave the EU", "The pound fell after the vote", "The attack in Nice", "The best Olympics for British athletes in a century", "The attack on a Berlin Christmas market"]);
-  assert.deepEqual(settled.map((vote) => vote.result.shares), [{ "Sadiq Khan": 56.8, "Zac Goldsmith": 43.2 }, { Remain: 48.1, Leave: 51.9 }]);
+  assert.deepEqual(settled.map((vote) => vote.result.shares), [{ "Sadiq Khan": 56.8, "Zac Goldsmith": 43.2 }, { Remain: 48.1, Leave: 51.9 }, { "Hillary Clinton": 48.2, "Donald Trump": 46.1, Others: 5.7 }]);
   assert.equal(log.find((row) => row.what.startsWith("The best")).date, "2016-08-21", "the medals come at the end of it");
 });
 
