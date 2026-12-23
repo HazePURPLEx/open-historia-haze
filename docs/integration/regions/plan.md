@@ -124,6 +124,30 @@ He, 03:02: "could we make it so wars or conflict zones have some sort of marker 
 
 **Tests:** a strike on York adds to Yorkshire once, however often the skip is opened; one shot down adds nothing; a war that ends leaves the damage and starts the rebuilding; no war and no strike anywhere leaves the map as it was.
 
+## Watching a war
+He, 03:10: "How do we implent the warfronts system wehre we can see actual armies soldiers actually taking over the map when therres a war?" It is in the example: open a country, "Send its army into…" ([picture](screen/political-armies.png), [phone](screen/political-armies-phone.png)). **It is for watching. He still never moves an army about:** he helps a side, orders through JAX, or writes an Action.
+
+**The war is Claude C's and nothing in it changes.** `wars.js` already works out each day which places are attacked, how many km across each the attackers are, and who holds what. This only draws it.
+
+| On the map | From the record |
+|---|---|
+| **The front line**, moving across a province from the border it was attacked over | `fight.going[region]`: `by`, `km`, against the region's own width in `warLand.js`. Drawn as the shared border made thicker and thicker, cut to the province: no new shapes |
+| **Land taken** turns the holder's colour, its old name and figures kept | `regionOwnershipOverrides`, `regionSovereigntyOverrides` |
+| **Soldiers and tanks**, more for a bigger army, in the country's colour, with their number under them | `world.forces` (size, quality, condition), shared between its fronts, and allies in `came` in colours of their own |
+| **A landing** from the sea starts at the nearest beach | the same rule as the war's own |
+| **Two sides too alike in colour** | the attacker takes another of the eight while the war lasts |
+
+**When he sees it move**
+- **After a skip.** The skip works the war out as now. The next time he opens Political, a button on it says "Watch the war: 12 March to 3 June" and it plays: about ten days a second, Pause, and straight to the end.
+- **Nothing is stored for it.** A war has no luck in it, so the film is the same days worked out again from the save before the skip (its undo point), with what he and the story wrote put in on their dates. It must end exactly where the save is: that is its test. Where the undo point is gone, it goes by the dates in `fight.news`.
+- **It starts nothing and changes nothing.** Watching twice, or never, leaves the same save.
+- **From afar** a war is one marker. Soldiers show once the country is big enough on the screen. Reduce motion: the line steps, nothing marches.
+- No request to the AI.
+
+**The example's own sums** are a short copy of his (4 km a day for each 1 ahead, half as strong again at home, three thrusts, 202 real armies). Its provinces are bigger than the game's areas, so its wars run a little longer: Kuwait 22 days against 16, Ukraine 99 against 82, Iraq 96 against 67. The real ones are his. "Help" sends 100,000 of the player's own, very good soldiers: a stand-in for piece 6.
+
+**Order:** the front line and the colours with the map itself (4b); soldiers and the film right after, as a piece of its own.
+
 ## Every country
 | | Which | How |
 |---|---|---|

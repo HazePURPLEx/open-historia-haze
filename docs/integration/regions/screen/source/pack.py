@@ -17,6 +17,6 @@ for g in lay["geometries"]:
     if not g.get("type"): continue
     p=g["properties"];k=p["c"]+"|"+p["r"];i=info[k]
     regs.append([p["c"],p["r"],g["arcs"] if g["type"]=="MultiPolygon" else [g["arcs"]],lab[k],i["n"],i["p"],i["ct"]])
-D=dict(tr=t["transform"],arcs=t["arcs"],regs=regs,meta=meta,uk={g:[v["p"],v["u"],v["g"],v["l"],v["t"]] for g,v in R.items()},ukc=json.load(open("uk.json")))
+D=dict(tr=t["transform"],arcs=t["arcs"],regs=regs,meta=meta,uk={g:[v["p"],v["u"],v["g"],v["l"],v["t"]] for g,v in R.items()},army=json.load(open("army.json")),ukc=json.load(open("uk.json")))
 js=json.dumps(D,ensure_ascii=False,separators=(",",":")).replace("</","<\\/")
 open("/tmp/wm/index.html","w").write(open("page.html").read().replace("/*DATA*/",js));print(len(js),len(regs))
