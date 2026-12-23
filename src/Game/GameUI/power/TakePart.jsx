@@ -39,16 +39,16 @@ function Behind({ behind }) {
 
 export function TakePart({ world, place, when, player, round, leads, front, mine, names }) {
   const { date } = when, { busy, error, write } = useSaid({ player, date, round });
-  const [open, setOpen] = useState(false), [who, setWho] = useState(""), [as, setAs] = useState(""), [threat, setThreat] = useState("");
+  const [who, setWho] = useState(""), [as, setAs] = useState(""), [threat, setThreat] = useState("");
   const change = (name) => void write((now) => withStand(now, { for: "rule", country: place, front: name }, when));
   if (leads) return front || taken(world, place) ? <article className="ohc-card oh-stand">
     <small>Who fronts it</small>
     <p>{front ? <><span data-no-translate>{front}</span> <span>leads it in name. Every decision is yours.</span></> : "You do. Put somebody else in front, and every decision is still yours."}</p>
     <div className="oh-person-press">{front && <button type="button" disabled={busy} onClick={() => change(player)}>Lead it yourself</button>}{mine.filter((name) => name !== front).slice(0, FRONTS).map((name) => <button type="button" key={name} disabled={busy} data-no-translate onClick={() => change(name)}>{name}</button>)}</div>
     {error && <p className="oh-war-error" role="alert">{error}</p>}
-  </article> : null;
+  </article> : <article className="ohc-card"><small>Take it</small><p>It&apos;s yours already.</p></article>;
   const made = openVotes(world, when).find((vote) => vote.race?.kind === "rule" && vote.country === place), row = { for: "rule", country: place, front: who, as, threat };
-  const { behind, answer, problem } = made ? { behind: behindRace(world, made.race, date) } : open ? raceFor(world, row, when) : {};
+  const { behind, answer, problem } = made ? { behind: behindRace(world, made.race, date) } : raceFor(world, row, when);
   const armed = Boolean(made) && behind.rows.some((one) => one.key === "guns" && one.got > 0) && canMarchOn(world).includes(place), how = made ? howNow(world, made.id, date, when.beats) : "", now = how && answerOf({ how }).now;
   // (What he threatened, still to be done: of the one that stands, or of one they refused not long ago.)
   const held = heldNow(world, date), lawyer = <div className="oh-stand-ask oh-take"><Lawyer world={world} busy={busy} onChange={(name) => void write((then) => withStand(then, { do: "lawyer", who: name }, when))} /></div>;
@@ -70,9 +70,8 @@ export function TakePart({ world, place, when, player, round, leads, front, mine
     </> : <>
       {said && <div className="oh-take-said"><p><b>They refused, and you said what would follow.</b> <span>{THREATS[said.race.threat].name}</span>. <span>Do it by</span> <span data-no-translate>{formatGameDateReadable(addGameDays(said.result.date, TO_DO_IT), "D MMM")}</span><span>, or next time they&apos;ll think you&apos;re bluffing.</span></p>{act}</div>}
       <p>Vote or no vote. You demand it, with something behind you: people in the streets, robots, money they owe, things they need.</p>
-      <div className="oh-person-press"><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Not now" : "What have I got behind me?"}</button></div>
-      {open && problem && <p>{problem}</p>}
-      {open && behind && <form className="oh-take" onSubmit={(event) => { event.preventDefault(); void write((now) => withStand(now, row, when), () => setOpen(false)); }}>
+      {problem && <p>{problem}</p>}
+      {behind && <form className="oh-take" onSubmit={(event) => { event.preventDefault(); void write((now) => withStand(now, row, when)); }}>
         <Behind behind={behind} />
         <p><b>{answer.says}</b></p>
         <div className="oh-stand-ask">

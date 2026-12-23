@@ -154,3 +154,11 @@ test("where nobody can vote them out he is in for longer; abroad there is a warr
   const leader = strong(); leader.politicalActors.byPolity.France = { politicalSystem: { type: "semi_presidential", representation: "electoral" }, parties: [], leader: { name: player, title: "President" }, government: { approval: 50, stability: 60, headOfGovernment: player, headOfState: player } };
   assert.ok(!race(play(demand(leader), "2016-06-03").world).hits.some((one) => one.on === "him"));
 });
+
+test("the units he designed are rounded up as his robots are, and are his again", () => {
+  const { character, ...rest } = strong(), { builds: _, ...bare } = character, hisUnits = [{ id: "unit-titans", name: "Titans", kind: "clone", badge: "infantry", since: date, good: {}, can: [], made: [{ count: 40000, ready: date }] }];
+  const ready = (w) => w.hisUnits[0].made.reduce((sum, lot) => sum + lot.count, 0), hit = play(demand({ ...rest, character: bare, hisUnits }), "2016-05-10");
+  assert.match(hit.events[0].title, /^Soldiers round up 6,000 fighters$/); assert.equal(ready(hit.world), 34000);
+  assert.equal(normalizeVotes(JSON.parse(JSON.stringify(hit.world.votes))).at(-1).race.hits[0].took[0].unit, true);
+  assert.equal(ready(withStand(hit.world, { do: "withdraw", for: "rule" }, { ...at, date: "2016-05-10" }).world), 40000);
+});

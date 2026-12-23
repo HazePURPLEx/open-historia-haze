@@ -4,7 +4,7 @@
 // and 21st day after he made it, whatever counts most first, each thing once.
 //
 //   people   the police break up his movements' marches: some stay away, and the government is liked a little less for it
-//   guns     soldiers seize some of his robots. They are his again if he takes the country, or calls it off
+//   guns     soldiers seize some of his robots, or of the units he designed. They are his again if he takes the country, or calls it off
 //   guards   his guards are kept off the streets: worth half as long as it lasts
 //   need     the biggest contract is torn up       money    they stop paying one loan
 //   inside   his people there are kept out of the room: worth half as long as it lasts
@@ -23,12 +23,14 @@ import { normalizeDeals, walkAway, withDealsChanged } from "./deals.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { withThe } from "./hisOffice.js";
 import { countriesHeLeads, samePerson } from "./leadersChanged.js";
-import { canMarchOn, forcesOf, withWarOrder } from "./hisPart.js";
+import { awayOf, canMarchOn, forcesOf, withWarOrder } from "./hisPart.js";
 import { behindIt, movementsOf, withFewer } from "./movements.js";
 import { CONTRACT_SIZES, contractsOf } from "./stateContracts.js";
 import { elects } from "./races.js";
 import { behindHim, hiddenAs, GIVES_IN, THREATS, TO_DO_IT } from "./takeover.js";
 import { countryNow, homeNow, openVotes, sharesOf } from "./votes.js";
+import { normalizeUnits, unitNamed } from "./units.js";
+import { withUnitsGone } from "./unitsMade.js";
 import { armyOf } from "./warForces.js";
 import { applyWorkerOp, workersOf } from "./workers.js";
 
@@ -57,10 +59,11 @@ const HITS = {
     return { world: next, title: `Police break up ${most.one.name}'s marches`, says: `Hundreds are arrested, and many stay at home after it: ${count(left)} are behind ${most.one.name} now, where ${count(most.n)} were.`, what: `police broke up ${most.one.name}'s marches` };
   },
   guns: (world, race, date) => {
-    const took = forcesOf(world, { date }).filter((one) => one.kind === "robots" && one.free >= SEIZE_FROM).map((one) => ({ name: one.name, n: Math.max(1, Math.round(one.free * partOf(world, race.country))) }));
+    const took = forcesOf(world, { date }).filter((one) => one.kind !== "guards" && one.free >= SEIZE_FROM).map((one) => ({ name: one.name, n: Math.max(1, Math.round(one.free * partOf(world, race.country))), ...(one.kind === "units" ? { unit: true } : {}) }));
     if (!took.length) return null;
-    const said = `${took.reduce((sum, one) => sum + one.n, 0).toLocaleString("en-GB")} robots`, kinds = took.map((one) => one.name);
-    return { world: withRobots(world, took, -1, date), title: `Soldiers seize ${said}`, says: `They came at dawn for the ones called ${kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : kinds[0]}. The government says it will hold on to them until this is over.`, what: `soldiers seized ${said}`, took };
+    // (Some of his own making may be people.)
+    const many = took.reduce((sum, one) => sum + one.n, 0).toLocaleString("en-GB"), fighters = took.some((one) => one.unit), kinds = took.map((one) => one.name), named = kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : kinds[0];
+    return { world: withForces(world, took, -1, date), title: fighters ? `Soldiers round up ${many} fighters` : `Soldiers seize ${many} robots`, says: `They came at dawn for the ones called ${named}. The government says it will hold on to them until this is over.`, what: fighters ? `soldiers rounded up ${many} fighters` : `soldiers seized ${many} robots`, took };
   },
   guards: (world, race, date) => (forcesOf(world, { date }).some((one) => one.kind === "guards" && one.free > 0) && !hiddenAs(world, race.as)
     ? { world, title: `${race.as || race.who}'s guards are kept off the streets`, says: "Their licences are suspended for as long as this goes on.", what: "the guards' licences are suspended" } : null),
@@ -102,12 +105,20 @@ const tornUp = (world, race, date, loan) => {
   return loan ? { world: withDealsChanged(world, deals, date), title: `${upper(withThe(race.country))} stops paying ${whose}`, says: "The money it owes won't be paid while this goes on, the government says.", what: `they stopped paying what they owe ${whose}` }
     : { world: withDealsChanged(world, deals, date), title: `${upper(withThe(race.country))} tears up its contract with ${whose}`, says: `Somebody else will look after its ${deal.state.does}, the government says.`, what: `they tore up the contract for their ${deal.state.does}` };
 };
-// Robots of his taken, or handed back.
-const withRobots = (world, rows, way, date) => ({ ...world, character: list(rows).reduce((character, { name, n }) => {
-  const had = workersOf(character).find((one) => one.name === name)?.count || 0;
-  return had ? applyWorkerOp(character, "count", { name, quantity: String(Math.max(1, had + way * n)) }, { date }).character : character;
-}, normalizeCharacter(world.character)) });
-const handedBack = (world, race, date) => withRobots(world, list(race.hits).flatMap((one) => list(one.took)), 1, date);
+// Robots and units of his taken, or handed back.
+const withForces = (world, rows, way, date) => {
+  const character = list(rows).filter((one) => !one.unit).reduce((next, { name, n }) => {
+    const had = workersOf(next).find((one) => one.name === name)?.count || 0;
+    return had ? applyWorkerOp(next, "count", { name, quantity: String(Math.max(1, had + way * n)) }, { date }).character : next;
+  }, normalizeCharacter(world.character)), mine = list(rows).filter((one) => one.unit);
+  return mine.reduce((next, { name, n }) => {
+    const units = normalizeUnits(next.hisUnits), unit = unitNamed(units, name);
+    if (!unit) return next;
+    if (way < 0) return withUnitsGone(next, name, String(n), { away: awayOf(next, name) }).world;
+    return { ...next, hisUnits: units.map((one) => (one.id === unit.id ? { ...one, made: [...one.made, { count: n, ready: date }] } : one)) };
+  }, { ...world, character });
+};
+const handedBack = (world, race, date) => withForces(world, list(race.hits).flatMap((one) => list(one.took)), 1, date);
 // The country is his: so is everything it seized since it last was.
 export const allHandedBack = (world, vote) => {
   const made = list(world.votes).filter((entry) => entry?.race?.kind === "rule" && entry.race.country === vote.country && entry.id !== vote.id), last = made.findLastIndex((entry) => entry.result?.side === entry.race.who);
