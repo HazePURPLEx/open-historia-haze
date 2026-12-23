@@ -3,7 +3,8 @@
 // it" (docs/integration/politics-rework/plan.md, "Four ways to the top"; docs/integration/the-map/README.md, step 10). The movements are
 // the ones on his Paragon's Ledger (paragonsLedgerRecords.js), which until now had a word for how strong they were and no people.
 //
-// `backers` on a movement: { began, starts: [{ place, date }], gains: [{ size, place, date }], by: { "<province id>": people } }, begun
+// `backers` on a movement: { began, starts: [{ place, date }], gains: [{ size, place, date }], given: { "<country>": the word its people have
+// come for }, by: { "<province id>": people } }, begun
 // where he begins it. On the 1st of each month it grows where it is, faster where people are unhappy with their government and the better
 // he is known, slower as it gets big, and it reaches the provinces next door. What he does for it wins more at once: the AI says how big
 // that was, by one of four words, and the game does the sum. It never shrinks by itself.
@@ -87,7 +88,7 @@ const spread = (by, n, land) => {
 const settled = (world, movement, date) => {
   const was = movement.backers, due = (one) => !isGameDate(one.date) || compareGameDates(one.date, date) <= 0;
   let by = { ...was?.by }, starts = list(was?.starts), gains = list(was?.gains);
-  const lands = new Map(), land = (country) => { if (!lands.has(country)) lands.set(country, landOf(world, country, date)); return lands.get(country); };
+  const given = { ...was?.given }, lands = new Map(), land = (country) => { if (!lands.has(country)) lands.set(country, landOf(world, country, date)); return lands.get(country); };
   const come = BEGINS + FAME_BRINGS * famed(world), joined = [];
   for (const one of starts.filter(due)) {
     const id = placeNamed(one.place, one.country || "")?.id;
@@ -100,7 +101,9 @@ const settled = (world, movement, date) => {
     if (!here.ids.length) continue;
     if (!total(by, here.ids)) by = added(by, firstPlace(world, name, here), come, here);
     // (Somebody says it is stronger there than it was: the people for that come, everywhere.)
-    const least = FLOORS[strength] * here.people, n = total(by, here.ids);
+    // (Once for each word: fewer of them later, the police having been, are fewer.)
+    const least = given[name] === strength ? 0 : FLOORS[strength] * here.people, n = total(by, here.ids);
+    given[name] = strength;
     if (n < least) for (const id of here.ids) by[id] = Math.max(by[id] || 0, Math.round(FLOORS[strength] * here.at.get(id).people));
   }
   for (const one of gains.filter(due)) {
@@ -109,7 +112,7 @@ const settled = (world, movement, date) => {
     for (const each of here) { const n = (GAINS[one.size] || 0) * each.people * (everybody ? each.people / everybody : 1) * reachOf(world); by = id ? added(by, id, n, each) : spread(by, n, each); }
   }
   gains = gains.filter((one) => !due(one));
-  return { ...movement, countries, backers: { began: was?.began || date, ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), by } };
+  return { ...movement, countries, backers: { began: was?.began || date, ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), given, by } };
 };
 // How it stands now, by its numbers and by whether it is a party there: a word only ever goes up here.
 const stoodUp = (world, movement, date) => {
@@ -118,7 +121,8 @@ const stoodUp = (world, movement, date) => {
     return RANK[counted] > RANK[one.strength] ? { ...one, strength: counted } : one;
   });
   const best = Math.max(0, ...now.map((one) => RANK[one.strength])), status = ["founded", "growing", "national", "party", "in government"][best], order = ["founded", "growing", "national", "party", "in government"];
-  const next = now.some((one, at) => one !== movement.countries[at]) ? { ...movement, countries: now } : movement;
+  // (A word its own numbers earned asks for nobody.)
+  const next = now.some((one, at) => one !== movement.countries[at]) ? { ...movement, countries: now, ...(movement.backers ? { backers: { ...movement.backers, given: { ...movement.backers.given, ...Object.fromEntries(now.map((one) => [one.name, one.strength])) } } } : {}) } : movement;
   return order.indexOf(movement.status) >= 0 && order.indexOf(status) > order.indexOf(movement.status) ? withParagonStage("movement", next, status, { date }) : next;
 };
 

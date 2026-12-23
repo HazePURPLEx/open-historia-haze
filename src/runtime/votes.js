@@ -26,7 +26,7 @@ import { mapKnown, placeNamed } from "./regions/provinces.js";
 import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
-import { heldText, nextStop, standoffText } from "./standoff.js";
+import { heldText, nextStop, soonIfAhead, standoffText } from "./standoff.js";
 import { afterRace, governed, normalizeRace, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
@@ -216,7 +216,8 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };
-  return { world: saved(world, { ...vote, pushes: [...vote.pushes, push] }), note: wins ? `${vote.name}: ${side} is to win` : `${vote.name}: ${side} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
+  const next = saved(world, { ...vote, pushes: [...vote.pushes, push] });
+  return { world: vote.race?.kind === "rule" && isGameDate(date) ? soonIfAhead(next, vote.id, date) : next, note: wins ? `${vote.name}: ${side} is to win` : `${vote.name}: ${side} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
 };
 
 // (A law's line is hisOffice.js's, and an army's hisPart.js's.)
@@ -303,7 +304,7 @@ export const numbersSaid = (world, events, country) => {
 export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
   const home = homeNow(world);
   // (Time stops too on the day a country first hits back at him, and the day its police come for him, so that he can answer it: standoff.js.)
-  const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote)).map((vote) => { const stop = vote.race?.kind === "rule" ? nextStop(world, vote, from) : null; return stop ? { ...vote, date: stop.day, name: stop.on === "him" ? "The police come for you" : `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
+  const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote)).map((vote) => { const stop = vote.race?.kind === "rule" ? nextStop(world, vote, from) : null; return stop ? { ...vote, date: stop.day, name: stop.on === "him" ? "The police come for you" : stop.on === "gives" ? vote.name : `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
   return open.sort((a, b) => compareGameDates(a.date, b.date)).find((vote) => !to || compareGameDates(vote.date, to) <= 0) || null;
 };
 // How many days a skip of `days` runs, where `vote` is the next to stop for: to its day, where it would reach it. The time panel
