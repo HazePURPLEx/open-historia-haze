@@ -31,6 +31,7 @@ export const GRIP_MOST = Object.freeze({ known: 15, business: 35, people: 30, ho
 const AWAY = 0.5; // how much of his fame carries abroad
 const SEAT = Object.freeze({ 1: 4, 2: 6, 3: 9, 4: 13, 5: 20 }); // what one of his in power is worth, by how high they sit
 const OWED = 3, TURF = Object.freeze({ held: 2, contested: 1 }), TURF_MOST = 6, GIFT = 2, GIFT_MOST = 8, OFFICE = 15;
+const FAMOUS = 50; // of 100: another name of his that people know
 const FACE = 6; // known by this much of it, he is a face people know, whoever listens to him
 const MOVEMENT = Object.freeze({ seeded: 0, rising: 3, mainstream: 6, party: 10, "in government": 15 });
 
@@ -41,8 +42,10 @@ const turfIn = (character, country, home) => character.turf.filter((one) => { co
 export const gripOf = (world, country, { date = "", beats = [], player = "", people = null } = {}) => {
   const home = clean(world?.person?.home), here = same(home, country), character = normalizeCharacter(world?.character), crowd = people || peopleInPower(world, country, { date, beats });
   const office = hisOffices(world, player).find((one) => same(one.country, country)) || null;
-  // --- Known there, under his own name or another he goes by.
-  const fame = Math.max(Number(personStatValue(world, "Public profile")) || 0, ...character.identities.map((one) => Number(one.fame) || 0)), known = bounded((fame / 100) * GRIP_MOST.known * (here ? 1 : AWAY), GRIP_MOST.known);
+  // --- Known there, under his own name or one that everybody has found out is him. Another he goes by is somebody else to them all, however
+  // well known ("each is a man of its own": character.js), and only he is told so.
+  const isKnown = (one) => one.status === "burned", behind = character.identities.filter((one) => !isKnown(one) && one.fame >= FAMOUS);
+  const fame = Math.max(Number(personStatValue(world, "Public profile")) || 0, ...character.identities.filter(isKnown).map((one) => one.fame)), known = bounded((fame / 100) * GRIP_MOST.known * (here ? 1 : AWAY), GRIP_MOST.known);
   const gifts = character.gifts.filter((gift) => list(gift.adoptedBy).some((name) => same(name, country))), moves = character.movements.flatMap((move) => list(move.countries).filter((at) => same(at.name, country)).map((at) => ({ name: move.name, worth: MOVEMENT[at.strength] || 0 })));
   const given = bounded(gifts.length * GIFT, GIFT_MOST), moved = moves.reduce((sum, one) => sum + one.worth, 0);
   // --- Business: by how much of the country works for him.
@@ -50,7 +53,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- His people in power, and what he holds over anybody there.
   const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0);
   const rows = [
-    { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved, GRIP_MOST.known), why: [...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name)] },
+    { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved, GRIP_MOST.known), why: [...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`] : [] },
     { key: "people", name: "Your people in power", got: bounded(his.reduce((sum, one) => sum + (SEAT[one.weight] || 0), 0), GRIP_MOST.people), why: his.map((one) => one.name) },
     { key: "hold", name: "What you hold over them", got: bounded(owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },

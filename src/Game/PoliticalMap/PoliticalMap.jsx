@@ -228,7 +228,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       {on && <MapKey on={on} />}
       {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${night[night.length - 1].ahead}` : "", won: wonBy(night.at(-1), watching.night), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={() => { wide.current = false; watching.stop(); }} />
         : !land && <>
-          {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch the war</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
+          {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
         </>}
     </div>

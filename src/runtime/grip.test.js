@@ -59,3 +59,11 @@ test("the screen has whoever runs the country marked, those he can reach, and no
   assert.equal(JSON.stringify(now), before);
   assert.equal(powerView(now, "France", at).own, false);
 });
+
+test("a name nobody knows is his makes no face of him, and one they have found out does", () => {
+  const as = (status) => gripOf(world({ fame: 12, character: { identities: [{ name: "The Emperor", fame: 95, status }] } }), UK, at), hidden = as("active").rows[0];
+  assert.equal(as("active").title, "Nobody yet");
+  assert.equal(hidden.got, 2);
+  assert.deepEqual(hidden.why, ["Everybody knows The Emperor. Nobody knows it's you"]);
+  assert.equal(as("burned").title, "A known face");
+});
