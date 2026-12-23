@@ -1,0 +1,34 @@
+# One look for every screen
+
+*His words, 23 December: "feels a bit disconnected now between all the features … we need to redesign some of the other patches to match the same system" (19:30); yes, it's both how they look and that nothing leads to anything else (19:35); "Do you have a job for C for the redesign of all the screens (except the intimacy we can do that later once B is done)" (21:28).*
+
+**Who:** Claude A draws and decides, and joins it into the game. **Claude C builds, C2 tries it.** Claude B is on the scene screen, by his word, and touches nothing here.
+
+## For him
+1. **One window.** Everything opens in the same place, at the same size, in the look of Power: cards, gold for what is chosen, tabs down the side (along the top on a phone).
+2. **Six buttons, not a row of odd ones:** You · People · Business · Power · Science · Plan. The Advisor and the phone keep their own.
+3. **Everything leads somewhere.** A person's name opens their page, a company its page, a place the map, an event the event. Back takes you where you were.
+4. **Nothing is lost.** Every part of every screen has a place before anything is moved.
+5. **The map is home.** A game opens on it, where you left it, and it never zooms out by itself.
+
+| Button | What goes in it |
+|---|---|
+| **You** | Character: looks, body, powers, stats, things you own, identities, Mirrors, the ledgers |
+| **People** | Inner Circle and Household as one: everybody on one list, one page each (what they are to you, how they feel, their record, your nights, what they want) |
+| **Business** | Companies, deals, the market, money, what they make |
+| **Power** | As it is |
+| **Science** | Research, inventions, AIs, robots, projects |
+| **Plan** | The week, Actions, what you've promised, what's coming |
+
+## Claude C, in this order. Go from one to the next without waiting
+**Steps 1 to 3 need no yes from him: nothing changes its look but the two things he asked for.**
+1. **B-61 and B-62** ([BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md)): a game opens on the new map where he left it, and only "Whole world" goes to the whole world. On a branch of their own, `fix/map-stays`, Ready by itself: he meets these every time he plays.
+2. **The list of everything**, `docs/integration/one-look/every-screen.md`: each screen, each part and button in it, what it reads and what it does, how he gets to it now, and which of the six it goes in. Mark what is shown in two places, what he can't get to on a phone, and what nobody could find. C2 walks the built game against it: what is on a screen and not on the list is a find. The Bedroom and the scene screen are listed and left alone.
+3. **The parts they all use**, `feature/one-window`: Power's window taken out so any screen can use it (Power itself on it, not a pixel different, pictures side by side), and one kind of link for a person, a company, a place, a law, a vote and an event, with Back. By the records' ids and names as they are kept, never by searching prose for names. No other screen on it yet.
+4. **After he has seen the pictures and said yes:** one screen at a time, each Ready by itself: **People first**, then You, Business, Science, Plan; then the events and What changed; the Advisor and the phone last. C2 checks each against the list.
+
+## What holds
+- **A picture he has seen is a promise.** Both sizes, side by side with mine, in each Ready message.
+- **The AI is sent nothing more, at all:** 4,986 of the 5,000 are used. These are screens; nothing it reads or files changes. The Advisor's own commands and what they open still work, old names too.
+- **Saves:** nothing in them changes. What is remembered of a screen (its tab, the map's place) is kept for each game on his device.
+- No gradients, no purple. Reduce motion holds. English words sorted into the catalog. A notice with each step he'd notice.
