@@ -3,7 +3,7 @@ import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { beginPrototype } from "./factoryResearch.js";
 import { withKnownTechs } from "./science.js";
 import { netWorthOf, normalizeCharacter, sharesAmong, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
-import { normalizeVentures, companyBoost, directorRoleOf, VENTURES_MOST } from "./ventures.js";
+import { normalizeVentures, companyBoost, directorRoleOf, VENTURES_MOST, withoutVenture } from "./ventures.js";
 import { BARGAIN, badTimes, listedAsVenture } from "./firmsForSale.js";
 import { whereSaid } from "./regions/whereSaid.js";
 import { aisOf, powerAtWork } from "./ais.js";
@@ -13,7 +13,7 @@ import { aiMay, aisAtWork } from "./ais.js";
 
 const requireThat = (ok, message) => { if (!ok) throw new Error(message); };
 const amount = (n, min = 0) => {
-  requireThat(Number.isSafeInteger(n) && n >= min && n <= 1e12, "Check the amount or quantity.");
+  requireThat(Number.isSafeInteger(n) && n >= min && n <= Number.MAX_SAFE_INTEGER, "Check the amount or quantity.");
   return n;
 };
 const penny = n => amount(Math.round(n * 100));
@@ -830,6 +830,12 @@ function settleAcquisitions(w,e,from,to) {
   const days=diffGameDays(from,to);
   if (!(days>0)) return w;
   for (const a of e.acquisitions||[]) {
+    // Once he has sold it, or closed it, the company it came with goes with it: nobody there works for him any more.
+    if (a.venture) {
+      const firms=normalizeCharacter(w.character).businesses, firm=firms.find(b=>b.id===a.business)||firms.find(b=>key(b.name)===key(a.name));
+      if (firm?.status==="closed") w={...w,ventures:{...w.ventures,ventures:normalizeVentures(w.ventures).ventures.map(v=>v.id===a.venture?{...v,stage:"closed"}:v)}};
+      else if (!firm || firm.status==="sold") w={...w,ventures:withoutVenture(w.ventures,a.venture)};
+    }
     const issuer=issuerById(e,a.issuer);
     const f={id:a.business,name:a.name};
     if (a.venture || !company(w,f) || !issuer) continue;

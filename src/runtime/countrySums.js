@@ -53,7 +53,16 @@ const carriedOver = (country, entry) => {
     lasting: some({ leader: (home.support - first.support) / share, ...Object.fromEntries(steady) }), scar: {}, yours: {}, trends: trendsOf(country),
   };
 };
-export const normalizeSums = (raw) => list(raw).map((entry) => {
+// (Each entry is read through once: a day of the loop asks for them dozens of times, and nothing changes one where it stands. It was half
+// of what a year of days took.)
+const READ = new WeakMap();
+const readEntry = (entry) => {
+  if (!entry || typeof entry !== "object") return normalizeEntry(entry);
+  if (!READ.has(entry)) { const read = normalizeEntry(entry); READ.set(entry, read); if (read) READ.set(read, read); }
+  return READ.get(entry);
+};
+export const normalizeSums = (raw) => list(raw).map(readEntry).filter(Boolean);
+const normalizeEntry = (entry) => {
   const country = clean(entry?.country, 120);
   if (!country || !isGameDate(entry?.on)) return null;
   const start = whole15(entry.start), now = whole15(entry.now);
@@ -68,7 +77,7 @@ export const normalizeSums = (raw) => list(raw).map((entry) => {
     ...(Object.keys(some(entry.firms)).length ? { firms: some(entry.firms) } : {}),
     log: list(entry.log).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what), ...(row?.chat === true ? { chat: true } : {}) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST),
   };
-}).filter(Boolean);
+};
 
 const governmentOf = (world, country) => getPoliticalProfile(world, country)?.government ?? null;
 // A game from before B-55 (2026-12-23) kept for good what he had only told his Advisor: a Prime Minister shot in the chat left the

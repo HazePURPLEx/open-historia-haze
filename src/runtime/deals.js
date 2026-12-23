@@ -263,7 +263,7 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
     return next;
   });
   // (A next step whose day the period reached has been: it was told as still due at every skip after, BUGS.md B-57.)
-  const passed = (deal) => (isGameDate(deal.next?.date) && diffGameDays(deal.next.date, to) >= 0 ? { ...deal, next: null, ...(deal.next.what && !deal.history.some((row) => row.date >= deal.next.date) ? { history: told(deal, deal.next.date, `Due: ${deal.next.what}`) } : {}) } : deal);
+  const passed = (deal) => (isGameDate(deal.next?.date) && diffGameDays(deal.next.date, to) >= 0 ? { ...deal, next: null, ...(deal.next.what && ["talking", "accepted"].includes(deal.status) && !deal.history.some((row) => row.date >= deal.next.date) ? { history: told(deal, deal.next.date, `Due: ${deal.next.what}`) } : {}) } : deal);
   return { deals: normalizeDeals({ ...kept, deals: deals.map(passed) }), payments, notes };
 };
 

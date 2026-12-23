@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Listed companies all over the world",
       items: [
-        "The companies on the stock market used to be British, every one. Now about half are abroad: robots in Osaka, medicine in Basel, ships in Rotterdam.",
+        "The companies on the stock market used to be British, every one. Now about half are abroad: robots in Osaka, medicine in Zurich, ships in Rotterdam.",
         "Take one over and it stands on the map where it really is, with its people, and gives that country work.",
         "You can search them by country too. In a game whose market is already open, they stay where they were.",
       ],
