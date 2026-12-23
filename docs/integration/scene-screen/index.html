@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Scene screen</title>
+<meta name="claude:search" content="A tap-through design for a game's evening-together screen, on dark cards with gold. You pick one of three made-up partners, tap a move, and she answers in a short line at once. It shows an opening, the buttons, an ending and what the night changed, with a place to write her lines.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+/* The Power screen's look: night ground, dark cards, one gold. */
+:root{color-scheme:dark;--bg:#0b1015;--win:#10161c;--card:#182027;--ink:#f4f1ea;--soft:#bfc5cb;--gold:#d6a54b;--line:rgba(244,241,234,.13);--wine:#4a2229}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.page{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);max-width:1180px;margin:auto;padding:10px 14px 14px;gap:10px}
+.try{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.try h1{font-size:18px;font-weight:800;margin-right:6px}
+.try p{color:var(--soft);font-size:13px;flex:1 1 100%}
+.pill{background:transparent;border:1px solid rgba(244,241,234,.22);border-radius:999px;color:var(--soft);font-weight:600;font-size:14px;min-height:40px;padding:4px 14px}
+.pill[aria-pressed=true]{background:rgba(214,165,75,.16);border-color:var(--gold);color:var(--ink)}
+</style>
+<div class="page">
+<header class="try"><h1>Scene screen</h1><span id="who" role="group" aria-label="Who you are with" style="display:flex;flex-wrap:wrap;gap:8px"></span><p>Tap through a night. The people are made up, and no AI is used on this page.</p></header>
+
+<style>
+.win{background:var(--win);border:1px solid var(--line);border-radius:18px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.room{position:relative;height:clamp(104px,20vh,190px);background:#14212c}
+.room svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rain{animation:fall 1.1s linear infinite}
+@keyframes fall{to{transform:translateY(40px)}}
+.win[data-slow] .rain{animation-play-state:paused}
+.win[data-dark] .lamp{opacity:0}.lamp{transition:opacity .8s}
+.her{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(11,16,21,.78)}
+.face{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-weight:800;background:var(--wine);flex:none}
+.her h2{font-size:19px;font-weight:800;line-height:1.2}.her p{color:#f0cd8b;font-size:14.5px;font-weight:600}
+.clock{position:absolute;left:14px;top:10px;font-weight:700;font-size:14px;background:rgba(11,16,21,.78);border-radius:999px;padding:3px 11px}
+.her .end{margin-left:auto;display:flex;gap:8px;flex:none}
+.top{background:rgba(244,241,234,.1);border:0;border-radius:999px;min-height:40px;padding:4px 15px;font-weight:700;font-size:14px}
+</style>
+<section class="win" id="win" aria-label="The game window">
+<div class="room"><svg id="view" viewBox="0 0 1180 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<span class="clock" id="clock"></span><div class="her"><span class="face" id="face"></span><div><h2 id="name"></h2><p id="mood"></p></div><div class="end"><button class="top" id="opt">Options</button></div></div></div>
+
+<style>
+.feed{overflow-y:auto;padding:18px clamp(16px,5vw,64px) 22px;display:flex;flex-direction:column;gap:18px;overscroll-behavior:contain}
+.feed>:first-child{margin-top:auto}
+.step,.ai,.box{width:100%;margin-inline:auto}
+.step{max-width:44rem;opacity:.5;transition:opacity .35s}.step.now{opacity:1;animation:in .35s ease-out}
+@keyframes in{from{transform:translateY(10px);opacity:0}}
+.did{color:var(--soft);font-size:14.5px}
+.does{font-size:17px;margin-top:2px}
+.says{font-size:20px;font-weight:700;line-height:1.3;margin-top:4px}
+.step.now .says{font-size:clamp(23px,4.6vw,31px)}
+.num{color:#8fa0ad;font-size:13px;margin-top:6px}
+.ai{max-width:44rem;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px}
+.ai small,.box small{display:block;color:#f0cd8b;font-weight:700;font-size:13px;margin-bottom:5px}
+.ai p+p{margin-top:8px}
+.box{max-width:44rem;border:1px solid var(--line);border-radius:13px;padding:14px 16px}
+.row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border:0}
+.row span{color:var(--soft);flex:0 1 42%}.row b{text-align:right;flex:1}
+.bub{background:#23303a;border-radius:16px 16px 16px 4px;padding:10px 14px;display:inline-block;max-width:30rem}
+</style>
+<div class="feed" id="feed" role="log" aria-live="polite" tabindex="0" aria-label="The night so far"></div>
+
+<style>
+.bar{border-top:1px solid var(--line);background:#0d1217;padding:12px clamp(12px,3vw,24px) 14px;display:grid;gap:10px}
+.moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.moves button{background:rgba(244,241,234,.06);border:1px solid var(--line);border-radius:13px;min-height:54px;padding:6px 10px;font-weight:700;font-size:16px;line-height:1.2}
+.moves button:hover{background:rgba(244,241,234,.11)}
+.moves button:active{transform:scale(.98)}
+.moves .nowb{background:var(--gold);border-color:var(--gold);color:#14181c}.moves .nowb:hover{background:#e2b565}
+.moves em{display:block;font-style:normal;font-weight:500;font-size:13px;color:var(--soft)}.moves .nowb em{color:#3a2c10}
+.extra{border-top:1px solid var(--line);padding-top:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools form{flex:1 1 240px;display:flex;gap:8px}
+.tools input{flex:1;background:rgba(0,0,0,.3);border:1px solid rgba(244,241,234,.22);border-radius:999px;min-height:44px;padding:6px 16px}
+.tools input::placeholder{color:#93a0aa}
+.tools .pill{min-height:44px;color:var(--ink)}
+@media(max-width:620px){.page{padding:8px 0 0;gap:8px}.try{padding:0 12px}.win{border-radius:16px 16px 0 0;border-inline:0;border-bottom:0}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}.moves button{min-height:50px}.tools form{flex-basis:100%}.try h1{display:none}#who{gap:6px!important}#who .pill{padding:4px 10px;font-size:13.5px}.room{height:148px}.room svg{height:104px}.her{padding:7px 12px}.tools .pill{padding:4px 13px}}
+</style>
+<div class="bar" id="bar">
+<div class="moves" id="moves"></div>
+<div class="moves extra" id="extra" hidden></div>
+<div class="tools" id="tools"><form id="say"><input id="words" autocomplete="off" placeholder="Say something to her" aria-label="Say something to her"><button class="pill">Say it</button></form>
+<button class="pill" id="more" aria-expanded="false">More</button><button class="pill" id="pow" aria-expanded="false">Powers</button><button class="pill" id="write">Write this moment</button></div>
+</div>
+</section></div>
+
+<style>
+dialog{background:var(--win);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:88dvh;overflow:auto}
+dialog::backdrop{background:rgba(5,8,11,.7)}
+dialog h2{font-size:22px;font-weight:800;margin-bottom:12px}
+dialog h3{font-size:16px;margin:18px 0 8px}
+dialog p{color:var(--soft);font-size:14.5px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+dialog select,dialog textarea{width:100%;background:rgba(0,0,0,.3);border:1px solid rgba(244,241,234,.22);border-radius:10px;padding:10px 12px;font-size:16px}
+dialog select option{background:#171b20}
+dialog textarea{min-height:104px;resize:vertical;margin:8px 0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.chk input{width:22px;height:22px;accent-color:var(--gold)}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Options</h2>
+<h3 style="margin-top:0">What your AI writes</h3><div class="seg" id="mode"></div><p id="modesay" style="margin-top:8px"></p>
+<label class="chk"><input type="checkbox" id="nums">Show the numbers the game keeps</label>
+<h3>Your own lines for her</h3><p>One line each. They're used first, straight away, for everyone on this page.</p>
+<label class="sr" for="mom" style="font-size:14px;color:var(--soft)">When</label><select id="mom"></select><textarea id="own" aria-label="Your lines for this moment"></textarea>
+<div class="seg"><button class="pill" id="copy">Copy all my lines</button><button class="pill" id="done" style="margin-left:auto;background:var(--gold);color:#14181c;border-color:var(--gold);font-weight:700">Done</button></div></dialog>
+
+<script type="module">
+import { newNight, tap, talk, movesOf, powersOf, moodOf, endOf } from "./scene.js";
+import { LABELS, LINES } from "./lines.js";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+// Made-up people, for this page only. In the game these are his own, from their pages.
+const PEOPLE = [
+  { id: "new", tab: "New to you", name: "Nadia", age: 29, ease: 8, open: ["It's gone eleven and the rain has made the decision for both of you. Nadia has been standing at your window for a while, holding a glass she stopped drinking from half an hour ago.", "She turns round. \u201cI don't usually do this,\u201d she says, and then laughs at herself, and doesn't move away when you come over."] },
+  { id: "some", tab: "A few nights in", name: "Isla", age: 27, ease: 45, open: ["Isla lets herself in with the key you gave her last week and drops her coat on the chair like it's always lived there.", "\u201cTerrible day,\u201d she says into your chest. \u201cMake me forget it.\u201d"] },
+  { id: "used", tab: "Knows you well", name: "Claire", age: 34, ease: 90, open: ["Claire has been sending you looks across the restaurant since the starters. In the lift she stops pretending to read her phone.", "By the time your door shuts she has your tie in her hand. \u201cYou're not getting away with being late,\u201d she says."] },
+];
+const MODES = [["ends", "Start and end", "Two pieces of writing a night. Everything between them is taps, straight away."], ["every", "Every step", "Your AI writes each step out as well. Slower, and it costs more."], ["never", "Nothing", "The game writes the start and end itself, more simply."]];
+const MOMENTS = [["kiss", "You kiss her"], ["closer", "You come together"], ["slower", "You slow down"], ["harder", "You go harder"], ["hurt", "It hurts"], ["eased", "You ease off"], ["lead", "She takes the lead"], ["nearHer", "She's close"], ["finishHer", "She finishes"], ["finishHim", "You finish"], ["hold", "Afterwards"], ["again", "You want her again"]];
+let own = {}; try { own = JSON.parse(localStorage.getItem("scene-own") || "{}") || {}; } catch { own = {}; }
+let at = 0, nights = [1, 1, 1], ease = PEOPLE.map((p) => p.ease), mode = "ends", nums = false, open = "", s, writes = [];
+
+const start = () => { s = newNight({ name: PEOPLE[at].name, ease: ease[at] }, (Date.now() % 1e6) + 7); writes = []; open = ""; draw(); };
+const ai = (title, paras) => { const b = el("div", "ai"); b.append(el("small", "", title)); paras.forEach((p) => b.append(el("p", "", p))); return b; };
+const byWhom = (what) => (mode === "never" ? `The game writes ${what}` : `Your AI writes ${what} (this is an example)`);
+const paceWord = () => ["", "slow", "steady", "hard"][s.pace];
+const factsNow = () => ["who she is and how used to you she is", s.phase === "close" ? `the pace: ${paceWord()}` : "", s.lead ? "she's in charge" : "", s.hurt ? "it just hurt her" : "", s.slow ? "time is slowed" : "", `how she is: ${moodOf(s).toLowerCase()}`].filter(Boolean).join("; ");
+
+function draw() {
+  const p = PEOPLE[at], feed = $("feed");
+  $("who").replaceChildren(...PEOPLE.map((q, i) => { const b = el("button", "pill", q.tab); b.setAttribute("aria-pressed", i === at); b.onclick = () => { at = i; start(); }; return b; }));
+  $("name").textContent = `${p.name}, ${p.age}`; $("face").textContent = p.name[0];
+  const mins = 23 * 60 + 10 + s.minutes; const clock = `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  $("clock").textContent = clock; $("mood").textContent = s.over ? "Asleep" : moodOf(s);
+  $("win").toggleAttribute("data-slow", s.slow > 0); $("win").toggleAttribute("data-dark", s.over);
+  // The night so far
+  const out = [ai(byWhom("the start"), nights[at] > 1 ? [`Night ${nights[at]}. ${p.name} kicks her shoes off at the door and comes straight to you. \u201cI had a whole speech ready,\u201d she says. \u201cIt can wait.\u201d`] : p.open)];
+  s.feed.forEach((f, i) => {
+    const d = el("div", "step" + (i === s.feed.length - 1 ? " now" : "")); d.append(el("div", "did", f.did));
+    f.lines.forEach((l) => { if (l.does) d.append(el("div", "does", l.does)); if (l.says) d.append(el("div", "says", `\u201c${l.says}\u201d`)); });
+    if (f.stand) d.append(el("div", "num", "In the game your AI answers what you say. This is a stand-in."));
+    if (nums && i === s.feed.length - 1 && !s.over) d.append(el("div", "num", `Her ${Math.round(s.her)} \u00b7 You ${Math.round(s.him)} \u00b7 Her energy ${Math.round(s.energy)} \u00b7 Used to you ${s.ease} \u00b7 Pace ${paceWord()}`));
+    out.push(d);
+    if (mode === "every" && !s.over) out.push(ai("Your AI writes this step out here", ["A paragraph or two, from what you did and how she took it."]));
+    writes.filter((w) => w.at === i + 1).forEach((w) => out.push(ai("Your AI writes this moment here", [`It's told ${w.facts}.`])));
+  });
+  if (s.over) {
+    const e = endOf(s); out.push(ai(byWhom("the end, from what happened"), [e.told]));
+    const b = el("div", "box"); b.append(el("small", "", "What changed")); e.changed.forEach(([k, v]) => { const r = el("div", "row"); r.append(el("span", "", k), el("b", "", v)); b.append(r); }); out.push(b);
+    const m = el("div", "box"); m.append(el("small", "", `${p.name}, 08:14`), el("div", "bub", e.text)); out.push(m);
+  }
+  feed.replaceChildren(...out);
+  requestAnimationFrame(() => { const last = s.over ? out.find((n) => n.classList.contains("ai") && out.indexOf(n) > 0 && out.indexOf(n) >= out.length - 3) : null; feed.scrollTop = last ? last.offsetTop - feed.offsetTop - 12 : s.feed.length ? feed.scrollHeight : 0; });
+  // The buttons
+  const press = (m, sub, now) => { const b = el("button", now ? "nowb" : "", LABELS[m]); if (sub) b.append(el("em", "", sub)); b.dataset.m = m; b.onclick = () => { open = ""; s = tap(s, m, { own }); draw(); }; return b; };
+  if (s.over) {
+    const go = el("button", "nowb", "Another night with her"); go.onclick = () => { ease[at] = endOf(s).ease; nights[at] += 1; start(); };
+    const re = el("button", "", "Start again from the first"); re.onclick = () => { ease[at] = PEOPLE[at].ease; nights[at] = 1; start(); };
+    $("moves").replaceChildren(go, re); $("extra").hidden = true; $("tools").hidden = true;
+  } else {
+    const m = movesOf(s); const why = s.hurt ? "It hurts her" : m.now === "holdback" ? "You're close" : s.asked === m.now ? "She asked" : "";
+    $("moves").replaceChildren(press(m.now, why, true), ...m.main.map((x) => press(x))); $("tools").hidden = false;
+    const pw = powersOf(s); $("more").hidden = !m.more.length; $("pow").hidden = !pw.length; if ((open === "pow" && !pw.length) || (open === "more" && !m.more.length)) open = "";
+    $("extra").hidden = !open; $("extra").replaceChildren(...(open === "pow" ? pw.map(([k, sub]) => press(k, sub)) : open === "more" ? m.more.map((x) => press(x)) : []));
+    $("more").setAttribute("aria-expanded", open === "more"); $("pow").setAttribute("aria-expanded", open === "pow");
+    $("write").hidden = mode !== "ends" || s.phase === "start";
+  }
+  window.claude?.hot?.snapshot?.(() => ({ v: 1, at, nights, ease, mode, nums, s, writes }));
+}
+$("more").onclick = () => { open = open === "more" ? "" : "more"; draw(); };
+$("pow").onclick = () => { open = open === "pow" ? "" : "pow"; draw(); };
+$("write").onclick = () => { writes.push({ at: s.feed.length, facts: factsNow() }); draw(); };
+$("say").onsubmit = (e) => { e.preventDefault(); const w = $("words").value.trim().slice(0, 300); if (!w) return; $("words").value = ""; s = talk(s, w); draw(); };
+
+// Options
+const drawOptions = () => {
+  $("mode").replaceChildren(...MODES.map(([id, label]) => { const b = el("button", "pill", label); b.setAttribute("aria-pressed", id === mode); b.onclick = () => { mode = id; drawOptions(); draw(); }; return b; }));
+  $("modesay").textContent = MODES.find((m) => m[0] === mode)[2]; $("nums").checked = nums; showOwn();
+};
+const showOwn = () => { const k = $("mom").value; $("own").value = (own[k] || []).join("\n"); const eg = Object.values(LINES[k] || {}).flat().map((l) => l[1]).find(Boolean); $("own").placeholder = eg ? `For example: ${eg}` : ""; };
+$("mom").append(...MOMENTS.map(([k, label]) => { const o = el("option", "", label); o.value = k; return o; }));
+$("mom").onchange = showOwn;
+$("own").oninput = () => { own[$("mom").value] = $("own").value.split("\n").map((l) => l.trim()).filter(Boolean); try { localStorage.setItem("scene-own", JSON.stringify(own)); } catch { /* kept for this visit only */ } };
+$("nums").onchange = () => { nums = $("nums").checked; draw(); };
+$("copy").onclick = async () => { const text = MOMENTS.filter(([k]) => own[k]?.length).map(([k, label]) => `${label}:\n${own[k].join("\n")}`).join("\n\n") || "No lines of my own yet."; try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Couldn't copy"; } setTimeout(() => { $("copy").textContent = "Copy all my lines"; }, 1600); };
+$("opt").onclick = () => { drawOptions(); $("dlg").showModal(); };
+$("done").onclick = () => $("dlg").close();
+
+// The room: a window over the city at night, rain, a lamp. Flat shapes only.
+{
+  let h = "", x = 150, n = 11; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  h += '<rect width="1180" height="190" fill="#16242f"/><circle cx="860" cy="42" r="17" fill="#d9dee0"/>';
+  while (x < 1040) { const w = 44 + r() * 58, t = 42 + r() * 74; h += `<rect x="${x}" y="${t}" width="${w}" height="190" fill="${r() > .5 ? "#0f1a22" : "#1d2f3b"}"/>`; for (let y = t + 10; y < 180; y += 14) for (let c = x + 8; c < x + w - 9; c += 13) if (r() > .72) h += `<rect x="${c}" y="${y}" width="6" height="7" fill="${r() > .4 ? "#d6a54b" : "#c9d3d6"}" opacity="${(.45 + r() * .5).toFixed(2)}"/>`; x += w + 2; }
+  h += '<g class="rain" stroke="#8ba3b1" stroke-width="1.4" opacity=".5">'; for (let i = 0; i < 150; i++) { const a = 140 + r() * 910, b = -40 + Math.floor(r() * 6) * 40 + r() * 14; h += `<path d="M${a.toFixed(0)} ${b.toFixed(0)}l-3 15"/>`; } h += "</g>";
+  h += '<path d="M585 0v190M140 0v190M1050 0v190" stroke="#0b1015" stroke-width="12"/><rect width="150" height="190" fill="#4a2229"/><rect x="1030" width="150" height="190" fill="#4a2229"/>';
+  for (const c of [24, 62, 104, 138, 1052, 1090, 1128, 1164]) h += `<path d="M${c} 0v190" stroke="#381a20" stroke-width="7"/>`;
+  h += '<g class="lamp"><circle cx="985" cy="84" r="92" fill="#d6a54b" opacity=".1"/><circle cx="985" cy="84" r="56" fill="#d6a54b" opacity=".14"/></g><path d="M961 62h48l13 42h-74z" fill="#e8c987"/><path d="M985 104v86" stroke="#0b1015" stroke-width="6"/>';
+  $("view").innerHTML = h;
+}
+const boot = (d) => { if (d?.v === 1 && d.s) { ({ at, nights, ease, mode, nums, s, writes } = d); draw(); } else start(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+</script></body></html>
