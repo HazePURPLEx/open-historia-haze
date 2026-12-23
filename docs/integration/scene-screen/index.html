@@ -46,8 +46,8 @@ h1,h2,h3,p{margin:0}
 .top{background:rgba(244,241,234,.1);border:0;border-radius:999px;min-height:40px;padding:4px 15px;font-weight:700;font-size:14px}
 </style>
 <section class="win" id="win" aria-label="The game window">
-<div class="room"><svg id="view" viewBox="0 0 1180 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-<span class="clock" id="clock"></span><div class="her"><span class="face" id="face"></span><div><h2 id="name"></h2><p id="mood"></p></div><div class="end"><button class="top" id="opt">Options</button></div></div></div>
+<div class="room"><svg id="view" viewBox="0 0 1180 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="warm" id="warm"></div>
+<span class="clock" id="clock"></span><div class="her"><span class="face" id="face"></span><div><h2 id="name"></h2><p id="mood"></p></div><div class="end"><button class="top" id="play" hidden>Pause</button><button class="top" id="opt">Options</button></div></div></div>
 
 <style>
 .feed{overflow-y:auto;padding:18px clamp(16px,5vw,64px) 22px;display:flex;flex-direction:column;gap:18px;overscroll-behavior:contain}
@@ -68,6 +68,22 @@ h1,h2,h3,p{margin:0}
 .row span{color:var(--soft);flex:0 1 42%}.row b{text-align:right;flex:1}
 .bub{background:#23303a;border-radius:16px 16px 16px 4px;padding:10px 14px;display:inline-block;max-width:30rem}
 </style>
+<style>
+.win{grid-template-rows:auto auto minmax(0,1fr) auto}
+.beat{position:relative;height:58px;border-bottom:1px solid var(--line);background:#0d1217}
+.beat canvas{position:absolute;inset:0;width:100%;height:100%}
+.beat span{position:absolute;left:14px;font-size:13px;font-weight:700}.beat span:nth-of-type(1){top:4px;color:#f0cd8b}.beat span:nth-of-type(2){bottom:4px;color:#a9bac5}
+.warm{position:absolute;inset:0;background:var(--gold);opacity:0;pointer-events:none}.warm.go{animation:warm 2.6s ease-out}
+@keyframes warm{0%{opacity:0}18%{opacity:.5}100%{opacity:0}}
+.lamp{transition:opacity 1.6s}
+.pair{transition:transform 1.4s}
+.feed[data-live]{justify-content:center;gap:12px}.feed[data-live]>:first-child{margin-top:0}
+.feed[data-live] .step{opacity:.34}.feed[data-live] .step.now{opacity:1;animation-duration:.7s}
+.feed[data-live] .step.now .says{font-size:clamp(28px,6vw,42px);line-height:1.15}.feed[data-live] .step.now .does{font-size:19px}
+details{width:100%;max-width:44rem;margin-inline:auto}summary{cursor:pointer;color:#f0cd8b;font-weight:700;min-height:44px;display:flex;align-items:center}
+details .step{opacity:1;margin-bottom:14px}
+</style>
+<div class="beat" aria-hidden="true"><canvas id="beat"></canvas><span id="hb"></span><span>You</span></div>
 <div class="feed" id="feed" role="log" aria-live="polite" tabindex="0" aria-label="The night so far"></div>
 
 <style>
@@ -113,13 +129,14 @@ dialog textarea{min-height:104px;resize:vertical;margin:8px 0}
 </style>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Options</h2>
 <h3 style="margin-top:0">What your AI writes</h3><div class="seg" id="mode"></div><p id="modesay" style="margin-top:8px"></p>
+<label class="chk"><input type="checkbox" id="auto">Let it play by itself once you're together</label>
 <label class="chk"><input type="checkbox" id="nums">Show the numbers the game keeps</label>
 <h3>Your own lines for her</h3><p>One line each. They're used first, straight away, for everyone on this page.</p>
 <label class="sr" for="mom" style="font-size:14px;color:var(--soft)">When</label><select id="mom"></select><textarea id="own" aria-label="Your lines for this moment"></textarea>
 <div class="seg"><button class="pill" id="copy">Copy all my lines</button><button class="pill" id="done" style="margin-left:auto;background:var(--gold);color:#14181c;border-color:var(--gold);font-weight:700">Done</button></div></dialog>
 
 <script type="module">
-import { newNight, tap, talk, movesOf, menusOf, labelOf, nameOfPos, moodOf, endOf } from "./scene.js";
+import { newNight, tap, flow, talk, movesOf, menusOf, labelOf, nameOfPos, moodOf, endOf } from "./scene.js";
 import { LINES } from "./lines.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -132,9 +149,9 @@ const PEOPLE = [
 const MODES = [["ends", "Start and end", "Two pieces of writing a night. Everything between them is taps, straight away."], ["every", "Every step", "Your AI writes each step out as well. Slower, and it costs more."], ["never", "Nothing", "The game writes the start and end itself, more simply."]];
 const MOMENTS = [["kiss", "You kiss her"], ["closer", "You come together"], ["slower", "You slow down"], ["harder", "You go harder"], ["hurt", "It hurts"], ["eased", "You ease off"], ["loves", "You do something she loves"], ["nearHer", "She's close"], ["finishHer", "She finishes"], ["finishHim", "You finish"], ["hold", "Afterwards"], ["again", "You want her again"]];
 let own = {}; try { own = JSON.parse(localStorage.getItem("scene-own") || "{}") || {}; } catch { own = {}; }
-let known = [[], [], []], at = 0, nights = [1, 1, 1], ease = PEOPLE.map((p) => p.ease), mode = "ends", nums = false, open = "", s, writes = [];
+let known = [[], [], []], at = 0, nights = [1, 1, 1], ease = PEOPLE.map((p) => p.ease), mode = "ends", nums = false, auto = true, paused = false, shown = 0, open = "", s, writes = [];
 
-const start = () => { s = newNight({ ...PEOPLE[at], open: undefined, ease: ease[at], learned: known[at] }, (Date.now() % 1e6) + 7); writes = []; open = ""; draw(); };
+const start = () => { s = newNight({ ...PEOPLE[at], open: undefined, ease: ease[at], learned: known[at] }, (Date.now() % 1e6) + 7); writes = []; open = ""; paused = false; shown = 0; draw(); };
 const ai = (title, paras) => { const b = el("div", "ai"); b.append(el("small", "", title)); paras.forEach((p) => b.append(el("p", "", p))); return b; };
 const byWhom = (what) => (mode === "never" ? `The game writes ${what}` : `Your AI writes ${what} (this is an example)`);
 const paceWord = () => ["", "slow", "steady", "hard"][s.pace];
@@ -149,22 +166,28 @@ function draw() {
   $("win").toggleAttribute("data-slow", s.slow > 0); $("win").toggleAttribute("data-dark", s.over);
   // The night so far
   const out = [ai(byWhom("the start"), nights[at] > 1 ? [`Night ${nights[at]}. ${p.name} kicks her shoes off at the door and comes straight to you. \u201cI had a whole speech ready,\u201d she says. \u201cIt can wait.\u201d`] : p.open)];
+  const live = s.phase === "close" && auto && !s.over; feed.toggleAttribute("data-live", live); $("play").hidden = !live; $("play").textContent = paused ? "Play" : "Pause"; $("hb").textContent = p.name;
+  const steps = [], fresh = s.feed.length !== shown; shown = s.feed.length; const from = live ? Math.max(0, s.feed.length - 3) : 0; if (live) out.length = 0;
   s.feed.forEach((f, i) => {
-    const d = el("div", "step" + (i === s.feed.length - 1 ? " now" : "")); d.append(el("div", "did", f.did));
+    if (i < from) return;
+    const d = el("div", "step" + (i === s.feed.length - 1 ? " now" : "")); if (!fresh) d.style.animation = "none"; if (f.did) d.append(el("div", "did", f.did));
     f.lines.forEach((l) => { if (l.does) d.append(el("div", "does", l.does)); if (l.says) d.append(el("div", "says", `\u201c${l.says}\u201d`)); });
     if (f.stand) d.append(el("div", "num", "In the game your AI answers what you say. This is a stand-in."));
     if (nums && i === s.feed.length - 1 && !s.over) d.append(el("div", "num", `Her ${Math.round(s.her)} \u00b7 You ${Math.round(s.him)} \u00b7 Her energy ${Math.round(s.energy)} \u00b7 Used to you ${s.ease} \u00b7 Pace ${paceWord()}`));
-    out.push(d);
-    if (mode === "every" && !s.over) out.push(ai("Your AI writes this step out here", ["A paragraph or two, from what you did and how she took it."]));
-    writes.filter((w) => w.at === i + 1).forEach((w) => out.push(ai("Your AI writes this moment here", [`It's told ${w.facts}.`])));
+    (s.over ? steps : out).push(d);
+    if (mode === "every" && f.did && !live && !s.over) out.push(ai("Your AI writes this step out here", ["A paragraph or two, from what you did and how she took it."]));
+    writes.filter((w) => w.at === i + 1).forEach((w) => (s.over ? steps : out).push(ai("Your AI writes this moment here", [`It's told ${w.facts}.`])));
   });
   if (s.over) {
     const e = endOf(s); out.push(ai(byWhom("the end, from what happened"), [e.told]));
     const b = el("div", "box"); b.append(el("small", "", "What changed")); e.changed.forEach(([k, v]) => { const r = el("div", "row"); r.append(el("span", "", k), el("b", "", v)); b.append(r); }); out.push(b);
-    const m = el("div", "box"); m.append(el("small", "", `${p.name}, 08:14`), el("div", "bub", e.text)); out.push(m);
+    const m = el("div", "box"); m.append(el("small", "", `${p.name}, 08:14`), el("div", "bub", e.text)); out.push(m); const all = el("details"); all.append(el("summary", "", "Read the night back"), ...steps); out.push(all);
   }
   feed.replaceChildren(...out);
-  requestAnimationFrame(() => { const last = s.over ? out.find((n) => n.classList.contains("ai") && out.indexOf(n) > 0 && out.indexOf(n) >= out.length - 3) : null; feed.scrollTop = last ? last.offsetTop - feed.offsetTop - 12 : s.feed.length ? feed.scrollHeight : 0; });
+  requestAnimationFrame(() => { const last = s.over ? out.find((n) => n.classList.contains("ai") && out.indexOf(n) > 0 && out.indexOf(n) >= out.length - 4) : null; feed.scrollTop = last ? last.offsetTop - feed.offsetTop - 12 : s.feed.length ? feed.scrollHeight : 0; });
+  if (fresh && s.tale.length !== draw.tale) { if (["finishHer", "finishHim", "both", "after"].some((k) => s.tale.slice(draw.tale || 0).includes(k))) { $("warm").classList.remove("go"); void $("warm").offsetWidth; $("warm").classList.add("go"); } } draw.tale = s.tale.length;
+  document.querySelectorAll(".lamp").forEach((l) => { l.style.opacity = s.over ? 0 : s.phase === "close" ? 1 - Math.max(s.her, s.him) / 170 : 1; });
+  const pair = document.querySelector(".pair"); if (pair) { pair.style.display = s.phase === "start" && !s.over ? "" : "none"; pair.querySelector(".she").style.transform = `translateX(${Math.max(0, 34 - s.warm * 9)}px)`; }
   // The buttons
   const press = (m, sub, now, mark) => { const b = el("button", now ? "nowb" : "", labelOf(s, m)); if (mark) { b.append(el("em", mark.startsWith("Not") ? "nope" : "loves", mark)); } else if (sub) b.append(el("em", "", sub)); b.dataset.m = m; b.onclick = () => { open = ""; s = tap(s, m, { own }); draw(); }; return b; };
   if (s.over) {
@@ -181,19 +204,21 @@ function draw() {
     $("list").replaceChildren(...(menus[open] || []).map((x) => { const b = press(x.move, x.sub, false, x.mark); if (x.here) { b.disabled = true; b.setAttribute("aria-current", "true"); } return b; }));
     if (open === "more" && mode === "ends" && s.phase !== "start") { const w = el("button", "", "Write this moment"); w.append(el("em", "", "Your AI writes it out in full")); w.onclick = () => { open = ""; writes.push({ at: s.feed.length, facts: factsNow() }); draw(); }; $("list").append(w); }
   }
-  window.claude?.hot?.snapshot?.(() => ({ v: 2, known, at, nights, ease, mode, nums, s, writes }));
+  window.claude?.hot?.snapshot?.(() => ({ v: 3, auto, known, at, nights, ease, mode, nums, s, writes }));
 }
 $("say").onsubmit = (e) => { e.preventDefault(); const w = $("words").value.trim().slice(0, 300); if (!w) return; $("words").value = ""; open = ""; s = talk(s, w); draw(); };
 
 // Options
 const drawOptions = () => {
   $("mode").replaceChildren(...MODES.map(([id, label]) => { const b = el("button", "pill", label); b.setAttribute("aria-pressed", id === mode); b.onclick = () => { mode = id; drawOptions(); draw(); }; return b; }));
-  $("modesay").textContent = MODES.find((m) => m[0] === mode)[2]; $("nums").checked = nums; showOwn();
+  $("modesay").textContent = MODES.find((m) => m[0] === mode)[2]; $("nums").checked = nums; $("auto").checked = auto; showOwn();
 };
 const showOwn = () => { const k = $("mom").value; $("own").value = (own[k] || []).join("\n"); const eg = Object.values(LINES[k] || {}).flat().map((l) => l[1]).find(Boolean); $("own").placeholder = eg ? `For example: ${eg}` : ""; };
 $("mom").append(...MOMENTS.map(([k, label]) => { const o = el("option", "", label); o.value = k; return o; }));
 $("mom").onchange = showOwn;
 $("own").oninput = () => { own[$("mom").value] = $("own").value.split("\n").map((l) => l.trim()).filter(Boolean); try { localStorage.setItem("scene-own", JSON.stringify(own)); } catch { /* kept for this visit only */ } };
+$("auto").onchange = () => { auto = $("auto").checked; draw(); };
+$("play").onclick = () => { paused = !paused; draw(); };
 $("nums").onchange = () => { nums = $("nums").checked; draw(); };
 $("copy").onclick = async () => { const text = MOMENTS.filter(([k]) => own[k]?.length).map(([k, label]) => `${label}:\n${own[k].join("\n")}`).join("\n\n") || "No lines of my own yet."; try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Couldn't copy"; } setTimeout(() => { $("copy").textContent = "Copy all my lines"; }, 1600); };
 $("opt").onclick = () => { drawOptions(); $("dlg").showModal(); };
@@ -214,9 +239,30 @@ function room(place, float) {
   else if (place === "shower") { h = R(0, 0, 1180, 190, "#1f3a40"); for (let y = 0; y < 190; y += 38) for (let x = (y / 38) % 2 ? -40 : 0; x < 1180; x += 80) h += R(x + 2, y + 2, 76, 34, r() > .8 ? "#2f555c" : "#274950"); h += '<path d="M590 0v26" stroke="#c9d3d6" stroke-width="8"/>' + R(530, 24, 120, 11, "#c9d3d6", 'rx="5"') + rain(520, 660, "#dcebee", 2.2) + [[330, 150, 70], [450, 176, 90], [760, 160, 84], [880, 182, 70]].map(([x, y, q], i) => `<g class="drift${i % 2 ? " b" : ""}"><circle cx="${x}" cy="${y}" r="${q}" fill="#dcebee" opacity=".1"/></g>`).join(""); }
   else if (place === "kitchen") h = R(0, 0, 1180, 190, "#222b30") + city(440, 740) + rain(440, 740) + `<path d="M440 0h300v112H440z" fill="none" stroke="#0b1015" stroke-width="12"/>` + R(0, 128, 1180, 12, "#c9a26a") + R(0, 140, 1180, 50, "#33424a") + R(40, 28, 340, 8, "#c9a26a") + R(800, 28, 340, 8, "#c9a26a") + [[60, 20, "#8d3f45"], [100, 16, "#d6a54b"], [150, 24, "#3f5a55"], [210, 18, "#c9d3d6"], [830, 22, "#3f5a55"], [880, 16, "#c9d3d6"], [930, 24, "#8d3f45"], [1000, 18, "#d6a54b"]].map(([x, q, f]) => R(x, 28 - q, 26, q, f, 'rx="3"')).join("") + [300, 880].map((x) => `<g class="lamp"><circle cx="${x}" cy="70" r="70" fill="#d6a54b" opacity=".12"/></g><path d="M${x} 0v52" stroke="#0b1015" stroke-width="4"/><path d="M${x - 26} 72a26 22 0 0 1 52 0z" fill="#e8c987"/>`).join("");
   else h = city(140, 1050) + rain(140, 1050) + bars([140, 585, 1050]) + curtain(0) + curtain(1030) + lamp(985);
+  // The two of them before anything starts: heads and shoulders at the window, closer as the evening warms.
+  h += '<g class="pair" fill="#070b0e"><g><path d="M690 190c0-52 14-70 44-78l6-14h24l6 14c26 8 38 26 38 78z"/><ellipse cx="753" cy="74" rx="19" ry="24"/><path d="M733 72c-2-28 12-34 26-33 14 1 20 12 18 24-12-6-26-6-34-2z"/></g><g class="she" style="transition:transform 1.4s"><path d="M790 190c0-46 10-62 30-70l4-14h18l5 14c22 8 32 24 32 70z"/><ellipse cx="816" cy="88" rx="16" ry="21"/><path d="M806 74c4-18 38-20 42 8 3 24 6 40 12 52-14 6-26 0-32-10 2-18 0-34-6-44-6-2-12-4-16-6z"/></g></g>';
   if (float) h += `<g class="drift"><rect x="470" y="40" width="96" height="40" rx="15" fill="#ece6da" transform="rotate(-14 518 60)"/><rect x="742" y="58" width="22" height="30" rx="4" fill="#c9d3d6" transform="rotate(24 752 72)"/></g><g class="drift b"><rect x="640" y="26" width="84" height="36" rx="14" fill="#c98f4a" transform="rotate(18 682 44)"/><rect x="386" y="70" width="40" height="28" rx="2" fill="#8d3f45" transform="rotate(-24 406 84)"/></g>`;
   $("view").innerHTML = h;
 }
-const boot = (d) => { if (d?.v === 2 && d.s) { ({ known, at, nights, ease, mode, nums, s, writes } = d); draw(); } else start(); };
+// It plays by itself while they're together: quicker as it builds, and it waits while he's choosing, talking or she's hurt.
+{
+  let due = 0; const wait = () => (s.quick ? 1900 : 3100 - s.pace * 300) * (s.slow ? 1.7 : 1);
+  window.setInterval(() => {
+    const now = performance.now(); if (!s || !auto || paused || open || s.over || s.phase !== "close" || s.hurt || $("dlg").open || document.hidden) { due = now + 1400; return; }
+    const at = s.step + s.feed.length; if (at !== wait.at) { wait.at = at; due = now + wait(); return; } if (now < due) return;
+    s = flow(s, { own }); wait.at = s.step + s.feed.length; due = now + wait(); draw();
+  }, 120);
+}
+// Two hearts: apart at first, faster as it builds, in step when they're both nearly there.
+{
+  const c = $("beat"), g = c.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)"); let trace = [[], []], ph = [0, .45], rate = [1.2, 1.1], last = 0, carry = 0;
+  const pulse = (p) => { const x = p % 1; const b = (m, w, h) => h * Math.exp(-(((x - m) / w) ** 2)); return b(.2, .03, .16) - b(.3, .012, .22) + b(.335, .016, 1) - b(.375, .016, .32) + b(.56, .05, .22); };
+  const aim = () => { const heat = s.phase === "close" ? [s.her, s.him] : s.phase === "start" ? [s.warm * 5, s.warm * 4] : [s.energy < 60 ? 45 : 15, 20]; return s.over ? [.95, .85] : [1.15 + heat[0] * .013 + (s.hurt ? .5 : 0), 1.05 + heat[1] * .012]; };
+  const step = (dt) => { const to = aim(), k = s.slow ? .22 : 1; for (const i of [0, 1]) { rate[i] += (to[i] - rate[i]) * Math.min(1, dt * .9); ph[i] += rate[i] * dt * k; } if (s.phase === "close" && s.her > 60 && s.him > 60) { let d = (ph[0] - ph[1]) % 1; if (d > .5) d -= 1; if (d < -.5) d += 1; ph[1] += d * Math.min(1, dt * 1.6); } };
+  const paint = () => { const w = c.clientWidth, h = c.clientHeight, q = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * q)) { c.width = Math.round(w * q); c.height = Math.round(h * q); } g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h); const x0 = 74, n = Math.max(10, Math.floor((w - x0 - 14) / 2)); for (const i of [0, 1]) { trace[i] = trace[i].slice(-n); g.beginPath(); trace[i].forEach((v, j) => { const x = x0 + (n - trace[i].length + j) * 2, y = (i ? 47 : 23) - v * 15; j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = i ? "#a9bac5" : "#d6a54b"; g.lineWidth = 2; g.lineJoin = "round"; g.stroke(); } };
+  const frame = (t) => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (s) { carry += dt * 60; while (carry >= 1) { carry -= 1; step(1 / 60); for (const i of [0, 1]) trace[i].push(pulse(ph[i])); } paint(); } if (still.matches) setTimeout(() => { for (let k = 0; k < 700; k++) { step(1 / 60); for (const i of [0, 1]) trace[i].push(pulse(ph[i])); } if (s) paint(); requestAnimationFrame(frame); }, 1500); else requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+const boot = (d) => { if (d?.v === 3 && d.s) { ({ auto, known, at, nights, ease, mode, nums, s, writes } = d); draw(); } else start(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 </script></body></html>

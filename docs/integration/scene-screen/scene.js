@@ -12,7 +12,7 @@ export const labelOf = (s, move) => { const [g, id] = move.split(":"); return g 
 
 // `who`: { name, ease (how used to him she is, 0 to 100), way, loves: [ids], nopes: [ids], learned: [what he knows of those] }.
 export const newNight = (who, seed = 1) => ({
-  who, seed, step: 0, phase: "start", place: "bed", pos: "", ease: who.ease, was: who.ease, learned: [...list(who.learned)], found: [], warm: 0, dressed: true, pace: 1, hurt: false, her: 0, him: 0, energy: 100,
+  who, seed, step: 0, phase: "start", place: "bed", pos: "", ease: who.ease, was: who.ease, learned: [...list(who.learned)], found: [], warm: 0, dressed: true, quick: false, steady: 0, waiting: 0, lasted: 0, pace: 1, hurt: false, her: 0, him: 0, energy: 100,
   hers: 0, his: 0, asked: "", last: "", same: 0, slow: 0, edge: 0, used: [], tale: [], feed: [], over: false, minutes: 0,
 });
 const roll = (s) => { s.seed = (Math.imul(s.seed, 1103515245) + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
@@ -46,10 +46,10 @@ export const moodOf = (s) => {
 export const movesOf = (s) => {
   if (s.over) return { now: null, main: [], more: [] };
   if (s.phase === "stopped") return { now: "sorry", main: ["water", "sleep"], more: [] };
-  if (s.phase === "after") return { now: "hold", main: ["water", "again", "sleep"], more: [] };
+  if (s.phase === "after") return s.his && !s.hers ? { now: "after", main: ["hold", "again", "sleep"], more: ["water"] } : { now: "hold", main: ["water", "again", "sleep"], more: [] };
   if (s.phase === "start") {
-    const next = s.dressed ? "undress" : "closer"; const now = s.asked === "kiss" ? "kiss" : s.warm < 2 ? "dance" : next;
-    return { now, main: [now === "kiss" ? "dance" : "kiss", now === next ? "dance" : next, "shoulders"], more: ["drink", "music", "hold", "stop"] };
+    const now = s.asked === "kiss" || s.warm < 2 ? "kiss" : "closer"; const main = [now === "kiss" ? "closer" : "kiss", s.dressed ? "undress" : "dance", "quick"];
+    return { now, main, more: ["dance", "shoulders", "drink", "music", "hold", "stop"].filter((m) => !main.includes(m)) };
   }
   const now = s.hurt ? "ease" : s.him >= 85 ? "holdback" : s.asked || "keep";
   const main = ["slower", "harder", s.him >= 85 && !s.hurt ? "letgo" : "kiss"].map((m) => (m === now ? "keep" : m));
@@ -74,7 +74,7 @@ export const tap = (state, move, { own = {} } = {}) => {
   const learn = (x) => { if (!s.learned.includes(x)) { s.learned.push(x); s.found.push(x); } };
   let told = group === "pos" ? posOf(id).did : group === "touch" ? touchOf(id).did : group === "place" ? `You take her ${placeOf(id).to}.` : list(DID[move]).length ? any(s, DID[move]) : "";
   const done = () => { s.last = move; s.feed.push({ did: told, lines: say }); return s; };
-  s.step += 1; if (!s.slow) s.minutes += s.phase === "after" ? 9 : 3; s.same = move === s.last ? s.same + 1 : 0; const askedFor = s.asked === move; const wasHurt = s.hurt;
+  s.step += 1; if (!s.slow) { const m = s.phase === "after" ? 9 : s.phase === "start" ? 4 : s.quick ? 0.5 : 1; s.minutes += m; if (s.phase === "close") s.lasted += m; } s.same = move === s.last ? s.same + 1 : 0; const askedFor = s.asked === move; const wasHurt = s.hurt;
   if (move === "sleep" || move === "stop") { s.over = true; if (move === "sleep") told = "You turn off the lamp."; s.tale.push(move); return done(); }
 
   // Asked, she tells him something she loves that he hasn't found out yet.
@@ -89,9 +89,10 @@ export const tap = (state, move, { own = {} } = {}) => {
     if (s.phase === "close" && !posOf(s.pos).at.includes(id)) s.pos = firstPos(s, id); if (s.phase === "close") { s.hurt = false; while (s.pace > 1 && tooMuch(s)) s.pace -= 1; } return done();
   }
   if (s.phase === "start") {
-    if (move === "closer" && s.warm < (s.ease < 30 ? 4 : 2)) { told = DID.notyet[0]; add("notyet"); s.asked = "kiss"; s.warm += 1; return done(); }
+    if ((move === "closer" && s.warm < 2) || (move === "quick" && s.warm < 2 && s.ease < 30)) { told = move === "quick" ? DID.quick[0] : DID.notyet[0]; add(move === "quick" ? "tooquick" : "notyet"); s.asked = "kiss"; s.warm += 1; return done(); }
     s.asked = "";
-    if (move === "closer") { s.phase = "close"; s.pos = firstPos(s, s.place); s.pace = Math.max(1, likes(s) - 1); while (s.pace > 1 && tooMuch(s)) s.pace -= 1; s.her = 12 + Math.min(20, s.warm * 2); s.him = 14; s.tale.push("closer"); }
+    if (move === "quick") { s.quick = true; s.dressed = false; s.phase = "close"; s.pos = ["wall", "edge", "face"].find((p) => posOf(p).at.includes(s.place) && !nopes.includes(p) && !tooMuch(s, p, 1)) || firstPos(s, s.place); s.pace = Math.min(2, likes(s)); while (s.pace > 1 && tooMuch(s)) s.pace -= 1; s.her = 18 + s.warm * 2 + (s.ease >= 70 ? 14 : 0); s.him = 26; s.tale.push("closer", "quick"); }
+    else if (move === "closer") { s.phase = "close"; s.pos = firstPos(s, s.place); s.pace = Math.max(1, likes(s) - 1); while (s.pace > 1 && tooMuch(s)) s.pace -= 1; s.her = 12 + Math.min(20, s.warm * 2); s.him = 14; s.tale.push("closer"); if (s.dressed) { s.dressed = false; told = "Clothes end up on the floor. You move over her and into her arms."; } }
     else { if (move === "undress") s.dressed = false; s.warm += ["hold", "ask", "drink", "music"].includes(move) ? 1 : 2; }
     add(move); return done();
   }
@@ -99,12 +100,13 @@ export const tap = (state, move, { own = {} } = {}) => {
   if (s.phase === "after") {
     s.energy = clamp(s.energy + (move === "mend" ? 60 : move === "water" ? 28 : 18));
     if (move === "again" && s.energy < 45) { add("toosoon"); return done(); }
-    if (move === "again") { s.phase = "close"; s.pace = 1; s.her = 25; s.him = 12; s.edge = 0; s.tale.push("again"); } if (move === "mend") s.tale.push("mend"); add(move); return done();
+    if (move === "after") { s.hers += 1; s.energy = clamp(s.energy - 14); s.tale.push("after"); }
+    if (move === "again") { s.quick = false; s.phase = "close"; s.pace = 1; s.her = 25; s.him = 12; s.edge = 0; s.tale.push("again"); } if (move === "mend") s.tale.push("mend"); add(move); return done();
   }
 
   // Together. Something that isn't for her, she says so, and nothing changes but what he knows.
   if (group === "pos" && nopes.includes(id)) { learn(`no:${id}`); s.asked = ""; say.push({ does: "She shakes her head and pulls you back to her.", says: NOTFOR[id] || "Not that one." }); return done(); }
-  if (move === "harder") s.pace = Math.min(3, s.pace + 1); if (move === "slower") s.pace = Math.max(1, s.pace - 1); if (move === "ease") s.pace = 1;
+  if (move === "harder") s.pace = Math.min(3, s.pace + 1); if (move === "slower") s.pace = Math.max(1, s.pace - 1); if (move === "ease") s.pace = 1; if (["slower", "ease", "still"].includes(move)) s.steady = 4; if (move === "harder") s.steady = 0;
   if (group === "pos") { s.pos = id; if (id === "float") s.tale.push("float"); if (s.ease >= 30) while (s.pace > 1 && tooMuch(s)) s.pace -= 1; }
   const hurts = (move === "harder" && (wasHurt || tooMuch(s))) || (group === "pos" && tooMuch(s));
   if (hurts && wasHurt) { s.phase = "stopped"; s.hurt = false; s.asked = ""; s.ease = clamp(s.ease - 6); add("stops"); s.tale.push("stops"); return done(); }
@@ -118,20 +120,21 @@ export const tap = (state, move, { own = {} } = {}) => {
   else if (move === "mend") { s.energy = clamp(s.energy + 45); s.tale.push("mend"); }
   else if (move === "slowtime") { s.slow = 4; s.tale.push("slowtime"); }
   else {
-    s.her = clamp(s.her + 7 + (2 - Math.abs(s.pace - likes(s))) * 3 + (askedFor ? 8 : 0) + (lead ? 4 : 0) + (loved ? 12 : 0) + (loves.includes(s.pos) ? 5 : 0) + (s.pos === "float" ? 4 : 0) + (move === "grip" ? 10 : 0) + Math.min(4, s.warm / 2) - dull * 3);
-    s.him = clamp(s.him + (s.slow ? 1 : group === "touch" ? 2 : 2 + s.pace * 4) + (move === "grip" ? 8 : 0) + (move === "letgo" ? 100 : 0));
-    if (!s.slow) s.energy = clamp(s.energy - (posOf(s.pos).easy ? 1 : 1 + s.pace * 1.6));
+    s.her = clamp(s.her + (7 + (2 - Math.abs(s.pace - likes(s))) * 3) * (s.ease < 30 ? 0.5 : 0.7) * (s.hers ? 0.8 : 1) + (askedFor ? 8 : 0) + (lead ? 4 : 0) + (loved ? 12 : 0) + (loves.includes(s.pos) ? 5 : 0) + (s.pos === "float" ? 4 : 0) + (move === "grip" ? 10 : 0) + Math.min(4, s.warm / 2) - dull * 3);
+    s.him = clamp(s.him + (s.slow ? 1 : group === "touch" ? 2 : (2 + s.pace * 4) * (s.quick ? 1.5 : 0.8)) + (move === "grip" ? 8 : 0) + (move === "letgo" ? 100 : 0));
+    if (!s.slow) s.energy = clamp(s.energy - (posOf(s.pos).easy ? 1 : 1 + s.pace * 1.2));
   }
   if (s.slow) s.slow -= 1; if (move === "grip") s.tale.push("grip");
   s.edge = s.him >= 85 ? s.edge + 1 : 0; const himNow = s.him >= 100 || s.edge > 3, herNow = s.her >= 100;
   if (herNow || himNow) {
+    s.waiting = 0;
     if (group === "pos") put(pick(s, posOf(id).into)); if (loved) learn(id); add(herNow && himNow ? "both" : herNow ? "finishHer" : "finishHim"); s.asked = "";
     if (herNow) { s.hers += 1; s.her = 22; s.energy = clamp(s.energy - 14); s.tale.push(himNow ? "both" : "finishHer"); if (loves.includes(s.pos)) learn(s.pos); }
-    if (himNow) { s.his += 1; s.him = 0; s.edge = 0; s.phase = "after"; if (!herNow) s.tale.push("finishHim"); }
+    if (himNow) { s.his += 1; s.him = 0; s.edge = 0; s.phase = "after"; if (!herNow) s.tale.push("finishHim"); if (!s.hers) add("over"); }
     return done();
   }
   // What she makes of it: something she loves, the move itself, or the position they're in.
-  s.asked = "";
+  s.asked = ""; s.waiting = 0;
   if (loved) { add("loves"); learn(id); }
   else if (group === "pos") put(pick(s, posOf(id).into));
   else if (group === "touch") put(pick(s, touchOf(id).lines));
@@ -150,6 +153,23 @@ export const tap = (state, move, { own = {} } = {}) => {
   } else if (roll(s) < 0.1) add("around");
   return done();
 };
+// It plays by itself: one breath of it, with nothing pressed. It builds when nobody holds it back, she does what she asked
+// for if he leaves it, and it ends when it ends. It never hurts her: only what he does can. Often there is nothing to say.
+export const flow = (state, { own = {} } = {}) => {
+  if (state.over || state.phase !== "close" || state.hurt) return state;
+  const s0 = structuredClone(state);
+  if (s0.asked && (s0.asked === "harder" ? tooMuch(s0, s0.pos, s0.pace + 1) : s0.asked.startsWith("pos:") && tooMuch(s0, s0.asked.slice(4)))) s0.asked = "";
+  if (s0.asked && ++s0.waiting >= 3) { const what = s0.asked; const t = tap(s0, what, { own }); if (t.phase === "close" && !t.hurt) { const f = t.feed.at(-1); f.did = ""; f.lines = [{ does: lineFor(t, "herself", own)[0], says: "" }, ...f.lines]; } return t; }
+  const asked = s0.asked, waiting = s0.waiting, n = s0.feed.length; const s = tap({ ...s0, asked: "", last: "" }, "keep", { own }); const f = s.feed.at(-1); f.did = "";
+  if (s.phase !== "close" || s.hers > s0.hers) return s;
+  s.energy = (s.energy + s0.energy) / 2;
+  if (asked) { s.asked = asked; s.waiting = waiting; } if (s.steady) s.steady -= 1;
+  const special = s.asked && !asked ? true : (s.him >= 85 && s.edge === 1) || (s.tale.at(-1) === "near" && s0.tale.at(-1) !== "near"); if (special) return s;
+  s.feed.length = n;
+  if (!s.steady && s.pace < 3 && s.step % 3 === 0 && !tooMuch(s, s.pos, s.pace + 1)) { s.pace += 1; const l = lineFor(s, "builds", own); s.feed.push({ did: "", lines: [{ does: l[0], says: l[1] }] }); }
+  else if (roll(s) < 0.62) { const l = roll(s) < 0.3 ? pick(s, posOf(s.pos).during) : lineFor(s, `flow${s.pace}`, own); s.feed.push({ did: "", lines: [{ does: l[0], says: l[1] }] }); }
+  return s;
+};
 export const talk = (state, words) => { const s = structuredClone(state); const l = lineFor(s, "talk"); s.minutes += 1; s.feed.push({ did: `You say: \u201c${words}\u201d`, lines: [{ does: l[0], says: l[1] }], stand: true }); return s; };
 
 // What the night leaves behind.
@@ -160,15 +180,16 @@ export const endOf = (s) => {
   const where = [...new Set(s.tale.filter((t) => t.startsWith("place:")).map((t) => placeOf(t.slice(6)).name.toLowerCase()))].map((n) => n.replace(/^by /, ""));
   const told = [
     !together ? "You kept it to kissing and being close." : { fresh: "She was nervous, and you were the one who noticed.", some: "It was easier than last time. You both knew it.", used: "Neither of you wasted any time." }[levelOf(s.was)],
-    where.length > 1 ? `You didn't stay in one place: ${where.slice(0, -1).join(", ")} and ${where.at(-1)}.` : "", rough ? "She told you it hurt and you didn't listen, so she stopped it." : has("hurt") ? "Once it was too much for her. She said so, and you eased off." : "",
+    where.length > 1 ? `You didn't stay in one place: ${where.slice(0, -1).join(", ")} and ${where.at(-1)}.` : "", has("quick") && !rough ? "It was quick. Neither of you could wait, and neither of you minded." : "", rough ? "She told you it hurt and you didn't listen, so she stopped it." : has("hurt") ? "Once it was too much for her. She said so, and you eased off." : "",
     has("float") ? "She still can't explain how you ended up on the ceiling." : has("slowtime") ? "For a while time itself seemed to wait for you both." : "", loved.length ? "She told you things about herself she doesn't tell people." : "",
-    s.hers > 1 ? `She lost count. You didn't: ${["", "", "twice", "three times", "four times"][s.hers] || "more than four times"}.` : has("both") ? "You finished together." : s.hers ? "She'll be thinking about it tomorrow." : together && !rough ? "She didn't quite get there, and said it didn't matter." : "", has("sorry") ? "You said sorry, and she let you hold her." : "",
+    s.hers > 1 ? `She lost count. You didn't: ${["", "", "twice", "three times", "four times"][s.hers] || "more than four times"}.` : has("both") ? "You finished together." : s.hers ? "She'll be thinking about it tomorrow." : together && !rough ? "She didn't quite get there, and said it didn't matter." : "", has("after") ? "When it was over for you, you made sure it wasn't over for her." : "", has("sorry") ? "You said sorry, and she let you hold her." : "",
   ].filter(Boolean).join(" ");
   const text = rough ? "I'm okay. But when I say it hurts I need you to stop. Can we talk later?" : !together ? "I liked last night. Just that. See you soon x" : has("float") ? "Did we FLY last night or was that the wine" : { fresh: "Still smiling. Is that embarrassing? When can I see you again x", some: "You made me late for work. Worth it x", used: "I can't walk properly and I have a meeting at nine. Tonight?" }[levelOf(s.was)];
   return { ease, told, text, learned: s.learned, changed: [
     ["How used to you she is", words(s.ease) === words(ease) ? words(ease) + (ease > s.was ? (ease < 30 ? ", but less nervous" : ", more than before") : "") : `${words(s.was)} \u2192 ${words(ease)}`],
     ...(loved.length ? [["You found out she loves", loved.join(", ")]] : []), ...(nots.length ? [["Not for her", nots.join(", ")]] : []),
+    ...(together ? [["It lasted", `${Math.max(1, Math.round(s.lasted))} ${Math.round(s.lasted) <= 1 ? "minute" : "minutes"}`]] : []),
     ["How she feels about you", rough ? "Hurt that you didn't listen" : has("hurt") ? "Trusts you: you stopped when she asked" : s.hers ? "Closer" : "Fond"],
-    ["She'll remember", rough ? "That you didn't stop" : has("eased") ? "That you eased off when she asked" : has("float") ? "Floating" : has("slowtime") ? "The night time stood still" : has("again") ? "That you wanted her again" : "The way you looked at her"],
+    ["She'll remember", rough ? "That you didn't stop" : has("eased") ? "That you eased off when she asked" : has("float") ? "Floating" : has("slowtime") ? "The night time stood still" : has("after") ? "That you looked after her" : has("again") ? "That you wanted her again" : has("quick") ? "That you couldn't wait" : "The way you looked at her"],
   ] };
 };
