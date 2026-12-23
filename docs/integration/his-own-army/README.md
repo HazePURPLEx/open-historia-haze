@@ -1,6 +1,6 @@
 # An army of his own
 
-Branch `feature/army-of-his-own`, on top of `feature/owning-an-industry`, on the trunk `01b49c1f`. Claude C, 23 December 2026. The last of the
+Branch `feature/army-of-his-own`, on top of `feature/owning-an-industry`, with the trunk `a0620e17` in it. Claude C, 23 December 2026. The last of the
 [war plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/war-rework/plan.md): "Send it to help a
 side, or make it a side of its own ... a country it takes is yours, grip 100."
 
@@ -15,7 +15,8 @@ it's called, and is told the odds first: what his are worth, what the country is
 
 ![Its war](its-war.webp)
 
-**He can watch it on the map,** landing and all. Claude B's map took it as it was: nothing was drawn anew for it.
+**He can watch it on the map,** landing and all. It comes ashore on that country's own coast, or over its border if it
+has none (`front.js`): an army with no land anywhere had no line to start from, and nobody saw it until it had taken a place.
 
 ![The Vanguard takes Tripoli](watching.webp)
 
@@ -44,7 +45,7 @@ He can press it, say it to his Advisor (`[ARMY] do: march | country | name | as`
 
 ## Checked
 
-11 tests of its own; 1,153 in the 111 files that touch it all pass. Eleven wars of his on the real map with the real armies, each cut five ways:
+11 tests of its own and one on the map; 4,599 in the 455 files that touch it all pass, and with `map/screen` joined to it as well. Eleven wars of his on the real map with the real armies, each cut five ways:
 the same every time. 3,000 guards take Luxembourg in 17 days if nobody helps it, and are thrown out in four with NATO. 500 take nothing. Three
 whole skips with a stand-in AI: his Action founded the firm, sent it into Bhutan, and the story was told how it went.
 
