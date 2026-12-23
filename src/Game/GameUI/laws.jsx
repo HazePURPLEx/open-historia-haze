@@ -144,7 +144,7 @@ const LawCard = ({ law, locked, onAmend, onRepeal, onStrike }) => {
   );
 };
 
-const LawsPanel = ({ onClose }) => {
+export const LawsPanel = ({ onClose = null, inPage = false }) => {
   const game = useRuntimeState("game", selectGame);
   const all = useRuntimeState("world", selectLaws);
   const shared = inSharedGame();
@@ -203,37 +203,8 @@ const LawsPanel = ({ onClose }) => {
     if (done) setEditing(null);
   };
 
-  return (
-    <div
-      role="dialog"
-      aria-label="Laws"
-      data-oh-laws-panel=""
-      style={{
-        background: "var(--oh-ui-glass-panel, rgba(13,18,27,0.94))",
-        backdropFilter: "blur(14px)",
-        border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.1))",
-        borderRadius: "14px",
-        bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
-        boxShadow: "0 18px 48px rgba(0,0,0,0.45)",
-        color: "white",
-        display: "flex",
-        flexDirection: "column",
-        left: "0.5rem",
-        maxHeight: "min(78vh, 760px)",
-        position: "fixed",
-        width: "min(560px, calc(100vw - 1rem))",
-        zIndex: 9998,
-      }}
-    >
-      <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.9rem 1.1rem" }}>
-        <LawsDockIcon />
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Laws</div>
-          <div style={soft}>{jurisdiction ? <span data-no-translate>{jurisdiction}</span> : "Home country unknown"}</div>
-        </div>
-        <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
-      </header>
-      <div style={{ overflowY: "auto", padding: "0.85rem 1.1rem 1.1rem" }}>
+  const page = (
+      <>
         <div style={{ ...soft, marginBottom: "0.75rem" }}>The laws your country has passed in play. Everyone in the world knows those in force, and the next time skip shows a new, amended or repealed law at work. Laws you agree in a chat, or that the story has your government pass, are filed here too.</div>
         {shared ? <div style={{ ...soft, marginBottom: "0.75rem" }}>In a shared game the host keeps the laws.</div> : null}
         {personal && <div style={{ ...soft, marginBottom: "0.75rem" }}>You can ask your Advisor about laws at home. Only a government can change them.</div>}
@@ -271,7 +242,41 @@ const LawsPanel = ({ onClose }) => {
           <summary>Earlier records under your name</summary>
           {legacy.map(law => <LawCard key={law.id} law={law} locked />)}
         </details>}
-      </div>
+      </>
+  );
+  // (On the Power screen it is a part of a page: power/VotesTab.jsx.)
+  if (inPage) return page;
+  return (
+    <div
+      role="dialog"
+      aria-label="Laws"
+      data-oh-laws-panel=""
+      style={{
+        background: "var(--oh-ui-glass-panel, rgba(13,18,27,0.94))",
+        backdropFilter: "blur(14px)",
+        border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.1))",
+        borderRadius: "14px",
+        bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+        boxShadow: "0 18px 48px rgba(0,0,0,0.45)",
+        color: "white",
+        display: "flex",
+        flexDirection: "column",
+        left: "0.5rem",
+        maxHeight: "min(78vh, 760px)",
+        position: "fixed",
+        width: "min(560px, calc(100vw - 1rem))",
+        zIndex: 9998,
+      }}
+    >
+      <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.9rem 1.1rem" }}>
+        <LawsDockIcon />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Laws</div>
+          <div style={soft}>{jurisdiction ? <span data-no-translate>{jurisdiction}</span> : "Home country unknown"}</div>
+        </div>
+        <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
+      </header>
+      <div style={{ overflowY: "auto", padding: "0.85rem 1.1rem 1.1rem" }}>{page}</div>
     </div>
   );
 };

@@ -1,0 +1,83 @@
+/*! Open Historia — the Power screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One screen for the whole climb (docs/integration/politics-rework/plan.md; HazePURPLEx, 2026-12-22 21:09: "Im fully happy for you to
+// re-work the politicas screen"): how he stands in a country, the people in power there, its votes and laws, how it is doing, and the wars.
+// Opened from the bottom bar and from a country's card on the map. In his kind of game it stands where Laws, Government and the
+// Politics pages stood. It draws what the game keeps: nothing on it is sent to the AI, and what it saves is the laws' and the government's
+// own, as before.
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
+import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
+import { polityDisplayName } from "../../../runtime/polityNames.js";
+import { countryView2, mapKnown } from "../../../runtime/regions/index.js";
+import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { countryView } from "../../../runtime/countryTold.js";
+import { withSumsBegun } from "../../../runtime/countrySums.js";
+import { ensureScreenStyles } from "../characterScreen.jsx";
+import { GovernmentPanel } from "../government.jsx";
+import { CountryTab } from "./CountryTab.jsx";
+import { powerView } from "./model.js";
+import { onWantedPower, POWER_TABS, takeWantedPower } from "./openPower.js";
+import { PoliticiansTab } from "./PoliticiansTab.jsx";
+import { StandingTab } from "./StandingTab.jsx";
+import { VotesTab } from "./VotesTab.jsx";
+import { WarsTab } from "./WarsTab.jsx";
+import "../politics/politics.css";
+import "./country.css";
+import "./power.css";
+
+const dateOf = (game) => String(game?.gameDate ?? ""), playerOf = (game) => String(game?.country ?? "");
+// Where he was last, while the page is open.
+const FIRST = COUNTRIES_WITH_A_CAST[0];
+let kept = { place: "", tab: "standing", person: "" };
+
+// A country nobody's numbers are kept of, in the few facts its record has.
+function PlainCountry({ world, place, when }) {
+  const view = useMemo(() => (mapKnown(world) ? countryView2(world, place, when) : null), [world, place, when]);
+  if (!view) return <p>Nothing is kept of how this country is doing yet.</p>;
+  return <div className="oh-country"><article className="ohc-card">{view.rows.map((row) => <div className="pol-line" key={row.key}><span>{row.name}</span><b data-no-translate>{row.say}</b></div>)}</article></div>;
+}
+
+export function PowerScreen({ onClose }) {
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "";
+  const home = String(world?.person?.home || "").trim();
+  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
+  useEffect(() => { ensureScreenStyles(); }, []);
+  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
+  useEffect(() => { kept = at; }, [at]);
+  const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], player }), [date, player]);
+  // (Kept from one drawing to the next by the compiler: worked out again only for another world, country or day.)
+  const place = `${at.place || home || FIRST}`, view = world ? powerView(world, place, when) : null;
+  const has = { standing: true, politicians: Boolean(view?.people.length), votes: true, country: true, wars: Boolean(view?.wars) };
+  const tabs = POWER_TABS.filter(([key]) => has[key]), tab = tabs.some(([key]) => key === at.tab) ? at.tab : "standing";
+  const go = (next) => setAt((was) => ({ ...was, ...next }));
+  const chips = [...new Set([home, place, ...(view?.elsewhere || []).filter((one) => one.foothold).map((one) => one.country)])].filter(Boolean).slice(0, 5);
+  const others = [...new Set([...COUNTRIES_WITH_A_CAST, ...Object.keys(world?.politicalActors?.byPolity || {}).sort()])].filter((country) => !chips.includes(country));
+  const counted = Boolean(world && countryView(withSumsBegun(world, place, date), place));
+  // (On a phone the menu is a strip: the page he is on is brought into it.)
+  const strip = useRef(null);
+  useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
+  if (!view) return null;
+  return <section className="ohc-screen oh-power oh-politics" role="dialog" aria-label="Power">
+    <header className="ohc-header">
+      <h2>Power</h2>
+      {tab !== "wars" && <div className="oh-power-places" role="group" aria-label="Country">
+        {chips.map((country) => <button type="button" key={country} aria-pressed={country === place} onClick={() => go({ place: country, person: "" })} data-no-translate>{polityDisplayName(country)}</button>)}
+        <select aria-label="Another country" value="" onChange={(event) => event.target.value && go({ place: event.target.value, person: "" })}><option value="">Another country</option>{others.map((country) => <option key={country} value={country} data-no-translate="">{polityDisplayName(country)}</option>)}</select>
+      </div>}
+      <button type="button" className="ohc-close oh-power-close" aria-label="Close" onClick={onClose}>✕</button>
+    </header>
+    <div className="oh-power-body">
+      <nav className="oh-power-nav" aria-label="Power" ref={strip}>{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => go({ tab: key, person: "" })}>{name}</button>)}</nav>
+      <div className="ohc-main" key={`${place}:${tab}:${at.person}`}>
+        {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country })} onTab={(key) => go({ tab: key })} />}
+        {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}
+        {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}
+        {tab === "country" && <>
+          {counted ? <CountryTab world={world} place={place} date={date} /> : <PlainCountry world={world} place={place} when={when} />}
+          {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
+        </>}
+        {tab === "wars" && <WarsTab world={world} />}
+      </div>
+    </div>
+  </section>;
+}

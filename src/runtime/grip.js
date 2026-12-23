@@ -1,0 +1,65 @@
+/*! Open Historia — his grip on a country © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// How much of a say he has in a country, 0 to 100, added up from what is already on his records (docs/integration/politics-rework/
+// plan.md, "Your grip"; HazePURPLEx said yes on 2026-12-22). The AI never sets it, nothing is stored, and it never drains by itself.
+// It says where he stands and is never a lock: an Action of his does what it says whatever stands here.
+//
+//   gripOf(world, country, { date, beats, player })
+//     { country, value, step, title, says, next, famous, foothold, rows: [{ key, name, got, most, why: [text] }], office, leads }
+// Pure.
+import { jobsFrom } from "./countryParts.js";
+import { normalizeCharacter } from "./character.js";
+import { peopleInPower } from "./inPower/known.js";
+import { hisOffices } from "./leadersChanged.js";
+import { personStatValue } from "./person.js";
+import { placeNamed } from "./regions/provinces.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+const bounded = (value, most) => Math.max(0, Math.min(most, value));
+
+// The climb: each step a new kind of life.
+export const STEPS = Object.freeze([
+  { at: 0, title: "Nobody yet", says: "Nobody there has heard of you." },
+  { at: 20, title: "Known locally", says: "Your councillor knows your name. Ministers don't, yet." },
+  { at: 40, title: "Insider", says: "Ministers take your calls. You can get a law quietly dropped." },
+  { at: 60, title: "Law changer", says: "The government puts your law forward." },
+  { at: 80, title: "Kingmaker", says: "You choose who leads." },
+  { at: 100, title: "In charge", says: "It's yours, whoever's name is on the door." },
+]);
+export const GRIP_MOST = Object.freeze({ known: 15, business: 35, people: 30, hold: 20 });
+const AWAY = 0.5; // how much of his fame carries abroad
+const SEAT = Object.freeze({ 1: 4, 2: 6, 3: 9, 4: 13, 5: 20 }); // what one of his in power is worth, by how high they sit
+const OWED = 3, TURF = Object.freeze({ held: 2, contested: 1 }), TURF_MOST = 6, GIFT = 2, GIFT_MOST = 8, OFFICE = 15;
+const FACE = 6; // known by this much of it, he is a face people know, whoever listens to him
+const MOVEMENT = Object.freeze({ seeded: 0, rising: 3, mainstream: 6, party: 10, "in government": 15 });
+
+const staffIn = (world, country) => (same(country, world?.person?.home) ? list(world?.ventures?.ventures).filter((venture) => venture?.stage !== "closed" && !venture?.aiRun).reduce((sum, venture) => sum + Math.max(0, Number(venture?.staff) || 0), 0) : 0);
+// (Turf keeps its place in words: a place the map knows says whose it is, and one it doesn't is at home.)
+const turfIn = (character, country, home) => character.turf.filter((one) => { const at = placeNamed(one.where); return same(at ? at.id.split("|")[0] : home, country); });
+
+export const gripOf = (world, country, { date = "", beats = [], player = "", people = null } = {}) => {
+  const home = clean(world?.person?.home), here = same(home, country), character = normalizeCharacter(world?.character), crowd = people || peopleInPower(world, country, { date, beats });
+  const office = hisOffices(world, player).find((one) => same(one.country, country)) || null;
+  // --- Known there, under his own name or another he goes by.
+  const fame = Math.max(Number(personStatValue(world, "Public profile")) || 0, ...character.identities.map((one) => Number(one.fame) || 0)), known = bounded((fame / 100) * GRIP_MOST.known * (here ? 1 : AWAY), GRIP_MOST.known);
+  const gifts = character.gifts.filter((gift) => list(gift.adoptedBy).some((name) => same(name, country))), moves = character.movements.flatMap((move) => list(move.countries).filter((at) => same(at.name, country)).map((at) => ({ name: move.name, worth: MOVEMENT[at.strength] || 0 })));
+  const given = bounded(gifts.length * GIFT, GIFT_MOST), moved = moves.reduce((sum, one) => sum + one.worth, 0);
+  // --- Business: by how much of the country works for him.
+  const staff = staffIn(world, country), jobs = bounded(jobsFrom(country, staff) / 2, 10);
+  // --- His people in power, and what he holds over anybody there.
+  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0);
+  const rows = [
+    { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved, GRIP_MOST.known), why: [...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name)] },
+    { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`] : [] },
+    { key: "people", name: "Your people in power", got: bounded(his.reduce((sum, one) => sum + (SEAT[one.weight] || 0), 0), GRIP_MOST.people), why: his.map((one) => one.name) },
+    { key: "hold", name: "What you hold over them", got: bounded(owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
+  ].map((row) => ({ ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));
+  const sum = rows.reduce((total, row) => total + row.got, 0), value = office?.leads ? 100 : bounded(sum + (office ? OFFICE : 0), 99);
+  const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE;
+  return { country, value, step, title: face ? "A known face" : STEPS[step].title, says: face ? "People know who you are. Nobody in power does what you say yet." : STEPS[step].says, famous: rows[0].got >= FACE,
+    foothold: Boolean(office) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", leads: Boolean(office?.leads) };
+};
+// Would they do what he asks? One answer for a vote, a law or a war: yes if they're his, if he is that far up, or if they owe him.
+export const LISTENS_AT = 60;
+export const listens = (person, grip) => Boolean(person?.his) || (grip?.value || 0) >= LISTENS_AT || Boolean(person?.owes);

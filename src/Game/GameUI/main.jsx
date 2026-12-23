@@ -900,7 +900,7 @@ const Main = ({
         setIsAdvisorOpen(true);
         return;
       }
-      if (!["character", "circle", "household", "week"].includes(panel)) return;
+      if (!["character", "circle", "household", "week", "power"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);
