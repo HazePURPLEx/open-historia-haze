@@ -10,6 +10,14 @@ Every country has real regions. Click one and it lifts out of the map with its p
 - **Four things, no more:** people, work (out of work, made per person), mood, and what is there: his companies and staff, his people in power, his turf. The last is read from their own records and never stored twice.
 - **They add up.** People add up to the country's. Work and mood are kept as how far a region is from its country, and the distances cancel out, weighed by people. So the country's 15 stats stay the one truth, and a region follows them by itself.
 
+## Mood
+He asked (02:26): "how would stuf like opnion on europe matter after brexit?" It wouldn't, as a fixed line. So mood is three things:
+- **How happy they are with whoever governs.** Always there. The country's Support, by region.
+- **Who they back.** Always there: a party, a movement, or him.
+- **The question now.** Only while there is one: Europe until 23 June 2016, then an election, Scotland leaving, a state's vote for president. With none, the line is gone.
+
+**When a question is settled it leaves a mark.** The places that lost are less happy with whoever governs and readier to back somebody new, by how far they were on the losing side. It heals over about two years, and sooner if somebody gives them what they wanted. It is what the next question grows from: Leave wins and Scotland asks again; Remain wins, as in his game, and the North and the Midlands feel ignored. A second vote on the same thing starts from where the region is then, not from the first result. No movement starts by itself: the mood is there for him, or a party that is there already, to pick up.
+
 ## What moves one
 - The country, through the distance above. Growth reaches places with work first.
 - What he builds there: jobs first go to people out of work, then to people who move in. They come from the other regions, so the total holds.
