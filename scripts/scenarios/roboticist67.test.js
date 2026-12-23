@@ -5,6 +5,7 @@ import test from "node:test";
 import JSZip from "jszip";
 import { leaderOf } from "../../src/runtime/leadersChanged.js";
 import { politicalSystemTypeOf } from "../../src/runtime/politicalActors.js";
+import { mapLayers, provinceView } from "../../src/runtime/regions/index.js";
 import { liveWars } from "../../src/runtime/wars.js";
 
 const read = async (version) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/Fate-London-Roboticist-${version}-Scenario.zip`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
@@ -28,4 +29,12 @@ test("the wars of January 2016 are on, each with its ground", () => {
   const wars = liveWars(world), areas = new Set(Object.keys(world.regionOwnershipOverrides));
   assert.equal(wars.length, 9);
   for (const war of wars) { assert.ok(war.zones.length, war.title); for (const id of war.zones) assert.ok(areas.has(String(id)), `${war.title}: ${id}`); }
+});
+test("the map shows those wars, and what they have already done", () => {
+  const at = { date: "2016-01-01" }, layer = mapLayers(world, at).find((one) => one.key === "wars"), on = Object.keys(world.regions.kept);
+  assert.ok(on.length >= 20, String(on.length));
+  for (const id of on) { const seen = provinceView(world, id, at); assert.ok(seen.damage?.value >= 5, id); assert.ok(seen.war, `${id} is a warzone`); assert.ok(layer.value(id), id); }
+  const worst = on.sort((a, b) => world.regions.kept[b].damage - world.regions.kept[a].damage)[0];
+  assert.match(worst, /^Syria\|/);
+  assert.equal(provinceView(world, "United Kingdom|Yorkshire", at).damage, null);
 });
