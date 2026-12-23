@@ -174,8 +174,8 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
         </div>
       )}
       {venture.opening > 0 && <div style={{ ...soft, color: "#86efac" }}>{`Opening ${count(venture.opening)} more at the next count, for ${fmt(venture.opening * kind.siteCost)}, as far as the money goes.`}</div>}
-      {/* Good times where it trades (goodTimes.js): so many more visits to a place, so many more joining the rest. */}
-      {boost.times > 1 && (place || grows > 0) && <div style={{ ...soft, color: "#86efac" }}>{`Good times in ${withThe(venture.country || owners.home)}: ${Math.round((boost.times - 1) * 100)}% more ${place ? "visits" : "people join"}.`}</div>}
+      {/* Good times where it trades (goodTimes.js): so many more come to a place, so many more join the rest. */}
+      {boost.times > 1 && (place || grows > 0) && <div style={{ ...soft, color: "#86efac" }}>{`Good times in ${withThe(venture.country || owners.home)}: ${Math.round((boost.times - 1) * 100)}% more ${place ? "customers" : "people join"}.`}</div>}
       {full && place && !venture.opening && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Full. Open another location to grow, or ${manager} does once what pays for it holds ${fmt(kind.siteCost / SITE_FUNDS)}.` : `Full. Open another location to grow: ${fmt(kind.siteCost)}.`}</div>}
       {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
       {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}

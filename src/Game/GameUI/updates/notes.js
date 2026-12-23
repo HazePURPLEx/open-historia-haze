@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "When a country's Economy is better than it was when you began, your businesses there get more customers: up to a quarter more.",
         "So a big trade deal, or a hundred thousand people working for you, can come back to you as customers.",
-        "Shops and cafés get more visits. Apps, brands and firms win more people each month. Bad times never cost you any.",
+        "Shops, cafés and gyms get more through the door. Apps, brands and firms win more people each month. Bad times never cost you any.",
         "You can see how many more on each business, and beside Economy on the country's page.",
       ],
     }],

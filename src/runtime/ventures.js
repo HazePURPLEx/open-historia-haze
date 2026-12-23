@@ -622,20 +622,21 @@ export const capacityOf = (venture, boost = NO_BOOST) => {
 // What its staff cost for `days` (their wage a year each).
 export const wagePaid = (venture) => (venture?.wage || 0) * wageBy(venture, VENTURE_KINDS[venture?.kind]?.wage);
 export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * wagePaid(venture) * Math.max(0, days)) / 365);
-// Its trade for a stretch of days at `customers` (its audience): every way it makes money ("Regring apps, shoudn't it
+// Its trade for a stretch of days at `regulars` (its audience): every way it makes money ("Regring apps, shoudn't it
 // have more options", HazePURPLEx, 2026-12-14). `gained`: new customers over those days, each of whom buys it once at
 // its price to buy. Sales are served before repeat orders where it can serve only so many; each sale or order costs its
 // cost to make; the store's cut comes off sales, subscriptions and orders, never the ads.
 // { orders, sales, lost, ads, sold, subs, ordered, revenue, promo, making, wages }.
-export const businessTrade = (venture, days, customers = venture.audience, { gained = 0, boost = NO_BOOST, post = (_, value) => cents(value) } = {}) => {
+export const businessTrade = (venture, days, regulars = venture.audience, { gained = 0, boost = NO_BOOST, post = (_, value) => cents(value) } = {}) => {
   const weeks = Math.max(0, days) / 7;
   const months = Math.max(0, days) / 30;
+  // (Good times at a place, which has only so much room for regulars: so many more than those come. goodTimes.js.)
+  const customers = regulars * (isPlace(venture) ? boost?.times || 1 : 1);
   const capacity = capacityOf(venture, boost);
   const limit = capacity === Infinity ? Infinity : capacity * weeks;
   const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
   const sales = Math.min(wantedSales, limit);
-  // (Good times at a place, which has only so much room, are more visits: goodTimes.js.)
-  const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks * (isPlace(venture) ? boost?.times || 1 : 1);
+  const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks;
   const served = Math.min(wanted, Math.max(0, limit - sales));
   const usual = VENTURE_KINDS[venture.kind]?.usual, keep = ((venture.cut ?? 100) / 100) * takesBy(venture, usual?.price || usual?.subscription, askedPrice(venture)), supply = supplyBy(venture);
   const ads = post("ads", Math.max(0, customers) * rateOf(venture) * months * takesBy(venture));
@@ -1651,7 +1652,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
         ? `owned by his company ${payer.company}, in public the company's: its money goes into and out of the company's own business account, never his Fortune${share < 100 ? `; his share ${share}%` : ""}`
         : `${venture.owner ? `owned by ${venture.owner}` : "his"}${share < 100 ? `; his share ${share}%` : ""}`;
   const capacity = capacityOf(venture);
-  const month = monthlyIncome(venture) - venture.costs;
+  const boost = boostOf(venture, owners), month = monthlyIncome(venture, boost) - venture.costs * boost.costs;
   const grows = days ? growthOf(venture, days, { work: assignedWork(venture, days, plans, routines).work }).change : 0;
   const typed = VENTURE_KINDS[venture.kind];
   const place = isPlace(venture);

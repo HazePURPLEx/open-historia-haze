@@ -11461,10 +11461,12 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const stop = normalizeString(nextGame.gameDate);
     if (hasVentures) {
+      const wars = !result.loop ? [] : [...warOpsOf(baseWorld, worldWithImpacts, { events: freshEvents, to: stop }).ops, ...normalizeArray(result.loop.given.wars)];
       // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same: each in
       // its place among the country's own days, whose good times bring them customers (runtime/goodTimes.js).
-      const days = !result.loop ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: normalizeArray(result.loop.given.wars).length > 0 }),
-        given: { ...result.loop.given, leaders: leadersInEvents(baseWorld, recordEvents) } });
+      // (A war the story began is in the world by now, and its days are the country's too.)
+      const days = !result.loop ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
+        given: { ...result.loop.given, wars, leaders: leadersInEvents(baseWorld, recordEvents) } }, worldWithImpacts);
       const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;

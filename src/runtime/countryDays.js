@@ -35,6 +35,7 @@ import { landOf } from "./ventureAbroad.js";
 import { normalizeVentures } from "./ventures.js";
 import { votesBegun, votesDay } from "./votes.js";
 import { liveWars, warsDay } from "./wars.js";
+import { whereSaid } from "./regions/whereSaid.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
@@ -42,7 +43,17 @@ const STEPS = [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersD
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
-const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase().replace(/^the /, "");
+
+// A country whose numbers began today (a contract, a war, enough people of his) has those who work for him as last counted, not as
+// they were when the skip began: so however it is cut, they are the same people.
+const withBegunToday = (state, before, counted, date) => {
+  const had = new Set(list(before.countrySums).map((entry) => fold(entry?.country))), home = fold(state.world?.person?.home);
+  if (!counted || list(state.world?.countrySums).length <= had.size) return state;
+  const world = list(state.world.countrySums).filter((entry) => !had.has(fold(entry.country)))
+    .reduce((next, { country }) => withSumsYours(next, country, next, Math.max(0, Number(fold(country) === home ? counted.staff : counted.abroad?.[country]) || 0), date, counted.does?.[country] || {}), state.world);
+  return world === state.world ? state : { ...state, world };
+};
 
 export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
@@ -54,6 +65,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
   for (const { country } of normalizeSums(state.world?.countrySums)) state = { ...state, world: withSumsYours(state.world, country, at) };
   const dayOf = (row) => (!isGameDate(row?.date) || compareGameDates(row.date, to) > 0 ? to : compareGameDates(row.date, from) < 0 ? from : row.date);
   const due = new Map();
+  let counted = null;
   for (const part of BY_DAY) for (const row of list(given[part])) {
     const date = dayOf(row);
     if (!due.has(date)) due.set(date, { stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
@@ -72,15 +84,19 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     const before = state.world;
     today.before = before;
     for (const step of steps) state = step(state, today);
+    counted = today.given.staff.at(-1) ?? counted;
+    state = withBegunToday(state, before, counted, date);
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };
   }
   return state;
 };
 // The days beside his companies' books: what settleBusiness (businessDays.js) takes as `days`. null where he has no business, and
 // nothing is to be read. The wars are gone through too only where one is, or could be, in a country he trades in: they are most of
-// the work, and move no other country's numbers.
-export const daysBeside = (world, options = {}) => {
-  const trades = normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => fold(landOf(venture, world?.person?.home)));
+// the work, and move no other country's numbers. `as`: the world whose books they are, where the skip has done something to it
+// already (a home he moved from, a company it opened): a country he is to open in counts too.
+export const daysBeside = (world, options = {}, as = world) => {
+  const trades = [world, as].flatMap((one) => normalizeVentures(one?.ventures).ventures.filter((venture) => venture.stage !== "closed")
+    .flatMap((venture) => [landOf(venture, one?.person?.home), ...list(venture.openIn).map((said) => whereSaid(said)?.country)])).map(fold).filter(Boolean);
   if (!trades.length) return null;
   const wars = list(options.given?.wars).length > 0 || list(world?.warOrders).length > 0 || liveWars(world).some((war) => [...list(war.sideA), ...list(war.sideB)].some((name) => trades.includes(fold(name))));
   return (books) => runDays(world, { ...options, books, wars });
