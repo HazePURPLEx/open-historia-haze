@@ -33,6 +33,7 @@ import { PlaceCard } from "./PlaceCard.jsx";
 import { Player } from "./Player.jsx";
 import { onFlyFlat, onStrikeFlat } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
+import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
@@ -41,18 +42,16 @@ import { partsOf } from "../../runtime/hisPart.js";
 import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
 
-// The outlines worked out so far, and what he had open: kept while he looks at another map.
+// The outlines worked out so far: kept while he looks at another map.
 const memory = { outlines: new Map(), colours: new Map() };
-let kept = { game: "", land: null, pick: null, layer: "" };
 // The last skip whose changes have been lit up, so that each is lit once.
 let lit = "";
 const EMPTY = Object.freeze({ note: "", rows: [], war: null, damage: null, log: [], cities: [], his: [] });
 const NO_WARS = Object.freeze([]);
-const NOTHING = Object.freeze({ land: null, pick: null, layer: "" });
 const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
-const PULSE_MOST = 60, NEAR_KM = 25;
+const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
 const dateOf = (game) => String(game?.gameDate ?? "");
@@ -63,7 +62,8 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, events = false }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile();
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
-  const [open, setOpen] = useState(() => (kept.game === game ? kept : NOTHING));
+  // Where he left it (whereLeft.js): what is open, and what the map shows.
+  const [open, setOpen] = useState(() => { const { land, pick, layer } = readLeft(game); return { land, pick, layer }; });
   const [, renamed] = useState(0);
   const names = polityDisplayName;
   useEffect(() => { ensurePolityNames(); return subscribePolityNames(() => { renamed((turn) => turn + 1); map.current?.draw(); }); }, []);
@@ -106,7 +106,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   const on = useMemo(() => { if (!chosen?.spread || seen < 0) return chosen; const known = new Set(watching.night.slice(0, seen).map(({ id }) => id)); return { ...chosen, shade: (province) => (known.has(province.id) ? chosen.shade(province) : UNKNOWN) }; }, [chosen, seen, watching.night]);
   const layer = on?.layer || null;
   const watched = Boolean(watch);
-  useEffect(() => { if (!watched) kept = { game, land, pick, layer: open.layer }; }, [game, land, pick, open.layer, watched]);
+  const ready = Boolean(world);
+  useEffect(() => { if (!watched && ready) writeLeft(game, { land, pick, layer: open.layer }); }, [game, ready, land, pick, open.layer, watched]);
 
   // How much of the screen is not the map's own: the card, and what stands along the edges.
   const room = useCallback(() => {
@@ -128,19 +129,21 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     map.current?.draw();
   });
 
-  const click = useRef(null), opened = useRef(null);
+  const click = useRef(null);
   useLayoutEffect(() => {
-    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onDraw: window.__OH_FLAT_DRAWN__ || null });
+    let waiting = 0;
+    const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
+    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onView: () => { waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
-    const fit = () => own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1), opened.current?.());
+    const fit = () => own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1));
     fit();
     window.addEventListener("resize", fit);
     const { classList } = document.documentElement;
     classList.add("oh-flat-map");
     document.fonts?.load("700 20px Figtree").then(() => own.draw()).catch(() => {});
-    return () => { window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
-  }, [room, names]);
+    return () => { window.clearTimeout(waiting); left(); window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
+  }, [room, names, game]);
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
   const home = world?.person?.home || "", where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
   const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
@@ -183,21 +186,32 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     if (seen) map.current?.pulse(changedSince(world, when).slice(0, PULSE_MOST));
   }, [world, when, game, covered, unread]);
 
-  // Told before anything that moves the map: what is open, and what a click does.
-  useLayoutEffect(() => { opened.current = () => (land ? model.country.get(land)?.main : null); }, [land, model]);
-
-  // Opening a country takes him to it. (The card is on the page by then, so the map knows the room it has.)
-  // (A war is watched from a little further off: the army that attacks comes from outside.)
-  const flown = useRef(null), wide = useRef(false);
+  // The map stays where he left it (B-62): only "Whole world" goes to the whole world. A country he opens from far off is flown to; one already
+  // near, and a province, are only brought clear of the card, by the least the map has to move. (The card is on the page by then, so the map
+  // knows the room it has.) `spot`: where he pressed, or the place he looked up. `film`: a war or a count he asked to watch is all in sight, a
+  // war from a little further off, as the army that attacks comes from outside.
+  const flown = useRef({ land: open.land, pick: open.pick }), spot = useRef(null), direct = useRef(false), film = useRef(0), out = useRef(false);
   useEffect(() => {
-    if (flown.current === land) return;
-    const first = flown.current === null;
-    flown.current = land;
-    if (land) map.current?.flyTo(model.country.get(land).main, wide.current ? 0.8 : undefined); else if (!first) map.current?.goHome();
-  }, [land, model]);
-  // A drawer that opens moves the card, so what he has open moves over with it.
+    if (!ready) return;
+    const was = flown.current, how = { at: spot.current, direct: direct.current, film: film.current, out: out.current };
+    if (was.land === land && was.pick === pick) return;
+    flown.current = { land, pick };
+    spot.current = null; direct.current = false; film.current = 0; out.current = false;
+    if (!land) { if (how.out) map.current?.goHome(); return; }
+    const { main } = model.country.get(land);
+    if (how.film) map.current?.flyTo(main, how.film);
+    else if (was.land !== land && !how.direct) map.current?.open(main, how.at);
+    else if (pick) { const { box, name } = model.province.get(pick).shape; map.current?.clear(box, how.at || [name[0], name[1]]); }
+  }, [ready, land, pick, model]);
+  // A drawer that opens moves the card, so what he has open moves out from under it, if it was in sight.
   const aside = `${drawer}:${events}`, beside = useRef(aside);
-  useEffect(() => { if (beside.current === aside) return; beside.current = aside; const box = opened.current?.(); if (box) map.current?.flyTo(box); }, [aside]);
+  useEffect(() => {
+    if (beside.current === aside) return;
+    beside.current = aside;
+    if (!land) return;
+    const { shape, main } = pick ? model.province.get(pick) : model.country.get(land);
+    map.current?.clear(main || shape.box, [shape.name[0], shape.name[1]], { seen: true });
+  }, [aside, land, pick, model]);
   const choose = useCallback((next) => {
     setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land ? now.layer : "" }));
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
@@ -207,15 +221,17 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       if (!province) { if (pick) choose({ pick: null }); return; }
       const { id, holder } = province;
       if (!holder) return;
+      spot.current = how.at;
       if (holder === land) choose({ pick: id === pick ? null : id });
       // A big province close by is what he meant; from afar, its country.
-      else if (how.direct(province)) { flown.current = holder; choose({ land: holder, pick: id }); }
+      else if (how.direct(province)) { direct.current = true; choose({ land: holder, pick: id }); }
       else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null });
     };
   }, [land, pick, model, choose]);
-  const showWar = (war) => { watching.watchWar(war); wide.current = true; if (land === war.about) map.current?.flyTo(model.country.get(land).main, 0.8); choose({ land: war.about, pick: null }); };
-  const showVote = (vote) => { watching.watchVote(vote); choose({ land: vote.country, pick: null }); };
-  const back = useCallback(() => setOpen((now) => (now.pick ? { ...now, pick: null } : NOTHING)), []);
+  const watchFrom = (country, share) => { if (land === country && !pick) map.current?.flyTo(model.country.get(land).main, share); else film.current = share; choose({ land: country, pick: null }); };
+  const showWar = (war) => { watching.watchWar(war); watchFrom(war.about, 0.8); };
+  const showVote = (vote) => { watching.watchVote(vote); watchFrom(vote.country, 0.95); };
+  const back = useCallback(() => setOpen((now) => (now.pick ? { ...now, pick: null } : NOTHING_OPEN)), []);
   useBackToClose(Boolean(land) && !covered, back);
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body)) back(); };
@@ -230,7 +246,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     const at = placeOf(lng, lat);
     map.current.flyToPlace(at, scaleOfZoom(zoom ?? 5));
     // A place he looked up opens the province it is in.
-    if (open) { const province = provinceAt(model, ...at, 30); if (province?.holder) { flown.current = province.holder; choose({ land: province.holder, pick: province.id }); } }
+    if (open) { const province = provinceAt(model, ...at, 30); if (province?.holder) { spot.current = at; direct.current = true; choose({ land: province.holder, pick: province.id }); } }
     return true;
   }), [model, choose]);
 
@@ -254,7 +270,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => choose({ layer: key })}>{name}</button>)}
       </div>}
       {on && <MapKey on={on} />}
-      {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${called(night[night.length - 1].ahead)}` : "", won: called(wonBy(night.at(-1), watching.night)), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={() => { wide.current = false; watching.stop(); }} />
+      {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${called(night[night.length - 1].ahead)}` : "", won: called(wonBy(night.at(-1), watching.night)), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={watching.stop} />
         : !land && <>
           {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
@@ -263,7 +279,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     <div className="oh-flat-zoom" ref={zoom}>
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
-      <button type="button" onClick={() => { setOpen(NOTHING); if (!land) map.current?.goHome(); }}>Whole world</button>
+      <button type="button" onClick={() => { if (land) out.current = true; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>
       {phone && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
       {watching.back && !watch && <button type="button" onClick={watching.lookBack}>Look back</button>}
     </div>

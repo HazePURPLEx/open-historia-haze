@@ -73,6 +73,9 @@ test("the choices are kept for each game, and a new game opens on the political 
   writeDiplomaticSettings(storage, "g1", { mode: "diplomatic", view: "blocs", focus: "Germany", institution: "nato", axis: "ideology", legendOpen: false });
   assert.deepEqual(readDiplomaticSettings(storage, "g1"), { mode: "diplomatic", view: "blocs", focus: "Germany", institution: "nato", axis: "ideology", legendOpen: false });
   assert.deepEqual(readDiplomaticSettings(storage, "g2"), { ...DEFAULT_DIPLOMATIC_SETTINGS });
+  // World is only while he looks at it: a game kept on it, by an older version too, opens on the flat map (BUGS.md B-61).
+  storage.setItem("map_diplomatic:g4", JSON.stringify({ mode: "world", view: "blocs" }));
+  assert.deepEqual([readDiplomaticSettings(storage, "g4").mode, readDiplomaticSettings(storage, "g4").view], ["political", "blocs"]);
   // Rubbish in storage reads as the defaults.
   storage.setItem("map_diplomatic:g3", "{not json");
   assert.equal(readDiplomaticSettings(storage, "g3").view, "relations");

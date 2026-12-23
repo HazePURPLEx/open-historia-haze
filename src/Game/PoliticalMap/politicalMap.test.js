@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
 import { boxOf, inside, latOf, lngOf, outlineOf, placeOf, pointsOf, readShapes } from "./geometry.js";
 import { buildModel, COLOURS, provinceAt, spreadOf } from "./model.js";
+import { forgetSitting, readLeft, writeLeft } from "./whereLeft.js";
 
 const require = createRequire(import.meta.url);
 const shapes = readShapes(JSON.parse(readFileSync(new URL("../../../public/maps/fate-provinces.json", import.meta.url), "utf8")));
@@ -118,6 +119,77 @@ test("it draws when something has changed, and does nothing at all while nothing
     map.destroy();
     assert.deepEqual(Object.keys(heard), []);
   } finally { Object.assign(globalThis, before); }
+});
+
+// --- Where he left it (BUGS.md B-62) ---------------------------------------------------------------------------------------------
+// A map of 1366 by 850 with a card over its right side, run by hand.
+const quietly = async (run, options = {}) => {
+  const frames = [], quiet = new Proxy({}, { get: (own, key) => (key in own ? own[key] : key === "measureText" ? () => ({ width: 50 }) : () => {}), set: (own, key, value) => { own[key] = value; return true; } });
+  const before = { requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, Path2D: globalThis.Path2D };
+  Object.assign(globalThis, { requestAnimationFrame: (frame) => frames.push(frame), cancelAnimationFrame: (at) => { if (at) frames[at - 1] = null; }, Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} } });
+  try {
+    const { createFlatMap } = await import("./flatMap.js"), heard = {}, started = performance.now();
+    const canvas = { style: {}, getContext: () => quiet, addEventListener: (name, listener) => { heard[name] = listener; }, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    const state = { card: 0 }, map = createFlatMap(canvas, { names: (name) => name, room: () => [state.card ? 100 : 20, 10 + state.card, 60, 10], ...options });
+    const settle = () => { for (let n = 0; n < frames.length; n += 1) { const frame = frames[n]; frames[n] = null; frame?.(started + 5000 + n * 16); } frames.length = 0; };
+    map.setModel(model); map.resize(1366, 850, 1); settle();
+    run({ map, state, settle, heard });
+  } finally { Object.assign(globalThis, before); }
+};
+const mainOf = (name) => model.country.get(name).main;
+
+test("a country opened from far off is flown to; from closer in the map comes no further out, whatever is opened", () => quietly(({ map, state, settle }) => {
+  const world = map.view.k;
+  state.card = 400;
+  map.open(mainOf("France")); settle();
+  const near = map.view.k;
+  assert.ok(near > world * 5, "it fills the screen");
+  map.zoomBy(3); settle();
+  for (const name of ["Spain", "Russia", "United States", UK, "Germany"]) { const k = map.view.k; map.open(mainOf(name), placeOf(0, 45)); settle(); assert.ok(map.view.k >= k - 1e-9, name); }
+}));
+
+test("what is opened is brought clear of the card by the least it takes, and what is clear already doesn't move it", () => quietly(({ map, state, settle }) => {
+  const box = model.province.get(YORKSHIRE).shape.box, shown = () => { const { x, y, k } = map.view; return [(box[0] - x) * k + 683, (box[1] - y) * k + 425, (box[2] - x) * k + 683, (box[3] - y) * k + 425]; };
+  map.flyTo(mainOf(UK)); settle();
+  // Yorkshire under where the card will be.
+  map.zoomBy(1, 0, 0); const [left] = shown(), k = map.view.k; map.view.x -= (1000 - left) / k;
+  state.card = 400;
+  const before = map.view.x; map.clear(box); settle();
+  assert.equal(map.view.k, k);
+  assert.ok(Math.abs(shown()[2] - (1366 - 410)) < 1, `its right edge is at the card's left, ${shown()[2]}`);
+  assert.ok(map.view.x > before);
+  const at = { ...map.view }; map.clear(box); settle();
+  assert.deepEqual([map.view.x, map.view.y, map.view.k], [at.x, at.y, at.k]);
+  // One he has moved away from is left alone when a drawer opens.
+  map.view.x += 3000; const away = map.view.x; map.clear(box, null, { seen: true }); settle();
+  assert.equal(map.view.x, away);
+}));
+
+test("it starts where he left it, a window of another size moves nothing, and only the whole world goes to the whole world", () => quietly(({ map, settle }) => {
+  assert.deepEqual([map.view.x, map.view.y, map.view.k], [150, -6300, 0.9]);
+  map.resize(1100, 700, 1); settle();
+  assert.deepEqual([map.view.x, map.view.y, map.view.k], [150, -6300, 0.9]);
+  map.flyTo(mainOf("Spain")); const going = map.place();
+  assert.notEqual(going.k, 0.9, "on its way, it says where to");
+  settle();
+  assert.deepEqual(map.place(), going);
+  map.goHome(); settle();
+  assert.ok(map.view.k < 0.05);
+}, { start: { x: 150, y: -6300, k: 0.9 } }));
+
+test("each game keeps its own place, on his device; one never opened, or a broken record, is the whole world", () => {
+  const kept = new Map(), storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  assert.deepEqual(readLeft("g1", storage), { view: null, land: null, pick: null, layer: "" });
+  writeLeft("g1", { land: "France", pick: "France|Corsica", layer: "people" }, storage);
+  writeLeft("g1", { view: { x: 1, y: 2, k: 0.5, width: 9 } }, storage);
+  writeLeft("g2", { view: { x: 7, y: 7, k: 1 } }, storage);
+  forgetSitting();
+  assert.deepEqual(readLeft("g1", storage), { view: { x: 1, y: 2, k: 0.5 }, land: "France", pick: "France|Corsica", layer: "people" });
+  assert.equal(readLeft("g2", storage).view.k, 1);
+  for (const broken of ["{not json", "[]", "null", JSON.stringify({ view: { x: 1, y: null, k: 1 }, pick: "X" }), JSON.stringify({ view: { x: 1, y: 1, k: 0 } })]) { kept.set("map_left:g3", broken); forgetSitting(); assert.deepEqual(readLeft("g3", storage), { view: null, land: null, pick: null, layer: "" }); }
+  const none = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
+  writeLeft("g4", { land: "Spain" }, none);
+  assert.equal(readLeft("g4", none).land, "Spain", "for this sitting");
 });
 
 // --- The card --------------------------------------------------------------------------------------------------------------------

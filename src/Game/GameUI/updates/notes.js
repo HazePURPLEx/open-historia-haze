@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
+  {
+    id: "2026-12-map-stays",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "The map stays where you left it",
+      items: [
+        "A game opens on the new map every time, right where you were, with what you had open.",
+        "Closing a card, or coming back from World, the Moon, Mars or the main menu, no longer zooms you out.",
+        "A country you open from close by stays as close as you were. The map only slides if its card would cover it.",
+        "Only Whole world takes you back out.",
+      ],
+    }],
+  },
   // runtime/votesLater.js (docs/integration/votes-after-2016/README.md).
   {
     id: "2026-12-votes-after-2016",

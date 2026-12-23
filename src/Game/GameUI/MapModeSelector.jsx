@@ -76,7 +76,7 @@ const LegendIcon = () => (
 
 // The map mode and the diplomatic map's choices are kept for each game
 // (runtime/diplomaticMapSettings.js): a game opens on the map it was left on,
-// a new one on the political map.
+// a new one on the political map. World is for as long as he looks at it.
 const useMapModeKeptPerGame = (mapMode) => {
   const { activeGame } = useLibraryState();
   const gameId = String(activeGame?.id || "");
@@ -85,7 +85,7 @@ const useMapModeKeptPerGame = (mapMode) => {
     setMapSettingValue(MAP_SETTING_KEYS.mapMode, kept.mode);
   }, [gameId]);
   useEffect(() => {
-    const mode = ["diplomatic", "world"].includes(mapMode) ? mapMode : "political";
+    const mode = mapMode === "diplomatic" ? "diplomatic" : "political";
     if (getDiplomaticMapState().mode !== mode) setDiplomaticMapState({ mode });
   }, [mapMode]);
 };

@@ -27,7 +27,7 @@ import { DateWidget } from "./time";
 import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
-import { useFlatMap } from "../PoliticalMap/store.js";
+import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
@@ -127,6 +127,8 @@ const LazyAdvisorPanel = lazy(() =>
 );
 // The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
 const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
+// Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
+const FlatMapComing = () => <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "#10161b" }} />;
 const LazyCountryPanel = lazy(() =>
   import("./countryPanel.jsx").then((module) => ({ default: module.CountryPanel })),
 );
@@ -444,6 +446,8 @@ const Main = ({
   // per session, offering the AI settings. It goes away the moment a key is
   // typed into the settings, because every edit announces itself.
   const mainMenuOpen = useMainMenuOpen();
+  // Whatever map he had, the next game he opens, this one too, is on its own (PoliticalMap/store.js).
+  useEffect(() => { if (mainMenuOpen) openOnFlat(); }, [mainMenuOpen]);
   // The menu was closed to open the page's first game, and that game has not
   // landed yet (the library enters it when it has; a flow that fails opens the
   // menu again). There is no game to show under the closed menu, so the cover
@@ -933,9 +937,9 @@ const Main = ({
   return (
     <>
       {showWebGLWarning && <WebGLWarningPopup />}
-      {gameEntered && flat.shown && flat.shapes && (
-        <Suspense fallback={null}>
-          <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>
+      {gameEntered && flat.shown && (
+        <Suspense fallback={<FlatMapComing />}>
+          {!flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
       <div data-oh-hud="" style={hudStyle}>

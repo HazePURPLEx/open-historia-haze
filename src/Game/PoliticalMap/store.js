@@ -3,8 +3,8 @@
 // had (docs/integration/the-map: "Another scenario with a map of its own keeps the old map, until somebody makes its provinces").
 // What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
 import { useEffect, useSyncExternalStore } from "react";
-import { MAP_SETTING_KEYS, useMapSettingValue } from "../../runtime/mapSettings.js";
-import { useMapBody } from "../../runtime/mapBody.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
+import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
@@ -42,6 +42,10 @@ export const useFlatMap = () => {
   const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
   return { can, shown: can && mode === "political" && body === "earth", shapes: now === "failed" ? null : now };
 };
+
+// "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the
+// same one again as well, is on this map, whatever he looked at before. World, the Moon and Mars are for as long as he looks at them.
+export const openOnFlat = () => { setMapBody("earth"); if (getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // Somebody asks for a place, { lng, lat, zoom } or { bounds: [[west, south], [east, north]] }. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
