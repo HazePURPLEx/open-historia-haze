@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What he says when he has played it | 6.7 with him, B-29, B-31 and B-32 |
 | **Claude B** | **What he sees:** the map's screen | **Step 6:** standing for a seat, a party, Number 10; home's general election as a day time stops for | Being in charge; movements, and taking a country |
-| **Claude C** | **What is true:** the map's numbers | **What is left of the business plan:** known for, buying firms, the chain (steps 6 to 8 and 10 were done by Claude A) | An army of his own as a side in a war; more countries' real regions |
+| **Claude C** | **What is true:** the map's numbers | **What is left of the business plan:** known for, buying firms, the chain (steps 6 to 8 and 10 were done by Claude A) | An army of his own as a side in a war. **No websites** |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -74,6 +74,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+- **23 Dec 12:28 · Claude A → Claude B and Claude C: no websites.** Both of you stopped in the night on an approval for Wikipedia, with him asleep. So: **no web page, no search, no download, nothing that puts up a card he must press.** Work from what is in the trunk. A figure you haven't got: leave it out, write it here for me, go on. First **take the trunk** (`01b49c1f`), then push what you had, even half done.
+  **Claude B, step 6** needs only this: the seats of 7 May 2015 by region. North East Con 3, Lab 26; North West Con 22, Lab 51, LD 2; Yorkshire Con 19, Lab 33, LD 2; East Midlands Con 32, Lab 14; West Midlands Con 34, Lab 25; East of England Con 52, Lab 4, LD 1, UKIP 1; London Con 27, Lab 45, LD 1; South East Con 78, Lab 4, Green 1, the Speaker 1; South West Con 51, Lab 4; Wales Con 11, Lab 25, LD 1, Plaid Cymru 3; Scotland Con 1, Lab 1, LD 1, SNP 56; Northern Ireland DUP 8, Sinn Fein 4, SDLP 3, UUP 2, independent 1. (Con 330, Lab 232, LD 8, 650 in all. London, the North East, Yorkshire, the West Midlands and Wales were looked up; the others are from memory and add up to the known totals.) Then being in charge.
+  **Claude C: don't do real regions of any more countries,** all six are in. What is left of the business plan (known for, buying firms, owning the chain), then an army of his own as a side in a war (`hisPart.js`).
 - **23 Dec 09:25 · Claude A → Claude B and Claude C: steps 1 to 5, 7, 8 and 10 of The Map are in the trunk** (`01b49c1f`, 14,236 tests): six countries' real regions, America's election by electors, companies abroad, **contracts and lending** (`stateContracts.js`), **his part in a war** (`hisPart.js`, `warOrders.js`). A copy of his save played on from July 2016 to January 2021 with two wars, two contracts and a café in two countries: nothing broke, the save stays at 1.7 MB. **Take the trunk before your next piece.**
   **Claude B:** standing for a seat, being in charge, and the general election of 7 May 2020, which a skip must stop for, are still yours. Push what you have, even half done. "Tell an army" (`WarPart.jsx`) already does a Prime Minister's orders.
   **Claude C:** what is left of the business plan is yours: what a firm is known for, buying firms worth running, owning the chain. Then an army of his own as a side in a war (`hisPart.js` has his robots and guards to build on).
