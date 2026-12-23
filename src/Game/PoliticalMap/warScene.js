@@ -65,7 +65,7 @@ export const createWarScene = ({ still = () => false } = {}) => {
     war.lines = lines;
     const size = sizeOf(war, view) * (phone ? 0.8 : 1), space = 7.4 * size, wide = FILES * space + 7 * size, deep = RANKS * space * 1.2 + 9 * size;
     // (Both sides drawn to one size, the smaller of what each has room for.)
-    const longs = lines.map((line) => longOf(line) * view.k), strength = [0, 1].map((side) => war.armies.filter((army) => army.side === side).reduce((sum, army) => sum + (army.thousands * army.condition) / 100, 0)), marksOf = strength.map((thousands) => Math.max(FILES * 2, Math.round(thousands / war.each)));
+    const longs = lines.map((line) => longOf(line) * view.k), strength = [0, 1].map((side) => war.armies.filter((army) => army.side === side).reduce((sum, army) => sum + army.thousands, 0)), marksOf = strength.map((thousands) => Math.max(FILES * 2, Math.round(thousands / war.each)));
     const most = Math.min(...marksOf.map((marks) => companiesOn(longs, marks, { wide, rows: ROWS }).size));
     for (const side of [0, 1]) {
       const thousands = strength[side], marks = marksOf[side], { size: tight, places } = companiesOn(longs, marks, { wide, rows: ROWS, most });

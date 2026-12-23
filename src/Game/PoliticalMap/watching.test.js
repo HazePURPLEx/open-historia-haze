@@ -108,3 +108,10 @@ test("there is somebody wherever there is fighting, most where the line is longe
   assert.equal(eachOf([{ side: 0, thousands: 727 }, { side: 1, thousands: 204 }]), 3);
   assert.equal(eachOf([{ side: 0, thousands: 6 }]), 1);
 });
+
+test("a war is about whose land it lawfully is, however much of it has been taken by the time he watches", () => {
+  const taken = beside.slice(0, 3), all = { ...world, regionOwnershipOverrides: { ...OWNERS, ...Object.fromEntries(taken.map((area) => [area, "France"])) }, regionSovereigntyOverrides: Object.fromEntries(taken.map((area) => [area, "Spain"])) };
+  all.wars = [{ ...world.wars[0], fight: fight({ going: { [taken[1]]: { by: 1, km: 5 } }, news: [{ date: START, side: 0, did: "began", who: "France" }, ...taken.map((id) => ({ date: "2016-03-20", side: 0, did: "takes", place: id, id }))] }) }];
+  assert.equal(warsStanding(all)[0].about, "Spain");
+  assert.ok(timelineOf(all, { from: START, to: "2016-04-10" }).days.every((day) => day.wars.every((war) => war.about === "Spain")));
+});
