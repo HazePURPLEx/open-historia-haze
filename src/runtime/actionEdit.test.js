@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  summariesIn,
   ORDER_GONE_NOTE,
   queueOrderIn,
   removeOrderFrom,
@@ -162,4 +163,15 @@ test("the Actions panel writes the queue only through one-order changes on what 
   assert.match(panel, /persistChange\(\(stored\) => queueOrderIn\(stored, queuedAction\)\)/);
   assert.match(panel, /removeOrderFrom\(stored, removed\?\.id\)/);
   assert.doesNotMatch(panel, /\[\.\.\.actions, /);
+});
+
+// BUGS.md B-58 (his own game, 2026-12-23): what the Advisor says has happened goes on his Actions without his pasting it.
+test("every [EVENT SUMMARY] in a reply is read by its form: the tag, a headline and one paragraph", () => {
+  const reply = ["The tapes land on every front page.", "", "[EVENT SUMMARY]", "Farage resigns over leaked tapes", "Nigel Farage stands down as UKIP leader", "after tapes reach the Mail.", "", "I put the kettle on.", "", "**[EVENT SUMMARY]**", "", "**Two inquiries open**", "", "The police and the Electoral Commission open inquiries.", "[PUSH] side: Remain | size: large"].join("\n");
+  assert.deepEqual(summariesIn(reply), [
+    { title: "Farage resigns over leaked tapes", text: "Farage resigns over leaked tapes\nNigel Farage stands down as UKIP leader after tapes reach the Mail.", happened: true },
+    { title: "Two inquiries open", text: "Two inquiries open\nThe police and the Electoral Commission open inquiries.", happened: true },
+  ]);
+  assert.deepEqual(summariesIn("He asks about the event summary. [EVENT SUMMARY] is a tag."), []);
+  assert.deepEqual(summariesIn("[EVENT SUMMARY]\n\n"), []);
 });

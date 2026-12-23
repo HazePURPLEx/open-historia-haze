@@ -4,6 +4,7 @@
 // and the day, and until then a page of the Character screen's Politics. It only draws what the game keeps: nothing of it is
 // sent to the AI, and nothing here changes anything.
 import React, { useMemo, useState } from "react";
+import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { countryView } from "../../../runtime/countryTold.js";
 import { electionObligationOf, electionScheduleLabel } from "../../../runtime/electionSchedule.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
@@ -34,9 +35,10 @@ function Part({ part }) {
   </div>;
 }
 
-export function CountryTab({ world, place }) {
+// `date`: the day it is, for a game already going whose numbers begin with its next skip: until then they are as they start.
+export function CountryTab({ world, place, date = "" }) {
   const [open, setOpen] = useState("");
-  const view = useMemo(() => countryView(world, place, { before: world?.whatChanged?.was?.[place] ? { now: world.whatChanged.was[place] } : null }), [world, place]);
+  const view = useMemo(() => countryView(withSumsBegun(world, place, date), place, { before: world?.whatChanged?.was?.[place] ? { now: world.whatChanged.was[place] } : null }), [world, place, date]);
   if (!view) return <p>Nothing is kept of how this country is doing yet.</p>;
   const government = getPoliticalProfile(world, place)?.government || {}, leader = leaderOf(world, place);
   const parties = getPoliticalProfile(world, place)?.parties || [];

@@ -152,7 +152,7 @@ test("UI wires queued, Cancel and Discuss to the native order, keeping composer 
   assert.match(jsx, /onCancelAction=\{handleCancelAction\}/);
   assert.match(jsx, /await cancelApprovedAdvisorAction\(/);
   assert.match(jsx, /\{queued && \(/);
-  assert.match(jsx, /Cancelling…" : "Cancel"/);
+  assert.match(jsx, /Cancelling…" : proposal\.happened \? "Undo" : "Cancel"/);
   assert.match(jsx, /const cancelled = await doAction\(onCancel,/);
   assert.match(jsx, /setInput\(\(current\) => current\.trim\(\)/);
 });

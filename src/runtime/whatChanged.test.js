@@ -2,7 +2,7 @@
 // (waiting.js). Run with: node --test src/runtime/whatChanged.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sumsOf, withSumsAt, withSumsBegun, withSumsYours } from "./countrySums.js";
+import { statPushOf, sumsOf, sumsOnNewLeader, withStatPushes, withSumsAt, withSumsBegun, withSumsYours } from "./countrySums.js";
 import { advisorCountryBlock, countryChanged, countryView, skipCountryBlock } from "./countryTold.js";
 import { recordOfficeChange } from "./officeChanges.js";
 import { readPowerLine } from "./powerLines.js";
@@ -73,9 +73,34 @@ test("the AI is told the country in few words, by a line the reader reads, and o
   const skip = skipCountryBlock(w, UK, { date: "2016-03-20" });
   assert.match(skip, /^\[Country\] United Kingdom: economy steady \(66\)/);
   assert.match(skip, /Lately: leader down \(a scandal/);
-  assert.ok(skip.length < 780 && skipCountryBlock(w, UK, { orders: true }).length < 860 && advisorCountryBlock(w, UK).length < 720, `${skip.length} ${advisorCountryBlock(w, UK).length}`);
+  assert.ok(skip.length < 830 && skipCountryBlock(w, UK, { orders: true }).length < 960 && advisorCountryBlock(w, UK).length < 720, `${skip.length} ${skipCountryBlock(w, UK, { orders: true }).length} ${advisorCountryBlock(w, UK).length}`);
   assert.equal(skipCountryBlock(w, "France"), "");
   assert.deepEqual(readPowerLine("country | part: name | way: up | size: small | lasts: heals | on: 2016-03-02 | why: a good film"), { kind: "country", part: "name", way: "up", size: "small", lasts: "heals", on: "2016-03-02", why: "a good film" });
+});
+
+// BUGS.md B-56 (his own game, 2026-12-23): the Prime Minister was shot in the chat and the next card was empty.
+test("what he does in a chat between two skips is on the next card, once, and a new leader is a line of its own", () => {
+  const first = withWhatChanged(world(), hit(world(), [{ stat: "safety", way: "down", size: "small", what: "a murder" }], "2016-03-01"), span);
+  const told = (w, rows) => rows.reduce((next, [part, size, why]) => withStatPushes(next, [statPushOf({ part, way: "down", size, why }, { places: [UK], home: UK, date: "2016-03-20", chat: true }).push], "2016-03-20"), w);
+  const shot = told(first, [["leader", "huge", "the Prime Minister is shot"], ["order", "huge", "the Prime Minister is shot"]]);
+  const later = { from: "2016-03-20", to: "2016-04-10", round: 3 };
+  const card = (before, after, more = later) => withWhatChanged(before, after, more).whatChanged.parts.find((part) => part.system === "country")?.lines || [];
+  assert.deepEqual(first.whatChanged.end.map((entry) => entry.country), [UK]);
+  const lines = card(shot, withSumsAt(shot, UK, "2016-04-10"));
+  assert.match(lines[0], /^The leader: a crisis\./);
+  assert.match(lines.join("\n"), /Support down 1\d to \d+: the Prime Minister is shot/);
+  assert.match(lines.join("\n"), /Stability down \d+ to \d+: the Prime Minister is shot/);
+  // The next one: nothing of it again, and then somebody new.
+  const second = withWhatChanged(shot, withSumsAt(shot, UK, "2016-04-10"), later), after = { from: "2016-04-10", to: "2016-04-11", round: 4 };
+  assert.deepEqual(card(second, withSumsAt(second, UK, "2016-04-11"), after), [], "told once");
+  const led = sumsOnNewLeader(withSumsAt(second, UK, "2016-04-11"), { country: UK, date: "2016-04-11" });
+  const now = card(second, led, after);
+  assert.equal(now[0], "A new leader: Support starts again at 42.");
+  assert.ok(!now.some((line) => /Support up|crisis is over/.test(line)), now.join(" / "));
+  assert.equal(countryView(led, UK, { before: { now: withWhatChanged(second, led, after).whatChanged.was[UK] } }).heads.find((head) => head.key === "support").change, 0, "and its page says the same");
+  // Counted for the first time in a chat: from where it began.
+  const { countrySums: _none, ...bare } = world();
+  assert.match(card(told(bare, [["order", "huge", "a riot"]]), withSumsAt(told(bare, [["order", "huge", "a riot"]]), UK, "2016-04-10")).join(), /Stability down \d+ to \d+: a riot/);
 });
 
 test("at most two things wait for his answer, and a crisis is one of them, whatever it is made of", () => {

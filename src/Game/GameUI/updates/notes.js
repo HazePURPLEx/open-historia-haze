@@ -86,6 +86,24 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Fixes from the owner's own game (runtime/calendarNews.js, countrySums.js, whatChanged.js, Game/AI/recordCheckScope.js; BUGS.md
+  // B-51, B-52, B-53, B-55, B-56, B-58, 2026-12-23).
+  {
+    id: "2026-12-news-moves-britain",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "The news moves Britain",
+      items: [
+        "What you do in the chat makes news. The next time skip follows it up, and what your Advisor says has happened goes on your Actions by itself, with an Undo.",
+        "The real events of 2016 now move Britain by themselves: the bombings in Brussels, the Panama Papers, the pound after the vote.",
+        "What you tell your Advisor while time is skipping is saved when the skip is done, not lost. Undoing one push for a vote no longer loses the others.",
+        "A shock you tell your Advisor about, like a Prime Minister being shot, heals over the years. Laws, votes and your Actions still last. What it had already done to your game heals too.",
+        "The What changed card counts what you did in the chat since the last skip, and says when a new leader starts afresh.",
+        "The flag button's National tab shows The country now, with the older figures under it.",
+      ],
+    }],
+  },
   // The country's fifteen numbers (runtime/countryParts.js, countrySums.js), its page and the "what changed" card (HazePURPLEx,
   // 2026-12-22: "pretty much yes to all").
   {

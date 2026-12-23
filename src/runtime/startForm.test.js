@@ -47,7 +47,8 @@ test("the world keeps a scenario's form, and the Advisor's panel shows it until 
 
 test("the Advisor's record lines wait for a running turn or pre-game history before they are filed", () => {
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /const fileOrdinary = async \(written\) => \{\n\s*if \(hasRecordLines\(written\)\) await idleForFiling\(\);\n\s*assertConversation\(\);\n\s*return mayFileReply\(filingCampaign, written, "Advisor"\)/);
+  const ordinary = main.slice(main.indexOf("const fileOrdinary = async (written) => {"), main.indexOf('return written;', main.indexOf("const fileOrdinary = async (written) => {")));
+  assert.match(ordinary, /if \(records\) await idleForFiling\(\);\n\s*assertConversation\(\);[\s\S]*if \(!mayFileReply\(filingCampaign, written, "Advisor"\)\) $/);
   assert.match(main, /\(\?:HOUSEHOLD\|CHARACTER\|LEDGER\|SCIENCE\|SCHEDULE\|CIRCLE\|VENTURES\?\|DEALS\?\|DECISIONS\?\|PRESS\|INVESTORS\?\|GOVERNMENT\|HOME\|STATS\?\)/);
 });
 

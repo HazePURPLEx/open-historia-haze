@@ -175,7 +175,7 @@ const questions = {
   legislation: "How could I propose a change to the law in my current position?",
 };
 
-export function PoliticsPage({ page, openTab, view, world, playerId, fmt = String, restoreAsk = false, onAsk }) {
+export function PoliticsPage({ page, openTab, view, world, playerId, today = "", fmt = String, restoreAsk = false, onAsk }) {
   const title = POLITICS_TABS.find(([id]) => id === page)?.[1];
   const heading = useRef(null);
   const ask = useRef(null);
@@ -200,7 +200,7 @@ export function PoliticsPage({ page, openTab, view, world, playerId, fmt = Strin
       {onAsk && <button ref={ask} type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
     {!view ? <p>Confirm your home country with the Advisor to see domestic politics.</p> : <>
       {page === "politics" && <Overview view={view} mine={mine} network={network} go={go} />}
-      {page === "country" && <CountryTab world={world} place={view.polity} />}
+      {page === "country" && <CountryTab world={world} place={view.polity} date={today} />}
       {page === "wars" && <WarsTab world={world} />}
       {page === "career" && <>
         <Held offices={view.held || []} />
