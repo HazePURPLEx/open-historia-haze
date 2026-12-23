@@ -1,6 +1,6 @@
 # An army of his own
 
-Branch `feature/army-of-his-own`, on top of `feature/owning-an-industry`, with the trunk `a0620e17` in it. Claude C, 23 December 2026. The last of the
+Branch `feature/army-of-his-own`, with the trunk `1a6efc70` in it. Claude C, 23 December 2026. The last of the
 [war plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/war-rework/plan.md): "Send it to help a
 side, or make it a side of its own ... a country it takes is yours, grip 100."
 
@@ -28,6 +28,8 @@ has none (`front.js`): an army with no land anywhere had no line to start from, 
 
 ![On a phone](phone.webp)
 
+![Its notice](notice.webp)
+
 He can press it, say it to his Advisor (`[ARMY] do: march | country | name | as`), or write it as an Action, which does it from the day he gives.
 
 ## How it works
@@ -45,7 +47,7 @@ He can press it, say it to his Advisor (`[ARMY] do: march | country | name | as`
 
 ## Checked
 
-11 tests of its own and one on the map; 4,599 in the 455 files that touch it all pass, and with `map/screen` joined to it as well. Eleven wars of his on the real map with the real armies, each cut five ways:
+11 tests of its own and one on the map; 2,006 in the 170 files that touch it all pass. Eleven wars of his on the real map with the real armies, each cut five ways:
 the same every time. 3,000 guards take Luxembourg in 17 days if nobody helps it, and are thrown out in four with NATO. 500 take nothing. Three
 whole skips with a stand-in AI: his Action founded the firm, sent it into Bhutan, and the story was told how it went.
 
@@ -56,5 +58,5 @@ of order in `warOrders`.
 ## Unsure
 
 - **Nobody at home minds.** Britain says nothing when his army takes Kuwait: that is the story's to tell, or for "taking a country".
-- **What a country he holds gives him** is his say there and its army. No money comes of it.
+- **What a country he holds gives him** is his say there and its army. He isn't its leader, so it has no "Spend money here" of its own. No money comes of it.
 - **A guard counts for 1.5 soldiers and a robot for 10 or more** (Claude A's figures). 9,000 guards beat Libya, which has no real army in 2016.
