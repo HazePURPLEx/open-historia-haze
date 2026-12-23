@@ -48,7 +48,7 @@ On a phone, with the notice:
 
 ## Tested
 
-- 12 new tests (`movements.test.js`, `takeover.test.js`, one more in `races.test.js`), and the 240 files that name anything touched: 2,822 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
+- 11 new tests (`movements.test.js`, `takeover.test.js`, one more in `races.test.js`), and the 240 files that name anything touched: 2,822 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
 - **Whole time skips with a stand-in AI.** An Action founded a movement in Leeds and another demanded Britain: a 120-day skip stopped on 5 February, and they held out. The same with "it's mine" in the Action: Denise Okafor was Prime Minister that day. A movement the AI made up by itself was not entered. The Advisor's path too: one call.
 - On the screen, in a test game, desktop and phone.
 
@@ -62,6 +62,6 @@ On a phone, with the notice:
 
 ## Unsure
 
-- Every size. For one who does nothing for it, a movement begun in May 2016 has about 3 million behind it in May 2020. Four thousand robots and 3.5 million people come to 57 against Britain's 79. They're together at the top of `movements.js` and `takeover.js`.
+- Every size. For one who does nothing for it, a movement begun in May 2016 has about 3 million behind it in May 2020. Four thousand robots and 3.5 million people come to 53 against Britain's 79, and The Emperor's name takes it to 71. They're together at the top of `movements.js` and `takeover.js`.
 - **They never fight back by themselves.** The plan said they give in, stall or fight. The fight is his to start, with his army, under Wars. A country with nuclear weapons can't be marched on, so there it's the demand or nothing.
 - Undo on making a movement a party leaves the party on the country's list, as with any party he founds.
