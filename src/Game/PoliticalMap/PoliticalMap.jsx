@@ -65,6 +65,9 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
   useLayoutEffect(() => { map.current?.show({ land, pick, layer }); }, [land, pick, layer]);
 
+  // Told before anything that moves the map: what is open, and what a click does.
+  useLayoutEffect(() => { opened.current = () => (land ? model.country.get(land)?.main : null); }, [land, model]);
+
   // Opening a country takes him to it. (The card is on the page by then, so the map knows the room it has.)
   const flown = useRef(null);
   useEffect(() => {
@@ -73,7 +76,6 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     flown.current = land;
     if (land) map.current?.flyTo(model.country.get(land).main); else if (!first) map.current?.goHome();
   }, [land, model]);
-  opened.current = () => (land ? model.country.get(land)?.main : null);
   // A drawer that opens moves the card, so what he has open moves over with it.
   const beside = useRef(drawer);
   useEffect(() => { if (beside.current === drawer) return; beside.current = drawer; const box = opened.current?.(); if (box) map.current?.flyTo(box); }, [drawer]);
@@ -81,15 +83,17 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land ? now.layer : "" }));
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
   }, []);
-  click.current = (province, how) => {
-    if (!province) { if (pick) choose({ pick: null }); return; }
-    const { id, holder } = province;
-    if (!holder) return;
-    if (holder === land) choose({ pick: id === pick ? null : id });
-    // A big province close by is what he meant; from afar, its country.
-    else if (how.direct(province)) { flown.current = holder; choose({ land: holder, pick: id }); }
-    else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null });
-  };
+  useLayoutEffect(() => {
+    click.current = (province, how) => {
+      if (!province) { if (pick) choose({ pick: null }); return; }
+      const { id, holder } = province;
+      if (!holder) return;
+      if (holder === land) choose({ pick: id === pick ? null : id });
+      // A big province close by is what he meant; from afar, its country.
+      else if (how.direct(province)) { flown.current = holder; choose({ land: holder, pick: id }); }
+      else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null });
+    };
+  }, [land, pick, model, choose]);
   const back = useCallback(() => setOpen((now) => (now.pick ? { ...now, pick: null } : NOTHING)), []);
   useBackToClose(Boolean(land) && !covered, back);
   useEffect(() => {
