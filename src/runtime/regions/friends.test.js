@@ -32,7 +32,7 @@ test("friends and enemies are read from the strongest tie on record, and nobody 
 
 test("the button colours everybody as they stand with his country, or with the one he picked", () => {
   const layer = (about) => mapLayers(world(), { date: DAY, about }).find((one) => one.key === "friends");
-  assert.deepEqual([layer().about, layer().value("France|Paris"), layer().say(90), layer().value(`${UK}|London`), layer().value("Brazil|Brasilia")], [UK, 90, "Allies", null, null]);
+  assert.deepEqual([layer().about, layer().value("France|Paris Region"), layer().say(90), layer().value(`${UK}|London`), layer().value("Brazil|Brasilia")], [UK, 90, "Allies", null, null]);
   assert.equal(layer("Ukraine").value("Russia|Moscow") < -50, true);
   const row = (country, key) => countryView2(world(), country, { date: DAY }).rows.find((one) => one.key === key);
   assert.deepEqual([row("France", "withHome").name, row("France", "withHome").say, row(UK, "withHome"), row("Russia", "friends").say], [UK, "Allies: NATO", undefined, "China"]);

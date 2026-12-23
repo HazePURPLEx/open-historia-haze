@@ -81,19 +81,21 @@ const named = () => {
   const said = new Map(), provinces = new Map(), cities = new Map(), areas = new Map(), towns = new Map(), put = (into, name, found) => { const key = fold(name); if (!into.has(key)) into.set(key, []); into.get(key).push(found); };
   for (const [name, id] of realNames()) put(said, name, { id, area: "" });
   for (const one of table().all) put(provinces, one.name, { id: one.id, area: "" });
-  for (const row of CITY_AREAS.split(";")) { const [name, area] = row.split("~"); if (provinceAt(area)) put(cities, name, { id: provinceAt(area), area }); }
+  for (const row of CITY_AREAS.split(";")) { const [name, area, , , people] = row.split("~"); if (provinceAt(area)) put(cities, name, { id: provinceAt(area), area, people: Number(people) * 1000 }); }
   for (const row of AREA_NAMES.split(";")) { const [area, name] = row.split("~"); put(areas, name, { id: provinceAt(area), area }); }
   for (const row of TOWN_AREAS.split(";")) { const [name, area] = row.split("~"); put(towns, name, { id: provinceAt(area), area }); }
   return (names = [provinces, said, cities, areas, towns]);
 };
-// The whole name, never a part of one. `country`: whose it is, where two go by the same name; else the one with more people.
+// The whole name, never a part of one. `country`: whose it is, where two go by the same name; else the one with more people: a
+// province's or a city's own, and of a place nobody has counted a hundredth of its province's ("Vancouver" is not the one by Portland).
 export const placeNamed = (name, country = "") => {
   const key = fold(name), from = (id) => fold(id.split("|")[0]);
   if (!key) return null;
   const found = named().flatMap((kind) => kind.get(key) || []).filter((one) => !country || from(one.id) === fold(country));
   // (In one country a province goes before a city, and a city before an area. Between countries, the one with more people.)
   const first = found.filter((one, at) => found.findIndex((other) => from(other.id) === from(one.id)) === at);
-  return first.sort((a, b) => tableProvince(b.id).people - tableProvince(a.id).people)[0] || null;
+  const live = (one) => one.people || tableProvince(one.id).people * (one.area ? 0.01 : 1), best = first.sort((a, b) => live(b) - live(a))[0];
+  return best ? { id: best.id, area: best.area } : null;
 };
 // The cities the map draws in a province, the biggest first: [{ name, area, lng, lat, people }], `people` null where nobody has counted.
 let towns = null;

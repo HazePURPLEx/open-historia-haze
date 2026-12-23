@@ -24,7 +24,7 @@ const row = (view, key) => view.rows.find((one) => one.key === key)?.say;
 
 test("every area of the map is in one province, and every province next to those next to it", () => {
   const all = provinceTable(), areas = all.flatMap((one) => one.areas);
-  assert.equal(all.length, 1909);
+  assert.equal(all.length, 1923);
   assert.equal(new Set(areas).size, areas.length);
   for (const one of all) for (const next of one.near) assert.ok(tableProvince(next).near.includes(one.id), `${one.id} and ${next}`);
   assert.equal(provincesFrom(UK).filter((one) => realProvince(one.id)).length, 12);
@@ -103,7 +103,7 @@ test("every stat is a row that says what he notices, and has a value on the map 
 
 test("the question now is there while there is one, and adds up to the country's", () => {
   const layer = mapLayers(world(), at("2016-03-01")).find((one) => one.key === "vote:eu-referendum-2016");
-  assert.deepEqual([layer.kind, layer.countries, layer.say(layer.value(YORKSHIRE)), layer.say(layer.value(LONDON)), layer.value("France|Paris")], ["two sides", [UK], "Leave 57.7%", "Remain 59.9%", null]);
+  assert.deepEqual([layer.kind, layer.countries, layer.say(layer.value(YORKSHIRE)), layer.say(layer.value(LONDON)), layer.value("France|Paris Region")], ["two sides", [UK], "Leave 57.7%", "Remain 59.9%", null]);
   const card = provinceView(world(), YORKSHIRE, at("2016-03-01"));
   assert.equal(row(card, "vote:eu-referendum-2016"), "Leave 57.7%");
   assert.equal(row(card, "vote:london-mayor-2016"), undefined, "London's own vote is London's");
