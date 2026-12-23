@@ -124,6 +124,9 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - A company known for something is never worse off for it: each of the four earns a little more in its own way. (Claude C)
 - A supplier can't save a company more than it takes in itself, so a small farm doesn't feed two thousand cafés. (Claude C)
 - If he writes in an Action that he buys a firm and hasn't the money, it's his all the same and nothing is taken. (Claude C)
+- His own army is only the robots and guards he sends, needs no land to march from, and none is ever lost: worn out, it comes home. (Claude C)
+- A country is his once his army has nine tenths of it, or a quarter if it gave up. His say there is 100 until he brings them home. (Claude C)
+- Nobody at home blames him for taking one. What they make of it is the story's to tell. (Claude C)
 
 ![A politician's page, in the game](9-politician.webp)
 - Nobody tells him he may not stand. A council takes six weeks, Parliament eight, a party ten; the longer he works at it, the better he starts. (Claude B)
