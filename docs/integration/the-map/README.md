@@ -135,6 +135,8 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - A reserve waits only while the others go forward at full speed. Otherwise it goes in, so nobody he kept back ever costs him a war. (Claude C)
 - How good a commander is goes by what they've done for him, as that is what their card keeps: a twentieth better, up to a tenth. He is a tenth. (Claude C)
 - Good times are 1% more customers for each point a country's Economy stands over where it began, 25% at most. A full café or shop takes from that many more; everything else is joined by that many more. (Claude C)
+- The real world goes on after 2016, to the end of 2025: 82 things (storms, crashes, launches, science, sport, the pandemic), each on its real day, in the game he has begun as well. No vote, war, treaty or change of leader is among them: his game decides those. (Claude A)
+- In 6.7 Ireland votes on 26 February 2016 and Japan on 10 July, the days they really did. (Claude A)
 - The 48 firms on the market are made up, so the game gives each a town: about half in Britain, the rest abroad. In a game whose market is already open they stay British. (Claude C)
 
 ![A politician's page, in the game](9-politician.webp)
