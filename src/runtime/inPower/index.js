@@ -7,6 +7,8 @@
 // No doings, no secret, nothing private, and nothing to press but what anyone may ask of a politician. An INVENTED one has all of it.
 //
 //   { id, name, real, role, party, province, wants, stuck, opening, weight, doings, asks: [{ say, needs }], secret, leans }
+//   party    by the name the country's own record has (or a power bloc's); "" for none
+//   province where they are of: a province's name or a city's, read with placeNamed(province, country) (regions/provinces.js)
 //   wants    what they are after, kept in the same two lines as anybody else's want (wants.js); `stuck` what is in the way
 //   opening  the line under their name before he has met them
 //   weight   1 to 5: how much they count where the inner circle decides
@@ -16,9 +18,16 @@
 // What they think of him, what they owe and whether they are his are kept on their own circle card once he has met them, never
 // here. Once he has, this only says who they were. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
+import { AMERICA } from "./america.js";
 import { BRITAIN } from "./britain.js";
+import { CHINA } from "./china.js";
+import { FRANCE } from "./france.js";
+import { GERMANY } from "./germany.js";
+import { RUSSIA } from "./russia.js";
+import { SAUDI_ARABIA } from "./saudi.js";
 
-const CASTS = Object.freeze({ "United Kingdom": BRITAIN });
+const CASTS = Object.freeze({ "United Kingdom": BRITAIN, "United States": AMERICA, France: FRANCE, Germany: GERMANY, China: CHINA, Russia: RUSSIA, "Saudi Arabia": SAUDI_ARABIA });
+export const COUNTRIES_WITH_A_CAST = Object.freeze(Object.keys(CASTS));
 export const castOf = (country) => CASTS[country] || [];
 export const inPowerNamed = (name) => { const said = String(name ?? "").trim().toLowerCase(); return said ? Object.values(CASTS).flat().find((one) => one.name.toLowerCase() === said) || null : null; };
 

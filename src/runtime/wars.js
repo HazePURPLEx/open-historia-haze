@@ -50,7 +50,7 @@ const STRAIT = 400;        // km of sea a country's own islands are still part o
 // How much of its own land a country has lost, and what that does to its leader each month.
 const LAND = [[0.15, "small"], [0.4, "medium"], [0.7, "large"], [1, "huge"]];
 // (On its own charter an alliance for security, with no promise in its treaty to fight for each other.)
-const NO_PROMISE = new Set(["sco"]);
+export const NO_PROMISE = new Set(["sco"]);
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
