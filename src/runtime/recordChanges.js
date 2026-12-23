@@ -497,6 +497,7 @@ const venturesNotes = (beforeRaw, afterRaw) => {
     if (was.audience !== now.audience) notes.push(`${text(now.name, 60)}: ${was.audience.toLocaleString("en-GB")} → ${now.audience.toLocaleString("en-GB")}`);
     if (was.stage !== now.stage) notes.push(`${text(now.name, 60)} now ${now.stage}`);
     if (now.sites && was.sites && was.sites !== now.sites) notes.push(`${text(now.name, 60)}: ${was.sites} → ${now.sites} locations`);
+    for (const said of now.openIn || []) if (!(was.openIn || []).includes(said)) notes.push(`${text(now.name, 60)}: opens in ${text(said, 60)}`);
     const releases = compare(was.releases, now.releases, (r) => r.id);
     for (const r of releases.added) notes.push(`${text(now.name, 60)}: ${r.status === "out" ? "released" : "release planned"} ${text(r.what, 60)}`);
     for (const [old, rel] of releases.changed) if (old.status !== rel.status) notes.push(`${text(now.name, 60)}: ${text(rel.what, 60)} out${rel.result ? `, ${text(rel.result, 60)}` : ""}`);

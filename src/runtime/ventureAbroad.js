@@ -83,7 +83,8 @@ const branch = (record, parent, { country, place }, date) => {
 export const settleAbroad = (record, date, { payer = () => null, home = "", most = Infinity, share = () => 1 } = {}) => {
   let v = normalizeVentures(record);
   const notes = [], costs = [], spent = new Map();
-  for (const parent of v.ventures.filter((one) => list(one.openIn).length)) {
+  // (One that isn't out itself yet keeps where it is to go, and goes once it is.)
+  for (const parent of v.ventures.filter((one) => list(one.openIn).length && GROWING_STAGES.includes(one.stage))) {
     const waiting = [];
     for (const said of parent.openIn) {
       const where = whereSaid(said), now = v.ventures.find((one) => one.id === parent.id);

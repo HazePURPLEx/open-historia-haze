@@ -6,6 +6,7 @@ import { feelingOf, sumsOf } from "./countrySums.js";
 import { runDays } from "./countryDays.js";
 import { gripOf } from "./grip.js";
 import { hisPlaces } from "./regions/his/hisPlaces.js";
+import { describeRecordChanges } from "./recordChanges.js";
 import { whereSaid } from "./regions/whereSaid.js";
 import { branchesOf, canOpenIn, countriesFor, openCostOf, staffAbroad, tradeOf, whereItIs, withOpenIn, withoutOpenIn } from "./ventureAbroad.js";
 import { advisorVenturesBlock, applyVentureOps, normalizeVentures, readVentureLines, skipVenturesBlock, skipVenturesReminder } from "./ventures.js";
@@ -40,12 +41,21 @@ test("his Advisor's line opens it at the next count, with a manager of its own, 
   assert.ok(later.audience > there.audience && later.last.revenue > 0, `${there.audience} to ${later.audience}`);
 });
 
+test("one begun with nothing but \"launch: now\" is open, and what he asked is told in the list of changes", () => {
+  const begun = applyVentureOps(normalizeVentures({ ventures: [] }), readVentureLines("[VENTURE] add | name: Zed's Coffee | kind: café | launch: now"), { date: FROM }).ventures;
+  assert.equal(begun.ventures[0].stage, "launched");
+  assert.equal(applyVentureOps(normalizeVentures({ ventures: [] }), readVentureLines("[VENTURE] add | name: Zed's Coffee | kind: café"), { date: FROM }).ventures.ventures[0].stage, "idea");
+  assert.deepEqual(describeRecordChanges({ ventures: begun }, { ventures: withOpenIn(begun, begun.ventures[0].id, "Germany") }).notes, ["Zed's Coffee: opens in Germany"]);
+});
+
 test("one he can't pay for waits, and opens when he can; one asked for twice opens once", () => {
   const asked = (fortune) => { const w = world([cafe({ audience: 60, sites: 1, staff: 6 })], { fortune }); return { ...w, ventures: withOpenIn(withOpenIn(w.ventures, "coffee", "France"), "coffee", "france") }; };
   const poor = count(asked(3000), FROM, "2016-03-20");
   assert.equal(named(poor.world, "Zed's Coffee France"), undefined);
   assert.equal(named(poor.world, "Zed's Coffee").openIn.length, 2);
   assert.match(poor.notes.join(), /France is waiting for the money to open/);
+  const early = world([cafe({ stage: "building", audience: 0 })]);
+  assert.deepEqual(named(count({ ...early, ventures: withOpenIn(early.ventures, "coffee", "Spain") }).world, "Zed's Coffee").openIn, ["Spain"], "one that isn't out yet goes once it is");
   const rich = count(asked(5e6));
   assert.equal(branchesOf(rich.world.ventures, named(rich.world, "Zed's Coffee")).length, 1);
   assert.equal(named(rich.world, "Zed's Coffee").openIn, undefined);

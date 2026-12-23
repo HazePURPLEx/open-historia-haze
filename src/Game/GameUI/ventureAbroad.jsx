@@ -5,6 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { withThe } from "../../runtime/hisOffice.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
+import { millions } from "../../runtime/regions/stats.js";
 import { GROWING_STAGES, monthlyIncome, ownerOf, unitOf } from "../../runtime/ventures.js";
 import { branchesOf, countriesFor, openCostOf, peopleOf, whereItIs } from "../../runtime/ventureAbroad.js";
 
@@ -34,7 +35,7 @@ export function VentureAbroad({ record, venture, home, owners, fmt, locked, busy
       ? <form style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }} onSubmit={(event) => { event.preventDefault(); if (where) { onAsk(where); setPicking(false); setWhere(""); } }}>
         <select aria-label="Which country" value={where} onChange={(event) => setWhere(event.target.value)} style={{ background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: "8px", color: "white", flex: "1 1 12rem", fontSize: "0.8rem", minHeight: "36px", padding: "0.3rem 0.5rem" }}>
           <option value="">Which country?</option>
-          {places.map((country) => <option key={country} value={country} data-no-translate="">{`${polityDisplayName(country)}, ${(peopleOf(country) / 1e6).toFixed(1)} million people`}</option>)}
+          {places.map((country) => <option key={country} value={country} data-no-translate="">{`${polityDisplayName(country)}, ${millions(peopleOf(country))} people`}</option>)}
         </select>
         <button type="submit" style={{ ...button, background: "var(--oh-ui-glass-active, rgba(59,130,246,0.3))" }} disabled={!where || busy}>{cost ? `Open there for ${fmt(cost)}` : "Open there"}</button>
         <button type="button" style={button} onClick={() => setPicking(false)}>Not now</button>

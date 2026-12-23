@@ -935,6 +935,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       if (!his || own) launched = true;
       else if (!skip) notes.push(`${found.name}: not launched. ${base.launch === "hold" ? "It is on hold. " : ""}Press Launch now on its card, or tell the Advisor to launch it now`);
     }
+    // (A new one with no stage given is an idea, and "launch: now" on it opens it all the same.)
+    if (!found && !next.stage) next.stage = "idea";
     if (!found && !mayLaunch && !beforeLaunch(next)) next.stage = "building";
     if (!skip) {
       const what = oneLine(fields.release ?? (op === "release" ? fields.what : ""), 600);
