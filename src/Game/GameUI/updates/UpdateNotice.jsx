@@ -26,7 +26,7 @@ const FAINT = "rgba(244,244,245,0.5)";
 // A minor update's banner: a plain card, a title and a few lines.
 export const MinorBanner = ({ banner, update }) => (
   <Plate surface={{ background: "#1c1e22", borderRadius: "14px", padding: "1.2rem 1.3rem" }}>
-    <div style={{ color: FAINT, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+    <div style={{ color: FAINT, fontSize: "var(--oh-small-print, 0.68rem)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>
       Update{update.date ? <> · {noticeDate(update.date)}</> : null}
     </div>
     <div style={{ color: INK, fontSize: "1.05rem", fontWeight: 800, marginTop: "0.3rem" }}>{banner.title}</div>
@@ -42,13 +42,13 @@ export const MinorBanner = ({ banner, update }) => (
 // first, each its date in the accent, then its banners' titles and lines. A long one scrolls in the notice.
 export const ChangelogBanner = ({ banner, updates = [] }) => (
   <Plate surface={{ background: "#1c1e22", borderRadius: "14px", padding: "1.2rem 1.3rem" }}>
-    <div style={{ color: FAINT, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Updates</div>
+    <div style={{ color: FAINT, fontSize: "var(--oh-small-print, 0.68rem)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Updates</div>
     <div style={{ color: INK, fontSize: "1.05rem", fontWeight: 800, marginTop: "0.3rem" }}>{banner.title}</div>
     <ol style={{ listStyle: "none", margin: "0.4rem 0 0", padding: 0 }}>
       {updates.map((update, at) => (
         <li key={update.id} style={{ borderTop: at === 0 ? "none" : "1px solid rgba(255,255,255,0.08)", padding: "0.75rem 0 0.1rem" }}>
           {update.date && (
-            <div style={{ color: ACCENT, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{noticeDate(update.date)}</div>
+            <div style={{ color: ACCENT, fontSize: "var(--oh-small-print, 0.68rem)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{noticeDate(update.date)}</div>
           )}
           {(update.banners ?? []).map((entry, index) => (
             <div key={`${update.id}#${index}`} style={{ marginTop: index === 0 ? "0.15rem" : "0.55rem" }}>
@@ -229,7 +229,7 @@ const NoticePages = ({ updates = [], onClose }) => {
             <button
               className="oh-tap"
               onClick={() => (last ? onClose() : move(1))}
-              style={{ borderRadius: "8px", cursor: "pointer", fontSize: "0.88rem", fontWeight: 800, minHeight: "2.4rem", padding: "0.45rem 1.25rem", ...chrome.button }}
+              style={{ borderRadius: "8px", cursor: "pointer", fontSize: "0.88rem", fontWeight: 800, minHeight: "var(--oh-tap-least, 2.4rem)", padding: "0.45rem 1.25rem", ...chrome.button }}
               type="button"
             >
               {last ? page.banner.button || "Continue" : "Next"}

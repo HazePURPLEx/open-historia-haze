@@ -659,7 +659,11 @@ button:active:not(:disabled) {
   .oh-tap-row {
     min-height: 2.75rem;
   }
+  :root { --oh-tap-least: 2.75rem; }
 }
+
+/* The smallest print of a card, on a phone. */
+@media (max-width: 760px) { :root { --oh-small-print: .75rem; } }
 
 /* Only opt-in appearance presets tint the Rostra navigation on hover.
    Scenario cards, map colors and Default (Original) keep their own finishes. */

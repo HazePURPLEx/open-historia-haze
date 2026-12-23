@@ -6,6 +6,7 @@
 import { normalizeCircle, worksForHim } from "../circle.js";
 import { formatGameDateReadable } from "../gameDates.js";
 import { leaderOf, samePerson } from "../leadersChanged.js";
+import { seenColour } from "../partyColour.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { openVotes, votesOf } from "../votes.js";
 import { wantOf } from "../wants.js";
@@ -55,7 +56,7 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
     if (card && GONE.has(card.status)) return [];
     const his = Boolean(card) && worksForHim(card), party = parties.find((each) => [each.name, each.shortName].some((name) => fold(name) && fold(name) === fold(one.party)));
     return [{
-      id: one.id, name: one.name, real: one.real, role: one.role, party: party?.name || one.party, colour: party?.color || "", province: one.province, weight: one.weight,
+      id: one.id, name: one.name, real: one.real, role: one.role, party: party?.name || one.party, colour: seenColour(party?.color), province: one.province, weight: one.weight,
       wants: wants || one.wants, soFar: soFar || "", stuck: wants && wants !== one.wants ? "" : one.stuck, opening: card ? "" : one.opening, stands: card ? standsText(card, his, owes) : "",
       met: Boolean(card), his, owes: owes || "", card: card?.id || "",
       asks: list(one.asks).map(({ say, needs }) => ({ say, needs, open: !needs || his || (needs === "owes" && Boolean(owes)) })),

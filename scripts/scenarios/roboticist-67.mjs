@@ -45,6 +45,13 @@ for (const actor of Object.values(actors)) {
 }
 for (const country of ["Norway", "New Zealand", "Grenada"]) actors[country].leader = actors[country].government.headOfGovernment;
 
+// Two elections of 2016 that 6.6 gives only the weeks they had to fall in: the day each really was on.
+for (const [country, day] of [["Ireland", "2016-02-26"], ["Japan", "2016-07-10"]]) {
+  const next = actors[country].government.nextElection;
+  if (!(next.earliestDate <= day && day <= next.latestDate)) throw new Error(`${country}: ${day} is outside its weeks`);
+  next.earliestDate = next.latestDate = day;
+}
+
 // The rules that no longer fit what the game does: only once he has said yes to each (words-of-67.mjs).
 if (process.argv.includes("--words")) {
   const direction = pack.scenario.features.worldDirection, said = withWords({ top: direction.priorityRules, world: world.simulationRules, chat: world.chatRules });
