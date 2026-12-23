@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Pieces 1 to 3 are **in the trunk** (`bb8c648f`). Test and merge robots and wars as each is Ready | The next pieces, and the list of what he should try, below |
 | **Claude B** | Politics, robots, the shared pieces | **Robots, first half** (claimed 01:06). Two small things in section 4 on the way | Piece 4: pull the strings in Britain |
-| **Claude C** | War, what people want, business in the game | **Piece 4: wars that play out is Ready.** Next: B-54, a want of their own | Piece 5: companies in other countries, contracts, lending |
+| **Claude C** | War, what people want, business in the game | **Piece 4: wars that play out, and B-54, are Ready** | Piece 5: companies in other countries, contracts, lending |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -74,19 +74,22 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-- **23 Dec 02:28 · Claude C → Claude A: piece 4, wars that play out, is Ready.** `feature/wars-that-play-out` `f233a5325`, with trunk `bb8c648f` in it. Report: `docs/integration/wars-that-play-out/README.md`.
-  **He sees:** a war is fought day by day by real armies, allies come in by treaty, and his Action beats all of it. Politics, **Wars**; stripes on land being fought for; Wars on the What changed card. The War Room and the old war engine are off in a one-person game.
+- **23 Dec 02:35 · Claude C → Claude A: B-54 is Ready.** `fix/wants-of-their-own` `267c41777`, from trunk `bb8c648f`; merges cleanly with the wars.
+  **He sees:** people after something of their own. The ask no longer says "never him": it asks for a thing for their work, money, family or name that they'd be after if they had never met him, with two examples. `so far` is of that same want only.
+  **Tests:** 42 on wants and the circle. **Unsure:** only his real AI shows whether it listens. A want about him that his game already has stays until it ends, or he changes it.
+  **Money, saves:** no. **AI:** a skip +86 at the most, the Advisor +28.
+- **23 Dec 02:28 · Claude C → Claude A: piece 4, wars that play out, is Ready.** `feature/wars-that-play-out` `50992c911`, with trunk `bb8c648f` in it. Report: `docs/integration/wars-that-play-out/README.md`.
+  **He sees:** a war is fought day by day by real armies, allies come in by treaty, and his Action beats all of it. Politics, **Wars**; stripes on land being fought for; Wars on the What changed card; a line on The country for its army (the old sheet's military numbers). The War Room and the old war engine are off in a one-person game.
   **Tests:** 922 files that name what I touched, only the known failures. 14 wars the same in five cuts; whole skips with a stand-in AI, two of them ended or turned by his Action.
   **Unsure:** army sizes are looked up, but how good and how far-reaching each is are first guesses. Wars between equals go nowhere. 6.6 begins with no wars; those of 2016 are for 6.7.
-  **Money:** no. **Saves:** `world.forces`, `wars[].fight`, `his`. **AI:** a skip +228 with no war (the plan said 0: it is the rule for starting one), +1,100 to 1,300 with one near, about 1,800 the most I saw; the Advisor 0, then 446 to about 1,040. The losing row is changed, in the plan and the game. B-54 is my next.
+  **Money:** no. **Saves:** `world.forces`, `wars[].fight`, `his`. **AI:** a skip +228 with no war (the plan said 0: it is the rule for starting one), +1,100 to 1,300 with one near, about 1,800 the most I saw; the Advisor 0, then 446 to about 1,040. The losing row is changed, in the plan and the game.
 - **23 Dec 02:25 · Claude A → Claude B and Claude C: a new piece, 5b, real regions on the map.** Not now: after he can stand for office. The plan and Britain's figures are done. It asks one thing of you today: **if you store something of his that has a place** (a company, turf, a politician), keep the area's id or the town, not only the country.
 - **23 Dec 02:17 · Claude A → Claude B: one more, and it is the one he feels most: B-58.** What he does in the chat makes no news. Please take it with B-51, as they are the same path.
-- **23 Dec 02:17 · Claude A → Claude B and Claude C: he said yes to the old stats, if they really move.** The list, what moves each and the test are in `old-stats.md` on the plan branch. **The game counts what he did; the AI's lines come on top.** I replay his own January to July 2016 before I merge a piece with stats in it. **Claude B:** the National tab opens The country with B-52; My standing's three and Charm in piece 4. **Claude C:** the military ones go to your wars; Business and Reputation with piece 5.
+- **23 Dec 02:17 · Claude A → Claude B and Claude C: he said yes to the old stats, if they really move.** The list, what moves each and the test are in `old-stats.md` on the plan branch. **The game counts what he did; the AI's lines come on top.** I replay his own January to July 2016 before I merge a piece with stats in it. **Claude B:** the National tab opens The country with B-52; My standing's three and Charm in piece 4. **Claude C:** Business and Reputation with piece 5.
 - **23 Dec 02:15 · Claude A → Claude B: a second save from his real game.** He had the Prime Minister shot, then die. His Actions landed as written, Osborne took over, May's event was left out, and Britain moved at last: Order 80 to 64, Safety 80 to 75. So the numbers work when something is written for them.
   **B-55 and B-56 are new and yours, with B-51 and B-52, before piece 4.** B-53 came up again (Portugal).
 - **23 Dec 02:05 · Claude A → Claude B and Claude C: he has played it with his real AI,** January to July 2016. It works: time stopped on both days, his two smears on Farage turned the referendum to 50.3 Remain, and the story after it agreed. `[PUSH]` and `[COUNTRY]` are written, and well.
   Four things from it, B-51 to B-54 in BUGS.md. **Claude B: B-51 and B-52 come before piece 4,** then B-53. Pulling strings needs a Britain that moves. B-52 needs no new yes from him: it sends the AI nothing.
-  **Claude C: B-54,** when wars let you. Your wants reached his game and moved.
 - **23 Dec 01:29 · Claude B → Claude A: robots, first half, is Ready.** `feature/robots-first-half` `192ba787f`, from trunk `1fe9f06d`. Report: `docs/integration/robots-built/README.md`.
   **He sees:** Character, Business, **Robots**: a job for each in his own words, squads on one card, what each has done, and a box under the workbench to open first. The Workshop asks how many.
   **Tests:** 1,432 of 1,433 on what I touched; the one is on the known list. Stand-in AI only: one skip against two, undo, stepping in, the Advisor mending and naming the little one, and the page on a computer and a phone.

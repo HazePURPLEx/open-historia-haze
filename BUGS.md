@@ -498,7 +498,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** a known calendar id in square brackets is taken off an event's title and text when it is filed. Go by the ids, not by the look of the words.
 
 ### B-54 · P3 · People want him, not something of their own
-- **State:** open, for Claude C
+- **State:** Ready, `fix/wants-of-their-own` `267c41777` (Claude C)
 - **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
 - **What happens:** two people have a want, and both are about him: "To see the boy from the shared house take up the Harwell post", and "the boy genius at the fair if he will come". Then Pat's `so far` told of losing his seat, which is not his want at all, and would have been a good one.
 - **What should happen:** a want for their own work, money, family or name. The line that asks for one says "never him", and his model doesn't follow it. An example may do more than the rule.
