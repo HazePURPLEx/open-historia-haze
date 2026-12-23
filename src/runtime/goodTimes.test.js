@@ -1,0 +1,109 @@
+/*! Open Historia — good times bring customers: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/goodTimes.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeCharacter } from "./character.js";
+import { settleBusiness } from "./businessDays.js";
+import { daysBeside, runDays } from "./countryDays.js";
+import { HEADS } from "./countryParts.js";
+import { sumsOf, withStatPushes, withSumsBegun } from "./countrySums.js";
+import { addGameDays } from "./gameDates.js";
+import { goodTimesOf, moreFor, moreFrom } from "./goodTimes.js";
+import { boostOf, expectedMonthly, normalizeVentures, usualOf, venturesOwners } from "./ventures.js";
+
+const ME = "Rowan", START = "2016-01-05", HOME = "United Kingdom";
+const COUNTRIES = [HOME, "Germany", "France"];
+const actor = (country) => ({ country, government: { ruler: `The leader of ${country}`, headOfGovernment: `The leader of ${country}`, approval: 45, stability: 60 } });
+const venture = (kind, attrs = {}) => ({ id: kind, name: `The ${kind}`, kind, stage: "launched", owner: "Nova Ltd", audience: 0, quality: 80, auto: true, started: START, ...usualOf(kind), ...attrs });
+const worldOf = (ventures, more = {}) => ({
+  person: { name: ME, home: HOME },
+  politicalActors: { version: 2, byPolity: Object.fromEntries(COUNTRIES.map((country) => [country, actor(country)])) },
+  character: normalizeCharacter({ businesses: [{ name: "Nova Ltd", account: "yes", bank: 5e7, stake: 100 }], settings: {} }),
+  ventures: normalizeVentures({ settings: { manager: "JAX" }, ventures }), ...more,
+});
+// Every part of a country's economy up by a word, for good.
+const boom = (world, country, size = "huge", date = START) => withStatPushes(world, [{ country, stat: "economy", way: "up", size, kind: "lasts", what: "a boom", date }], date);
+// A skip as the turn does it: the books among the country's days, then the days themselves with the people the books left.
+const skip = (world, from, to, given = {}) => {
+  const booked = settleBusiness(world, ME, { from, to, days: daysBeside(world, { from, to, given }) });
+  assert.deepEqual(booked.world.countrySums, world.countrySums, "the books settle no country's numbers");
+  return { ...booked, world: JSON.parse(JSON.stringify(runDays(booked.world, { from, to, at: world, given: { ...given, staff: booked.staffDays } }).world)) };
+};
+const skips = (world, cut, given = {}) => cut.reduce(({ world: now, date }, days) => {
+  const to = addGameDays(date, days);
+  const mine = Object.fromEntries(Object.entries(given).map(([part, rows]) => [part, rows.filter((row) => row.date > date && row.date <= to)]));
+  return { world: skip(now, date, to, mine).world, date: to };
+}, { world, date: START }).world;
+const leaves = (world) => ({
+  bank: world.character.businesses[0].bank, sums: world.countrySums,
+  ventures: world.ventures.ventures.map(({ history: _history, last: _last, earned: _earned, ...kept }) => kept),
+});
+
+test("one in a hundred more for each whole point of a country's Economy over where it began, a quarter at most, and never fewer", () => {
+  const start = Object.fromEntries(Object.values(HEADS).flatMap((parts) => Object.keys(parts)).map((part) => [part, 50]));
+  const at = (by) => moreFrom({ start, now: { ...start, ...Object.fromEntries(Object.keys(HEADS.economy).map((part) => [part, 50 + by])) } });
+  assert.deepEqual([0, 0.9, 1, 7.4, 25, 45, -3, -50].map(at), [0, 0, 0.01, 0.07, 0.25, 0.25, 0, 0]);
+  // Of a record with no parts yet, or none at all: nothing.
+  assert.equal(moreFrom({ now: { support: 60, stability: 50 }, start: { support: 40, stability: 50 } }), 0);
+  assert.deepEqual([goodTimesOf({}), goodTimesOf(null), moreFor({ country: "Germany" }, null)], [{}, {}, 0]);
+});
+
+test("it's found by so many more people, where the business is, and nothing else of it changes", () => {
+  const app = venture("app", { audience: 20000, subscription: 5, paying: 5 }), abroad = { ...app, id: "app-de", name: "The app, Germany", country: "Germany" };
+  const still = worldOf([app, abroad]), good = boom(still, "Germany");
+  const pace = (world, id) => { const owners = venturesOwners(world, ME), one = world.ventures.ventures.find((row) => row.id === id); return { grows: expectedMonthly(one, { boost: boostOf(one, owners) }), boost: boostOf(one, owners) }; };
+  assert.equal(moreFor(abroad, venturesOwners(good, ME)), 0.11, "a huge boom: twelve points, but for its prices, which can't be better");
+  assert.equal(moreFor(app, venturesOwners(good, ME)), 0, "at home it's as it was");
+  assert.deepEqual(pace(good, "app"), pace(still, "app"));
+  const { times, ...rest } = pace(good, "app-de").boost;
+  assert.equal(times, 1.11);
+  assert.deepEqual(rest, pace(still, "app-de").boost);
+  assert.ok(pace(good, "app-de").grows > pace(still, "app-de").grows);
+  // The one at home, by where he lives.
+  assert.equal(moreFor(app, venturesOwners(boom(still, HOME, "large"), ME)), 0.06);
+});
+
+test("a country standing still, or doing worse, changes no sum of a business: every one as before there were good times", () => {
+  const w = worldOf([venture("cafe", { audience: 300, staff: 6 }), venture("app", { audience: 5000, subscription: 5, paying: 5, country: "Germany" }), venture("security")]);
+  const bad = withStatPushes(w, [{ country: "Germany", stat: "economy", way: "down", size: "huge", kind: "lasts", what: "a crash", date: START }], START);
+  const to = "2016-07-05", plain = settleBusiness(w, ME, { from: START, to });
+  for (const world of [w, bad]) {
+    const beside = settleBusiness(world, ME, { from: START, to, days: daysBeside(world, { from: START, to }) });
+    assert.deepEqual(beside.world.ventures, plain.world.ventures);
+    assert.deepEqual(beside.world.character, plain.world.character);
+    assert.deepEqual(beside.staffDays, plain.staffDays);
+  }
+});
+
+test("the same days come to the same however they're skipped: the economy moves, the business with it, and its people move the economy", () => {
+  const w = withSumsBegun(boom(worldOf([venture("app", { audience: 9000, subscription: 5, paying: 5, marketing: "light" }), venture("security", { audience: 40, staff: 200000 }), venture("cafe", { country: "Germany", audience: 100, staff: 4 })]), "Germany", "medium"), HOME, START);
+  const given = { stats: [{ country: HOME, stat: "economy", way: "up", size: "large", kind: "lasts", what: "a trade deal", date: "2016-02-20" }, { country: "Germany", stat: "growth", way: "up", size: "huge", kind: "fades", what: "a good year", date: "2016-03-03" }] };
+  const whole = leaves(skips(w, [180], given));
+  for (const cut of [[30, 30, 30, 30, 30, 30], [...Array(25).fill(7), 5], Array(180).fill(1), [1, 58, 2, 77, 3, 39]]) assert.deepEqual(leaves(skips(w, cut, given)), whole);
+  // And good times did come of it: more than the same business in a country that nothing happened in.
+  const quiet = skips(w, [180], { stats: given.stats.slice(1) });
+  assert.ok(whole.ventures[0].audience > quiet.ventures.ventures[0].audience, `${whole.ventures[0].audience} over ${quiet.ventures.ventures[0].audience}`);
+  assert.ok(sumsOf(quiet, HOME).now.jobs > sumsOf(quiet, HOME).start.jobs, "his people's work counted");
+});
+
+test("when the good times end, nobody they brought leaves for it", () => {
+  const w = worldOf([venture("app", { audience: 20000, subscription: 5, paying: 5 })]);
+  const month = (world, from) => skip(world, from, addGameDays(from, 30)).world;
+  const good = month(boom(w, HOME), START), next = addGameDays(START, 30);
+  const over = withStatPushes(good, [{ country: HOME, stat: "economy", way: "down", size: "huge", kind: "lasts", what: "it's over", date: next }, { country: HOME, stat: "economy", way: "down", size: "huge", kind: "lasts", what: "it's over", date: next }], next);
+  const after = month(over, next), had = good.ventures.ventures[0].audience, has = after.ventures.ventures[0].audience;
+  assert.deepEqual(goodTimesOf(over), {});
+  assert.ok(has > had);
+  // As fast as it would have grown from there in a country that stood still all along.
+  const { countrySums: _sums, ...none } = good;
+  assert.equal(has, month(none, next).ventures.ventures[0].audience);
+});
+
+test("the days beside the books: none without a business, and the wars only where one can reach a country he trades in", () => {
+  const w = boom(worldOf([venture("cafe")]), HOME);
+  assert.equal(daysBeside(worldOf([])), null);
+  assert.equal(daysBeside(worldOf([venture("cafe", { stage: "closed" })])), null);
+  const staff = [];
+  daysBeside(w, { from: START, to: "2016-01-08" })((date, sums) => { staff.push([date, Array.isArray(sums)]); return []; });
+  assert.deepEqual(staff, [["2016-01-05", true], ["2016-01-06", true], ["2016-01-07", true], ["2016-01-08", true]]);
+});

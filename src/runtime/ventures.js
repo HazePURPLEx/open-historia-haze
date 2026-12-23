@@ -18,6 +18,7 @@ import { homeOf } from "./homeRise.js";
 import { marketOf } from "./countryLife.js";
 import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { goodTimesOf, moreFor } from "./goodTimes.js";
 import { occasionsOf } from "./household.js";
 import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
@@ -707,8 +708,10 @@ export const venturesOwners = (world, player = "") => {
   // (With his specialist AIs that run it, as directors at their tier's rating: ais.js aiDirectorsFor.)
   const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost([...list(entry.directors), ...aiDirectorsFor(character, entry.name)])]).filter(([, boost]) => Object.keys(boost.roles).length));
   // And what the place he lives in does for the people of all that is his (homeRise.js).
+  // (And which countries are doing well, for those that trade there: goodTimes.js.)
+  const times = goodTimesOf(world);
   const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
-  return { ...known, accounts, boosts, ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}) };
+  return { ...known, accounts, boosts, ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -718,8 +721,10 @@ export const boostOf = (venture, owners = null) => {
   const size = venture?.country ? marketOf(venture.country) : owners?.market;
   const market = size > 1 && !VENTURE_KINDS[venture?.kind]?.type ? size : 1;
   const helped = (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
-  const supplied = owners?.supplied?.[venture?.id] || 0;
-  return supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
+  const supplied = owners?.supplied?.[venture?.id] || 0, more = moreFor(venture, owners);
+  const cheaper = supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
+  // (Good times where it trades: so many more find it.)
+  return more ? { ...cheaper, times: 1 + more } : cheaper;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {
@@ -1146,7 +1151,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const typed = isPlace(venture) || isClientWork(venture);
   const room = typed ? 1 - taken ** 4 : 1 - taken;
   const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
-  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
+  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed * (boost?.times || 1);
   // Those who leave, out of what it finds; one full to a limit the story set (a full room, a waitlist) fills each place
   // that frees, and stays full.
   // (A place or a client firm full to its room the same.)

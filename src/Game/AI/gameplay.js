@@ -546,7 +546,7 @@ import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
 import { withWhatChanged } from "../../runtime/whatChanged.js";
-import { runDays } from "../../runtime/countryDays.js";
+import { daysBeside, runDays } from "../../runtime/countryDays.js";
 import { landOf } from "../../runtime/warLand.js";
 import { readPowerLine } from "../../runtime/powerLines.js";
 import { liveWars, warOpsOf } from "../../runtime/wars.js";
@@ -11461,8 +11461,11 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const stop = normalizeString(nextGame.gameDate);
     if (hasVentures) {
-      // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same.
-      const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders });
+      // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same: each in
+      // its place among the country's own days, whose good times bring them customers (runtime/goodTimes.js).
+      const days = !result.loop ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: normalizeArray(result.loop.given.wars).length > 0 }),
+        given: { ...result.loop.given, leaders: leadersInEvents(baseWorld, recordEvents) } });
+      const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;
       staffDays = done.staffDays;
@@ -15305,8 +15308,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
 };
 // Worked out as the settlement will work it out, on a copy (runtime/businessDays.js): the preview never writes approvals,
 // payroll, site plans or books to the live world.
-const ventureForecast = (world, player, from, to) => {
-  const forecast = settleBusiness(world, player, { from, to });
+const ventureForecast = (world, player, from, to, days = null) => {
+  const forecast = settleBusiness(world, player, { from, to, days });
   return skipVenturesReminder(world.ventures, {
     player: leaderOf(world, player) || player, owners: venturesOwners(world, leaderOf(world, player) || player), to,
     after: forecast.steps.length ? forecast.world.ventures : null, next: nextBooks(to),
@@ -21152,7 +21155,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget) : "",
+          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, beats: calendarBeats(), land: warLand }) : null) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",

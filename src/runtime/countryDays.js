@@ -18,6 +18,9 @@
 // It is run once before the story is asked for, to have the facts, and again with what the story did. Pure, and no chance in it:
 // the finish of a skip and its saving both run it and get the same.
 //
+// `books`: his companies' books, done in their place among these days (businessDays.js `days`): (date, the countries' numbers) → who
+// works for him from it on. `wars`: false where no war can reach what is asked.
+//
 // A system joins with a step of its own, from its own file: (state, { date, from, to, beats, given }) → state, where state is
 // { world, events, settled, notes } and `given` is that day's.
 import { calendarNewsOn } from "./calendarNews.js";
@@ -28,8 +31,10 @@ import { leaderOf, leadersChanged, withNewLeader } from "./leadersChanged.js";
 import { faithDay } from "./regions/his/faith.js";
 import { faithMap, regionsDay } from "./regions/days.js";
 import { standoffsDay } from "./standoff.js";
+import { landOf } from "./ventureAbroad.js";
+import { normalizeVentures } from "./ventures.js";
 import { votesBegun, votesDay } from "./votes.js";
-import { warsDay } from "./wars.js";
+import { liveWars, warsDay } from "./wars.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
@@ -37,9 +42,11 @@ const STEPS = [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersD
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
+const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 
-export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null } = {}) => {
+export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
+  const steps = wars ? STEPS : STEPS.filter((step) => step !== warsDay);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
   if (days === null || days < 0) return state;
   state = votesBegun(state, { from, beats });
@@ -60,10 +67,21 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     // (What the calendar did on the first day was counted by the skip that ended on it.)
     const news = n ? calendarNewsOn(state.world, date, { beats, fired, leads }) : [];
     if (news.length) today.given = { ...today.given, stats: [...news, ...today.given.stats] };
+    // (Before the day moves anything: a week of theirs goes by the country as it stood when the day came.)
+    if (books) today.given = { ...today.given, staff: [...today.given.staff, ...books(date, state.world.countrySums)] };
     const before = state.world;
     today.before = before;
-    for (const step of STEPS) state = step(state, today);
+    for (const step of steps) state = step(state, today);
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };
   }
   return state;
+};
+// The days beside his companies' books: what settleBusiness (businessDays.js) takes as `days`. null where he has no business, and
+// nothing is to be read. The wars are gone through too only where one is, or could be, in a country he trades in: they are most of
+// the work, and move no other country's numbers.
+export const daysBeside = (world, options = {}) => {
+  const trades = normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => fold(landOf(venture, world?.person?.home)));
+  if (!trades.length) return null;
+  const wars = list(options.given?.wars).length > 0 || list(world?.warOrders).length > 0 || liveWars(world).some((war) => [...list(war.sideA), ...list(war.sideB)].some((name) => trades.includes(fold(name))));
+  return (books) => runDays(world, { ...options, books, wars });
 };
