@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "The world after 2016",
       items: [
-        "The real world used to go quiet when 2016 ended. Now it carries on: storms, fires, rockets, science, sport, crashes and shocks, each on the day it really happened, up to the end of 2020.",
+        "The real world used to go quiet when 2016 ended. Now it carries on: storms, fires, rockets, science, sport, crashes and shocks, each on the day it really happened, up to the end of 2025.",
         "You know what's coming and nobody else does. Buy early, warn people, be there, or stop it.",
         "If something you've done has already changed it, it doesn't happen the old way.",
         "Elections and wars aren't on the list: your game works those out for itself. It counts in the game you're already playing.",
