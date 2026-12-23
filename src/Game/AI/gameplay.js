@@ -536,7 +536,7 @@ import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../.
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
-import { beatsAfterVotes, beatsUntrue, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
+import { beatsAfterVotes, beatsUntrue, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votedHere, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
 import { regionOpsOf } from "../../runtime/regions/days.js";
 import { splitRegionLines } from "../../runtime/regions/lines.js";
 import { skipRegionsBlock } from "../../runtime/regions/told.js";
@@ -20909,6 +20909,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         people: humanCountriesOf(bundle.game),
         round: bundle.game.round,
         segmentIndex,
+        ...(votesHere(bundle) ? { decided: (polity, schedule) => votedHere(ledgerWorld, polity, schedule, calendarBeats()) } : {}),
       });
       // (Ids for an answer a life's skip has no field for, gameplaySchemas.js LIFE_DROPPED_IMPACTS, unless one of the
       // author's scripted events asks for them.)

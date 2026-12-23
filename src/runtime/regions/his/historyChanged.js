@@ -24,7 +24,7 @@ export const leaderInHistory = (country, date) => {
   const moves = VOTES.filter((vote) => vote.country === country).flatMap((vote) => Object.entries(vote.beats).flatMap(([id, beat]) => {
     const on = /^cal-(\d{4}-\d{2}-\d{2})-/.exec(id)?.[1];
     return beat.office?.office === "headOfGovernment" && isGameDate(on) ? [{ on, from: beat.office.from, to: beat.office.to }] : [];
-  })).sort((a, b) => compareGameDates(a.on, b.on));
+  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).sort((a, b) => compareGameDates(a.on, b.on));
   if (!moves.length || !isGameDate(date)) return "";
   return moves.reduce((who, move) => (compareGameDates(move.on, date) <= 0 ? move.to : who), moves[0].from);
 };

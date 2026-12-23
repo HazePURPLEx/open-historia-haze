@@ -20,12 +20,14 @@ export const colourOf = (model, name, lit = true) => { const at = model.colour(n
 // brush. `spread`: spreadOf's (model.js).
 const STEPS = 24;
 const ramp = Array.from({ length: STEPS + 1 }, (_, at) => mix("#4a4230", PICKED, at / STEPS)), LEFT = "#4f9bea", RIGHT = "#f0b23e", LEVEL = "#59636b";
-const first = Array.from({ length: STEPS + 1 }, (_, at) => mix(LEVEL, LEFT, at / STEPS)), second = Array.from({ length: STEPS + 1 }, (_, at) => mix(LEVEL, RIGHT, at / STEPS));
+const toward = new Map(), sideRamp = (hex) => { if (!toward.has(hex)) toward.set(hex, Array.from({ length: STEPS + 1 }, (_, at) => mix(LEVEL, hex, at / STEPS))); return toward.get(hex); };
 export const SIDES = Object.freeze([LEFT, RIGHT]);
+// (A vote may have colours of its own: America's are blue and red.)
+export const sidesOf = (layer) => (layer?.colours?.length === 2 ? layer.colours : SIDES);
 export const shadeOf = (layer, spread) => (province) => {
   const one = spread.of(province);
   if (!one) return UNKNOWN;
-  return layer.kind === "two sides" ? (one.share < 0 ? first : second)[Math.round(Math.abs(one.share) * STEPS)] : ramp[Math.round(one.share * STEPS)];
+  return layer.kind === "two sides" ? sideRamp(sidesOf(layer)[one.share < 0 ? 0 : 1])[Math.round(Math.abs(one.share) * STEPS)] : ramp[Math.round(one.share * STEPS)];
 };
 export const RAMP = Object.freeze([0, 0.25, 0.5, 0.75, 1].map((share) => ramp[Math.round(share * STEPS)]));
 

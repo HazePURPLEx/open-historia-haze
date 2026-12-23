@@ -1,7 +1,7 @@
 /*! Open Historia — what the colours on the flat Political map mean © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useEffect, useRef } from "react";
 import { badge } from "./marks.js";
-import { RAMP, SIDES } from "./paint.js";
+import { RAMP, sidesOf } from "./paint.js";
 
 const Mark = ({ war }) => {
   const at = useRef(null);
@@ -11,7 +11,7 @@ const Mark = ({ war }) => {
 // `on`: { layer, spread } of the button that is pressed, or { wars: true }.
 export function MapKey({ on: { layer, spread, wars } }) {
   if (wars) return <ul className="oh-flat-key"><li><Mark war />Warzone</li><li><Mark />Damaged</li></ul>;
-  if (layer.kind === "two sides") return <ul className="oh-flat-key">{(layer.sides || []).slice(0, 2).map((side, at) => <li key={side}><i style={{ background: SIDES[at] }} /><span data-no-translate>{side}</span></li>)}</ul>;
+  if (layer.kind === "two sides") return <ul className="oh-flat-key">{(layer.sides || []).slice(0, 2).map((side, at) => <li key={side}><i style={{ background: sidesOf(layer)[at] }} /><span data-no-translate>{side}</span></li>)}</ul>;
   if (spread.alike) return null;
   const say = layer.short || layer.say;
   return <p className="oh-flat-key" data-no-translate><span>{say(spread.low)}</span><span aria-hidden="true">{RAMP.map((colour) => <i key={colour} style={{ background: colour }} />)}</span><span>{say(spread.high)}</span></p>;

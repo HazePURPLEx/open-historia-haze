@@ -5,7 +5,7 @@
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 
-// A colour for each side, in the calendar's order. None is any party's.
+// A colour for each side, in the calendar's order, where the vote has none of its own. None is any party's.
 const SIDE_COLOURS = ["#38bdf8", "#fbbf24", "#4ade80", "#f87171"];
 const FEW = 3;
 const quiet = { color: "rgba(255,255,255,0.62)", fontSize: "0.7rem", lineHeight: 1.45 };
@@ -14,10 +14,12 @@ export const VoteCard = ({ vote, country }) => {
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const moved = all ? vote.moved : vote.moved.slice(0, FEW);
-  const colourOf = (name) => SIDE_COLOURS[vote.sides.findIndex((side) => side.name === name) % SIDE_COLOURS.length];
+  const colours = vote.colours || SIDE_COLOURS, colourOf = (name) => colours[vote.sides.findIndex((side) => side.name === name) % colours.length];
+  // (Won by electors: how many each would have is what decides it, and the votes come after.)
+  const electors = vote.sides.reduce((sum, side) => sum + (side.electors || 0), 0);
   // What the folded card leaves out: nothing, for a vote that is over and that he had no hand in.
   const numbers = country && vote.numbers;
-  const more = vote.moved.length > 0 || Boolean(numbers) || (!vote.won && vote.called);
+  const more = electors > 0 || vote.moved.length > 0 || Boolean(numbers) || (!vote.won && vote.called);
   return (
     <section aria-label={vote.name} style={{ background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.16))", borderRadius: "12px", boxSizing: "border-box", color: "#e4e4e7", marginBottom: "0.5rem", width: "100%" }}>
       {/* Folded, it is its name, its bar and its numbers ("the two cards push the skip buttons out of sight": Claude A, trying it,
@@ -31,13 +33,13 @@ export const VoteCard = ({ vote, country }) => {
           </span>
         </span>
         <span aria-hidden="true" style={{ borderRadius: "5px", display: "flex", gap: "2px", height: "0.4rem", overflow: "hidden", width: "100%" }}>
-          {vote.sides.map((side) => <span key={side.name} style={{ background: colourOf(side.name), opacity: vote.won && vote.won !== side.name ? 0.4 : 1, width: `${side.share}%` }} />)}
+          {vote.sides.map((side) => <span key={side.name} style={{ background: colourOf(side.name), opacity: vote.won && vote.won !== side.name ? 0.4 : 1, width: `${electors ? (100 * side.electors) / electors : side.share}%` }} />)}
         </span>
         <span style={{ display: "flex", flexWrap: "wrap", gap: "0.1rem 0.9rem", justifyContent: "space-between", width: "100%" }}>
           {vote.sides.map((side) => (
             <span key={side.name} style={{ alignItems: "center", display: "inline-flex", fontSize: "0.76rem", fontWeight: vote.won === side.name ? 800 : 600, gap: "0.35rem" }}>
               <span aria-hidden="true" style={{ background: colourOf(side.name), borderRadius: "3px", height: "0.55rem", width: "0.55rem" }} />
-              <span data-no-translate>{side.name} {side.share}%</span>
+              <span data-no-translate>{side.name} {electors ? `${side.electors} · ` : ""}{side.share}%</span>
               {vote.won === side.name && <span style={{ color: "#86efac", fontSize: "0.7rem" }}>Won</span>}
             </span>
           ))}
@@ -69,6 +71,7 @@ export const VoteCard = ({ vote, country }) => {
               <span>Stability <b data-no-translate>{Math.round(vote.numbers.stability)}</b></span>
             </div>
           )}
+          {electors > 0 && <div style={quiet}>{`Won by electors, state by state: ${Math.floor(electors / 2) + 1} of ${electors} win it.`}</div>}
           {!vote.won && vote.called && <div style={quiet}>{`Time stops on ${formatGameDateReadable(vote.date)}, when the votes are counted.`}</div>}
         </div>
       )}

@@ -6,9 +6,10 @@
 //
 // Each is what changes of the person: role, wants, stuck, weight. Who leads a country is never here: that is the country's own record
 // (known.js). Pure.
-const EU = "eu-referendum-2016", MAYOR = "london-mayor-2016", MP = "MP", STILL = "He has just lost London";
+const EU = "eu-referendum-2016", MAYOR = "london-mayor-2016", WHITE_HOUSE = "us-president-2016", MP = "MP", STILL = "He has just lost London";
 const heathrow = { wants: "No third runway at Heathrow", stuck: "His own government wants one" };
-const america = (role, wants, stuck) => ({ from: [{ on: "2016-11-09", role, wants, stuck }] });
+const america = (role, wants, stuck, won = null) => ({ from: [{ on: "2016-11-09", role, wants, stuck }], ...(won ? { after: { [WHITE_HOUSE]: won } } : {}) });
+const elected = (wants, stuck) => ({ role: "President-elect", weight: 5, wants, stuck });
 
 export const LATER = Object.freeze({
   "gb-cameron": { after: { [EU]: { Remain: { wants: "His party to stop fighting over Europe", stuck: "It has for thirty years" }, Leave: { wants: "The vote carried out without the country coming apart", stuck: "He asked for the other answer" } } } },
@@ -25,9 +26,9 @@ export const LATER = Object.freeze({
 
   "us-obama": { from: [{ on: "2017-01-21", role: "President until 2017", weight: 3, wants: "What he did not undone", stuck: "It isn't his to defend any more" }] },
   "us-biden": { from: [{ on: "2017-01-21", role: "Vice President until 2017", weight: 2, wants: "A great push to cure cancer", stuck: "It needs a government behind it" }] },
-  "us-clinton": america("Once Secretary of State, and Senator for New York", "Women in every room where things are decided", "Half the country has made up its mind about her"),
+  "us-clinton": america("Once Secretary of State, and Senator for New York", "Women in every room where things are decided", "Half the country has made up its mind about her", { "Hillary Clinton": elected("A government ready to begin on the first day", "She needs the Senate for most of it") }),
   "us-sanders": america("Senator for Vermont", "Health care for everyone, and public college for nothing", "There aren't the votes for it in the Senate"),
-  "us-trump": america("Businessman", "A wall on the Mexican border", "Somebody has to pay for it"),
+  "us-trump": america("Businessman", "A wall on the Mexican border", "Somebody has to pay for it", { "Donald Trump": elected("A wall on the Mexican border, begun", "Congress holds the money") }),
   "us-cruz": america("Senator for Texas", "Judges who read the constitution as it was written", "They have to get past the Senate"),
   "us-rubio": america("Senator for Florida", "Nobody trading with Havana until it votes", "The embassy there has already opened"),
   "us-mcconnell": { from: [{ on: "2016-11-09", wants: "His judges on the courts for a generation", stuck: "Each one is a fight" }] },

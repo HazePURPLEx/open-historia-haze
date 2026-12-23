@@ -17,7 +17,7 @@ const byIdentity=(a,b)=>a.polity.localeCompare(b.polity)||a.id.localeCompare(b.i
 
 // Bound attention, not truth. Unselected obligations remain present in the
 // canonical government's schedule; never mutate it merely to fit a prompt.
-export const planElectionAttention=(world,{originDate,targetDate,people=[],round=0,segmentIndex=0,limit=ELECTION_ATTENTION_LIMIT}={})=>{
+export const planElectionAttention=(world,{originDate,targetDate,people=[],round=0,segmentIndex=0,limit=ELECTION_ATTENTION_LIMIT,decided=null}={})=>{
   if(!isCanonicalGameDate(originDate)||!isCanonicalGameDate(targetDate)||compareGameDates(targetDate,originDate)<0)return {selected:[],total:0,waiting:0};
   const seats=new Set(list(people).map(p=>resolveScriptedPolityIdentity(world,p)).filter(Boolean));
   const candidates=[],seen=new Set();
@@ -26,6 +26,8 @@ export const planElectionAttention=(world,{originDate,targetDate,people=[],round
     if(!polity||seen.has(polity))continue;
     const schedule=electionObligationOf(actor?.government);
     if(!schedule||compareGameDates(schedule.earliestDate,targetDate)>0)continue;
+    // (`decided`: one the game itself counts, votes.js, is nobody else's to tell.)
+    if(decided?.(polity,schedule))continue;
     seen.add(polity);
     const status=compareGameDates(schedule.latestDate,originDate)<=0?"overdue":
       compareGameDates(schedule.latestDate,targetDate)<=0?"deadline":"open-window";

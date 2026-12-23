@@ -1,11 +1,13 @@
 // Votes he can swing (votes.js). Run with: node --test src/runtime/votes.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { VOTES, advisorVotesBlock, beatsAfterVotes, beatsUntrue, daysToVote, fileVoteReply, normalizeVotes, numbersSaid, openVotes, reachOf, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votesOf, votesTold, weighed, withPush, withVoteOffices } from "./votes.js";
+import { VOTES, advisorVotesBlock, beatsAfterVotes, beatsUntrue, daysToVote, fileVoteReply, normalizeVotes, numbersSaid, openVotes, reachOf, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, votesOf, votesTold, weighed, withPush, withVoteOffices } from "./votes.js";
 import { runDays } from "./countryDays.js";
 import { backTo, withMoment } from "./rewind.js";
 import { renamePolityInWorld } from "../../server/polityRename.js";
 import { feelingOf } from "./countrySums.js";
+import { voteNight } from "./regions/index.js";
+import { electorsOf } from "./regions/votesHere.js";
 import { truncateTurn } from "../Game/AI/intervene.js";
 
 const KHAN = "cal-2016-05-07-sadiq-khan-elected-mayor-of-london";
@@ -90,8 +92,9 @@ test("a skip ends on the day of a vote where he lives, and nowhere for one he ha
 test("the calendar holds real votes, each with its sides adding up", () => {
   for (const vote of VOTES) {
     assert.ok(Math.abs(vote.sides.reduce((sum, side) => sum + side.start, 0) - 100) < 0.01, vote.name);
-    assert.equal([...vote.sides].sort((a, b) => b.start - a.start)[0].name, vote.real, `${vote.name}: left alone it goes as it did`);
-    assert.deepEqual(Object.keys(vote.told).sort(), vote.sides.map((side) => side.name).sort());
+    // (One won by electors has a test of its own, below.)
+    if (!vote.takes) assert.equal([...vote.sides].sort((a, b) => b.start - a.start)[0].name, vote.real, `${vote.name}: left alone it goes as it did`);
+    assert.deepEqual(Object.keys(vote.told).sort(), vote.sides.filter((side) => !side.rest).map((side) => side.name).sort());
     assert.ok(Object.hasOwn(vote.beats, vote.beat));
   }
 });
@@ -276,4 +279,86 @@ test("he is Prime Minister by the day May was to be, in the same skip: her event
   assert.deepEqual(beatsUntrue(w, [may]), []);
   assert.deepEqual(beatsUntrue(w, [may, takes("Rowan Marsh", "2016-07-20")]), [], "after her he takes it from her");
   assert.deepEqual(beatsUntrue(w, [takes("Rowan Marsh", "2016-07-05")]), []);
+});
+
+// --- America's, won by electors ---------------------------------------------------------------------------------------------
+const US = "United States", TRUMP = "Donald Trump", CLINTON = "Hillary Clinton", US_VOTE = "us-president-2016";
+const usBeats = [{ id: "cal-2016-11-08-donald-trump-wins-the-us-election", date: "2016-11-08", title: "Donald Trump Wins the US Election", text: "Trump defeats Clinton." }];
+const usGovernment = { approval: 45, stability: 75, headOfState: "Barack Obama", headOfGovernment: "Barack Obama", rulingPartyIds: ["democratic-party"], coalitionPartyIds: ["democratic-party"], coalitionName: "Democratic Administration", nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2016-11-08", latestDate: "2016-11-08" } };
+const usWorld = (home = UK) => { const one = world(home); one.politicalActors.byPolity[US] = { government: structuredClone(usGovernment), leader: { name: "Barack Obama", title: "President" }, parties: [{ id: "democratic-party", name: "Democratic Party", ruling: true }, { id: "republican-party", name: "Republican Party" }] }; return one; };
+const usPush = (w, side, size, more = {}) => withPush(w, { side, size, what: `${side} ${size}`, as: "Ghost", ...more }, { date: "2016-10-01", open: openVotes(w, { date: "2016-10-01", beats: usBeats }), mayWin: true });
+const usOver = (w, to = "2016-11-08", given = {}) => runDays(w, { from: "2016-10-01", to, beats: usBeats, given });
+const usVote = (w) => votesOf(w, usBeats).find((vote) => vote.id === US_VOTE);
+
+test("left alone, America goes as it did: fewer votes, more states, 306 electors to 232", () => {
+  const { world: after, events, settled } = usOver(usWorld());
+  assert.deepEqual(settled[0].result, { date: "2016-11-08", side: TRUMP, shares: { [CLINTON]: 48.2, [TRUMP]: 46.1, Others: 5.7 } });
+  assert.deepEqual(electorsOf(after, usVote(after), US).count, { [CLINTON]: 232, [TRUMP]: 306 });
+  assert.equal(events[0].title, "Donald Trump wins the US election");
+  assert.match(events[0].description, /^Donald Trump has won the presidential election in the United States, with 306 electors to 232 for Hillary Clinton, though Hillary Clinton had more votes, 48\.2% to 46\.1%\. He takes office on 20 January 2017\.$/);
+  assert.equal(events[0].life, "world", "it isn't his country's");
+  assert.deepEqual(beatsAfterVotes(usBeats, after), [], "and the calendar's own event of it isn't told as well");
+  assert.equal(usOver(usWorld(US)).events[0].life, "country");
+  assert.equal(after.politicalActors.byPolity[US].government.nextElection.earliestDate, "2020-11-03", "the next one is four years off");
+  assert.equal(votedHere(usWorld(), US, { earliestDate: "2016-11-08", latestDate: "2016-11-08" }, usBeats), true, "nobody else is asked how it went");
+  assert.equal(votedHere(after, US, { earliestDate: "2020-11-03", latestDate: "2020-11-03" }, usBeats), false);
+});
+
+test("state by state it is what each state did, and the night calls the plain ones first", () => {
+  const { world: after } = usOver(usWorld()), night = voteNight(after, US_VOTE, { beats: usBeats }), at = Object.fromEntries(night.map((row) => [row.name, row.ahead]));
+  assert.equal(night.length, 51, "fifty states and the capital: Puerto Rico has no vote");
+  assert.deepEqual(["Michigan", "Wisconsin", "Pennsylvania", "Florida", "New Hampshire", "Minnesota", "Maine"].map((name) => at[name]), [TRUMP, TRUMP, TRUMP, TRUMP, CLINTON, CLINTON, CLINTON]);
+  assert.deepEqual([night[0].name, night.at(-1).name], ["Washington DC", "Michigan"]);
+  assert.deepEqual(night.at(-1).electors, { [CLINTON]: 232, [TRUMP]: 306 });
+  assert.ok(night.every((row, n) => !n || row.electors[TRUMP] >= night[n - 1].electors[TRUMP]));
+});
+
+test("he can turn it: a little everywhere, or enough in the states that decide it", () => {
+  const every = usOver(usPush(usWorld(), CLINTON, "large").world);
+  assert.equal(every.settled[0].result.side, CLINTON);
+  assert.match(every.events[0].description, /with 278 electors to 260 for Donald Trump and 48\.8% of the votes to 45\.7% for Donald Trump|electors to \d+ for Donald Trump and/);
+  // One state alone is not enough, where it was three that decided it; and all he did there stays there.
+  const one = usPush(usWorld(), CLINTON, "medium", { in: "Michigan" }).world, count = (w) => electorsOf(w, usVote(w), US).count;
+  assert.equal(usVote(one).pushes[0].in, "Michigan");
+  assert.deepEqual(count(one), { [CLINTON]: 248, [TRUMP]: 290 });
+  const three = ["Pennsylvania", "Wisconsin"].reduce((w, name) => usPush(w, CLINTON, "medium", { in: name, what: name }).world, one);
+  assert.deepEqual(count(three), { [CLINTON]: 278, [TRUMP]: 260 });
+  assert.equal(usPush(usWorld(), "Others", "large").world.votes, undefined, "nobody pushes for everybody else");
+});
+
+test("an Action that says who wins has it so, by electors", () => {
+  for (const side of [CLINTON, TRUMP]) {
+    const w = usPush(usPush(usWorld(), side === TRUMP ? CLINTON : TRUMP, "huge").world, side, "wins").world, { settled, world: after } = usOver(w);
+    assert.equal(settled[0].result.side, side);
+    assert.ok(electorsOf(after, usVote(after), US).count[side] >= 270);
+  }
+});
+
+test("whoever won takes over on 20 January with their party, and anybody he put there since stays", () => {
+  const won = usOver(usWorld()).world, sworn = runDays(won, { from: "2016-11-08", to: "2017-01-21", beats: usBeats }).world.politicalActors.byPolity[US];
+  assert.equal(sworn.leader.name, TRUMP);
+  assert.deepEqual([sworn.government.headOfState, sworn.government.headOfGovernment].map((held) => held?.name ?? held), [TRUMP, TRUMP]);
+  assert.deepEqual(sworn.government.rulingPartyIds, ["republican-party"]);
+  assert.equal(sworn.government.coalitionName, "Republican Administration");
+  const eve = runDays(won, { from: "2016-11-08", to: "2017-01-19", beats: usBeats }).world.politicalActors.byPolity[US];
+  assert.equal(eve.leader.name, "Barack Obama");
+  const other = structuredClone(won);
+  Object.assign(other.politicalActors.byPolity[US].government, { headOfState: "Mara Quill", headOfGovernment: "Mara Quill" });
+  other.politicalActors.byPolity[US].leader = { name: "Mara Quill", title: "President" };
+  assert.equal(runDays(other, { from: "2016-11-08", to: "2017-01-21", beats: usBeats }).world.politicalActors.byPolity[US].leader.name, "Mara Quill");
+});
+
+test("abroad it is his only once he takes a side: no stop, no card, and one line that says he could", () => {
+  const w = usWorld(), when = { from: "2016-10-01", to: "2016-12-01", beats: usBeats };
+  assert.equal(voteThatStops(w, when), null);
+  assert.deepEqual(voteCards(w, { date: "2016-10-01", beats: usBeats }), []);
+  assert.match(skipVotesBlock(w, when), /Abroad, only for something of his that is about it: US presidential election, 8 November 2016, Hillary Clinton or Donald Trump\.\nAn Action of his that moved a side: characterUpdates line push \| side: Hillary Clinton or Donald Trump/);
+  assert.equal(skipVotesBlock(w, { ...when, orders: false }), "", "nothing where he has no Actions");
+  assert.match(advisorVotesBlock(w, { date: "2016-10-01", beats: usBeats }), /\[PUSH\] vote: US presidential election \| side: Hillary Clinton or Donald Trump/);
+  const his = usPush(w, CLINTON, "small").world;
+  assert.equal(voteThatStops(his, when).id, US_VOTE, "then time stops for it");
+  assert.match(skipVotesBlock(his, when), /It is won by electors, state by state: Hillary Clinton \d+, Donald Trump \d+/);
+  const [card] = voteCards(his, { date: "2016-10-01", beats: usBeats });
+  assert.deepEqual(card.sides.map((side) => side.name), [CLINTON, TRUMP], "and no bar for everybody else");
+  assert.equal(card.sides[0].electors + card.sides[1].electors, 538);
 });

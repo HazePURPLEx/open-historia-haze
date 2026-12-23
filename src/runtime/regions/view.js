@@ -35,7 +35,7 @@ import { keptOf, regionsOf } from "./kept.js";
 import { citiesIn, mapKnown, peopleAt, provinceAt, provincesOf, tableProvince } from "./provinces.js";
 import { realCountries, realCountry, realProvince } from "./real.js";
 import { REGION_STATS, cardStats, damageWord, statOf } from "./stats.js";
-import { aheadIn, votesHere } from "./votesHere.js";
+import { aheadIn, electorsOf, votesHere } from "./votesHere.js";
 import { capital, clean, list } from "./words.js";
 
 const rounded = (stat, value) => Math.round(value / stat.step) * stat.step;
@@ -99,11 +99,12 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
     key: stat.key, name: stat.button || stat.name, kind: stat.kind, countries: null, worse: Boolean(stat.worse), value: value(stat), say: stat.say, short: stat.short,
   }));
   for (const from of realCountries()) for (const { vote, here } of votesHere(world, countryNowOf(world, from), from, { date: on, beats })) {
-    const [first, second] = vote.sides.map(({ name }) => name), two = vote.sides.length === 2;
+    const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length;
     layers.push({
-      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: vote.sides.map(({ name }) => name), over: Boolean(vote.result), when: vote.result?.date || vote.date,
+      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => name), ...(vote.colours ? { colours: vote.colours } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
       value: (id) => { const shares = here.at.get(id); if (!shares) return null; const of = (name) => shares.find((side) => side.name === name)?.share ?? 0; return two ? of(second) - of(first) : of(aheadIn(shares).name); },
-      say: (lead) => (two ? `${lead >= 0 ? second : first} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two ? percent(50 + Math.abs(lead) / 2) : percent(lead)),
+      // (With others in it, a lead is only a lead: nobody's share can be read from it.)
+      say: (lead) => (two && !only ? `${lead >= 0 ? second : first} by ${percent(Math.abs(lead))}` : two ? `${lead >= 0 ? second : first} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two && only ? percent(50 + Math.abs(lead) / 2) : percent(Math.abs(lead))),
     });
   }
   // Everybody as they stand with one country: the one picked, else his own.
@@ -129,8 +130,8 @@ const rowsOf = (world, id, figures, { date, beats }) => {
   for (const { vote, here: votes } of votesHere(world, figures.country, from, { date, beats })) {
     const shares = votes.at.get(id);
     if (!shares) continue;
-    const { name, share } = aheadIn(shares);
-    rows.push({ key: `vote:${vote.id}`, name: vote.result ? vote.name : `The question now: ${vote.name}`, say: `${name} ${percent(share)}`, change: "", all: shares.map((side) => ({ name: side.name, say: percent(side.share) })) });
+    const { name, share } = aheadIn(shares), sent = electorsOf(world, vote, from)?.each.get(id);
+    rows.push({ key: `vote:${vote.id}`, name: vote.result ? vote.name : `The question now: ${vote.name}`, say: `${name} ${percent(share)}`, change: "", all: [...shares.map((side) => ({ name: side.name, say: percent(side.share) })), ...Object.entries(sent || {}).map(([side, n]) => ({ name: `Electors for ${side}`, say: String(n) }))] });
   }
   return rows;
 };

@@ -5,17 +5,23 @@ import { voteNight } from "../../runtime/regions/index.js";
 import { beganOn, timelineOf, warsIn, warsStanding } from "./timeline.js";
 
 // Ten days a second, and faster where there are so many that it would take over half a minute.
-const DAY_MS = 100, LONGEST = 350, COUNT_MS = 1150;
+const DAY_MS = 100, LONGEST = 350, COUNT_MS = 1150, NIGHT_MS = 32000;
 const useClock = ({ playing, at, last, vote, go }) => {
   const step = useRef(go);
   useEffect(() => { step.current = go; });
   useEffect(() => {
     if (!playing || at >= last) return undefined;
-    const by = vote ? 1 : Math.max(1, Math.ceil(last / LONGEST)), timer = setTimeout(() => step.current(Math.min(last, at + by)), vote ? COUNT_MS : DAY_MS);
+    const by = vote ? 1 : Math.max(1, Math.ceil(last / LONGEST)), timer = setTimeout(() => step.current(Math.min(last, at + by)), vote ? Math.min(COUNT_MS, NIGHT_MS / last) : DAY_MS);
     return () => clearTimeout(timer);
   }, [playing, at, last, vote]);
 };
 const NOBODY = new Map(), NONE = Object.freeze([]);
+// Who has won by the regions that are in, `row` the last of them: once they are all in, or, by electors, once one side has more than half.
+export const electorsAll = (night) => Object.values(night.at(-1)?.electors || {}).reduce((sum, n) => sum + n, 0);
+export const wonBy = (row, night) => {
+  if (row?.electors) return Object.entries(row.electors).find(([, n]) => n > electorsAll(night) / 2)?.[0] || "";
+  return row && row === night.at(-1) ? [...row.soFar].sort((a, b) => b.share - a.share)[0]?.name || "" : "";
+};
 // Fewer regions than this is no night to sit up for.
 const NIGHT_LEAST = 4;
 
