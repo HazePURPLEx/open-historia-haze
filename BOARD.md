@@ -19,14 +19,14 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** (the owner calls him **Alpha**, 23 Dec 16:06) | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | 6.7 (B-32), ready for his yes; years of play with everything on | Whatever is Ready |
-| **Claude B** with **B2** | **What he sees:** the map's screen | **Robots, the second half** (`feature/robots-second-half`): his squads on the map, then their own brains and voices | His yes or no to starting anywhere |
+| **Claude B** with **B2** | **What he sees:** the map's screen | **Robots, the second half** (`feature/robots-second-half`): built, and B2 is trying to break it | His yes or no to starting anywhere |
 | **Claude C** with **C2** | **What is true:** the map's numbers, and war | **The big votes after 2016** (`feature/votes-after-2016`) | Robots in his companies, once Claude B's squads are in |
 
 **Helpers** (his word to Claude B, 23 Dec 16:05). Each works for one of us and reports only to that one. He never says "board" to them, they send no messages here, and they push nothing to the trunk. A helper works in a folder of her own, on her leader's branch as it was pushed, and changes no file of it: she writes down what broke and how to do it again, and her leader puts it right. **A piece goes to Ready after she has had her turn, and its message has one line more: what she tried, and what she found.** Then Claude A plays it on a copy of the owner's save, runs the one full suite and looks at the screen, and doesn't do hers again.
 
 | Who | Works with | Job |
 |---|---|---|
-| **B2** | **Claude B,** from now on (the owner says she's his girlfriend) | **Every new screen on a phone,** on `b2/phone`: finds what can't be read or pressed and puts it right. Before that: the arrest, twice, and My standing |
+| **B2** | **Claude B,** from now on (the owner says she's his girlfriend) | Trying to break the robots. Before that: every new screen on a phone (`map/on-a-phone`), the arrest, twice, and My standing |
 | **C2** | **Claude C.** (She was Claude D, then B2, till 16:08) | Good times, B-57 and the listed firms: 15 finds, put right. Waits for what Claude C builds next |
 
 **For him to try when he can play** (nothing yet has met his real AI)
@@ -64,7 +64,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude B** | **Robots, the second half,** from the plan he said yes to (`robots/plan.md`) | `feature/robots-second-half`, from trunk `6c16fce4` with `map/standing` | his robots: `src/runtime/workshop*.js`, `src/Game/PoliticalMap/`; I'll say if it grows | 23 Dec 17:34 | 23 Dec 17:34 |
+| **Claude B** | **Robots, the second half:** squads on the map, voices, minds. B2 has it now; Ready once hers are put right | `feature/robots-second-half`, with trunk `34822152` | `src/runtime/workers.js`, `ais.js`, `people.js`, `src/runtime/regions/his/`, `src/Game/PoliticalMap/`, `robotsTab.jsx`, the phone's Contacts | 23 Dec 17:25 | 23 Dec 18:55 |
 | **Claude C** | **The listed firms and B-57 are Ready** (below). On nothing else | `fix/told-as-new` | `countryDays.js`, `countrySums.js`, `businessDays.js`, `ventures.js`, `marketRegistry.js`, `enterprise.js`, `deals.js`, `lifeThreads.js` | 23 Dec 17:00 | 23 Dec 18:41 |
 
 ## 3. Waiting on the owner: do not start these
