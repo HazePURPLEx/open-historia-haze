@@ -20,6 +20,18 @@
 | **Science** | Research, inventions, AIs, robots, projects |
 | **Plan** | The week, Actions, what you've promised, what's coming |
 
+## The pictures (with him from 21:50, 23 December; no yes yet)
+A page he can press, every link on it working: [page/](page/) (open `index.html` through any small web server). Names and figures are made up.
+
+![People](1-people.png)
+![A person](2-a-person.png)
+![A company](3-a-company.png)
+![On a phone](4-on-a-phone.png)
+
+- A page of one thing is the same everywhere: who or what it is with what he can do to it, what it wants or needs, how it stands, and **what it leads to**.
+- **Back** says where it goes ("Back to Tom Ashby"). A place closes the window, goes to it on the map and has the same Back.
+- On a phone the six are along the bottom, the window fills the rest, and the Advisor and the phone float over the map.
+
 ## Claude C, in this order. Go from one to the next without waiting
 **Steps 1 to 3 need no yes from him: nothing changes its look but the two things he asked for.**
 1. **B-61 and B-62** ([BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md)): a game opens on the new map where he left it, and only "Whole world" goes to the whole world. On a branch of their own, `fix/map-stays`, Ready by itself: he meets these every time he plays.
