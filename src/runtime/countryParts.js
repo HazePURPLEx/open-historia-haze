@@ -106,6 +106,8 @@ const REAL = Object.freeze({
   "United Kingdom": { growth: 2.2, out: 5.4, inflation: 0.1, balance: -4.4, debt: 89, income: 37931, life: 80.8, school: 13.3, killed: 1.2, cpi: 81, gpi: 1.83, soft: 75.97, gap: 24, trade: 70, friends: 80, workers: 31.6,
     trends: [{ part: "services", month: -0.3, until: 8 }, { part: "unity", month: -0.2, until: 6 }] },
 });
+// Whether its numbers begin from real figures of its own, not from its Support and Stability alone.
+export const hasFigures = (country) => Object.hasOwn(REAL, country);
 const whole = (value) => Math.round(Math.max(2, Math.min(98, value)));
 const RULES = {
   growth: (r) => 40 + 7 * r.growth,
