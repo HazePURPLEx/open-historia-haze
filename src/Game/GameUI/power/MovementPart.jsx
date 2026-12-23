@@ -2,10 +2,11 @@
 // An idea of his that grows (runtime/movements.js; docs/integration/the-map/README.md, step 10): how many are behind it here, where it is
 // strongest, and what it can do: begin somewhere else, become a party, take a side in a vote. It only ever starts because he starts it.
 import React, { useState } from "react";
+import { compareGameDates } from "../../../runtime/gameDates.js";
 import { behindIt, movementsOf, sideTaken, withMovementIn, withMovementSide } from "../../../runtime/movements.js";
 import { elects, withStand } from "../../../runtime/races.js";
 import { citiesIn, mapKnown, provincesOf } from "../../../runtime/regions/provinces.js";
-import { openVotes } from "../../../runtime/votes.js";
+import { openVotes, yearsOff } from "../../../runtime/votes.js";
 import { useSaid } from "./useSaid.js";
 
 const TOWNS = 6;
@@ -22,7 +23,7 @@ export function MovementPart({ world, place, when, player, round }) {
   const [form, setForm] = useState(null);
   const mine = movementsOf(world), set = (change) => setForm({ ...form, ...change });
   if (!mapKnown(world)) return null;
-  const votes = openVotes(world, when).filter((vote) => vote.country === place && !vote.race?.who);
+  const votes = openVotes(world, when).filter((vote) => vote.country === place && !vote.race?.who && !yearsOff(vote, date) && (!vote.known || compareGameDates(vote.known, date) <= 0));
   const begin = (event) => { event.preventDefault(); void write((now) => withMovementIn(now, form, { date }), () => setForm(null)); };
   return <article className="ohc-card oh-stand">
     <small>Your movements</small>

@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runDays } from "./countryDays.js";
 import { gripOf } from "./grip.js";
+import { advisorOfficeText, skipOfficeBlock } from "./hisOffice.js";
 import { countriesHeLeads, frontedFor, leaderOf } from "./leadersChanged.js";
 import { withMovementIn } from "./movements.js";
 import { fileParagonReply } from "./paragonsLedger.js";
 import { provinceTable } from "./regions/provinces.js";
-import { raceFor, seatsText, withStand } from "./races.js";
+import { raceFor, withStand } from "./races.js";
 import { behindHim } from "./takeover.js";
 import { fileVoteReply, openVotes, sharesOf, skipVotesBlock, voteThatStops } from "./votes.js";
 
@@ -75,7 +76,11 @@ test("somebody may front it: it is his all the same, until they are gone", () =>
   assert.equal(leaderOf(won, KSA).name, "Denise Okafor"); assert.equal(leaderOf(won, KSA).title, "Ruler");
   assert.deepEqual(frontedFor(won), [{ country: KSA, front: "Denise Okafor" }]);
   assert.ok(countriesHeLeads(won, player).includes(KSA)); assert.equal(gripOf(won, KSA, { date: day, player }).value, 100);
-  assert.match(seatsText(won), /runs Saudi Arabia from behind Denise Okafor/);
+  assert.match(advisorOfficeText(won, player), /runs Saudi Arabia from behind Denise Okafor, who leads it in name\..*\[LAW\]/); assert.match(skipOfficeBlock(won, player), /Denise Okafor carries out what he orders/);
+  const other = withStand(won, { for: "rule", country: KSA, front: "Priya Nair" }, { ...at, date: day }).world;
+  assert.equal(leaderOf(other, KSA).name, "Priya Nair"); assert.deepEqual(frontedFor(other), [{ country: KSA, front: "Priya Nair" }]);
+  const himself = withStand(other, { for: "rule", country: KSA, front: player }, { ...at, date: day }).world;
+  assert.equal(leaderOf(himself, KSA).name, player); assert.deepEqual(frontedFor(himself), []); assert.deepEqual(countriesHeLeads(himself, player), [KSA]);
   const kings = structuredClone(won); kings.politicalActors.byPolity[KSA] = structuredClone(game().politicalActors.byPolity[KSA]);
   assert.deepEqual(frontedFor(kings), []); assert.ok(gripOf(kings, KSA, { date: day, player }).value < 100);
 });

@@ -2,7 +2,7 @@
 // Politics' part of the "what changed" page (whatChanged.js): an office of his won or lost, a vote settled, somebody new who leads
 // the country he lives in, and a law made there or where he leads. By the records before and after. Pure.
 import { officeText, withThe } from "./hisOffice.js";
-import { hisOffices, leadersChanged } from "./leadersChanged.js";
+import { countriesHeLeads, frontedFor, hisOffices, leadersChanged } from "./leadersChanged.js";
 import { normalizeLaws } from "./laws.js";
 import { homeNow, votesTold, VOTES, wonByText } from "./votes.js";
 
@@ -15,8 +15,10 @@ export const politicsChanged = (before, after, { player = "" } = {}) => {
     const vote = VOTES.find((one) => one.id === result.id);
     if (vote) lines.push(`${vote.name}: ${result.side} won, ${wonByText(after, result)}.`);
   }
-  for (const { country, to } of leadersChanged(before, after)) if (country === home && !has.some((one) => one.country === country && one.leads)) lines.push(`${to} now leads ${withThe(country)}.`);
-  const places = new Set([home, ...has.filter((one) => one.leads).map((one) => one.country)]);
+  for (const { country, to } of leadersChanged(before, after)) if (country === home && !has.some((one) => one.country === country && one.leads) && !frontedFor(after).some((one) => one.country === country)) lines.push(`${to} now leads ${withThe(country)}.`);
+  const held = frontedFor(before);
+  for (const { country, front } of frontedFor(after)) if (!held.some((one) => one.country === country)) lines.push(`${withThe(country).replace(/^./, (first) => first.toUpperCase())} is yours, with ${front} in front.`);
+  const places = new Set([home, ...countriesHeLeads(after, player)]);
   const old = new Map(normalizeLaws(before?.laws).map((law) => [law.id, law]));
   for (const law of normalizeLaws(after?.laws)) {
     if (!places.has(law.country)) continue;

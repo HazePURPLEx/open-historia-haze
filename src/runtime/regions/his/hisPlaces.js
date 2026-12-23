@@ -61,7 +61,7 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
   }
   for (const one of movementsOf(world)) for (const [id, n] of Object.entries(one.backers?.by || {})) {
     if (!by.has(id)) by.set(id, []);
-    by.get(id).push({ kind: "movement", name: clean(one.name), say: `${n.toLocaleString("en-GB")} behind it`, open: OPEN.movement, count: n });
+    by.get(id).push({ kind: "movement", name: clean(one.name), say: `${n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : n.toLocaleString("en-GB")} behind it`, open: OPEN.movement, count: n });
   }
   for (const { cult, followers } of followingsOf(world)) for (const [id, n] of Object.entries(followers.by)) {
     if (!by.has(id)) by.set(id, []);
