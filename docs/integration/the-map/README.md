@@ -84,6 +84,11 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - The normal map stays, on a button called World, and the game opens on the new map. He asked for the game to be built round the new one, and streets still need the old. (Claude A)
 - The Diplomatic map, Government and Laws move into the new screens. He said to remove and edit the old system. (Claude A)
 - A new city's people come half from abroad and half from the rest of the country, unless he says. (Claude A)
+- On a phone Power is a button on the map and on every country's card: the bar has no room. (Claude B)
+- Politicians: those he knows come first, then those he could reach, then those at the top. (Claude B)
+- Power, and what lit up on the map, wait until he has read the skip. (Claude B)
+
+![A politician's page, in the game](9-politician.webp)
 
 ## What passes between us
 Agreed here before anyone builds. To change it, change it here and say so on the board.
