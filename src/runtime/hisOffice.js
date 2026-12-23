@@ -62,6 +62,8 @@ export const withResigned = (world, player, country) => withOfficeGivenUp(world,
 
 // --- What the AI is told -----------------------------------------------------------------------------------------------------
 // (The countries that are his with no office of his own there: took, with somebody else in front (takeover.js), or held by his army.)
+// The offices he holds by name; one a name of his holds, that nobody knows is him, is told as that man's (hisWithoutOffice).
+const openOffices = (world, player) => { const hidden = frontedFor(world).filter((one) => one.himself); return hisOffices(world, player).filter((office) => !hidden.some((one) => fold(one.country) === fold(office.country))); };
 const hisWithoutOffice = (world, leads) => {
   const fronts = frontedFor(world), is = (one, country) => fold(one.country) === fold(country);
   return [...fronts, ...takenByArmy(world).filter((country) => ![...leads, ...fronts].some((one) => is(one, country))).map((country) => ({ country, front: "" }))];
@@ -70,7 +72,7 @@ const behind = (rows) => rows.map(({ country, front, himself }) => (himself ? `H
 const said = (offices) => offices.map(officeText).join(" and ");
 // i18n-ignore: model instructions, for the chief Advisor. "" where he holds no office.
 export const advisorOfficeText = (world, player) => {
-  const offices = hisOffices(world, player), leads = offices.filter((one) => one.leads), fronts = hisWithoutOffice(world, leads);
+  const offices = openOffices(world, player), leads = offices.filter((one) => one.leads), fronts = hisWithoutOffice(world, leads);
   if (!offices.length && !fronts.length) return "";
   if (!leads.length && !fronts.length) return `He is ${said(offices)}, which does not lead its government: its laws and ministers are not his to order.`;
   return `${[leads.length ? `He is ${said(offices)} and leads its government, as its own record says.` : offices.length ? `He is ${said(offices)}.` : "", behind(fronts)].filter(Boolean).join(" ")} Its laws, ministers and orders are his: what he decides is done, and how people take it is the story's. A law he makes, changes or ends: [LAW] op: pass, amend or repeal | ${leads.length + fronts.length > 1 ? "place: <country> | " : ""}title: … | area: ${LAW_AREAS.join(", ")} | text: <what it says>. Never one he did not decide.`;
@@ -78,7 +80,7 @@ export const advisorOfficeText = (world, player) => {
 // i18n-ignore: model instructions, for a skip. "" where he holds no office and his country has its leader. (How a law of an
 // Action of his is recorded, it is told already: hisActionLines.js.)
 export const skipOfficeBlock = (world, player) => {
-  const offices = hisOffices(world, player), leads = offices.filter((one) => one.leads);
+  const offices = openOffices(world, player), leads = offices.filter((one) => one.leads);
   const home = clean(world?.person?.home), fronts = hisWithoutOffice(world, leads);
   const lines = [];
   if (offices.length) lines.push(`[His Office] He is ${said(offices)}${leads.length ? " and leads its government. Its decisions are his: tell of none he did not order. Ministers, officials and other governments bring him what needs him" : ", which does not lead its government"}.`);

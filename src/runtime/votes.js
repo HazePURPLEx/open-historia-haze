@@ -335,7 +335,7 @@ export const votesBegun = (state, { from, beats }) => {
 export const votesDay = (state, { date, from, to, beats, fired, given }) => {
   const arriving = withVoteOffices(state.world, fired, date);
   // (Most days have none of it.)
-  const raced = () => racesOf(arriving, normalizeVotes(arriving.votes), homeNow(arriving)).some((vote) => vote.date === date && !vote.result);
+  const raced = () => racesOf(arriving, normalizeVotes(arriving.votes), homeNow(arriving), { on: date }).some((vote) => vote.date === date && !vote.result);
   if (!given.pushes.length && !given.stands.length && !VOTES.some((vote) => vote.date === date) && !raced()) return arriving === state.world ? state : { ...state, world: arriving };
   let world = arriving;
   const notes = [...state.notes], events = [...state.events], settled = [...state.settled], won = new Set();

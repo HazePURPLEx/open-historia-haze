@@ -166,8 +166,9 @@ const refreshed = (world, entry, country) => {
   return { ...entry, race: { ...now.race, ...(ours.length ? { who: entry.race.who, him: entry.race.him, party: entry.race.party } : {}), sides } };
 };
 // Every race there is: those saved, as votes, and home's next election. `kept`: normalizeVotes' own.
-export const racesOf = (world, kept, home) => {
-  const mine = kept.filter((entry) => entry.race && !entry.race.own && !entry.race.off).map((entry) => { const country = countryNow(world, entry.race.country), now = refreshed(world, entry, country); return { ...raceVote(now, country), pushes: entry.pushes, ...(entry.result ? { result: entry.result } : {}) }; });
+// `on`: only which are on that day is asked, and nothing is worked out for a demand on another.
+export const racesOf = (world, kept, home, { on = "" } = {}) => {
+  const mine = kept.filter((entry) => entry.race && !entry.race.own && !entry.race.off).map((entry) => { const country = countryNow(world, entry.race.country), now = on && entry.race.kind === "rule" && entry.race.date !== on ? entry : refreshed(world, entry, country); return { ...raceVote(now, country), pushes: entry.pushes, ...(entry.result ? { result: entry.result } : {}) }; });
   const next = home && !mine.some((vote) => vote.race.kind === "country" && vote.country === home && !vote.result) ? electionOf(world, home) : null;
   return next && !mine.some((vote) => vote.id === next.id) ? [...mine, { ...raceVote(next, home), pushes: [] }] : mine;
 };

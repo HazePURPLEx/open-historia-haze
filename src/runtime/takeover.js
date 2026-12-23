@@ -67,7 +67,18 @@ export const hiddenAs = (world, as) => Boolean(clean(as)) && normalizeCharacter(
 // What stands behind a demand of his, and how steady the country is: { rows: [{ key, name, got, most, why }], sum, steady, takes, share }, `takes` what
 // it needs of him to be handed over, `share` where he would start, of 100. `as`: the identity he makes it as, whose name they are afraid of. `threat`: what he says follows, one of THREATS;
 // `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
-export const behindHim = (world, country, { date = "", player = "", as = "", threat = "", done = "", hits = [], ahead = 0 } = {}) => {
+// (Asked many times of the same world, by the map, the time panel and every day of a skip: the last few answers are kept, for as long as
+// nothing they were worked out from has changed.)
+const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides"], KEEPS = 12;
+let answers = [];
+export const behindHim = (world, country, about = {}) => {
+  const key = JSON.stringify([country, about]), from = FROM.map((part) => world?.[part]), had = answers.find((one) => one.key === key && one.from.every((part, at) => part === from[at]));
+  if (had) return had.said;
+  const said = workedOut(world, country, about);
+  answers = [{ key, from, said }, ...answers].slice(0, KEEPS);
+  return said;
+};
+const workedOut = (world, country, { date = "", player = "", as = "", threat = "", done = "", hits = [], ahead = 0 } = {}) => {
   const character = normalizeCharacter(world?.character), grip = gripOf(world, country, { date, player, people: crowdOf(world, country, date) }), row = (key) => grip.rows.find((one) => one.key === key) || { got: 0, why: [] };
   const crowds = movementsOf(world).map((one) => ({ name: one.name, ...behindIt(world, one, country, date) })).filter((one) => one.n > 0), share = crowds.reduce((sum, one) => sum + one.share, 0);
   // (Those he has sent in against it are behind him as much as those at home.)

@@ -190,7 +190,7 @@ export const standoffsDay = (state, { date, from, beats }) => {
     }
     // (Back in a country that has a warrant out for him.)
     const back = isWanted(world, { race });
-    if (back || daysOf(race, howNow(world, id, date, beats)).includes(date)) {
+    if (back || (HIT_DAYS.some((n) => addGameDays(race.begun, n) === date) && daysOf(race, howNow(world, id, date, beats)).includes(date))) {
       const hit = back ? { on: "him", did: cameForHim(world, race, date) } : nextHit(world, race, date);
       if (hit?.did) {
         world = withRace(hit.did.world, id, { hits: [...list(race.hits), { date, on: hit.on, what: hit.did.what, ...(hit.did.took ? { took: hit.did.took } : {}), ...(hit.did.warrant ? { warrant: true } : {}) }], ...(hit.did.held ? { held: hit.did.held } : {}) });
@@ -201,7 +201,8 @@ export const standoffsDay = (state, { date, from, beats }) => {
         notes.push(`${upper(withThe(race.country))} hits back: ${hit.did.what}`);
       }
     }
-    world = soonIfAhead(world, id, date, beats);
+    // (They look at where they stand once a week, and on the 1st, when his movements have grown. What he does himself they feel at once.)
+    if (date.endsWith("-01") || (diffGameDays(race.begun, date) ?? 1) % 7 === 0) world = soonIfAhead(world, id, date, beats);
   }
   return world === state.world && !events.length ? state : { ...state, world, events: [...state.events, ...events], notes: [...state.notes, ...notes] };
 };
