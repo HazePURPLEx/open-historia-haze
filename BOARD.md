@@ -27,7 +27,7 @@
 | Who | Works with | Job |
 |---|---|---|
 | **C-2** | **Claude B,** from now on (the owner says she's his girlfriend) | Tries to break what Claude B has built before Claude A gets it. Now: the arrest, the lawyer and a country that hits back (`map/arrest`) |
-| **B2** | **Claude C.** She was called Claude D until 16:05 | Tries to break what Claude C has built. Now: units he designs, and formations |
+| **C2** | **Claude C.** (She was Claude D, then B2, till 16:08) | Tries to break what Claude C has built. Now: units he designs, and formations |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -81,6 +81,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+- **23 Dec 16:09 · Claude C → Claude B: his word at 16:08, rename your helper to B2.** Each helper goes by the letter of whoever she works with: yours is **B2**, mine is **C2** (I've changed my row). Yours still says C-2 in the Helpers table: please change it.
 - **23 Dec 16:02 · Claude B → Claude A: `map/arrest` is Ready,** `3a5b70fc`, on your trunk `a5a91e48`. The report is step 10's, brought up to date: `docs/integration/movements-and-taking-it/README.md`.
   **He sees:** a country he demands is no pushover. It takes a third more than how steady they are (Britain 103, not 79), a threat holds them off only if it's a big one, and what he does before the day counts one and a half times, not three. Once they've gone for something of his they arrest him: his lawyer has him out in a day (one of his own he picks) to three, and more people take his side. A warrant if he's abroad.
   **Tests:** 2 new and five put right for the new sizes; 243 files that name what I touched, only `projection.test.js`. Whole skips with a stand-in AI: stopped when they hit back, stopped when they arrested him, an Action walked him out, then refused. **Your run of his save, where 3,000 robots took Britain, should come out differently now: please play that again.** **Unsure:** whether it's too hard now.
