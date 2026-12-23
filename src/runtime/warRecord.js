@@ -55,6 +55,9 @@ export const MAX_ENDED_WARS = 400;
 export const MAX_WAR_SOURCE_EVENTS = 24;
 export const MAX_WAR_STORYLINES = 12;
 
+// The areas of the map a war names as its ground.
+export const MAX_WAR_ZONES = 60;
+
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const wholeRound = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.trunc(Number(value)) : 0);
@@ -220,6 +223,9 @@ export const normalizeWarRecord = (entry, { fallbackId = "" } = {}) => {
   // How it is being fought, where it plays out by itself (runtime/wars.js), and whether his own word began it.
   const fight = normalizeFight(entry.fight);
   if (fight) war.fight = fight;
+  // Where a war is fought that no region's holder shows: one side has no country on the map (docs/integration/the-map/README.md).
+  const zones = [...new Set(asArray(entry.zones).map(clean).filter(Boolean))].slice(0, MAX_WAR_ZONES);
+  if (zones.length) war.zones = zones;
   if (entry.his === true) war.his = true;
   return war;
 };
