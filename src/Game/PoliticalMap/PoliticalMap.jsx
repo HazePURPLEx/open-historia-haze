@@ -16,6 +16,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { changedSince, countryView2, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
+import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
@@ -145,14 +146,15 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // Each region lights as it comes in.
   const latest = night?.length && playing ? night[night.length - 1].id : "";
   useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);
-  // What a time skip moved lights up once, when he is back at the map.
+  // What a time skip moved lights up once, when he has read what happened and is back at the map.
+  const unread = useUnseenEventIds().size > 0;
   useEffect(() => {
     const key = world ? `${game}:${world.whatChanged?.to || world.regions?.on || ""}` : "";
-    if (!key || key.endsWith(":") || lit === key || covered) return;
+    if (!key || key.endsWith(":") || lit === key || covered || unread) return;
     const seen = lit.startsWith(`${game}:`);
     lit = key;
     if (seen) map.current?.pulse(changedSince(world, when).slice(0, PULSE_MOST));
-  }, [world, when, game, covered]);
+  }, [world, when, game, covered, unread]);
 
   // Told before anything that moves the map: what is open, and what a click does.
   useLayoutEffect(() => { opened.current = () => (land ? model.country.get(land)?.main : null); }, [land, model]);

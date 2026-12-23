@@ -8,8 +8,8 @@ import { createPortal } from "react-dom";
 import { JSON_URLS, getNationFlags, getNationTags, getPrimedScenarioRegionCatalog, readJson, reportPerfOperation } from "../../runtime/assets.js";
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { groupsOnTerritory, isPersonGroup, normalizeGroups, playerGroupKey, playerIsPerson } from "../../runtime/groups.js";
-import { homeCountriesOf, normalizePerson, withHome } from "../../runtime/person.js";
-import { withRecordChange } from "../../runtime/recordChanges.js";
+import { homeCountriesOf, normalizePerson } from "../../runtime/person.js";
+import { moveHome } from "./moveHome.js";
 import { feelingOf, sumsOf } from "../../runtime/countrySums.js";
 import { CountryTab } from "./power/CountryTab.jsx";
 import { extendBounds } from "./eventFocus.js";
@@ -757,13 +757,7 @@ const PersonOverview = ({ world, name }) => {
         setBusy(true);
         setError("");
         try {
-            assertNoTurnRunning();
-            const game = await readGameData({ force: true });
-            // Entered in the history of changes as his own, with its Undo (runtime/recordChanges.js).
-            await mutateWorldState((current) => {
-                const done = withHome(current, choice, { date: game?.gameDate || "", note: "set by you", player: name });
-                return done.moved ? withRecordChange(current, done.world, { source: "You (Home country)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }) : null;
-            });
+            await moveHome(choice, name);
             setMoving(false);
         } catch (caught) {
             setError(String(caught?.message || caught));

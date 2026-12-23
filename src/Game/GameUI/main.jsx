@@ -34,7 +34,9 @@ import { ADVISOR_SLIDE } from "./advisorSlide.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { MAP_CARD_OPENED, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "../../runtime/mobileUi.js";
-import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, WAR_ROOM_BUTTON_REM, useDockGeometry } from "./hudDock.js";
+import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, WAR_ROOM_BUTTON_REM, useDockGeometry, usesPhoneForChats } from "./hudDock.js";
+import { openCharacterTab } from "./characterTabs.js";
+import { openPower } from "./power/openPower.js";
 import { showEveryTroop } from "../Map/troopDetail.js";
 import { dismissRegionPopup } from "../Selection/Regions.jsx";
 import { dismissUnitPopup } from "../Selection/Units.jsx";
@@ -415,6 +417,8 @@ const Main = ({
   // read; a game with no country says so with an empty name.
   const playedCountry = useRuntimeState("game", selectPlayedCountry);
   const flat = useFlatMap();
+  // In his kind of game a country is on its card on the map and on the Power screen, and what the flag button opened is there.
+  const powered = useRuntimeState("world", usesPhoneForChats) && flat.can;
   const playerActorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
   const liveGameDate = useRuntimeState("game", selectPlayedDate);
   const liveGameStartDate = useRuntimeState("game", selectPlayedStartDate);
@@ -757,6 +761,7 @@ const Main = ({
   const toggleCountry = () => {
     setIsWarRoomOpen(false);
     setIsAdvisorOpen(false);
+    if (powered) { openCharacterTab("overview"); return; }
     setIsCountryOpen((open) => !open);
   };
   // The war room's button is there while the player's troops are on a
@@ -881,13 +886,14 @@ const Main = ({
     const openCountryStats = (event) => {
       const country = String(event?.detail?.country || "").trim();
       if (!country) return;
+      if (powered) { openPower({ place: country, tab: "country" }); return; }
       setIsAdvisorOpen(false);
       setPendingCountryTarget(country);
       setIsCountryOpen(true);
     };
     window.addEventListener(OPEN_COUNTRY_STATS_EVENT, openCountryStats);
     return () => window.removeEventListener(OPEN_COUNTRY_STATS_EVENT, openCountryStats);
-  }, []);
+  }, [powered]);
 
   // His character screen or his circle, opened from the map: a click on him or on a thing or person of his there
   // (Map/LifeLayers.jsx). Opened, never closed: a second click leaves it open.
@@ -962,11 +968,11 @@ const Main = ({
               actionsTab={actionsTab}
             />
             <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} />
-            <Other
+            {!powered && <Other
               dockStyle={advisorDockStyle}
               active={isCountryOpen}
               onToggle={toggleCountry}
-            />
+            />}
             <Search mapRef={mapRef} besideWarRoom={hasFronts} />
             <ForcesPanel
               key={activeGame?.id}

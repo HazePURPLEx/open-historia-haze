@@ -50,6 +50,7 @@ import { playerIsPerson } from "../../runtime/groups.js";
 import { UNSEEN_EVENTS_CHANGED, unseenEvents } from "../../runtime/unseenEvents.js";
 import { domesticContext } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticView } from "../../runtime/domesticPolitics.js";
+import { usesPhoneForChats } from "./hudDock.js";
 import { politicsView } from "./politics/model.js";
 import { PoliticsPage } from "./politics/PoliticsPage.jsx";
 import { askAdvisor } from "../../runtime/quickCommands.js";
@@ -402,7 +403,9 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
   // The page last open in each group, gone back to when the group is opened again.
   const [lastIn, setLastIn] = useState({});
   const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
-  const canBrowsePolitics = soloPerson && !inSharedGame() && !hostingSharedGame();
+  // (Its pages are on the Power screen where there is one: hudDock.js usesPhoneForChats, a game played as one person.)
+  const powered = useRuntimeState("world", usesPhoneForChats);
+  const canBrowsePolitics = soloPerson && !powered && !inSharedGame() && !hostingSharedGame();
   const showPolitics = canBrowsePolitics && groupOf(tab) === "politics";
   const politicalWorld = useRuntimeState("world", world => showPolitics ? world : null, showPolitics);
   const hiddenPolitics = showPolitics && politicalWorld && unseenEvents.unseenFor(politicalWorld).size > 0;

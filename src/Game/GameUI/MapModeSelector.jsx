@@ -128,15 +128,18 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
     setMapSettingValue(MAP_SETTING_KEYS.mapMode, mode);
   };
 
-  const isDiplo = mapMode === "diplomatic" && !onMoon;
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
   const flat = useFlatMap().can;
+  // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
+  const stale = flat && mapMode === "diplomatic";
+  useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
+  const isDiplo = mapMode === "diplomatic" && !onMoon && !stale;
   const isWorld = flat && mapMode === "world" && !onMoon, isPolitical = !isDiplo && !isWorld && !onMoon;
   // Where he is, while the map knows (Map/whereHeIs.js): a game played as one person.
   const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets,
-  // and the flat map keeps the Moon, Mars and the Diplomatic map a press further away, on World.
+  // and the flat map keeps the Moon and Mars a press further away, on World.
   const apart = isMobile && flat, few = apart && isPolitical;
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && !onMoon && (
@@ -251,7 +254,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             </button>
           ))}
 
-          {!few && <button
+          {!flat && <button
             type="button"
             onClick={() => {
               setMode("diplomatic");

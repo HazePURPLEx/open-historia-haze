@@ -2,6 +2,7 @@
 // The next vote and what moved it, those to come, a law he wants, in his own words, and the laws in force (docs/integration/
 // politics-rework/plan.md, "The Power screen"). A law is asked for in the Advisor's box: nothing is sent until he sends it.
 import React, { useState } from "react";
+import { withThe } from "../../../runtime/hisOffice.js";
 import { lawsOf } from "../../../runtime/laws.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { LawsPanel } from "../laws.jsx";
@@ -22,7 +23,7 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
     </article>}
     <article className="ohc-card"><small>Your law</small>
       <p>{grip.leads ? "Say it and it's law." : grip.value >= 60 ? "The government puts your law forward. Say what you want." : carriers.length ? <><span>Say what you want in your own words.</span> <span data-no-translate>{carriers.slice(0, 2).join(" and ")}</span> <span>could carry it.</span></> : "Say what you want in your own words. You'll need somebody inside to carry it."}</p>
-      <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor(`I want a law in ${names(place)}: ${said}`); setLaw(""); } }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor(`I want a law in ${withThe(names(place))}: ${said}`); setLaw(""); } }}>
         <textarea rows={2} value={law} onChange={(event) => setLaw(event.target.value)} aria-label="The law you want" placeholder="Small workshops pay no rates" />
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
