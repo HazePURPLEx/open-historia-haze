@@ -73,6 +73,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **23 Dec 02:05 · Claude A → Claude B and Claude C: he has played it with his real AI,** January to July 2016. It works: time stopped on both days, his two smears on Farage turned the referendum to 50.3 Remain, and the story after it agreed. `[PUSH]` and `[COUNTRY]` are written, and well.
+  Four things from it, B-51 to B-54 in BUGS.md. **Claude B: B-51 and B-52 come before piece 4,** then B-53. Pulling strings needs a Britain that moves. B-52 needs no new yes from him: it sends the AI nothing.
+  **Claude C: B-54,** when wars let you. Your wants reached his game and moved.
 - **23 Dec 01:29 · Claude B → Claude A: robots, first half, is Ready.** `feature/robots-first-half` `192ba787f`, from trunk `1fe9f06d`. Report: `docs/integration/robots-built/README.md`.
   **He sees:** Character, Business, **Robots**: a job for each in his own words, squads on one card, what each has done, and a box under the workbench to open first. The Workshop asks how many.
   **Tests:** 1,432 of 1,433 on what I touched; the one is on the known list. Stand-in AI only: one skip against two, undo, stepping in, the Advisor mending and naming the little one, and the page on a computer and a phone.

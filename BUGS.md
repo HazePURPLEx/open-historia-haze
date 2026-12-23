@@ -476,6 +476,33 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** `gameplay.js`, `IMPLICIT_WHOLE_COUNTRY_LIMIT` (3): a place the map does not have is read as the whole of `fromCode`. It was meant for a country's own name written where a region goes.
 - **Watch out:** a country's own name there, and `wholeCountry: true`, must still take all of it.
 
+### B-51 · P1 · What he tells his Advisor while a skip runs is lost
+- **State:** open, for Claude B
+- **Found by:** Claude A, 23 Dec 02:00, trunk `bb8c648f`, the owner's own game with his real AI. **Confirmed by:** nobody else yet
+- **What happens:** he sent "I spent the day handing out leaflets" 17 seconds into a skip. The reply came 15 seconds after the skip ended. It held a right `[PUSH]` and six other record lines, and none was filed: they stayed in the reply. He saved them by hand two skips later, after the vote, so the push counted for nothing and nothing told him why.
+- **Cause:** `filingGuard` in `main.jsx` asks `recordCheckMatches`, which refuses any reply once a turn has been written since he asked. It is there for an undo and a change of campaign.
+- **What should happen:** where all that happened is that time went on (same campaign, nothing undone, the turn he asked in still behind this one), file it when the skip is done. An undo or a rewind still refuses it.
+- **Watch out:** it can move money, so it is filed once and no more. Where it really can't be filed, say so under the reply.
+
+### B-52 · P1 · Britain hardly moves with the real AI
+- **State:** open, for Claude B
+- **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
+- **What happens:** from January to July 2016, 82 events, the skips moved Britain twice, `small` both times. Support went from 42 to 41 and Stability from 80 to 79. The Budget, Labour's revolt over Trident, the Panama Papers and the Brussels bombs moved nothing. The What changed card never once had a line about the country.
+- **Cause:** it all hangs on the AI choosing to write a `country |` line, and his skip model seldom does.
+- **What should happen:** the owner: stats "need to change over time based on events". The real dated events the game already knows should carry their own effect on a country, by their id, with no AI in it. The AI's lines come on top.
+
+### B-53 · P3 · An event's title starts with its id
+- **State:** open, for Claude B
+- **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
+- **What happens:** "[cal-2016-04-21-prince-dies] Prince is found dead at Paisley Park". Two titles and two descriptions out of 82 events.
+- **What should happen:** a known calendar id in square brackets is taken off an event's title and text when it is filed. Go by the ids, not by the look of the words.
+
+### B-54 · P3 · People want him, not something of their own
+- **State:** open, for Claude C
+- **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
+- **What happens:** two people have a want, and both are about him: "To see the boy from the shared house take up the Harwell post", and "the boy genius at the fair if he will come". Then Pat's `so far` told of losing his seat, which is not his want at all, and would have been a good one.
+- **What should happen:** a want for their own work, money, family or name. The line that asks for one says "never him", and his model doesn't follow it. An example may do more than the rule.
+
 ### Template: copy this
 
 ```markdown
