@@ -11,17 +11,17 @@ const count = (value) => Number(value || 0).toLocaleString("en-GB");
 // Where the front runs, and where whoever stands in each place is, in hundredths of the picture.
 const FRONT = { line: "M0 92H600", wall: "M0 92H600", reserve: "M0 92H600", spearhead: "M0 120H205L300 34L395 120H600", pincer: "M0 128H70C78 44 150 22 226 58C196 76 190 104 200 128H400C410 104 404 76 374 58C450 22 522 44 530 128H600" };
 const AT = {
-  line: { front: [[50, 48], [26, 48], [74, 48]], side: [[10, 50], [90, 50]], back: [[50, 72], [30, 72], [70, 72]], reserve: [[50, 91], [26, 91], [74, 91]] },
-  spearhead: { front: [[50, 36], [50, 56]], side: [[31, 60], [69, 60]], back: [[50, 76], [30, 80], [70, 80]], reserve: [[12, 88], [88, 88]] },
-  pincer: { front: [[25, 40], [75, 40]], side: [[12, 64], [88, 64]], back: [[50, 66], [34, 74], [66, 74]], reserve: [[50, 90], [26, 92], [74, 92]] },
+  line: { front: [[50, 50], [30, 50], [70, 50]], side: [[12, 50], [88, 50]], back: [[50, 70], [28, 70], [72, 70]], reserve: [[50, 90], [26, 90], [74, 90]] },
+  spearhead: { front: [[50, 34], [50, 53]], side: [[28, 64], [72, 64]], back: [[50, 72], [30, 84], [70, 84]], reserve: [[50, 91], [12, 91], [88, 91]] },
+  pincer: { front: [[24, 38], [76, 38]], side: [[13, 68], [87, 68]], back: [[50, 71], [32, 71], [68, 71]], reserve: [[50, 91], [26, 91], [74, 91]] },
 };
-const placeOf = (shape, spot, at) => { const places = (AT[shape] || AT.line)[spot], [x, y] = places[at % places.length]; return [x, y + Math.floor(at / places.length) * 9 + (shape === "reserve" ? 9 : 0)]; };
+const placeOf = (shape, spot, at) => { const places = (AT[shape] || AT.line)[spot], [x, y] = places[at % places.length]; return [x, y + Math.floor(at / places.length) * 9]; };
 
 export function FormationPicture({ shape, parts, forces }) {
   const seen = {}, who = parts.map((part) => ({ ...part, force: forces.find((one) => one.id === part.id) })).filter((part) => part.force).map((part) => { const at = seen[part.spot] = (seen[part.spot] ?? -1) + 1, [x, y] = placeOf(shape, part.spot, at); return { ...part, x, y }; });
   return <div className="oh-form-map" data-shape={shape}>
     <svg viewBox="0 0 600 230" preserveAspectRatio="none" aria-hidden="true"><path className="theirs" d={`${FRONT[shape]}V0H0Z`} /><path className="glow" d={FRONT[shape]} /><path className="front" d={FRONT[shape]} /></svg>
-    {who.map((one) => <b className="oh-unit-counter" key={one.id} style={{ left: `${one.x}%`, top: `${Math.min(92, one.y)}%` }} data-no-translate><i><UnitBadge badge={one.force.badge} /></i>{one.force.name}</b>)}
+    {who.map((one) => <b className="oh-unit-counter" key={one.id} style={{ left: `${one.x}%`, top: `${Math.min(92, one.y)}%` }} data-no-translate><i><UnitBadge badge={one.force.badge} /></i><span>{one.force.name}</span></b>)}
   </div>;
 }
 
