@@ -1,0 +1,16 @@
+{
+ "United Kingdom": {
+  "South East": "Oxford,Buckingham,Slough,Newbury,Gillingham,Guildford,Dover,Basingstoke,Lymington,Brighton,Crawley,Eastbourne,Southampton,Portsmouth,Isle of Wight",
+  "London": "London",
+  "North West": "Carlisle,Kendal,Blackburn,Liverpool,Manchester,Warrington,Middlewich,Chester",
+  "East of England": "Norwich,Peterborough,Cambridge,Bedford,Ipswich,Colchester,Watford,Grays",
+  "West Midlands": "Stoke-on-Trent,Telford,Birmingham UK,Warwick,Worcester,Hereford",
+  "South West": "Gloucester,Bristol,Swindon,Bridgwater,Bournemouth,Plymouth,Penzance,St Mary's",
+  "Yorkshire": "York,Hull,Leeds,Sheffield,Winterton,Grimsby",
+  "Scotland": "Shetland,Mainland Island,Harris,Fort William,Elgin,Skye,Aberdeen,Dundee,Crieff,Mull,Stirling,Kirkcaldy,Alloa,Bonhill,Lenzie,Falkirk,Inveraray,Haddington,Glasgow,Broxburn,Edinburgh,Shotts,Greenock,Paisley,Penicuik,Islay,Great Cumbrae,Newton Mearns,Andressan,Little Cumbrae,Strathaven,Isle of Arran,Galashiels,New Cumnock,Ayr,Dumfries",
+  "East Midlands": "Nottingham,Lincoln,Derby,Leicester,Oakham,Northampton",
+  "Wales": "Anglesey,Buckley,Denbigh,Colwyn Bay,Wrexham,Barmouth,Newtown,Cardigan,Laugharne,St Davids,Cardiff",
+  "North East": "Alnwick,Newcastle upon Tyne,Durham,Middlesbrough",
+  "Northern Ireland": "Portstewart,Ballymena,Derry,Antrim,Dungannon,Belfast,Bangor,Lisburn,Banbridge,Omagh,Newcastle"
+ }
+}
