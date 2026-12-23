@@ -24,8 +24,8 @@ export const WANT_MOST = Object.freeze({ wants: 160, soFar: 200, owes: 160 });
 export const WANTS_TOLD = 5;
 export const WANTS_ASKED = 2;
 // How many characters of them a skip and the Advisor are told at most, so that long ones never pass what he agreed to: with
-// the lines about them, 1,650 a skip and 1,010 to the Advisor. A skip is asked to give new ones only while there is this much left.
-export const WANTS_ROOM = Object.freeze({ skip: 700, advisor: 540, toAsk: 260 });
+// the lines about them, 1,640 a skip and 1,010 to the Advisor. A skip is asked to give new ones only while there is this much left.
+export const WANTS_ROOM = Object.freeze({ skip: 700, advisor: 530, toAsk: 260 });
 export const WANTS_MOVE_A_MONTH = 3;
 const DEED_MOST = 300;
 
@@ -176,6 +176,8 @@ export const peopleChanged = (before, after) => {
     const asked = now.asked && now.asked !== was.asked;
     const over = was.wants && was.wants !== now.wants ? list(now.deeds).slice(-3).find((deed) => String(deed?.text).startsWith("Wanted ") && !list(was.deeds).some((old) => old?.text === deed.text)) : null;
     const line = asked ? `${now.name} asks for your help: ${[now.wants, now.soFar].filter(Boolean).join(". ")}` : over ? `${now.name} ${over.text.replace("Wanted", "wanted")}` : wantNote(was, now);
-    return line ? [{ line, rank: asked ? 0 : over ? 1 : 2 }] : [];
+    // (A favour won in the same skip is said with it.)
+    const owed = (asked || over) && now.owes && now.owes !== was.owes ? `${/[.!?]$/.test(line) ? "" : "."} They owe you: ${now.owes}` : "";
+    return line ? [{ line: `${line}${owed}`, rank: asked ? 0 : over ? 1 : 2 }] : [];
   }).sort((a, b) => a.rank - b.rank).map(({ line }) => line);
 };

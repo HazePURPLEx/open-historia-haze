@@ -230,7 +230,7 @@ const useNarrow = () => {
   return narrow;
 };
 
-const CirclePanel = ({ onClose }) => {
+export const CirclePanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const gameDate = game?.gameDate || "";
   const stored = useRuntimeState("world", selectCircle);

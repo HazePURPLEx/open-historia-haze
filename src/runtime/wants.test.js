@@ -110,7 +110,7 @@ test("a skip is told five at most, those his Actions name first, and asked to fi
   const long = normalizeCircle({ people: people.map((p, i) => ({ ...p, wants: `${"to be more than anyone thought she could be ".repeat(5)}${i}`, soFar: "a long way still to go and no money ".repeat(6), owes: "one very large favour ".repeat(8) })) });
   const plain = normalizeCircle({ people: people.map((p) => ({ ...p, wants: "", noWants: true })) });
   const more = (block, options) => block(long, options).length - block(plain, options).length;
-  assert.ok(more(skipCircleBlock, { player: "Rowan Marsh", date: "2016-02-01", to: "2016-03-01" }) <= 1650);
+  assert.ok(more(skipCircleBlock, { player: "Rowan Marsh", date: "2016-02-01", to: "2016-03-01" }) <= 1640);
   assert.ok(advisorCircleBlock(long, { date: "2016-02-01" }).length - advisorCircleBlock(plain, { date: "2016-02-01" }).length <= 600);
   // Nobody he knows: not a word more than before.
   assert.doesNotMatch(skipCircleBlock(normalizeCircle({ people: [stranger] }), { date: "2016-02-01" }), /WANT/);
@@ -176,7 +176,7 @@ test("the history says what changed, and going back puts it as it was", () => {
 
 test("the page after a skip: who waits for him first, then what is over, then the rest", () => {
   const before = world(...["Ann", "Ben", "Cat", "Dee", "Eve"].map((name) => ({ name, group: "people", stage: "friend", wants: "a bakery" })));
-  const after = skip(before, ["circle update | name: Ann | so far: Found a shop", "circle update | name: Ben | ended: got it | so far: It opened", "circle update | name: Cat | so far: The bank said no | asks: yes", "circle update | name: Dee | told: yes"]);
-  assert.deepEqual(peopleChanged(before, after), ["Cat asks for your help: a bakery. The bank said no", "Ben wanted a bakery, and got it. It opened", "Ann, so far: Found a shop", "Dee told you what they want"]);
+  const after = skip(before, ["circle update | name: Ann | so far: Found a shop", "circle update | name: Ben | ended: got it | so far: It opened | owes: a free lunch", "circle update | name: Cat | so far: The bank said no | asks: yes", "circle update | name: Dee | told: yes"]);
+  assert.deepEqual(peopleChanged(before, after), ["Cat asks for your help: a bakery. The bank said no", "Ben wanted a bakery, and got it. It opened. They owe you: a free lunch", "Ann, so far: Found a shop", "Dee told you what they want"]);
   assert.deepEqual(peopleChanged(after, after), []);
 });
