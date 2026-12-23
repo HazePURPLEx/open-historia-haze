@@ -524,6 +524,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** Clemency's long profile of him runs on 25 June, travels on 2 and 11 July, and runs for the first time again on 16 July.
 - **Not known:** whether it is a storyline still open, her card, or only the model. Look at what the skip was told of her.
 
+### B-58 · P1 · What he does in the chat makes no news
+- **State:** open, for Claude B
+- **Found by:** Claude A, 23 Dec 02:30, trunk `bb8c648f`, the owner's own game, at his word ("it genertaed no events"). **Confirmed by:** nobody else yet
+- **What happens:** he faked tapes of Farage, then a dossier. The replies told of front pages, a resignation and two inquiries. Six weeks of skips never mentioned any of it: on 16 June Farage is simply campaigning. Only the vote moved.
+- **Cause:** I rebuilt the skip of 12 May from his snapshot and read what it is sent. It is told the vote stands at 50.3, and nothing of why; the one trace is a note on Pat's card. The way out was an `[EVENT SUMMARY]` that he pastes into Actions, and the AI wrote none. When it did (Cameron), pasting it worked.
+- **What should happen:** he pastes nothing. (1) The next skip is told what he did in the chat since the last one: each new push and country line, by its own `what` and date, as already happened, to be followed up in the news; where it was secret, that nobody knows it was him. (2) An `[EVENT SUMMARY]` in the chief Advisor's reply goes on his Actions by itself as "It happened", with an Undo under the reply.
+- **Watch out:** once, in the next skip, not each skip after. Not twice where he also queued an Action. The AI left out `secret` on both of these: ask for it plainly. 300 characters or so a skip, only when there is something, inside the 5,000.
+
 ### Template: copy this
 
 ```markdown
