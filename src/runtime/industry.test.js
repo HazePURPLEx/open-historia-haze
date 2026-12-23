@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { settleBusiness } from "./businessDays.js";
+import { businessChanged, settleBusiness } from "./businessDays.js";
 import { companyAccountOf, fortuneOf } from "./character.js";
 import { sumsOf, withSumsBegun, withSumsYours } from "./countrySums.js";
 import { BARGAIN, FIRM_SIZES, TRADES, fileFirmLines, firmsFor, makesAYear, withFirmBought } from "./firmsForSale.js";
@@ -212,3 +212,8 @@ test("however a skip is cut, a bought firm with suppliers comes to the same", ()
 });
 
 test("three sizes, each bigger than the last", () => { assert.deepEqual(Object.keys(FIRM_SIZES), ["small", "medium", "large"]); const [s, m, l] = firmsFor(world(), { country: UK, trade: "hotel", date }); assert.ok(s.venture.staff < m.venture.staff && m.venture.staff < l.venture.staff); });
+
+test("the What changed card says a firm he bought is his, not that it started", () => {
+  const w = world([], { fortune: 1e9 }), done = withFirmBought(w, player, { country: "France", trade: "cafe", size: "small" }, { date });
+  assert.match(businessChanged(w, done.world)[0], /^.* Coffee is yours, with its \d+ people\.$/);
+});

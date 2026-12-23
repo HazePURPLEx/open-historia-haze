@@ -76,6 +76,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  {
+    // runtime/firmKnown.js, firmsForSale.js, industry.js, ventures.js suppliedIn (business-rework/plan.md, step 3, "Owning it").
+    id: "2026-12-owning-an-industry",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Own an industry",
+      items: [
+        "Buy a firm that's already there, in any country and any trade: gyms in France, a farm in Kansas, a bank in Cardiff. Press Buy a firm in Ventures, or tell your Advisor.",
+        "It comes with its people, its places and its customers, and its manager stays. A listed company you take over does too. When a country's having bad times, its firms go at half price.",
+        "Choose what each company is known for: cheap, the best, good to work for, or not to be crossed. Each one changes how it earns, and what the country gets from it.",
+        "Let one of yours supply another, the farm to the cafés. Each one takes a tenth off what it costs to run, up to a quarter.",
+        "Lead a trade and own what supplies it, and that country can't do without you. It counts in how much say you have there.",
+      ],
+    }],
+  },
   // His companies in other countries (runtime/ventureAbroad.js, GameUI/ventureAbroad.jsx; business-rework/plan.md, step 1).
   {
     id: "2026-12-companies-abroad",

@@ -21,7 +21,7 @@ export const businessRecap = (before = {}, after = {}, period = {}) => {
   const then = byId(normalizeVentures(before?.ventures).ventures);
   const ventures = normalizeVentures(after?.ventures).ventures.flatMap((venture) => {
     const was = then.get(venture.id);
-    const launched = !EARLY.includes(venture.stage) && venture.stage !== "closed" && (!was || EARLY.includes(was.stage));
+    const launched = !EARLY.includes(venture.stage) && venture.stage !== "closed" && !(venture.bought && !was) && (!was || EARLY.includes(was.stage));
     if (venture.stage === "closed" || (EARLY.includes(venture.stage))) return [];
     const change = venture.audience - (was?.audience || 0);
     const earned = periodResult(venture, was, period);

@@ -15,7 +15,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
+  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
@@ -24,6 +24,9 @@ import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { BasedAt, selectPremises } from "./companyAccount.jsx";
 import { VentureAbroad } from "./ventureAbroad.jsx";
+import { VentureChoices, VentureSentence } from "./ventureStanding.jsx";
+import { FirmsForSale } from "./firmsForSale.jsx";
+import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
 
@@ -143,7 +146,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
   return (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
-        <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market ? <span style={soft}> of {count(venture.market)}</span> : place || client ? <span style={soft}> of {count(reachOf(venture))}</span> : null}</div></div>
+        <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market || place || client ? <span style={soft}> of {count(reachOf(venture))}</span> : null}</div></div>
         {place && <div><div style={soft}>Locations</div><div style={{ fontWeight: 700 }}>{count(venture.sites)}{venture.opening ? <span style={{ color: "#86efac" }}> +{count(venture.opening)}</span> : null}</div></div>}
         <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>
         <div><div style={soft}>Momentum</div><div style={{ color: venture.momentum === "rising" ? "#86efac" : venture.momentum === "falling" ? "#fca5a5" : "white", fontWeight: 700 }}>{MOMENTUM_WORD[venture.momentum]}</div></div>
@@ -173,7 +176,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
       {full && place && !venture.opening && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Full. Open another location to grow, or ${manager} does once what pays for it holds ${fmt(kind.siteCost / SITE_FUNDS)}.` : `Full. Open another location to grow: ${fmt(kind.siteCost)}.`}</div>}
       {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
       {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}
-      {(place || client) && EARNING_STAGES.includes(venture.stage) && fairPrice(venture) > askedPrice(venture) * 1.15 && <div style={soft}>{`At this quality it could charge up to ${fmt(fairPrice(venture), { pence: fairPrice(venture) < 100 })} without losing anyone (now ${fmt(askedPrice(venture), { pence: askedPrice(venture) < 100 })}).`}</div>}
+      {(place || client) && venture.known !== "cheap" && EARNING_STAGES.includes(venture.stage) && fairPrice(venture) > askedPrice(venture) * 1.15 && <div style={soft}>{`At this quality it could charge up to ${fmt(fairPrice(venture), { pence: fairPrice(venture) < 100 })} without losing anyone (now ${fmt(askedPrice(venture), { pence: askedPrice(venture) < 100 })}).`}</div>}
       {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
       {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
@@ -191,7 +194,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff{venture.auto ? "" : `, or hand it to ${manager}`}.</div>}
       {venture.cash && owner !== "identity" && <div style={{ ...soft, color: payer.company ? "#fdba74" : undefined }}>{payer.company ? `Paid in cash: its takings go into your pocket, not ${payer.company}'s account. Untick Paid in cash for them to go there.` : "Paid in cash, into the owner's pocket: its costs are paid from it too."}</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "At the last count the cash ran out" : payer.company ? `At the last count ${payer.company}'s account ran out` : "At the last count your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
-      {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
+      {venture.market > 0 && !place && !client && venture.audience >= reachOf(venture) && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
       {EARNING_STAGES.includes(venture.stage) && !rateOf(venture) && !venture.sale && !(venture.subscription && venture.paying) && !(venture.orders && venture.price) && <div style={soft}>It makes no money yet: set how it makes money (ads, a price, a subscription or orders).</div>}
     </>
   );
@@ -433,15 +436,17 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const [sure, setSure] = useState("");
   const [showClosed, setShowClosed] = useState(false);
   const [abroad, setAbroad] = useState("");
+  const [buying, setBuying] = useState(false), [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const write = async (change) => {
+  const writeWorld = async (change) => {
     setBusy(true);
     setError("");
+    setSaid("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, keepEditedCompanyDecisions(world, { ...world, ventures: change(normalizeVentures(world?.ventures)) }, game?.country || ""), { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, keepEditedCompanyDecisions(world, change(world), game?.country || ""), { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -449,6 +454,12 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
     } finally {
       setBusy(false);
     }
+  };
+  const write = (change) => writeWorld((world) => ({ ...world, ventures: change(normalizeVentures(world?.ventures)) }));
+  // A firm he buys: the money and the company in one change, so that one Undo puts both back.
+  const buy = async (order) => {
+    let note = "";
+    if (await writeWorld((world) => { const done = withFirmBought(world, game?.country || "", order, { date }); if (done.problem) throw new Error(done.problem); note = done.note; return done.world; })) setSaid(`${note}.`);
   };
   const save = async (values) => {
     // Two of one name cannot be kept: say so, rather than close the form on nothing saved.
@@ -486,12 +497,14 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       )}
 
       {!locked && editing === "new" && <VentureForm initial={{ started: date }} others={ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={save} onCancel={() => setEditing(null)} />}
-      {!locked && editing !== "new" && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setEditing("new")}>+ Start a venture</button>}
+      {said && <div role="status" data-no-translate style={{ color: "#86efac", fontSize: "0.78rem", marginBottom: "0.5rem" }}>{said}</div>}
+      {!locked && buying && home && <FirmsForSale game={game} fmt={fmt} busy={busy} onBuy={(order) => void buy(order)} onClose={() => setBuying(false)} />}
+      {!locked && editing !== "new" && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}><button type="button" style={pill(true)} onClick={() => setEditing("new")}>+ Start a venture</button>{home && !buying && <button type="button" style={pill(true)} onClick={() => setBuying(true)}>Buy a firm</button>}</div>}
 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold, country: venture.country, place: venture.place, branchOf: venture.branchOf, openIn: venture.openIn })} onCancel={() => setEditing(null)} />
+        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold, country: venture.country, place: venture.place, branchOf: venture.branchOf, openIn: venture.openIn, known: venture.known, suppliedBy: venture.suppliedBy, bought: venture.bought, staffOrder: venture.staffOrder })} onCancel={() => setEditing(null)} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -516,10 +529,12 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
             ))}
           </div>
           {beforeLaunch(venture) && <LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} />}
+          <VentureSentence record={record} venture={venture} home={home} />
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
           <Tiers venture={venture} fmt={fmt} />
           <PeriodBreakdown venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
+          <VentureChoices record={record} venture={venture} owners={owners} fmt={fmt} locked={locked} busy={busy} onKnown={(known) => void write((v) => withKnown(v, venture.id, known))} onSupplier={(id, on) => void write((v) => withSupplier(v, venture.id, id, on))} />
           <VentureAbroad record={record} venture={venture} home={home} owners={owners} fmt={fmt} locked={locked} busy={busy} open={abroad} onOpen={setAbroad} onAsk={(country) => void write((v) => withOpenIn(v, venture.id, country))} onCancel={(country) => void write((v) => withoutOpenIn(v, venture.id, country))} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}
