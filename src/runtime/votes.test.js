@@ -355,7 +355,7 @@ test("abroad it is his only once he takes a side: no stop, no card, and one line
   const w = usWorld(), when = { from: "2016-10-01", to: "2016-12-01", beats: usBeats };
   assert.equal(voteThatStops(w, when), null);
   assert.deepEqual(voteCards(w, { date: "2016-10-01", beats: usBeats }), []);
-  assert.match(skipVotesBlock(w, when), /Abroad, only for something of his that is about it: US presidential election, 8 November 2016, Hillary Clinton or Donald Trump\.\nAn Action of his that moved a side: characterUpdates line push \| side: Hillary Clinton or Donald Trump/);
+  assert.match(skipVotesBlock(w, when), /Abroad, if what he does is about it: US presidential election, 8 November, Hillary Clinton or Donald Trump\.\nAn Action of his that moved a side: characterUpdates line push \| side: Hillary Clinton or Donald Trump/);
   assert.equal(skipVotesBlock(w, { ...when, orders: false }), "", "nothing where he has no Actions");
   assert.match(advisorVotesBlock(w, { date: "2016-10-01", beats: usBeats }), /\[PUSH\] vote: US presidential election \| side: Hillary Clinton or Donald Trump/);
   const his = usPush(w, CLINTON, "small").world;

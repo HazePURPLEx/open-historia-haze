@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/votesLater.js (docs/integration/votes-after-2016/README.md).
+  {
+    id: "2026-12-votes-after-2016",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "The big votes after 2016",
+      items: [
+        "France votes in 2017 and 2022, Germany in 2017, 2021 and 2025, and America in 2020 and 2024, each on its real day, state by state and region by region.",
+        "Left alone, they go as they really did. Take a side in one and time stops on the day, as it does at home.",
+        "If you've changed history, the vote is between whoever is there now: a President you put in stands again.",
+        "You can stand in them yourself, and whoever wins takes over on the day they really did. A country that's yours holds no such vote.",
+      ],
+    }],
+  },
   // His robots on the Political map, with voices and minds (runtime/regions/his/robots.js, PoliticalMap/squads.js, runtime/workers.js;
   // HazePURPLEx, 2026-12-22: the robots plan, and 2026-12-23: "carry on with the game please").
   {

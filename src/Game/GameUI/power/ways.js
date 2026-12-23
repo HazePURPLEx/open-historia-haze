@@ -26,7 +26,7 @@ export const waysOf = (world, place, { date = "", beats = [], player = "" } = {}
     const seats = seatsOf(world).filter((seat) => seat.country === place && seat.him), running = votes.filter((vote) => vote.race?.him && vote.race.kind !== "rule");
     if (running.length) return way("stand", "Stand for something", running.map((vote) => `${vote.race.title}: ${sharesOf(vote, world).find((side) => side.name === vote.mine)?.share.toFixed(0) ?? 0}%, ${day(vote.date)}`).join("; "), { on: true });
     if (seats.length) return way("stand", "Stand for something", seats.map((seat) => seat.title).join(", "), { on: true });
-    return ladderOf(world, place, { date }).length ? way("stand", "Stand for something", "A council, Parliament, a party or the country") : null;
+    return ladderOf(world, place, { date, beats }).length ? way("stand", "Stand for something", "A council, Parliament, a party or the country") : null;
   };
   const movement = () => {
     if (!mapKnown(world)) return null;

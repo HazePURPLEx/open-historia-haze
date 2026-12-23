@@ -34,6 +34,7 @@ import { citiesIn, placeNamed, provinceTable } from "./regions/provinces.js";
 import { HIT_ON, allHandedBack, behindRace, withHimOut, withLawyer, threatKey, threatOpen, withCalledOff, withThreat, withThreatDone } from "./standoff.js";
 import { THREATS, answerOf, behindHim, behindText, hiddenAs } from "./takeover.js";
 import { VOTES } from "./votes.js";
+import { goesOn, isGone, laterElection, laterParty, laterVote, LATER_COUNTRIES, LATER_DAYS, partiesMissing, stillWho, takesOver } from "./votesLater.js";
 import { takenByHim } from "./wars.js";
 
 export const KINDS = Object.freeze(["council", "parliament", "party", "country", "rule"]);
@@ -82,12 +83,14 @@ const standoffOf = (raw) => {
 };
 export const normalizeRace = (raw) => {
   if (!raw || !KINDS.includes(raw.kind) || !clean(raw.country) || !isGameDate(raw.date)) return null;
-  const sides = list(raw.sides).map((side) => ({ name: clean(side?.name), start: num(side?.start) ?? 0, ...(clean(side?.short, 40) ? { short: clean(side.short, 40) } : {}), ...(side?.rest === true ? { rest: true } : {}) })).filter((side) => side.name).slice(0, SIDES_MOST + 2);
+  const sides = list(raw.sides).map((side) => ({ name: clean(side?.name), start: num(side?.start) ?? 0, ...(clean(side?.short, 40) ? { short: clean(side.short, 40) } : {}), ...(clean(side?.lead, 80) ? { lead: clean(side.lead, 80) } : {}), ...(side?.rest === true ? { rest: true } : {}) })).filter((side) => side.name).slice(0, SIDES_MOST + 2);
   if (!sides.some((side) => !side.rest)) return null;
   return {
     kind: raw.kind, country: clean(raw.country), date: raw.date, begun: isGameDate(raw.begun) ? raw.begun : raw.date, title: clean(raw.title), who: clean(raw.who), sides,
     ...(raw.him === true ? { him: true } : {}), ...(clean(raw.place) ? { place: clean(raw.place) } : {}), ...(clean(raw.town) ? { town: clean(raw.town) } : {}), ...(clean(raw.party) ? { party: clean(raw.party) } : {}),
     ...(clean(raw.government) ? { government: clean(raw.government) } : {}), ...(raw.president === true ? { president: true } : {}), ...(clean(raw.front) ? { front: clean(raw.front) } : {}), ...(clean(raw.as) ? { as: clean(raw.as) } : {}), ...(raw.own === true ? { own: true } : {}),
+    // (One of the big votes after 2016, votesLater.js; `takes`: who takes over from whom, and when.)
+    ...(laterVote(raw.later) ? { later: raw.later } : {}), ...(isGameDate(raw.takes?.on) && clean(raw.takes.name) ? { takes: { on: raw.takes.on, name: clean(raw.takes.name), from: clean(raw.takes.from) } } : {}),
     ...(raw.kind === "rule" ? standoffOf(raw) : {}), ...(isGameDate(raw.left) ? { left: raw.left } : {}), ...(clean(raw.then, 200) ? { then: clean(raw.then, 200) } : {}),
   };
 };
@@ -99,6 +102,7 @@ const TOP = { council: "council seat", parliament: "seat" };
 // i18n-ignore: a party's name in an English sentence ("the Labour Party", "New Dawn").
 export const partyText = (name) => (/\b(?:Party|Democrats|Republicans|Front|Union|Movement|Alliance|League|Left|Greens)\b/.test(name) ? `the ${name}` : name);
 const spokenOf = (race, country) => {
+  if (race.later) { const { name, held } = laterVote(race.later); return { name, held }; }
   const { kind, town, party } = race;
   if (kind === "party") return { name: `Leader of ${partyText(party)}`, held: `the vote to lead ${partyText(party)}` };
   if (kind === "rule") return { name: `The demand for ${withThe(country)}`, held: `the standoff over ${withThe(country)}` };
@@ -111,6 +115,7 @@ const upper = (text) => text.replace(/^./, (first) => first.toUpperCase());
 const toldOf = (race, country) => Object.fromEntries(race.sides.filter((side) => !side.rest).map(({ name, short }) => {
   // (`says`: the whole of it, where "has won" would be the wrong words.)
   if (race.kind === "rule") return [name, name === THEM ? { title: `${upper(withThe(country))} holds out against ${race.as || race.who}`, then: race.threat ? `${race.as || race.who} had said that if they refused, ${THREATS[race.threat].said.replace(" will ", " would ")}${race.done ? ", and it was no bluff" : ""}` : "", says: `The day came and the government of ${withThe(country)} did not give in. Nothing changes hands.` } : { title: `${upper(withThe(country))} gives in to ${race.as || race.who}`, then: race.then || "", says: `The government of ${withThe(country)} has given in to ${race.as || race.who}.` }];
+  if (race.later) return [name, { title: laterVote(race.later).won(short || name), then: race.then || "" }];
   if (race.kind === "country") return [name, { title: race.president ? `${name} wins the presidential election` : `${short || name} win the general election`, then: race.then || "" }];
   const mine = name === race.who;
   return [name, mine ? { title: `${name} elected ${race.title}`, then: race.then || `${name} is now ${race.title}` } : { title: race.kind === "party" ? `${name} to lead ${partyText(race.party)}` : `${short || name} win in ${race.town}`, then: `${race.who} is not elected` }];
@@ -119,8 +124,8 @@ const toldOf = (race, country) => Object.fromEntries(race.sides.filter((side) =>
 export const raceVote = (entry, country = entry.race.country) => {
   const race = entry.race;
   return {
-    id: entry.id, race, beat: "", beats: {}, country, date: race.date, sides: race.sides, scale: SCALE[race.kind], mine: mineIn(race), real: mineIn(race) || race.sides[0].name,
-    ...spokenOf(race, country), told: toldOf(race, country), ...(race.government ? { government: race.government } : {}), ...(race.president ? { president: true } : {}),
+    id: entry.id, race, beat: "", beats: {}, country, date: race.date, sides: race.sides, scale: SCALE[race.kind], mine: mineIn(race), real: laterVote(race.later)?.real || mineIn(race) || race.sides[0].name,
+    ...spokenOf(race, country), told: toldOf(race, country), ...(race.government ? { government: race.government } : {}), ...(race.president ? { president: true } : {}), ...(laterVote(race.later)?.known ? { known: laterVote(race.later).known } : {}),
   };
 };
 
@@ -140,9 +145,23 @@ const withHisName = (world, country, sides) => {
   const led = hisSeats(world, country).find((seat) => seat.kind === "party")?.party, more = led ? Math.max(0, (Number(personStatValue(world, "Public profile")) || 0) - KNOWN_FROM) * HIS_NAME : 0, his = more ? sides.find((side) => fold(side.name) === fold(led)) : null;
   return his ? sides.map((side) => ({ ...side, start: one(side === his ? Math.min(99, side.start + more) : (side.start * (100 - Math.min(99, his.start + more))) / Math.max(1, 100 - his.start)) })) : sides;
 };
+// One of the big votes after 2016. A party that somebody of his leads there is in it too, with who backs it, off the others by their size.
+const startedAs = (world, country) => LATER_COUNTRIES.find((name) => name === country) || LATER_COUNTRIES.find((name) => countryNow(world, name) === country) || "";
+const laterRace = (world, country, { row, date, sides: usual }) => {
+  // (By the name the party has in this vote, whatever it is called by now.)
+  const inIt = (name) => usual.find((side) => side.name === name || (fold(laterParty(world, country, row, side.name)?.name) === fold(name)))?.name || name;
+  const led = seatsOf(world).filter((seat) => seat.kind === "party" && seat.country === country).map((seat) => ({ ...seat, party: inIt(seat.party) })), sides = row.president ? usual : usual.map((side) => { const seat = led.findLast((one) => one.party === side.name); return seat ? { ...side, lead: seat.who } : side; }), more = row.president ? [] : partiesOf(world, country).filter((party) => led.some((seat) => fold(seat.party) === fold(party.name)) && !sides.some((side) => side.name === party.name) && num(party.support?.percent) > 0);
+  const taken = more.reduce((sum, party) => sum + party.support.percent, 0), left = (100 - Math.min(90, taken)) / 100, stand = sides.map((side) => ({ ...side, start: taken ? one(side.start * left) : side.start }));
+  const all = withHisName(world, country, [...stand, ...more.map((party) => ({ name: party.name, ...(clean(party.shortName) && party.shortName !== party.name ? { short: clean(party.shortName, 40) } : {}), start: one(party.support.percent) }))]);
+  const rest = one(100 - all.reduce((sum, side) => sum + side.start, 0)), party = led.find((seat) => seat.him)?.party || "";
+  return { id: row.id, pushes: [], race: { kind: "country", country, date, begun: date, title: headTitle(world, country), who: "", sides: rest > 0 ? [...all, { name: OTHERS, start: rest, rest: true }] : all, ...(row.president ? { president: true } : {}), ...(party ? { party } : {}), later: row.id } };
+};
 // The next general election of a country, from its record: null where it has none, no day for it, or the calendar has a vote of its own.
-export const electionOf = (world, country) => {
+// `calendar`: whether this game's goes on past 2016, so that the big votes after it are held as they were (votesLater.js).
+export const electionOf = (world, country, { calendar = false } = {}) => {
   const profile = country ? getPoliticalProfile(world, country) : null, due = profile?.politicalSystem?.representation === "electoral" ? electionObligationOf(profile.government) : null;
+  const later = calendar ? laterElection(world, country, startedAs(world, country), due) : null;
+  if (later) return laterRace(world, country, later);
   if (!due || (diffGameDays(due.earliestDate, due.latestDate) ?? WINDOW_MOST) >= WINDOW_MOST) return null;
   if (VOTES.some((vote) => vote.next && fold(vote.country) === fold(country) && vote.date >= due.earliestDate && vote.date <= due.latestDate)) return null;
   const sides = withHisName(world, country, standingIn(world, country));
@@ -157,7 +176,12 @@ export const electionOf = (world, country) => {
 const refreshed = (world, entry, country) => {
   if (entry.race.kind === "rule" && !entry.result) { const behind = behindRace(world, { ...entry.race, country }, dayOf(world)); return { ...entry, race: { ...entry.race, behind: behindText(behind), sides: [{ name: entry.race.who, ...(behind.hidden ? { short: entry.race.as } : {}), start: behind.share }, { name: THEM, start: one(100 - behind.share) }] } }; }
   if (entry.race.kind !== "country" || entry.result) return entry;
-  const now = electionOf(world, country);
+  const now = electionOf(world, country, { calendar: Boolean(entry.race.later) });
+  if (entry.race.later && now?.id !== entry.id) {
+    // (One he stands in goes with the record, where that has it on another day.)
+    const due = entry.race.who ? electionObligationOf(getPoliticalProfile(world, country)?.government) : null;
+    return due && (compareGameDates(entry.race.date, due.earliestDate) < 0 || compareGameDates(entry.race.date, due.latestDate) > 0) ? { ...entry, race: { ...entry.race, date: due.latestDate } } : entry;
+  }
   if (!now) return entry;
   const ours = entry.race.sides.filter((side) => side.name === entry.race.who), rows = now.race.sides.filter((side) => side.name !== entry.race.party || !ours.length);
   // (A candidate of his for president stands where the party he stands for would, or takes from all of them.)
@@ -165,12 +189,22 @@ const refreshed = (world, entry, country) => {
   const sides = ours.length ? [...ours, ...rows.map((side) => ({ ...side, start: one((side.start * (100 - taken)) / rest) }))] : now.race.sides;
   return { ...entry, race: { ...now.race, ...(ours.length ? { who: entry.race.who, him: entry.race.him, party: entry.race.party } : {}), sides } };
 };
+// Whether any of them can fall on a day, by the days alone: asked on every day of a skip, and most have none.
+export const raceDay = (world, on, { calendar = false } = {}) => {
+  const dueOn = (country) => electionObligationOf(getPoliticalProfile(world, country)?.government)?.latestDate === on;
+  return (calendar && LATER_DAYS.has(on)) || list(world?.votes).some((entry) => entry?.race && !entry.result && (entry.race.date === on || (entry.race.kind === "country" && dueOn(entry.race.country)))) || Boolean(clean(world?.person?.home) && dueOn(world.person.home));
+};
 // Every race there is: those saved, as votes, and home's next election. `kept`: normalizeVotes' own.
 // `on`: only which are on that day is asked, and nothing is worked out for a demand on another.
-export const racesOf = (world, kept, home, { on = "" } = {}) => {
-  const mine = kept.filter((entry) => entry.race && !entry.race.own && !entry.race.off).map((entry) => { const country = countryNow(world, entry.race.country), now = on && entry.race.kind === "rule" && entry.race.date !== on ? entry : refreshed(world, entry, country); return { ...raceVote(now, country), pushes: entry.pushes, ...(entry.result ? { result: entry.result } : {}) }; });
-  const next = home && !mine.some((vote) => vote.race.kind === "country" && vote.country === home && !vote.result) ? electionOf(world, home) : null;
-  return next && !mine.some((vote) => vote.id === next.id) ? [...mine, { ...raceVote(next, home), pushes: [] }] : mine;
+// `calendar`: the big votes after 2016 are there too, each as its country's next.
+export const racesOf = (world, kept, home, { on = "", calendar = false } = {}) => {
+  // (One he had a hand in, of a country that has since become his: it holds no such vote.)
+  const held = (entry) => !entry.race.later || entry.result || entry.race.who || electionOf(world, countryNow(world, entry.race.country), { calendar: true })?.id === entry.id;
+  const mine = kept.filter((entry) => entry.race && !entry.race.own && !entry.race.off && held(entry)).map((entry) => { const country = countryNow(world, entry.race.country), now = on && entry.race.kind === "rule" && entry.race.date !== on ? entry : refreshed(world, entry, country); return { ...raceVote(now, country), pushes: entry.pushes, ...(entry.result ? { result: entry.result } : {}) }; });
+  const asked = calendar && (!on || LATER_DAYS.has(on)) ? LATER_COUNTRIES.map((name) => countryNow(world, name)).filter((country) => country && country !== home) : [];
+  const next = [home, ...asked].filter((country) => country && !mine.some((vote) => vote.race.kind === "country" && vote.country === country && !vote.result))
+    .map((country) => [country, electionOf(world, country, { calendar })]).filter(([country, entry]) => entry && (country === home || entry.race.later) && !mine.some((vote) => vote.id === entry.id));
+  return next.length ? [...mine, ...next.map(([country, entry]) => ({ ...raceVote(entry, country), pushes: [] }))] : mine;
 };
 
 // --- What he holds ----------------------------------------------------------------------------------------------------------
@@ -292,7 +326,7 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
     return { race: { kind, country, date: addGameDays(date, DAYS.party), begun: date, title: `Leader of ${partyText(party.name)}`, who, ...(him ? { him } : {}), party: party.name, sides: sidesWith(who, start, against.length ? against : [{ name: "The party's own choice", share: 1 }]) } };
   }
   // The country: whoever leads a party goes into the election at its head. For president, he is a candidate.
-  const next = electionOf(world, country);
+  const next = electionOf(world, country, { calendar: goesOn(beats) });
   if (!next || compareGameDates(next.race.date, date) <= 0) return { problem: VOTES.some((vote) => vote.next && fold(vote.country) === fold(country) && vote.date > date) ? `The next election in ${withThe(country)} has its candidates already. Take a side in it instead.` : `No election has a day in ${withThe(country)} yet.` };
   if (!next.race.president) {
     if (next.race.party && him) return { problem: `You already lead ${partyText(next.race.party)} into the general election.` };
@@ -300,9 +334,10 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
   }
   const saved = list(world?.votes).find((entry) => entry?.id === next.id && entry.race?.who);
   if (saved) return { problem: `${saved.race.who} is already standing for president.` };
-  const theirs = party ? next.race.sides.find((side) => side.name === party.name)?.start || 0 : 0, pull = pullOf(world, country, about), start = between(party ? theirs * 0.9 + pull * 0.3 : 1 + pull * 0.6, 1, MOST);
-  const rows = next.race.sides.filter((side) => side.name !== party?.name).map((side) => ({ name: side.name, share: side.start, ...(side.short ? { short: side.short } : {}) }));
-  return { id: next.id, race: { ...next.race, begun: date, title: next.race.title || "President", who, ...(him ? { him } : {}), ...(party || clean(row.party) ? { party: party?.name || clean(row.party) } : { party: undefined }), sides: sidesWith(who, start, rows) } };
+  const its = next.race.sides.find((side) => !side.rest && fold(side.name) === fold(party?.name || row.party)) || (next.race.later && party ? next.race.sides.find((side) => laterParty(world, country, laterVote(next.race.later), side.name)?.id === party.id) : null);
+  const theirs = its?.start || 0, pull = pullOf(world, country, about), start = between(its || party ? theirs * 0.9 + pull * 0.3 : 1 + pull * 0.6, 1, MOST);
+  const rows = next.race.sides.filter((side) => side !== its && side.name !== party?.name).map((side) => ({ name: side.name, share: side.start, ...(side.short ? { short: side.short } : {}) }));
+  return { id: next.id, race: { ...next.race, begun: date, title: next.race.title || "President", who, ...(him ? { him } : {}), ...(its || party || clean(row.party) ? { party: its?.name || party?.name || clean(row.party) } : { party: undefined }), sides: sidesWith(who, start, rows) } };
 };
 // He stands, or puts somebody up, or steps down, or gives a seat up, or, leading the country, calls its election: { world, note } or { world, problem }. `row`: a [STAND] line's
 // (powerLines.js) or the screen's. `mayWin`: from an Action of his, which may say that it is won.
@@ -399,7 +434,10 @@ export const afterRace = (world, vote) => {
     if (result.side !== race.who || !party || first?.id !== party.id || !picks(world, country, "legislative")) return { world, then: "" };
     return { world: withLeader(world, country, race.who, ["headOfGovernment"], title), then: `${race.who} is now ${race.title}, and ${title}` };
   }
-  const { party, same, leader } = governsAfter(world, vote), row = partyNamed(world, country, party), government = getPoliticalProfile(world, country)?.government || {};
+  const later = laterVote(race.later);
+  if (later && result.side !== race.who) return afterLater(world, vote, later);
+  if (later) { world = partiesMissing(world, country, later, votedFor(race, result)).reduce((all, one) => operated(all, { op: "create-party", polityKey: country, party: one }), world); }
+  const { party, same, leader } = governsAfter(world, vote), row = partyNamed(world, country, party) || (later && party ? laterParty(world, country, later, party) : null), government = getPoliticalProfile(world, country)?.government || {};
   let next = world;
   // How they voted is how they stand from now on.
   for (const side of vote.sides) if (!side.rest) { const theirs = partyNamed(world, country, side.name === race.who ? race.party : side.name); if (theirs) next = operated(next, { op: "set-party-support", polityKey: country, partyId: theirs.id, percent: Math.round(result.shares[side.name] || 0) }); }
@@ -408,9 +446,41 @@ export const afterRace = (world, vote) => {
   const nameOf = (holder) => clean(holder?.name || holder), offices = decides === "president" ? ["headOfState", ...(samePerson(nameOf(government.headOfGovernment), nameOf(government.headOfState)) ? ["headOfGovernment"] : [])] : ["headOfGovernment"], leads = leaderOf(world, country).name;
   if (decides && leader && !samePerson(leader, leads)) next = withLeader(next, country, leader, offices, title);
   const due = electionObligationOf(government);
-  if (due) { const day = yearsOn(result.date, TERM[country] || TERM_USUAL); next = withGovernment(next, country, { nextElection: { status: "scheduled", kind: due.kind, earliestDate: day, latestDate: day } }); }
+  if (later) next = withGovernment(next, country, { nextElection: { ...later.next } });
+  else if (due) { const day = yearsOn(result.date, TERM[country] || TERM_USUAL); next = withGovernment(next, country, { nextElection: { status: "scheduled", kind: due.kind, earliestDate: day, latestDate: day } }); }
   const then = !decides ? "" : leader ? (samePerson(leader, leads) ? `${leader} stays ${title}` : `${leader} becomes ${title}`) : `Its leader becomes ${title}`;
   return { world: next, then };
+};
+// One of the big votes after 2016, won by anybody but him: how the parties stand from now on, when they vote again, and who takes over and
+// when (withLaterIn). `race`: what is kept of that.
+const votedFor = (race, result) => ({ ...result.shares, ...(race.who && race.party ? { [race.party]: result.shares[race.who] ?? 0 } : {}) });
+const afterLater = (world, { result, race, country }, row) => {
+  let next = partiesMissing(world, country, row, votedFor(race, result)).reduce((all, party) => operated(all, { op: "create-party", polityKey: country, party }), world);
+  if (!row.runoff) for (const side of race.sides) { const party = !side.rest && (laterParty(next, country, row, side.name) || partyNamed(next, country, side.name)); if (party) next = operated(next, { op: "set-party-support", polityKey: country, partyId: party.id, percent: Math.round(result.shares[side.name] || 0) }); }
+  next = withGovernment(next, country, { nextElection: { ...row.next } });
+  const won = race.sides.find((side) => side.name === result.side), now = leaderOf(world, country), title = headTitle(world, country);
+  const name = won.lead || (race.president && won.short) || partyLeader(world, country, won.name, result.date) || peopleOf(world, country, won.name, result.date)[0]?.name || "", on = takesOver(row, result.date);
+  if (!name) return { world: next, then: "" };
+  if (samePerson(name, now.name)) return { world: next, then: `${name} stays ${title}` };
+  return { world: next, then: `${name} becomes ${title} on ${formatGameDateReadable(on)}`, race: { takes: { on, name, from: now.name } } };
+};
+// Whoever one of them chose takes over on the day, with who governs beside them: only from the one who held it then, as he may have seen
+// anybody into it since.
+export const withLaterIn = (world, date) => list(world?.votes).filter((entry) => entry?.race?.takes?.on === date && entry.result && laterVote(entry.race.later)).reduce((next, { race, result }) => {
+  const country = countryNow(next, race.country), row = laterVote(race.later), now = country ? leaderOf(next, country) : { name: "" };
+  // (The story may have sworn them in itself: then it is their government that is still to come. Or whoever stands in by law has the office.)
+  const name = stillWho(next, country, row, result.side, race.takes.name), there = samePerson(now.name, name);
+  if (!now.name || !name || !(there || [race.takes.from, ...list(row.acting)].some((who) => samePerson(now.name, who))) || takenByHim(next, country) || isGone(next, country) || !elects(next, country)) return next;
+  const party = laterParty(next, country, row, result.side) || partyNamed(next, country, result.side), beside = list(row.with?.[party?.id]).filter((id) => partiesOf(next, country).some((one) => one.id === id));
+  const led = there ? next : withInFront(next, country, name, now.title || headTitle(next, country));
+  return party && ruling(next, country)[0]?.id !== party.id ? operated(led, { op: "form-coalition", polityKey: country, rulingPartyIds: [party.id], coalitionPartyIds: [party.id, ...beside], coalitionName: row.called?.[party.id] || (beside.length ? `Coalition led by ${party.shortName || party.name}` : `${party.shortName || party.name} government`) }) : led;
+}, world);
+// A country's record with somebody else's name in its leader's offices, and nothing else of it touched.
+export const ledBy = (world, country, name) => {
+  const byPolity = world?.politicalActors?.byPolity || {}, key = Object.keys(byPolity).find((one) => one === country || countryNow(world, one) === country), actor = byPolity[key], now = leaderOf(world, country).name;
+  if (!actor || !now) return world;
+  const swap = (held) => (typeof held === "string" ? (samePerson(held, now) ? name : held) : held && samePerson(held.name, now) ? { ...held, name } : held), swapped = (of, keys) => Object.fromEntries(keys.filter((one) => of?.[one]).map((one) => [one, swap(of[one])]));
+  return { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...byPolity, [key]: { ...actor, ...swapped(actor, ["leader"]), government: { ...actor.government, ...swapped(actor.government, ["headOfState", "headOfGovernment"]) } } } } };
 };
 const withGovernment = (world, country, change) => {
   const byPolity = world?.politicalActors?.byPolity || {}, key = Object.keys(byPolity).find((name) => name === country || countryNow(world, name) === country);
@@ -427,9 +497,9 @@ export const withElectionCalled = (world, country, { date = "" } = {}) => {
 };
 
 // What anyone can stand for in a country, for the screen: [{ kind, name, say, days }].
-export const ladderOf = (world, country, { date = "" } = {}) => {
+export const ladderOf = (world, country, { date = "", beats = [] } = {}) => {
   if (!elects(world, country)) return [];
-  const next = electionOf(world, country), title = headTitle(world, country);
+  const next = electionOf(world, country, { calendar: goesOn(beats) }), title = headTitle(world, country);
   return [
     { kind: "council", name: seatWords(country, "council")[0], days: DAYS.council }, { kind: "parliament", name: seatWords(country, "parliament")[0], days: DAYS.parliament }, { kind: "party", name: "Leader of a party", days: DAYS.party },
     ...(next && isGameDate(date) && (diffGameDays(date, next.race.date) ?? 0) > 0 && title ? [{ kind: "country", name: title, days: diffGameDays(date, next.race.date), date: next.race.date, president: Boolean(next.race.president) }] : []),

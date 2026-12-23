@@ -10,9 +10,7 @@
 //           own totals), and `electors`: how many each state sends, by the count of 2010
 // Fifty states and the capital. Puerto Rico, with the Virgin Islands, and Guam, with the other islands of the Pacific, are America's too.
 // "Washington" by itself is the capital: the state on the other coast is Washington State.
-export const AMERICA = Object.freeze({
-  country: "United States", capital: "Washington DC",
-  provinces: {
+const PROVINCES = {
     California: { people: 38.97e6, out: 6.2, made: 49317, towns: "Los Angeles, San Francisco, San Diego", clinton: 8753788, trump: 4483810, others16: 943997, electors: 55 },
     Texas: { people: 27.39e6, out: 4.4, made: 45914, towns: "Houston, Dallas, Austin, San Antonio", clinton: 3877868, trump: 4685047, others16: 406311, electors: 38 },
     Florida: { people: 20.14e6, out: 5.4, made: 34234, towns: "Miami, Orlando, Tampa, Jacksonville", clinton: 4504975, trump: 4617886, others16: 297178, electors: 29 },
@@ -66,7 +64,36 @@ export const AMERICA = Object.freeze({
     Vermont: { people: 0.64e6, out: 3.6, made: 36805, towns: "Burlington, Montpelier", clinton: 178573, trump: 95369, others16: 41125, electors: 3 },
     Wyoming: { people: 0.58e6, out: 4.1, made: 52955, towns: "Cheyenne, Casper", clinton: 55973, trump: 174419, others16: 25457, electors: 3 },
     Guam: { people: 0.27e6, out: 7, made: 21585, towns: "With the Northern Marianas and American Samoa. American, without a vote for president" },
-  },
+};
+// Each state's vote in 2020 and 2024: [Democrat, Republican, Democrat, Republican], in % (docs/integration/votes-after-2016/README.md has where from:
+// about a dozen looked up, the rest as known, to about a third of a point). Weighed by how many voted there in 2016.
+const LATER = Object.freeze({
+  Alabama: [36.6, 62, 34.1, 64.6], Alaska: [42.8, 52.8, 41.4, 54.5], Arizona: [49.4, 49.1, 46.7, 52.2], Arkansas: [34.8, 62.4, 33.6, 64.2],
+  California: [63.5, 34.3, 58.5, 38.3], Colorado: [55.4, 41.9, 54.1, 43.1], Connecticut: [59.3, 39.2, 56.4, 41.9],
+  Delaware: [58.7, 39.8, 56.5, 41.8], "Washington DC": [92.1, 5.4, 90.3, 6.5], Florida: [47.9, 51.2, 43, 56.1], Georgia: [49.5, 49.2, 48.5, 50.7],
+  Hawaii: [63.7, 34.3, 60.6, 37.5], Idaho: [33.1, 63.8, 30.4, 66.9], Illinois: [57.5, 40.6, 54.4, 43.5], Indiana: [41, 57, 39.6, 58.6],
+  Iowa: [44.9, 53.1, 42.5, 55.7], Kansas: [41.6, 56.2, 41, 57.2], Kentucky: [36.2, 62.1, 33.9, 64.5], Louisiana: [39.9, 58.5, 38.2, 60.2],
+  Maine: [53.1, 44, 52.4, 45.5], Maryland: [65.4, 32.2, 62.6, 34.1], Massachusetts: [65.6, 32.1, 61.2, 36], Michigan: [50.6, 47.8, 48.3, 49.7],
+  Minnesota: [52.4, 45.3, 50.9, 46.7], Mississippi: [41.1, 57.6, 38, 60.9], Missouri: [41.4, 56.8, 40.1, 58.5], Montana: [40.5, 56.9, 38.5, 58.4],
+  Nebraska: [39.2, 58.2, 38.9, 59.3], Nevada: [50.1, 47.7, 47.5, 50.6], "New Hampshire": [52.7, 45.4, 50.7, 47.9],
+  "New Jersey": [57.3, 41.4, 52, 46.1], "New Mexico": [54.3, 43.5, 51.9, 45.9], "New York": [60.9, 37.7, 55.9, 43.3],
+  "North Carolina": [48.6, 49.9, 47.7, 50.9], "North Dakota": [31.8, 65.1, 30.5, 67], Ohio: [45.2, 53.3, 43.9, 55.1],
+  Oklahoma: [32.3, 65.4, 31.9, 66.2], Oregon: [56.5, 40.4, 55.3, 41], Pennsylvania: [50, 48.8, 48.7, 50.4], "Rhode Island": [59.4, 38.6, 55.5, 41.8],
+  "South Carolina": [43.4, 55.1, 40.4, 58.2], "South Dakota": [35.6, 61.8, 34.2, 63.4], Tennessee: [37.5, 60.7, 34.5, 64.2],
+  Texas: [46.5, 52.1, 42.5, 56.1], Utah: [37.6, 58.1, 37.8, 59.4], Vermont: [66.1, 30.7, 63.2, 32.3], Virginia: [54.1, 44, 51.8, 46.1],
+  "Washington State": [58, 38.8, 57.2, 39], "West Virginia": [29.7, 68.6, 28.1, 70], Wisconsin: [49.5, 48.8, 48.7, 49.6],
+  Wyoming: [26.6, 69.9, 25.8, 71.6],
+});
+// Electors by the count of 2020, where it changed them.
+const ELECTORS_24 = Object.freeze({ Texas: 40, Florida: 30, Colorado: 10, Montana: 4, "North Carolina": 16, Oregon: 8, California: 54, Illinois: 19, Michigan: 15, "New York": 28, Ohio: 17, Pennsylvania: 19, "West Virginia": 4 });
+const apart = (maine, nebraska) => ({ Maine: { side: "Republican Party", over: "Democratic Party", by: maine, electors: 1 }, Nebraska: { side: "Democratic Party", over: "Republican Party", by: nebraska, electors: 1 } });
+const later = (provinces) => Object.fromEntries(Object.entries(provinces).map(([name, one]) => {
+  const said = LATER[name], cast = (one.clinton || 0) + (one.trump || 0) + (one.others16 || 0), of = (share) => (cast * share) / 100;
+  return [name, said ? { ...one, dem20: of(said[0]), rep20: of(said[1]), others20: of(100 - said[0] - said[1]), dem24: of(said[2]), rep24: of(said[3]), others24: of(100 - said[2] - said[3]), electors24: ELECTORS_24[name] ?? one.electors } : one];
+}));
+export const AMERICA = Object.freeze({
+  country: "United States", capital: "Washington DC",
+  provinces: later(PROVINCES),
   // Other names a place in it goes by.
   names: {
     "Washington DC": ["Washington", "Washington, D.C.", "Washington D.C.", "District of Columbia", "D.C.", "Capitol Hill", "White House", "The White House"],
@@ -92,5 +119,10 @@ export const AMERICA = Object.freeze({
   votes: { election: { sides: { "Democratic Party": "clinton", "Republican Party": "trump", Others: "others16" }, electors: "electors", apart: { Maine: { side: "Republican Party", over: "Democratic Party", by: 13.3, electors: 1 }, Nebraska: { side: "Democratic Party", over: "Republican Party", by: 22.8, electors: 1 } } }, "us-president-2016": {
     sides: { "Hillary Clinton": "clinton", "Donald Trump": "trump", Others: "others16" }, electors: "electors",
     apart: { Maine: { side: "Donald Trump", over: "Hillary Clinton", by: 13.3, electors: 1 }, Nebraska: { side: "Hillary Clinton", over: "Donald Trump", by: 22.8, electors: 1 } },
-  } },
+  },
+  // (`whole`: the country's own figure, which the states' come to within a third of a point. How far the two districts stood from their
+  // states is about right: it decides nothing unless he moves them.)
+  "us-president-2020": { sides: { "Democratic Party": "dem20", "Republican Party": "rep20", Others: "others20" }, electors: "electors", whole: { "Democratic Party": 51.3, "Republican Party": 46.8, Others: 1.9 }, apart: apart(16.5, 25.6) },
+  "us-president-2024": { sides: { "Democratic Party": "dem24", "Republican Party": "rep24", Others: "others24" }, electors: "electors24", whole: { "Democratic Party": 48.3, "Republican Party": 49.8, Others: 1.9 }, apart: apart(16, 25) },
+  },
 });

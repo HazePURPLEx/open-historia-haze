@@ -20,14 +20,13 @@
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
-import { electionWhen } from "../electionSchedule.js";
 import { compareGameDates } from "../gameDates.js";
 import { armyIn, leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
 import { hisArmies, leadsOf, liveWars, ownArmy, sideIn } from "../wars.js";
-import { coloursOf } from "../votes.js";
+import { coloursOf, nextElectionOf } from "../votes.js";
 import { ownText, warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
@@ -110,12 +109,12 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
         value: (id) => { const one = lead(id); return one && { side: main.findIndex(({ name }) => name === one.name), by: one.by }; }, say: ({ side, by }) => `${main[side] ? called(main[side].name) : "Others"} by ${percent(by)}`, short: ({ by }) => percent(by) });
       continue;
     }
-    const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length;
+    const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length, called = (name) => vote.sides.find((side) => side.name === name)?.short || name;
     layers.push({
-      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => name), ...(vote.colours ? { colours: vote.colours } : {}), ...(realVote(from, vote.id)?.electors ? { whole: true } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
+      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => called(name)), ...(vote.colours || vote.race?.later ? coloursOf(vote, world) : {}), ...(realVote(from, vote.id)?.electors ? { whole: true } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
       value: (id) => { const shares = here.at.get(id); if (!shares) return null; const of = (name) => shares.find((side) => side.name === name)?.share ?? 0; return two ? of(second) - of(first) : of(aheadIn(shares).name); },
       // (With others in it, a lead is only a lead: nobody's share can be read from it.)
-      say: (lead) => (two && !only ? `${lead >= 0 ? second : first} by ${percent(Math.abs(lead))}` : two ? `${lead >= 0 ? second : first} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two && only ? percent(50 + Math.abs(lead) / 2) : percent(Math.abs(lead))),
+      say: (lead) => (two && !only ? `${called(lead >= 0 ? second : first)} by ${percent(Math.abs(lead))}` : two ? `${called(lead >= 0 ? second : first)} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two && only ? percent(50 + Math.abs(lead) / 2) : percent(Math.abs(lead))),
     });
   }
   // Everybody as they stand with one country: the one picked, else his own.
@@ -195,7 +194,7 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
     { key: "headOfState", name: "Head of state", say: army || samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
     { key: "leader", name: "Runs the government", say: army ? "" : leader.name },
     { key: "inPower", name: "In power", say: army ? "" : parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
-    { key: "election", name: "Next election", say: electionWhen(government) },
+    { key: "election", name: "Next election", say: nextElectionOf(world, country, { date: on, beats }).when },
     ...(() => {
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
       return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];

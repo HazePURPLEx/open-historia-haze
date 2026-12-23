@@ -50,7 +50,11 @@ const led = (name) => ({ politicalActors: { byPolity: { [UK]: { government: { he
 test("what has gone another way is read off the records", () => {
   assert.equal(leaderInHistory(UK, "2016-07-01"), "David Cameron");
   assert.equal(leaderInHistory(UK, "2016-07-13"), "Theresa May");
-  assert.equal(leaderInHistory("France", "2016-07-13"), "", "the calendar says nothing of France");
+  assert.equal(leaderInHistory("Spain", "2016-07-13"), "", "the calendar says nothing of Spain");
+  // The big votes after 2016 say who led where they are held.
+  assert.deepEqual(["2016-07-13", "2017-05-13", "2017-05-14", "2024-01-01"].map((day) => leaderInHistory("France", day)), ["François Hollande", "François Hollande", "Emmanuel Macron", "Emmanuel Macron"]);
+  assert.deepEqual(["2016-07-13", "2017-02-01", "2022-01-01", "2025-02-01"].map((day) => leaderInHistory("United States", day)), ["Barack Obama", "Donald Trump", "Joe Biden", "Donald Trump"]);
+  assert.deepEqual(["2016-07-13", "2021-12-08", "2025-05-06"].map((day) => leaderInHistory("Germany", day)), ["Angela Merkel", "Olaf Scholz", "Friedrich Merz"]);
   assert.deepEqual(historyOfCountry({ ...led("David Cameron"), votes: [] }, UK, "2016-07-01"), []);
   // His own game on 21 July: Remain won and George Osborne leads.
   const world = { ...led("George Osborne"), votes: [{ id: "eu-referendum-2016", result: { side: "Remain" } }, { id: "london-mayor-2016", result: { side: "Sadiq Khan" } }], character: { identities: [{ name: "The Emperor", fame: 90, status: "active" }] } };

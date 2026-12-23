@@ -20940,7 +20940,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         people: humanCountriesOf(bundle.game),
         round: bundle.game.round,
         segmentIndex,
-        ...(votesHere(bundle) ? { decided: (polity, schedule) => votedHere(ledgerWorld, polity, schedule, calendarBeats()) } : {}),
+        ...(votesHere(bundle) ? { decided: (polity, schedule) => votedHere(ledgerWorld, polity, schedule, calendarBeats(), originDate) } : {}),
       });
       // (Ids for an answer a life's skip has no field for, gameplaySchemas.js LIFE_DROPPED_IMPACTS, unless one of the
       // author's scripted events asks for them.)
@@ -22519,7 +22519,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
       const placed = splitRegionLines(world, war.rest, { events: merged.events, orders, country: homeNow(world) });
-      const { pushes, stands, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, beats, player: normalizeString(context.bundle.game?.country) });
+      const { pushes, stands, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, to, beats, player: normalizeString(context.bundle.game?.country) });
       const refused = [...war.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));

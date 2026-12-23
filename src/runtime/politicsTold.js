@@ -4,7 +4,8 @@
 import { officeText, withThe } from "./hisOffice.js";
 import { countriesHeLeads, frontedFor, hisOffices, leadersChanged, samePerson } from "./leadersChanged.js";
 import { normalizeLaws } from "./laws.js";
-import { homeNow, votesTold, VOTES, wonByText } from "./votes.js";
+import { homeNow, normalizeVotes, votesTold, VOTES, wonByText } from "./votes.js";
+import { laterVote } from "./votesLater.js";
 
 export const politicsChanged = (before, after, { player = "" } = {}) => {
   const lines = [], home = homeNow(after);
@@ -14,6 +15,8 @@ export const politicsChanged = (before, after, { player = "" } = {}) => {
   for (const result of votesTold(after, before)) {
     const vote = VOTES.find((one) => one.id === result.id);
     if (vote) lines.push(`${vote.name}: ${result.side} won, ${wonByText(after, result)}.`);
+    const race = vote ? null : normalizeVotes(after?.votes).find((one) => one.id === result.id)?.race, later = laterVote(race?.later);
+    if (later) lines.push(`${later.name}: ${race.sides.find((side) => side.name === result.side)?.short || result.side} won, ${wonByText(after, result)}.`);
   }
   for (const { country, to } of leadersChanged(before, after)) if (country === home && !has.some((one) => one.country === country && one.leads) && !frontedFor(after).some((one) => one.country === country)) lines.push(`${to} now leads ${withThe(country)}.`);
   const held = frontedFor(before);

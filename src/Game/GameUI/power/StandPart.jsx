@@ -20,7 +20,7 @@ const ledBy = (world, place) => hisSeats(world, place).find((seat) => seat.kind 
 export function StandPart({ world, place, when, player, round, leads, mine, wanted }) {
   const { date } = when;
   const [form, setForm] = useState(() => (wanted ? { kind: "parliament", in: wanted, party: ledBy(world, place) } : null)), [calling, setCalling] = useState(false), { busy, error, setError, write } = useSaid({ player, date, round });
-  const ladder = ladderOf(world, place, { date }), held = seatsOf(world).filter((seat) => seat.country === place), running = openVotes(world, when).filter((vote) => vote.country === place && vote.race?.who && vote.race.kind !== "rule");
+  const ladder = ladderOf(world, place, when), held = seatsOf(world).filter((seat) => seat.country === place), running = openVotes(world, when).filter((vote) => vote.country === place && vote.race?.who && vote.race.kind !== "rule");
   if (!ladder.length && !held.length) return null;
   const parties = (getPoliticalProfile(world, place)?.parties || []).filter((party) => party.support?.percent > 0), own = held.find((seat) => seat.him && seat.kind === "party");
   const say = (row) => write((now) => withStand(now, { country: place, ...row }, when), () => { setForm(null); setCalling(false); });
