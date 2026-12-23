@@ -18,6 +18,30 @@ He asked (02:26): "how would stuf like opnion on europe matter after brexit?" It
 
 **When a question is settled it leaves a mark.** The places that lost are less happy with whoever governs and readier to back somebody new, by how far they were on the losing side. It heals over about two years, and sooner if somebody gives them what they wanted. It is what the next question grows from: Leave wins and Scotland asks again; Remain wins, as in his game, and the North and the Midlands feel ignored. A second vote on the same thing starts from where the region is then, not from the first result. No movement starts by itself: the mood is there for him, or a party that is there already, to pick up.
 
+## Adding a stat later
+He asked (02:27): "create a way for us to add more option in future to add more stats to regions that can be updated/tracked". So nothing in the map, the card, the loop, the save or the AI's text names a stat. They all read **one list, `REGION_STATS`**, and the first ones (people, out of work, made per person, happy with the government) are rows in it like any other. A new stat is one row and its test:
+
+| Field | What it says | Example: crime |
+|---|---|---|
+| `key`, `name`, `say` | What it is called, and how a value is written | `crime`, "Crime", "62 per 1,000" |
+| `joins` | How the regions make the country's: `sum` (people), `average` by people (out of work), or `own` (the country has none) | `average` |
+| `from` | The country stat it follows, if any, and how closely | `safety`, turned round |
+| `start` | Real figures by region where we have them, else a rule, so every country has one at once | figures for Britain, a rule for the rest |
+| `day` | What moves it in a day: a pure sum from the region, the country and what is there | falls with work, rises where people are out of it |
+| `moves` | What the AI's line and his Actions may set, and by how much a small, medium, large or huge one is | yes |
+| `notice` | **What he notices when it moves. A row with none is refused by its test** | shops there lose stock, a politician there wants help |
+| `card`, `colour` | Where it stands on the card, and whether the map can be coloured by it | after work, yes |
+| `tell` | Whether the AI is told, and in how many characters | only when it is far from the country's |
+
+- **Tracked:** every row keeps its value on the 1st of each month, 24 months back, then one a year. The card draws it as a small line, with what moved it most. Only for regions that are awake.
+- **An old save meets a new stat:** it starts at its `start` on the day the save is opened. Nothing is asked of the AI and nothing else changes. A stat taken out is left in the save, unread.
+- **A scenario can bring its own rows,** with a start and a rule from a short list of ready ones (follows a country stat, grows with something of his, fades). A robotics scenario could have "Robots per 1,000 people". A scenario's row can never run code.
+- **The card shows six at most.** More go behind "Show all", so that it stays a card and not a spreadsheet.
+- **The tests go over the list,** not over names: they add up, one skip is the same as two, an Action sets it, an old save opens, it has something he notices. A new row is tested by being there.
+- **The country's 15 should be read the same way** where they are not already (`PARTS` in `countryParts.js` nearly is). One shape for both, so that a stat can be added to the country, to regions, or to both.
+
+Next in line, none of them built with 5b: crime, housing, schools, hospitals, robots.
+
 ## What moves one
 - The country, through the distance above. Growth reaches places with work first.
 - What he builds there: jobs first go to people out of work, then to people who move in. They come from the other regions, so the total holds.
