@@ -9,7 +9,7 @@ import { HEADS } from "./countryParts.js";
 import { sumsOf, withStatPushes, withSumsBegun } from "./countrySums.js";
 import { addGameDays } from "./gameDates.js";
 import { goodTimesOf, moreFor, moreFrom } from "./goodTimes.js";
-import { boostOf, expectedMonthly, normalizeVentures, usualOf, venturesOwners } from "./ventures.js";
+import { boostOf, businessTrade, expectedMonthly, normalizeVentures, usualOf, venturesOwners } from "./ventures.js";
 
 const ME = "Rowan", START = "2016-01-05", HOME = "United Kingdom";
 const COUNTRIES = [HOME, "Germany", "France"];
@@ -61,6 +61,17 @@ test("it's found by so many more people, where the business is, and nothing else
   assert.ok(pace(good, "app-de").grows > pace(still, "app-de").grows);
   // The one at home, by where he lives.
   assert.equal(moreFor(app, venturesOwners(boom(still, HOME, "large"), ME)), 0.06);
+});
+
+test("a place that is full has so many more visits, and takes the money for them: its people stay as they are", () => {
+  const cafe = venture("cafe", { audience: 800, staff: 6 }), still = worldOf([cafe]), good = boom(still, HOME, "large");
+  const week = (world) => { const [one] = world.ventures.ventures; return businessTrade(one, 7, one.audience, { boost: boostOf(one, venturesOwners(world, ME)) }); };
+  assert.equal(week(good).orders, Math.round(week(still).orders * 1.06));
+  assert.ok(Math.abs(week(good).ordered - week(still).ordered * 1.06) < 0.02);
+  assert.deepEqual([week(good).wages, week(good).rent], [week(still).wages, week(still).rent]);
+  const [a, b] = [still, good].map((world) => skip(world, START, "2016-02-01").world);
+  assert.equal(b.ventures.ventures[0].audience, a.ventures.ventures[0].audience);
+  assert.ok(b.character.businesses[0].bank > a.character.businesses[0].bank);
 });
 
 test("a country standing still, or doing worse, changes no sum of a business: every one as before there were good times", () => {

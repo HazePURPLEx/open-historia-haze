@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/goodTimes.js (docs/integration/good-times/README.md).
+  {
+    id: "2026-12-good-times",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Good times bring customers",
+      items: [
+        "When a country's Economy is better than it was when you began, your businesses there get more customers: up to a quarter more.",
+        "So a big trade deal, or a hundred thousand people working for you, can come back to you as customers.",
+        "Shops and cafés get more visits, and everything else is joined by more people. Bad times never cost you any.",
+        "You can see how many more on each business, and beside Economy on the country's page.",
+      ],
+    }],
+  },
   // runtime/units.js, unitsMade.js; GameUI/power/UnitDesigner.jsx (docs/integration/units/README.md).
   {
     id: "2026-12-design-a-unit",

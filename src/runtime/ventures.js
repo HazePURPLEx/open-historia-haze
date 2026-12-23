@@ -633,7 +633,8 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
   const limit = capacity === Infinity ? Infinity : capacity * weeks;
   const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
   const sales = Math.min(wantedSales, limit);
-  const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks;
+  // (Good times at a place, which has only so much room, are more visits: goodTimes.js.)
+  const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks * (isPlace(venture) ? boost?.times || 1 : 1);
   const served = Math.min(wanted, Math.max(0, limit - sales));
   const usual = VENTURE_KINDS[venture.kind]?.usual, keep = ((venture.cut ?? 100) / 100) * takesBy(venture, usual?.price || usual?.subscription, askedPrice(venture)), supply = supplyBy(venture);
   const ads = post("ads", Math.max(0, customers) * rateOf(venture) * months * takesBy(venture));
@@ -723,7 +724,7 @@ export const boostOf = (venture, owners = null) => {
   const helped = (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
   const supplied = owners?.supplied?.[venture?.id] || 0, more = moreFor(venture, owners);
   const cheaper = supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
-  // (Good times where it trades: so many more find it.)
+  // (Good times where it trades: so many more customers.)
   return more ? { ...cheaper, times: 1 + more } : cheaper;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
@@ -1151,7 +1152,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const typed = isPlace(venture) || isClientWork(venture);
   const room = typed ? 1 - taken ** 4 : 1 - taken;
   const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
-  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed * (boost?.times || 1);
+  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed * (isPlace(venture) ? 1 : boost?.times || 1);
   // Those who leave, out of what it finds; one full to a limit the story set (a full room, a waitlist) fills each place
   // that frees, and stays full.
   // (A place or a client firm full to its room the same.)
