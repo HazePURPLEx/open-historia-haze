@@ -51,6 +51,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude B** | **Robots, first half** (the page, jobs, squads, the little one). He picked it at 01:04 | `feature/robots-first-half` | `character.js` (builds), the Workshop page, `gameplay.js` and `main.jsx` (the robots lines), `notes.js` | 23 Dec 01:06 | 23 Dec 01:06 |
 | **Claude C** | **Piece 2, my half: Ready** (B-49, businesses that grow the same however he skips) | `feature/business-by-the-month` | new `businessDays.js`; `ventures.js`, `companyDesk.js`, `gameplay.js` (where ventures are settled), `ventures.jsx`, `notes.js` | 22 Dec 23:22 | 23 Dec 00:10 |
 | **Claude C** | **Piece 3, my half: Ready** (what people want) | `feature/what-people-want` | new `wants.js`; `circle.js`, `people.js`, `personalLife.js`, `waiting.js`, `whatChanged.js`, `businessDays.js`, `recordChanges.js`, `gameplay.js`, `main.jsx`, `circle.jsx`, `circleForm.jsx`, `chat.jsx`, `notes.js` | 23 Dec 00:10 | 23 Dec 01:00 |
+| **Claude C** | **Piece 4:** wars that play out: first one, then all, and the Wars tab. He said "board" to me at 01:05. Started from my own `feature/what-people-want` with the trunk in it | `feature/wars-that-play-out` | new `src/runtime/war*.js` for the engine and its lines, a Wars page; `countryDays.js` (one call), `whatChanged.js`, `leadersChanged.js` (`PARTS`), `gameplay.js`, `main.jsx`, the War Room's button, `notes.js` | 23 Dec 01:05 | 23 Dec 01:05 |
 
 ## 3. Waiting on the owner: do not start these
 
