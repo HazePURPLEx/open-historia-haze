@@ -32,7 +32,7 @@ export const ensureScreenStyles = () => {
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: 0.5rem; margin: 0 auto; max-width: 1120px; position: fixed; right: 0.5rem; top: 0.75rem; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
+  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + min(3.6rem, var(--oh-right-drawer-safe-offset, 0px))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px)); top: 0.75rem; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
   .ohc-header { align-items: center; border-bottom: 1px solid ${LINE}; display: flex; gap: 1rem; padding: 1rem 1.25rem; }
   .ohc-body { display: grid; flex: 1; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: 0; }
   .ohc-nav { border-right: 1px solid ${LINE}; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; padding: 0.8rem 0.6rem; }
@@ -47,8 +47,10 @@ export const ensureScreenStyles = () => {
   .ohc-card { background: rgba(244,241,234,0.035); border: 1px solid ${LINE}; border-radius: 12px; padding: 0.8rem 0.9rem; }
   .ohc-stats { display: grid; gap: 0.55rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
   .ohc-figure { text-align: right; }
+  /* Clear of the menu button, which stands over the corner. */
+  @media (max-width: 1250px) { .ohc-screen { left: 4.1rem; } }
   @media (max-width: 900px) {
-    .ohc-screen { border-radius: 14px; top: 3.9rem; }
+    .ohc-screen { border-radius: 14px; left: 0.5rem; top: 3.9rem; }
     .ohc-header { flex-wrap: wrap; gap: 0.7rem; padding: 0.8rem 3.2rem 0.8rem 0.9rem; position: relative; }
     .ohc-figure { text-align: left; }
     .ohc-close { position: absolute; right: 0.8rem; top: 0.8rem; }

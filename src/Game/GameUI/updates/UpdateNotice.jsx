@@ -150,6 +150,7 @@ const arrow = (disabled) => ({
   width: "2.3rem",
 });
 
+const DOTS_MOST = 10;
 // The notice: every banner of `updates` as a page, and the way between them.
 const NoticePages = ({ updates = [], onClose }) => {
   const pages = useMemo(() => noticePages(updates), [updates]);
@@ -204,15 +205,18 @@ const NoticePages = ({ updates = [], onClose }) => {
             <div style={{ alignItems: "center", display: "flex", gap: "0.55rem", minWidth: 0 }}>
               <button aria-label="Previous" className="oh-tap" disabled={at === 0} onClick={() => move(-1)} style={{ ...arrow(at === 0), ...chrome.arrow }} type="button">‹</button>
               <div aria-label={`Update notice ${at + 1} of ${pages.length}`} style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", minWidth: 0 }}>
-                {pages.map((entry, index) => (
+                {/* A dot is small, and what a finger presses is not: the dot is drawn inside. Past ten, a number says it. */}
+                {pages.length > DOTS_MOST ? <span data-no-translate style={{ color: FAINT, fontSize: "0.85rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{at + 1} / {pages.length}</span> : pages.map((entry, index) => (
                   <button
                     aria-label={entry.banner.title}
                     className="oh-tap"
                     key={entry.key}
                     onClick={() => setAt(index)}
-                    style={{ background: index === at ? chrome.dot.on : chrome.dot.off, border: "none", borderRadius: chrome.dot.radius ?? "999px", cursor: "pointer", height: "0.5rem", padding: 0, transition: "width 200ms cubic-bezier(0.2, 0.7, 0.2, 1)", width: index === at ? "1.4rem" : "0.5rem" }}
+                    style={{ alignItems: "center", background: "none", border: "none", cursor: "pointer", display: "flex", justifyContent: "center", padding: 0 }}
                     type="button"
-                  />
+                  >
+                    <span style={{ background: index === at ? chrome.dot.on : chrome.dot.off, borderRadius: chrome.dot.radius ?? "999px", display: "block", height: "0.5rem", transition: "width 200ms cubic-bezier(0.2, 0.7, 0.2, 1)", width: index === at ? "1.4rem" : "0.5rem" }} />
+                  </button>
                 ))}
               </div>
               <button aria-label="Next" className="oh-tap" disabled={last} onClick={() => move(1)} style={{ ...arrow(last), ...chrome.arrow }} type="button">›</button>
