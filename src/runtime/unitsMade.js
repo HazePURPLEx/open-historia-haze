@@ -10,6 +10,7 @@
 //
 // By a line's named parts alone: his words are never read. Pure.
 import { fortuneOf, withMoneyOut } from "./character.js";
+import { EVERYBODY, withFormation } from "./formations.js";
 import { isGameDate } from "./gameDates.js";
 import { CAN, comingOf, COUNT_MOST, GOOD, normalizeUnit, normalizeUnits, readyOf, readyOn, slugOf, UNIT_KINDS, unitNamed, UNITS_MOST, unitTerms, WAYS } from "./units.js";
 
@@ -29,19 +30,22 @@ export const designOf = (row) => {
 // --- What the AI is told of them ---------------------------------------------------------------------------------------------------
 // i18n-ignore: the model's own data and its instructions, never shown.
 const cut = (text, most) => (text.length <= most ? text : `${text.slice(0, most - 1).replace(/\s+\S*$/, "").replace(/[\s.,;:]+$/, "")}…`);
+const ENOUGH = 40;
 // What his units are, in his words, in so many characters: "Titans: volunteers changed in my lab". The newest first; "" with none.
 export const unitsSaid = (world, room = 150, head = "Fighters of his own making. ") => {
   const units = normalizeUnits(world?.hisUnits).filter((unit) => unit.what || unit.own).reverse();
   if (!units.length) return "";
-  const each = Math.floor((room - head.length) / Math.min(3, units.length)) - 2;
-  return `${head}${units.slice(0, 3).map((unit) => cut(`${unit.name}: ${[unit.what, unit.own].filter(Boolean).join("; ").replace(/[.]$/, "")}`, each)).join(". ")}.`.replace(/….$/, "…");
+  // (As many as there is room to say something of.)
+  const many = Math.max(1, Math.min(3, units.length, Math.floor((room - head.length) / ENOUGH))), each = Math.floor((room - head.length) / many) - 2;
+  return `${head}${units.slice(0, many).map((unit) => cut(`${unit.name}: ${[unit.what, unit.own].filter(Boolean).join("; ").replace(/[.]$/, "")}`, each)).join(". ")}.`.replace(/….$/, "…");
 };
 // How the Advisor makes some: in a line for one who has none yet, in full once he has.
 export const unitsGrammar = (world, date = "") => {
   const units = normalizeUnits(world?.hisUnits);
   if (!units.length) return "Fighters he designs, when he asks for some: [ARMY] do: make | name: … | what: … | type: clone | count: … | good: attack 5, speed 3.";
   const has = units.slice(-6).map((unit) => { const more = comingOf(unit, date); return `${unit.name} (${[readyOf(unit, date), ...more.map((lot) => `${lot.count} on ${lot.ready}`)].join(", ")})`; }).join(", ");
-  return cut(`Units he designed: ${has}. [ARMY] do: make | name: … | what: <his words> | type: human, enhanced, clone, robot or other | count: … | good: attack 5, defence 3, speed 4, toughness 5, cities 4, hidden 2 (1 to 5, a soldier 2) | can: heal, night, fly, water, dig. The game charges him and sets the day; more of one: name and count. do: lose | name | count lets some go.`, 400);
+  const how = "[ARMY] do: make | name: … | what: <his words> | type: human, enhanced, clone, robot or other | count: … | good: attack 5, defence 3, speed 4, toughness 5, cities 4, hidden 2 (1 to 5, a soldier 2) | can: heal, night, fly, water, dig. The game charges him and sets the day; more of one: name and count. do: lose | name | count: some go.";
+  return `Units he designed: ${cut(has, 380 - how.length)}. ${how}`.replace("…. [", "… [");
 };
 
 // --- Made and let go ---------------------------------------------------------------------------------------------------------------
@@ -64,7 +68,8 @@ export const withUnitsMade = (world, player, design, many, { date = "", his = fa
 };
 // Fewer of one, or none, by his word: the newest go first. `away`: how many are in a war, who stay there.
 export const withUnitsGone = (world, name, many = "", { away = 0 } = {}) => {
-  const units = normalizeUnits(world?.hisUnits), unit = unitNamed(units, name), all = readyOf(unit), said = manyOf(many), number = Math.min(all - away, /\d/.test(clean(many)) ? said : all);
+  const units = normalizeUnits(world?.hisUnits), unit = unitNamed(units, name), all = readyOf(unit), whole = !clean(many) || EVERYBODY.test(clean(many)), number = Math.min(all - away, whole ? all : manyOf(many));
+  if (unit && !whole && !manyOf(many)) return { world, problem: `Say how many ${unit.name}, in figures.` };
   if (!unit) return { world, problem: `You have no unit called "${clean(name) || "?"}".` };
   if (number <= 0) return { world, problem: `${unit.name} are away at a war. Bring them home first.` };
   let left = number;
@@ -74,6 +79,6 @@ export const withUnitsGone = (world, name, many = "", { away = 0 } = {}) => {
 };
 // What his Actions made and let go in a skip (warsTold.js splitArmyLines), on the world the turn leaves: { world, problems }.
 export const settleUnits = (world, player, rows) => (Array.isArray(rows) ? rows : []).reduce((state, row) => {
-  const done = row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
+  const done = row.do === "form" ? withFormation(state.world, row.formation, []) : row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
   return { world: done.world, problems: done.problem ? [...state.problems, done.problem] : state.problems };
 }, { world, problems: [] });

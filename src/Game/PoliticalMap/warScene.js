@@ -8,6 +8,7 @@ import { folded, unitsOf } from "./armyUnits.js";
 import { groundOf, longOf } from "./battle.js";
 import { apart, CARD, card, createFire, placed, roomFor, TAG, tag, way } from "./counters.js";
 import { frontOf } from "./front.js";
+import { band, formationsIn, together } from "./inShape.js";
 import { inside } from "./geometry.js";
 import { areaShape } from "./model.js";
 import { landPath, mix, PALETTE } from "./paint.js";
@@ -76,13 +77,15 @@ export const createWarScene = ({ still = () => false } = {}) => {
     const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2, mapX = (x) => (x - view.width / 2) / view.k + view.x, mapY = (y) => (y - view.height / 2) / view.k + view.y;
     const fronts = [...war.fronts.values()], lines = war.lines = fronts.map((front) => front.ground.line(front.share * front.far)), box = boxOf(war, view, phone), around_ = around(war), seen = new Map();
     const whose = (x, y) => { const cell = `${Math.round(x / 5)}:${Math.round(y / 5)}`; if (!seen.has(cell)) seen.set(cell, sideAt(war, around_, mapX(x), mapY(y))); return seen.get(cell); };
-    const room = roomFor(lines.reduce((sum, line) => sum + longOf(line), 0) * view.k, box), most = war.most = wideOf(war, view) < PARTS_FROM ? 1 : war.most > 1 ? between(war.most - 1, room, war.most + 1) : room, units = [0, 1].flatMap((side) => folded(war.all.filter((one) => one.side === side), most));
+    const room = roomFor(lines.reduce((sum, line) => sum + longOf(line), 0) * view.k, box), most = war.most = wideOf(war, view) < PARTS_FROM ? 1 : war.most > 1 ? between(war.most - 1, room, war.most + 1) : room, units = [0, 1].flatMap((side) => { const mine = war.all.filter((one) => one.side === side); return folded(most > 1 ? mine : together(mine), most); });
     const at = war.at, was = (id) => { const one = at.get(id); return one ? { x: X(one.x), y: Y(one.y) } : null; };
     war.units = placed(units, { lines, heads: fronts.map((front) => front.side), X, Y, k: view.k, box, whose, names: (view.named || []).map((name) => ({ ...name, x: X(name.x), y: Y(name.y) })), was })
       .map(({ x, y, ...unit }) => ({ ...unit, tx: mapX(x), ty: mapY(y), colour: unit.who === war.leads[unit.side] ? war.colours[unit.side] : unit.his ? HIS : war.colourOf(unit.who) }));
-    const here = new Set(war.units.map((one) => one.id));
+    const here = new Set(war.units.map((one) => one.id)), formed = (one) => one.formation && `${one.side}:${one.formation.id}`;
+    // (A formation opens out of its one counter, and closes into it.)
+    const outOf = (one) => { if (!one.formation) return null; if (!one.many) return at.get(formed(one)); const parts = war.all.filter((two) => formed(two) === formed(one)).map((two) => at.get(two.id)).filter(Boolean); return parts.length ? { x: parts.reduce((sum, two) => sum + two.x, 0) / parts.length, y: parts.reduce((sum, two) => sum + two.y, 0) / parts.length } : null; };
+    for (const one of war.units) if (!at.has(one.id)) { const from = outOf(one); at.set(one.id, { x: from?.x ?? one.tx, y: from?.y ?? one.ty }); }
     for (const id of at.keys()) if (!here.has(id)) at.delete(id);
-    for (const { id, tx, ty } of war.units) if (!at.has(id)) at.set(id, { x: tx, y: ty });
   };
 
   // Everything moved on by `dt` seconds: { ground, men }, whether the map under them, and they themselves, have more to move.
@@ -142,6 +145,8 @@ export const createWarScene = ({ still = () => false } = {}) => {
       for (const { front, tip } of ways) way(g, wayTo(front, tip).map(([x, y]) => [X(x), Y(y)]), mix(war.colours[front.side], "#ffffff", 0.3), 7 * s, now);
       if (!still()) fire.fire(g, war.lines, { X, Y, k: view.k, now, dt, s, busy: playing });
       const units = war.units.map((unit) => { const one = war.at.get(unit.id); return { ...unit, x: X(one.x), y: Y(one.y), goes: one.goes }; }).filter(({ x, y }) => x > -100 && x < view.width + 100 && y > -40 && y < view.height + 40);
+      // (A formation's shape goes under its counters once they are all where they go.)
+      for (const [, mine] of formationsIn(units.filter((one) => one.nx !== undefined))) if (!mine.some((one) => one.goes)) band(g, mine, s, { box: (cards ? CARD : TAG).map((px) => px * s), ...mine[0].formation });
       for (const unit of units.sort((a, b) => Boolean(b.goes) - Boolean(a.goes) || a.y - b.y)) {
         g.globalAlpha = unit.goes ? 0.65 : 1;
         (cards ? card : tag)(g, unit.x, unit.y, s, unit);
