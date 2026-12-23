@@ -69,8 +69,12 @@
 .oh-person-lately:first-of-type { border-top: none; }
 .oh-person-lately time { color: var(--ink); font-weight: 600; }
 
+.oh-power .oh-country [data-oh-war] > div { margin-top: .9rem; }
 .oh-war-part { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .8rem; }
 .oh-war-part .pol-line > b { align-items: center; display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: flex-end; }
+.oh-power .oh-war-part .oh-power-quiet { white-space: nowrap; }
+.oh-power .oh-war-part .pol-line > span { flex: 1 1 8rem; max-width: none; }
+.oh-power .oh-war-form .oh-power-quiet { white-space: normal; }
 .oh-war-form { border-left: 2px solid var(--line); display: grid; gap: .6rem; margin-top: .8rem; padding-left: .9rem; }
 .oh-war-form form { display: flex; flex-wrap: wrap; gap: .5rem; }
 .oh-war-form select, .oh-war-form input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); flex: 1 1 11rem; font: inherit; font-size: .92rem; min-height: 2.6rem; min-width: 0; padding: .45rem .7rem; }

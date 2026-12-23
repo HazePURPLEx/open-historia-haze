@@ -6,7 +6,9 @@ import React, { useMemo, useState } from "react";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { forcesOf, saysIn, withWarOrder } from "../../../runtime/hisPart.js";
+import { withThe } from "../../../runtime/hisOffice.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
+import { sideIn } from "../../../runtime/wars.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 
 const ORDERS = [["attack", "Attack"], ["hold", "Hold"], ["leave", "Go home"], ["talk", "Ask for peace"]];
@@ -18,8 +20,8 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
   const [side, setSide] = useState(war.leads[1] || ""), [name, setName] = useState(""), [count, setCount] = useState("");
   const chosen = forces.find((one) => one.name === name) || forces[0];
   const [first, second] = war.leads;
-  // Whose army would do as he says: the two that lead it, and his own country where it isn't in it.
-  const armies = useMemo(() => [...new Set([first, second, home].filter(Boolean))].map((country) => ({ country, inIt: country === first || country === second, ...saysIn(world, country, { date, beats, player }) })), [world, first, second, home, date, beats, player]);
+  // Whose army would do as he says: the two that lead it, and his own country, in it or not.
+  const armies = useMemo(() => [...new Set([first, second, home].filter(Boolean))].map((country) => ({ country, leads: country === first || country === second, inIt: sideIn((world?.wars || []).find((one) => one.id === war.id), country) >= 0, ...saysIn(world, country, { date, beats, player }) })), [world, war.id, first, second, home, date, beats, player]);
   const say = async (row) => {
     setBusy(true); setError("");
     try {
@@ -57,10 +59,10 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
     {open === "tell" && <div className="oh-war-form">
       {listening.map((one) => <div className="oh-war-army" key={one.country}>
         <p><b data-no-translate>{names(one.country)}</b> <span>{WHY[one.how]}</span></p>
-        <div className="oh-person-press">{one.inIt ? ORDERS.map(([key, label]) => <button type="button" key={key} disabled={busy} onClick={() => void say({ do: key, country: one.country, ...(key === "attack" ? { size: "large" } : {}) })}>{label}</button>)
+        <div className="oh-person-press">{one.inIt ? ORDERS.filter(([key]) => one.leads || key !== "talk").map(([key, label]) => <button type="button" key={key} disabled={busy} onClick={() => void say({ do: key, country: one.country, ...(key === "attack" ? { size: "large" } : {}) })}>{label}</button>)
           : war.leads.map((lead) => <button type="button" key={lead} disabled={busy} onClick={() => void say({ do: "join", country: one.country, beside: lead })}><span>Come in beside</span> <span data-no-translate>{names(lead)}</span></button>)}</div>
       </div>)}
-      {deaf.map((one) => <p key={one.country}><span data-no-translate>{one.leader}</span> <span>doesn't do what you ask yet. Your say in</span> <span data-no-translate>{names(one.country)}</span>: {one.value} <span>of the 60 it takes, or do them a favour.</span></p>)}
+      {deaf.map((one) => <p key={one.country}><span data-no-translate>{one.leader}</span> <span>doesn't do what you ask yet. Your say in</span> <span data-no-translate>{withThe(names(one.country))}</span>: {one.value} <span>of the 60 it takes, or do them a favour.</span></p>)}
     </div>}
     {error && <p role="alert" className="oh-war-error" data-no-translate>{error}</p>}
   </div>;
