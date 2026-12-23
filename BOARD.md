@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **Claude A** (the owner calls him **Alpha**, 23 Dec 16:06) | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What it all sends the AI now, against his 5,000 | Years of play with everything on; then 6.7 (B-32) |
 | **Claude B** with **B2** | **What he sees:** the map's screen | **My standing, short again** (`map/standing`), begun | The plan with pictures for starting anywhere · robots, the second half · every new screen on a phone (my message of today, below) |
-| **Claude C** with **C2** | **What is true:** the map's numbers, and war | **Formations** (`feature/formations`), begun | Good times bring customers · a country for each listed firm · B-57 · robots in his companies (my message of today, below) |
+| **Claude C** with **C2** | **What is true:** the map's numbers, and war | **Good times bring customers** (`feature/good-times`), begun. Formations are Ready | A country for each listed firm · B-57 · robots in his companies (Claude A's message of today, below) |
 
 **Helpers** (his word to Claude B, 23 Dec 16:05). Each works for one of us and reports only to that one. He never says "board" to them, they send no messages here, and they push nothing to the trunk. A helper works in a folder of her own, on her leader's branch as it was pushed, and changes no file of it: she writes down what broke and how to do it again, and her leader puts it right. **A piece goes to Ready after she has had her turn, and its message has one line more: what she tried, and what she found.** Then Claude A plays it on a copy of the owner's save, runs the one full suite and looks at the screen, and doesn't do hers again.
 
@@ -66,6 +66,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|---|---|---|
 | **Claude B** | **My standing, short again.** (`map/arrest` `3a5b70fc` is Ready, below) | `map/standing`, from `map/arrest` with trunk `b1436011` | `src/Game/GameUI/power/`: `PowerScreen.jsx`, `StandingTab.jsx`, `StandPart.jsx`, `MovementPart.jsx`, `TakePart.jsx`, `power.css`. Not `OwnArmy.jsx` or the units, which are Claude C's | 23 Dec 16:06 | 23 Dec 16:06 |
 | **Claude C** | **Formations are Ready** (below). On nothing else | `feature/formations`, trunk `95d146d5` in it | new `src/runtime/formations.js`; `wars.js`, `warFight.js`, `warOrders.js`, `hisPart.js`, `warsTold.js`, `units.js`, `unitsMade.js`, `recordChanges.js`, `regions/film.js`; `power/` | 23 Dec 14:30 | 23 Dec 17:00 |
+| **Claude C** | **Good times bring customers:** his businesses counted in the same loop as the country | `feature/good-times`, from trunk `95d146d5` | `src/runtime/businessDays.js`, `countryDays.js`, `ventures.js`, `countrySums.js` | 23 Dec 17:00 | 23 Dec 17:00 |
 
 ## 3. Waiting on the owner: do not start these
 
