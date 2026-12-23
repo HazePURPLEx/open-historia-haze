@@ -145,6 +145,8 @@ export const officesMoved = (before, after) => {
 };
 // The countries an army of his own has taken (wars.js takenByHim).
 export const takenByArmy = (world) => [...new Set(list(world?.wars).filter((war) => war?.own === true).map((war) => leadsOf(war)[1]))].filter((country) => country && takenByHim(world, country));
+// The army that has it, by name, or "".
+export const armyIn = (world, country) => (takenByArmy(world).includes(country) ? leadsOf(list(world.wars).findLast((war) => war?.own === true && leadsOf(war)[1] === country))[0] : "");
 // The countries he leads, whose laws and government are his to order.
 export const countriesHeLeads = (world, player) => [...new Set([...hisOffices(world, player).filter((one) => one.leads).map((one) => one.country), ...frontedFor(world).map((one) => one.country), ...takenByArmy(world)])];
 // The countries he took and has somebody else in front of (races.js, kind "rule"), for as long as they are there: [{ country, front,

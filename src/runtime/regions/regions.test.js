@@ -130,6 +130,15 @@ test("a card says what is known and leaves out the rest", () => {
   assert.equal(countryView2(world(), UK, at(START)).provinces.length, 36);
 });
 
+test("a country his own army has taken says that he runs it, and not whoever its record had in charge", () => {
+  const areas = Object.keys(OWNERS).filter((id) => OWNERS[id] === "Libya"), war = { id: "own-libya", own: true, his: true, status: "ended", startedDate: "2016-11-08", endedDate: "2017-02-06", sideA: ["The Titans"], sideB: ["Libya"], outcome: { lost: ["Libya"] } };
+  const actors = { byPolity: { Libya: { polityKey: "Libya", government: { headOfState: "Aguila Saleh", headOfGovernment: "Khalifa Haftar" }, leader: { name: "Khalifa Haftar" } } } };
+  const before = world({ politicalActors: actors }), after = world({ politicalActors: actors, wars: [war], regionOwnershipOverrides: holding(Object.fromEntries(areas.map((id) => [id, "The Titans"]))), regionSovereigntyOverrides: Object.fromEntries(areas.map((id) => [id, "Libya"])) });
+  const [was, now] = [before, after].map((one) => countryView2(one, "Libya", at("2017-03-01")));
+  assert.deepEqual(["his", "headOfState", "leader"].map((key) => row(was, key)), [undefined, "Aguila Saleh", "Khalifa Haftar"]);
+  assert.deepEqual(["his", "headOfState", "leader"].map((key) => row(now, key)), ["You, with The Titans", undefined, undefined]);
+});
+
 test("a war on it, and land that is held by others", () => {
   const [area, other] = tableProvince("Estonia|Tartu").areas.length > 1 ? tableProvince("Estonia|Tartu").areas : [tableProvince("Estonia|Tartu").areas[0], tableProvince("Estonia|Polva").areas[0]];
   const war = { id: "w", title: "The War", status: "active", sideA: ["Russia"], sideB: ["Estonia"], startedDate: START, fight: { on: "2016-01-10", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "medium" }], going: { [area]: { by: 0, km: 12 } }, news: [] } };

@@ -22,7 +22,7 @@ import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
 import { electionWhen } from "../electionSchedule.js";
 import { compareGameDates } from "../gameDates.js";
-import { leaderOf, samePerson } from "../leadersChanged.js";
+import { armyIn, leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
@@ -184,12 +184,15 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   // (An army of his own has no land that is its own: its people are those of what it holds, and its army is what he has sent.)
   const his = hisArmies(world).includes(country), its = his ? held : mine;
   const people = its.reduce((sum, one) => sum + figures(tableProvince(one.id).from).at.get(one.id).people, 0);
+  // (One his own army has taken is his to run: whoever its record had in charge is not.)
+  const army = armyIn(world, country);
   const rows = [
+    { key: "his", name: "In charge", say: army ? `You, with ${army}` : "" },
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
-    { key: "headOfState", name: "Head of state", say: samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
-    { key: "leader", name: "Runs the government", say: leader.name },
-    { key: "inPower", name: "In power", say: parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
+    { key: "headOfState", name: "Head of state", say: army || samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
+    { key: "leader", name: "Runs the government", say: army ? "" : leader.name },
+    { key: "inPower", name: "In power", say: army ? "" : parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
     { key: "election", name: "Next election", say: electionWhen(government) },
     ...(() => {
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");

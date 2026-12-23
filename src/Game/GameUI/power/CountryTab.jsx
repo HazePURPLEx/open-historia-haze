@@ -11,7 +11,7 @@ import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { moreIn } from "../../../runtime/goodTimes.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { withThe } from "../../../runtime/hisOffice.js";
-import { leaderOf } from "../../../runtime/leadersChanged.js";
+import { armyIn, leaderOf } from "../../../runtime/leadersChanged.js";
 import { contractsOf, FOR } from "../../../runtime/stateContracts.js";
 import { tradesIn } from "../../../runtime/ventureAbroad.js";
 import { armyOf, armyText } from "../../../runtime/warForces.js";
@@ -42,7 +42,7 @@ export function CountryTab({ world, place, date = "", onAsk = null }) {
   // Good times bring his businesses here customers (runtime/goodTimes.js), where he has one.
   const more = tradesIn(world?.ventures, place, world?.person?.home) ? Math.round(moreIn(world, place) * 100) : 0;
   if (!view) return <p>Nothing is kept of how this country is doing yet.</p>;
-  const government = getPoliticalProfile(world, place)?.government || {}, leader = leaderOf(world, place);
+  const government = getPoliticalProfile(world, place)?.government || {}, leader = leaderOf(world, place), army = armyIn(world, place);
   const parties = getPoliticalProfile(world, place)?.parties || [];
   const inPower = parties.filter((party) => party.ruling || government.rulingPartyIds?.includes(party.id)).map((party) => party.name).join(", ");
   return <div className="oh-country">
@@ -63,9 +63,9 @@ export function CountryTab({ world, place, date = "", onAsk = null }) {
       <p>Tap one to see what it's made of and why it moved. Changes are since your last time skip.</p>
     </article>
     <article className="ohc-card"><small>Who runs it</small>
-      <div className="pol-line">{leader.title || "Leader"}<b data-no-translate>{leader.name || "Nobody"}</b></div>
-      {holder(government.headOfState) && holder(government.headOfState) !== leader.name && <div className="pol-line">Head of state<b data-no-translate>{holder(government.headOfState)}</b></div>}
-      {inPower && <div className="pol-line">In power<b data-no-translate>{inPower}</b></div>}
+      {army ? <div className="pol-line">In charge<b>{`You, with ${army}`}</b></div> : <div className="pol-line">{leader.title || "Leader"}<b data-no-translate>{leader.name || "Nobody"}</b></div>}
+      {!army && holder(government.headOfState) && holder(government.headOfState) !== leader.name && <div className="pol-line">Head of state<b data-no-translate>{holder(government.headOfState)}</b></div>}
+      {!army && inPower && <div className="pol-line">In power<b data-no-translate>{inPower}</b></div>}
       {electionWhen(government) && <div className="pol-line">Next election<b data-no-translate>{electionWhen(government)}</b></div>}
     </article>
     {onAsk && <article className="ohc-card"><small>What they need you for</small>
