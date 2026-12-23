@@ -4,6 +4,7 @@
 // have it already (lifeOnMap.js for homes, cars, businesses, work, studies and people; the robots' jobs; those who follow him).
 //
 // A row: { kind, name, say, open }, `open` the page it belongs to. `provinceAt(lng, lat)` gives a province's id, "" at sea. Pure.
+import { neverMet } from "../../circle.js";
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { countOf } from "../../workshopRecords.js";
 import { jobText, workersOf } from "../../workers.js";
@@ -23,7 +24,9 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     by.get(id).push({ kind: row.kind, name: clean(row.name), say: clean(row.say), open: OPEN[row.kind] || "", count: row.count || 1 });
   };
   const { him, things } = lifeOnMap(world, date, find);
-  for (const thing of things) put(thing, { kind: thing.kind, name: thing.name, say: thing.detail });
+  // (The people of his story are on the circle from the first day: none is his until he has met them, or a card would give them away.)
+  const strangers = new Set((world?.circle?.people || []).filter(neverMet).map((one) => clean(one.name).toLowerCase()));
+  for (const thing of things) if (!(OPEN[thing.kind] === "circle" && strangers.has(clean(thing.name).toLowerCase()))) put(thing, { kind: thing.kind, name: thing.name, say: thing.detail });
   // A robot is where its job is; one with no place of its own is with him.
   for (const robot of workersOf(world?.character)) {
     if (robot.status === "broken") continue;

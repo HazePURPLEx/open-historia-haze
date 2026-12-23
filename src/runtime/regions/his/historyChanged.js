@@ -16,7 +16,7 @@ import { VOTES } from "../../votes.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const KNOWN_FAME = 50;
-export const HISTORY_WORDS = Object.freeze([[15, "As he remembers it"], [40, "Changing"], [Infinity, "Unwritten"]]);
+export const HISTORY_WORDS = Object.freeze([[15, "As you remember it"], [40, "Changing"], [Infinity, "Unwritten"]]);
 export const historyWord = (value) => HISTORY_WORDS.find(([most]) => value < most)[1];
 
 // Who history had leading a country on a day, by the calendar's own events for an office; "" where it says nothing.

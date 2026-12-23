@@ -94,3 +94,11 @@ test("the three buttons of his own: each there only when it has something behind
   assert.deepEqual([side.view(Y).faith, side.view(Y).history.value], [{ n: 20000, word: "A hall in every town" }, 26]);
   assert.equal(side.layers[2].say(20), "Changing, 20%");
 });
+
+test("nobody of his story is his before he has met them", () => {
+  const at = { find: () => ({ lng: -0.1, lat: 51.5, name: "London", spot: false }), provinceAt: () => L };
+  const world = (met) => ({ person: { home: UK }, character: {}, circle: { people: [{ id: "p1", name: "Clemency Ashworth", role: "Junior writer in London", status: "active", where: "London", group: "people", ...met }] } });
+  const names = (value) => (hisPlaces(value, at).by.get(L) || []).map((row) => row.name);
+  assert.deepEqual(names(world({})), []);
+  assert.deepEqual(names(world({ met: "at a reading in Dalston", stage: "met" })), ["Clemency Ashworth"]);
+});
