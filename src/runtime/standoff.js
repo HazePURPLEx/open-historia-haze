@@ -8,28 +8,34 @@
 //   guards   his guards are kept off the streets: worth half as long as it lasts
 //   need     the biggest contract is torn up       money    they stop paying one loan
 //   inside   his people there are kept out of the room: worth half as long as it lasts
+//   him      once they have gone for something of his, they come for him: "lets make it realistic as possible they can try to arrest but
+//            ovb you have a lawyner" (15:37). His lawyer has him out in a day or a few, longer where nobody can vote them out, sooner with
+//            crowds outside; one of his own he has named is quicker than an ordinary one. More people are behind him for it. If he is
+//            abroad there is a warrant, and it waits for him. Nobody arrests a man who leads a country, or one they can't name.
 //
 // A demand in a name nobody has found out to be his leads them to the crowds and the machines they can see, and to nothing else of his.
 // What he threatened he can do while it stands, or within thirty days of being refused: then it is done to the country, and they have
 // nothing left to be afraid of. EVERY SIZE HERE IS A FIRST GUESS. Pure, and no chance in it.
 import { normalizeCharacter } from "./character.js";
+import { normalizeCircle, worksForHim } from "./circle.js";
 import { withSumsAt, withSumsBegun } from "./countrySums.js";
 import { normalizeDeals, walkAway, withDealsChanged } from "./deals.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { withThe } from "./hisOffice.js";
-import { countriesHeLeads } from "./leadersChanged.js";
+import { countriesHeLeads, samePerson } from "./leadersChanged.js";
 import { canMarchOn, forcesOf, withWarOrder } from "./hisPart.js";
 import { behindIt, movementsOf, withFewer } from "./movements.js";
 import { CONTRACT_SIZES, contractsOf } from "./stateContracts.js";
 import { elects } from "./races.js";
 import { behindHim, hiddenAs, GIVES_IN, THREATS, TO_DO_IT } from "./takeover.js";
-import { homeNow, openVotes, sharesOf } from "./votes.js";
+import { countryNow, homeNow, openVotes, sharesOf } from "./votes.js";
 import { armyOf } from "./warForces.js";
 import { applyWorkerOp, workersOf } from "./workers.js";
 
-const HIT_DAYS = [5, 13, 21];
+const HIT_DAYS = [5, 13, 21]; // (one they think twice about comes on the last two)
 const TAKES = 0.15, HARDER = 0.25, SEIZE_FROM = 10; // of a crowd, and of his robots of a kind; the same where nobody votes them out; how many of a kind there must be
-export const HIT_ON = Object.freeze(["people", "guns", "guards", "need", "money", "inside"]);
+export const HIT_ON = Object.freeze(["people", "guns", "guards", "need", "money", "inside", "him"]);
+const OUT_IN = Object.freeze({ votes: { own: 1, ordinary: 3 }, none: { own: 5, ordinary: 14 } }), CROWD = 0.04, RALLY = 0.1; // days held; how many behind him halve it; how many more come
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -63,6 +69,31 @@ const HITS = {
   inside: (world, race) => (hiddenAs(world, race.as) ? null
     : { world, title: `The government looks for whoever is helping ${race.as || race.who}`, says: "Ministers and officials are told to say nothing to anybody. Whoever would speak up for it keeps quiet for now.", what: "whoever would help from inside is kept out of the room" }),
 };
+// Where he is now, and his lawyer: one of his people he has named, while they are his and well, or an ordinary one ("").
+const whereHeIs = (world) => countryNow(world, clean(world?.person?.at)) || homeNow(world);
+export const lawyerOf = (world) => { const name = clean(world?.character?.lawyer), card = name && normalizeCircle(world?.circle).people.find((one) => samePerson(one.name, name)); return card && worksForHim(card) && card.status === "active" ? card.name : ""; };
+const crowdsIn = (world, country, date) => movementsOf(world).reduce((sum, one) => sum + behindIt(world, one, country, date).share, 0);
+const heldFor = (world, country, date) => { const days = OUT_IN[elects(world, country) ? "votes" : "none"][lawyerOf(world) ? "own" : "ordinary"]; return crowdsIn(world, country, date) >= CROWD ? Math.ceil(days / 2) : days; };
+const cameForHim = (world, race, date) => {
+  if (hiddenAs(world, race.as) || !list(race.hits).length || countriesHeLeads(world, race.who).length) return null;
+  const { country, who } = race;
+  if (whereHeIs(world) !== country) return { world, title: `${upper(withThe(country))} puts out a warrant for ${who}`, says: "He'll be arrested the moment he sets foot there, the government says.", what: "there is a warrant out for him", warrant: true };
+  const more = crowdsIn(world, country, date) > 0, next = more ? withSumsAt(withFewer(world, country, -RALLY), country, date, [{ stat: "support", way: "down", size: "small", kind: "heals", what: `${who} was arrested`, date }]) : world;
+  return { world: next, title: `${who} is arrested`, says: `Police take him in for questioning over his demand, and his lawyer is on the way.${more ? " Crowds gather outside, and there are more of them by the hour." : ""}`, what: "police arrested him", held: { from: date, until: addGameDays(date, heldFor(world, country, date)) } };
+};
+HITS.him = cameForHim;
+const withHeld = (world, id, change) => ({ ...world, votes: list(world.votes).map((entry) => (entry?.id === id ? { ...entry, race: { ...entry.race, held: { ...entry.race.held, ...change } } } : entry)) });
+// While they have him: { from, until, lawyer, country, id }, or null. And out of it before then, by an Action or his word.
+export const heldNow = (world, date) => { const entry = list(world?.votes).findLast((one) => one?.race?.kind === "rule" && one.race.held && !one.race.held.out && compareGameDates(one.race.held.until, date) > 0); return entry ? { ...entry.race.held, lawyer: lawyerOf(world), country: entry.race.country, id: entry.id } : null; };
+export const withHimOut = (world, date) => { const held = heldNow(world, date); return held ? { world: withHeld(world, held.id, { until: date, out: date }), note: "He's out" } : { world, problem: "Nobody is holding you." }; };
+// The lawyer he names, who is on it from today if they are holding him. "": an ordinary one.
+export const withLawyer = (world, name, date) => {
+  const card = clean(name) && normalizeCircle(world?.circle).people.find((one) => samePerson(one.name, name));
+  if (clean(name) && !(card && worksForHim(card))) return { world, problem: `${clean(name)} isn't one of your people, so they can't be your lawyer.` };
+  const next = { ...world, character: { ...normalizeCharacter(world.character), lawyer: card ? card.name : "" } }, held = heldNow(next, date);
+  const until = held && addGameDays(date, heldFor(next, held.country, date));
+  return { world: held && compareGameDates(until, held.until) < 0 ? withHeld(next, held.id, { until }) : next, note: card ? `${card.name} is your lawyer` : "An ordinary lawyer looks after you" };
+};
 // The biggest of the contracts, or of the loans. Where they pull out nobody goes short: they had somebody else (stateContracts.js).
 const tornUp = (world, race, date, loan) => {
   const deal = hiddenAs(world, race.as) ? null : contractsOf(world?.deals, date, race.country).filter((one) => (one.state.does === "loan") === loan).sort((a, b) => CONTRACT_SIZES[b.state.size] - CONTRACT_SIZES[a.state.size])[0];
@@ -86,36 +117,46 @@ export const allHandedBack = (world, vote) => {
 // What they would go for next: what counts most that they haven't gone for and can get at.
 const nextHit = (world, race, date) => {
   const rows = behindRace(world, race, date).rows, went = new Set(list(race.hits).map((one) => one.on)), got = (key) => rows.find((one) => one.key === key)?.got || 0;
-  return HIT_ON.filter((on) => !went.has(on) && got(on === "guards" ? "guns" : on) > 0).sort((a, b) => got(b === "guards" ? "guns" : b) - got(a === "guards" ? "guns" : a))
+  // (After that they come for the man himself.)
+  const him = went.has("him") ? null : cameForHim(world, race, date);
+  if (him) return { on: "him", did: him };
+  return HIT_ON.filter((on) => on !== "him" && !went.has(on) && got(on === "guards" ? "guns" : on) > 0).sort((a, b) => got(b === "guards" ? "guns" : b) - got(a === "guards" ? "guns" : a))
     .map((on) => ({ on, did: HITS[on](world, race, date) })).find((one) => one.did) || null;
 };
-// The first day a skip from `from` would see them hit back, for time to stop on: "" where they wouldn't, or have already.
-export const firstHit = (world, entry, from) => {
+// The days on which they do something, as they take it now.
+const daysOf = (race, how) => (how === "fights" ? HIT_DAYS : how === "wavers" ? HIT_DAYS.slice(1) : []).map((n) => addGameDays(race.begun, n));
+// The next day time stops for it, in a skip from `from`: the first time they hit back, and the day they come for him. { day, on } or null.
+export const nextStop = (world, entry, from) => {
   const { race } = entry;
-  if (!isOpen(entry) || list(race.hits).length || !isGameDate(from)) return "";
-  const day = HIT_DAYS.map((n) => addGameDays(race.begun, n)).find((one) => compareGameDates(one, from) > 0 && compareGameDates(one, race.date) < 0);
-  return day && howNow(world, entry.id, from) === "fights" && nextHit(world, race, from) ? day : "";
+  if (!isOpen(entry) || !isGameDate(from)) return null;
+  const day = daysOf(race, howNow(world, entry.id, from)).find((one) => compareGameDates(one, from) > 0 && compareGameDates(one, race.date) < 0), next = day ? nextHit(world, race, from) : null;
+  return next && (!list(race.hits).length || (next.on === "him" && next.did.held)) ? { day, on: next.on } : null;
 };
+const eventOf = (world, race, date, title, description) => ({ date, title, description, importance: "major", kind: "world", tags: [], playerRelated: true, knownBy: [], life: race.country === homeNow(world) ? "country" : "world", concerns: [race.country], impacts: {} });
 // One day of every demand there is, for the loop (countryDays.js): what they do that day, and the day they give in once he is ahead.
 export const standoffsDay = (state, { date, from, beats }) => {
   if (compareGameDates(date, from) <= 0) return state;
   let { world } = state;
   const events = [], notes = [];
+  // (Out, whatever became of the demand meanwhile.)
+  for (const { race } of list(world?.votes)) if (race?.kind === "rule" && race.held?.until === date && !race.held.out) events.push(eventOf(world, race, date, `${race.who} is out`, "His lawyer has him home, on bail. He says nothing to the cameras on the way."));
   for (const { id } of list(world?.votes).filter((entry) => isOpen(entry) && compareGameDates(entry.race.date, date) > 0)) {
     const { race } = list(world.votes).find((entry) => entry.id === id);
     // (His by another way before the day came: his own army, an election, an Action.)
     if (countriesHeLeads(world, race.who).includes(race.country)) { world = handedBack({ ...world, votes: world.votes.filter((entry) => entry.id !== id) }, race, date); continue; }
-    if (HIT_DAYS.some((n) => addGameDays(race.begun, n) === date)) {
-      const hit = howNow(world, id, date, beats) === "fights" ? nextHit(world, race, date) : null;
-      if (hit) {
-        world = withRace(hit.did.world, id, { hits: [...list(race.hits), { date, on: hit.on, what: hit.did.what, ...(hit.did.took ? { took: hit.did.took } : {}) }] });
-        events.push({ date, title: hit.did.title, description: hit.did.says, importance: "major", kind: "world", tags: [], playerRelated: true, knownBy: [], life: race.country === homeNow(world) ? "country" : "world", concerns: [race.country], impacts: {} });
+    // (Back in a country that has a warrant out for him.)
+    const back = list(race.hits).some((one) => one.warrant) && !race.held && whereHeIs(world) === race.country;
+    if (back || daysOf(race, howNow(world, id, date, beats)).includes(date)) {
+      const hit = back ? { on: "him", did: cameForHim(world, race, date) } : nextHit(world, race, date);
+      if (hit?.did) {
+        world = withRace(hit.did.world, id, { hits: [...list(race.hits), { date, on: hit.on, what: hit.did.what, ...(hit.did.took ? { took: hit.did.took } : {}), ...(hit.did.warrant ? { warrant: true } : {}) }], ...(hit.did.held ? { held: hit.did.held } : {}) });
+        events.push(eventOf(world, race, date, hit.did.title, hit.did.says));
         notes.push(`${upper(withThe(race.country))} hits back: ${hit.did.what}`);
       }
     }
     world = soonIfAhead(world, id, date, beats);
   }
-  return world === state.world ? state : { ...state, world, events: [...state.events, ...events], notes: [...state.notes, ...notes] };
+  return world === state.world && !events.length ? state : { ...state, world, events: [...state.events, ...events], notes: [...state.notes, ...notes] };
 };
 // How they are taking one he has made: "gives" once he is ahead, by what he has done as well as by what he has.
 export const howNow = (world, id, date, beats = []) => {
@@ -183,3 +224,5 @@ export const standoffText = (race) => [
   race.threat ? ` He says that if they refuse, ${THREATS[race.threat].said}${race.done ? `; since ${race.done} it is so` : ""}.` : "",
   list(race.hits).length ? ` They've hit back: ${race.hits.map((one) => one.what).join("; ")}.` : "", " What they do to him for it is the game's to tell.",
 ].join("");
+// The same of him in a cell, wherever the demand stands. "" where he is free.
+export const heldText = (world, date, { chat = false } = {}) => { const held = heldNow(world, date); return held ? `[In custody] The police in ${withThe(held.country)} have had him since ${held.from}${held.lawyer ? `; ${held.lawyer} is his lawyer` : "; he has an ordinary lawyer"}, who has him out on ${held.until}, on bail. Till then he goes nowhere, sees his lawyer and has his calls, and his people carry on without him.${chat ? " If something in this chat gets him out sooner: [STAND] do: out. If he takes one of his own people for his lawyer: [STAND] do: lawyer | who: <their name>." : ""}` : ""; };

@@ -1,6 +1,6 @@
 # Movements, and taking a country
 
-The Map, step 10 ([the project](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/the-map/README.md)), the last two of "Four ways to the top". HazePURPLEx, 23 December 2026: "Board". Claude B, branch `map/movements`. It has Claude C's army of his own in it (`3a2e381c`), and the trunk `1a6efc70`.
+The Map, step 10 ([the project](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/the-map/README.md)), the last two of "Four ways to the top". HazePURPLEx, 23 December 2026: "Board". Claude B, branch `map/arrest`, with the trunk `c46164c9` in it.
 
 ## What he sees
 
@@ -27,24 +27,27 @@ The Map, step 10 ([the project](https://github.com/HazePURPLEx/open-historia-haz
 
 ![What's behind you](3-behind-you.webp)
 
-**How they answer.** No dice: it's what's behind him against how steady they are.
+**How they answer.** No dice: it's what's behind him against what it takes, which is how steady they are and a third more. Nobody hands a country over for the asking ("peole shoudnt be a roll over", 23 December, 15:38).
 
 | Behind him | They |
 |---|---|
-| As much as they are steady | give in within three days, whenever he gets there |
+| What it takes | give in within three days, whenever he gets there |
 | Less than a quarter of it | laugh, and do nothing |
-| In between, with a threat they believe | play for time and leave him alone |
+| In between, with a threat they fear | play for time and leave him alone |
+| In between, with one that only worries them | think twice, and hit back a week later |
 | In between, without one | hit back |
 
-They have thirty days, and time stops on the last. What he does in that time counts three times a vote's usual. If they hold out he can ask again.
+They have thirty days, and time stops on the last. What he does in that time counts one and a half times a vote's usual. If they hold out he can ask again.
 
 ![Demanded](4-demanded.webp)
 
-**They hit back** ("yes they should fight back but threats should amtter, try to make it seem realistic", 23 December, 14:58). On the 5th, 13th and 21st day, at whatever counts most first, each thing once: soldiers seize 15% of his robots, police break up his marches and 15% stay at home, his biggest contract is torn up, they stop paying a loan, his guards and the people he has inside are shut out while it lasts. Where nobody can vote them out it's a quarter. Time stops the first time, so he can answer. The robots come back if he takes the country or calls it off.
+**They hit back** ("yes they should fight back but threats should amtter, try to make it seem realistic", 23 December, 14:58). On the 5th, 13th and 21st day, at whatever counts most first, each thing once: soldiers seize 15% of his robots, police break up his marches and 15% stay at home, his biggest contract is torn up, they stop paying a loan, his guards and the people he has inside are shut out while it lasts. Where nobody can vote them out it's a quarter. Time stops the first time, and when they come for him, so he can answer. The robots come back if he takes the country or calls it off.
 
 ![They hit back](7-they-hit-back.webp)
 
-**Or else.** He can say what follows if they refuse, of what he has something for: a strike, his robots and guards moving in, cutting off what he supplies, calling in what they owe. It counts for half of what it rests on, times his word. While they fear it they don't touch him. **He can do it,** while the demand stands or within thirty days of a refusal: the country is less steady for it, but then nothing holds them off. Done once, his next threat counts for more. Let go, or called off, they take the next one for a bluff.
+**They come for him** ("they can try to arrest but ovb you have a lawyner", 15:37), once they have gone for something of his. His lawyer has him out on bail: a day with one of his own people he has picked, three with an ordinary one, and half that with a big crowd outside. Where nobody can vote them out, five or fourteen. More people join his movement for it, and the government is liked a little less. Abroad, there's a warrant, and it waits for him. They don't arrest a man who leads a country, or a name they can't put a face to. An Action that gets him out gets him out.
+
+**Or else.** He can say what follows if they refuse, of what he has something for: a strike, his robots and guards moving in, cutting off what he supplies, calling in what they owe. It counts for half of what it rests on, times his word. While they fear it they don't touch him, and it takes a lot: about 4,600 robots for Britain, or fewer once they've seen him keep his word. **He can do it,** while the demand stands or within thirty days of a refusal: the country is less steady for it, but then nothing holds them off. Done once, his next threat counts for more. Let go, or called off, they take the next one for a bluff.
 
 ![Refused](8-refused.webp)
 
@@ -68,22 +71,23 @@ On a phone, with the notice:
 
 ## Tested
 
-- 19 new tests (`movements.test.js`, `takeover.test.js`, `standoff.test.js`, one more in `races.test.js`), and the 243 files that name anything touched: 2,871 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
-- **Whole time skips with a stand-in AI.** An Action founded a movement in Leeds and another demanded Britain: a 120-day skip stopped on 5 February, and they held out. The same with "it's mine" in the Action: Denise Okafor was Prime Minister that day. A movement the AI made up by itself was not entered. The Advisor's path too: one call. **And fighting back:** he threatened a strike with too little behind it; a 120-day skip stopped on 11 January when the police broke up the marches; an Action called the strike; the next stopped on the last day, and they held out.
+- 21 new tests (`movements.test.js`, `takeover.test.js`, `standoff.test.js`, one more in `races.test.js`), and the 243 files that name anything touched: 2,873 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
+- **Whole time skips with a stand-in AI.** An Action founded a movement in Leeds and another demanded Britain: a 120-day skip stopped on 5 February, and they held out. The same with "it's mine" in the Action: Denise Okafor was Prime Minister that day. A movement the AI made up by itself was not entered. The Advisor's path too: one call. **And fighting back:** a 120-day skip stopped on 11 January when the police broke up the marches, the next on the 19th when they arrested him; an Action walked him out that day; the next stopped on the last day, and they held out.
 - On the screen, in a test game, desktop and phone.
 
 **Not tried:** his real AI, his own computer.
 
 ## What it touches
 
-- **AI, in characters:** the Advisor is sent 380 more, a skip with Actions 421 more, one without them nothing. While a demand stands, up to about 550 for it. A country he runs from behind: about 170 more, while he does.
+- **AI, in characters:** the Advisor is sent 380 more, a skip with Actions 467 more, one without them nothing. While a demand stands, up to about 550 for it, and about 230 while he's held. A country he runs from behind: about 170 more, while he does.
 - **Saves:** how many are behind a movement, by province, about 1 KB for each country it's in. A demand is about 1 KB in `world.votes`.
 - **Money:** none.
 
 ## Unsure
 
-- Every size. For one who does nothing for it, a movement begun in May 2016 has about 3 million behind it in May 2020. Four thousand robots and 3.5 million people come to 53 against Britain's 79, and The Emperor's name takes it to 71. They're together at the top of `movements.js` and `takeover.js`.
+- Every size. For one who does nothing for it, a movement begun in May 2016 has about 3 million behind it in May 2020. They're together at the top of `movements.js`, `takeover.js` and `standoff.js`.
 - A country with nuclear weapons can't be marched on by a press. There, "my robots move in" puts them on its streets: no war, and it's less steady for it. Elsewhere it's his army's war, under Wars.
-- A threat can win it at once: with 4,000 robots and 3.5 million people, sending the robots in takes Britain from 79 to 67, and it gives in.
-- They never arrest him. It seemed no fun to play from a cell; say if he wants it.
+- With 4,000 robots, 3.5 million people and nothing else, Britain holds out whatever he threatens: 61 against 103. A country half as steady gives in.
+- Anybody of his can be picked as his lawyer. The game doesn't check that they are one.
+- There is no trial. He's out on bail and the story takes it from there.
 - Undo on making a movement a party leaves the party on the country's list, as with any party he founds.
