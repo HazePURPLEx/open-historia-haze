@@ -1,6 +1,7 @@
 /*! Open Historia — portions (mobile search layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { onEarthThen } from "../../runtime/mapBody.js";
+import { flyFlat } from "../PoliticalMap/store.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -290,6 +291,7 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
 
     // (Every place searched for is on the Earth: from the Moon or Mars the map goes back there first.)
     onEarthThen(() => {
+      if (flyFlat(entry.bounds ? { bounds: entry.bounds } : { lng: entry.lng, lat: entry.lat, zoom: entry.zoom, open: true })) return;
       const map = mapRef?.current;
       if (map && entry.bounds) {
         map.fitBounds(entry.bounds, { padding: 80, duration: 1800, essential: true });
