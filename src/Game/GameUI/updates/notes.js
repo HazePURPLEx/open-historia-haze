@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/units.js, unitsMade.js; GameUI/power/UnitDesigner.jsx (docs/integration/units/README.md).
+  {
+    id: "2026-12-design-a-unit",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Design your own units",
+      items: [
+        "Make fighters of your own: people, enhanced humans, clones, robots, anything. Say what they are in your own words. It's under Wars in Power.",
+        "Press what they're good at and see what each is worth, what they cost, and when they're ready. Everything can be five.",
+        "Fast ones move the front further, tough ones last, some take cities, and hidden ones aren't found for weeks. They can heal, fly, cross water and more.",
+        "Send them to help a side, or as an army of your own. Your Advisor can make them too, and an Action gives you them that day.",
+      ],
+    }],
+  },
   // runtime/movements.js, takeover.js; GameUI/power/MovementPart.jsx, TakePart.jsx (the-map, step 10; politics-rework/plan.md, "Four ways to the top").
   {
     id: "2026-12-movements-and-taking-it",

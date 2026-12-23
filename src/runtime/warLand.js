@@ -3,10 +3,11 @@
 // country's capital stands. Worked out once from the map's own borders: two regions touch where they share a stretch of one
 // (THE-PLAN.md, piece 4; HazePURPLEx, 2026-12-22). Who holds what is never here: that is the world's own.
 //
-//   landOf(geojson, cities)   { at(id) → { name, km, near: [id], coast, x, y }, capitals: Map(place name → …), regionAt }
+//   landOf(geojson, cities)   { at(id) → { name, km, near: [id], coast, town, x, y }, capitals: Map(place name → …), regionAt }     town: a big one
 //
 // Pure, but for the one map it keeps, as it takes most of a second to work out.
 const KM = 111.32; // a degree of latitude
+const BIG_TOWN = 500000;
 const list = (value) => (Array.isArray(value) ? value : []);
 const polygonsOf = (geometry) => (geometry?.type === "Polygon" ? [geometry.coordinates] : geometry?.type === "MultiPolygon" ? geometry.coordinates : []);
 const cos = (lat) => Math.max(0.05, Math.cos((lat * Math.PI) / 180));
@@ -71,7 +72,8 @@ const build = (features, cities) => {
   // The regions a capital city stands in, the largest city first.
   const seats = list(cities).filter((city) => city?.capital).sort((a, b) => (b.population || 0) - (a.population || 0) || String(a.name).localeCompare(String(b.name)))
     .map((city) => ({ name: String(city.name), id: regionAt([city.lng, city.lat]) })).filter((seat) => seat.id);
-  const lean = new Map([...facts].map(([id, { name, x: lng, y: lat, km, near, coast }]) => [id, { id, name, x: lng, y: lat, km, near, coast }]));
+  const towns = new Set(list(cities).filter((city) => city?.population >= BIG_TOWN).map((city) => regionAt([city.lng, city.lat])));
+  const lean = new Map([...facts].map(([id, { name, x: lng, y: lat, km, near, coast }]) => [id, { id, name, x: lng, y: lat, km, near, coast, ...(towns.has(id) ? { town: true } : {}) }]));
   return { at: (id) => lean.get(String(id)), ids: [...lean.keys()], seats };
 };
 const ringArea = (ring) => Math.abs(ring.reduce((sum, a, i) => (i + 1 < ring.length ? sum + a[0] * ring[i + 1][1] - ring[i + 1][0] * a[1] : sum), 0)) / 2;

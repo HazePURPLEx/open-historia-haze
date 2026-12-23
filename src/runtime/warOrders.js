@@ -4,7 +4,7 @@
 //
 //   { id, date, war, do, country, … }
 //     help                  what, thousands, by            money, arms, food, people of somebody else's
-//     send                  what, thousands, by, force: { kind: robots | guards, id, name, count }, condition     his own
+//     send                  what, thousands, by, force: { kind: robots | guards | units, id, name, count }, condition     his own
 //     home                  force: { id }                  his own, called back
 //     attack, hold, leave   size, place                    a country's army, by whoever runs it for him
 //     join                  size, beside                   a country that wasn't in it comes in on a side
@@ -14,13 +14,14 @@
 //
 // Pure.
 import { isGameDate } from "./gameDates.js";
+import { makeOf } from "./units.js";
 import { EFFORT } from "./warFight.js";
 
 const clean = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const num = (value, least, most) => (typeof value === "number" && Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : null);
 export const ORDERS = Object.freeze(["help", "send", "home", "attack", "hold", "leave", "join", "talk", "march"]);
-export const FORCE_KINDS = Object.freeze(["robots", "guards"]);
-export const forceSaid = (raw) => (clean(raw?.id, 80) ? { kind: FORCE_KINDS.includes(raw.kind) ? raw.kind : "robots", id: clean(raw.id, 80), name: clean(raw.name, 80), count: num(Number(raw.count), 0, 1e7) ?? 0 } : null);
+export const FORCE_KINDS = Object.freeze(["robots", "guards", "units"]);
+export const forceSaid = (raw) => (clean(raw?.id, 80) ? { kind: FORCE_KINDS.includes(raw.kind) ? raw.kind : "robots", id: clean(raw.id, 80), name: clean(raw.name, 80), count: num(Number(raw.count), 0, 1e7) ?? 0, ...makeOf(raw) } : null);
 export const normalizeWarOrders = (raw) => (Array.isArray(raw) ? raw : []).flatMap((one) => {
   if (!one || !clean(one.id) || !isGameDate(one.date) || !clean(one.war) || !ORDERS.includes(one.do)) return [];
   const force = forceSaid(one.force), thousands = num(one.thousands, 0, 1e5), condition = num(one.condition, 0, 100);

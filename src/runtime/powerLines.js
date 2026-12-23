@@ -7,6 +7,7 @@
 //   … | in: Yorkshire | …                                                                             felt in one province alone (regions/days.js)
 //   army | do: attack | war: … | country: … | size: large | place: … | action: …                      a war (warsTold.js), in a skip
 //   [ARMY] do: send | war: … | country: … | name: … | count: 40                                       his own part in one (hisPart.js)
+//   [ARMY] do: make | name: … | what: … | type: clone | count: 4000 | good: attack 5, speed 3 | can: heal      fighters he designs (unitsMade.js)
 //   [STAND] for: parliament | in: Leeds | party: Labour | who: …        standing for something (races.js)
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //
@@ -24,7 +25,7 @@ export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
 const FORMS = {
   push: { parts: ["vote", "side", "size", "in", "what", "as", "secret", "action"], about: "what" },
   country: { parts: ["place", "part", "in", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
-  army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "name", "count", "beside", "as", "action"], about: "why" },
+  army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "name", "count", "beside", "as", "type", "good", "can", "how", "action"], about: "why" },
   stand: { parts: ["do", "for", "in", "party", "who", "country", "front", "as", "threat", "size", "action"], about: "for" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };
