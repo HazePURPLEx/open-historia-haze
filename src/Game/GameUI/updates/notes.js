@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Political map as the game's home (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23 03:33: "i want the game to be
+    // built around this"). src/Game/PoliticalMap/, src/runtime/regions/.
+    id: "2026-12-the-map",
+    kind: "major",
+    date: "2026-12-23",
+    banners: [{
+      theme: "theMap",
+      title: "The Map",
+      lead: "Your game opens on a new map: every country in one clean colour, and every province yours to click.",
+      card: { title: "Yorkshire", rows: [["People", "5.39 million"], ["Out of work", "6.1%"], ["Yours here", "Nothing yet"]] },
+      sections: [
+        { heading: "Click a province", icon: "map", items: ["It lifts out of the map with its people, its work, its economy and what you have there."] },
+        { heading: "It moves", icon: "calendar", items: ["Every time skip changes it. Build a factory or a city, and watch the place grow. The card keeps the line since January 2016."] },
+        { heading: "Wars you can watch", icon: "swords", items: ["The front moves, soldiers march and land changes colour. Bombed places burn, and take years to rebuild."] },
+        { heading: "Only you can see", icon: "eye", items: ["Yours lights up everything you own. Faith shows who follows you. History changed shows where the future you remember no longer holds."] },
+        { heading: "Your old map", icon: "palette", items: ["It's on the World button, with the streets, the Moon and Mars where they were."] },
+      ],
+    }],
+  },
+  {
     // runtime/wars.js, warsTold.js (the one plan, piece 4; HazePURPLEx said yes on 2026-12-22).
     id: "2026-12-wars-that-play-out",
     kind: "minor",
