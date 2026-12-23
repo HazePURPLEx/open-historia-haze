@@ -131,6 +131,19 @@ test("a government that has lost its people's patience asks for peace, and has i
   assert.match(only(now).note, /asked for peace, and each side keeps what it holds/);
 });
 
+test("an army told to leave goes home, and what it held is whose it was", () => {
+  const now = play(world({ wars: [war()] }), [15, 5], [{ do: "order", date: addGameDays(START, 18), war: "w", side: 0, aim: { do: "leave" } }]);
+  assert.deepEqual([only(now).status, only(now).endedDate, holds(now, "Small"), Object.keys(now.regionSovereigntyOverrides).length], ["ended", addGameDays(START, 18), 10, 0]);
+  assert.match(only(now).note, /gone home/);
+  assert.match(warsChanged(play(world({ wars: [war()] }), [15]), now)[0], /is over: Big has gone home/);
+});
+
+test("a war with a side that holds no land is the story's own, and is still told of", () => {
+  const now = play(world({ wars: [war({ sideB: ["The Rebels"] })] }), [30]);
+  assert.equal(only(now).fight, undefined);
+  assert.match(skipWarsBlock(now, now, { from: START, to: addGameDays(START, 30) }), /The Border War, since 2016: Big against The Rebels\. The game does not work this one out/);
+});
+
 test("a new leader of a country that had asked chooses again", () => {
   const asking = { ...world(), wars: [{ ...war(), fight: normalizeFight({ on: "2016-05-01", aims: [{ do: "attack", size: "large" }, {}], gained: ["2016-04-20", ""], asked: { side: 1, date: "2016-04-28" } }) }] };
   assert.equal(only(warsOnNewLeader(asking, { country: "Small", date: "2016-05-02" })).fight.asked, undefined);

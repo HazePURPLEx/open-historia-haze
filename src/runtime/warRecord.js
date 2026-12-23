@@ -34,7 +34,7 @@ import { toCountryName } from "./ownerNames.js";
 import { compareGameDates, normalizeGameDate } from "./gameDates.js";
 import { nameId } from "../../server/nameId.js";
 import { normalizeWarOutcome } from "./warEndings.js";
-import { normalizeFight } from "./wars.js";
+import { normalizeFight } from "./warFight.js";
 
 export const WAR_STATUSES = Object.freeze(["active", "ceasefire", "ended"]);
 const STATUS_SET = new Set(WAR_STATUSES);

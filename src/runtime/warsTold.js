@@ -28,6 +28,7 @@ const wars = (world) => liveWars(world).map((war) => ({ ...war, fight: normalize
 // Who is winning, in a sentence.
 export const howItGoes = (war, date) => {
   const { fight } = war, leads = leadsOf(war);
+  if (war.status === "ceasefire") return "The guns are silent: a ceasefire holds.";
   if (fight.asked) return `${leads[fight.asked.side]} has asked for peace. The guns are silent while they talk, until ${day(addGameDays(fight.asked.date, 30))}.`;
   const side = [0, 1].find((one) => standingOf(fight, one, date) === "winning");
   if (side === undefined) return isQuiet(war, date) ? "It has gone quiet: nobody has taken ground for six months." : "Nobody is winning.";
@@ -49,12 +50,12 @@ const some = (names, world, most = 3) => {
 // What happened in it from `from` (not on it) to `to`, in lines: what matters most, in the order it happened.
 const happened = (war, { from = "", to = "" } = {}, { most = NEWS, world = {} } = {}) => {
   const rows = war.fight.news.filter((one) => (!from || compareGameDates(one.date, from) > 0) && (!to || compareGameDates(one.date, to) <= 0));
-  const came = rows.filter((one) => one.did === "joined"), ground = rows.filter((one) => ["took", "freed"].includes(one.did)), rest = rows.filter((one) => ["asked", "ended", "began"].includes(one.did));
+  const came = rows.filter((one) => one.did === "joined"), ground = rows.filter((one) => ["took", "freed"].includes(one.did)), rest = rows.filter((one) => ["asked", "ended", "began", "left"].includes(one.did));
   const first = came[0] ? [{ date: came[0].date, order: 1, text: `${some(came.map((one) => one.who), world)} came in on ${leadsOf(war)[came[0].side]}'s side${came.length > 1 ? `, the last on ${day(came.at(-1).date)}` : ""}` }] : [];
   const places = Math.max(1, most - rest.length - first.length);
   // A capital always, then the first and the newest.
   const kept = ground.length <= places ? ground : [...new Set([...ground.filter((one) => one.capital), ground[0], ...ground.slice(-places)])].slice(0, places);
-  const said = { began: (one) => `${one.who} attacked`, asked: (one) => `${one.who}'s government asked for peace`, ended: () => `the war ended${war.note ? `: ${war.note}` : ""}` };
+  const said = { began: (one) => `${one.who} attacked`, asked: (one) => `${one.who}'s government asked for peace`, left: (one) => `${one.who}'s army went home`, ended: () => `the war ended${war.note ? `: ${war.note}` : ""}` };
   const lines = [...rest.map((one) => ({ date: one.date, order: one.did === "began" ? 0 : 3, text: said[one.did](one) })), ...first,
     ...kept.map((one) => ({ date: one.date, order: 2, text: `${one.who} ${one.did === "freed" ? "took back" : "took"} ${one.place}${one.capital ? ", the capital" : ""}` }))]
     .sort((a, b) => compareGameDates(a.date, b.date) || a.order - b.order);
@@ -83,13 +84,15 @@ const START_RULE = "A government goes to war only for a reason already in this s
 export const skipWarsBlock = (before, after, { from = "", to = "", home = "", about = "", orders = false } = {}) => {
   const was = new Set(liveWars(before).map((war) => war.id));
   const all = list(after?.wars).map((war) => ({ ...war, fight: normalizeFight(war.fight) })).filter((war) => war.fight && was.has(war.id));
-  if (!all.length) return `[Wars]\n${START_RULE}`;
+  // (One with a side that holds no land on the map, a movement or a militia, can't be worked out: it is the story's own.)
+  const untold = list(after?.wars).filter((war) => was.has(war.id) && !war.fight).slice(0, LINES).map((war) => `- ${war.title}${orders ? ` (${war.id})` : ""}, since ${String(war.startedDate).slice(0, 4)}: ${leadsOf(war).join(" against ")}. The game does not work this one out: it stands as the story has it.`);
+  if (!all.length) return [`[Wars]`, START_RULE, ...untold].join("\n");
   const ranked = [...all].sort((a, b) => Number(near(b, { home, about })) - Number(near(a, { home, about })) || happened(b, { from, to }).rows.length - happened(a, { from, to }).rows.length || (a.id < b.id ? -1 : 1));
   const full = ranked.filter((war) => near(war, { home, about })).slice(0, FULL), far = ranked.filter((war) => !full.includes(war)).slice(0, LINES);
   const rule = full.length || orders
     ? `The game settles these wars. What stands here happened, on these dates: tell it, and give no battle, capture, retreat or ending of your own. His Action comes first: from its day on, tell the war as his Action leaves it, and give nothing listed here after that day. ${LINES_RULE}`
     : "The game settles these. Say how one stands only as it stands here, and only where it fits.";
-  return [`[Wars]`, rule, START_RULE, ...full.map((war) => `- ${inFull(war, after, { from, to, orders })}`), ...far.map((war) => `- ${inALine(war, after, { from, to, orders })}`)].join("\n");
+  return [`[Wars]`, rule, START_RULE, ...full.map((war) => `- ${inFull(war, after, { from, to, orders })}`), ...far.map((war) => `- ${inALine(war, after, { from, to, orders })}`), ...untold].join("\n");
 };
 // The Advisor's: how each stands today. Nothing where there is none.
 export const advisorWarsBlock = (world, { date = "", home = "", about = "" } = {}) => {
