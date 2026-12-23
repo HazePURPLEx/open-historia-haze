@@ -50,7 +50,10 @@ export const VOTES = Object.freeze([{
     Remain: { title: "Britain votes to stay in the European Union", then: "Britain stays in the European Union", stays: "David Cameron" },
     Leave: { title: "Britain votes to leave the European Union", then: "Britain is to leave the European Union" },
   },
-  moves: { Leave: [{ stat: "stability", way: "down", size: "large", what: "Britain voted to leave the EU" }] },
+  // (Six points of Stability, and what it does to business and to the country's name. First guesses, as every size is.)
+  moves: { Leave: [
+    { stat: "stability", way: "down", size: "large", kind: "lasts" }, { stat: "growth", way: "down", size: "medium", kind: "heals" }, { stat: "friends", way: "down", size: "medium", kind: "lasts" },
+  ].map((move) => ({ ...move, what: "Britain voted to leave the EU" })) },
   beats: {
     "cal-2016-06-24-britain-votes-to-leave-the-eu": {
       side: "Leave", leader: "David Cameron", title: "Cameron to Resign After the Leave Vote",
@@ -70,7 +73,7 @@ const defOf = (id) => VOTES.find((vote) => vote.id === id) || null;
 const sideOf = (vote, name) => vote?.sides.find((side) => fold(side.name) === fold(name))?.name || "";
 // A country by the name it goes by now, or "" where there is no such country any more.
 const countryNow = (world, name) => (clean(name) ? resolveScriptedPolityIdentity(world, clean(name)) : "");
-const homeNow = (world) => countryNow(world, world?.person?.home);
+export const homeNow = (world) => countryNow(world, world?.person?.home);
 
 const normalizePush = (vote, raw) => {
   const side = sideOf(vote, raw?.side), size = fold(raw?.size), points = num(raw?.points);
@@ -205,7 +208,7 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
       continue;
     }
     // (The news a skip tells of is his home's: the one country it was told the numbers of.)
-    const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], lasts: done });
+    const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], his: done });
     if (push) stats.push(push); else refused.push({ line, why: problem, his: done });
   }
   return { pushes, stats, rest, refused };
@@ -272,7 +275,7 @@ export const votesDay = (state, { date, from, beats, fired, given }) => {
       : { date, side: aheadOf(vote, shares), shares: Object.fromEntries(shares.map((one) => [one.name, Math.round(one.share * 10) / 10])) };
     const done = { ...vote, result };
     world = saved(world, done);
-    for (const move of list(vote.moves?.[result.side])) world = withSumsAt(world, vote.country, date, [{ ...move, date, lasts: true }]);
+    for (const move of list(vote.moves?.[result.side])) world = withSumsAt(world, vote.country, date, [{ ...move, date }]);
     settled.push(done);
     events.push(resultEvent(done, world));
     notes.push(`${vote.name} settled: ${sharesText(done, world)}`);
@@ -339,12 +342,10 @@ const pushText = (push) => `${push.side}, ${push.size}: ${push.what || "no word 
 const resultsTold = (votes, world, date, home) => votes.filter((vote) => vote.result && (vote.result.side !== vote.real || compareGameDates(vote.result.date, date) > 0
   || (his(home, vote) && (diffGameDays(vote.result.date, date) ?? 0) <= RESULT_TOLD_DAYS)))
   .map((vote) => `Settled on ${day(vote.result.date)}, ${vote.name}: ${sharesText(vote, world)}. ${thenText(vote, world)}.${vote.result.side !== vote.real ? " What followed the other way in real life does not happen." : ""}${compareGameDates(vote.result.date, date) > 0 ? " The game writes this event: write none for it." : ""}`);
-const numbersText = (world, country) => { const now = country && feelingOf(world, country); return now ? `${country}: support for its government ${Math.round(now.support)}, stability ${Math.round(now.stability)}` : ""; };
 const sidesText = (open) => (open.length > 1 ? "<its name>" : open[0].sides.map(({ name }) => name).join(" or "));
 
-// i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it. `numbers`: the world at its start, where
-// `world` is already run to its end.
-export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true, numbers: at = world } = {}) => {
+// i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
+export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
   const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote));
   const lines = resultsTold(votes, world, from, home);
@@ -353,8 +354,6 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
     lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${last ? " It ends that day, polls open: tell the run-up, never who won." : ""}`);
   }
   if (orders && open.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${open.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(open)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>`);
-  const numbers = votes.some((vote) => vote.country && vote.country === home) ? numbersText(at, home) : "";
-  if (numbers) lines.push(`${numbers}. News moving one: country | part: support | way: down | size: … | on: <date> | why: …`);
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
@@ -368,8 +367,6 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
   }
   if (open.length) {
     lines.push(`When he does something for a side in this chat: [PUSH] vote: ${open.length > 1 ? "<its name>" : open[0].name} | side: ${sidesText(open)} | size: small, medium, large or huge | what: <a few words> | secret: yes if nobody knows it was him. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
-    const numbers = numbersText(world, home || open[0].country);
-    if (numbers) lines.push(`${numbers}.`);
   }
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };

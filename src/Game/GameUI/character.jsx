@@ -526,7 +526,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {showPolitics && (hiddenPolitics
           ? <p>Finish reading the latest events to see political developments.</p>
-          : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} playerId={game.country}
+          : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} world={politicalWorld} playerId={game.country}
               fmt={fmt} restoreAsk={returning && resume.tab === tab} onAsk={question => {
                 remember({ campaign, player: game.country, tab });
                 onClose();

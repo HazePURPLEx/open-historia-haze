@@ -11,7 +11,7 @@
 // who came to lead a country in the story. `told`: results the AI was already given as facts, which stay as they were told unless
 // a line of his Action names that very vote. `settled`: results this skip's own events have told, which stay whatever else.
 // One before the first day counts from it, and one with no day, or past the last, on the last. `fired`: the game's record of its
-// scenario's events, for those that put somebody in an office.
+// scenario's events, for those that put somebody in an office. `at`: the world as it stood on `from`, where `world` is a turn's end.
 //
 // It is run once before the story is asked for, to have the facts, and again with what the story did. Pure, and no chance in it:
 // the finish of a skip and its saving both run it and get the same.
@@ -19,7 +19,7 @@
 // A system joins with a step of its own, from its own file: (state, { date, from, to, beats, given }) → state, where state is
 // { world, events, settled, notes } and `given` is that day's.
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
-import { statsDay } from "./countrySums.js";
+import { normalizeSums, statsDay, withSumsYours } from "./countrySums.js";
 import { leadersChanged, withNewLeader } from "./leadersChanged.js";
 import { votesBegun, votesDay } from "./votes.js";
 
@@ -28,11 +28,13 @@ const BY_DAY = ["pushes", "stats", "leaders"];
 const NONE = Object.freeze({ pushes: [], stats: [], leaders: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
 
-export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {} } = {}) => {
+export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
   if (days === null || days < 0) return state;
   state = votesBegun(state, { from, beats });
+  // His companies as they stood when it began (`at`): what they became in it counts from its end (gameplay.js).
+  for (const { country } of normalizeSums(state.world?.countrySums)) state = { ...state, world: withSumsYours(state.world, country, at) };
   const dayOf = (row) => (!isGameDate(row?.date) || compareGameDates(row.date, to) > 0 ? to : compareGameDates(row.date, from) < 0 ? from : row.date);
   const due = new Map();
   for (const part of BY_DAY) for (const row of list(given[part])) {

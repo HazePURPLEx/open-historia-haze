@@ -4,6 +4,7 @@ import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { officeText } from "../../../runtime/hisOffice.js";
 import { POLITICS_TABS, campaigning, colour, lawHistory } from "./model.js";
 import { Chamber } from "./Chamber.jsx";
+import { CountryTab } from "../power/CountryTab.jsx";
 import "./politics.css";
 
 const date = day => day && (formatGameDateReadable(day) || day);
@@ -162,6 +163,7 @@ function Legislation({ view: v }) {
 }
 
 const questions = {
+  country: "How is my country doing, and what could I do about it?",
   politics: "What political opportunities do I have where I live?",
   career: "Which offices am I eligible for, and what would I need to do next?",
   network: "Which of my contacts might consider standing for public office?",
@@ -172,7 +174,7 @@ const questions = {
   legislation: "How could I propose a change to the law in my current position?",
 };
 
-export function PoliticsPage({ page, openTab, view, playerId, fmt = String, restoreAsk = false, onAsk }) {
+export function PoliticsPage({ page, openTab, view, world, playerId, fmt = String, restoreAsk = false, onAsk }) {
   const title = POLITICS_TABS.find(([id]) => id === page)?.[1];
   const heading = useRef(null);
   const ask = useRef(null);
@@ -197,6 +199,7 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, rest
       {onAsk && <button ref={ask} type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
     {!view ? <p>Confirm your home country with the Advisor to see domestic politics.</p> : <>
       {page === "politics" && <Overview view={view} mine={mine} network={network} go={go} />}
+      {page === "country" && <CountryTab world={world} place={view.polity} />}
       {page === "career" && <>
         <Held offices={view.held || []} />
         {mine ? <Career view={view} person={mine} fmt={fmt} /> : !view.held?.length && <p>Private citizen · No political career recorded.</p>}

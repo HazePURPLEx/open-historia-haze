@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The country's fifteen numbers (runtime/countryParts.js, countrySums.js), its page and the "what changed" card (HazePURPLEx,
+  // 2026-12-22: "pretty much yes to all").
+  {
+    id: "2026-12-how-britain-is-doing",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Britain is alive",
+      items: [
+        "Britain now has an economy, living standards, support, stability and influence. The news moves them, you move them, and they move each other.",
+        "See them in Character, under Politics: The country. It says how things are in words. Tap a line to see what it's made of and why it moved.",
+        "Your companies count. Give a hundred thousand people work and Britain has more jobs, better pay and a happier public, over months and years.",
+        "An Action can move any of it, or set it to a number. What you do lasts. Scandals and strikes fade.",
+        "When something falls far enough it's a crisis, and the page says what you could do about it.",
+        "After each time skip, a What changed card under the last event says what moved, and why.",
+      ],
+    }],
+  },
   // Leading a country (runtime/leadersChanged.js, hisOffice.js; BUGS.md B-47; HazePURPLEx, 2026-12-22).
   {
     id: "2026-12-lead-a-country",

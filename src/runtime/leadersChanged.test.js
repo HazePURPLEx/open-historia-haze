@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runDays } from "./countryDays.js";
-import { sumsOf, withSumsBegun } from "./countrySums.js";
+import { feelingOf, sumsOf, withSumsBegun } from "./countrySums.js";
 import { directLawCountries, domesticAdvisorContext } from "./domesticPoliticsContext.js";
 import { advisorOfficeText, fileLawReply, officeToResign, skipOfficeBlock, withResigned } from "./hisOffice.js";
 import { countriesHeLeads, hisOffices, leaderOf, leadersChanged, leadersInEvents, samePerson, withNewLeaders } from "./leadersChanged.js";
@@ -57,15 +57,16 @@ test("whoever takes a President's office takes both he held, unless the answer s
 
 test("a new leader starts afresh with his country; what was done to the country itself stays", () => {
   const w = withSumsBegun(world(), UK, "2016-02-20");
-  w.countrySums = [{ ...w.countrySums[0], support: 24, stability: 66 }];
-  const next = withNewLeaders(w, pm(w), { date: "2016-05-05" });
-  assert.equal(sumsOf(next, UK).support, 42);
-  assert.equal(sumsOf(next, UK).stability, 66);
-  assert.deepEqual(sumsOf(next, UK).log.at(-1), { date: "2016-05-05", stat: "support", by: 18, what: "a new leader" });
-  assert.equal(next.politicalActors.byPolity[UK].government.approval, 42, "and his country's record says so");
+  const entry = w.countrySums[0];
+  w.countrySums = [{ ...entry, now: { ...entry.now, leader: 14, trust: 50, order: 40 }, lasting: { leader: -10, order: -40 }, scar: { leader: -3 } }];
+  const next = withNewLeaders(w, pm(w), { date: "2016-05-05" }), kept = sumsOf(next, UK);
+  assert.equal(kept.now.leader, entry.start.leader);
+  assert.deepEqual([kept.now.trust, kept.now.order, kept.lasting, kept.scar], [50, 40, { order: -40 }, {}]);
+  assert.deepEqual(kept.log.at(-1), { date: "2016-05-05", stat: "leader", by: 23.7, what: "a new leader" });
+  assert.equal(next.politicalActors.byPolity[UK].government.approval, 41, "and his country's record says so");
   assert.equal(withNewLeaders(w, w), w);
   const early = world();
-  assert.equal(sumsOf(withSumsBegun(withNewLeaders(early, pm(early)), UK, "2016-02-20"), UK).support, 42, "and before the first skip, where nothing has begun, its numbers still begin");
+  assert.equal(sumsOf(withSumsBegun(withNewLeaders(early, pm(early)), UK, "2016-02-20"), UK).start.trust, 52, "and before the first skip, where nothing has begun, its numbers still begin");
 });
 
 test("told by an event he starts on its day, the same in one skip or two; the numbers after it are his", () => {
@@ -77,7 +78,7 @@ test("told by an event he starts on its day, the same in one skip or two; the nu
   const go = (at, from, to) => runDays(at, { from, to, beats: [], given: { pushes: [], leaders: leaders.filter((one) => one.date > from && one.date <= to), stats: stats.filter((one) => one.date > from && one.date <= to) } }).world;
   const one = go(w, "2016-02-20", "2016-05-01"), two = go(go(w, "2016-02-20", "2016-04-01"), "2016-04-01", "2016-05-01");
   assert.deepEqual(one.countrySums, two.countrySums);
-  assert.ok(sumsOf(one, UK).support > 42, "the scandal was the last one's");
+  assert.ok(feelingOf(one, UK).support > 42, "the scandal was the last one's");
 });
 
 test("an office is his by the country's record, by his whole name or an identity's, and by nothing less", () => {

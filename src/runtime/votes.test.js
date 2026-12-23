@@ -183,11 +183,11 @@ test("a skip's lines: a vote is moved only by an Action of his that an event car
     "push | side: Stay | size: large | what: an advert | action: a1",
   ]);
   assert.deepEqual(pushes.map(({ vote, side, size, what, date }) => [vote, side, size, what, date]), [["EU referendum", "Remain", "large", "an advert on every channel", "2016-05-03"]]);
-  assert.deepEqual(stats.map(({ country, lasts, date }) => [country, lasts, date]), [[UK, false, ""]]);
+  assert.deepEqual(stats.map(({ country, kind, date }) => [country, kind, date]), [[UK, "fades", ""]]);
   assert.deepEqual(rest, ["money | amount: 20 | for: lunch"]);
   assert.deepEqual(refused.map((row) => row.his), [false, false, false, false, true], "and only of his own Action is he told");
   assert.match(refused.at(-1).why, /no side called "Stay"/);
-  assert.equal(split(["country | part: stability | way: up | size: large | why: he paid for it | action: a1"]).stats[0].lasts, true, "what an Action of his does to a country lasts");
+  assert.equal(split(["country | part: stability | way: up | size: large | why: he paid for it | action: a1"]).stats[0].kind, "lasts", "what an Action of his does to a country lasts");
 });
 
 test("the Advisor's line is counted and taken out of the reply; one that counts for nothing says so", () => {
@@ -222,7 +222,8 @@ test("a new Prime Minister starts afresh on the day she takes office, in one ski
   const one = go(start, "2016-06-23", "2016-08-01"), two = go(go(start, "2016-06-23", "2016-07-13"), "2016-07-13", "2016-08-01");
   assert.deepEqual(one, two);
   assert.deepEqual(one.countrySums[0].log.at(-1), { ...one.countrySums[0].log.at(-1), date: "2016-07-13", what: "a new leader" });
-  assert.equal(Math.round(feelingOf(one, UK).support), 42);
+  const that = go(start, "2016-06-23", "2016-07-13");
+  assert.ok(Math.abs(that.countrySums[0].now.leader - that.countrySums[0].start.leader) < 1e-9, "from where the last one began");
 });
 
 test("where he is Prime Minister himself, nobody resigns or takes over for him, and nothing says Cameron stays", () => {

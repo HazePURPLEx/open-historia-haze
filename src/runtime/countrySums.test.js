@@ -2,7 +2,7 @@
 // Run with: node --test src/runtime/countrySums.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { feelingOf, normalizeSums, statPushOf, sumsOf, supportMoved, withStatPushes, withSumsAt, withSumsBegun, withSumsOnRecord, withSumsSaid, withSumsWoundBack } from "./countrySums.js";
+import { feelingOf, normalizeSums, statPushOf, sumsOf, supportMoved, withStatPushes, withSumsAt, withSumsBegun, withSumsOnRecord, withSumsSaid, withSumsWoundBack, withSumsYours } from "./countrySums.js";
 import { polityChanged } from "../../server/polityChanged.js";
 
 const UK = "United Kingdom";
@@ -11,8 +11,11 @@ const begun = () => withSumsBegun(world(), UK, "2016-01-01");
 
 test("left alone, a country stays where the scenario put it", () => {
   const after = withSumsAt(begun(), UK, "2018-01-01");
-  assert.deepEqual(feelingOf(after, UK), { support: 42, stability: 80 });
-  assert.equal(withSumsOnRecord(after, UK), after, "and its record is not written over");
+  const { support, stability } = feelingOf(after, UK);
+  assert.ok(support > 40.5 && stability > 78.5, "but for what was already on its way");
+  const plain = withSumsBegun({ politicalActors: { byPolity: { Narnia: { government: { approval: 55, stability: 61 } } } } }, "Narnia", "2016-01-01");
+  assert.deepEqual(feelingOf(withSumsAt(plain, "Narnia", "2018-01-01"), "Narnia"), { support: 55, stability: 61 }, "one with no figures of its own stays to the last digit");
+  assert.equal(withSumsOnRecord(plain, "Narnia"), plain, "and its record is not written over");
 });
 
 test("one long skip and the same days in short ones come to the same", () => {
@@ -25,33 +28,36 @@ test("one long skip and the same days in short ones come to the same", () => {
   assert.deepEqual(sumsOf(parts, UK), sumsOf(once, UK));
 });
 
-test("news fades back a quarter of the way a month, and Stability follows Support", () => {
+test("news fades by itself, and what a part moves reaches the next", () => {
   const hit = withSumsAt(begun(), UK, "2016-01-01", [{ stat: "support", way: "down", size: "huge", what: "a scandal", date: "2016-01-01" }]);
-  assert.equal(feelingOf(hit, UK).support, 30);
+  assert.equal(Math.round(feelingOf(hit, UK).support), 30);
   const month = feelingOf(withSumsAt(hit, UK, "2016-01-31"), UK);
-  assert.ok(Math.abs(month.support - 33) < 0.1, `a quarter of the way back: ${month.support}`);
+  assert.ok(month.support > 32 && month.support < 35, `on its way back: ${month.support}`);
   assert.ok(month.stability < 80 && month.stability > 77);
   const years = feelingOf(withSumsAt(hit, UK, "2019-01-01"), UK);
-  assert.ok(Math.abs(years.support - 42) < 0.1 && Math.abs(years.stability - 80) < 0.1, "and in time it is forgotten");
+  const left = feelingOf(withSumsAt(begun(), UK, "2019-01-01"), UK);
+  assert.ok(Math.abs(years.support - left.support) < 1.5 && Math.abs(years.stability - left.stability) < 1.5, "and in time it is forgotten");
 });
 
 test("what lasts moves where a number rests, and an Action that sets one sets it", () => {
   const voted = withSumsAt(begun(), UK, "2017-06-01", [{ stat: "stability", way: "down", size: "large", what: "the vote", date: "2016-06-23", lasts: true }]);
-  assert.equal(Math.round(feelingOf(voted, UK).stability), 74);
+  assert.equal(Math.round(feelingOf(voted, UK).stability), 73);
   const said = withSumsSaid(begun(), UK, { support: 90 }, "2016-01-01");
-  assert.equal(Math.round(feelingOf(withSumsAt(said, UK, "2018-01-01"), UK).support), 90);
-  assert.equal(supportMoved(said, UK), 48);
+  assert.equal(feelingOf(said, UK).support, 90);
+  assert.ok(feelingOf(withSumsAt(said, UK, "2018-01-01"), UK).support > 88);
+  assert.equal(Math.round(supportMoved(said, UK)), 48);
   assert.equal(withSumsOnRecord(said, UK).politicalActors.byPolity[UK].government.approval, 90);
   // What lasts in one reaches the other: a law that lifts Support for good leaves the country steadier (counted from its home,
   // it left Stability at 79.7; Claude A, 2026-12-22 21:04).
   const law = withSumsAt(begun(), UK, "2019-01-01", [{ stat: "support", way: "up", size: "large", what: "a law", date: "2016-02-01", lasts: true }]);
-  assert.equal(Math.round(feelingOf(law, UK).support), 48);
-  assert.equal(Math.round(feelingOf(law, UK).stability), 84);
+  const without = withSumsAt(begun(), UK, "2019-01-01");
+  assert.ok(feelingOf(law, UK).support - feelingOf(without, UK).support > 5.5);
+  assert.ok(feelingOf(law, UK).stability - feelingOf(without, UK).stability > 1.5);
 });
 
 test("a line about a country is counted by its exact words, or says why not", () => {
   const read = (row) => statPushOf({ part: "support", way: "down", size: "small", why: "a strike", ...row }, { places: [UK], home: UK, date: "2016-01-01" });
-  assert.deepEqual(read({}).push, { country: UK, stat: "support", way: "down", size: "small", what: "a strike", date: "2016-01-01", lasts: false });
+  assert.deepEqual(read({}).push, { country: UK, stat: "support", way: "down", size: "small", what: "a strike", date: "2016-01-01", kind: "fades" });
   assert.equal(read({ place: "united kingdom" }).push.country, UK);
   for (const [row, why] of [[{ place: "France" }, /France/], [{ part: "mood" }, /mood/], [{ way: "sideways" }, /couldn't be read/], [{ size: "massive" }, /couldn't be read/], [{ size: "constructor" }, /couldn't be read/]]) assert.match(read(row).problem, why);
 });
@@ -77,4 +83,37 @@ test("a country with no numbers on record is left alone, and bad saves are dropp
   const none = { politicalActors: { byPolity: { Narnia: { government: {} } } } };
   assert.equal(withSumsBegun(none, "Narnia", "2016-01-01"), none);
   assert.deepEqual(normalizeSums([null, { country: "X" }, { country: UK, on: "2016-01-01", support: "42", stability: 80 }]), []);
+});
+
+test("a save from the piece before opens with its Support and Stability as they were, at home too", () => {
+  const old = { ...world(), countrySums: [{ country: UK, on: "2016-05-05", support: 36.5, stability: 77.2, home: { support: 44, stability: 79 }, start: { support: 42, stability: 80 }, log: [{ date: "2016-04-01", stat: "support", by: -6, what: "a leak" }] }] };
+  const now = feelingOf(old, UK);
+  assert.ok(Math.abs(now.support - 36.5) < 1e-9 && Math.abs(now.stability - 77.2) < 1e-9);
+  const kept = sumsOf(old, UK);
+  assert.ok(Math.abs(kept.lasting.leader - 2 / 0.7) < 1e-9 && Math.abs(kept.lasting.unity + 1) < 1e-9);
+  assert.equal(kept.log[0].what, "a leak");
+  assert.deepEqual(normalizeSums(withSumsAt(old, UK, "2016-05-05").countrySums), normalizeSums(old.countrySums), "and only once");
+});
+
+test("an Action sets a part or a headline to a number, and it stays there; nobody else's line can", () => {
+  const row = { part: "jobs", to: "5", why: "I sack everyone" };
+  const { push } = statPushOf(row, { places: [UK], home: UK, date: "2016-02-01", his: true });
+  assert.deepEqual(push, { country: UK, stat: "jobs", to: 5, what: "I sack everyone", date: "2016-02-01" });
+  const set = withSumsAt(begun(), UK, "2016-02-01", [push]);
+  assert.equal(sumsOf(set, UK).now.jobs, 5);
+  assert.ok(sumsOf(withSumsAt(set, UK, "2018-02-01"), UK).now.jobs < 8);
+  assert.match(statPushOf(row, { places: [UK], home: UK }).problem, /couldn't be read/);
+  assert.equal(statPushOf({ part: "economy", way: "up", size: "large", lasts: "heals" }, { places: [UK], home: UK, his: true }).push.kind, "heals");
+  assert.equal(statPushOf({ part: "economy", way: "up", size: "large" }, { places: [UK], home: UK, his: true }).push.kind, "lasts");
+});
+
+test("the people who work for him lift his country's jobs, by how many they are now and not skip by skip", () => {
+  const w = { ...world(), person: { home: UK }, ventures: { ventures: [{ name: "Zed", stage: "growing", staff: 100000 }, { name: "Bots", stage: "growing", staff: 900000, aiRun: true }, { name: "Gone", stage: "closed", staff: 500000 }] } };
+  const one = withSumsBegun(w, UK, "2016-01-01");
+  assert.equal(Math.round(sumsOf(one, UK).yours.jobs), 11);
+  const years = (at) => sumsOf(withSumsAt(at, UK, "2019-01-01"), UK).now.jobs, plain = years(begun());
+  assert.ok(years(one) - plain > 10 && years(one) - plain < 16);
+  assert.equal(withSumsYours(one, UK), one, "the same staff count once");
+  assert.deepEqual(sumsOf(withSumsYours({ ...one, ventures: { ventures: [] } }, UK), UK).yours, {});
+  assert.deepEqual(sumsOf(withSumsBegun({ ...w, person: { home: "France" } }, UK, "2016-01-01"), UK).yours, {}, "and only where he lives");
 });

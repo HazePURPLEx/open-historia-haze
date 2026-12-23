@@ -3,7 +3,7 @@
 // pieces"; HazePURPLEx said yes to it, 2026-12-22). The AI picks one of four words for the size; the game does the sum.
 //
 //   [PUSH] vote: EU referendum | side: Remain | size: large | what: … | as: … | secret: yes       a side in a vote (votes.js)
-//   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | on: 2016-05-10 | why: …   a country's number (countrySums.js)
+//   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | lasts: fades | on: … | why: …   a country's number (countrySums.js)
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //
 // From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
@@ -19,7 +19,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
 const FORMS = {
   push: { parts: ["vote", "side", "size", "what", "as", "secret", "action"], about: "what" },
-  country: { parts: ["place", "part", "way", "size", "on", "why", "action"], about: "why" },
+  country: { parts: ["place", "part", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };
 const KINDS = Object.keys(FORMS);
