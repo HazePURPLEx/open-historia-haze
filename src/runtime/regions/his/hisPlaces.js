@@ -1,0 +1,47 @@
+/*! Open Historia — everything of his, by province © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "I want the game to be built around this" (HazePURPLEx, 2026-12-23 03:33: docs/integration/the-map/README.md). What lights up
+// when he presses Yours, and the last rows of a province's card. Nothing is stored: it is read each time from the records that
+// have it already (lifeOnMap.js for homes, cars, businesses, work, studies and people; the robots' jobs; those who follow him).
+//
+// A row: { kind, name, say, open }, `open` the page it belongs to. `provinceAt(lng, lat)` gives a province's id, "" at sea. Pure.
+import { lifeOnMap } from "../../lifeOnMap.js";
+import { countOf } from "../../workshopRecords.js";
+import { jobText, workersOf } from "../../workers.js";
+import { followingsOf } from "./faith.js";
+
+const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle" });
+// What counts most first: how the rows stand on a card.
+const ORDER = Object.freeze(["home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+
+export const hisPlaces = (world, { date = "", find = () => null, provinceAt = () => "" } = {}) => {
+  const by = new Map();
+  const put = (at, row) => {
+    const id = at && Number.isFinite(at.lng) && Number.isFinite(at.lat) ? provinceAt(at.lng, at.lat) : "";
+    if (!id) return;
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push({ kind: row.kind, name: clean(row.name), say: clean(row.say), open: OPEN[row.kind] || "", count: row.count || 1 });
+  };
+  const { him, things } = lifeOnMap(world, date, find);
+  for (const thing of things) put(thing, { kind: thing.kind, name: thing.name, say: thing.detail });
+  // A robot is where its job is; one with no place of its own is with him.
+  for (const robot of workersOf(world?.character)) {
+    if (robot.status === "broken") continue;
+    const place = clean(robot.job?.place);
+    put((place && find(place)) || him, { kind: "robot", name: robot.name, say: jobText(robot.job) || "No job yet", count: countOf(robot) });
+  }
+  for (const { cult, followers } of followingsOf(world)) for (const [id, n] of Object.entries(followers.by)) {
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push({ kind: "faith", name: cult, say: `${n.toLocaleString("en-GB")} followers`, open: OPEN.faith, count: n });
+  }
+  for (const rows of by.values()) rows.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.count - a.count || a.name.localeCompare(b.name));
+  return { by, at: him ? provinceAt(him.lng, him.lat) : "" };
+};
+
+// How much of him is in a place, 0 to 100, for the colour of it: a home and a business weigh most, and more of a kind weighs less.
+const WEIGHS = Object.freeze({ home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
+export const holdOf = (rows) => {
+  const kinds = {};
+  for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (row.kind === "robot" || row.kind === "faith" ? Math.log10(1 + row.count) : 1);
+  return Math.min(100, Math.round(Object.entries(kinds).reduce((sum, [kind, n]) => sum + (WEIGHS[kind] || 3) * Math.sqrt(n), 0)));
+};
