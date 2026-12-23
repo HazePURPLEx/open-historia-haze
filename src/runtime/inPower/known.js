@@ -6,7 +6,7 @@
 import { normalizeCircle, worksForHim } from "../circle.js";
 import { leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
-import { openVotes } from "../votes.js";
+import { openVotes, votesOf } from "../votes.js";
 import { wantOf } from "../wants.js";
 import { castOf, latelyOf } from "./index.js";
 
@@ -27,7 +27,10 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
   const profile = getPoliticalProfile(world, country), parties = list(profile?.parties), government = profile?.government || {}, leader = leaderOf(world, country);
   const cards = normalizeCircle(world?.circle).people, cardOf = (name) => cards.find((card) => samePerson(card.name, name)) || null;
   const votes = openVotes(world, { date, beats }), title = fold(leader.title) || "prime minister";
-  const cast = castOf(country).map((one) => {
+  const settled = votesOf(world, beats).filter((vote) => vote.country === country || vote.result), won = Object.fromEntries(settled.filter((vote) => vote.result).map((vote) => [vote.id, vote.result.side]));
+  // (How somebody voted, once a vote is over: what the game itself has of them.)
+  const votedOf = (one) => settled.filter((vote) => vote.result && one.leans?.[vote.id]).map((vote) => ({ date: vote.result.date, text: `Backed ${one.leans[vote.id]}, and ${vote.result.side === one.leans[vote.id] ? "won" : "lost"}` }));
+  const cast = castOf(country, date, won).map((one) => {
     // (Somebody else has the job now, or they have it: the record's word.)
     const leads = samePerson(one.name, leader.name), led = one.weight === 5 && fold(one.role) === title;
     return leads ? { ...one, role: leader.title || one.role, weight: 5 } : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : one;
@@ -47,7 +50,7 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
       wants: wants || one.wants, soFar: soFar || "", stuck: wants && wants !== one.wants ? "" : one.stuck, opening: card ? "" : one.opening, stands: card ? standsText(card, his, owes) : "",
       met: Boolean(card), his, owes: owes || "", card: card?.id || "",
       asks: list(one.asks).map(({ say, needs }) => ({ say, needs, open: !needs || his || (needs === "owes" && Boolean(owes)) })),
-      lately: latelyOf(one, date), leans: votes.filter((vote) => vote.country === country && one.leans?.[vote.id]).map((vote) => ({ vote: vote.name, side: one.leans[vote.id] })),
+      lately: latelyOf(one, date, 3, { voted: votedOf(one) }), leans: votes.filter((vote) => vote.country === country && one.leans?.[vote.id]).map((vote) => ({ vote: vote.name, side: one.leans[vote.id] })),
     }];
   }).sort((a, b) => b.weight - a.weight);
 };

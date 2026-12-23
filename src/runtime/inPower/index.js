@@ -3,6 +3,8 @@
 // before he has met any of them, written as the women of his story are: where they stand, what they want and what is in the way,
 // what they have been doing, and what he could ask of them (docs/integration/the-map/README.md).
 //
+// They are written as they were on the first day; later.js says what has moved on since (asOf).
+//
 // Two sorts. A REAL one has only what was public on the first day of the game: an office, a party, a law or a vote they were after.
 // No doings, no secret, nothing private, and nothing to press but what anyone may ask of a politician. An INVENTED one has all of it.
 //
@@ -21,31 +23,35 @@ import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { AMERICA } from "./america.js";
 import { BRITAIN } from "./britain.js";
 import { CHINA } from "./china.js";
+import { DOINGS, tradeOf } from "./doings.js";
 import { FRANCE } from "./france.js";
 import { GERMANY } from "./germany.js";
+import { asOf } from "./later.js";
 import { RUSSIA } from "./russia.js";
 import { SAUDI_ARABIA } from "./saudi.js";
 
 const CASTS = Object.freeze({ "United Kingdom": BRITAIN, "United States": AMERICA, France: FRANCE, Germany: GERMANY, China: CHINA, Russia: RUSSIA, "Saudi Arabia": SAUDI_ARABIA });
 export const COUNTRIES_WITH_A_CAST = Object.freeze(Object.keys(CASTS));
-export const castOf = (country) => CASTS[country] || [];
+// Everyone in a country as they are on a day; as they were on the first, for no day. `votes`: { "<vote id>": the side that won }.
+export const castOf = (country, date = "", votes = {}) => { const cast = CASTS[country] || []; return date ? cast.map((one) => asOf(one, date, votes)) : cast; };
 export const inPowerNamed = (name) => { const said = String(name ?? "").trim().toLowerCase(); return said ? Object.values(CASTS).flat().find((one) => one.name.toLowerCase() === said) || null : null; };
 
-// What they have been doing lately, newest first: [{ date, text }]. Worked out from the day, never stored: one thing every nine
-// days or so, each once before any comes again, and the same however often it is read.
-const EVERY = 9, BEGAN = "2015-12-20";
+// What they have been doing lately, newest first: [{ date, text }]. Worked out from the day, never stored, and the same however often
+// it is read: one thing a fortnight. Their own lines come first and then every third time while there are any, their trade's between
+// (doings.js), so none comes round again in under eight months. `voted`: [{ date, text }] the game itself has of them.
+const EVERY = 14, BEGAN = "2015-12-20";
 const seed = (text) => [...text].reduce((hash, letter) => Math.imul(hash ^ letter.codePointAt(0), 16777619) >>> 0, 2166136261);
 const shuffled = (lines, by) => lines.map((line, index) => [seed(`${by}:${index}:${line}`), line]).sort((a, b) => a[0] - b[0]).map(([, line]) => line);
-export const latelyOf = (person, date, most = 3) => {
+const lines = new Map();
+const linesOf = (person) => { if (!lines.has(person.id)) lines.set(person.id, { own: shuffled(person.doings, person.id), trade: shuffled(DOINGS[tradeOf(person.id)], person.id) }); return lines.get(person.id); };
+const FIRST = 2;
+const doingAt = (person, n) => {
+  const { own, trade } = linesOf(person), ownSoFar = (at) => Math.min(own.length, at < FIRST ? at : FIRST + Math.ceil((at - FIRST) / 3)), used = ownSoFar(n);
+  return ownSoFar(n + 1) > used ? own[used] : trade[(n - used) % trade.length];
+};
+export const latelyOf = (person, date, most = 3, { voted = [] } = {}) => {
   if (!person?.doings?.length || !isGameDate(date)) return [];
-  const offset = seed(person.id) % EVERY, days = diffGameDays(BEGAN, date) - offset;
-  if (days < 0) return [];
-  const last = Math.floor(days / EVERY), size = person.doings.length, told = [];
-  for (let n = last; n >= 0 && told.length < most; n -= 1) {
-    const round = Math.floor(n / size);
-    // (Once round, they have done nothing new worth telling: what he has seen is not told twice.)
-    if (round > 0) continue;
-    told.push({ date: addGameDays(BEGAN, offset + n * EVERY), text: shuffled(person.doings, person.id)[n % size] });
-  }
-  return told;
+  const offset = seed(person.id) % EVERY, days = diffGameDays(BEGAN, date) - offset, told = [];
+  for (let n = Math.floor(days / EVERY); n >= 0 && told.length < most; n -= 1) told.push({ date: addGameDays(BEGAN, offset + n * EVERY), text: doingAt(person, n) });
+  return [...voted.filter((one) => isGameDate(one?.date) && one.date <= date && (diffGameDays(one.date, date) ?? 0) <= EVERY * most), ...told].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, most);
 };
