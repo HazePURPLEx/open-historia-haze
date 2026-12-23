@@ -215,14 +215,14 @@ government asks for peace. One rule for both, so war keeps no `began` of its own
 | Winning | | nothing |
 | Nobody winning | the leader | small down, every other month |
 | Quiet: no ground taken for six months | | nothing, till it wakes |
-| Losing, its own land safe | the leader | medium down each month |
+| Losing, its own land safe | the leader | medium down, every other month |
 | Its own land is held | the leader | each month, by how much of it: up to a seventh small, two fifths medium, seven tenths large, more than that huge |
 | | order, unity, growth, safety, trade | medium down each a month, unity small |
 | Blockaded | trade, prices | medium down each a month |
 | At the end | the leader | large up if it won, large down if it lost |
 | Land lost for good | growth, unity | lasts, sized by how much of the country it was |
 
-Run in one loop with his sums ([together.mjs](together.mjs)): Britain's leader starts at 40, and is under 25 after 5 months of losing far away. The 2016 wars stay as they are for two years with nobody touching them.
+Run in one loop with his sums ([together.mjs](together.mjs)): Britain's leader starts at 40, and is in crisis after 7 months of losing far away (day 208, from the real start; every month gave day 125). The 2016 wars stay as they are for two years with nobody touching them.
 
 **Agreed with Claude A (21:08):** Army and police decide only whether an army obeys, and don't feed Quality. These rows take the place of his "losing war" run.
 
