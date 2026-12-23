@@ -12,7 +12,7 @@ export function WarBox({ war, held, names, yours = "", onWatch = null }) {
     {held?.of > 0 && <div><dt><span data-no-translate>{names(held.who)}</span> <span>holds</span></dt><dd data-no-translate>{held.taken} <span>of</span> {held.of} <span>places</span></dd><span className="oh-flat-bar" aria-hidden="true"><i style={{ background: held.colour, width: `${(held.taken / held.of) * 100}%` }} /></span></div>}
     {war.armies.map((army) => <div key={`${army.side}:${army.who}`}><dt><span data-no-translate>{names(army.who)}</span> <span>{army.side === war.home && (!war.about || army.who === war.about) ? "has" : "sent"}</span></dt><dd data-no-translate>{thousands(army.thousands)}, {conditionWord(army.condition)}</dd></div>)}
     {yours && <div><dt>You sent</dt><dd data-no-translate>{yours}</dd></div>}
-    {war.armies.length > 0 && <p>On the map, the number beside an army is how many soldiers it has there.</p>}
+    {war.armies.length > 0 && <p>On the map, each counter is part of an army: what it is, how many soldiers, and how worn out they are.</p>}
     {onWatch && <button type="button" className="oh-flat-more" onClick={onWatch}>Watch the war</button>}
   </dl>;
 }

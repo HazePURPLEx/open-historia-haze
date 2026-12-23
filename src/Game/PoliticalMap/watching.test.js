@@ -7,7 +7,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
 import { inside, readShapes } from "./geometry.js";
-import { along, companiesOn, eachOf, groundOf, longOf } from "./battle.js";
+import { folded, shortly, unitsOf } from "./armyUnits.js";
+import { along, groundOf, longOf } from "./battle.js";
+import { placed, roomFor, TAG } from "./counters.js";
+import { UNIT_ICONS } from "./unitIcons.js";
 import { frontOf } from "./front.js";
 import { areaShape, buildModel } from "./model.js";
 import { beganOn, timelineOf, warsIn, warsStanding } from "./timeline.js";
@@ -110,14 +113,50 @@ test("the line is as far in as they have got, in order, and points the way they 
   assert.deepEqual(along([], 4), []);
 });
 
-test("there is somebody wherever there is fighting, most where the line is longest, and never more than there is room for", () => {
-  const { size, places } = companiesOn([400, 100, 30], 150, { wide: 40 });
-  const at = (n) => places.filter(({ line }) => line === n).length;
-  assert.ok(at(0) > at(1) && at(1) >= at(2) && at(2) >= 1 && size <= 1);
-  assert.ok(companiesOn([60], 5000, { wide: 40 }).places.length <= 6, "three deep at the most");
-  assert.deepEqual(companiesOn([0, 0], 100, { wide: 40 }), { size: 1, places: [] });
-  assert.equal(eachOf([{ side: 0, thousands: 727 }, { side: 1, thousands: 204 }]), 3);
-  assert.equal(eachOf([{ side: 0, thousands: 6 }]), 1);
+const total = (units, side = null) => units.filter((one) => side === null || one.side === side).reduce((sum, one) => sum + one.count, 0);
+test("an army's counters come to all of its soldiers, whatever is on them, and to as many when there is less room", () => {
+  const armies = [{ who: "Russia", side: 0, lead: true, thousands: 727, quality: 60, condition: 96 }, { who: "Ukraine", side: 1, lead: true, thousands: 153, quality: 42, condition: 30 }, ...["Poland", "France", "Spain", "Italy", "Malta"].map((who, n) => ({ who, side: 1, lead: false, thousands: 30 - n * 5, quality: 55, condition: 100 }))];
+  const units = unitsOf(armies, [true, false]);
+  assert.equal(total(units, 0), 727000); assert.equal(total(units, 1), 253000);
+  assert.ok(units.every((one) => UNIT_ICONS[one.icon] && one.name && one.count > 0)); assert.equal(new Set(units.map((one) => one.id)).size, units.length);
+  assert.ok(units.filter((one) => one.icon === "infantry" && one.who === "Russia").length > units.filter((one) => one.icon === "infantry" && one.who === "Ukraine").length, "the bigger army looks it");
+  assert.equal(units.find((one) => one.who === "Russia").does, "attacking"); assert.equal(units.find((one) => one.who === "Ukraine").does, "worn out");
+  assert.ok(units.some((one) => one.name === "Poland") && units.some((one) => one.name === "2 more friends"));
+  for (const most of [6, 3, 1]) for (const side of [0, 1]) { const fewer = folded(units.filter((one) => one.side === side), most); assert.ok(fewer.length <= most); assert.equal(total(fewer), total(units, side)); }
+  // A poor army is men with rifles; one with nobody has no counters.
+  assert.deepEqual([...new Set(unitsOf([{ who: "Bhutan", side: 1, lead: true, thousands: 2, quality: 25 }]).map((one) => one.icon))], ["infantry", "artillery"]);
+  assert.deepEqual(unitsOf([{ who: "Palau", side: 1, lead: true, thousands: 0, quality: 40 }]), []); assert.deepEqual(unitsOf(null), []);
+  assert.deepEqual([4000, 1500, 800, 82400, 1240000].map(shortly), ["4k", "1.5k", "800", "82k", "1.2m"]);
+});
+test("units of his own are each as they are, and never joined to anybody's", () => {
+  const his = [{ id: "titans", name: "Titans", badge: "enhanced", count: 4000, condition: 88, does: "attacking" }, { id: "echo", name: "Echo Legion", badge: "clone", count: 20000, condition: 97, does: "in reserve", back: true }];
+  const units = unitsOf([{ who: "Spain", side: 1, lead: true, thousands: 40, quality: 50, condition: 80 }, { who: "Rowan Marsh", side: 1, lead: false, thousands: 60, units: his }], [false, true]);
+  assert.deepEqual(units.filter((one) => one.his).map(({ name, icon, count, does, back }) => [name, icon, count, does, back]), [["Titans", "enhanced", 4000, "attacking", false], ["Echo Legion", "clone", 20000, "in reserve", true]]);
+  assert.equal(total(units.filter((one) => !one.his)), 40000);
+  assert.deepEqual(folded(units, 1).filter((one) => one.his).map((one) => one.name), ["Titans", "Echo Legion"]);
+  // An army of his own with nothing said of it has no tanks he never made, and from far off is one.
+  const own = unitsOf([{ who: "The Vanguard", side: 0, lead: true, own: true, thousands: 39, quality: 60, condition: 90 }]);
+  assert.ok(own.length > 1 && own.every((one) => one.his && one.icon === "infantry" && one.name === "The Vanguard")); assert.equal(total(own), 39000);
+  assert.deepEqual(folded(own, 1).map((one) => one.count), [39000]);
+});
+test("every counter stands on its own side's ground, on no other, and off a place's name", () => {
+  // A front down the middle, ours on the left; somebody else's land along the top.
+  const line = Array.from({ length: 30 }, (_, n) => ({ x: 400, y: 100 + n * 14, dx: 1, dy: 0 })), whose = (x, y) => (y < 90 ? -2 : x < 400 ? 0 : 1), names = [{ x: 340, y: 250, half: 30, size: 14 }];
+  const units = unitsOf([{ who: "A", side: 0, lead: true, thousands: 500, quality: 65 }, { who: "B", side: 1, lead: true, thousands: 300, quality: 65 }]), at = { lines: [line], heads: [0], X: (x) => x, Y: (y) => y, k: 1, box: TAG, whose, names };
+  const stood = placed(units, at);
+  assert.equal(total(stood), 800000);
+  for (const one of stood) assert.equal(whose(one.x, one.y), one.side, one.name);
+  stood.forEach((a, n) => stood.slice(n + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= TAG[0] || Math.abs(a.y - b.y) >= TAG[1], `${a.id} on ${b.id}`)));
+  assert.ok(stood.every((one) => !(Math.abs(one.x - 340) < TAG[0] / 2 + 30 && Math.abs(one.y - 250) < TAG[1] / 2 + 7)), "the name can be read");
+  assert.ok(stood.filter((one) => one.side === 0).every((one) => one.face === 1) && stood.filter((one) => one.side === 1).every((one) => one.face === -1), "facing each other");
+  // The next day each is still by the ones it was beside.
+  const next = placed(units, { ...at, was: (id) => stood.find((one) => one.id === id) });
+  for (const one of next) { const had = stood.find((each) => each.id === one.id); assert.ok(Math.hypot(one.x - had.x, one.y - had.y) < 60, one.id); }
+  // Too little room: they are fewer, and still all there.
+  const tight = placed(units, { ...at, lines: [line.slice(0, 3)], whose: (x, y) => (Math.abs(x - 400) > 90 || Math.abs(y - 110) > 40 ? -2 : x < 400 ? 0 : 1), names: [] });
+  assert.ok(tight.length < units.length); assert.equal(total(tight), 800000);
+  assert.deepEqual(placed(units, { ...at, lines: [] }), []); assert.ok(roomFor(2000, TAG) <= 9 && roomFor(10, TAG) >= 5);
+  assert.deepEqual(folded([1, 2, 3].map((n) => ({ id: `f${n}`, who: `F${n}`, icon: "infantry", name: `F${n}`, count: n, condition: 100, came: 1 })), 1).map((one) => [one.name, one.count]), [["3 friends", 6]]);
 });
 
 test("a war is about whose land it lawfully is, however much of it has been taken by the time he watches", () => {
