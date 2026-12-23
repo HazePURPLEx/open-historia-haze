@@ -6,6 +6,7 @@
 // then a war is one mark. While there is fighting there is gunfire, shells and smoke along the line, whether or not days go by.
 import { arrowRing, frontArrowRgb } from "../Map/frontGeometry.js";
 import { along, companiesOn, eachOf, FILES, groundOf, longOf, RANKS } from "./battle.js";
+import { boxOf, counter, eased, fighting, opened, placed, way } from "./counters.js";
 import { frontOf } from "./front.js";
 import { inside } from "./geometry.js";
 import { areaShape } from "./model.js";
@@ -151,7 +152,14 @@ export const createWarScene = ({ still = () => false } = {}) => {
       const fronts = [...war.fronts.values()];
       // (The way they have come, for the two that have come furthest. Not while days fly by.)
       const ways = playing ? [] : fronts.flatMap((front, at) => { const line = war.lines[at], tip = line[Math.floor(line.length / 2)], long = tip ? Math.hypot(tip.x - front.from[0], tip.y - front.from[1]) * view.k : 0; return long > 60 ? [{ front, tip, long }] : []; }).sort((a, b) => b.long - a.long).slice(0, 2);
-      for (const { front, tip } of ways) arrow(g, wayTo(front, tip).map(([x, y]) => [X(x), Y(y), 0]), mix(war.colours[front.side], "#ffffff", 0.16), (phone ? 4 : 7) * sizeOf(war, view));
+      for (const { front, tip } of ways) globalThis.STYLE ? way(g, wayTo(front, tip).map(([x, y]) => [X(x), Y(y)]), mix(war.colours[front.side], "#ffffff", 0.3), 7 * sizeOf(war, view), now) : arrow(g, wayTo(front, tip).map(([x, y]) => [X(x), Y(y), 0]), mix(war.colours[front.side], "#ffffff", 0.16), (phone ? 4 : 7) * sizeOf(war, view));
+      if (globalThis.STYLE) {
+        const s = sizeOf(war, view) * (phone ? 0.8 : 1) * (globalThis.OPEN ? 0.95 : 1), open = globalThis.OPEN, units = eased(placed(war, view, (side) => globalThis.UNITS(war, side), s, globalThis.STYLE, open), war, view, dt, boxOf(s, globalThis.STYLE, open));
+        nameOver(g, view, units.map(({ x, y }) => [x, y]));
+        fighting(g, war, view, now, dt, s);
+        for (const one of [...units].sort((a, b) => Boolean(b.goes) - Boolean(a.goes) || a.y - b.y)) { g.globalAlpha = one.goes ? 0.6 : 1; (open ? opened : counter)(g, one.x, one.y, s, one, globalThis.STYLE); g.globalAlpha = 1; }
+        continue;
+      }
       const there = [0, 1].map((side) => soldiersOf(war.companies[side], view, still() ? 0 : now, (x, y) => sideAt(war, war.near, x, y) === side));
       for (const side of [1, 0]) company(g, there[side], { size: war.companies[side].size, X, Y, view, parts: war.armies.filter((army) => army.side === side), colourOf: (army) => (army.lead ? war.colours[side] : war.colourOf(army.who)) });
       nameOver(g, view, there.flat().map(({ x, y }) => [X(x), Y(y)]));
