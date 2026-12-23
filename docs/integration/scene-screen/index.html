@@ -34,6 +34,8 @@ h1,h2,h3,p{margin:0}
 .room svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rain{animation:fall 1.1s linear infinite}
 @keyframes fall{to{transform:translateY(40px)}}
+.drift{animation:drift 7s ease-in-out infinite alternate}.drift.b{animation-duration:9s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translateY(-9px)}to{transform:translateY(14px)}}
 .win[data-slow] .rain{animation-play-state:paused}
 .win[data-dark] .lamp{opacity:0}.lamp{transition:opacity .8s}
 .her{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(11,16,21,.78)}
@@ -76,19 +78,24 @@ h1,h2,h3,p{margin:0}
 .moves button:active{transform:scale(.98)}
 .moves .nowb{background:var(--gold);border-color:var(--gold);color:#14181c}.moves .nowb:hover{background:#e2b565}
 .moves em{display:block;font-style:normal;font-weight:500;font-size:13px;color:var(--soft)}.moves .nowb em{color:#3a2c10}
-.extra{border-top:1px solid var(--line);padding-top:10px}
+.extra{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}
+.list{max-height:min(38dvh,300px);overflow-y:auto;align-content:start;grid-auto-rows:max-content}
+.moves .loves{color:#f0cd8b;font-weight:700}.moves .nope{color:#a9b3bb}
+.moves button:disabled{border-color:var(--gold);background:rgba(214,165,75,.13);cursor:default}
 .tools{display:flex;flex-wrap:wrap;gap:8px}
-.tools form{flex:1 1 240px;display:flex;gap:8px}
-.tools input{flex:1;background:rgba(0,0,0,.3);border:1px solid rgba(244,241,234,.22);border-radius:999px;min-height:44px;padding:6px 16px}
-.tools input::placeholder{color:#93a0aa}
-.tools .pill{min-height:44px;color:var(--ink)}
-@media(max-width:620px){.page{padding:8px 0 0;gap:8px}.try{padding:0 12px}.win{border-radius:16px 16px 0 0;border-inline:0;border-bottom:0}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}.moves button{min-height:50px}.tools form{flex-basis:100%}.try h1{display:none}#who{gap:6px!important}#who .pill{padding:4px 10px;font-size:13.5px}.room{height:148px}.room svg{height:104px}.her{padding:7px 12px}.tools .pill{padding:4px 13px}}
+form{display:flex;gap:8px}
+form input{flex:1;background:rgba(0,0,0,.3);border:1px solid rgba(244,241,234,.22);border-radius:999px;min-height:44px;padding:6px 16px}
+form input::placeholder{color:#93a0aa}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column}
+.tools .pill,form .pill{min-height:44px;color:var(--ink)}
+.tools .pill[aria-expanded=true]{border-color:var(--gold);background:rgba(214,165,75,.16)}
+@media(max-width:620px){.page{padding:8px 0 0;gap:8px}.try{padding:0 12px}.win{border-radius:16px 16px 0 0;border-inline:0;border-bottom:0}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}.moves button{min-height:50px}.tools{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.try h1{display:none}#who{gap:6px!important}#who .pill{padding:4px 10px;font-size:13.5px}.room{height:148px}.room svg{height:104px}.her{padding:7px 12px}.tools .pill{padding:4px 6px;min-height:40px}.bar[data-open] #moves{display:none}.bar[data-open] .extra{border:0;padding:0}}
 </style>
 <div class="bar" id="bar">
 <div class="moves" id="moves"></div>
-<div class="moves extra" id="extra" hidden></div>
-<div class="tools" id="tools"><form id="say"><input id="words" autocomplete="off" placeholder="Say something to her" aria-label="Say something to her"><button class="pill">Say it</button></form>
-<button class="pill" id="more" aria-expanded="false">More</button><button class="pill" id="pow" aria-expanded="false">Powers</button><button class="pill" id="write">Write this moment</button></div>
+<div class="extra" id="extra" hidden><div class="moves list" id="list"></div>
+<form id="say"><input id="words" autocomplete="off" placeholder="Or say something in your own words" aria-label="Say something to her"><button class="pill">Say it</button></form></div>
+<div class="tools" id="tools"></div>
 </div>
 </section></div>
 
@@ -112,33 +119,33 @@ dialog textarea{min-height:104px;resize:vertical;margin:8px 0}
 <div class="seg"><button class="pill" id="copy">Copy all my lines</button><button class="pill" id="done" style="margin-left:auto;background:var(--gold);color:#14181c;border-color:var(--gold);font-weight:700">Done</button></div></dialog>
 
 <script type="module">
-import { newNight, tap, talk, movesOf, powersOf, moodOf, endOf } from "./scene.js";
-import { LABELS, LINES } from "./lines.js";
+import { newNight, tap, talk, movesOf, menusOf, labelOf, nameOfPos, moodOf, endOf } from "./scene.js";
+import { LINES } from "./lines.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // Made-up people, for this page only. In the game these are his own, from their pages.
 const PEOPLE = [
-  { id: "new", tab: "New to you", name: "Nadia", age: 29, ease: 8, open: ["It's gone eleven and the rain has made the decision for both of you. Nadia has been standing at your window for a while, holding a glass she stopped drinking from half an hour ago.", "She turns round. \u201cI don't usually do this,\u201d she says, and then laughs at herself, and doesn't move away when you come over."] },
-  { id: "some", tab: "A few nights in", name: "Isla", age: 27, ease: 45, open: ["Isla lets herself in with the key you gave her last week and drops her coat on the chair like it's always lived there.", "\u201cTerrible day,\u201d she says into your chest. \u201cMake me forget it.\u201d"] },
-  { id: "used", tab: "Knows you well", name: "Claire", age: 34, ease: 90, open: ["Claire has been sending you looks across the restaurant since the starters. In the lift she stops pretending to read her phone.", "By the time your door shuts she has your tie in her hand. \u201cYou're not getting away with being late,\u201d she says."] },
+  { id: "new", tab: "New to you", name: "Nadia", age: 29, ease: 8, way: "shy", loves: ["lap", "hands"], nopes: ["behind"], open: ["It's gone eleven and the rain has made the decision for both of you. Nadia has been standing at your window for a while, holding a glass she stopped drinking from half an hour ago.", "She turns round. \u201cI don't usually do this,\u201d she says, and then laughs at herself, and doesn't move away when you come over."] },
+  { id: "some", tab: "A few nights in", name: "Isla", age: 27, ease: 45, way: "playful", loves: ["behind", "neck"], nopes: ["wall"], open: ["Isla lets herself in with the key you gave her last week and drops her coat on the chair like it's always lived there.", "\u201cTerrible day,\u201d she says into your chest. \u201cMake me forget it.\u201d"] },
+  { id: "used", tab: "Knows you well", name: "Claire", age: 34, ease: 90, way: "bossy", loves: ["top", "tease"], nopes: ["side"], open: ["Claire has been sending you looks across the restaurant since the starters. In the lift she stops pretending to read her phone.", "By the time your door shuts she has your tie in her hand. \u201cYou're not getting away with being late,\u201d she says."] },
 ];
 const MODES = [["ends", "Start and end", "Two pieces of writing a night. Everything between them is taps, straight away."], ["every", "Every step", "Your AI writes each step out as well. Slower, and it costs more."], ["never", "Nothing", "The game writes the start and end itself, more simply."]];
-const MOMENTS = [["kiss", "You kiss her"], ["closer", "You come together"], ["slower", "You slow down"], ["harder", "You go harder"], ["hurt", "It hurts"], ["eased", "You ease off"], ["lead", "She takes the lead"], ["nearHer", "She's close"], ["finishHer", "She finishes"], ["finishHim", "You finish"], ["hold", "Afterwards"], ["again", "You want her again"]];
+const MOMENTS = [["kiss", "You kiss her"], ["closer", "You come together"], ["slower", "You slow down"], ["harder", "You go harder"], ["hurt", "It hurts"], ["eased", "You ease off"], ["loves", "You do something she loves"], ["nearHer", "She's close"], ["finishHer", "She finishes"], ["finishHim", "You finish"], ["hold", "Afterwards"], ["again", "You want her again"]];
 let own = {}; try { own = JSON.parse(localStorage.getItem("scene-own") || "{}") || {}; } catch { own = {}; }
-let at = 0, nights = [1, 1, 1], ease = PEOPLE.map((p) => p.ease), mode = "ends", nums = false, open = "", s, writes = [];
+let known = [[], [], []], at = 0, nights = [1, 1, 1], ease = PEOPLE.map((p) => p.ease), mode = "ends", nums = false, open = "", s, writes = [];
 
-const start = () => { s = newNight({ name: PEOPLE[at].name, ease: ease[at] }, (Date.now() % 1e6) + 7); writes = []; open = ""; draw(); };
+const start = () => { s = newNight({ ...PEOPLE[at], open: undefined, ease: ease[at], learned: known[at] }, (Date.now() % 1e6) + 7); writes = []; open = ""; draw(); };
 const ai = (title, paras) => { const b = el("div", "ai"); b.append(el("small", "", title)); paras.forEach((p) => b.append(el("p", "", p))); return b; };
 const byWhom = (what) => (mode === "never" ? `The game writes ${what}` : `Your AI writes ${what} (this is an example)`);
 const paceWord = () => ["", "slow", "steady", "hard"][s.pace];
-const factsNow = () => ["who she is and how used to you she is", s.phase === "close" ? `the pace: ${paceWord()}` : "", s.lead ? "she's in charge" : "", s.hurt ? "it just hurt her" : "", s.slow ? "time is slowed" : "", `how she is: ${moodOf(s).toLowerCase()}`].filter(Boolean).join("; ");
+const factsNow = () => ["who she is and how used to you she is", s.phase === "close" ? `${nameOfPos(s).toLowerCase()}, the pace ${paceWord()}` : "", s.learned.length ? "what you know she loves" : "", s.hurt ? "it just hurt her" : "", s.slow ? "time is slowed" : "", `how she is: ${moodOf(s).toLowerCase()}`].filter(Boolean).join("; ");
 
 function draw() {
   const p = PEOPLE[at], feed = $("feed");
   $("who").replaceChildren(...PEOPLE.map((q, i) => { const b = el("button", "pill", q.tab); b.setAttribute("aria-pressed", i === at); b.onclick = () => { at = i; start(); }; return b; }));
   $("name").textContent = `${p.name}, ${p.age}`; $("face").textContent = p.name[0];
   const mins = 23 * 60 + 10 + s.minutes; const clock = `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
-  $("clock").textContent = clock; $("mood").textContent = s.over ? "Asleep" : moodOf(s);
+  $("clock").textContent = s.over ? clock : `${clock} \u00b7 ${labelOf(s, `place:${s.place}`)}${s.phase === "close" ? ` \u00b7 ${nameOfPos(s)}` : ""}`; room(s.place, s.pos === "float" && s.phase === "close"); $("mood").textContent = s.over ? "Asleep" : moodOf(s);
   $("win").toggleAttribute("data-slow", s.slow > 0); $("win").toggleAttribute("data-dark", s.over);
   // The night so far
   const out = [ai(byWhom("the start"), nights[at] > 1 ? [`Night ${nights[at]}. ${p.name} kicks her shoes off at the door and comes straight to you. \u201cI had a whole speech ready,\u201d she says. \u201cIt can wait.\u201d`] : p.open)];
@@ -159,25 +166,24 @@ function draw() {
   feed.replaceChildren(...out);
   requestAnimationFrame(() => { const last = s.over ? out.find((n) => n.classList.contains("ai") && out.indexOf(n) > 0 && out.indexOf(n) >= out.length - 3) : null; feed.scrollTop = last ? last.offsetTop - feed.offsetTop - 12 : s.feed.length ? feed.scrollHeight : 0; });
   // The buttons
-  const press = (m, sub, now) => { const b = el("button", now ? "nowb" : "", LABELS[m]); if (sub) b.append(el("em", "", sub)); b.dataset.m = m; b.onclick = () => { open = ""; s = tap(s, m, { own }); draw(); }; return b; };
+  const press = (m, sub, now, mark) => { const b = el("button", now ? "nowb" : "", labelOf(s, m)); if (mark) { b.append(el("em", mark.startsWith("Not") ? "nope" : "loves", mark)); } else if (sub) b.append(el("em", "", sub)); b.dataset.m = m; b.onclick = () => { open = ""; s = tap(s, m, { own }); draw(); }; return b; };
   if (s.over) {
-    const go = el("button", "nowb", "Another night with her"); go.onclick = () => { ease[at] = endOf(s).ease; nights[at] += 1; start(); };
-    const re = el("button", "", "Start again from the first"); re.onclick = () => { ease[at] = PEOPLE[at].ease; nights[at] = 1; start(); };
-    $("moves").replaceChildren(go, re); $("extra").hidden = true; $("tools").hidden = true;
+    const go = el("button", "nowb", "Another night with her"); go.onclick = () => { const e = endOf(s); ease[at] = e.ease; known[at] = e.learned; nights[at] += 1; start(); };
+    const re = el("button", "", "Start again from the first"); re.onclick = () => { ease[at] = PEOPLE[at].ease; known[at] = []; nights[at] = 1; start(); };
+    $("moves").replaceChildren(go, re); $("extra").hidden = true; $("tools").hidden = true; $("bar").removeAttribute("data-open");
   } else {
     const m = movesOf(s); const why = s.hurt ? "It hurts her" : m.now === "holdback" ? "You're close" : s.asked === m.now ? "She asked" : "";
-    $("moves").replaceChildren(press(m.now, why, true), ...m.main.map((x) => press(x))); $("tools").hidden = false;
-    const pw = powersOf(s); $("more").hidden = !m.more.length; $("pow").hidden = !pw.length; if ((open === "pow" && !pw.length) || (open === "more" && !m.more.length)) open = "";
-    $("extra").hidden = !open; $("extra").replaceChildren(...(open === "pow" ? pw.map(([k, sub]) => press(k, sub)) : open === "more" ? m.more.map((x) => press(x)) : []));
-    $("more").setAttribute("aria-expanded", open === "more"); $("pow").setAttribute("aria-expanded", open === "pow");
-    $("write").hidden = mode !== "ends" || s.phase === "start";
+    $("moves").replaceChildren(press(m.now, why, true), ...m.main.map((x) => press(x)));
+    const menus = { ...menusOf(s), ...(m.more.length ? { more: m.more.map((x) => ({ move: x })) } : {}) }; if (!menus[open]) open = "";
+    $("tools").hidden = !Object.keys(menus).length;
+    $("tools").replaceChildren(...[["position", "Position"], ["touch", "Touch"], ["talk", "Talk"], ["place", "Place"], ["powers", "Powers"], ["more", "More"]].filter(([k]) => menus[k]).map(([k, label]) => { const b = el("button", "pill", label); b.setAttribute("aria-expanded", open === k); b.onclick = () => { open = open === k ? "" : k; draw(); if (open === "talk" && matchMedia("(min-width:700px)").matches) $("words").focus(); }; return b; }));
+    $("extra").hidden = !open; $("bar").toggleAttribute("data-open", Boolean(open)); $("say").hidden = open !== "talk";
+    $("list").replaceChildren(...(menus[open] || []).map((x) => { const b = press(x.move, x.sub, false, x.mark); if (x.here) { b.disabled = true; b.setAttribute("aria-current", "true"); } return b; }));
+    if (open === "more" && mode === "ends" && s.phase !== "start") { const w = el("button", "", "Write this moment"); w.append(el("em", "", "Your AI writes it out in full")); w.onclick = () => { open = ""; writes.push({ at: s.feed.length, facts: factsNow() }); draw(); }; $("list").append(w); }
   }
-  window.claude?.hot?.snapshot?.(() => ({ v: 1, at, nights, ease, mode, nums, s, writes }));
+  window.claude?.hot?.snapshot?.(() => ({ v: 2, known, at, nights, ease, mode, nums, s, writes }));
 }
-$("more").onclick = () => { open = open === "more" ? "" : "more"; draw(); };
-$("pow").onclick = () => { open = open === "pow" ? "" : "pow"; draw(); };
-$("write").onclick = () => { writes.push({ at: s.feed.length, facts: factsNow() }); draw(); };
-$("say").onsubmit = (e) => { e.preventDefault(); const w = $("words").value.trim().slice(0, 300); if (!w) return; $("words").value = ""; s = talk(s, w); draw(); };
+$("say").onsubmit = (e) => { e.preventDefault(); const w = $("words").value.trim().slice(0, 300); if (!w) return; $("words").value = ""; open = ""; s = talk(s, w); draw(); };
 
 // Options
 const drawOptions = () => {
@@ -193,17 +199,24 @@ $("copy").onclick = async () => { const text = MOMENTS.filter(([k]) => own[k]?.l
 $("opt").onclick = () => { drawOptions(); $("dlg").showModal(); };
 $("done").onclick = () => $("dlg").close();
 
-// The room: a window over the city at night, rain, a lamp. Flat shapes only.
-{
-  let h = "", x = 150, n = 11; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
-  h += '<rect width="1180" height="190" fill="#16242f"/><circle cx="860" cy="42" r="17" fill="#d9dee0"/>';
-  while (x < 1040) { const w = 44 + r() * 58, t = 42 + r() * 74; h += `<rect x="${x}" y="${t}" width="${w}" height="190" fill="${r() > .5 ? "#0f1a22" : "#1d2f3b"}"/>`; for (let y = t + 10; y < 180; y += 14) for (let c = x + 8; c < x + w - 9; c += 13) if (r() > .72) h += `<rect x="${c}" y="${y}" width="6" height="7" fill="${r() > .4 ? "#d6a54b" : "#c9d3d6"}" opacity="${(.45 + r() * .5).toFixed(2)}"/>`; x += w + 2; }
-  h += '<g class="rain" stroke="#8ba3b1" stroke-width="1.4" opacity=".5">'; for (let i = 0; i < 150; i++) { const a = 140 + r() * 910, b = -40 + Math.floor(r() * 6) * 40 + r() * 14; h += `<path d="M${a.toFixed(0)} ${b.toFixed(0)}l-3 15"/>`; } h += "</g>";
-  h += '<path d="M585 0v190M140 0v190M1050 0v190" stroke="#0b1015" stroke-width="12"/><rect width="150" height="190" fill="#4a2229"/><rect x="1030" width="150" height="190" fill="#4a2229"/>';
-  for (const c of [24, 62, 104, 138, 1052, 1090, 1128, 1164]) h += `<path d="M${c} 0v190" stroke="#381a20" stroke-width="7"/>`;
-  h += '<g class="lamp"><circle cx="985" cy="84" r="92" fill="#d6a54b" opacity=".1"/><circle cx="985" cy="84" r="56" fill="#d6a54b" opacity=".14"/></g><path d="M961 62h48l13 42h-74z" fill="#e8c987"/><path d="M985 104v86" stroke="#0b1015" stroke-width="6"/>';
+// Where they are, drawn over the city at night. Flat shapes only; Slow Time stops the rain.
+function room(place, float) {
+  const key = place + float; if (room.is === key) return; room.is = key;
+  let n = 11; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, R = (x, y, w, h, f, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${more}/>`;
+  const city = (from, to, low = 42) => { let h = R(from, 0, to - from, 190, "#16242f") + `<circle cx="${from + (to - from) * .8}" cy="40" r="17" fill="#d9dee0"/>`, x = from; while (x < to) { const w = 44 + r() * 58, t = low + r() * 74; h += R(x, t, Math.min(w, to - x), 190, r() > .5 ? "#0f1a22" : "#1d2f3b"); for (let y = t + 10; y < 180; y += 14) for (let c = x + 8; c < Math.min(x + w - 9, to - 8); c += 13) if (r() > .72) h += R(c.toFixed(0), y.toFixed(0), 6, 7, r() > .4 ? "#d6a54b" : "#c9d3d6", `opacity="${(.45 + r() * .5).toFixed(2)}"`); x += w + 2; } return h; };
+  const rain = (from, to, c = "#8ba3b1", k = 6) => { let h = `<g class="rain" stroke="${c}" stroke-width="1.4" opacity=".5">`; for (let i = 0; i < (to - from) / k; i++) h += `<path d="M${(from + r() * (to - from)).toFixed(0)} ${(-40 + Math.floor(r() * 6) * 40 + r() * 14).toFixed(0)}l-3 15"/>`; return h + "</g>"; };
+  const lamp = (x) => `<g class="lamp"><circle cx="${x}" cy="84" r="92" fill="#d6a54b" opacity=".1"/><circle cx="${x}" cy="84" r="56" fill="#d6a54b" opacity=".14"/></g><path d="M${x - 24} 62h48l13 42h-74z" fill="#e8c987"/><path d="M${x} 104v86" stroke="#0b1015" stroke-width="6"/>`;
+  const bars = (xs) => `<path d="${xs.map((x) => `M${x} 0v190`).join("")}" stroke="#0b1015" stroke-width="12"/>`;
+  const curtain = (x) => R(x, 0, 150, 190, "#4a2229") + [24, 62, 104, 138].map((c) => `<path d="M${x + c} 0v190" stroke="#381a20" stroke-width="7"/>`).join("");
+  let h = "";
+  if (place === "window") h = city(0, 1180, 16) + rain(0, 1180) + bars([392, 786]);
+  else if (place === "sofa") h = R(0, 0, 1180, 190, "#1b242b") + city(340, 800) + rain(340, 800) + `<path d="M340 0h460v132H340z" fill="none" stroke="#0b1015" stroke-width="12"/>` + R(300, 92, 540, 60, "#3f5a55", 'rx="22"') + R(280, 108, 62, 90, "#35504b", 'rx="20"') + R(798, 108, 62, 90, "#35504b", 'rx="20"') + R(352, 100, 74, 46, "#c98f4a", 'rx="10"') + R(714, 100, 74, 46, "#8d3f45", 'rx="10"') + lamp(960) + R(70, 34, 150, 84, "#28343d") + R(82, 46, 126, 60, "#8d3f45") + R(82, 82, 126, 24, "#d6a54b");
+  else if (place === "shower") { h = R(0, 0, 1180, 190, "#1f3a40"); for (let y = 0; y < 190; y += 38) for (let x = (y / 38) % 2 ? -40 : 0; x < 1180; x += 80) h += R(x + 2, y + 2, 76, 34, r() > .8 ? "#2f555c" : "#274950"); h += '<path d="M590 0v26" stroke="#c9d3d6" stroke-width="8"/>' + R(530, 24, 120, 11, "#c9d3d6", 'rx="5"') + rain(520, 660, "#dcebee", 2.2) + [[330, 150, 70], [450, 176, 90], [760, 160, 84], [880, 182, 70]].map(([x, y, q], i) => `<g class="drift${i % 2 ? " b" : ""}"><circle cx="${x}" cy="${y}" r="${q}" fill="#dcebee" opacity=".1"/></g>`).join(""); }
+  else if (place === "kitchen") h = R(0, 0, 1180, 190, "#222b30") + city(440, 740) + rain(440, 740) + `<path d="M440 0h300v112H440z" fill="none" stroke="#0b1015" stroke-width="12"/>` + R(0, 128, 1180, 12, "#c9a26a") + R(0, 140, 1180, 50, "#33424a") + R(40, 28, 340, 8, "#c9a26a") + R(800, 28, 340, 8, "#c9a26a") + [[60, 20, "#8d3f45"], [100, 16, "#d6a54b"], [150, 24, "#3f5a55"], [210, 18, "#c9d3d6"], [830, 22, "#3f5a55"], [880, 16, "#c9d3d6"], [930, 24, "#8d3f45"], [1000, 18, "#d6a54b"]].map(([x, q, f]) => R(x, 28 - q, 26, q, f, 'rx="3"')).join("") + [300, 880].map((x) => `<g class="lamp"><circle cx="${x}" cy="70" r="70" fill="#d6a54b" opacity=".12"/></g><path d="M${x} 0v52" stroke="#0b1015" stroke-width="4"/><path d="M${x - 26} 72a26 22 0 0 1 52 0z" fill="#e8c987"/>`).join("");
+  else h = city(140, 1050) + rain(140, 1050) + bars([140, 585, 1050]) + curtain(0) + curtain(1030) + lamp(985);
+  if (float) h += `<g class="drift"><rect x="470" y="40" width="96" height="40" rx="15" fill="#ece6da" transform="rotate(-14 518 60)"/><rect x="742" y="58" width="22" height="30" rx="4" fill="#c9d3d6" transform="rotate(24 752 72)"/></g><g class="drift b"><rect x="640" y="26" width="84" height="36" rx="14" fill="#c98f4a" transform="rotate(18 682 44)"/><rect x="386" y="70" width="40" height="28" rx="2" fill="#8d3f45" transform="rotate(-24 406 84)"/></g>`;
   $("view").innerHTML = h;
 }
-const boot = (d) => { if (d?.v === 1 && d.s) { ({ at, nights, ease, mode, nums, s, writes } = d); draw(); } else start(); };
+const boot = (d) => { if (d?.v === 2 && d.s) { ({ known, at, nights, ease, mode, nums, s, writes } = d); draw(); } else start(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 </script></body></html>
