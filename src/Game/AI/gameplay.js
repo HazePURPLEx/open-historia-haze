@@ -548,6 +548,7 @@ import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
 import { withWhatChanged } from "../../runtime/whatChanged.js";
 import { daysBeside, runDays } from "../../runtime/countryDays.js";
+import { britishAhead } from "../../runtime/laterBritain.js";
 import { landOf } from "../../runtime/warLand.js";
 import { readPowerLine } from "../../runtime/powerLines.js";
 import { liveWars, warOpsOf } from "../../runtime/wars.js";
@@ -20969,6 +20970,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         }) : "",
         votesContext: votesWorld && !context.amend ? skipVotesBlock(votesWorld, {
           from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats(), orders: ordersLeft.length > 0,
+          british: britishAhead(ledgerWorld, { from: state.segmentOrigin, to: daysTo, beats: calendarBeats() }).rows,
         }) : "",
         warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
           from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),

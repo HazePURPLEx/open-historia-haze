@@ -55,6 +55,9 @@ import { ProjectFinancePanel } from "./projectFinance.jsx";
 import { ProjectBudgetEditor, ProjectBudgetInput } from "./projectBudgetControls.jsx";
 import { parseProjectBudgetInput } from "../../runtime/projectBudgetAuthority.js";
 import { treasuryCashRunway } from "../../runtime/governmentFinanceView.js";
+import { fortuneStatKey, personFundsOf } from "../../runtime/personFunds.js";
+import { personStatRow } from "../../runtime/person.js";
+import { moneyWith } from "./characterScreen.jsx";
 import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { nationalTreasuryView, formatTreasuryMinor } from "../../runtime/nationalTreasuryView.js";
 import { projectFinanceSnapshot } from "../../runtime/projectFinance.js";
@@ -275,6 +278,9 @@ const formatMoney = (value, displayCurrency) => {
   return formatEconomicDisplayValue(amount, displayCurrency, { compact: true });
 };
 
+// One person's are in his own money, { prefix, suffix }: they are paid from his Fortune as they stand (personFunds.js).
+const inHis = (value, hisMoney) => moneyWith(hisMoney)(value);
+
 const readableDate = (date) => formatGameDateReadable(date) || date || "";
 
 // What a stat path is called on the sheet.
@@ -473,13 +479,13 @@ const PlannedEffects = ({ plan, owner, statDefinition, settled = false, compact 
   </>;
 };
 
-const PlanFacts = ({ plan, owner, costShown = false, displayCurrency, statDefinition, settled = false }) => {
+const PlanFacts = ({ plan, owner, costShown = false, displayCurrency, hisMoney, statDefinition, settled = false }) => {
   if (!plan) return null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.5rem" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem", fontSize: "0.72rem", color: "rgba(255,255,255,0.8)" }}>
         <span>{uiString("{{days}} days of work", { days: plan.durationDays })}</span>
-        {!costShown && <span>{uiString("{{amount}} a month", { amount: formatMoney(plan.monthlyCost, displayCurrency) })}</span>}
+        {!costShown && <span>{uiString("{{amount}} a month", { amount: hisMoney ? inHis(plan.monthlyCost, hisMoney) : formatMoney(plan.monthlyCost, displayCurrency) })}</span>}
         {plan.monthlyCeilingMinor !== undefined && <span>{uiString("Maximum monthly expenditure")}: {formatTreasuryMinor(plan.monthlyCeilingMinor,displayCurrency)}</span>}
         {plan.ongoing && <span>{uiString("Runs on once set up")}</span>}
       </div>
@@ -540,7 +546,7 @@ const Milestones = ({ plan }) => {
 
 // ---- one card --------------------------------------------------------------
 
-const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurrency, sharedSession, statDefinition, eventTitles, expanded, financeFocus, busy, error = "", playerCountry, playerLandless, ownerFlags, ownerNames, finish, planning, onToggleExpand, onAskAdvisor, onShowOnMap, onSetFunding, onSetSecrecy, onAbandon, onPlan }) => {
+const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurrency, hisMoney, sharedSession, statDefinition, eventTitles, expanded, financeFocus, busy, error = "", playerCountry, playerLandless, ownerFlags, ownerNames, finish, planning, onToggleExpand, onAskAdvisor, onShowOnMap, onSetFunding, onSetSecrecy, onAbandon, onPlan }) => {
   const flags = deriveProjectFlags(project);
   const open = isProjectOpen(project);
   const mine = isPlayerProject(project, playerCountry);
@@ -667,8 +673,8 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
       )}
       {project.plan && fundingMode !== "nonmonetary" && (open || Number(project.spent) > 0) && (
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.45rem", fontSize: "0.7rem", color: "rgba(255,255,255,0.65)" }}>
-          {open && <span>{uiString("Planned cost: {{amount}} per month", { amount: formatMoney(dailyCostOf(project) * DAYS_PER_MONTH, displayCurrency) })}</span>}
-          {Number(project.spent) > 0 && <span>{uiString("Actually paid to date: {{amount}}", { amount: formatMoney(project.spent, displayCurrency) })}</span>}
+          {open && <span>{uiString("Planned cost: {{amount}} per month", { amount: hisMoney ? inHis(dailyCostOf(project) * DAYS_PER_MONTH, hisMoney) : formatMoney(dailyCostOf(project) * DAYS_PER_MONTH, displayCurrency) })}</span>}
+          {Number(project.spent) > 0 && <span>{uiString("Actually paid to date: {{amount}}", { amount: hisMoney ? inHis(project.spent, hisMoney) : formatMoney(project.spent, displayCurrency) })}</span>}
           {flags.underfunded && <span style={{color:"#fbbf24"}}>{uiString("Received {{share}}% of planned funding last period", { share: Math.round(Number(project.paidShare) * 100) })}</span>}
           {mine&&open&&fundingProjection&&BigInt(fundingProjection.allocatedMinor)>0n&&
             <div style={{flexBasis:"100%",display:"flex",flexWrap:"wrap",columnGap:"0.6rem",rowGap:"0.2rem"}}>
@@ -807,7 +813,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
 
 // ---- a new project: a name, a goal, one request for its plan ------------------------
 
-const PlanCard = ({ draft, owner, fundingMode, displayCurrency, statDefinition, busy, editing, onStart, onDiscard, onEdit }) => (
+const PlanCard = ({ draft, owner, fundingMode, displayCurrency, hisMoney, statDefinition, busy, editing, onStart, onDiscard, onEdit }) => (
   <div style={{ ...cardStyle, border: `1px solid ${ACCENT_EDGE}`, marginTop: "0.55rem" }}>
     <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
       <span aria-hidden="true">{draft.kind === "operation" ? "⚔" : "🔬"}</span>
@@ -816,7 +822,7 @@ const PlanCard = ({ draft, owner, fundingMode, displayCurrency, statDefinition, 
     {draft.summary && (
       <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.75rem", lineHeight: 1.45, margin: "0.35rem 0 0" }}>{draft.summary}</p>
     )}
-    <PlanFacts plan={draft.plan} owner={owner} displayCurrency={displayCurrency} statDefinition={statDefinition} costShown={fundingMode === "nonmonetary"} />
+    <PlanFacts plan={draft.plan} owner={owner} displayCurrency={displayCurrency} hisMoney={hisMoney} statDefinition={statDefinition} costShown={fundingMode === "nonmonetary"} />
     {!draft.plan.effects?.length && !draft.plan.yields?.length && <div style={{ fontSize: "0.72rem", marginTop: "0.45rem", color: "var(--oh-ui-muted, rgba(255,255,255,0.65))" }}>{uiString("No effects written")}</div>}
     <Milestones plan={draft.plan} />
     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.65rem" }}>
@@ -833,7 +839,7 @@ const PlanCard = ({ draft, owner, fundingMode, displayCurrency, statDefinition, 
   </div>
 );
 
-const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency, sharedSession, statDefinition, onStarted, writeOps, existingProject = null, gameDate, round }) => {
+const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency, hisMoney, sharedSession, statDefinition, onStarted, writeOps, existingProject = null, gameDate, round }) => {
   const [name, setName] = useState(existingProject?.name || "");
   const [goal, setGoal] = useState(existingProject?.summary || "");
   const [budgetAmount,setBudgetAmount]=useState("");
@@ -991,7 +997,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
           <option value="covert">{uiString("Covert")}</option>
         </select>
       </label>
-      {draft && <PlanCard draft={draft} owner={owner} fundingMode={fundingMode} displayCurrency={displayCurrency} statDefinition={statDefinition}
+      {draft && <PlanCard draft={draft} owner={owner} fundingMode={fundingMode} displayCurrency={displayCurrency} hisMoney={hisMoney} statDefinition={statDefinition}
         busy={saving || planning} editing={editing} onStart={start}
         onEdit={() => { setEditing(true); setError(""); }}
         onDiscard={() => { setDraft(null); setRevision(""); setEditing(false); setError(""); }} />}
@@ -1588,7 +1594,15 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
   // The player's budget and when each project should be done at the pace it is
   // going (projectEngine.js), worked out here from the world as it stands.
   const engineWorld = useMemo(() => ({ countryStats, projects, projectFundingMode, nationalTreasury: treasury }), [countryStats, projects, projectFundingMode, treasury]);
-  const means = useMemo(() => ownerMeans(engineWorld, playerCountry, projects, playerCountry), [engineWorld, playerCountry, projects]);
+  // (One person pays for his own: without his records this page was a country's, with an unassessed treasury and no money for him at all.
+  // BUGS.md B-66.)
+  const groups = useRuntimeState("world", (world) => world?.groups), hisRecord = useRuntimeState("world", (world) => world?.person), hisSheet = useRuntimeState("world", (world) => world?.character);
+  const payingWorld = useMemo(() => ({ ...engineWorld, groups, person: hisRecord, character: hisSheet }), [engineWorld, groups, hisRecord, hisSheet]);
+  const his = useMemo(() => {
+    const funds = playerCountry ? personFundsOf(payingWorld, playerCountry) : undefined, row = funds === undefined ? null : personStatRow(hisRecord, fortuneStatKey(payingWorld));
+    return funds === undefined ? null : { funds, money: { prefix: row?.prefix || "", suffix: row?.suffix || "" } };
+  }, [payingWorld, playerCountry, hisRecord]);
+  const means = useMemo(() => ownerMeans(payingWorld, playerCountry, projects, playerCountry), [payingWorld, playerCountry, projects]);
   const financedOwners = useMemo(() => {
     if (!financing?.receipts?.length) return new Set();
     try {
@@ -1603,8 +1617,8 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
   }, [financing]);
   const finishes = useMemo(() => new Map(visible.map((project) => [
     project.id,
-    (financedOwners.has(projectOwnerOf(project,playerCountry)) || hasSettledProjectTreasury(engineWorld, projectOwnerOf(project, playerCountry))) ? "" : project.targetDate || estimateProjectFinish(project, { world: engineWorld, projects, host: playerCountry, date: gameDate }),
-  ])), [visible, engineWorld, projects, playerCountry, gameDate, financedOwners]);
+    (financedOwners.has(projectOwnerOf(project,playerCountry)) || hasSettledProjectTreasury(engineWorld, projectOwnerOf(project, playerCountry))) ? "" : project.targetDate || estimateProjectFinish(project, { world: payingWorld, projects, host: playerCountry, date: gameDate }),
+  ])), [visible, engineWorld, payingWorld, projects, playerCountry, gameDate, financedOwners]);
 
   const sharedSession = useSyncExternalStore(subscribeSharedGameRole, isSharedMultiplayerSession, () => false);
   const hiddenFinanceEvents=useUnseenEventIds();
@@ -1787,6 +1801,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
       sharedSession={sharedSession}
       fundingProjection={fundingProjection?.byProject.get(project.id)}
       displayCurrency={displayCurrency}
+      hisMoney={his?.money}
       statDefinition={statDefinition}
       eventTitles={eventTitles}
       expanded={expandedId === project.id}
@@ -1808,13 +1823,13 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
     />
   );
 
-  const showFinance = isOpen && financeOpen && !sharedSession && means.mode !== "nonmonetary" && playerCountry;
+  const showFinance = isOpen && financeOpen && !sharedSession && means.mode !== "nonmonetary" && playerCountry && !his;
 
   return (
     <div style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
-      <NewProject key={creationKey} open={creationOpen} active={isOpen} onClose={closeCreation} owner={playerCountry} fundingMode={means.mode} displayCurrency={displayCurrency} sharedSession={sharedSession} statDefinition={statDefinition} writeOps={writeOps} gameDate={gameDate} round={round} onStarted={() => setShowClosed(false)} />
+      <NewProject key={creationKey} open={creationOpen} active={isOpen} onClose={closeCreation} owner={playerCountry} fundingMode={means.mode} displayCurrency={displayCurrency} hisMoney={his?.money} sharedSession={sharedSession} statDefinition={statDefinition} writeOps={writeOps} gameDate={gameDate} round={round} onStarted={() => setShowClosed(false)} />
       {reviewTarget && <NewProject key={JSON.stringify([creationKey, reviewTarget.id])} open={reviewOpen} active={isOpen} onClose={closeReview}
-        existingProject={reviewTarget} owner={playerCountry} fundingMode={means.mode} displayCurrency={displayCurrency} sharedSession={sharedSession} statDefinition={statDefinition}
+        existingProject={reviewTarget} owner={playerCountry} fundingMode={means.mode} displayCurrency={displayCurrency} hisMoney={his?.money} sharedSession={sharedSession} statDefinition={statDefinition}
         writeOps={writeOps} gameDate={gameDate} round={round} onStarted={() => { setPlanningSelection(null); setShowClosed(false); }} />}
       {showFinance && !creationOpen && !reviewOpen && <ProjectFinancePanel displayCurrency={displayCurrency} onClose={closeFinance} onAskAdvisor={askAdvisor}
         onOpenProject={id=>{const project=known.find(row=>row.id===id);if(!project)return;setQuery("");setActiveTags([]);setShowClosed(isProjectClosed(project));setExpandedId(id);setFinanceFocus(previous=>({id,serial:(previous?.serial??0)+1}));closeFinance();}} />}
@@ -1827,7 +1842,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
         </div>
         {latestBenefit && <BenefitResultStrip project={latestBenefit.project} record={latestBenefit.record}
           owner={playerCountry} statDefinition={statDefinition} compact showName />}
-        {!sharedSession && means.mode !== "nonmonetary" && playerCountry && <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+        {!sharedSession && means.mode !== "nonmonetary" && playerCountry && !his && <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
           <button type="button" onClick={()=>setFinanceOpen(true)} style={{...selectStyle,cursor:"pointer",fontWeight:700}}>{uiString("Government Finances")}</button>
           <span style={{fontSize:"0.68rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.55))"}}>{uiString("Your government cash, spending and funding")}</span>
 
@@ -1835,6 +1850,27 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
         <section className="oh-project-portfolio-summary" style={{...cardStyle, display:"grid", gap:"0.8rem"}}>
           {means.mode === "nonmonetary" ? (
             <div style={{fontSize:"0.8rem"}}>{uiString("Non-monetary project funding: time and capacity only; no GDP or cash payments required")}</div>
+          ) : his ? (
+            <>
+              <div className="oh-portfolio-metrics">
+                <div>
+                  <span style={smallLabel}>Your Fortune</span>
+                  <div className="oh-portfolio-value" data-no-translate>{inHis(his.funds, his.money)}</div>
+                </div>
+                <div>
+                  <span style={smallLabel}>Your projects cost a month</span>
+                  <div className="oh-portfolio-value" data-no-translate>{inHis(means.committed, his.money)}</div>
+                </div>
+              </div>
+              <div style={{borderTop:"1px solid var(--oh-ui-line, rgba(255,255,255,0.1))",paddingTop:"0.7rem",display:"grid",gap:"0.45rem"}}>
+                <div style={{display:"flex",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.77rem"}}>
+                  <span>The most they can take a month</span>
+                  <strong data-no-translate>{inHis(means.budget ?? 0, his.money)}</strong>
+                </div>
+                <Bar value={means.budget > 0 ? means.committed / means.budget * 100 : means.committed > 0 ? 100 : 0} color={means.covered < 1 ? "#fbbf24" : CHROME_ACCENT} />
+                <span style={{fontSize:"0.7rem",color:means.covered < 1 ? "#fbbf24" : "var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{means.covered < 1 ? "They cost more than that, so they go slower." : "They're paid from your Fortune, a tenth of it a month at most."}</span>
+              </div>
+            </>
           ) : (
             <>
               <div className="oh-portfolio-metrics">

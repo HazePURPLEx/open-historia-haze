@@ -19,6 +19,7 @@ import { normalizeCharacter } from "../../runtime/character.js";
 import { askForScene } from "./sceneOpen.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { followPersonRequests } from "./personOpen.js";
+import { VOTE_TONE, useVoteDays } from "./useVoteDays.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -127,6 +128,7 @@ const WeekPanel = ({ onClose }) => {
   const plans = useMemo(() => plansOfWeek(records.schedule, start), [records.schedule, start]);
   const routines = useMemo(() => routinesOfWeek(records.schedule, start), [records.schedule, start]);
   const suggestions = useMemo(() => planSuggestions(records), [records]);
+  const votes = useVoteDays(today);
   const past = useMemo(() => pastPlans(records.schedule, today, 12), [records.schedule, today]);
   const [slot, setSlot] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -231,6 +233,7 @@ const WeekPanel = ({ onClose }) => {
                 <div key={day.date} style={{ background: "rgba(255,255,255,0.03)", borderRadius: "8px", padding: "0.35rem 0.45rem" }}>
                   <div style={{ fontSize: "0.8rem", fontWeight: 700 }}>{weekdayOf(day.date)} <span data-no-translate style={{ color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{day.date.slice(5)}</span></div>
                   <div data-no-translate style={{ ...soft, fontSize: "0.68rem" }}>{day.away ? `Away${day.where && day.where !== "away" ? `: ${day.where}` : ""}` : day.where || ""}</div>
+                  {votes.filter((vote) => vote.date === day.date).map((vote) => <div key={vote.id} data-oh-week-vote="" style={{ color: VOTE_TONE, fontSize: "0.68rem", fontWeight: 700 }}><span>{vote.won ? "Counted" : "Vote"}</span>: <span data-no-translate>{vote.country ? `${vote.name}, ${vote.country}` : vote.name}</span></div>)}
                   {day.items.filter((item) => item.kind !== "plan").map((item) => (
                     <div key={item.id || item.what} style={{ ...soft, fontSize: "0.66rem" }}>
                       <div style={{ alignItems: "flex-start", display: "flex", gap: "0.2rem" }}>

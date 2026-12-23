@@ -2,7 +2,7 @@
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { beginPrototype } from "./factoryResearch.js";
 import { withKnownTechs } from "./science.js";
-import { netWorthOf, normalizeCharacter, sharesAmong, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
+import { worthOf, normalizeCharacter, sharesAmong, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
 import { normalizeVentures, companyBoost, directorRoleOf, VENTURES_MOST, withoutVenture } from "./ventures.js";
 import { BARGAIN, badTimes, listedAsVenture } from "./firmsForSale.js";
 import { whereSaid } from "./regions/whereSaid.js";
@@ -45,10 +45,10 @@ const save=(w,e)=>{
   return {...w,...(businesses?{character:{...w.character,businesses}}:{}),
     ventures:{...normalizeVentures(w.ventures),enterprise:e}};
 };
-export function portfolio(w,player) {
+export function portfolio(w,player,date="") {
   const e=enterpriseOf(w);
   const external=[...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0);
-  let total=Math.round(netWorthOf(w.character,fortuneOf(w,player)).total*100)+external;
+  let total=Math.round(worthOf(w,player,{date}).total*100)+external;
   const shares=new Map([...sharesAmong(normalizeCharacter(w.character).businesses.filter(b=>!["closed","sold"].includes(b.status)))].map(([b,share])=>[b.id,share]));
   for (const f of e?.firms||[]) {
     const b=company(w,f);

@@ -127,7 +127,7 @@ export function BusinessPanel({game,locked,fmt}) {
   if (!world || !Number.isFinite(fortuneOf(world,player))) return null;
   const e=enterpriseOf(world);
   const money=n=>fmt(n/100);
-  const wealth=portfolio(world,player);
+  const wealth=portfolio(world,player,date);
   const privateFirm=e?.privateHoldings?.[0]||privateIssuer();
   const run=async cmd=>{
     if (locked || busy) return;

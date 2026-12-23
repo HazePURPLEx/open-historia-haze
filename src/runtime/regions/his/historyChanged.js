@@ -14,6 +14,7 @@ import { compareGameDates, isGameDate } from "../../gameDates.js";
 import { leaderOf, samePerson } from "../../leadersChanged.js";
 import { VOTES } from "../../votes.js";
 import { laterLeaders, laterVote, wentElse } from "../../votesLater.js";
+import { BRITAIN, BRITISH_DAYS } from "../../laterBritain.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const KNOWN_FAME = 50;
@@ -25,7 +26,7 @@ export const leaderInHistory = (country, date, held = null) => {
   const moves = VOTES.filter((vote) => vote.country === country).flatMap((vote) => Object.entries(vote.beats).flatMap(([id, beat]) => {
     const on = /^cal-(\d{4}-\d{2}-\d{2})-/.exec(id)?.[1];
     return beat.office?.office === "headOfGovernment" && isGameDate(on) ? [{ on, from: beat.office.from, to: beat.office.to }] : [];
-  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).concat(laterLeaders(country, held)).sort((a, b) => compareGameDates(a.on, b.on));
+  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).concat(laterLeaders(country, held), country === BRITAIN ? BRITISH_DAYS.filter((row) => row.to).map((row) => ({ on: row.date, from: row.leader, to: row.to })) : []).sort((a, b) => compareGameDates(a.on, b.on));
   if (!moves.length || !isGameDate(date)) return "";
   return moves.reduce((who, move) => (compareGameDates(move.on, date) <= 0 ? move.to : who), moves[0].from);
 };

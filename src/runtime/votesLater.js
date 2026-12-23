@@ -1,5 +1,6 @@
 /*! Open Historia — the big votes after 2016 © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// France in 2017 and 2022, Germany in 2017, 2021 and 2025, America in 2020 and 2024 (docs/integration/votes-after-2016/README.md): they
+// France in 2017 and 2022, Germany in 2017, 2021 and 2025, America in 2020 and 2024, and Britain in 2017, 2019 and 2024, each called early
+// by its Prime Minister (laterBritain.js) (docs/integration/votes-after-2016/README.md): they
 // happen on their day whatever the story does, with the figures they really had, and nothing but what he does moves them. Before this they
 // were left to what the AI remembered to write, and in ten years of skips Hollande was still President.
 //
@@ -28,11 +29,13 @@ export const goesOn = (beats) => list(beats).some((beat) => beat?.id === LATER_C
 // [its id on the record, its name there, what it is called for short, its colour where the record has none]
 const EM = ["en-marche", "En Marche!", "", "#e8b84a"], FN = ["national-front", "National Front", "FN", "#5b7fb8"];
 const UNION = ["cdu-csu", "CDU/CSU", "", "#6b7280"], SPD = ["spd", "Social Democratic Party", "SPD", "#e3000f"], GREENS = ["greens", "Alliance 90/The Greens", "Greens", "#64a12d"], FDP = ["fdp", "Free Democratic Party", "FDP", "#e6c229"], LEFT = ["the-left", "The Left", "Die Linke", "#be3075"], AFD = ["afd", "Alternative for Germany", "AfD", "#009ee0"];
+const CON = ["conservative-party", "Conservative and Unionist Party", "Conservatives", "#0087dc"], LAB = ["labour-party", "Labour Party", "Labour", "#e4003b"], LIB = ["liberal-democrats", "Liberal Democrats", "Lib Dems", "#faa61a"], SNP = ["scottish-national-party", "Scottish National Party", "SNP", "#fdf38e"], UKIP = ["ukip", "UK Independence Party", "UKIP", "#70147a"], REFORM = ["reform-uk", "Reform UK", "Reform", "#12b6cf"];
 const DEM = ["democratic-party", "Democratic Party", "", "#4f9bea"], REP = ["republican-party", "Republican Party", "", "#e0604f"];
 const side = ([id, party, short, colour], start, who = "", more = {}) => ({ id, party, short, colour, start, who, ...more });
 const on = (day) => ({ status: "scheduled", earliestDate: day, latestDate: day });
 const FRENCH = { country: "France", name: "President of France", held: "the race for President of France", won: (who) => `${who} is elected President of France`, president: true, runoff: true };
 const GERMAN = { country: "Germany", name: "Germany's election", held: "Germany's election", won: (who) => `${who} come first in Germany's election` };
+const BRITISH = { country: "United Kingdom", name: "General election", held: "the general election in the United Kingdom", won: (who) => `${who} win the general election` };
 const AMERICAN = { country: "United States", name: "US presidential election", held: "the presidential election in the United States", won: (who) => `${who} wins the US election`, president: true, called: { "democratic-party": "Democratic Administration", "republican-party": "Republican Administration" } };
 
 // `takes`: the day whoever won takes over, if they don't lead it already; `with`: who governs beside whoever came first, by party id; `called`: what its government is called.
@@ -41,14 +44,21 @@ const AMERICAN = { country: "United States", name: "US presidential election", h
 export const LATER_VOTES = Object.freeze([
   { ...FRENCH, id: "fr-president-2017", date: "2017-05-07", known: "2017-04-23", real: EM[1], sides: [side(EM, 66.1, "Emmanuel Macron"), side(FN, 33.9, "Marine Le Pen")],
     takes: "2017-05-14", from: "François Hollande", acting: ["Gérard Larcher"], next: { ...on("2022-04-24"), kind: "head-of-state" } },
+  // (Shares of the whole United Kingdom, the House of Commons Library. Seats by region: regions/votesHere.js. Nobody had more than half of them.)
+  { ...BRITISH, id: "gb-general-2017", date: "2017-06-08", real: CON[1], won: (who) => `${who} come first in the general election`, sides: [side(CON, 42.3, "Theresa May"), side(LAB, 40, "Jeremy Corbyn"), side(LIB, 7.4, "Tim Farron"), side(SNP, 3, "Nicola Sturgeon"), side(UKIP, 1.8, "Paul Nuttall")],
+    takes: "2017-06-09", from: "Theresa May", next: { ...on("2022-05-05"), kind: "legislative" } },
   { ...GERMAN, id: "de-bundestag-2017", date: "2017-09-24", real: UNION[1], sides: [side(UNION, 32.9, "Angela Merkel"), side(SPD, 20.5, "Martin Schulz"), side(AFD, 12.6, "Alice Weidel"), side(FDP, 10.7, "Christian Lindner"), side(LEFT, 9.2, "Sahra Wagenknecht"), side(GREENS, 8.9, "Cem Özdemir")],
     takes: "2018-03-14", from: "Angela Merkel", next: { ...on("2021-09-26"), kind: "legislative" } },
+  { ...BRITISH, id: "gb-general-2019", date: "2019-12-12", real: CON[1], sides: [side(CON, 43.6, "Boris Johnson"), side(LAB, 32.1, "Jeremy Corbyn"), side(LIB, 11.6, "Jo Swinson"), side(SNP, 3.9, "Nicola Sturgeon")],
+    takes: "2019-12-13", from: "Boris Johnson", next: { status: "scheduled", earliestDate: "2024-12-01", latestDate: "2025-01-28", kind: "legislative" } },
   { ...AMERICAN, id: "us-president-2020", date: "2020-11-03", known: "2020-08-20", real: DEM[1], sides: [side(DEM, 51.3, "Joe Biden"), side(REP, 46.8, "Donald Trump")],
     takes: "2021-01-20", from: "Donald Trump", acting: ["Mike Pence"], next: { ...on("2024-11-05"), kind: "head-of-state" } },
   { ...GERMAN, id: "de-bundestag-2021", date: "2021-09-26", real: SPD[1], sides: [side(SPD, 25.7, "Olaf Scholz"), side(UNION, 24.1, "Armin Laschet", { instead: "Angela Merkel" }), side(GREENS, 14.8, "Annalena Baerbock"), side(FDP, 11.5, "Christian Lindner"), side(AFD, 10.3, "Alice Weidel"), side(LEFT, 4.9, "Dietmar Bartsch")],
     takes: "2021-12-08", from: "Angela Merkel", with: { spd: ["greens", "fdp"] }, next: { status: "scheduled", earliestDate: "2025-02-23", latestDate: "2025-09-28", kind: "legislative" } },
   { ...FRENCH, id: "fr-president-2022", date: "2022-04-24", known: "2022-04-10", real: EM[1], sides: [side(EM, 58.5, "Emmanuel Macron"), side(FN, 41.5, "Marine Le Pen")],
     takes: "2022-05-14", from: "Emmanuel Macron", acting: ["Gérard Larcher"], next: { status: "scheduled", earliestDate: "2027-04-01", latestDate: "2027-05-31", kind: "head-of-state" } },
+  { ...BRITISH, id: "gb-general-2024", date: "2024-07-04", real: LAB[1], sides: [side(LAB, 33.7, "Keir Starmer"), side(CON, 23.7, "Rishi Sunak"), side(REFORM, 14.3, "Nigel Farage"), side(LIB, 12.2, "Ed Davey"), side(SNP, 2.5, "John Swinney")],
+    takes: "2024-07-05", from: "Rishi Sunak", next: { status: "scheduled", earliestDate: "2029-06-01", latestDate: "2029-08-15", kind: "legislative" } },
   { ...AMERICAN, id: "us-president-2024", date: "2024-11-05", known: "2024-08-20", real: REP[1], sides: [side(REP, 49.8, "Donald Trump"), side(DEM, 48.3, "Kamala Harris", { instead: "Joe Biden" })],
     takes: "2025-01-20", from: "Joe Biden", acting: ["Kamala Harris"], next: { ...on("2028-11-07"), kind: "head-of-state" } },
   { ...GERMAN, id: "de-bundestag-2025", date: "2025-02-23", early: ["Olaf Scholz", "2025-09-28"], real: UNION[1], sides: [side(UNION, 28.5, "Friedrich Merz"), side(AFD, 20.8, "Alice Weidel"), side(SPD, 16.4, "Olaf Scholz"), side(GREENS, 11.6, "Robert Habeck"), side(LEFT, 8.8, "Heidi Reichinnek")],
@@ -58,8 +68,8 @@ export const LATER_COUNTRIES = Object.freeze([...new Set(LATER_VOTES.map((row) =
 export const laterVote = (id) => LATER_VOTES.find((row) => row.id === id) || null;
 export const LATER_DAYS = new Set(LATER_VOTES.flatMap((row) => [row.date, ...(row.early ? [row.early[1]] : [])]));
 
-// The two parties founded, or back, since the record was written.
-const NEW_SINCE = new Set(["en-marche", "fdp"]);
+// The parties founded, or back, since the record was written.
+const NEW_SINCE = new Set(["en-marche", "fdp", "reform-uk"]);
 // A country that is no more keeps its record.
 export const isGone = (world, country) => fold(world?.polityOverrides?.[country]?.status) === "dissolved";
 const TERMS_MOST = 2;
@@ -86,6 +96,8 @@ export const stillWho = (world, country, row, party, name) => {
   const about = (who) => canStand(world, { ...row, president: false }, country, who), real = row.sides.find((each) => each.party === party)?.who || "";
   return about(name) ? name : real && !samePerson(real, name) && about(real) ? real : "";
 };
+// Whether somebody is alive and about, to take over a country between two of them (laterBritain.js).
+export const isAbout = (world, country, name) => canStand(world, { country, president: false }, country, name);
 // Whether a leader is somebody the game knows of there: in its cast, or in one of these votes.
 const known = (row, name) => castOf(row.country, "").some((person) => person.real && samePerson(person.name, name)) || LATER_VOTES.some((each) => each.country === row.country && [each.from, ...list(each.acting), ...each.sides.map((one) => one.who)].some((who) => who && samePerson(who, name))) || (row.country === "United States" && ["Hillary Clinton", "Donald Trump"].some((who) => samePerson(who, name)));
 // Whether he, or somebody he put there, has the country: by an army, a demand, or an election one of his won.

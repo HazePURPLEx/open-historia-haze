@@ -20,7 +20,7 @@ import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { HOME_KINDS, homeKindOf } from "./homeRise.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
-import { fortuneOf, livingHomeOf, netWorthOf, parseAmount, withMoneyIn, withMoneyOut } from "./character.js";
+import { fortuneOf, livingHomeOf, parseAmount, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -202,16 +202,16 @@ export const throwParty = (world, { mention = "", angle = "" } = {}, { date = ""
 // HazePURPLEx, 2026-12-18): the time skip tells only what came after.
 export const playedOut = (world, id) => withPress(world, pressOf(world).map((entry) => (entry.id === id ? { ...entry, played: true } : entry)));
 // How he stands, for what he is asked to (moments.js); and the next he is asked to, as an entry, or null.
-const standing = (world, player) => {
+const standing = (world, player, date = "") => {
   const ventures = normalizeVentures(world?.ventures).ventures.filter(canJoin);
   const builds = list(world?.character?.builds).filter((build) => build?.status === "ready").sort((a, b) => storyOf(world, { build: b.name }) - storyOf(world, { build: a.name }));
   const best = [...ventures].sort((a, b) => storyOf(world, { venture: b.name }) - storyOf(world, { venture: a.name }))[0];
-  return { best, build: builds[0], facts: { fame: fameOf(world), worth: netWorthOf(world?.character, fortuneOf(world, player)).total, users: best?.audience || 0, quality: best?.quality || 0, built: builds.length > 0, mark: Number(builds[0]?.mark) || 0, size: builds[0]?.size || "" } };
+  return { best, build: builds[0], facts: { fame: fameOf(world), worth: worthOf(world, player, { date }).total, users: best?.audience || 0, quality: best?.quality || 0, built: builds.length > 0, mark: Number(builds[0]?.mark) || 0, size: builds[0]?.size || "" } };
 };
 const hadMoments = (world) => [...list(world?.deals?.moments), ...pressOf(world).filter((entry) => entry.kind === "moment").map((entry) => entry.size)];
 export const momentComing = (world, { player = "", date = "" } = {}) => {
   if (!world?.person || pressOf(world).some((entry) => entry.kind === "moment" && entry.status === "asked")) return null;
-  const { best, build, facts } = standing(world, player);
+  const { best, build, facts } = standing(world, player, date);
   const key = momentDue(facts, hadMoments(world));
   if (!key) return null;
   const { about } = MOMENTS[key];

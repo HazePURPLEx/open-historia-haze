@@ -68,6 +68,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // What the rework had left behind (docs/integration/what-was-missed/README.md): phoneLife.js moneyAYear, ventures.js hisOwnBusinesses,
+  // runtime/laterBritain.js, votes.js voteDays, projects.jsx.
+  {
+    id: "2026-12-one-answer-on-your-money",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Your money adds up, and Britain votes",
+      items: [
+        "Your Overview, your Wealth page and the phone's Bank now give one answer on what comes in and goes out, with the businesses you own yourself in it. What you're worth counts them too.",
+        "Britain goes to the polls in 2017, 2019 and 2024, as it really did, and is led by who it was in between, unless you've put somebody else in charge.",
+        "Votes and elections are on your phone's Calendar and in your Week Planner.",
+        "Projects shows what your own Fortune can put into them, not a country's treasury.",
+        "The phone's Maps lists the businesses you own yourself and opens the map on them. An old plan whose day has gone no longer waits for ever.",
+      ],
+    }],
+  },
   // runtime/votesLater.js (docs/integration/votes-after-2016/README.md).
   {
     id: "2026-12-votes-after-2016",

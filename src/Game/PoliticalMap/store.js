@@ -47,7 +47,7 @@ export const useFlatMap = () => {
 // same one again as well, is on this map, whatever he looked at before. World, the Moon and Mars are for as long as he looks at them.
 export const openOnFlat = () => { setMapBody("earth"); if (getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
-// Somebody asks for a place, { lng, lat, zoom } or { bounds: [[west, south], [east, north]] }. True where this map took him there.
+// Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
 // Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken
 // up as soon as it is.

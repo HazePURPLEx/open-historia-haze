@@ -203,7 +203,7 @@ import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runti
 import { advisorInvestorsBlock } from "../../runtime/investors.js";
 import { advisorPressBlock } from "../../runtime/press.js";
 import { advisorDealsBlock, decisionsBlock, keepsDeals } from "../../runtime/deals.js";
-import { advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
+import { hisOwnBusinesses, advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { commitmentsBlock } from "../../runtime/commitments.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4280,7 +4280,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
-        ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" }),
+        ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, gameData?.country || "", { date: gameData?.gameDate || "" }).worth }),
             // His places the map cannot find yet, for it to show him and his world (AI/lifePlaces.js).
             unplacedLifeBlock(worldData, gameData?.gameDate || "")].filter(Boolean).join("\n\n")
         : "";
@@ -5377,7 +5377,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
     const asked = String(question ?? "").trim();
     const blocks = [
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}` }) : "",
-        keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
+        keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, player, { date: gameData?.gameDate || "" }).worth }) : "",
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",

@@ -29,6 +29,7 @@ import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
+import { britishAhead, britishText } from "./laterBritain.js";
 import { goesOn, laterVote, LATER_COUNTRIES, wentElse } from "./votesLater.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
@@ -318,6 +319,8 @@ export const numbersSaid = (world, events, country) => {
 // in ("abroad only where he has taken a side": his yes, 2026-12-22 21:59). null for none.
 export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
   const home = homeNow(world);
+  // (One not called yet, that will be on the way there.)
+  world = britishAhead(world, { from, to, beats }).world;
   // (Time stops too on the day a country first hits back at him, and the day its police come for him, so that he can answer it: standoff.js.)
   const open = openVotes(world, { date: from, to, beats }).filter((vote) => his(home, vote)).map((vote) => { const stop = vote.race?.kind === "rule" ? nextStop(world, vote, from) : null; return stop ? { ...vote, date: stop.day, name: stop.on === "him" ? "The police come for you" : stop.on === "gives" ? vote.name : `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
   const wanted = wantedOn(world, from);
@@ -341,7 +344,7 @@ export const votesTold = (world, before) => {
 // What a side won by, the winner first: "51.9 to 48.1", or "290 electors to 248".
 export const wonByText = (world, { id, side, shares }) => {
   const found = votesOf(world).find((one) => one.id === id), vote = VOTES.find((one) => one.id === id) || found, tally = tallyOf(found || { ...vote, pushes: [] }, world, vote.sides.map(({ name }) => ({ name, share: shares[name] ?? 0 }))), electors = tally?.count;
-  return standing(vote).map(({ name }) => name).sort((a, b) => (b === side) - (a === side) || (shares[b] ?? 0) - (shares[a] ?? 0)).slice(0, 3).map((name, at) => (electors ? `${electors[name]}${at ? "" : ` ${tally.unit}`}` : shown(shares[name] ?? 0))).join(" to ");
+  return standing(vote).map(({ name }) => name).sort((a, b) => (b === side) - (a === side) || (electors ? electors[b] - electors[a] : (shares[b] ?? 0) - (shares[a] ?? 0))).slice(0, 3).map((name, at) => (electors ? `${electors[name]}${at ? "" : ` ${tally.unit}`}` : shown(shares[name] ?? 0))).join(" to ");
 };
 // A loop's start (countryDays.js): the numbers of the countries that vote, begun from their records.
 export const votesBegun = (state, { from, beats }) => {
@@ -527,10 +530,11 @@ const tooFar = (vote, date) => !vote.mine && yearsOff(vote, date);
 const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule> | as: <for rule, another name of his he does it in> | threat: <for rule, only what he says follows if they refuse: strike, army, cut (what he supplies) or debt>";
 
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
-export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {
+// `british`: what is ahead of Britain's leaders in it (laterBritain.js britishAhead).
+export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true, british = [] } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
   const open = openVotes(world, { date: from, to, beats }).filter((vote) => his(home, vote));
-  const lines = [seatsText(world), heldText(world, from), ...resultsTold(votes, world, from, home)].filter(Boolean);
+  const lines = [seatsText(world), heldText(world, from), ...resultsTold(votes, world, from, home), britishText(british)].filter(Boolean);
   for (const vote of open) {
     const last = isGameDate(to) && compareGameDates(vote.date, to) <= 0;
     if (tooFar(vote, isGameDate(to) ? to : from)) continue;
@@ -590,4 +594,13 @@ export const voteCards = (world, { date = "", beats = [], far = false } = {}) =>
       moved: vote.pushes.map(({ side, size, points, what, secret }) => ({ side: sayOf(vote, side), points, what, secret: secret === true, wins: size === "wins" })).reverse(),
       numbers: feelingOf(world, vote.country),
     }));
+};
+
+// The same for a calendar (BUGS.md B-69): what is voted on that is his to follow, today or still to come, the next first.
+// [{ id, name, country, date, days, stands, won }], `country` "" at home, `stands` where he is in it himself, `won` for one counted today.
+export const voteDays = (world, { date = "", beats = [] } = {}) => {
+  const home = homeNow(world), him = new Set(votesOf(world, beats).filter((vote) => vote.race?.him).map((vote) => vote.id));
+  return voteCards(world, { date, beats, far: true }).filter((vote) => vote.called && compareGameDates(vote.date, date) >= 0)
+    .map(({ id, name, country, date: on, days, won }) => ({ id, name, country: country === home ? "" : country, date: on, days, stands: him.has(id), won }))
+    .sort((a, b) => compareGameDates(a.date, b.date) || a.name.localeCompare(b.name));
 };

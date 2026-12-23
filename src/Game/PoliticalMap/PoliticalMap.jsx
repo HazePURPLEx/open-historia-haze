@@ -45,8 +45,8 @@ import "./politicalMap.css";
 
 // The outlines worked out so far: kept while he looks at another map.
 const memory = { outlines: new Map(), colours: new Map() };
-// The last skip whose changes have been lit up, so that each is lit once.
-let lit = "";
+// The last skip whose changes have been lit up, so that each is lit once; and what stood beside the map when he last looked at it.
+let lit = "", stood = "";
 const EMPTY = Object.freeze({ note: "", rows: [], war: null, damage: null, log: [], cities: [], his: [] });
 const NO_WARS = Object.freeze([]);
 const peopleIn = (id) => tableProvince(id)?.people || 0;
@@ -108,7 +108,12 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   const layer = on?.layer || null;
   const watched = Boolean(watch);
   const ready = Boolean(world);
-  useEffect(() => { if (!watched && ready) writeLeft(game, { land, pick, layer: open.layer }); }, [game, ready, land, pick, open.layer, watched]);
+  // (What is gone is forgotten, or it would open by itself where he looks back at days when it was still there. Not while he watches those.)
+  useEffect(() => {
+    if (!ready) return;
+    writeLeft(game, open);
+    if (!watched && (open.land !== land || open.pick !== pick)) setOpen((now) => (now === open ? { ...now, land, pick } : now));
+  }, [game, ready, open, land, pick, watched]);
 
   // How much of the screen is not the map's own: the card, and what stands along the edges.
   const room = useCallback(() => {
@@ -130,14 +135,14 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     map.current?.draw();
   });
 
-  const click = useRef(null);
+  const click = useRef(null), bring = useRef(null);
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
     const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onView: () => { waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
-    const fit = () => own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1));
+    const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
     fit();
     window.addEventListener("resize", fit);
     const { classList } = document.documentElement;
@@ -189,31 +194,41 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
 
   // The map stays where he left it (B-62): only "Whole world" goes to the whole world. A country he opens from far off is flown to; one already
   // near, and a province, are only brought clear of the card, by the least the map has to move. (The card is on the page by then, so the map
-  // knows the room it has.) `spot`: where he pressed, or the place he looked up. `film`: a war or a count he asked to watch is all in sight, a
-  // war from a little further off, as the army that attacks comes from outside.
-  const flown = useRef({ land: open.land, pick: open.pick }), spot = useRef(null), direct = useRef(false), film = useRef(0), out = useRef(false);
+  // knows the room it has.) `asked`: what he did, { at, direct, film, out }, or null where the world changed and not he, which moves nothing.
+  // `at`: where he pressed, or the place he looked up. `film`: a war or a count he asked to watch is all in sight, a war from a little further
+  // off, as the army that attacks comes from outside.
+  const flown = useRef({ land: open.land, pick: open.pick }), asked = useRef(null);
   useEffect(() => {
     if (!ready) return;
-    const was = flown.current, how = { at: spot.current, direct: direct.current, film: film.current, out: out.current };
+    const was = flown.current, how = asked.current;
     if (was.land === land && was.pick === pick) return;
     flown.current = { land, pick };
-    spot.current = null; direct.current = false; film.current = 0; out.current = false;
+    asked.current = null;
+    if (!how) return;
     if (!land) { if (how.out) map.current?.goHome(); return; }
     const { main } = model.country.get(land);
     if (how.film) map.current?.flyTo(main, how.film);
     else if (was.land !== land && !how.direct) map.current?.open(main, how.at);
     else if (pick) { const { box, name } = model.province.get(pick).shape; map.current?.clear(box, how.at || [name[0], name[1]]); }
   }, [ready, land, pick, model]);
-  // A drawer that opens moves the card, so what he has open moves out from under it, if it was in sight.
-  const aside = `${drawer}:${events}`, beside = useRef(aside);
+  // A drawer that opens moves the card, and so does a window of another size or a phone turned on its side: what he has open moves out from
+  // under it, if it was in sight. (A drawer opened while he looked at another map as well.)
+  useLayoutEffect(() => {
+    bring.current = () => {
+      if (!land || !card.current) return;
+      const { shape, main } = pick ? model.province.get(pick) : model.country.get(land);
+      map.current?.clear(main || shape.box, [shape.name[0], shape.name[1]], { seen: true });
+    };
+  }, [land, pick, model]);
+  const aside = `${drawer}:${events}`, beside = useRef(stood || aside);
   useEffect(() => {
+    stood = aside;
     if (beside.current === aside) return;
     beside.current = aside;
-    if (!land) return;
-    const { shape, main } = pick ? model.province.get(pick) : model.country.get(land);
-    map.current?.clear(main || shape.box, [shape.name[0], shape.name[1]], { seen: true });
-  }, [aside, land, pick, model]);
-  const choose = useCallback((next) => {
+    bring.current?.();
+  }, [aside]);
+  const choose = useCallback((next, how = {}) => {
+    if ("pick" in next) asked.current = how;
     setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land ? now.layer : "" }));
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
   }, []);
@@ -222,32 +237,35 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       if (!province) { if (pick) choose({ pick: null }); return; }
       const { id, holder } = province;
       if (!holder) return;
-      spot.current = how.at;
-      if (holder === land) choose({ pick: id === pick ? null : id });
+      const { at } = how;
+      if (holder === land) choose({ pick: id === pick ? null : id }, { at });
       // A big province close by is what he meant; from afar, its country.
-      else if (how.direct(province)) { direct.current = true; choose({ land: holder, pick: id }); }
-      else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null });
+      else if (how.direct(province)) choose({ land: holder, pick: id }, { at, direct: true });
+      else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null }, { at });
     };
   }, [land, pick, model, choose]);
-  const watchFrom = (country, share) => { if (land === country && !pick) map.current?.flyTo(model.country.get(land).main, share); else film.current = share; choose({ land: country, pick: null }); };
+  const watchFrom = (country, share) => { if (land === country && !pick) map.current?.flyTo(model.country.get(land).main, share); else choose({ land: country, pick: null }, { film: share }); };
   const showWar = (war) => { watching.watchWar(war); watchFrom(war.about, 0.8); };
   const showVote = (vote) => { watching.watchVote(vote); watchFrom(vote.country, 0.95); };
-  const back = useCallback(() => setOpen((now) => (now.pick ? { ...now, pick: null } : NOTHING_OPEN)), []);
+  const back = useCallback(() => { asked.current = null; setOpen((now) => (now.pick ? { ...now, pick: null } : NOTHING_OPEN)); }, []);
+  // (A phone's Back: a step for the country and one for the province in it, or the second one left the game.)
   useBackToClose(Boolean(land) && !covered, back);
+  useBackToClose(Boolean(pick) && !covered, back);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body)) back(); };
+    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) back(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [back]);
 
   // The search box, Find me and the rest ask for a place: he is taken there.
-  useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open }) => {
+  useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open, province: id }) => {
     if (!map.current) return false;
+    if (id) { const one = model.province.get(id); if (!one?.holder) return false; map.current.open(one.shape.box); choose({ land: one.holder, pick: id }, { direct: true }); return true; }
     if (bounds) { const [[west, south], [east, north]] = bounds, a = placeOf(west, north), b = placeOf(east, south); map.current.flyTo([a[0], a[1], b[0], b[1]], 0.85, scaleOfZoom(6.5)); return true; }
     const at = placeOf(lng, lat);
     map.current.flyToPlace(at, scaleOfZoom(zoom ?? 5));
     // A place he looked up opens the province it is in.
-    if (open) { const province = provinceAt(model, ...at, 30); if (province?.holder) { spot.current = at; direct.current = true; choose({ land: province.holder, pick: province.id }); } }
+    if (open) { const province = provinceAt(model, ...at, 30); if (province?.holder) choose({ land: province.holder, pick: province.id }, { at, direct: true }); }
     return true;
   }), [model, choose]);
 
@@ -293,7 +311,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       {wayBack && !watch && <button type="button" onClick={wayBack}>Back</button>}
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
-      <button type="button" onClick={() => { if (land) out.current = true; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>
+      <button type="button" onClick={() => { if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>
       {phone && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
       {watching.back && !watch && <button type="button" onClick={watching.lookBack}>Look back</button>}
     </div>

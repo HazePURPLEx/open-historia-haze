@@ -29,7 +29,7 @@ import { aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
-import { companyVentures, companyWorth, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
+import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
 import { keepFor } from "./units.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
@@ -764,6 +764,9 @@ export const netWorthOf = (character, fortune = null) => {
   const accounts = cents(firms.filter((b) => b.bank > 0).reduce((sum, b) => sum + b.bank * shares.get(b), 0));
   return { fortune: cents(bank), cash: c.cash, businesses, accounts, possessions, total: cents(bank + c.cash + businesses + accounts + possessions) };
 };
+// The same with the businesses he owns himself, which are on no sheet: what he is worth in all.
+export const worthWith = (worth, own) => (own > 0 ? { ...worth, businesses: cents(worth.businesses + own), total: cents(worth.total + own) } : worth);
+export const worthOf = (world, player = "", { date = "", fortune = fortuneOf(world, player) } = {}) => worthWith(netWorthOf(world?.character, fortune), hisOwnBusinesses(world, player, { date }).worth);
 export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
   .filter((business) => PAYING.has(business.status) && !business.cash && !business.account && his(normalizeCharacter(character), business))
   .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
@@ -785,17 +788,18 @@ export const delegateLine = (character, name, player = "") => {
 // What comes in and goes out a year, all of it: his businesses, jobs, regular money and salaries in; upkeep and regular
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). `press`: his press officer's
 // salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). `units`: what the units he made cost to keep
-// (units.js keepAYear). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0 } = {}) => {
-  const regular = yearlyRegular(character);
-  const tax = yearlyTax(character, player);
-  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax + press + units, tax };
+// (units.js keepAYear). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
+// the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). { in, out }
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null } = {}) => {
+  const regular = yearlyRegular(character), made = own?.in || 0, lost = own?.out || 0;
+  const tax = yearlyTax(character, player, made - lost);
+  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character) + made, out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax + press + units + lost, tax };
 };
-// His income tax a year on what the sheet pays him (settleTaxes): his businesses, jobs, salaries and rent; his
-// ventures' own takings and what he pays himself are taxed as they come, apart from this.
-export const yearlyTax = (character, player = "") => {
+// His income tax a year on what he earns (settleTaxes): his businesses, jobs, salaries and rent, and what the businesses he owns
+// himself make together after their costs (`own`: a loss of theirs takes nothing off the rest).
+export const yearlyTax = (character, player = "", own = 0) => {
   const rate = taxRates(character).personal;
-  return rate > 0 ? cents(((yearlyIncome(character) + yearlyPay(character) + yearlySalary(character, player) + yearlyLettings(character)) * rate) / 100) : 0;
+  return rate > 0 ? cents(((yearlyIncome(character) + yearlyPay(character) + yearlySalary(character, player) + yearlyLettings(character) + Math.max(0, own)) * rate) / 100) : 0;
 };
 export const yearlySalary = (character, player = "") => cents(normalizeCharacter(character).businesses
   .filter((b) => b.account && !["closed", "sold"].includes(b.status) && !b.heldBy)
@@ -2262,7 +2266,7 @@ const propertyText = (c, item) => {
   ].filter(Boolean);
   return bits.length ? ` [${bits.join("; ")}]` : "";
 };
-export const characterSheetText = (character, { secrets = false, fortune = null, date = "" } = {}) => {
+export const characterSheetText = (character, { secrets = false, fortune = null, date = "", own = 0 } = {}) => {
   const c = normalizeCharacter(character);
   // An identity's things are its own: the Advisor sees them marked so, the world never sees them as his.
   const shown = (record) => secrets || (!record.secret && his(c, record));
@@ -2280,7 +2284,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   // Tax, so the story knows it is paid (settleTaxes).
   { const rates = taxRates(c); if (rates.company || rates.personal) lines.push(`Tax (paid by the game every time skip): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.`); }
   if (secrets) {
-    const worth = netWorthOf(c, fortune);
+    const worth = worthWith(netWorthOf(c, fortune), own);
     if (worth.businesses || worth.possessions) lines.push(`Worth in all: ${money(worth.total)} (bank ${money(worth.fortune)}, cash ${money(worth.cash)}, businesses ${money(worth.businesses)}${worth.accounts ? `, business accounts ${money(worth.accounts)}` : ""}, possessions ${money(worth.possessions)}).`);
   }
   // Where each is based: the properties it uses (its head office, its café).
@@ -2361,8 +2365,9 @@ export const wearingBlock = (character) => {
   ].join("\n");
 };
 
-export const advisorCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
-  const sheet = characterSheetText(character, { secrets: true, fortune, date });
+// `own`: what the businesses he owns himself are worth (ventures.js hisOwnBusinesses).
+export const advisorCharacterBlock = (character, { fortune = null, player = "", date = "", own = 0 } = {}) => {
+  const sheet = characterSheetText(character, { secrets: true, fortune, date, own });
   const worn = wearingBlock(character);
   return [
     ...(worn ? [worn] : []),

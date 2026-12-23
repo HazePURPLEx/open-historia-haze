@@ -51,9 +51,10 @@ export const NewsApp = ({ events, about, onShare, onHome }) => {
 
 // His places: where he is today, his home, and every place his schedule takes him, with what happens there. Each
 // opens on the game's own map (search.jsx answers "oh:show-place"), which closes the phone so the map is seen.
-export const showPlaceOnMap = (query, near = "") => {
+// `province`: its id on the Political map, which opens it there.
+export const showPlaceOnMap = (query, near = "", province = "") => {
   if (typeof window === "undefined" || !String(query ?? "").trim()) return;
-  window.dispatchEvent(new CustomEvent("oh:show-place", { detail: { query: String(query).trim(), near: String(near ?? "").trim() } }));
+  window.dispatchEvent(new CustomEvent("oh:show-place", { detail: { query: String(query).trim(), near: String(near ?? "").trim(), province: String(province ?? "") } }));
 };
 
 const PinButton = ({ label, onClick }) => (
@@ -66,7 +67,7 @@ const PinButton = ({ label, onClick }) => (
 const PLACE_PARTS = [["plan", "Where you're meeting people"], ["home", "Home"], ["property", "Your properties"], ["business", "Your businesses"], ["regular", "Your regular places"]];
 export const MapsApp = ({ home, today, places, onHome, onShow }) => {
   const near = text(today) || text(home);
-  const show = (name) => { showPlaceOnMap(name, near); onShow?.(); };
+  const show = (name, at = near, province = "") => { showPlaceOnMap(name, at, province); onShow?.(); };
   return (
     <>
       <AppBar title="Maps" onHome={onHome} />
@@ -94,7 +95,7 @@ export const MapsApp = ({ home, today, places, onHome, onShow }) => {
                   <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}>{place.name}</span>
                   {place.what && place.kind !== "home" && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{place.what}</span>}
                 </span>
-                <PinButton label={`Show ${place.name} on the map`} onClick={() => show(place.name)} />
+                <PinButton label={`Show ${place.name} on the map`} onClick={() => show(place.name, place.near, place.province)} />
               </div>
             ))}
           </Section>

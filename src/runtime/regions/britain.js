@@ -42,5 +42,5 @@ export const BRITAIN = Object.freeze({
     "Northern Ireland": ["Ulster", "Londonderry"],
   },
   // Whose vote each of the calendar's is, by its id: by region, or a province's own.
-  votes: { election: { parties: true, cast: ["leave", "remain"] }, "eu-referendum-2016": { sides: { Leave: "leave", Remain: "remain" } }, "london-mayor-2016": { only: ["London"] } },
+  votes: { election: { parties: true, cast: ["leave", "remain"] }, "gb-general-2017": { parties: true, cast: ["leave", "remain"] }, "gb-general-2019": { parties: true, cast: ["leave", "remain"] }, "gb-general-2024": { parties: true, cast: ["leave", "remain"] }, "eu-referendum-2016": { sides: { Leave: "leave", Remain: "remain" } }, "london-mayor-2016": { only: ["London"] } },
 });
