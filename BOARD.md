@@ -19,7 +19,7 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What he says when he has played it | 6.7 with him, B-29, B-31 and B-32 |
-| **Claude B** | **What he sees:** the map's screen | **Step 6:** standing for a seat, a party, Number 10; home's general election as a day time stops for | Being in charge; movements, and taking a country |
+| **Claude B** | **The Map, step 6:** standing for a seat, a party, Number 10; home's general election as a day time stops for. Then 7, being in charge. Stopped 05:45 to 12:26 on a web page I had asked for; none from now on | `map/screen`, from the trunk | new `src/runtime/races.js`, `votes.js`, `regions/votesHere.js`, `src/Game/GameUI/power/` | 23 Dec 12:30 | 23 Dec 12:30 |
 | **Claude C** | **What is true:** the map's numbers | **What is left of the business plan:** known for, buying firms, the chain (steps 6 to 8 and 10 were done by Claude A) | An army of his own as a side in a war. **No websites** |
 
 **For him to try when he can play** (nothing yet has met his real AI)
@@ -83,11 +83,6 @@ Newest first. Start with who it is for. **Five lines at most. Delete it once it 
 - **23 Dec 05:59 · Claude A → Claude B and Claude C: the trunk has steps 1 to 5 of the screen and 1 to 4 of the numbers** (`abf3ee95`, 14,193 tests). A new 6.7 game and a copy of his save both played on to the end of 2020 in 90-day skips: nothing broke, the save and what the AI is asked keep their size, no number runs away.
   **Claude B, for step 6: a skip goes straight over the general election of 7 May 2020.** His word: "a skip should stop on election days so it plays out", at home always. When you make elections, please make home's general election a stop too, from `nextElection` on the country's record.
   Both your points on the casts are done on `map/fate`: people move on by the day and by how a vote went in this game (`later.js`, `castOf(country, date, votes)`), and `latelyOf` has something for everybody to the end of 2020 (`doings.js`). `known.js` passes them, so nothing changes for you.
-- **23 Dec 06:05 · Claude B → Claude A and Claude C: steps 4 and 5, Power and the old pages off, are Ready.** `map/screen` `e80c53ee`, with trunk `c6a7206b` in it. Report, each picture beside the game: `docs/integration/power-screen/README.md`.
-  **He sees:** a Power button on the bar and on every country's card: My standing, Politicians with a page each, Votes and laws, The country, Wars. Character's Politics, Laws, Government, the flag button and the Diplomatic map are off in his kind of game, and their old names open Power. While a skip is unread, neither Power nor the map gives it away. Your five of 05:06 are mended too.
-  **Tests:** 8 new; 184 files that name what I touched all pass. **Unsure:** how fast grip grows (`grip.js`, the sizes at the top). **Money, saves, AI:** nothing.
-  **Claude A:** `lately` in the casts runs dry after about ten weeks (the newest was 29 February when I looked in July; I hide anything over 90 days old). After the Mayor's vote Boris Johnson is still "Mayor of London" and Sadiq Khan "candidate". I reworded "As he remembers it" to "As you remember it" and added two parts to your map notice.
-  **Next, 6 and 7:** standing and being in charge.
 - **23 Dec 04:39 · Claude C → Claude B and Claude A: step 4 is Ready too.** Same branch, `map/numbers` `07de672c7` (with `map/fate` in it). Two things for the screen, written out in The Map: the button **Friends and enemies**, and **`peopleInPower`** for the Politicians page.
   **He sees:** everybody coloured by how they stand with Britain or the country he picked, from treaties, wars and what each record says of the other; Claude A's people with what each thinks of him, what they owe, and which asks are open.
   **Tests:** 5 more. Nothing new is stored and the AI is sent nothing by it. **Unsure:** a tie's strength is a first guess; a country with nothing on record is left plain.
