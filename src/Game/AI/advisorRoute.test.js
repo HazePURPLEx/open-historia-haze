@@ -11,7 +11,8 @@ import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import * as actions from "../../runtime/advisorActions.js";
 import { executeAdvisorCommand } from "../../runtime/advisorCommands.js";
 import * as filing from "./householdFiling.js";
-import { recordCheckScope, recordCheckMatches } from "./recordCheckScope.js";
+import { withNotRecorded } from "../../runtime/recordChanges.js";
+import { recordCheckScope, recordCheckMatches, timeOnlyWentOn } from "./recordCheckScope.js";
 import { advisorMemoryContextEntry, splitAdvisorMemory } from "./advisorMemory.js";
 import { fortuneOf } from "../../runtime/character.js";
 import { undoRecordChange } from "../../runtime/recordChanges.js";
@@ -44,7 +45,7 @@ function route(over = {}) {
   x.switchTo = id => { x.id=id; listener(); };
   const identity = a=>a, noop = ()=>{};
   const deps = {
-    ...actions, withRecordsShown, recordsAsk, observeAdvisorCampaign, recordCheckScope, recordCheckMatches, executeAdvisorCommand,
+    ...actions, withRecordsShown, recordsAsk, observeAdvisorCampaign, recordCheckScope, recordCheckMatches, timeOnlyWentOn, withNotRecorded, FILED_LATER:"later", NOT_FILED:"not saved", executeAdvisorCommand,
     hasRecordLines:filing.hasRecordLines, advisorFiling:{fileAdvisorTurn:file}, splitAdvisorMemory, advisorMemoryContextEntry,
     getLibraryState:()=>({activeGameId:x.id}), subscribeToLibraryState:fn=>{listener=fn;return ()=>{listener=null}},
     normalizeAdvisorRequestMode:identity, JSON_URLS:{game:"game",advisor:"advisor"}, advisorState:()=>x.state,
@@ -842,6 +843,51 @@ test("ordinary business replies cannot fund a company after a turn change or und
     assert.equal(x.world.character.businesses[0].bank, mode === "same" ? 200 : 0);
     assert.equal(fortuneOf(x.world, "P1"), mode === "same" ? 2800 : 3000);
     if (check) assert.equal(recordCheckMatches(checkedScope, x.game, x.world), mode === "same");
+  }
+});
+
+// BUGS.md B-51 (his own game, 2026-12-23): leaflets for a vote, told seventeen seconds into a time skip, counted for nothing.
+const told = (over = {}) => {
+  const x = route({
+    buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null, filingScope: recordCheckScope(x.game, x.world) }),
+    isSimulationBusy: () => Boolean(x.busy), looksLikeAChange: () => false, spendsWithoutFiling: () => false,
+    fileHouseholdReply: async (text, options) => {
+      if (options.guard && !await options.guard(x.world)) return text;
+      if (x.world.recordChanges?.some((entry) => entry.id === options.journalId)) return text;
+      const out = (await filing.prepareHouseholdFiling(text, options, x.game))(x.world);
+      x.world = { ...out.world, recordChanges: [...(out.world.recordChanges || []), { id: options.journalId }] };
+      return out.reply;
+    }, ...over,
+  });
+  x.world = { ...x.world, simulationHistory: [{ round: 1, fromDate: "2015-12-01", toDate: "2016-01-01", eventIds: ["e1"] }] };
+  x.answer = "Hands full of leaflets.\n[CHARACTER] item add | name: Leaflets | price: 200";
+  x.goOn = () => { x.game = { ...x.game, round: 2, gameDate: "2016-02-01" }; x.world = { ...x.world, simulationHistory: [{ round: 2, fromDate: "2016-01-01", toDate: "2016-02-01", eventIds: ["e2"] }, ...x.world.simulationHistory] }; };
+  return x;
+};
+test("what he tells his Advisor while a time skip runs is filed when it is done, once; an undo still refuses it", async () => {
+  const over = told();
+  over.during = over.goOn;
+  assert.equal(await over.send("I hand out leaflets."), "Hands full of leaflets.");
+  assert.equal(fortuneOf(over.world, "P1"), 2800, "the reply came after the skip had ended");
+  const back = told();
+  back.during = () => { back.goOn(); back.world = { ...back.world, simulationHistory: back.world.simulationHistory.slice(0, 1) }; };
+  assert.match(await back.send("I hand out leaflets."), /not saved/);
+  assert.equal(fortuneOf(back.world, "P1"), 3000, "the turn he asked in is gone");
+  const undone = told();
+  undone.during = () => { undone.goOn(); undone.world = { ...undone.world, recordChanges: [{ id: "x", undone: true, undoneAt: "now" }] }; };
+  await undone.send("I hand out leaflets.");
+  assert.equal(fortuneOf(undone.world, "P1"), 3000);
+});
+test("a skip longer than the wait: he reads the reply, and its records are filed when it ends, or said not to be", async () => {
+  for (const how of ["on", "back"]) {
+    let turns = 0;
+    const x = told({ idleForFiling: async () => { turns += 1; if (turns === 3) { x.goOn(); if (how === "back") x.world = { ...x.world, simulationHistory: x.world.simulationHistory.slice(0, 1) }; x.busy = false; } await new Promise((done) => setTimeout(done, 1)); return !x.busy; } });
+    x.during = () => { x.busy = true; };
+    assert.equal(await x.send("I hand out leaflets."), "Hands full of leaflets.\n\n(later)");
+    assert.equal(fortuneOf(x.world, "P1"), 3000);
+    await new Promise((done) => setTimeout(done, 40));
+    assert.equal(fortuneOf(x.world, "P1"), how === "on" ? 2800 : 3000, how);
+    if (how === "back") assert.match(x.world.recordChanges.at(-1).notes[0], /^Not saved, as the game went back: item add \| name: Leaflets/);
   }
 });
 

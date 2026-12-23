@@ -669,6 +669,14 @@ export const withRecordChange = (before, after, { id = "", source = "", date = "
   return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
 };
 
+// What a reply told and could not be filed: said under it in the history, where nothing would have been (BUGS.md B-51).
+export const withNotRecorded = (world, { id = "", lines = [], at = "" } = {}) => {
+  const entries = normalizeRecordChanges(world?.recordChanges);
+  if (!text(id, 120) || entries.some((entry) => entry.id === id)) return world;
+  const notes = list(lines).slice(0, 6).map((line) => `Not saved, as the game went back: ${text(String(line).replace(/^[^a-z]*\[[^\]]*\]\s*/i, ""), 160)}`);
+  return { ...world, recordChanges: [...entries, { id: text(id, 120), at: at || new Date().toISOString(), date: "", round: 0, source: "Advisor", player: "", notes, sections: [], stats: {}, undoable: false }].slice(-RECORD_CHANGES_MOST) };
+};
+
 export const recordChangeFor = (world, { id = "", messageId = "" } = {}) => {
   const entries = normalizeRecordChanges(world?.recordChanges);
   return (id && entries.find((entry) => entry.id === id)) || (messageId && entries.findLast((entry) => entry.messageId === messageId)) || null;
