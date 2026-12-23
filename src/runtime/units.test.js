@@ -164,6 +164,10 @@ test("what the AI is told keeps to what he agreed", () => {
   const many = world({ units: [long, { ...long, name: "Echo Legion" }, { ...long, name: "Iron Guard" }, { ...long, name: "Ghosts" }] });
   assert.equal(unitsSaid(world()), "");
   for (const room of [74, 150]) assert.ok(unitsSaid(many, room).length <= room, unitsSaid(many, room));
+  // Whole phrases of his, not half of one.
+  const two = { hisUnits: [{ name: "Titans", what: "Volunteers changed in my lab. Twice as strong as anyone alive, they heal overnight", made: [{ count: 9, ready: "2016-01-01" }] }, { name: "Echoes", what: "Robots built from the plans I stole, silent and patient", made: [{ count: 9, ready: "2016-01-01" }] }] };
+  assert.equal(unitsSaid(two, 150), "Fighters of his own making. Echoes: Robots built from the plans I stole, silent and patient. Titans: Volunteers changed in my lab.");
+  assert.equal(unitsSaid(two, 74), "Fighters of his own making. Echoes: Robots built from the plans I…");
   assert.ok(unitsGrammar(world()).length <= 131 && unitsGrammar(many, START).length <= 400, `${unitsGrammar(many, START).length}`);
   // At peace, with nobody to send and nothing made, not a word of it.
   assert.equal(armyGrammar(world(), { date: START, player: ME }), "");

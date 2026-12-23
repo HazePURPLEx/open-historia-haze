@@ -29,6 +29,7 @@ import { TakePart } from "./TakePart.jsx";
 import { VotesTab } from "./VotesTab.jsx";
 import { OwnArmy } from "./OwnArmy.jsx";
 import { UnitDesigner } from "./UnitDesigner.jsx";
+import { waysOf } from "./ways.js";
 import { WarPart } from "./WarPart.jsx";
 import { WarsTab } from "./WarsTab.jsx";
 import "../politics/politics.css";
@@ -61,6 +62,8 @@ export function PowerScreen({ onClose }) {
   const place = `${at.place || home || FIRST}`, view = world ? powerView(world, place, when) : null;
   const has = { standing: true, politicians: Boolean(view?.people.length), votes: true, country: true, wars: Boolean(view?.wars) };
   const tabs = POWER_TABS.filter(([key]) => has[key]), tab = tabs.some(([key]) => key === at.tab) ? at.tab : "standing";
+  // (Which of the ways to the top is open: the one he pressed, or standing where he pressed "Stand here" on the map.)
+  const ways = world && tab === "standing" ? waysOf(world, place, when, view?.grip) : [], way = ways.find((one) => one.key === (at.stand ? "stand" : at.way))?.key || "";
   const go = (next) => setAt((was) => ({ ...was, ...next }));
   const chips = [...new Set([home, place, ...(view?.elsewhere || []).filter((one) => one.foothold).map((one) => one.country)])].filter(Boolean).slice(0, 5);
   const others = [...new Set([...COUNTRIES_WITH_A_CAST, ...Object.keys(world?.politicalActors?.byPolity || {}).sort()])].filter((country) => !chips.includes(country));
@@ -85,10 +88,12 @@ export function PowerScreen({ onClose }) {
       <nav className="oh-power-nav" aria-label="Power" ref={strip}>{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => go({ tab: key, person: "" })}>{name}</button>)}</nav>
       <div className="ohc-main" key={`${place}:${tab}:${at.person}`}>
         {unread ? <p>Finish reading the latest events first. This page has what came of them.</p> : <>
-        {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country, stand: "" })} onTab={(key) => go({ tab: key })}>
-          <StandPart key={`${place}:${at.stand || ""}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} mine={view.mine} wanted={at.stand || ""} />
-          <MovementPart key={`movement:${place}`} world={world} place={place} when={when} player={player} round={round} />
-          <TakePart key={`take:${place}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} front={view.grip.front} mine={view.mine} names={polityDisplayName} />
+        {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country, stand: "" })} onTab={(key) => go({ tab: key })}
+          ways={ways} way={way} onWay={(key) => go({ way: key, stand: "" })}>
+          {way === "stand" ? <StandPart key={`${place}:${at.stand || ""}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} mine={view.mine} wanted={at.stand || ""} />
+            : way === "movement" ? <MovementPart key={`movement:${place}`} world={world} place={place} when={when} player={player} round={round} />
+            : way === "take" ? <TakePart key={`take:${place}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} front={view.grip.front} masked={view.grip.masked} mine={view.mine} names={polityDisplayName} />
+            : way === "army" ? <OwnArmy onDesign={() => go({ tab: "wars", design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} /> : null}
         </StandingTab>}
         {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}

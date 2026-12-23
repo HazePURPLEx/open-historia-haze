@@ -26,7 +26,18 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
 const nameOf = (holder) => clean(typeof holder === "string" ? holder : holder?.name);
-export const samePerson = (a, b) => Boolean(fold(a) && fold(b)) && (fold(a) === fold(b) || Boolean(findPerson({ people: [{ name: clean(a) }] }, clean(b))));
+// (The same two names are asked about on every day of a skip: each pair is looked at once.)
+const pairs = new Map(), PAIRS_MOST = 4000;
+const alike = (a, b) => Boolean(fold(a) && fold(b)) && (fold(a) === fold(b) || Boolean(findPerson({ people: [{ name: clean(a) }] }, clean(b))));
+export const samePerson = (a, b) => {
+  if (!a || !b) return false;
+  const key = `${a}\n${b}`, had = pairs.get(key);
+  if (had !== undefined) return had;
+  if (pairs.size >= PAIRS_MOST) pairs.clear();
+  const said = alike(a, b);
+  pairs.set(key, said);
+  return said;
+};
 
 // Who leads a country, of its record: where the government answers to a parliament, whoever heads it, so nobody while that is
 // empty; else the leader the record names, or its head of state. { name, office, title }, all "" for nobody.
@@ -86,7 +97,7 @@ export const withNewLeaders = (before, after, { date = "" } = {}) => leadersChan
 const hisNames = (world, player) => [...new Set([player, world?.person?.name, ...list(world?.character?.identities).map((identity) => identity?.name)].map(clean).filter(Boolean))];
 // Whether a holder is him: a name of his exactly, or his whole name with a title before it or letters after. Never by a surname
 // or a first name alone: another man may share one.
-const isHim = (names, holder) => Boolean(holder) && names.find((name) => fold(name) === fold(holder) || (/\s/.test(name) && ` ${fold(holder)} `.includes(` ${fold(name)} `) && samePerson(holder, name)));
+const isHim = (names, holder) => { const said = fold(holder); return Boolean(said) && names.find((name) => { const his = fold(name); return his === said || (his.includes(" ") && ` ${said} `.includes(` ${his} `) && samePerson(holder, name)); }); };
 export const hisOffices = (world, player) => {
   const names = hisNames(world, player);
   if (!names.length) return [];
@@ -136,5 +147,10 @@ export const officesMoved = (before, after) => {
 export const takenByArmy = (world) => [...new Set(list(world?.wars).filter((war) => war?.own === true).map((war) => leadsOf(war)[1]))].filter((country) => country && takenByHim(world, country));
 // The countries he leads, whose laws and government are his to order.
 export const countriesHeLeads = (world, player) => [...new Set([...hisOffices(world, player).filter((one) => one.leads).map((one) => one.country), ...frontedFor(world).map((one) => one.country), ...takenByArmy(world)])];
-// The countries he took and has somebody else in front of (races.js, kind "rule"), for as long as they are there: [{ country, front }].
-export const frontedFor = (world) => list(world?.votes).flatMap(({ race, result } = {}) => (race?.kind === "rule" && race.him === true && race.front && !race.left && result?.side === race.who && samePerson(leaderOf(world, race.country).name, race.front) ? [{ country: race.country, front: race.front }] : []));
+// The countries he took and has somebody else in front of (races.js, kind "rule"), for as long as they are there: [{ country, front,
+// himself }], `himself` where it is a name of his own that nobody knows is him.
+export const frontedFor = (world) => list(world?.votes).flatMap(({ race, result } = {}) => {
+  // (A name of his is a front only while nobody knows it is him.)
+  const front = race?.front || (list(world?.character?.identities).find((one) => fold(one?.name) === fold(race?.as))?.status !== "burned" && race?.as) || "";
+  return race?.kind === "rule" && race.him === true && front && !race.left && result?.side === race.who && samePerson(leaderOf(world, race.country).name, front) ? [{ country: race.country, front, ...(race.front ? {} : { himself: true }) }] : [];
+});

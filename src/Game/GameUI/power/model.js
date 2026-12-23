@@ -12,7 +12,7 @@ import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js"
 import { voteCards, votesOf } from "../../../runtime/votes.js";
 
 const clean = (value) => String(value ?? "").trim();
-const DONE = 5, SOON = 4, FAR = 366; // further off than this, a date says more than the days left
+const DONE = 5, SOON = 3, FAR = 366; // further off than this, a date says more than the days left
 
 // The next election as its record has it: { days (null where only a month or a year is known), when }.
 const electionOf = (world, place, date) => {

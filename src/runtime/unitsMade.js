@@ -30,6 +30,11 @@ export const designOf = (row) => {
 // --- What the AI is told of them ---------------------------------------------------------------------------------------------------
 // i18n-ignore: the model's own data and its instructions, never shown.
 const cut = (text, most) => (text.length <= most ? text : `${text.slice(0, most - 1).replace(/\s+\S*$/, "").replace(/[\s.,;:]+$/, "")}…`);
+// His own words, whole phrases of them where one fits: "Robots built from the plans I stole", not "Robots built from the plans I stole, silent…".
+const phrase = (name, said, most) => {
+  const whole = `${name}: ${said}`, ends = [...whole.slice(0, most + 1).matchAll(/[.,;](?=\s|$)/g)].map((end) => end.index).filter((at) => at > name.length + 2);
+  return whole.length <= most ? whole : ends.length ? whole.slice(0, ends.at(-1)) : cut(whole, most);
+};
 const ENOUGH = 40;
 // What his units are, in his words, in so many characters: "Titans: volunteers changed in my lab". The newest first; "" with none.
 export const unitsSaid = (world, room = 150, head = "Fighters of his own making. ") => {
@@ -37,7 +42,7 @@ export const unitsSaid = (world, room = 150, head = "Fighters of his own making.
   if (!units.length) return "";
   // (As many as there is room to say something of.)
   const many = Math.max(1, Math.min(3, units.length, Math.floor((room - head.length) / ENOUGH))), each = Math.floor((room - head.length) / many) - 2;
-  return `${head}${units.slice(0, many).map((unit) => cut(`${unit.name}: ${[unit.what, unit.own].filter(Boolean).join("; ").replace(/[.]$/, "")}`, each)).join(". ")}.`.replace(/….$/, "…");
+  return `${head}${units.slice(0, many).map((unit) => phrase(unit.name, [unit.what, unit.own].filter(Boolean).join("; ").replace(/[.]$/, ""), each)).join(". ")}.`.replaceAll("….", "…");
 };
 // How the Advisor makes some: in a line for one who has none yet, in full once he has.
 export const unitsGrammar = (world, date = "") => {

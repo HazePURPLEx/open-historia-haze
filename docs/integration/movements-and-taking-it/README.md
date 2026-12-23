@@ -37,11 +37,11 @@ The Map, step 10 ([the project](https://github.com/HazePURPLEx/open-historia-haz
 | In between, with one that only worries them | think twice, and hit back a week later |
 | In between, without one | hit back |
 
-They have thirty days, and time stops on the last. What he does in that time counts one and a half times a vote's usual. If they hold out he can ask again.
+They have thirty days, and time stops on the last. What he does in that time counts as it does in any vote, and it moves them too: somebody they laughed at, who talks half the country round, is laughed at no more. If they hold out he can ask again.
 
 ![Demanded](4-demanded.webp)
 
-**They hit back** ("yes they should fight back but threats should amtter, try to make it seem realistic", 23 December, 14:58). On the 5th, 13th and 21st day, at whatever counts most first, each thing once: soldiers seize 15% of his robots, police break up his marches and 15% stay at home, his biggest contract is torn up, they stop paying a loan, his guards and the people he has inside are shut out while it lasts. Where nobody can vote them out it's a quarter. Time stops the first time, and when they come for him, so he can answer. The robots come back if he takes the country or calls it off.
+**They hit back** ("yes they should fight back but threats should amtter, try to make it seem realistic", 23 December, 14:58). On the 5th, 13th and 21st day, at whatever counts most first, each thing once: soldiers seize 15% of his robots, police break up his marches and 15% stay at home, his biggest contract is torn up, they stop paying a loan, his guards and the people he has inside are shut out while it lasts. Where nobody can vote them out it's a quarter. Time stops the first time, when they come for him, and on the day they give in. The robots come back if he takes the country or calls it off.
 
 ![They hit back](7-they-hit-back.webp)
 
@@ -51,7 +51,7 @@ They have thirty days, and time stops on the last. What he does in that time cou
 
 ![Refused](8-refused.webp)
 
-A demand in a name nobody knows is his (The Emperor) leads them to the crowds and the robots, and to nothing else of his. His word as The Emperor is The Emperor's.
+A demand in a name nobody knows is his (The Emperor) leads them to the crowds and the robots, and to nothing else of his; nor does it say to them what they owe him or need from him. If he wins with nobody in front, The Emperor leads it, and it's his. His word as The Emperor is The Emperor's.
 
 **Then it's his.** He leads it, or somebody of his fronts it and he runs it from behind: grip 100, its laws, its money and its elections are his. He can change who fronts it. The country is less steady for a while. **A country his own army took** (Claude C's) is his to run the same way now.
 
@@ -71,7 +71,7 @@ On a phone, with the notice:
 
 ## Tested
 
-- 21 new tests (`movements.test.js`, `takeover.test.js`, `standoff.test.js`, one more in `races.test.js`), and the 243 files that name anything touched: 2,873 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
+- 34 new tests (`movements.test.js`, `takeover.test.js`, `standoff.test.js`, one more in `races.test.js`), and the 245 files that name anything touched: 2,897 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
 - **Whole time skips with a stand-in AI.** An Action founded a movement in Leeds and another demanded Britain: a 120-day skip stopped on 5 February, and they held out. The same with "it's mine" in the Action: Denise Okafor was Prime Minister that day. A movement the AI made up by itself was not entered. The Advisor's path too: one call. **And fighting back:** a 120-day skip stopped on 11 January when the police broke up the marches, the next on the 19th when they arrested him; an Action walked him out that day; the next stopped on the last day, and they held out.
 - On the screen, in a test game, desktop and phone.
 
@@ -91,3 +91,21 @@ On a phone, with the notice:
 - Anybody of his can be picked as his lawyer. The game doesn't check that they are one.
 - There is no trial. He's out on bail and the story takes it from there.
 - Undo on making a movement a party leaves the party on the country's list, as with any party he founds.
+
+## What B2 found, and what was done
+
+She played it against itself twice, 242 ways of cutting the same time among them. She broke it in 14 ways, and then broke the mending in eight more. All but one are put right, with a test for each kind. The ones that mattered most:
+
+- Calling off a demand with a threat in it locked that country for good.
+- Winning as The Emperor named him in the news. So did a slip in the name.
+- An Action that took him abroad, and an arrest at home told in the same skip. The turn now tells what the record has.
+- A movement of about two million grew back overnight after the police broke it up.
+- **An army of his own never set off if no war was on anywhere.** That was in the trunk before this.
+- A torn-up contract with a last day went on counting. Seized robots were lost if he renamed or sold the rest.
+- Time didn't stop on the day they gave in, nor when he came home to a warrant.
+- What his army holds of a country now counts: half of it taken, and it's half as steady. Before, Ireland "held out" with Dublin gone.
+- The AI was never told that a demand can be made in another name of his (`as:`, 50 characters).
+
+**Not put right:** a loan they stop in the middle of a skip is still paid to that skip's end, because the money is counted before the days are run. It's in his favour, by a few days.
+
+**Left for him to say:** with nothing at all behind him, ten "huge" things in one chat still win Britain in three days. There's no limit on how much one chat can do, and none was put in without asking him.

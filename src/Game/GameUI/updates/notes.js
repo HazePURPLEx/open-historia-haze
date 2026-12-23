@@ -173,6 +173,7 @@ const NEW_UPDATES = [
         "Lead the party in power and the country is yours that day. Lead another one, and win the general election: 650 seats, counted region by region on the map.",
         "Found a party of your own, or put somebody of yours up instead of you.",
         "Once you lead a country, spend its money on any province from its card: jobs, hospitals, homes, police, or rebuilding what was hit. You can call the election early too.",
+        "My standing is one screen now: how you stand and why, four ways to the top to press, and what's coming up.",
       ],
     }],
   },

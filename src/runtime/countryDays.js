@@ -39,7 +39,8 @@ import { whereSaid } from "./regions/whereSaid.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
-const STEPS = [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersDay, movementsDay];
+// (Asked for when a day is run, not as this file loads: some of them play days ahead with this very loop, standoff.js.)
+const stepsOf = () => [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersDay, movementsDay];
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -57,7 +58,7 @@ const withBegunToday = (state, before, counted, date) => {
 
 export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
-  const steps = wars ? STEPS : STEPS.filter((step) => step !== warsDay);
+  const steps = stepsOf().filter((step) => wars || step !== warsDay);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
   if (days === null || days < 0) return state;
   state = votesBegun(state, { from, beats });

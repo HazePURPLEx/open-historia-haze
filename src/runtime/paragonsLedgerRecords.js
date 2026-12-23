@@ -103,9 +103,10 @@ const normalizeReach = (raw) => {
 const normalizeBackers = (raw) => {
   if (!raw || typeof raw !== "object" || !isGameDate(raw.began)) return null;
   const by = Object.fromEntries(Object.entries(raw.by && typeof raw.by === "object" ? raw.by : {}).flatMap(([id, n]) => (oneLine(id, 120) && Number(n) > 0 ? [[oneLine(id, 120), Math.round(Number(n))]] : [])));
+  const given = Object.fromEntries(Object.entries(raw.given && typeof raw.given === "object" ? raw.given : {}).flatMap(([country, word]) => (oneLine(country, 80) && oneLine(word, 20) ? [[oneLine(country, 80), oneLine(word, 20)]] : [])));
   const starts = list(raw.starts).filter((one) => oneLine(one?.place, 80)).slice(-12).map((one) => ({ place: oneLine(one.place, 80), ...(oneLine(one.country, 80) ? { country: oneLine(one.country, 80) } : {}), date: dateOf(one.date) }));
   const gains = list(raw.gains).filter((one) => ["small", "medium", "large", "huge"].includes(one?.size)).slice(-30).map((one) => ({ size: one.size, ...(oneLine(one.place, 80) ? { place: oneLine(one.place, 80) } : {}), date: dateOf(one.date) }));
-  return { began: dateOf(raw.began), ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), by };
+  return { began: dateOf(raw.began), ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), ...(Object.keys(given).length ? { given } : {}), by };
 };
 
 export const normalizeMovement = (raw) => {
