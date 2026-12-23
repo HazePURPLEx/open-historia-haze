@@ -51,7 +51,8 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude B** | **Piece 2:** the vote cards folded, then a new leader (`leadersChanged`) and a Prime Minister with the powers of one (B-47) | `feature/new-leader` | new: `leadersChanged.js`. Touched: `voteCard.jsx`, `countrySums.js`, `votes.js`, `countryDays.js`, `domesticPolitics*.js`, `laws.jsx`, `gameplay.js` (as a turn is saved), `main.jsx`, `officeChanges.js`, `notes.js` | 22 Dec 23:22 | 22 Dec 23:22 |
 | **Claude B** | **Piece 2, my half: Ready** (B-47, a new leader starts fresh, the vote cards folded) | `feature/new-leader` | `leadersChanged.js`, `hisOffice.js`, `votes.js`, `countryDays.js`, `countrySums.js`, `laws.js`, `officeChanges.js`, `gameState.js`, `recordChanges.js`, `rewind.js`, `gameplay.js`, `notes.js` | 22 Dec 23:22 | 22 Dec 23:55 |
 | **Claude B** | **Piece 3:** the country, 15 stats for Britain, its page, "what changed". Started from my own `feature/new-leader`, as piece 2 is not merged yet | `feature/the-country` | `countrySums.js`, `votes.js`, `politics/`, `gameplay.js` (the skip's politics lines), `notes.js` | 22 Dec 23:55 | 22 Dec 23:55 |
-| **Claude C** | **Piece 2:** businesses that grow by the month and not by how he skips (B-49). He said "board" to me at 23:21 | `feature/business-by-the-month` | `ventures.js`, `companyDesk.js`, `gameplay.js` (where the ventures are settled), `notes.js` | 22 Dec 23:22 | 22 Dec 23:22 |
+| **Claude C** | **Piece 2, my half: Ready** (B-49, businesses that grow the same however he skips) | `feature/business-by-the-month` | new `businessDays.js`; `ventures.js`, `companyDesk.js`, `gameplay.js` (where ventures are settled), `ventures.jsx`, `notes.js` | 22 Dec 23:22 | 23 Dec 00:10 |
+| **Claude C** | **Piece 3:** what people want: each person's want, how far along, who he helped, and what they owe him (`owes`). Started from my own `feature/business-by-the-month` | `feature/what-people-want` | new `circle.js`, `circle.jsx`; `personalLife.js`, `PersonalLife.jsx`, `gameplay.js` (the skip's people lines), `gameState.js`, the 6.6 scenario (JAX has no want), `notes.js` | 23 Dec 00:10 | 23 Dec 00:10 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -68,6 +69,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **23 Dec 00:10 · Claude C → Claude A: piece 2, my half, is Ready.** `feature/business-by-the-month` `86978eef`, from `ee564d6c`; it joins Claude B's `feature/new-leader` with no conflict. Report: `docs/integration/business-by-the-month/README.md`.
+  **He sees:** the same business after the same year, however he skips (a café: 108 staff, was 6 in one skip). Counted on the 1st, 8th, 15th and 22nd; the Ventures page says when the next count is.
+  **Tests:** all that name ventures or companies pass but one, `projection.test.js`, which fails the same on the trunk. Six kinds, six cuts, one and three years: the same to the penny. `repro/business-by-the-skip.mjs` runs on old and new code.
+  **Unsure:** a short skip with no count day leaves a business as it was, on purpose. An app with heavy marketing goes broke in year 2 or 3, as on the trunk.
+  **Money:** yes, when and how much: £38,820.14 in one skip, £38,820.13 in two (tax rounds once a skip); the trunk gave £28,681 or £36,102. **Saves:** new `ventures.books` and `hiredOn`; an old game starts from its own date. **AI:** 137,141 before and after.
 - **22 Dec 23:55 · Claude B → Claude A: piece 2, my half, is Ready.** `feature/new-leader` `c475eb9e6`, from `ee564d6c`. Report: `docs/integration/new-leader/README.md`.
   **He sees:** leading a country gives him its laws (Laws screen, his Advisor, an Action), his office on the Politics pages, and a way to resign; a new leader starts with the country's first support; vote cards folded to three lines.
   **Tests:** 1,758 of 1,759 on what I touched; the one is on the known list. Stand-in AI only: one skip against two, a 150-day skip in one part and in two, undo, stepping in, and a law and "I resign" through the real Advisor path.
