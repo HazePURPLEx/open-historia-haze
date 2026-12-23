@@ -23,12 +23,13 @@ function useCredit(session) {
   return drawn && !over;
 }
 
-// `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone).
-export default function AtlasControl({ compact = false, alone = false }) {
+// `away`: another map is on show, and the button goes to the one the streets are on. `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone).
+export default function AtlasControl({ compact = false, alone = false, away = false, onAway = null }) {
   const session = useAtlasSession();
   const credit = useCredit(session);
   if (!session) return null;
-  const { enabled, state } = session;
+  const { state } = session, enabled = session.enabled && !away;
+  const press = () => { if (!away) return toggleAtlas(); if (!session.enabled) toggleAtlas(); return onAway?.(); };
   const message = enabled && state === "offline" ? "Streets can't load right now" : "";
   return <>
     {(credit || message) && <div data-atlas-credit="" style={{ position: "absolute", right: BESIDE_BUTTONS, bottom: "calc(100% + 4px)",
@@ -36,7 +37,7 @@ export default function AtlasControl({ compact = false, alone = false }) {
       lineHeight: 1.4, textAlign: "right", width: "max-content", maxWidth: "min(70vw, 360px)" }}>
       {message ? <div role="status">{message}</div> : <AtlasCredits />}
     </div>}
-    <button type="button" onClick={toggleAtlas} aria-pressed={enabled} aria-label="Living Atlas" title="Living Atlas"
+    <button type="button" onClick={press} aria-pressed={enabled} aria-label="Living Atlas" title="Living Atlas"
       style={{ ...(alone && { marginRight: BESIDE_BUTTONS, minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
         background: enabled ? "#16495c" : alone ? "var(--oh-ui-glass-pill, var(--oh-hud-bg))" : "transparent", color: enabled ? "#ffdc84" : "white",
         border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, display: "flex", gap: 5,

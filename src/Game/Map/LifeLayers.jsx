@@ -18,6 +18,7 @@ import { resolveMissingImages } from "./missingImages.js";
 import { useLayerOrder } from "./useLayerOrder.js";
 import { useWorldState } from "./useWorldState.js";
 import { onFlyToHim, publishWhereHeIs } from "./whereHeIs.js";
+import { flyFlat } from "../PoliticalMap/store.js";
 
 // The panel a click on each kind opens (GameUI/main.jsx's "oh:open-panel").
 const CIRCLE_KINDS = new Set(["circle", "friend", "agent", "people"]);
@@ -112,7 +113,7 @@ const LifeLayers = () => {
     if (!map) return undefined;
     return onFlyToHim(() => {
       const at = himRef.current;
-      if (!at) return;
+      if (!at || flyFlat({ lng: at.lng, lat: at.lat, zoom: 6 })) return;
       map.flyTo({ center: [at.lng, at.lat], zoom: Math.max(map.getZoom?.() ?? 0, 6), essential: true });
     });
   }, [map]);

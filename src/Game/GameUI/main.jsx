@@ -27,6 +27,7 @@ import { DateWidget } from "./time";
 import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
+import { useFlatMap } from "../PoliticalMap/store.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
@@ -122,6 +123,8 @@ const selectMidScene = (world) => Boolean(world?.scene);
 const LazyAdvisorPanel = lazy(() =>
   import("./advisor").then((module) => ({ default: module.AdvisorPanel })),
 );
+// The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
+const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
 const LazyCountryPanel = lazy(() =>
   import("./countryPanel.jsx").then((module) => ({ default: module.CountryPanel })),
 );
@@ -411,6 +414,7 @@ const Main = ({
   // names the country the game is really played as. Null until the record is
   // read; a game with no country says so with an empty name.
   const playedCountry = useRuntimeState("game", selectPlayedCountry);
+  const flat = useFlatMap();
   const playerActorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
   const liveGameDate = useRuntimeState("game", selectPlayedDate);
   const liveGameStartDate = useRuntimeState("game", selectPlayedStartDate);
@@ -923,6 +927,11 @@ const Main = ({
   return (
     <>
       {showWebGLWarning && <WebGLWarningPopup />}
+      {gameEntered && flat.shown && flat.shapes && (
+        <Suspense fallback={null}>
+          <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} /></div>
+        </Suspense>
+      )}
       <div data-oh-hud="" style={hudStyle}>
         <LibraryTopBar settingsOpen={isSettingsOpen} onOpenSettings={() => {
           setSettingsScope("app");

@@ -19,6 +19,7 @@
 // Every write goes through applyProjectOpsToWorld with actor "player", the door
 // that lets a government touch its own programmes only.
 import React, { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flyFlat } from "../PoliticalMap/store.js";
 import { APP_HEIGHT, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
 
 import { getNationFlags } from "../../runtime/assets.js";
@@ -1772,6 +1773,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
       }
     }
     if (!target || !Number.isFinite(target.lng) || !Number.isFinite(target.lat)) return;
+    if (flyFlat({ lng: target.lng, lat: target.lat, zoom: 5 })) return;
     map.flyTo({ center: [target.lng, target.lat], zoom: 5 });
   }, [mapRef]);
 

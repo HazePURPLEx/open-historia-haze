@@ -1,0 +1,50 @@
+/*! Open Historia — whether the flat Political map is there, and what it is showing © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The Political button is this map in a game played as one person on the map its shapes were made for; any other keeps the map it
+// had (docs/integration/the-map: "Another scenario with a map of its own keeps the old map, until somebody makes its provinces").
+// What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
+import { useEffect, useSyncExternalStore } from "react";
+import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
+import { useMapBody } from "../../runtime/mapBody.js";
+import { playerIsPerson } from "../../runtime/groups.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
+import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
+import { readShapes } from "./geometry.js";
+
+const SHAPES_URL = `${import.meta.env?.BASE_URL || "/"}maps/fate-provinces.json`;
+const MADE_FOR = "fault-lines-2014-v1";
+// Of a game's own areas, how many must have a shape here: a map somebody has drawn again is not this one.
+const ENOUGH = 0.97;
+
+let shapes = null, asked = null, failed = false, flight = null;
+const watchers = new Set();
+const tell = () => { for (const watcher of [...watchers]) watcher(); };
+const watch = (watcher) => { watchers.add(watcher); return () => watchers.delete(watcher); };
+const readNow = () => (failed ? "failed" : shapes);
+// Once a page: 900 KB, from the game's own files.
+export const loadShapes = () => (asked ??= fetch(SHAPES_URL).then((answer) => { if (!answer.ok) throw new Error(`The map's shapes: ${answer.status}`); return answer.json(); })
+  .then((file) => { shapes = readShapes(file); tell(); })
+  .catch((error) => { console.warn("[political map]", error); failed = true; asked = null; tell(); }));
+
+export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners || {}); return ids.length > 0 && ids.filter((id) => areas.has(id)).length >= ids.length * ENOUGH; };
+const selectOwn = (world) => (world?.builtInMap === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
+const selectCountry = (game) => String(game?.country ?? "");
+
+// { can: this game has the flat map; shown: it is what he is looking at; shapes }.
+export const useFlatMap = () => {
+  const owners = useRuntimeState("world", selectOwn), country = useRuntimeState("game", selectCountry) || "";
+  const person = useRuntimeState("world", (world) => Boolean(world && country && playerIsPerson(world, country)), country);
+  const role = useSyncExternalStore(subscribeSharedGameRole, sharedGameRole, sharedGameRole);
+  const now = useSyncExternalStore(watch, readNow, readNow);
+  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), body = useMapBody();
+  const may = Boolean(owners && person && !role && !inSharedGame());
+  useEffect(() => { if (may && !shapes && !failed) loadShapes(); }, [may]);
+  const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
+  return { can, shown: can && mode === "political" && body === "earth", shapes: now === "failed" ? null : now };
+};
+
+// Somebody asks for a place, { lng, lat, zoom } or { bounds: [[west, south], [east, north]] }. True where this map took him there.
+export const flyFlat = (to) => Boolean(flight?.(to));
+// What only the world map can show yet: he is taken to it. True where he had to be.
+export const leaveFlat = () => { if (!flight) return false; setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world"); return true; };
+export const onFlyFlat = (fly) => { flight = fly; return () => { if (flight === fly) flight = null; }; };

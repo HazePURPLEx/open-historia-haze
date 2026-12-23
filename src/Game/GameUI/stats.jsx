@@ -1,5 +1,6 @@
 /*! Open Historia — national stats pane © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flyFlat } from "../PoliticalMap/store.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -916,7 +917,7 @@ const GroupsOnTerritory = ({ world, targetCountry, isPlayer, mapRef, viewer = ""
 
     const show = useCallback((bounds) => {
         const map = mapRef?.current?.getMap?.() ?? mapRef?.current;
-        if (!bounds || !map?.fitBounds) return;
+        if (!bounds || flyFlat({ bounds }) || !map?.fitBounds) return;
         try {
             map.fitBounds(bounds, { duration: 1400, essential: true, maxZoom: 6.8, padding: 48 });
         } catch {

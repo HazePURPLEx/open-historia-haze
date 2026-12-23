@@ -1,6 +1,7 @@
 /*! Open Historia — portions (defensive date rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EARTH_RETURN_MS, getMapBody, setMapBody } from "../../runtime/mapBody.js";
+import { flyFlat, leaveFlat } from "../PoliticalMap/store.js";
 import "./eventsWorkspace.css";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -499,6 +500,7 @@ const focusMapOnBounds = (mapRef, bounds, { asked = false } = {}) => {
         window.setTimeout(() => focusMapOnBounds(mapRef, bounds), EARTH_RETURN_MS);
         return;
     }
+    if (bounds && flyFlat({ bounds })) return;
     const map = getMapInstance(mapRef);
     if (!map || !bounds) {
         return;
@@ -4040,7 +4042,8 @@ const DateWidget = ({
         watchStrikes: (event) => {
             const bounds = strikeBounds(strikesOfEvent(worldStrikes, event?.id));
             // (From the Moon or Mars, the map goes back to the Earth first: strikes fly there.)
-            const returning = getMapBody() !== "earth";
+            // And from the flat Political map to the world map, which they are flown over.
+            const returning = getMapBody() !== "earth" || leaveFlat();
             if (returning) setMapBody("earth");
             if (bounds) window.setTimeout(() => focusMapOnBounds(mapRef, bounds), returning ? EARTH_RETURN_MS : 0);
             // (Once the camera is on its way there: a launch is over in a moment.)

@@ -1,0 +1,166 @@
+/*! Open Historia — moving and clicking the flat Political map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The canvas he moves about: drag, wheel, pinch, arrow keys, and a click that says what was under it. It draws when something has
+// changed and at no other time. What to show is told to it (show, setModel); paint.js draws it, PoliticalMap.jsx decides.
+import { provinceAt } from "./model.js";
+import { direct, paint } from "./paint.js";
+
+const FLY_MS = 520, LIFT_MS = 170, NEAREST = 3, CLICK_PX = 8;
+// The world as he first sees it, in kilometres; on a phone, Europe with Africa and Asia beside it.
+const WORLD = [-19000, -11800, 19900, 7200], WORLD_PHONE = [-2600, -11000, 6200, -3200];
+const between = (low, value, high) => Math.max(low, Math.min(high, value));
+
+// `room()`: [top, right, bottom, left], how much of each side something else covers. `onClick(province or null, view)`. `still()`:
+// whether things should jump and not glide (Reduce motion). `onDraw(ms)`: how long a picture took, for whoever measures it.
+export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
+  const g = canvas.getContext("2d", { alpha: false });
+  const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
+  let model = null, shown = { land: null, pick: null, layer: null }, hover = null, lift = 1, waiting = 0, flight = 0, raise = 0, glide = 0, gone = false;
+  const phone = () => view.width <= 760;
+
+  const drawNow = () => {
+    waiting = 0;
+    if (!model || gone) return;
+    const from = onDraw ? performance.now() : 0;
+    paint(g, model, view, { ...shown, hover, lift, phone: phone(), names });
+    onDraw?.(performance.now() - from);
+  };
+  const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); };
+  const least = () => fit(WORLD, 1).k * 0.75;
+  const settle = () => {
+    view.k = between(least(), view.k, NEAREST);
+    view.x = between(-20037, view.x, 20037);
+    view.y = between(-16500, view.y, 8800);
+  };
+
+  // The view that puts a box in the middle of what isn't covered.
+  const fit = (box, share = 0.95, most = 2.2) => {
+    const [top, right, bottom, left] = room(), wide = Math.max(60, view.width - left - right), high = Math.max(60, view.height - top - bottom);
+    const k = Math.min(most, Math.min(wide / Math.max(1, box[2] - box[0]), high / Math.max(1, box[3] - box[1])) * share);
+    return { k, x: (box[0] + box[2]) / 2 - (left - right) / 2 / k, y: (box[1] + box[3]) / 2 - (top - bottom) / 2 / k };
+  };
+  const halt = () => { cancelAnimationFrame(flight); cancelAnimationFrame(glide); flight = glide = 0; };
+  const go = (to) => {
+    halt();
+    const from = { ...view }, start = performance.now(), long = still() ? 1 : FLY_MS;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / long), e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      view.k = from.k * (to.k / from.k) ** e;
+      // (Straight to the place on the screen, however far it zooms on the way.)
+      const m = Math.abs(to.k - from.k) < 1e-6 ? e : (1 / from.k - 1 / view.k) / (1 / from.k - 1 / to.k);
+      view.x = from.x + (to.x - from.x) * m; view.y = from.y + (to.y - from.y) * m;
+      onView(view);
+      draw();
+      flight = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    flight = requestAnimationFrame(step);
+  };
+  const zoomBy = (times, px = view.width / 2, py = view.height / 2) => {
+    halt();
+    const next = between(least(), view.k * times, NEAREST);
+    view.x += (px - view.width / 2) * (1 / view.k - 1 / next);
+    view.y += (py - view.height / 2) * (1 / view.k - 1 / next);
+    view.k = next;
+    settle(); onView(view); draw();
+  };
+  const moveBy = (dx, dy) => { view.x -= dx / view.k; view.y -= dy / view.k; settle(); onView(view); draw(); };
+  const under = (px, py, near = 12) => (model ? provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
+
+  // --- His hand on it --------------------------------------------------------------------------------------------------------
+  const fingers = new Map();
+  let moved = 0, trail = [], hoverAt = null, hoverWait = 0;
+  const at = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+  const onDown = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    canvas.setPointerCapture?.(event.pointerId);
+    fingers.set(event.pointerId, at(event));
+    if (fingers.size === 1) { moved = 0; trail = []; } else moved = 99;
+    halt();
+  };
+  const readHover = () => {
+    hoverWait = 0;
+    const next = hoverAt ? under(...hoverAt) : null;
+    if (next === hover) return;
+    hover = next;
+    canvas.style.cursor = next ? "pointer" : "grab";
+    draw();
+  };
+  const onMove = (event) => {
+    const was = fingers.get(event.pointerId), now = at(event);
+    if (!was) { if (event.pointerType === "mouse") { hoverAt = now; hoverWait ||= requestAnimationFrame(readHover); } return; }
+    if (fingers.size === 2) {
+      const apart = () => { const [a, b] = [...fingers.values()]; return Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])); }, middle = () => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+      const before = apart(), centre = middle();
+      fingers.set(event.pointerId, now);
+      const next = middle();
+      moveBy(next[0] - centre[0], next[1] - centre[1]);
+      zoomBy(apart() / before, ...next);
+      return;
+    }
+    fingers.set(event.pointerId, now);
+    moved += Math.abs(now[0] - was[0]) + Math.abs(now[1] - was[1]);
+    if (moved < CLICK_PX) return;
+    trail.push([now[0] - was[0], now[1] - was[1], performance.now()]);
+    if (trail.length > 6) trail.shift();
+    moveBy(now[0] - was[0], now[1] - was[1]);
+  };
+  const onUp = (event) => {
+    if (!fingers.delete(event.pointerId) || fingers.size) return;
+    if (moved < CLICK_PX) { const [x, y] = at(event); onClick(under(x, y), { direct: (province) => direct(province, view) }); return; }
+    // (Let go while moving, it runs on a little.)
+    const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
+    if (still() || last.length < 2) return;
+    let [vx, vy] = last.reduce(([x, y], [dx, dy]) => [x + dx, y + dy], [0, 0]).map((sum) => sum / Math.max(16, now - last[0][2]) * 16);
+    const run = () => { vx *= 0.92; vy *= 0.92; if (Math.hypot(vx, vy) < 0.3) { glide = 0; return; } moveBy(vx, vy); glide = requestAnimationFrame(run); };
+    if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
+  };
+  const onCancel = (event) => { fingers.delete(event.pointerId); };
+  const onLeave = () => { hoverAt = null; if (hover) { hover = null; draw(); } };
+  const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
+  const onKey = (event) => {
+    const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];
+    if (step) moveBy(...step); else if (event.key === "+" || event.key === "=") zoomBy(1.4); else if (event.key === "-") zoomBy(1 / 1.4); else return;
+    event.preventDefault();
+  };
+  const heard = [["pointerdown", onDown], ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onCancel], ["pointerleave", onLeave], ["keydown", onKey]];
+  for (const [name, listener] of heard) canvas.addEventListener(name, listener);
+  canvas.addEventListener("wheel", onWheel, { passive: false });
+
+  const home = () => fit(phone() ? WORLD_PHONE : WORLD, phone() ? 1 : 1.03);
+  return {
+    view, draw, zoomBy, under,
+    setModel: (next) => { model = next; hover = hover ? next.province.get(hover.id) ?? null : null; draw(); },
+    // What is opened, picked and coloured by. A province newly picked lifts out.
+    show: (next) => {
+      const picked = next.pick && next.pick !== shown.pick;
+      shown = { ...shown, ...next };
+      if (picked) {
+        cancelAnimationFrame(raise);
+        lift = still() ? 1 : 0;
+        const start = performance.now(), step = (now) => { lift = between(0, (now - start) / LIFT_MS, 1); draw(); raise = lift < 1 ? requestAnimationFrame(step) : 0; };
+        if (!lift) raise = requestAnimationFrame(step);
+      }
+      draw();
+    },
+    flyTo: (box, share, most) => { if (box) go(fit(box, share, most)); },
+    // To a place, no nearer than it already is where that is near enough.
+    flyToPlace: ([x, y], k = view.k) => { const to = fit([x, y, x, y]), near = between(least(), Math.max(k, view.k), NEAREST), [top, right, bottom, left] = room(); go({ k: near, x: x - (left - right) / 2 / near, y: to.k ? y - (top - bottom) / 2 / near : y }); },
+    goHome: () => go(home()),
+    // `width` and `height` in the page's pixels. The first time, and whenever nothing is opened, it is the whole world.
+    resize: (width, height, ratio, box = null) => {
+      const first = view.width === 1;
+      Object.assign(view, { width, height, ratio });
+      canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+      if (first || box) Object.assign(view, box ? fit(box) : home());
+      settle();
+      // (At once, or the resized canvas is blank for a frame.)
+      cancelAnimationFrame(waiting);
+      drawNow();
+    },
+    destroy: () => {
+      gone = true;
+      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
+      for (const [name, listener] of heard) canvas.removeEventListener(name, listener);
+      canvas.removeEventListener("wheel", onWheel);
+    },
+  };
+};
