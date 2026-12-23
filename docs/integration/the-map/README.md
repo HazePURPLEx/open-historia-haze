@@ -90,16 +90,20 @@ Agreed here before anyone builds. To change it, change it here and say so on the
 
 **A province's id** is `<country>|<name>`, as in the example (`United Kingdom|Yorkshire`), with a list of the game's own area ids. Areas never change; a province is a list of them.
 
-**Claude C, `src/runtime/regions/`,** pure, no screen:
+**Claude C, `src/runtime/regions/index.js`,** pure, no screen. **In since 23 December 04:5x, on `map/numbers`; this is what it gives.** Every one takes the world and `{ date, beats, find, locate }`: today, the calendar's scripted events (for votes), and for what is his `find` (`placeFinder`, `lifeOnMap.js`) and `locate(lng, lat)`, the **area** a spot is in (`regionLocatorOf`, `regionLocator.js`). Without the last two his homes and people are left off.
 
 | Export | Gives |
 |---|---|
-| `provincesOf(world)` | `[{ id, country, name, areas, holder }]`, the same object until something in it changes |
-| `mapLayers(world)` | `[{ key, name, only?, countries?, value(id), kind: "ramp" or "two sides", say(value) }]`: every button at the top. **The screen names no stat** |
-| `provinceView(world, id)` | `{ name, country, holder, note, rows: [{ key, name, say, change, line?, bar? }], war, damage: { value, word } or null, cities: [{ name, people, lng, lat }], his: [{ kind, name, say, open }] }`. `change`: "up", "down" or "", which the card shows as an arrow. `line`: its past values, oldest first, for the small line. `bar`: 0 to 100, for a row the picture draws as a bar (Economy, Living, Support, Stability, Influence). `cities`: the biggest first |
-| `countryView2(world, country)` | the same shape for a country, from `countryTold.js` and `warsTold.js` |
-| `warFilm(before, after, warId)` | `[{ date, going, holders, armies, strikes, said }]`, a day each, ending exactly where `after` is |
-| `changedSince(world)` | ids that moved in the last skip, the most first |
+| `provincesOf(world)` | `[{ id, country, name, areas, holder, near, km2, parts? }]`, the same list and the same objects until something in them changes; `[]` on another scenario's own map. `country` is whose it lawfully is, `holder` who has most of it. `parts` only where more than one holds some of it: `[{ holder, areas }]` |
+| `mapLayers(world, on)` | `[{ key, name, kind, countries, value(id), say(value), short(value), most?, worse?, sides?, only? }]`, every button at the top. `kind`: `"ramp"`; `"two sides"`, where the value is how far one is ahead, below 0 for `sides[0]` and above for `sides[1]`; `"wars"`, where it is `{ war, damage }`. `countries`: null for the whole world, else only those. A place with no figure of its own has its country's. **The screen names no stat** |
+| `provinceView(world, id, on)` | `{ id, name, country, holder, parts?, note, rows, war, damage, log, cities, his, faith?, history? }` |
+| `countryView2(world, country, on)` | the same shape, with `said`, `crises`, `wars` (cards as on the Wars page), `warzones`, `votes` and `provinces: [{ id, name, holder }]` |
+| a row | `{ key, name, say, change, by?, better?, line?, bar?, all?, parts? }`. `change`: "up", "down" or "", and `better` whether that is good. `line`: the 1st of each month, oldest first, then today. `bar`: 0 to 100. `all`: the rest of it, `[{ name, say }]`. `parts`: what a headline is made of, as CountryTab has it |
+| `war` | on a province `{ id, title, by, against, held }`, `held` 0 to 1; on a country its first war's card; or null |
+| `damage` | `{ value, word }` or null; on a country also `where: [names]` |
+| `cities` | `[{ name, lng, lat, people, say, built? }]`, the biggest first |
+| `warFilm(before, after, warId)` | `[{ date, going, holders, armies, strikes, said }]`, a day each, ending exactly where `after` is. Step 3 |
+| `changedSince(world, on)` | ids that moved in the last skip, the most first |
 
 **Claude B, `src/Game/PoliticalMap/`:** the drawing, from the example's own code ([page.html](../regions/screen/source/page.html)): shapes, `paint`, `hit`, `front`, `troops`, `scar`, `fight`. Until Claude C's are in, build on a stand-in with the shapes above. Shapes are a file of their own, `public/maps/fate-provinces.json`, made by a script from `source/group.py` and `pack.py`; its lettering is shipped with the game.
 
