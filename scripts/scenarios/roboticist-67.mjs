@@ -2,6 +2,7 @@
 // node scripts/scenarios/roboticist-67.mjs
 import fs from "node:fs";
 import JSZip from "jszip";
+import { SYSTEMS } from "./systems-of-2016.mjs";
 import { warsForWorld } from "./wars-of-2016.mjs";
 
 const FROM = "scenarios/Fate-London-Roboticist-6.6-Scenario.zip", TO = "scenarios/Fate-London-Roboticist-6.7-Scenario.zip";
@@ -16,6 +17,16 @@ const world = pack.data.world;
 // The world's own wars, which 6.6 left to the calendar.
 const { wars } = warsForWorld(regions);
 world.wars = wars;
+
+// Each country's system by a name the game knows, so that who runs it is who runs it: 6.6 had 62 it does not know ("republic",
+// "parliamentary_democracy"), and Norway's card said its King runs the government.
+const actors = world.politicalActors.byPolity;
+for (const [type, countries] of Object.entries(SYSTEMS)) for (const country of countries) {
+  const actor = actors[country];
+  if (!actor) throw new Error(`No such country: ${country}`);
+  actor.politicalSystem = { ...actor.politicalSystem, type };
+}
+for (const country of ["Norway", "New Zealand", "Grenada"]) actors[country].leader = actors[country].government.headOfGovernment;
 
 zip.file("scenario.json", JSON.stringify(pack));
 // (Dated by the game's first day, so that the same parts make the same file.)

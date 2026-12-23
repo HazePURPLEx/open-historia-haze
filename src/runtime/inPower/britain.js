@@ -1,10 +1,10 @@
 /*! Open Historia — people in power in Britain, January 2016 © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // (What each field is: index.js.) The real ones first, with public things only, as they stood on 1 January 2016. Everyone after
 // them is invented, and so is everything about them.
-const CON = "Conservative", LAB = "Labour", LIB = "Liberal Democrat", SNP = "Scottish National Party", UKIP = "UKIP";
+import { real as realOne } from "./people.js";
+const CON = "Conservative and Unionist Party", LAB = "Labour Party", LIB = "Liberal Democrats", SNP = "Scottish National Party", UKIP = "UK Independence Party";
 const REFERENDUM = "eu-referendum-2016", MAYOR = "london-mayor-2016";
-const real = (id, name, role, party, province, weight, wants, stuck, leans = {}) => ({ id, name, real: true, role, party, province, weight, wants, stuck, opening: "Hasn't heard of you.", doings: [],
-  asks: [{ say: "Ask for a meeting", needs: "" }, { say: "Offer to help their campaign", needs: "" }], leans });
+const real = (id, name, role, party, province, weight, wants, stuck, leans = {}) => realOne(id, name, role, party, province, weight, wants, stuck, { leans });
 
 export const BRITAIN = Object.freeze([
   real("gb-cameron", "David Cameron", "Prime Minister", CON, "London", 5, "A new deal with Brussels, and a vote to stay on the strength of it", "Half his own party wants out", { [REFERENDUM]: "Remain", [MAYOR]: "Zac Goldsmith" }),
