@@ -42,7 +42,9 @@ const withoutSubordinations = (text) => {
 // panel; subordinations are left out here because the canonical ledger holds
 // covert ones too, and the advisor already gets them as the player knows them
 // (buildAdvisorPuppetsDirective).
-export function describeWorldLedgersForAdvisor(worldData, chatData, country) {
+// `person`: he is a private man in his own life sim. Where no relation or agreement is on record for him, a line says so and
+// the pages on how to read them go, as a skip already leaves them out (lifeSkipText.js).
+export function describeWorldLedgersForAdvisor(worldData, chatData, country, { person = false } = {}) {
   const player = String(country || "").trim();
   if (!player || !worldData || typeof worldData !== "object") return "";
   // Newest first: a new chat is put at the front (chat.jsx, gameplay.js).
@@ -69,14 +71,15 @@ export function describeWorldLedgersForAdvisor(worldData, chatData, country) {
     if (line) figures.push(`- ${line}`);
   }
 
+  const none = person && !diplomacy.relations.length && !diplomacy.agreements.length;
   return [
     "[Wars, Relations and Other Powers]",
-    "The government's own records, as the leader can read them on the statistics sheets. Treat them as authoritative: never contradict them, and quote them when asked.",
+    person ? "The world's records, as anyone can read them. Never contradict them." : "The government's own records, as the leader can read them on the statistics sheets. Treat them as authoritative: never contradict them, and quote them when asked.",
     "",
     "WARS",
     wars.startsWith("No active") ? "No war or ceasefire is recorded." : wars,
     "",
-    withoutSubordinations(diplomacy.text),
+    none ? "No relation or agreement is tracked for him, which hides none: only what is listed under WARS is a war." : withoutSubordinations(diplomacy.text),
     ...(figures.length ? ["", "OTHER POWERS' RECORDED FIGURES", ...figures] : []),
   ].join("\n");
 }

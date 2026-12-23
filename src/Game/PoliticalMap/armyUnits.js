@@ -29,7 +29,7 @@ export const unitsOf = (armies, attacks = [true, false]) => {
   const each = EACH.find((size) => Math.max(0, ...leads.map((army) => (army.count * (army.own ? 1 : mixOf(army.quality)[0][1])) / size)) <= MOST) || EACH.at(-1);
   return [0, 1].flatMap((side) => {
     const mine = rows.filter((army) => army.side === side), about = (army, icon) => ({ side, who: army.who, icon, condition: army.condition ?? 100, does: doing(icon, army.condition ?? 100, attacks[side]), back: BEHIND.has(icon), his: false });
-    const his = mine.flatMap((army) => list(army.units).map((unit) => ({ ...about(army, unit.badge || "infantry"), id: `${side}:${army.who}:${unit.id}`, name: unit.name, count: unit.count, condition: unit.condition ?? army.condition ?? 100, does: unit.does || doing("", unit.condition ?? 100, attacks[side]), back: unit.back === true, his: true })));
+    const his = mine.flatMap((army) => list(army.units).map((unit) => ({ ...about(army, unit.badge || "infantry"), id: `${side}:${army.who}:${unit.id}`, name: unit.name, count: unit.count, condition: unit.condition ?? army.condition ?? 100, does: unit.does || doing("", unit.condition ?? 100, attacks[side]), back: unit.back === true, his: true, ...(unit.formation ? { formation: unit.formation, spot: unit.spot === "reserve" && unit.does !== "in reserve" ? "front" : unit.spot || "front" } : {}) })));
     const own = mine.filter((army) => army.lead && !army.units).flatMap((army) => {
       const mix = army.own ? [["infantry", 1]] : mixOf(army.quality), parts = mix.map(([icon, share]) => [icon, Math.round(army.count * share)]);
       parts[0][1] += army.count - parts.reduce((sum, [, count]) => sum + count, 0);

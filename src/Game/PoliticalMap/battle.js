@@ -64,3 +64,10 @@ export const along = (line, n) => {
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dx: dx / long, dy: dy / long };
   });
 };
+// The place `by` further along a line than its point `at` (0 to 1 of the way), straight on past either end.
+export const further = (line, at, by) => {
+  const sums = walked(line), whole = sums[sums.length - 1], to = at * whole + by, end = to < 0 ? line[0] : line[line.length - 1];
+  if (to >= 0 && to <= whole) { const on = Math.max(1, sums.findIndex((sum) => sum >= to)), a = line[on - 1], b = line[on] || a, t = b.breaks ? 1 : (to - sums[on - 1]) / (sums[on] - sums[on - 1] || 1), dx = a.dx + (b.dx - a.dx) * t, dy = a.dy + (b.dy - a.dy) * t, long = Math.hypot(dx, dy) || 1; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dx: dx / long, dy: dy / long }; }
+  const next = to < 0 ? line[1] || end : line[line.length - 2] || end, long = Math.hypot(end.x - next.x, end.y - next.y) || 1, out = to < 0 ? -to : to - whole;
+  return { ...end, x: end.x + ((end.x - next.x) / long) * out, y: end.y + ((end.y - next.y) / long) * out };
+};

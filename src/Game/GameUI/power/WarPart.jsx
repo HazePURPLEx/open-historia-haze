@@ -5,11 +5,13 @@
 import React, { useMemo, useState } from "react";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
-import { forcesOf, saysIn, withWarOrder } from "../../../runtime/hisPart.js";
+import { normalizeFormations } from "../../../runtime/formations.js";
+import { forcesOf, saysIn, whoGoes, withWarOrder } from "../../../runtime/hisPart.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { isOwn, sideIn } from "../../../runtime/wars.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
+import { FormationsAtWar } from "./Formations.jsx";
 
 const ORDERS = [["attack", "Attack"], ["hold", "Hold"], ["leave", "Go home"], ["talk", "Ask for peace"]];
 const WHY = { yours: "It's your army.", leads: "You lead it.", his: "Its leader is yours.", grip: "They do what you ask there.", owes: "Its leader owes you one. This spends it." };
@@ -18,7 +20,8 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
   const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const forces = useMemo(() => forcesOf(world, { date }).filter((one) => one.free > 0), [world, date]);
   const [side, setSide] = useState((war.own ? war.leads[0] : war.leads[1]) || war.leads[0] || ""), [name, setName] = useState(""), [count, setCount] = useState("");
-  const chosen = forces.find((one) => one.name === name) || forces[0];
+  const together = useMemo(() => normalizeFormations(world?.hisFormations).filter((one) => whoGoes(world, { name: one.name }, date).length > 0), [world, date]);
+  const formation = together.find((one) => one.name === name) || null, chosen = formation ? null : forces.find((one) => one.name === name) || forces[0];
   const [first, second] = war.leads, own = isOwn(war, 0);
   // Whose army would do as he says: the two that lead it, and his own country, in it or not.
   const armies = useMemo(() => [...new Set([first, second, home].filter(Boolean))].filter((country) => !own || country !== second).map((country) => ({ country, leads: country === first || country === second, inIt: sideIn((world?.wars || []).find((one) => one.id === war.id), country) >= 0, ...saysIn(world, country, { date, beats, player }) })), [world, war.id, first, second, own, home, date, beats, player]);
@@ -43,15 +46,16 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
       <b>{one.force ? <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-power-badge">{one.word}</span>}</b>
     </div>)}
     {!war.yours.length && <p>{war.told ? "Nothing yet. Send help, and the story says what comes of it." : "Nothing yet. You give orders and send help; the war decides how it goes."}</p>}
+    <FormationsAtWar world={world} yours={war.yours} busy={busy} onSay={(row) => void say(row)} />
     <div className="oh-person-press">
       <button type="button" aria-expanded={open === "send"} onClick={() => setOpen(open === "send" ? "" : "send")}>Send help</button>
       {!war.told && <button type="button" aria-expanded={open === "tell"} onClick={() => setOpen(open === "tell" ? "" : "tell")}>Tell an army</button>}
     </div>
     {open === "send" && <div className="oh-war-form">
       <div className="oh-power-places" role="group" aria-label="Whose side">{war.leads.map((country) => <button type="button" key={country} aria-pressed={country === side} onClick={() => setSide(country)} data-no-translate>{names(country)}</button>)}</div>
-      {chosen ? <form onSubmit={(event) => { event.preventDefault(); void say({ do: "send", country: side, name: chosen.name, count: count || String(chosen.free) }); }}>
-        <select aria-label="Who goes" value={chosen.name} onChange={(event) => { setName(event.target.value); setCount(""); }}>{forces.map((one) => <option key={one.id} value={one.name}>{one.name} ({one.free.toLocaleString("en-GB")})</option>)}</select>
-        {chosen.free > 1 && <input aria-label="How many" inputMode="numeric" value={count} placeholder={String(chosen.free)} onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))} />}
+      {chosen || formation ? <form onSubmit={(event) => { event.preventDefault(); void say(formation ? { do: "send", country: side, name: formation.name } : { do: "send", country: side, name: chosen.name, count: count || String(chosen.free) }); }}>
+        <select aria-label="Who goes" value={(formation || chosen).name} onChange={(event) => { setName(event.target.value); setCount(""); }}>{together.map((one) => <option key={one.id} value={one.name}>{one.name}</option>)}{forces.map((one) => <option key={one.id} value={one.name}>{one.name} ({one.free.toLocaleString("en-GB")})</option>)}</select>
+        {chosen?.free > 1 && <input aria-label="How many" inputMode="numeric" value={count} placeholder={String(chosen.free)} onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))} />}
         <button type="submit" disabled={busy}>Send them</button>
       </form> : <p>You have nobody of your own to send yet. Robots come from your Workshop, guards from a security firm, and you can design a unit of your own.</p>}
       <button type="button" className="oh-power-quiet" onClick={() => onAsk(`I send help to ${names(side)} in ${war.title}: `)}>Send money, arms, food or people instead</button>

@@ -149,6 +149,11 @@ test("he lets some go, and never those who are away", () => {
   const w = world({ units: [unit("Titans", {}, [], 4000)] });
   assert.equal(withUnitsGone(w, "Titans", 500).world.hisUnits[0].made[0].count, 3500);
   assert.equal(withUnitsGone(w, "Titans").world.hisUnits, undefined);
+  // Not in figures, nobody goes; and none of what he paid for is lost, however many lots it came in.
+  assert.match(withUnitsGone(w, "Titans", "a few").problem, /in figures/);
+  let lots = world({ fortune: 1e12 });
+  for (let n = 0; n < 60; n += 1) lots = withUnitsMade(lots, ME, TITANS, 1000, { date: addGameDays(START, n) }).world;
+  assert.deepEqual([readyOf(lots.hisUnits[0]), lots.hisUnits[0].made.length], [60000, 40]);
   const away = withWarOrder(w, { do: "march", country: "Small", name: "Titans", count: "4000" }, { date: START, player: ME }).world;
   assert.match(withWarOrder(away, { do: "lose", name: "Titans" }, { date: START, player: ME }).problem, /away at a war/);
   assert.equal(whoGoes(away, { name: "all" }, START).length, 0);

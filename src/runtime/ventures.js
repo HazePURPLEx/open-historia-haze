@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { toldOnce } from "./toldOnce.js";
 import { isHisOrder } from "./hisActionLines.js";
 import { aiDirectorsFor, aiRoutines } from "./ais.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
@@ -1691,6 +1692,18 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
   return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? `, ${venture.platform}` : ""}; ${whose}): ${parts.join("; ")}`;
 };
 
+// What every line says in the same words, said once under them (toldOnce.js).
+// i18n-ignore: the model's instructions, never shown.
+const NEW_NOTE = "NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers";
+// i18n-ignore: the model's instructions, never shown.
+const LINE_NOTES = [
+  { long: " (fewer with better quality, more with a higher price)", once: "Fewer leave one with better quality, more one with a higher price." },
+  { long: "; he keeps 100% of what customers pay", once: "He keeps all that customers pay, where no share is given." },
+  { long: ": the game ships its updates, staffs it and markets it every skip", once: "Where somebody runs one, the game ships its updates, staffs it and markets it every skip." },
+  { long: NEW_NOTE, short: "NEW", once: "NEW is from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers." },
+  { long: "; the game grows it by itself this period, to the figure under Ventures' Numbers", short: "; it grows this period", once: "By how much is under Ventures' Numbers." },
+];
+
 // The kinds as the Advisor is given them, by group.
 const kindsOf = (type) => Object.keys(VENTURE_KINDS).filter((key) => VENTURE_KINDS[key].type === type);
 const KINDS_SAID = `${kindsOf(undefined).filter((key) => !["business", "other"].includes(key)).join(", ")}; places: ${kindsOf("place").join(", ")}; client work: ${kindsOf("client").join(", ")}; or business or other`;
@@ -1730,7 +1743,7 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
   if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until it is out (idea only while he is just talking of it) | launch: <YYYY-MM-DD, now, or hold, as he says; left out where he has not said> | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Only launch puts it out, on the day he gives, or now. The game grows it from then and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
-    v.ventures.filter((venture) => !isBranch(venture, v.ventures)).map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager, all: v.ventures })}${date && venture.history.at(-1)?.date && venture.history.at(-1).date === (v.books?.on === date ? v.books.to : date) && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
+    toldOnce(v.ventures.filter((venture) => !isBranch(venture, v.ventures)).map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager, all: v.ventures })}${date && venture.history.at(-1)?.date && venture.history.at(-1).date === (v.books?.on === date ? v.books.to : date) && venture.stage !== "closed" ? ` — ${NEW_NOTE}` : ""}`), LINE_NOTES).join("\n"),
     summary + ADVISOR_GRAMMAR,
   ].join("\n");
 };
@@ -1795,7 +1808,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
   const who = player || "the player";
   return [
     `[${who}'s Ventures This Period]`,
-    ...going.filter((venture) => !isBranch(venture, going)).map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager, all: going })),
+    ...toldOnce(going.filter((venture) => !isBranch(venture, going)).map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager, all: going })), LINE_NOTES),
     `The game grows each one by itself this period (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for an event that is itself about something else moving it: a scandal, a ban, a rival, a night on television, a release that flops; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree. Where the story caps it (a room that is full, a list sold out, new people only on a waitlist), add market: <the number it stops at>, and it grows no further until the story opens it again with a higher one.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better than an ordinary founder's, written as its quality, which the game grows it by. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     ...(going.some((venture) => venture.about) ? ["WHAT IT IS, where a venture gives it, is settled: every event, customer, review and headline about it fits it, and none gives it another purpose or features that go against it."] : []),

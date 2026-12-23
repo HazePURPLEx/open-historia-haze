@@ -43,15 +43,24 @@ export const WAYS = Object.freeze({
 const step = (value, or) => { const n = Math.round(Number(value)); return Number.isFinite(n) && n > 0 ? Math.min(5, n) : or; };
 const goodOf = (raw, or) => Object.fromEntries(Object.keys(GOOD).map((key) => [key, step(raw?.[key], or[key])]));
 const canOf = (raw) => Object.keys(CAN).filter((key) => list(raw).includes(key));
-const whole = (value) => Math.max(0, Math.min(COUNT_MOST, Math.floor(Number(value)) || 0));
+const LOT_MOST = 1e10; // (many makings can come ready on one day)
+const whole = (value) => Math.max(0, Math.min(LOT_MOST, Math.floor(Number(value)) || 0));
 export const slugOf = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "unit";
+// (Lots ready on one day are one; and past so many the first two are, by the earlier day, so that none he paid for is lost or late.)
+const LOTS = 40;
+const asOneLot = (lots, lot) => {
+  const same = lots.findIndex((one) => one.ready === lot.ready), all = same >= 0 ? lots.map((one, at) => (at === same ? { ...one, count: one.count + lot.count } : one)) : [...lots, lot];
+  if (all.length <= LOTS) return all;
+  const [first, second, ...rest] = [...all].sort((a, b) => compareGameDates(a.ready || "0001-01-01", b.ready || "0001-01-01"));
+  return [{ count: first.count + second.count, ready: first.ready }, ...rest];
+};
 export const normalizeUnit = (raw) => {
   const name = clean(raw?.name), kind = Object.hasOwn(UNIT_KINDS, raw?.kind ?? "") ? raw.kind : "other", usual = UNIT_KINDS[kind];
   if (!name) return null;
   return {
     id: clean(raw.id) || `unit-${slugOf(name)}`, name, what: clean(raw.what, 400), kind, badge: clean(raw.badge, 30) || usual.badge, way: Object.hasOwn(WAYS, raw.way ?? "") ? raw.way : usual.way,
     good: goodOf(raw.good, usual.good), can: canOf(raw.can), ...(clean(raw.own, 160) ? { own: clean(raw.own, 160) } : {}), ...(isGameDate(raw.since) ? { since: raw.since } : {}),
-    made: list(raw.made).map((lot) => ({ count: whole(lot?.count), ready: isGameDate(lot?.ready) ? lot.ready : "" })).filter((lot) => lot.count).slice(-40),
+    made: list(raw.made).map((lot) => ({ count: whole(lot?.count), ready: isGameDate(lot?.ready) ? lot.ready : "" })).filter((lot) => lot.count).reduce(asOneLot, []),
   };
 };
 export const normalizeUnits = (raw) => {

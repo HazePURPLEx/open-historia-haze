@@ -3128,7 +3128,7 @@ export const buildWorldInitiativeContext = (
       storyline.state ? `state: ${storyline.state}` : "",
       visibleAge == null ? "no visible event yet" : `last visible event ${visibleAge} day(s) before this jump`,
       atBackstop
-        ? `MUST MOVE THIS PERIOD: ${stagnationAge} days with no visible development by the stop date; it must ${describeAntiStasisObjectiveRule()}.`
+        ? `MUST MOVE THIS PERIOD: ${stagnationAge} days with no visible development by the stop date; how is under [Storyline Records].`
         : "",
     ].filter(Boolean).join("\n   ");
     return `${index + 1}. [${meta}] ${storyline.title}${detail ? `\n   ${detail}` : ""}`;
