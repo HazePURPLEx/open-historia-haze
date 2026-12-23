@@ -8,7 +8,9 @@ import { formatGameDateReadable } from "../../runtime/gameDates.js";
 // A colour for each side, in the calendar's order, where the vote has none of its own. None is any party's.
 const SIDE_COLOURS = ["#38bdf8", "#fbbf24", "#4ade80", "#f87171"];
 const FEW = 3;
-const quiet = { color: "rgba(255,255,255,0.62)", fontSize: "0.7rem", lineHeight: 1.45 };
+// (No smaller than twelve pixels on a phone: styles.css.)
+const SMALL = "var(--oh-small-print, 0.7rem)", SMALL_HEAD = "var(--oh-small-print, 0.72rem)";
+const quiet = { color: "rgba(255,255,255,0.62)", fontSize: SMALL, lineHeight: 1.45 };
 
 export const VoteCard = ({ vote, country }) => {
   const [open, setOpen] = useState(false);
@@ -40,7 +42,7 @@ export const VoteCard = ({ vote, country }) => {
             <span key={side.name} style={{ alignItems: "center", display: "inline-flex", fontSize: "0.76rem", fontWeight: vote.won === side.name ? 800 : 600, gap: "0.35rem" }}>
               <span aria-hidden="true" style={{ background: colourOf(side.name), borderRadius: "3px", height: "0.55rem", width: "0.55rem" }} />
               <span data-no-translate>{side.name} {electors ? `${side.electors} · ` : ""}{side.share}%</span>
-              {vote.won === side.name && <span style={{ color: "#86efac", fontSize: "0.7rem" }}>Won</span>}
+              {vote.won === side.name && <span style={{ color: "#86efac", fontSize: SMALL }}>Won</span>}
             </span>
           ))}
         </span>
@@ -49,7 +51,7 @@ export const VoteCard = ({ vote, country }) => {
         <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", padding: "0 0.75rem 0.6rem" }}>
           {vote.moved.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-              <div style={{ fontSize: "0.72rem", fontWeight: 700 }}>What you did</div>
+              <div style={{ fontSize: SMALL_HEAD, fontWeight: 700 }}>What you did</div>
               {moved.map((push, index) => (
                 <div key={index} style={quiet}>
                   <span data-no-translate style={{ color: colourOf(push.side), fontWeight: 700 }}>{push.side}{push.wins ? "" : ` +${Math.round(push.points * 10) / 10}`}</span>
@@ -58,7 +60,7 @@ export const VoteCard = ({ vote, country }) => {
                 </div>
               ))}
               {vote.moved.length > FEW && (
-                <button type="button" className="oh-tap-row" aria-expanded={all} onClick={() => setAll((now) => !now)} style={{ alignSelf: "flex-start", background: "transparent", border: "none", color: "var(--oh-ui-accent, #93c5fd)", cursor: "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0" }}>
+                <button type="button" className="oh-tap-row" aria-expanded={all} onClick={() => setAll((now) => !now)} style={{ alignSelf: "flex-start", background: "transparent", border: "none", color: "var(--oh-ui-accent, #93c5fd)", cursor: "pointer", fontSize: SMALL, fontWeight: 600, padding: "0.2rem 0" }}>
                   {all ? "Show fewer" : "Show all"}
                 </button>
               )}
