@@ -7,13 +7,16 @@
 
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
-import { fortuneOf, normalizeCharacter, withMoneyOut } from "./character.js";
+import { fortuneOf, normalizeCharacter, withMoneyOut, yearlyMoney } from "./character.js";
+import { pressOfficerOf } from "./press.js";
+import { provinceOfBranch } from "./ventureAbroad.js";
+import { keepAYear } from "./units.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
 import { withDateSeen } from "./phoneGroups.js";
 import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
-import { GROWING_STAGES, VENTURE_KINDS, boostOf, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
+import { GROWING_STAGES, VENTURE_KINDS, boostOf, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -39,8 +42,9 @@ export const birthdaysAhead = (circle, today, days = 60) => {
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,
 // where (only where it is not his usual place), plans, items, birthdays }] }.
 export const CALENDAR_DAYS = 14;
-export const calendarOf = (world, today, days = CALENDAR_DAYS) => {
-  if (!isGameDate(today)) return { every: [], days: [] };
+// `votes`: what is voted on (votes.js voteDays): each on its day, and those after the fortnight in `later`.
+export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
+  if (!isGameDate(today)) return { every: [], days: [], later: [] };
   const week = [];
   for (let from = 0; from < days; from += 7) week.push(...weekPlan(world, addGameDays(today, from)));
   const span = week.slice(0, days);
@@ -58,7 +62,9 @@ export const calendarOf = (world, today, days = CALENDAR_DAYS) => {
       plans: day.items.filter((item) => item.kind === "plan").map((item) => plans.get(item.id)).filter(Boolean),
       items: day.items.filter((item) => item.kind !== "plan" && !daily.has(item.id)),
       birthdays: birthdays.filter((entry) => entry.date === day.date),
-    })).filter((day) => day.index === 0 || day.where || day.plans.length || day.items.length || day.birthdays.length),
+      votes: votes.filter((vote) => vote.date === day.date),
+    })).filter((day) => day.index === 0 || day.where || day.plans.length || day.items.length || day.birthdays.length || day.votes.length),
+    later: votes.filter((vote) => diffGameDays(today, vote.date) >= span.length),
   };
 };
 // The next plan of his still to come, today's too; null for none.
@@ -73,6 +79,12 @@ export const dayWord = (date, today) => {
 
 // --- Money and gifts ------------------------------------------------------------------------------------
 
+// What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
+// the phone's Bank, which each left something else out (BUGS.md B-64).
+export const moneyAYear = (world, player = "", { date = "" } = {}) => {
+  const own = hisOwnBusinesses(world, player, { date });
+  return { ...yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date), own }), own };
+};
 // Whom he can send something to: the living on his cards he has met or texts, by name.
 export const reachablePeople = (world) => normalizeCircle(world?.circle).people
   .filter((person) => person.status !== "dead" && (person.stage || person.group !== "people"))
@@ -122,12 +134,12 @@ export const sendGift = (world, player, { to = "", item = "", price = 0, note = 
 // --- Maps and News --------------------------------------------------------------------------------------
 
 // His places, each once: home, his properties, where his businesses are based, what his schedule takes him to, and where
-// he is meeting people in the next fortnight. [{ name, what, kind }]
+// he is meeting people in the next fortnight. [{ name, what, kind, near, province }], the last two for a province: its country, and its id on the map.
 export const placesOf = (world, { home = "", today = "" } = {}) => {
   const character = normalizeCharacter(world?.character);
   const schedule = normalizeSchedule(world?.schedule);
   const places = [];
-  const add = (kind, name, what) => { const place = clean(name, 120); if (place && !places.some((entry) => entry.kind === kind && fold(entry.name) === fold(place) && entry.what === what)) places.push({ kind, name: place, what }); };
+  const add = (kind, name, what, more = {}) => { const place = clean(name, 120); if (place && !places.some((entry) => entry.kind === kind && fold(entry.name) === fold(place) && entry.what === what)) places.push({ kind, name: place, what, ...more }); };
   for (const plan of schedule.plans) {
     const away = isGameDate(today) ? diffGameDays(today, plan.date) : -1;
     if (plan.status === "planned" && plan.where && away >= 0 && away <= CALENDAR_DAYS) add("plan", plan.where, [plan.what, [dayWord(plan.date, today) || plan.date, whenInDay(plan)].filter(Boolean).join(", "), plan.with].filter(Boolean).join(" · "));
@@ -135,6 +147,8 @@ export const placesOf = (world, { home = "", today = "" } = {}) => {
   if (home) add("home", home, "Home");
   for (const item of character.possessions.filter((entry) => entry.category === "Properties" && !entry.secret)) add("property", item.location || item.name, item.location ? item.name : "Yours");
   for (const firm of character.businesses.filter((entry) => entry.location && !["closed", "sold"].includes(entry.status))) add("business", firm.location, firm.name);
+  // (And those he owns himself, in the province the Political map has them in: BUGS.md B-70.)
+  for (const venture of normalizeVentures(world?.ventures).ventures.filter((one) => one.stage !== "closed")) { const province = provinceOfBranch(venture), [country, name] = province.split("|"); if (name) add("business", name, venture.name, { near: country, province }); }
   for (const entry of schedule.entries.filter((row) => row.active)) {
     if (entry.kind === "place") add("regular", entry.what, entry.every);
     else if (entry.where) add("regular", entry.where, `${entry.what} (${entry.every})`);

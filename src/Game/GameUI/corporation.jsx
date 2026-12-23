@@ -143,7 +143,7 @@ const Company = ({ company, names, depth, world, player, date, locked, busy, fmt
 export const CorporationTop = ({ player = "", date = "", round = 0, locked = false, busy = false, write, fmt }) => {
   const kept = useRuntimeState("world", selectRecords);
   const world = useMemo(() => JSON.parse(kept || "{}"), [kept]);
-  const empire = useMemo(() => empireOf(world, player), [world, player]);
+  const empire = useMemo(() => empireOf(world, player, { date }), [world, player, date]);
   const tree = useMemo(() => companyTree(world, player), [world, player]);
   const names = useMemo(() => { const all = (one) => [one.name, ...one.children.flatMap(all)]; return tree.roots.flatMap(all); }, [tree]);
   const move = async (id, owner) => {

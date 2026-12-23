@@ -1553,6 +1553,23 @@ export const companyVentures = (record, company) => normalizeVentures(record).ve
   .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
 // What one of them would be worth by itself, by the same rule (companyWorth).
 export const ventureWorth = (venture, date = "") => { const year = companyMonthly([venture]) * 12; return year > 0 ? Number((year * WORTH_YEARS * companyProven([venture], date)).toPrecision(3)) : 0; };
+// What the businesses he owns himself, with no company over them, are to him (BUGS.md B-64, B-65): what a year of them at their size now
+// brings his own bank and takes from it, and what his part of them is worth. Every screen that says what he makes or is worth asks here.
+// (One whose money goes to a company's account, or to a man he goes by, is theirs. One paid in cash goes in his pocket, not his bank.)
+export const hisOwnBusinesses = (world, player = "", { date = "" } = {}) => {
+  const owners = venturesOwners(world, player), routines = routinesOf(world);
+  const under = new Set(list(world?.character?.businesses).flatMap((company) => companyVentures(world?.ventures, company?.name)).map((venture) => venture.id));
+  const all = { in: 0, out: 0, worth: 0 };
+  for (const saved of normalizeVentures(world?.ventures).ventures) {
+    if (saved.stage === "closed") continue;
+    const venture = withAiStaff(saved, routines), payer = payerOf(venture, owners), share = shareOf(venture, owners), boost = boostOf(venture, owners);
+    if (payer.identity || share <= 0) continue;
+    const year = (monthlyIncome(venture, boost) - venture.costs * boost.costs) * share * 12;
+    if (!payer.company && !venture.cash) all[year < 0 ? "out" : "in"] += Math.abs(year);
+    if (!under.has(venture.id) && EARNING_STAGES.includes(venture.stage)) all.worth += ventureWorth(venture, date) * share;
+  }
+  return { in: cents(all.in), out: cents(all.out), worth: cents(all.worth) };
+};
 // Comparison only. A projection still determines worth. Unknown or overlapping periods cannot be annualised.
 export const trailingDaily = (history) => {
   let total = 0;

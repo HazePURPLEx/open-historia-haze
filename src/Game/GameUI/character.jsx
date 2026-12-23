@@ -40,8 +40,9 @@ import { StorylinesTab } from "./storylines.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { keepAYear } from "../../runtime/units.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
+import { moneyAYear } from "../../runtime/phoneLife.js";
 import {
-  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
+  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -429,7 +430,10 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
   // there, his country's sheet otherwise. Reading the sheet alone showed a person's Fortune as missing.
   const found = fortuneOf({ character: stored, person, countryStats: stats }, game.country);
   const fortune = found === null ? undefined : found;
-  const worth = netWorthOf(sheet, fortune === undefined ? null : fortune);
+  // What a year brings and costs him, with the businesses he owns himself: the sum the phone's Bank shows too (phoneLife.js moneyAYear).
+  const yearKept = useRuntimeState("world", (world) => JSON.stringify(moneyAYear(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`);
+  const year = useMemo(() => JSON.parse(yearKept), [yearKept]), { own } = year;
+  const worth = worthWith(netWorthOf(sheet, fortune === undefined ? null : fortune), own.worth);
   // His money in the currency of the stat that keeps it (£ in "Fate").
   const fortuneRow = personStatRow(person, sheet.settings.fortuneStat);
   const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
@@ -535,7 +539,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
                 onClose();
                 askAdvisor(question);
               }} />)}
-        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} player={game.country} />}
+        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.78rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
           {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}
@@ -548,10 +552,10 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
             <div><div style={soft}>Possessions</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fmt(worth.possessions)}</div></div>
           </div>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
-            <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet))}</div></div>
+            <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet) + own.in)}</div></div>
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet))}</div></div>
             <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
-            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || ""))}</div></div>
+            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "") + own.out)}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Regular money")}

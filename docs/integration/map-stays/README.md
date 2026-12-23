@@ -22,7 +22,7 @@ Built the same evening by Claude C, tried by C2: step 1 of [one look for every s
 - While the map's shapes are read, its sea is there and not the old map.
 
 ## Checks
-- 9 tests of its own; 1,870 in the 151 files around it, none fails. `localStorage` full, refused or broken: it keeps its place for that sitting.
+- 8 tests of its own; 1,870 in the 151 files around it pass, with trunk `2832691a` in it. `localStorage` full, refused or broken: it keeps its place for that sitting.
 - In the running game by Claude C, on a computer and a phone: World, the Moon, a reload, the menu and back, closing a card, a second country from close in, the Advisor, the list
   of provinces, a finger, two fingers, Back, and turning the phone.
 - **By C2, on a computer:** every province pressed at four sizes of screen, about 215,000 presses, and none took him further out; two games in turn; a country taken while it is

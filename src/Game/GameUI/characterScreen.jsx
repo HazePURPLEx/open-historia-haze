@@ -11,8 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
-import { keepAYear } from "../../runtime/units.js";
+import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
@@ -20,7 +19,6 @@ import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/bel
 import { ACCENT, ACCENT_SOFT, FAINT, GREEN, INK, LINE, RED, SOFT } from "./characterColors.js";
 import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { pressOfficerOf } from "../../runtime/press.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -180,11 +178,9 @@ const Line = ({ left, right, tone }) => (
   </div>
 );
 
-const selectOfficerPay = (world) => pressOfficerOf(world)?.salary || 0, selectUnits = (world) => world?.hisUnits;
-export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, player = "" }) => {
+export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, year }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
-  const press = useRuntimeState("world", selectOfficerPay), units = keepAYear(useRuntimeState("world", selectUnits), date);
-  const { in: income, out: costs, tax } = yearlyMoney(sheet, player, { press, units });
+  const { in: income, out: costs, tax } = year;
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
   const worn = sheet.possessions.filter(seenOn);

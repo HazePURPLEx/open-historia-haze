@@ -338,9 +338,9 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
   // Another part of the game asks for a place on the map (the phone's Maps: "oh:show-place", { query, near }): the
   // world's own place by that name if there is one, else the geocoder's, first near where he is, then on its own.
   const showRef = useRef(null);
-  showRef.current = async ({ query: place = "", near = "" } = {}) => {
+  showRef.current = async ({ query: place = "", near = "", province = "" } = {}) => {
     const wanted = String(place).trim();
-    if (!wanted) return;
+    if (!wanted || (province && flyFlat({ province }))) return;
     const local = buildLocalPlaceEntries({ cities: placeIndex.cities, polities: placeIndex.polities, markers, cityRenames, polityOverrides, groups: placeIndex.groups, groupRecords: groups, units });
     const [found] = searchLocalPlaces(local, wanted, 1).map(localEntry);
     if (found && found.primary.toLowerCase() === wanted.toLowerCase()) { await flyToEntry(found); return; }
