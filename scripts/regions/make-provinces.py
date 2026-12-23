@@ -122,7 +122,7 @@ for n, (country, name) in enumerate(order):
     ids = provinces[(country, name)]
     for text in (country, name): assert not set("~;,\\\"\n") & set(text), text
     km2 = sum(land[i] for i in ids) * 111.32 ** 2
-    rows.setdefault(country, []).append("~".join([name, ",".join(str(props[i]["id"]) for i in ids), ",".join(thousands(people[i]) for i in ids), ",".join(map(str, sorted(near[n]))), str(max(1, round(km2)))]))
+    rows.setdefault(country, []).append("~".join([name, ",".join(str(props[i]["id"]) for i in ids), ",".join(thousands(people[i]) for i in ids), ",".join(map(str, sorted(near[n]))), str(max(1, round(km2))), ",".join(str(max(20, round(math.sqrt(land[i]) * 111.32))) for i in ids)]))
 # Each city the map draws: where it stands, and how many live there by GeoNames (the map's own figures are a round number for its
 # size); 0 where GeoNames has none of its name within 30 km.
 plain = lambda text: re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower())
@@ -152,7 +152,7 @@ out = ["/*! Open Historia — the provinces of the world © 2026 Nicholas Krol, 
   "// province is a list of them (docs/integration/the-map/README.md). People in 2016: the World Bank's by country, by where its towns stand",
   "// (GeoNames, geonames.org, CC BY 4.0).",
   "//",
-  "//   PROVINCE_TABLE  { country: \"name~area ids~people in each, thousands~provinces next to it, by number~km2; ...\" }, numbered in this order",
+  "//   PROVINCE_TABLE  { country: \"name~area ids~people in each, thousands~provinces next to it, by number~km2~how many km across each area is; ...\" }, numbered in this order",
   "//   AREA_NAMES      \"id~name; ...\", the areas' own, and CITY_AREAS \"city~area id~lng~lat~people, thousands; ...\"; TOWN_AREAS\n//                   \"town~area id; ...\", those the map does not draw",
   "export const PROVINCE_TABLE = Object.freeze({"]
 for country, list_ in rows.items(): out.append(f"  {json.dumps(country, ensure_ascii=False)}: {json.dumps(';'.join(list_), ensure_ascii=False)},")

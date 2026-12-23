@@ -17,7 +17,7 @@ import { kindFamily, markerFamilyOf } from "../markerFamily.js";
 import { normalizeFight } from "../warFight.js";
 import { liveWars } from "../wars.js";
 import { countryNowOf, figuresOf, madeAfter, madeBy, provincesFrom } from "./figures.js";
-import { LINE_MOST, LOG_MOST, NOTHING, normalizeRegions, regionsOf } from "./kept.js";
+import { HELD_MOST, LINE_MOST, LOG_MOST, NOTHING, normalizeRegions, regionsOf } from "./kept.js";
 import { citiesIn, mapKnown, placeNamed, provinceAt, provincesOf, tableProvince } from "./provinces.js";
 import { realCountry, realProvince } from "./real.js";
 import { REGION_STATS, statOf } from "./stats.js";
@@ -26,7 +26,7 @@ import { clean, fold, list } from "./words.js";
 
 const MONTH = 30.44;
 const FADES = 45, HEALS = 200, HAPPY_HEALS = 260;   // days for half of it to pass
-const WAR_A_MONTH = 2.5, WAR_MOST = 85;             // damage from being fought over
+const WAR_A_DAY = 0.3, UNREST_A_DAY = 2.5 / MONTH, WAR_MOST = 85; // damage from two armies on it, and from a war with no front (warRecord.js, zones)
 const REBUILT = 1.6;                                // damage a month made good
 const FLEE = 0.012, FLEE_MOST = 0.9;                // of its people, how many leave a war in a month, and how many ever would
 const HOME = 0.08, HOME_AT = 45;                    // of those away, how many come home in a month, once it is less damaged than this
@@ -124,7 +124,7 @@ const pushed = (world, state, push, date) => {
 // --- Cities and strikes, from what the turn did to the world -----------------------------------------------------------------
 // What a skip's events built, took away, renamed the size of and bombed: [{ do, date, … }], each once, on its event's day.
 // `locate(lng, lat)` is the area a spot is in, or "".
-export const regionOpsOf = (before, after, { events = [], to = "", locate = null } = {}) => {
+export const regionOpsOf = (before, after, { events = [], to = "", locate = null, start = null } = {}) => {
   const day = new Map(list(events).map((event) => [event?.id, isGameDate(event?.date) ? event.date : to])), ops = [];
   const dayOf = (one) => list(one?.sourceEventIds).map((id) => day.get(id)).filter(Boolean).at(-1) || (isGameDate(one?.updatedDate) ? one.updatedDate : to);
   // (A city by its kind or its family, or anything an event says people live in.)
@@ -143,6 +143,9 @@ export const regionOpsOf = (before, after, { events = [], to = "", locate = null
   for (const marker of had.values()) if (isCity(marker) && !has.has(marker.id)) ops.push({ do: "gone", date: to, id: marker.id });
   // The size of a city, as an event says it: told by the operation itself, as the map's own cities also grow with their country.
   for (const { name, people, date, moved } of sizes) if (people >= 0) ops.push({ do: "size", date, name, people, from: was(name), ...(moved ? { moved } : {}) });
+  // Land that changed hands with no war to say on which day (`start`: the world the days are begun from, as the turn left it).
+  const told = new Map(list(events).flatMap((event) => ["regionControlOps", "regionTransfers"].flatMap((key) => list(event?.impacts?.[key]).map((op) => [clean(op?.regionId), isGameDate(event?.date) ? event.date : to]))));
+  for (const { area, who } of changedHands(before, start)) ops.push({ do: "held", date: told.get(area) || to, area, who });
   const struck = new Set(list(before?.strikes).map((strike) => strike.id));
   for (const strike of list(after?.strikes)) {
     const hits = (strike.count || 1) - (strike.down || 0);
@@ -218,11 +221,29 @@ export const staffBy = (world, country) => {
   return by;
 };
 
+// --- Who held what ---------------------------------------------------------------------------------------------------------------
+// The areas somebody else holds now than before: [{ area, who }], `who` had it.
+const changedHands = (before, after) => {
+  const was = before?.regionOwnershipOverrides, now = after?.regionOwnershipOverrides;
+  if (!was || !now || was === now) return [];
+  return Object.keys(now).filter((area) => was[area] && was[area] !== now[area]).map((area) => ({ area, who: was[area] }));
+};
+// The world with every area in the hands it was in on an earlier day, for the map to go back to. (Whose each lawfully is stays as now.)
+export const worldOn = (world, date) => {
+  const { held } = regionsOf(world), owners = { ...world?.regionOwnershipOverrides };
+  if (!isGameDate(date) || !held.some(([day]) => compareGameDates(day, date) > 0)) return world;
+  for (let at = held.length - 1; at >= 0; at -= 1) if (compareGameDates(held[at][0], date) > 0) owners[held[at][1]] = held[at][2];
+  return { ...world, regionOwnershipOverrides: owners };
+};
+
 // --- The day --------------------------------------------------------------------------------------------------------------------
-// The provinces a war is fought in on a day.
+// The provinces a war is fought in on a day, and how much damage that does there: a Map of id to so much.
 const fightingIn = (world) => {
-  const at = new Set();
-  for (const war of liveWars(world)) if (war.status === "active") for (const area of [...Object.keys(normalizeFight(war.fight)?.going || {}), ...list(war.zones)]) if (provinceAt(area)) at.add(provinceAt(area));
+  const at = new Map(), put = (area, by) => { const id = provinceAt(area); if (id) at.set(id, Math.max(at.get(id) || 0, by)); };
+  for (const war of liveWars(world)) if (war.status === "active") {
+    for (const area of list(war.zones)) put(area, UNREST_A_DAY);
+    for (const area of Object.keys(normalizeFight(war.fight)?.going || {})) put(area, WAR_A_DAY);
+  }
   return at;
 };
 const valuesOf = (figures, id) => Object.fromEntries(REGION_STATS.flatMap((stat) => { const value = stat.of(figures.at.get(id)) ?? (stat.bar ? 0 : null); return Number.isFinite(value) ? [[stat.key, value]] : []; }));
@@ -237,7 +258,7 @@ const nextDay = (world, state, date, atWar, staff) => {
     if (from) countries[from] = { made: madeAfter(countries[from]?.made ?? madeBy(world, from, state.on), sums.now.growth, from) };
   }
   let next = { ...state, countries };
-  for (const id of new Set([...Object.keys(state.kept), ...atWar, ...Object.keys(staff)])) {
+  for (const id of new Set([...Object.keys(state.kept), ...atWar.keys(), ...Object.keys(staff)])) {
     const one = next.kept[id] || NOTHING, change = {};
     // What passes, passes.
     for (const [kind, half] of [["fade", () => FADES], ["scar", (key) => (key === "happy" ? HAPPY_HEALS : HEALS)]]) for (const [key, n] of Object.entries(one[kind])) {
@@ -246,7 +267,7 @@ const nextDay = (world, state, date, atWar, staff) => {
     }
     const wanted = staff[id] || 0;
     if (one.staff || wanted) change.staff = Math.abs(wanted - one.staff) < 0.5 ? wanted : one.staff + (wanted - one.staff) / HIRES;
-    change.damage = atWar.has(id) ? Math.max(one.damage, Math.min(WAR_MOST, one.damage + WAR_A_MONTH / MONTH)) : Math.max(0, one.damage - REBUILT / MONTH);
+    change.damage = atWar.has(id) ? Math.max(one.damage, Math.min(WAR_MOST, one.damage + atWar.get(id))) : Math.max(0, one.damage - REBUILT / MONTH);
     next = edit(next, id, () => change);
     if (atWar.has(id)) {
       const gone = Object.values(one.away).reduce((sum, n) => sum + n, 0), all = (tableProvince(id).people || 0) * FLEE_MOST - gone;
@@ -278,9 +299,9 @@ const settledOn = (world, state, date, { before = false } = {}) => {
   return next;
 };
 // (A copy, as what is read of a state is kept for as long as it is the same one: none is ever changed in place.)
-const asKept = (raw) => ({ ...raw, countries: { ...raw.countries }, kept: { ...raw.kept }, votes: { ...raw.votes } });
+const asKept = (raw) => ({ ...raw, countries: { ...raw.countries }, kept: { ...raw.kept }, votes: { ...raw.votes }, held: [...raw.held] });
 // The step of the loop (countryDays.js), after the wars, the country's numbers and the votes.
-export const regionsDay = (state, { date, from, given }) => {
+export const regionsDay = (state, { date, from, given, before = state.world }) => {
   const { world } = state;
   if (!mapKnown(world) || !clean(world?.person?.home)) return state;
   const atWar = fightingIn(world), ops = list(given?.regions), pushes = ops.filter((op) => op.region && op.stat), done = ops.filter((op) => DID[op.do]);
@@ -295,6 +316,8 @@ export const regionsDay = (state, { date, from, given }) => {
     next = { ...next, on: date, countries: Object.fromEntries(countries.map((own) => [own, { made: madeBy(world, own, date) }])) };
     next = settledOn(world, next, date, { before: true });
   } else for (let at = next.on; compareGameDates(date, at) > 0;) { at = addGameDays(at, 1); next = { ...nextDay(world, next, at, atWar, staff), on: at }; }
+  const lost = [...changedHands(before, world), ...ops.filter((op) => op.do === "held")].map(({ area, who }) => [date, area, who]);
+  if (lost.length) next = { ...next, held: [...next.held, ...lost].slice(-HELD_MOST) };
   for (const op of done) next = DID[op.do](world, next, op, date, atWar);
   for (const push of pushes) next = pushed(world, next, push, date);
   next = settledOn(world, next, date);
