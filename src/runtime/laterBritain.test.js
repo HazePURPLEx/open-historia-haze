@@ -17,7 +17,7 @@ const party = (id, name, shortName, percent, more = {}) => ({ id, name, shortNam
 const world = ({ leader = "Theresa May", home = UK, ...more } = {}) => ({
   person: { name: "Rowan Marsh", home }, character: { identities: [] },
   politicalActors: { schemaVersion: 6, byPolity: { [UK]: {
-    polityKey: UK, politicalSystem: { type: "parliamentary_monarchy", representation: "electoral" }, leader: { name: leader, title: "Prime Minister" },
+    polityKey: UK, politicalSystem: { type: "parliamentary_republic", representation: "electoral" }, leader: { name: leader, title: "Prime Minister" },
     government: { headOfGovernment: { name: leader, title: "Prime Minister" }, headOfState: "Queen Elizabeth II", rulingPartyIds: ["conservative-party"], approval: 42, stability: 72, nextElection: { status: "scheduled", kind: "legislative", earliestDate: "2020-05-07", latestDate: "2020-05-07" } },
     parties: [party("conservative-party", "Conservative and Unionist Party", "Conservatives", 37, { ruling: true }), party("labour-party", "Labour Party", "Labour", 30), party("liberal-democrats", "Liberal Democrats", "Lib Dems", 8), party("scottish-national-party", "Scottish National Party", "SNP", 5), party("ukip", "UK Independence Party", "UKIP", 13)],
   } } }, ...more,
@@ -94,4 +94,16 @@ test("it is on his calendar once it is called, and on the day it says who won", 
   const w = reload(play(world(), "2017-01-01", "2017-05-30").world);
   assert.deepEqual(voteDays(w, { date: "2017-05-30", beats }).map(({ name, country, date, days, stands, won }) => [name, country, date, days, stands, won]), [["General election", "", "2017-06-08", 9, false, ""]]);
   assert.deepEqual(voteDays(reload(play(w, "2017-05-30", "2017-06-08").world), { date: "2017-06-08", beats }).map(({ date, won }) => [date, won]), [["2017-06-08", "Conservatives"]]);
+});
+
+test("a party beaten in one keeps the leader it had, for when it wins again", () => {
+  const w = world(), led = { id: "race:2016-12-01:9", pushes: [], race: { kind: "party", country: UK, date: "2016-12-01", begun: "2016-12-01", title: "Leader of the Labour Party", who: "Rowan Marsh", him: true, party: "Labour Party", sides: [{ name: "Rowan Marsh", start: 60 }, { name: "Jeremy Corbyn", start: 40 }] }, result: { date: "2016-12-01", side: "Rowan Marsh", shares: { "Rowan Marsh": 60, "Jeremy Corbyn": 40 } } };
+  let next = reload(play({ ...w, votes: [led] }, "2016-12-02", "2017-05-01").world);
+  const won = withPush(next, { vote: "General election", side: "Labour", size: "wins", what: "An Action" }, { date: "2017-05-01", open: openVotes(next, { date: "2017-05-01", beats }), mayWin: true });
+  next = reload(play(won.world, "2017-05-01", "2017-06-10").world);
+  assert.equal(leads(next), "Rowan Marsh");
+  assert.equal(next.politicalActors.byPolity[UK].parties[0].leader.name, "Theresa May");
+  // And nobody calls another early while he leads it: the next is on the day the law has.
+  const { world: after, events } = play(next, "2017-06-10", "2021-12-31");
+  assert.deepEqual([leads(after), events.filter((event) => event.concerns?.includes(UK)).length], ["Rowan Marsh", 0]);
 });
