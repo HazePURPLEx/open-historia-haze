@@ -106,6 +106,24 @@ He asked (03:00): "can we future proof it. If we built new cities for example an
 
 **Tests:** build a city of 500,000 in Yorkshire: 5.39 million becomes 5.89 million, made there goes up, Britain's total follows. Take it away again: back to where it was. Do it in one skip and in four: the same. Hand Yorkshire to France and back: nothing lost. Run ten years with nobody doing anything: people within a hundredth of the real 2016 to 2026 rate.
 
+## Wars and damage on it, and it moves
+He, 03:02: "could we make it so wars or conflict zones have some sort of marker incuding warzone? Or regions we bombed have like dmg on them". And 03:03: "but key thing is i want it to be dynamic where it changes over time". The example shows both, with a clock: [a front that moved on](screen/political-war.png), [a country after years of it](screen/political-damage.png).
+
+| He sees | Read from |
+|---|---|
+| **Warzone:** red stripes, a red edge, crossed swords. From afar, one marker a country | a region in some war's `fight.going` (Claude C's wars). A war with a side that has no land: the regions its record names |
+| **Damage:** the ground darkens and cracks, a burst marker, a bar on the card (Hit, Badly damaged, In ruins) | a new row of `REGION_STATS`, `damage`, 0 to 100. Up by each strike that got through (`world.strikes`: where, weapon, `count` less `down`) and by each month fought over |
+| **A Wars button** beside Plain: everything else goes dark | the same two |
+
+- **It is all worked out by `runDays`,** the same in one skip as in four. Every skip moves it: people grow, leave a war for the regions next door and come back; damage builds, then is rebuilt over years; a front moves on. In the example a clock does it; in the game his skips do. No timer runs while he looks.
+- **After a skip the map shows what changed:** what is different pulses once when he opens it, and the card has the line since 2016. Reduce motion: no pulse.
+- **What damage does:** fewer jobs, less made, some people leave. Never his money: a company of his in a bombed place keeps going unless the story or his own word says it was hit.
+- **Rebuilding** is about 1.6 points a month by itself, faster with what he sends or builds there. An Action beats it: "Leeds is rebuilt" and it is.
+- **Who did it** is on the card if it is known. What he did in secret says so only to him.
+- The example's own rule for moving a front (won at 70 damage, on to the next region) is a stand-in. The real one is `wars.js`. Its damage figures for January 2016 are guesses, and where its wars are is rough: the real ones come with 6.7.
+
+**Tests:** a strike on York adds to Yorkshire once, however often the skip is opened; one shot down adds nothing; a war that ends leaves the damage and starts the rebuilding; no war and no strike anywhere leaves the map as it was.
+
 ## Every country
 | | Which | How |
 |---|---|---|
