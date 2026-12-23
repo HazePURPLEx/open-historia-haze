@@ -22,7 +22,8 @@ import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
-import { placeNamed } from "./regions/provinces.js";
+import { mapKnown, placeNamed } from "./regions/provinces.js";
+import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { afterRace, governed, normalizeRace, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
@@ -177,8 +178,9 @@ export const reachOf = (world, as = "") => {
 // What a change to his votes was, for the list of recent changes (recordChanges.js).
 export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote) => {
   const old = normalizeVotes(before).find((one) => one.id === vote.id), was = old?.pushes.length || 0, race = vote.race;
-  if (race?.who && !old) return [race.own ? `${race.who} founded ${partyText(race.party)}` : `${race.who} stands to be ${race.title}`];
+  if (race?.who && !old) return [race.own ? `${race.who} founded ${partyText(race.party)}` : race.kind === "rule" ? `${race.as || race.who} demands ${withThe(race.country)}` : `${race.who} stands to be ${race.title}`];
   if (race?.left && !old.race.left) return [`${race.who} resigned as ${race.title}`];
+  if (race?.kind === "rule" && old?.result && vote.result && (race.front || "") !== (old.race.front || "")) return [`${race.front || race.who} leads ${withThe(race.country)} now`];
   return vote.pushes.slice(was).map((push) => `${defOf(vote).name}: ${push.side} +${push.points}${push.what ? ` (${push.what})` : ""}`);
 });
 
@@ -492,6 +494,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
   if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call | for: … | action: <id>`);
+  if (orders && mapKnown(world)) lines.push("An Action that founds a movement of his: movement add | name: … | creed: … | place: <the town it begins in> | action: <id>");
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
