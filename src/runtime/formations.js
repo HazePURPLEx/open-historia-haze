@@ -48,7 +48,14 @@ export const formOf = (raw) => (clean(raw?.form?.id) ? { form: { id: clean(raw.f
 export const reshaped = (row, form, date = "") => {
   if (row?.force?.form?.id !== form.id || row.to) return row;
   const { called: _called, held: _held, ...rest } = row, { spots, ...now } = form, force = { ...row.force, form: { ...row.force.form, name: now.name || row.force.form.name, shape: now.shape, led: now.led, spot: spots?.[row.force.id] || row.force.form.spot } };
-  return { ...rest, force, ...(date && waits({ force }) ? { held: date } : {}) };
+  return waits({ force }) && waits({ force: row.force }) ? { ...row, force } : { ...rest, force, ...(date && waits({ force }) ? { held: date } : {}) };
+};
+
+// Those of one on their way, as `members` now (what each sends: hisPart.js toSend). Where parts of it are off to two places, they go as told.
+export const regrouped = (orders, id, members) => {
+  const mine = list(orders).filter((one) => ["send", "march"].includes(one.do) && one.force?.form?.id === id), [first] = mine;
+  if (!first || !list(members).length || mine.some((one) => one.war !== first.war)) return orders;
+  return [...orders.filter((one) => !mine.includes(one)), ...members.map((member, at) => ({ ...first, ...member, id: at ? `${first.id}~${at}` : first.id }))];
 };
 
 // --- Who can lead one, and how much it helps: a tenth more at most, and never less ---------------------------------------------------------
@@ -104,7 +111,7 @@ export const withFormation = (world, said, forces) => {
   let id = had?.id || base;
   for (let turn = 2; !had && ids.has(id); turn += 1) id = `${base}-${turn}`;
   const formation = normalizeFormation({ ...had, id, name: had?.name || name, shape: clean(wanted) ? wanted : had?.shape, leader: person?.name || "", parts });
-  return { world: { ...world, hisFormations: had ? all.map((one) => (one.id === had.id ? formation : one)) : [...all, formation] }, formation, note: `${formation.name}: ${SHAPES[formation.shape].label.toLowerCase()}${formation.leader ? `, led by ${formation.leader}` : ""}${missed.length ? `. You have nobody called ${missed.join(" or ")}` : ""}` };
+  return { world: { ...world, hisFormations: had ? all.map((one) => (one.id === had.id ? formation : one)) : [...all, formation] }, formation, missed, note: `${formation.name}: ${SHAPES[formation.shape].label.toLowerCase()}${formation.leader ? `, led by ${formation.leader}` : ""}${missed.length ? `. You have nobody called ${missed.join(" or ")}` : ""}` };
 };
 export const withoutFormation = (world, name) => {
   const had = formationNamed(world, name), rest = normalizeFormations(world?.hisFormations).filter((one) => one.id !== had?.id), { hisFormations: _had, ...bare } = world;

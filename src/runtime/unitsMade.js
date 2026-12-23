@@ -54,6 +54,9 @@ export const unitsGrammar = (world, date = "") => {
 export const withUnitsMade = (world, player, design, many, { date = "", his = false } = {}) => {
   const no = (problem) => ({ world, problem }), units = normalizeUnits(world?.hisUnits), had = unitNamed(units, design?.name), unit = had || normalizeUnit({ ...design, id: "", since: date, made: [] }), number = manyOf(many);
   if (!unit) return no("Give them a name, and nothing was made without one.");
+  if (EVERYBODY.test(unit.name)) return no(`"${unit.name}" means everybody of yours: call them something else.`);
+  // (His robots and his guards go by their names too, so two of one name couldn't be told apart when he sends them.)
+  if (!had && !his && [...(world?.character?.builds || []), ...(world?.ventures?.ventures || [])].some((one) => fold(one?.name) === fold(unit.name))) return no(`You have a ${unit.name} already: call these something else.`);
   if (!number) return no(`Say how many ${unit.name} to make.`);
   if (!had && units.length >= UNITS_MOST) return no(`You have ${UNITS_MOST} kinds of unit already, the most there can be. Let one go first.`);
   const { price } = unitTerms(unit, number), holds = fortuneOf(world, player), short = Number.isFinite(holds) && holds !== null && holds < price;
@@ -63,7 +66,7 @@ export const withUnitsMade = (world, player, design, many, { date = "", his = fa
   const ids = new Set(units.map((one) => one.id)), base = `unit-${slugOf(unit.name)}`;
   let id = had ? unit.id : base;
   for (let turn = 2; !had && ids.has(id); turn += 1) id = `${base}-${turn}`;
-  const same = unit.made.find((lot) => lot.ready === ready), next = { ...unit, id, made: same ? unit.made.map((lot) => (lot === same ? { ...lot, count: Math.min(COUNT_MOST, lot.count + number) } : lot)) : [...unit.made, { count: number, ready }] };
+  const same = unit.made.find((lot) => lot.ready === ready), next = { ...unit, id, made: same ? unit.made.map((lot) => (lot === same ? { ...lot, count: lot.count + number } : lot)) : [...unit.made, { count: number, ready }] };
   return { world: { ...paid.world, hisUnits: normalizeUnits(had ? units.map((one) => (one.id === id ? next : one)) : [...units, next]) }, unit: next, cost: paid.paid || 0, ready, note: `${count(number)} ${unit.name}${his ? " are yours" : ` being made, for ${pounds(paid.paid || 0)}`}` };
 };
 // Fewer of one, or none, by his word: the newest go first. `away`: how many are in a war, who stay there.
@@ -77,8 +80,10 @@ export const withUnitsGone = (world, name, many = "", { away = 0 } = {}) => {
   const { hisUnits: _had, ...bare } = world;
   return { world: rest.length ? { ...world, hisUnits: rest } : bare, note: `${count(number)} ${unit.name}: gone` };
 };
+// (One whose leader is gone by the end of the turn is his to lead.)
+const formed = (world, formation) => { const done = withFormation(world, formation, []); return done.problem ? withFormation(world, { ...formation, leader: "" }, []) : done; };
 // What his Actions made and let go in a skip (warsTold.js splitArmyLines), on the world the turn leaves: { world, problems }.
 export const settleUnits = (world, player, rows) => (Array.isArray(rows) ? rows : []).reduce((state, row) => {
-  const done = row.do === "form" ? withFormation(state.world, row.formation, []) : row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
+  const done = row.do === "form" ? formed(state.world, row.formation) : row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
   return { world: done.world, problems: done.problem ? [...state.problems, done.problem] : state.problems };
 }, { world, problems: [] });

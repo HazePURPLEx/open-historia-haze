@@ -79,15 +79,20 @@ and found real ones, some of them in units, which are in the trunk already. All 
 - If its leader died he couldn't change it. An Action didn't change one on its way. An Action's lines only counted in the right order.
 - Letting go "a few" let everybody go. The 41st lot he paid for lost him the first.
 - Calling one formation home brought another's units. A few worn ones wore all the rest.
-- **Older than either:** a country in two wars came out differently by how he skips. They are worked out oldest first now.
+- She looked again at the fixes, and found some of them had faults of their own. Those are put right too.
+- **Older than either:** a country in two wars came out differently by how he skips: they are worked out oldest first now. And once his army held a
+  place, no more could be marched to it.
 
 ## Checked
 
-15 tests of its own, and CHECKS. Wars with nobody of his in them come out exactly as they did.
+19 tests of its own; 1,202 in the 88 files that touch it, where the one that fails is `projection.test.js`, as in the trunk. Wars with nobody of his in
+them come out exactly as they did. C2's 200 random runs of Actions and 200 of presses with Undo come out clean. Two whole skips with a stand-in AI: an
+Action's lines written in the wrong order made two units, formed them up and sent them, once each.
 
 **AI:** no request more. Nothing till he has a formation. Then the Advisor at most 290 characters more and a skip with an Action 130, inside what he
-agreed for wars: 1,770 and 1,990, with units' own 400 and 150 besides. **Units alone had gone over it** with three of them at war (2,343 to the
-Advisor): what is his is told together now, and wars far from him are left out first. **Money:** none. **Saves:** `hisFormations`; `form`, `called` and
+agreed for wars: 1,770 and 1,990, with units' own 400 and 150 besides. **The wars had been going over that,** before units too: 2,570 to the Advisor with
+two armies of robots, and over 4,000 with many units. What doesn't fit is now left out in fixed steps, the wars furthest from him first (`STEPS` in
+`warsTold.js`). 96 cases on the real map, up to 20 units with 60-letter names and four formations: none over. **Money:** none. **Saves:** `hisFormations`; `form`, `called` and
 `held` on a row of a war; `shape` in `warOrders`.
 
 ## Unsure

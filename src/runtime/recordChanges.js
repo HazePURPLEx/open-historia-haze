@@ -101,7 +101,7 @@ const RESTORE = {
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
   warOrders: (now, was, world) => { const has = new Set(normalizeWarOrders(now).map((one) => one.id)), wars = new Map(list(world?.wars).map((war) => [war.id, war]));
-    const done = (one) => { const war = wars.get(one.war); return String(war?.fight?.on || "") > one.date || list(war?.part).some((row) => row.from >= one.date && row.what === one.what); };
+    const done = (one) => { const war = wars.get(one.war); return String(war?.fight?.on || "") > one.date || [...list(war?.part), ...list(war?.fight?.help)].some((row) => row.from >= one.date && row.what === one.what); };
     return normalizeWarOrders(was).filter((one) => has.has(one.id) || !done(one));
   },
   laws: (_now, was) => normalizeLaws(was),

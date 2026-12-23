@@ -43,13 +43,16 @@ export const WAYS = Object.freeze({
 const step = (value, or) => { const n = Math.round(Number(value)); return Number.isFinite(n) && n > 0 ? Math.min(5, n) : or; };
 const goodOf = (raw, or) => Object.fromEntries(Object.keys(GOOD).map((key) => [key, step(raw?.[key], or[key])]));
 const canOf = (raw) => Object.keys(CAN).filter((key) => list(raw).includes(key));
-const whole = (value) => Math.max(0, Math.min(COUNT_MOST, Math.floor(Number(value)) || 0));
+const LOT_MOST = 1e10; // (many makings can come ready on one day)
+const whole = (value) => Math.max(0, Math.min(LOT_MOST, Math.floor(Number(value)) || 0));
 export const slugOf = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "unit";
-// (Lots ready on one day are one; and past so many the first two are, so that none he paid for is lost.)
+// (Lots ready on one day are one; and past so many the first two are, by the earlier day, so that none he paid for is lost or late.)
 const LOTS = 40;
 const asOneLot = (lots, lot) => {
   const same = lots.findIndex((one) => one.ready === lot.ready), all = same >= 0 ? lots.map((one, at) => (at === same ? { ...one, count: one.count + lot.count } : one)) : [...lots, lot];
-  return all.length <= LOTS ? all : [{ count: all[0].count + all[1].count, ready: !all[0].ready || (all[1].ready && compareGameDates(all[0].ready, all[1].ready) < 0) ? all[1].ready : all[0].ready }, ...all.slice(2)];
+  if (all.length <= LOTS) return all;
+  const [first, second, ...rest] = [...all].sort((a, b) => compareGameDates(a.ready || "0001-01-01", b.ready || "0001-01-01"));
+  return [{ count: first.count + second.count, ready: first.ready }, ...rest];
 };
 export const normalizeUnit = (raw) => {
   const name = clean(raw?.name), kind = Object.hasOwn(UNIT_KINDS, raw?.kind ?? "") ? raw.kind : "other", usual = UNIT_KINDS[kind];

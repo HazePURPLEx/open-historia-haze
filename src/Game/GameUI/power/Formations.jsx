@@ -3,7 +3,7 @@
 // stand, who leads it and how it fights, with a small picture of it as he presses. He sends it by its name (OwnArmy.jsx), and can change how it
 // fights while it is at war (WarPart.jsx). What each way does is runtime/formations.js and wars.js: nobody is moved by hand.
 import React, { useState } from "react";
-import { formationNamed, leadersOf, normalizeFormations, SHAPES, SPOTS, withoutFormation } from "../../../runtime/formations.js";
+import { formationNamed, leadersOf, normalizeFormations, SHAPES, SPOTS } from "../../../runtime/formations.js";
 import { withWarOrder } from "../../../runtime/hisPart.js";
 import { UnitBadge } from "./UnitBadge.jsx";
 
@@ -39,7 +39,7 @@ function Edit({ world, forces, had, busy, write, onDone }) {
       {part && one.count > 1 ? <input aria-label="How many" inputMode="numeric" value={part.count ? count(part.count) : ""} placeholder={`all ${count(one.count)}`} data-no-translate onChange={(event) => put(one.id, { count: Math.min(one.count, Number(event.target.value.replace(/\D/g, "")) || 0) })} /> : <span />}
     </div>; })}</div>
     <label><span>Led by</span><select value={form.leader} onChange={(event) => set({ leader: event.target.value })}><option value="">You: a tenth better for it</option>{leaders.map((one) => <option key={one.name} value={one.name} data-no-translate="">{`${one.name}: ${Math.round(one.helps * 100)} in 100 better`}</option>)}</select></label>
-    <div className="oh-person-press"><button type="submit" disabled={busy || !form.name.trim() || !parts.length}>{had ? "Change it" : "Make it"}</button>{had && <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now) => withoutFormation(now, had.name)).then((gone) => gone && onDone())}>Break it up</button>}<button type="button" className="oh-power-quiet" onClick={onDone}>Not now</button></div>
+    <div className="oh-person-press"><button type="submit" disabled={busy || !form.name.trim() || !parts.length}>{had ? "Change it" : "Make it"}</button>{had && <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now, options) => withWarOrder(now, { do: "disband", name: had.name }, options)).then((gone) => gone && onDone())}>Break it up</button>}<button type="button" className="oh-power-quiet" onClick={onDone}>Not now</button></div>
   </form>;
 }
 
@@ -59,7 +59,9 @@ export function Formations({ world, forces, busy, write }) {
 }
 // How a formation of his that is in a war fights, to change there: it counts from the next day.
 export function FormationsAtWar({ world, yours, busy, onSay }) {
-  const names = [...new Set(yours.map((one) => one.form?.name).filter(Boolean))].map((name) => formationNamed(world, name)).filter(Boolean);
+  // (As it fights in the war, or will from the next day; and not only as it is written.)
+  const said = (id) => (world?.warOrders || []).findLast((order) => order.do === "shape" && order.force?.form?.id === id)?.force.form.shape;
+  const names = [...new Set(yours.map((one) => one.form?.name).filter(Boolean))].map((name) => formationNamed(world, name)).filter(Boolean).map((one) => ({ ...one, shape: said(one.id) || yours.find((row) => row.form?.id === one.id)?.form.shape || one.shape }));
   return names.map((one) => <div className="oh-form-war" key={one.id}>
     <p><b data-no-translate>{one.name}</b> <span>{SHAPES[one.shape].says}</span></p>
     <div className="oh-unit-chips" role="group" aria-label="How it fights">{Object.entries(SHAPES).map(([key, shape]) => <button type="button" key={key} aria-pressed={one.shape === key} disabled={busy} onClick={() => one.shape !== key && onSay({ do: "form", name: one.name, as: key })}>{shape.label}</button>)}</div>
