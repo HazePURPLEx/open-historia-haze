@@ -26,6 +26,10 @@ test("every country's system is one the game knows, and who runs it is who runs 
   const was = old.pack.data.world, changed = Object.keys(actors).filter((name) => !samePerson(leaderOf(was, name).name, runs(name)));
   assert.deepEqual(changed.sort(), ["Grenada", "New Zealand", "Norway"]);
 });
+test("Ireland and Japan vote on the days they really did", () => {
+  const next = (country) => world.politicalActors.byPolity[country].government.nextElection, days = (country) => [next(country).earliestDate, next(country).latestDate, next(country).kind];
+  assert.deepEqual([days("Ireland"), days("Japan")], [["2016-02-26", "2016-02-26", "legislative"], ["2016-07-10", "2016-07-10", "legislative"]]);
+});
 test("the wars of January 2016 are on, each with its ground", () => {
   const wars = liveWars(world), areas = new Set(Object.keys(world.regionOwnershipOverrides));
   assert.equal(wars.length, 9);
