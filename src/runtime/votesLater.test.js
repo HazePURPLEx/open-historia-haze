@@ -14,7 +14,7 @@ import { historyOfCountry } from "./regions/his/historyChanged.js";
 import { mapLayers } from "./regions/view.js";
 import { realProvince, realVote } from "./regions/real.js";
 import { electorsOf, voteByProvince, voteNight } from "./regions/votesHere.js";
-import { advisorVotesBlock, daysToVote, openVotes, skipVotesBlock, splitVoteLines, voteCards, votedHere, votesOf, withPush } from "./votes.js";
+import { nextElectionOf, advisorVotesBlock, daysToVote, openVotes, skipVotesBlock, splitVoteLines, voteCards, votedHere, votesOf, withPush } from "./votes.js";
 import { goesOn, laterVote, LATER_CALENDAR, LATER_VOTES } from "./votesLater.js";
 
 const UK = "United Kingdom", US = "United States", DEM = "Democratic Party", REP = "Republican Party", EM = "En Marche!", FN = "National Front";
@@ -236,6 +236,15 @@ test("on the map it's by who stands, from the day it was plain who does", () => 
   assert.equal(layer("2017-04-20"), undefined);
   assert.deepEqual([layer("2017-04-25").sides, layer("2017-04-25").colours.length], [["Emmanuel Macron", "Marine Le Pen"], 2]);
   assert.match(layer("2017-04-25").say(layer("2017-04-25").value("France|Corsica")), /^Emmanuel Macron 5\d/);
+});
+
+test("the next election is shown by its day once it's months off, and as the record has it before that", () => {
+  const w = go(world(), "2016-10-01", "2017-04-25"), when = (country, date, calendar = beats) => nextElectionOf(w, country, { date, beats: calendar }).when;
+  assert.equal(when("France", "2017-04-25"), "7 May 2017");
+  assert.equal(when("France", "2016-10-01"), "April or May 2017");
+  assert.equal(when("France", "2017-04-25", []), "April or May 2017", "with no later years in the calendar, only the record is known");
+  const after = go(w, "2017-04-25", "2017-05-20");
+  assert.equal(nextElectionOf(after, "France", { date: "2017-05-20", beats }).when, "24 April 2022");
 });
 
 test("nothing longer to the AI: one line while it's near, one when it is settled, and none else", () => {

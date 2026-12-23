@@ -6,10 +6,10 @@
 import React, { useMemo, useState } from "react";
 import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { countryView } from "../../../runtime/countryTold.js";
-import { electionWhen } from "../../../runtime/electionSchedule.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { moreIn } from "../../../runtime/goodTimes.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
+import { nextElectionOf } from "../../../runtime/votes.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { leaderOf } from "../../../runtime/leadersChanged.js";
 import { contractsOf, FOR } from "../../../runtime/stateContracts.js";
@@ -36,7 +36,7 @@ function Part({ part }) {
 
 // `date`: the day it is, for a game already going whose numbers begin with its next skip: until then they are as they start.
 // `onAsk`: his Advisor asked something, on the Power screen.
-export function CountryTab({ world, place, date = "", onAsk = null }) {
+export function CountryTab({ world, place, date = "", beats = [], onAsk = null }) {
   const [open, setOpen] = useState("");
   const view = useMemo(() => countryView(withSumsBegun(world, place, date), place, { before: world?.whatChanged?.was?.[place] ? { now: world.whatChanged.was[place] } : null }), [world, place, date]);
   // Good times bring his businesses here customers (runtime/goodTimes.js), where he has one.
@@ -44,6 +44,7 @@ export function CountryTab({ world, place, date = "", onAsk = null }) {
   if (!view) return <p>Nothing is kept of how this country is doing yet.</p>;
   const government = getPoliticalProfile(world, place)?.government || {}, leader = leaderOf(world, place);
   const parties = getPoliticalProfile(world, place)?.parties || [];
+  const nextElection = nextElectionOf(world, place, { date, beats }).when;
   const inPower = parties.filter((party) => party.ruling || government.rulingPartyIds?.includes(party.id)).map((party) => party.name).join(", ");
   return <div className="oh-country">
     <article className="ohc-card"><h3 data-no-translate>{place}</h3>
@@ -66,7 +67,7 @@ export function CountryTab({ world, place, date = "", onAsk = null }) {
       <div className="pol-line">{leader.title || "Leader"}<b data-no-translate>{leader.name || "Nobody"}</b></div>
       {holder(government.headOfState) && holder(government.headOfState) !== leader.name && <div className="pol-line">Head of state<b data-no-translate>{holder(government.headOfState)}</b></div>}
       {inPower && <div className="pol-line">In power<b data-no-translate>{inPower}</b></div>}
-      {electionWhen(government) && <div className="pol-line">Next election<b data-no-translate>{electionWhen(government)}</b></div>}
+      {nextElection && <div className="pol-line">Next election<b data-no-translate>{nextElection}</b></div>}
     </article>
     {onAsk && <article className="ohc-card"><small>What they need you for</small>
       {contractsOf(world?.deals, date, place).map((deal) => <div className="pol-line" key={deal.id}><span>{FOR[deal.state.does]}</span><b data-no-translate>{deal.ends ? `until ${formatGameDateReadable(deal.ends)}` : `since ${formatGameDateReadable(deal.signed)}`}</b></div>)}

@@ -20,14 +20,13 @@
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
-import { electionWhen } from "../electionSchedule.js";
 import { compareGameDates } from "../gameDates.js";
 import { leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
 import { hisArmies, leadsOf, liveWars, ownArmy, sideIn } from "../wars.js";
-import { coloursOf } from "../votes.js";
+import { coloursOf, nextElectionOf } from "../votes.js";
 import { ownText, warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
@@ -190,7 +189,7 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
     { key: "headOfState", name: "Head of state", say: samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
     { key: "leader", name: "Runs the government", say: leader.name },
     { key: "inPower", name: "In power", say: parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
-    { key: "election", name: "Next election", say: electionWhen(government) },
+    { key: "election", name: "Next election", say: nextElectionOf(world, country, { date: on, beats }).when },
     ...(() => {
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
       return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];

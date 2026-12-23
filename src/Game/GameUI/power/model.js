@@ -1,30 +1,26 @@
 /*! Open Historia — what the Power screen shows © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The world as each tab wants it (docs/integration/politics-rework/plan.md, "The Power screen, as code"). Nothing here is sent to the
 // AI or saved, and a tab with nothing behind it is not there. Pure.
-import { electionObligationOf, electionWhen } from "../../../runtime/electionSchedule.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../../../runtime/gameDates.js";
 import { gripOf, listens } from "../../../runtime/grip.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
 import { peopleInPower } from "../../../runtime/inPower/known.js";
 import { leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
-import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js";
-import { voteCards, votesOf } from "../../../runtime/votes.js";
+import { nextElectionOf, voteCards, votesOf } from "../../../runtime/votes.js";
 
 const clean = (value) => String(value ?? "").trim();
 const DONE = 5, SOON = 3, FAR = 366; // further off than this, a date says more than the days left
 
 // The next election as its record has it: { days (null where only a month or a year is known), when }.
-const electionOf = (world, place, date) => {
-  const government = getPoliticalProfile(world, place)?.government || {}, due = electionObligationOf(government);
-  if (!due) return null;
-  const day = due.precision === "day" && isGameDate(due.earliestDate) ? due.earliestDate : "", days = day && isGameDate(date) ? diffGameDays(date, day) : null;
-  return days !== null && days <= 0 ? null : { days: days > FAR ? null : days, when: electionWhen(government) };
+const electionOf = (world, place, { date, beats }) => {
+  const { day, when, dated } = nextElectionOf(world, place, { date, beats }), days = day && isGameDate(date) ? diffGameDays(date, day) : null;
+  return !dated || (days !== null && days <= 0) ? null : { days: days > FAR ? null : days, when };
 };
 
 export const powerView = (world, place, { date = "", beats = [], player = "" } = {}) => {
   const home = clean(world?.person?.home), leader = leaderOf(world, place).name, people = peopleInPower(world, place, { date, beats }).map((one) => ({ ...one, leads: samePerson(one.name, leader) })), grip = gripOf(world, place, { date, beats, player, people });
-  const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), election = cards.some((vote) => vote.kind === "country" && !vote.won) ? null : electionOf(world, place, date);
+  const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), election = cards.some((vote) => vote.kind === "country" && !vote.won) ? null : electionOf(world, place, { date, beats });
   const all = votesOf(world, beats).filter((vote) => vote.country === place);
   const leaning = Object.fromEntries(cards.map((vote) => [vote.id, people.reduce((sum, one) => { const side = one.leans.find((lean) => lean.vote === vote.name)?.side; return side ? { ...sum, [side]: (sum[side] || 0) + one.weight } : sum; }, {})]));
   const open = cards.filter((vote) => !vote.won);

@@ -14,7 +14,7 @@
 // own next election, are votes too (races.js): their entry has a `race` that says what the calendar would. Pure.
 import { compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { LEFT_THE_EU, feelingOf, statPushOf, supportMoved, withNewsCapped, withSumsAt, withSumsBegun } from "./countrySums.js";
-import { electionObligationOf } from "./electionSchedule.js";
+import { electionObligationOf, electionWhen } from "./electionSchedule.js";
 import { jumpTargetDate } from "./jumpDates.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile } from "./politicalActors.js";
@@ -133,6 +133,14 @@ export const votesOf = (world, beats = []) => {
 // Those still to come after `date`. (One whose day had passed before the game had votes went as it really did.) One of the big votes after
 // 2016 that is years off, and that he has had no hand in, is none yet: only from some months before it, or in a period to `to` that reaches them.
 export const openVotes = (world, { date = "", to = "", beats = [] } = {}) => votesOf(world, beats).filter((vote) => vote.country && !vote.result && isGameDate(date) && compareGameDates(vote.date, date) > 0 && !(vote.race?.later && !vote.mine && yearsOff(vote, isGameDate(to) ? to : date)));
+// When a country votes next, for a reader: { day, when, dated }. The day itself once one of the big votes after 2016 is months off, else as its
+// record has it ("April or May 2017", with no day).
+export const nextElectionOf = (world, country, { date = "", beats = [] } = {}) => {
+  const near = openVotes(world, { date, beats }).find((vote) => vote.country === country && vote.race?.later && vote.race.kind === "country");
+  if (near) return { day: near.date, when: formatGameDateReadable(near.date), dated: true };
+  const government = getPoliticalProfile(world, country)?.government || {}, due = electionObligationOf(government);
+  return { day: due?.precision === "day" && isGameDate(due.earliestDate) ? due.earliestDate : "", when: electionWhen(government), dated: Boolean(due) };
+};
 // Whether a vote is his to follow: in the country he lives in, or one he has had a hand in.
 const his = (home, vote) => (Boolean(home) && vote.country === home) || vote.pushes.length > 0 || Boolean(vote.race && vote.mine);
 
@@ -546,7 +554,7 @@ const HIS = "#3fc9b0", GREY = "#8b949c";
 export const coloursOf = (vote, world) => {
   if (!vote.race) return vote.colours ? { colours: vote.colours } : {};
   const parties = list(getPoliticalProfile(world, vote.country)?.parties), own = (name) => parties.find((party) => party.name === name)?.color;
-  return { colours: standing(vote).map(({ name }) => (name === vote.race.who ? HIS : own(name) || laterVote(vote.race.later)?.sides.find((side) => side.party === name)?.colour || GREY)) };
+  return { colours: standing(vote).map(({ name }) => (name === vote.race.who ? HIS : laterVote(vote.race.later)?.sides.find((side) => side.party === name)?.colour || own(name) || GREY)) };
 };
 
 // The votes the time panel shows him: those still to come that are his to follow, the next first, then any settled in the last
