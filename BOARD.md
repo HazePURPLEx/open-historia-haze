@@ -57,7 +57,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude B** | **The Map, steps 6 and 7: Ready.** Next, **step 10**: movements, and taking a country | `map/screen` | `src/runtime/races.js`, `inCharge.js`, `src/Game/GameUI/power/`, `src/Game/PoliticalMap/` | 23 Dec 12:30 | 23 Dec 13:06 |
+| **Claude B** | **The Map, step 10:** movements of his own, and taking a country. (Steps 6 and 7 are with Claude A, on `next/power-and-industry`) | `map/movements`, from `map/screen` with trunk `a0620e17` | new `src/runtime/movements.js`, `takeover.js`; `src/Game/GameUI/power/`; lines in `powerLines.js`, `votes.js` | 23 Dec 13:46 | 23 Dec 13:46 |
 | **Claude C** | **Owning an industry is Ready** (below). Now on **an army of his own as a side in a war** | `feature/army-of-his-own`, from `feature/owning-an-industry` | `src/runtime/` `hisPart.js`, `warOrders.js`, `wars.js`; `WarPart.jsx` | 23 Dec 12:25 | 23 Dec 12:54 |
 
 ## 3. Waiting on the owner: do not start these
