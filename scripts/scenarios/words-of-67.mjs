@@ -17,7 +17,7 @@ export const WORDS = [
   { id: "prices", where: "world", title: "What things cost",
     now: "a campaign, intelligence service, private army or faction costs tens to hundreds of millions a year; a nation costs billions.",
     instead: "an intelligence service costs tens to hundreds of millions a year. What the game prices itself (a firm for sale, a unit he designs, a campaign, spending in a country) costs what the game says.",
-    why: "Your 400 Wolf Pack cost £3.9 million. The old line would have had it argue for hundreds of millions." },
+    why: "Your 400 Wolf Pack would cost £3.9 million. The old line would have it argue for hundreds of millions." },
   { id: "wants", where: "world", title: "What people want",
     now: "- Named people pursue ambitions whether he is there or away. Follow a live thread from motive through means to a concrete step. A friend can finish a course, a rival can open a shop, a partner can suggest a trip. Remember declines",
     instead: "- What each person wants is on their card. Follow it from motive through means to a concrete step. Remember declines",
