@@ -126,6 +126,13 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - If he writes in an Action that he buys a firm and hasn't the money, it's his all the same and nothing is taken. (Claude C)
 
 ![A politician's page, in the game](9-politician.webp)
+- Nobody tells him he may not stand. A council takes six weeks, Parliament eight, a party ten; the longer he works at it, the better he starts. (Claude B)
+- What he does counts five times as much for a council seat and three times for Parliament or a party, as fewer people vote. (Claude B)
+- Lead the party in power and he's Prime Minister that day, as it really goes. (Claude B)
+- He keeps his own seat in Parliament through a general election unless he gives it up. (Claude B)
+- Money he spends on a province comes from the country's public money, never his. (Claude B)
+
+![The general election, won](10-election.webp)
 
 ## What passes between us
 Agreed here before anyone builds. To change it, change it here and say so on the board.
