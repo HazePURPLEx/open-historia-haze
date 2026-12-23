@@ -57,7 +57,7 @@ export function PlaceCard({ view, within = [], back = "", by = "", since = "", n
       {past && <Line name={past.name} line={past.line} since={since} />}
       {back && !his.length && <Row row={{ key: "his", name: "Yours here", say: "Nothing yet" }} />}
     </dl>
-    {mine.length > 0 && <Titled name="Yours here"><dl>{mine.map((one, at) => <div key={`${one.kind}:${one.name}:${at}`} data-row="his"><dt data-no-translate>{one.name}{one.count > 1 ? ` ×${one.count}` : ""}</dt><dd data-no-translate>{one.open && onOpen ? <button type="button" className="oh-flat-row" onClick={() => onOpen(one)}>{one.say || "›"}</button> : one.say}</dd></div>)}</dl></Titled>}
+    {mine.length > 0 && <Titled name="Yours here"><dl>{mine.map((one, at) => <div key={`${one.kind}:${one.name}:${at}`} data-row="his"><dt data-no-translate>{one.name}{one.count > 1 && !["movement", "faith"].includes(one.kind) ? ` ×${one.count}` : ""}</dt><dd data-no-translate>{one.open && onOpen ? <button type="button" className="oh-flat-row" onClick={() => onOpen(one)}>{one.say || "›"}</button> : one.say}</dd></div>)}</dl></Titled>}
     {(rest.length > ROWS || his.length > HIS) && <button type="button" className="oh-flat-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}
     {only.length > 0 && <Titled name="Only you see this"><dl>{only.map((row) => <React.Fragment key={row.key}><Row row={row} />{row.note && <p data-no-translate>{row.note}</p>}</React.Fragment>)}</dl></Titled>}
     {view.log?.length > 0 && <Titled name="What happened here"><ul className="oh-flat-log">{view.log.map((row, at) => <li key={`${row.date}:${at}`} data-no-translate><time>{formatGameDateReadable(row.date, "D MMM") || row.date}</time> {row.what}</li>)}</ul></Titled>}

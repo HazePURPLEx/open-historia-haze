@@ -77,9 +77,9 @@
 .oh-power .oh-war-form .oh-power-quiet { white-space: normal; }
 .oh-war-form { border-left: 2px solid var(--line); display: grid; gap: .6rem; margin-top: .8rem; padding-left: .9rem; }
 .oh-war-form form { display: flex; flex-wrap: wrap; gap: .5rem; }
-.oh-war-form select, .oh-war-form input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); flex: 1 1 11rem; font: inherit; font-size: .92rem; min-height: 2.6rem; min-width: 0; padding: .45rem .7rem; }
+.oh-war-form select, .oh-war-form input, .oh-take select { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); flex: 1 1 11rem; font: inherit; font-size: .92rem; min-height: 2.6rem; min-width: 0; padding: .45rem .7rem; }
 .oh-war-form input { flex: 0 1 7rem; }
-.oh-war-form option { background: #171b20; }
+.oh-war-form option, .oh-take option { background: #171b20; }
 .oh-war-part .oh-person-press button { border-color: rgba(244, 241, 234, .3); }
 .oh-war-army .oh-person-press { margin-top: .45rem; }
 .oh-own-army .oh-war-form > :is(select, input) { width: 100%; }
@@ -95,6 +95,14 @@
 .oh-stand-ask label { color: var(--soft); display: grid; font-size: .82rem; font-weight: 600; gap: .25rem; }
 .oh-stand-ask input, .oh-stand-ask select { min-width: 0; width: 100%; }
 .oh-power .oh-stand form p b { color: var(--ink); }
+.oh-stand form > label { color: var(--soft); display: grid; font-size: .82rem; font-weight: 600; gap: .25rem; }
+.oh-power .oh-stand form textarea { margin: 0; }
+.oh-movement { border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
+.oh-movement-side { color: var(--soft); font-size: .92rem; margin-top: .8rem; }
+.oh-movement-side .oh-person-press { margin-top: .4rem; }
+.oh-take { margin-top: .6rem; }
+.oh-power .oh-take > p { margin: .7rem 0; }
+.oh-power .oh-take p b { color: var(--ink); }
 
 @media (max-width: 760px) {
   .oh-power .ohc-header { padding: .8rem 4rem .8rem 1rem; }

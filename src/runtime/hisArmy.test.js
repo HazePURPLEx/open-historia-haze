@@ -7,6 +7,9 @@ import assert from "node:assert/strict";
 import { runDays } from "./countryDays.js";
 import { addGameDays } from "./gameDates.js";
 import { gripOf } from "./grip.js";
+import { advisorOfficeText } from "./hisOffice.js";
+import { countriesHeLeads, frontedFor, leaderOf } from "./leadersChanged.js";
+import { withStand } from "./races.js";
 import { armyGrammar, armyName, canMarchOn, fileArmyReply, forcesOf, marchOdds, marchesOf, saysIn, withWarOrder, withoutMarch } from "./hisPart.js";
 import { normalizeForces } from "./warForces.js";
 import { landOf } from "./warLand.js";
@@ -60,7 +63,13 @@ test("he sends his own army into a country, and it takes it, holds it, and it is
   assert.equal(grip.value, 100);
   assert.equal(grip.title, "In charge");
   assert.ok(grip.rows.find((row) => row.key === "hold").why.includes("Your army holds it"));
-  assert.equal(saysIn(after, "Small", { date: "2016-09-01", player: ME }).how, "grip", "its own army does as he says");
+  assert.equal(saysIn(after, "Small", { date: "2016-09-01", player: ME }).how, "leads", "its own army does as he says");
+  // Its laws, its money and who stands in front of it are his too (races.js, takeover.js).
+  assert.deepEqual(countriesHeLeads(after, ME), ["Small"]);
+  assert.match(advisorOfficeText(after, ME), /His own army holds Small, and he rules it\..*\[LAW\]/);
+  const fronted = withStand(after, { for: "rule", country: "Small", front: "Ann Other" }, { date: "2016-10-01", player: ME }).world;
+  assert.equal(leaderOf(fronted, "Small").name, "Ann Other"); assert.deepEqual(frontedFor(fronted), [{ country: "Small", front: "Ann Other" }]);
+  assert.match(advisorOfficeText(fronted, ME), /runs Small from behind Ann Other/);
   // Nobody of his is lost, and all are home.
   assert.equal(forcesOf(after, { date: "2016-10-01" })[0].free, 40000);
   // No country's army was made of it.
