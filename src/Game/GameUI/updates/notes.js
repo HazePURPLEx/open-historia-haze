@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/marketRegistry.js (docs/integration/firms-at-home/README.md).
+  {
+    id: "2026-12-listed-companies-abroad",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Listed companies all over the world",
+      items: [
+        "The companies on the stock market used to be British, every one. Now about half are abroad: robots in Osaka, medicine in Basel, ships in Rotterdam.",
+        "Take one over and it stands on the map where it really is, with its people, and gives that country work.",
+        "You can search them by country too. In a game whose market is already open, they stay where they were.",
+      ],
+    }],
+  },
   // runtime/laterYears.js.
   {
     id: "2026-12-years-ahead",
@@ -113,6 +127,7 @@ const NEW_UPDATES = [
         "The rules of your story now call you by your name. They used to have a blank where it goes.",
         "Your story can't take back what you've won. An old rule said a person has no party or government: your seat, your party, your movement and your army are yours.",
         "Power and your Character page stand beside your Advisor now, not over him, and Escape closes them.",
+        "Once something has happened, a deal or a storyline no longer says it's still to come, so it isn't told to you as new a second time.",
       ],
     }],
   },

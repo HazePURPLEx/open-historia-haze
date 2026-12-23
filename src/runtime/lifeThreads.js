@@ -76,7 +76,8 @@ export const lifeThreads = (events, { date = "", dropped = null } = {}) => {
   const gone = droppedNames(dropped);
   const threads = new Map();
   const told = list(events)
-    .map((event, index) => ({ event, index, thread: event?.life === "life" && isGameDate(event?.date) ? normalizeThread(event.thread) : null }))
+    .map((event, index) => ({ event, index, thread: event?.thread && isGameDate(event?.date) ? normalizeThread(event.thread) : null }))
+    .filter(({ event, thread }) => event?.life === "life" || thread?.step !== "new")
     .filter(({ event, thread }) => thread && !(isGameDate(date) && compareGameDates(event.date, date) > 0))
     .sort((a, b) => compareGameDates(a.event.date, b.event.date) || ORDER[a.thread.step] - ORDER[b.thread.step] || a.index - b.index);
   for (const { event, thread } of told) {
@@ -151,8 +152,8 @@ export const skipThreadsBlock = (events, { player = "the player", date = "", dro
   return [
     `[Storylines of ${player}'s Life]`,
     ...(open.length ? open : ["None open yet."]),
-    "The people in these act in the period as they would from what stands above: that comes before anything newly made up. One moves only where something in the period moves it; leave the others out. Never drag one out, never end one just to tidy up, and never write what he decides in it.",
-    "The event of his life that moves one says so in thread: its number above, with moved and how it stands now in one sentence (1 | moved | …), or with ended once it is settled for good (1 | ended | …). An event may start one, by a short plain name (the name | new | how it stands), never a second one for something above, and only where something he did or that really happened to him leaves something open that will matter again: a promise, an offer, a grudge, a secret, talk about something he made. One or two new ones a month are plenty; most events carry none and leave thread out.",
+    "The people in these act in the period as they would from what stands above and the events since: that comes before anything newly made up. One moves only where something in the period moves it; leave the others out. Never drag one out, never end one just to tidy up, and never write what he decides in it.",
+    "The event of his life that moves one says so in thread: its number above, with moved and how it stands now in one sentence (1 | moved | …), or with ended once it is settled for good (1 | ended | …). An event may start one, by a short plain name (the name | new | how it stands), never a second one for something above, and only where something he did or that really happened to him leaves something open that will matter again: a promise, an offer, a grudge, a secret, talk about something he made. One or two new ones a month are plenty; most events carry none.",
   ].join("\n");
 };
 

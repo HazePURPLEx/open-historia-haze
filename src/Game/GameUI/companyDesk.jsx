@@ -338,8 +338,8 @@ const MarketSearch = ({ world, game, locked, desk, fmt }) => {
   return (
     <div style={card} aria-label="Find a listed company">
       <strong style={{ fontSize: "0.9rem" }}>Listed companies</strong>
-      <div style={{ ...soft, margin: "0.2rem 0 0.4rem" }}>{`Search by name, ticker, sector or city. Prices are simulated from each company's earnings, debt and sector, not real quotes. Sectors: ${SECTORS.map((row) => row.label).join(", ")}.`}</div>
-      <input aria-label="Search listed companies" placeholder="Robotics, NSTR, Leeds…" value={query} onChange={(event) => setQuery(event.target.value)} style={{ ...field, width: "100%" }} />
+      <div style={{ ...soft, margin: "0.2rem 0 0.4rem" }}>{`Search by name, ticker, sector, city or country. Prices are simulated from each company's earnings, debt and sector, not real quotes. Sectors: ${SECTORS.map((row) => row.label).join(", ")}.`}</div>
+      <input aria-label="Search listed companies" placeholder="Robotics, NSTR, Leeds, Japan…" value={query} onChange={(event) => setQuery(event.target.value)} style={{ ...field, width: "100%" }} />
       {found.map((row) => {
         const quote = quoteOf(preview, row.id, date);
         return (
