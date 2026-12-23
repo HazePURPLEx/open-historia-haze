@@ -151,7 +151,7 @@
   .oh-power-two { gap: .7rem; }
   .oh-power .oh-standing { gap: .3rem; }
   .oh-power .oh-standing > .oh-power-quiet { right: .9rem; top: .2rem; }
-  .oh-power .oh-power-climb { margin-top: .5rem; }
+  .oh-power .oh-power-climb { grid-template-columns: repeat(5, minmax(min-content, 1fr)); margin-top: .5rem; }
   .oh-power .oh-power-climb li { font-size: .75rem; overflow-wrap: normal; }
   .oh-power-why { gap: .4rem .9rem; margin-top: .6rem; }
   .oh-power-why dt { font-size: .82rem; line-height: 1.2; }
