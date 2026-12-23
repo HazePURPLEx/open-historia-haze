@@ -81,6 +81,7 @@ import { normalizeEventAgency } from "./eventAgency.js";
 import { storylineKindOf } from "./storylineKinds.js";
 import { isDissolvedPolity, buildOwnerAliasMap, createOwnerResolver, isRealCountryName, toCountryName } from "./ownerNames.js";
 import { foundPolityIfUnknown } from "./polityFounding.js";
+import { withNewLeaders } from "./leadersChanged.js";
 import { normalizeTerritoryBasis, screenTerritoryBasis } from "./territoryBasis.js";
 import { normalizeApplicationReceipt } from "./applicationReceipt.js";
 import { hasMalformedRelationSummary } from "./relationSummary.js";
@@ -5580,7 +5581,13 @@ export const mutateRuntimeDocument = (key, mutator, {
   }));
 };
 
-export const mutateWorldState = (mutator, options) => mutateRuntimeDocument("world", mutator, options);
+// Whatever changes who leads a country, what follows a new leader follows here (leadersChanged.js). `asItWas`: a change taken
+// back, which puts the records as they stood. (A time skip writes past this, and settles it by the day: gameplay.js.)
+export const mutateWorldState = (mutator, { asItWas = false, ...options } = {}) => mutateRuntimeDocument("world", asItWas || typeof mutator !== "function" ? mutator
+  : async (world) => {
+    const next = await mutator(world);
+    return next && next !== world ? withNewLeaders(world, next) : next;
+  }, options);
 export const mutateChatsState = (mutator, options) => mutateRuntimeDocument("chats", mutator, options);
 export const mutateEventsState = (mutator, options) => mutateRuntimeDocument("events", mutator, options);
 export const mutateActionsState = (mutator, options) => mutateRuntimeDocument("actions", mutator, options);

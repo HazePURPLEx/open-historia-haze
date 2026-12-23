@@ -31,6 +31,7 @@ import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileDealReply } from "../../runtime/deals.js";
 import { fileThreadReply } from "../../runtime/lifeThreads.js";
 import { fileVoteReply } from "../../runtime/votes.js";
+import { fileLawReply } from "../../runtime/hisOffice.js";
 import { withStatPushes } from "../../runtime/countrySums.js";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
@@ -42,7 +43,7 @@ import { fileHerRecognition, fileMirrorsReply, mirrorLinesIn } from "../../runti
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|LAW)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -175,9 +176,11 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       // And what he did for a side of a vote (runtime/votes.js), by the size his Advisor says it was.
       const voted = advisor && !fromSkip && /\[(?:PUSH|COUNTRY)\]/i.test(letGo.reply) ? fileVoteReply(letGo.world, letGo.reply, { date, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: letGo.world, changed: false, notes: [], reply: letGo.reply, stats: [] };
       if (voted.stats.length) voted.world = withStatPushes(voted.world, voted.stats, date);
-      const days = { ...scheduled, world: voted.world, reply: voted.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed };
+      // And a law of the country he leads (runtime/hisOffice.js), made as he decides it.
+      const lawful = advisor && !fromSkip && /\[LAW\]/i.test(voted.reply) ? fileLawReply(voted.world, voted.reply, { player, date, round: Number(game?.round) || 0 }) : { world: voted.world, changed: false, notes: [], reply: voted.reply };
+      const days = { ...scheduled, world: lawful.world, reply: lawful.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

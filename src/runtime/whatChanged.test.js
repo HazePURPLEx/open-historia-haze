@@ -1,0 +1,80 @@
+// What a time skip changed, in a few lines (whatChanged.js), how a country is told (countryTold.js) and what waits for him
+// (waiting.js). Run with: node --test src/runtime/whatChanged.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { sumsOf, withSumsAt, withSumsBegun, withSumsYours } from "./countrySums.js";
+import { advisorCountryBlock, countryChanged, countryView, skipCountryBlock } from "./countryTold.js";
+import { recordOfficeChange } from "./officeChanges.js";
+import { readPowerLine } from "./powerLines.js";
+import { roomToAsk, waitingFor } from "./waiting.js";
+import { whatChangedOn, withWhatChanged } from "./whatChanged.js";
+
+const UK = "United Kingdom", HE = "Rowan Marsh";
+const world = () => withSumsBegun({
+  person: { name: HE, home: UK }, groups: { [HE]: { kind: "person" } }, laws: [],
+  politicalActors: { schemaVersion: 1, byPolity: { [UK]: { politicalSystem: { type: "parliamentary_republic", representation: "electoral" }, leader: { name: "David Cameron", title: "Prime Minister" },
+    government: { approval: 42, stability: 80, headOfState: "Queen Elizabeth II", headOfGovernment: "David Cameron", rulingPartyIds: [] }, parties: [] } } },
+}, UK, "2016-02-20");
+const hit = (w, pushes, to = "2016-03-20") => withSumsAt(w, UK, to, pushes.map((push) => ({ date: "2016-03-01", ...push })));
+const span = { from: "2016-02-20", to: "2016-03-20", round: 3, player: HE };
+
+test("a quiet skip has nothing to say, and says nothing", () => {
+  const w = world(), after = withWhatChanged(w, withSumsAt(w, UK, "2016-03-20"), span);
+  assert.deepEqual(after.whatChanged.parts, []);
+  assert.deepEqual(whatChangedOn(after, "2016-03-20"), []);
+  const bare = { person: { name: HE } };
+  assert.equal(withWhatChanged(bare, bare, span), bare);
+});
+
+test("a country: the headlines that moved, by the most, each with why, and a crisis first", () => {
+  const w = world();
+  const lines = countryChanged(w, hit(w, [{ stat: "jobs", way: "down", size: "huge", kind: "heals", what: "the steelworks shut" }, { stat: "leader", to: 9, what: "your Action" }]), span);
+  assert.match(lines[0], /^The leader: a crisis\. Their own side is turning on them\.$/);
+  assert.match(lines[1], /^Support down \d+ to \d+: your Action$/);
+  assert.match(lines[2], /^Economy down \d+ to \d+: the steelworks shut$/);
+  assert.match(countryChanged(w, hit(w, [{ stat: "jobs", way: "down", size: "huge", kind: "lasts", what: "x" }], "2016-06-20"), span).find((line) => line.startsWith("Living")), /^Living down \d+ to \d+, as jobs fell$/);
+});
+
+test("the people who work for him are told of when they start to count", () => {
+  const w = world(), firm = { ...w, ventures: { ventures: [{ name: "Zed", stage: "growing", staff: 100000 }] } };
+  assert.deepEqual(countryChanged(w, withSumsYours(firm, UK), span), ["The people who work for you will lift jobs by 11 in time."]);
+  assert.match(countryChanged(withSumsYours(firm, UK), withSumsYours({ ...withSumsYours(firm, UK), ventures: { ventures: [] } }, UK), span)[0], /^Nobody works for you/);
+});
+
+test("politics: an office of his first, who leads his country, and a law made there; three lines at most", () => {
+  const w = world();
+  const mine = { ...recordOfficeChange(w, { polityKey: UK, office: "headOfGovernment", name: HE }).world, laws: ["A", "B", "C"].map((title) => ({ id: title, country: UK, title, text: "x", status: "in force", enacted: "2016-03-02" })) };
+  const page = whatChangedOn(withWhatChanged(w, mine, span), "2016-03-20");
+  assert.deepEqual(page, [{ system: "politics", title: "Politics", lines: ["You are Prime Minister of the United Kingdom.", "New law: A.", "New law: B."] }]);
+  assert.deepEqual(whatChangedOn(withWhatChanged(mine, w, span), "2016-03-20")[0].lines, ["You are no longer Prime Minister of the United Kingdom.", "David Cameron now leads the United Kingdom."]);
+  assert.deepEqual(whatChangedOn(withWhatChanged(w, mine, span), "2016-02-20"), [], "only under the turn that did it");
+});
+
+test("the country's page: words, five headlines, fifteen parts, and what moved each since the last skip", () => {
+  const w = world(), after = withWhatChanged(w, hit(w, [{ stat: "leader", way: "down", size: "large", what: "a scandal", date: "2016-03-19" }]), span);
+  const view = countryView(after, UK, { before: { now: after.whatChanged.was[UK] } });
+  assert.deepEqual(view.said, ["The economy is steady", "People live well enough", "Support for the government is shaky", "The country is calm"]);
+  assert.equal(view.heads.flatMap((head) => head.parts).length, 15);
+  const leader = view.heads.find((head) => head.key === "support").parts[0];
+  assert.deepEqual([leader.change, leader.log[0].what], [-10, "a scandal"]);
+  assert.equal(view.heads[0].parts[1].figure, "5.3% out of work");
+  assert.equal(countryView(w, "France"), null);
+});
+
+test("the AI is told the country in few words, by a line the reader reads, and only of one whose numbers are kept", () => {
+  const w = hit(world(), [{ stat: "leader", way: "down", size: "large", what: "a scandal at Number 10 that went on for weeks" }, { stat: "order", way: "down", size: "medium", what: "a rail strike" }]);
+  const skip = skipCountryBlock(w, UK, { date: "2016-03-20" });
+  assert.match(skip, /^\[Country\] United Kingdom: economy steady \(66\)/);
+  assert.match(skip, /Lately: leader down \(a scandal/);
+  assert.ok(skip.length < 780 && skipCountryBlock(w, UK, { orders: true }).length < 860 && advisorCountryBlock(w, UK).length < 720, `${skip.length} ${advisorCountryBlock(w, UK).length}`);
+  assert.equal(skipCountryBlock(w, "France"), "");
+  assert.deepEqual(readPowerLine("country | part: name | way: up | size: small | lasts: heals | on: 2016-03-02 | why: a good film"), { kind: "country", part: "name", way: "up", size: "small", lasts: "heals", on: "2016-03-02", why: "a good film" });
+});
+
+test("at most two things wait for his answer, and a crisis is one of them, whatever it is made of", () => {
+  assert.equal(roomToAsk(world()), 2);
+  const bad = hit(world(), [{ stat: "leader", to: 5, what: "x" }, { stat: "jobs", to: 5, what: "x" }]);
+  assert.equal(waitingFor(bad).length, 1);
+  assert.equal(roomToAsk(bad), 1);
+  assert.ok(sumsOf(bad, UK));
+});

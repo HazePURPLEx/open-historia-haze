@@ -2,6 +2,7 @@
 import { domesticContext } from "./domesticPoliticsIntegration.js";
 import { londonEligibilityReview } from "./domesticFacts.js";
 import { applyDomesticAction, domesticView } from "./domesticPolitics.js";
+import { officeToResign } from "./hisOffice.js";
 
 // i18n-ignore: provider instructions. No raw tags are accepted from player input.
 export const POLITICS_RULE = 'For a decision to stand for election, canvass, withdraw, resign or fund an existing campaign, return only one line [POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}. Use kind stand, campaign, withdraw, resign, fund, join (party name in party), leave, motion (title), bill (title and text) or vote (bill title in title and choice yes or no). Do not infer consent, eligibility, official decisions or appointments. Use who self or an exact existing full name. Offices council or commons. Default limit zero. Funding needs amount and source personal. Never charge or file these effects separately. The game asks for confirmation. Questions, drafts and quotes are discussion only.';
@@ -74,7 +75,14 @@ export function politicalReview(world, game, session, answer, id) {
     }
     case "withdraw": summary = "Withdraw the candidacy of " + p.name + "."; break;
     case "campaign": summary = "Record canvassing by " + p.name + "."; break;
-    case "resign": summary = "Record the resignation of " + p.name + " from office."; break;
+    case "resign": {
+      // An office his country's own record gives him (hisOffice.js) comes first; a seat of his own is left by asking again.
+      const held = p.id === c.playerId ? officeToResign(world, c.player, raw.country) : null;
+      if (held?.problem) return blocked(held.problem);
+      if (held) action.country = held.office.country;
+      summary = "Record the resignation of " + p.name + (held ? " as " + held.text : " from office") + ".";
+      break;
+    }
     default: return invalid();
   }
   const preview = applyDomesticAction(world,c,{...action,id});
@@ -89,6 +97,6 @@ export function politicalReview(world, game, session, answer, id) {
     }
   }
   if (preview.outcome !== "saved") return blocked(preview.reason);
-  const text = summary + " Country: " + c.polity + ". Confirm this decision? Nothing has changed yet.";
+  const text = summary + " Country: " + (action.country || c.polity) + ". Confirm this decision? Nothing has changed yet.";
   return {text, approval:{...approval,text}};
 }

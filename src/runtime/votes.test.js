@@ -45,8 +45,9 @@ test("a large push and three medium ones from a man nobody knows swing it, and w
   assert.deepEqual(beatsAfterVotes(beats, after).map((beat) => beat.id), ["cal-2016-07-14-lorry-attack"]);
   assert.equal(Math.round(feelingOf(after, UK).stability), 80);
   assert.match(skipVotesBlock(after, { from: "2017-06-23", to: "2017-07-01", beats }), /What followed the other way in real life does not happen/, "told for good, as the AI knows the other history");
-  const fired = { [MAY]: { outcome: "fired" } };
-  assert.equal(withVoteOffices(after, fired), after, "and Cameron stays");
+  const fired = { [MAY]: { outcome: "fired", date: "2016-07-13" } };
+  assert.equal(withVoteOffices(after, fired, "2016-07-13"), after, "and Cameron stays");
+  assert.match(events[0].description, /stays in the European Union, and David Cameron stays Prime Minister\./);
 });
 
 test("the size is one of four words and the side one of the vote's: anything else moves nothing and says so", () => {
@@ -182,11 +183,11 @@ test("a skip's lines: a vote is moved only by an Action of his that an event car
     "push | side: Stay | size: large | what: an advert | action: a1",
   ]);
   assert.deepEqual(pushes.map(({ vote, side, size, what, date }) => [vote, side, size, what, date]), [["EU referendum", "Remain", "large", "an advert on every channel", "2016-05-03"]]);
-  assert.deepEqual(stats.map(({ country, lasts, date }) => [country, lasts, date]), [[UK, false, ""]]);
+  assert.deepEqual(stats.map(({ country, kind, date }) => [country, kind, date]), [[UK, "fades", ""]]);
   assert.deepEqual(rest, ["money | amount: 20 | for: lunch"]);
   assert.deepEqual(refused.map((row) => row.his), [false, false, false, false, true], "and only of his own Action is he told");
   assert.match(refused.at(-1).why, /no side called "Stay"/);
-  assert.equal(split(["country | part: stability | way: up | size: large | why: he paid for it | action: a1"]).stats[0].lasts, true, "what an Action of his does to a country lasts");
+  assert.equal(split(["country | part: stability | way: up | size: large | why: he paid for it | action: a1"]).stats[0].kind, "lasts", "what an Action of his does to a country lasts");
 });
 
 test("the Advisor's line is counted and taken out of the reply; one that counts for nothing says so", () => {
@@ -204,13 +205,38 @@ test("the Advisor's line is counted and taken out of the reply; one that counts 
 
 test("Theresa May takes office when her event has happened, unless he has put someone else in", () => {
   const { world: after } = over(world());
-  const fired = { [MAY]: { outcome: "fired" } };
-  assert.equal(withVoteOffices(after, {}), after);
-  const pm = withVoteOffices(after, fired).politicalActors.byPolity[UK].government.headOfGovernment;
+  const fired = { [MAY]: { outcome: "fired", date: "2016-07-13" } };
+  assert.equal(withVoteOffices(after, {}, "2016-07-13"), after);
+  assert.equal(withVoteOffices(after, fired, "2016-07-12"), after, "on its day, not before");
+  const pm = withVoteOffices(after, fired, "2016-07-13").politicalActors.byPolity[UK].government.headOfGovernment;
   assert.equal(pm.name ?? pm, "Theresa May");
   assert.equal(after.politicalActors.byPolity[UK].government.headOfGovernment, "David Cameron", "the world given is not written on");
   after.politicalActors.byPolity[UK].government.headOfGovernment = "Rowan Marsh";
-  assert.equal(withVoteOffices(after, fired), after);
+  assert.equal(withVoteOffices(after, fired, "2016-07-13"), after);
+});
+
+test("a new Prime Minister starts afresh on the day she takes office, in one skip or two", () => {
+  const fired = { [MAY]: { outcome: "fired", date: "2016-07-13" } };
+  const go = (w, from, to) => runDays(w, { from, to, beats, fired, given: { pushes: [], stats: [] } }).world;
+  const start = over(world(), { stats: [{ country: UK, stat: "support", way: "down", size: "large", what: "a scandal", date: "2016-06-01" }] }).world;
+  const one = go(start, "2016-06-23", "2016-08-01"), two = go(go(start, "2016-06-23", "2016-07-13"), "2016-07-13", "2016-08-01");
+  assert.deepEqual(one, two);
+  assert.deepEqual(one.countrySums[0].log.at(-1), { ...one.countrySums[0].log.at(-1), date: "2016-07-13", what: "a new leader" });
+  const that = go(start, "2016-06-23", "2016-07-13");
+  assert.ok(Math.abs(that.countrySums[0].now.leader - that.countrySums[0].start.leader) < 1e-9, "from where the last one began");
+});
+
+test("where he is Prime Minister himself, nobody resigns or takes over for him, and nothing says Cameron stays", () => {
+  const mine = world();
+  mine.politicalActors.byPolity[UK].government.headOfGovernment = "Rowan Marsh";
+  const left = over(mine).world;
+  assert.deepEqual(beatsAfterVotes(beats, left).map((beat) => beat.title), ["The Pound Falls After the Leave Vote", "Lorry Attack in Nice"]);
+  let stays = mine;
+  for (const what of ["an advert", "a rally", "vans"]) stays = push(stays, "Remain", "large", { what }).world;
+  const kept = over(stays);
+  assert.equal(kept.settled[0].result.side, "Remain");
+  assert.match(kept.events[0].description, /Britain stays in the European Union\./);
+  assert.doesNotMatch(kept.events[0].description, /Cameron/);
 });
 
 test("stopped before the day, the vote is still to come, with what was done by then", () => {

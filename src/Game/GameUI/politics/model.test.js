@@ -16,8 +16,8 @@ const world = {
 const records = { polity, chamber: assessPoliticalLegislativeCoverage(actor),
   careers: [{ personId: "s", name: "Alex", approval: 90 }], parties: [{ name: "hidden" }] };
 
-test("all eight destinations have unique IDs in the given order", () => {
-  assert.equal(new Set(POLITICS_GROUP[2]).size, 8);
+test("all nine destinations have unique IDs in the given order", () => {
+  assert.equal(new Set(POLITICS_GROUP[2]).size, 9);
   assert.deepEqual(POLITICS_GROUP[2], POLITICS_TABS.map(([id]) => id));
 });
 test("unresolved and shared contexts do not present personal records", () => {
