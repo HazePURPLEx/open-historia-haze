@@ -2,7 +2,7 @@
 // "How can we create formations as well?" (HazePURPLEx, 2026-12-23 14:25; docs/integration/units/plan.md, step 2). Who is in one, where they
 // stand, who leads it and how it fights, with a small picture of it as he presses. He sends it by its name (OwnArmy.jsx), and can change how it
 // fights while it is at war (WarPart.jsx). What each way does is runtime/formations.js and wars.js: nobody is moved by hand.
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { formationNamed, leadersOf, normalizeFormations, SHAPES, SPOTS } from "../../../runtime/formations.js";
 import { withWarOrder } from "../../../runtime/hisPart.js";
 import { placesIn } from "./placesIn.js";
@@ -38,16 +38,18 @@ function Edit({ world, forces, had, busy, write, onDone }) {
 }
 
 export function Formations({ world, forces, busy, write }) {
-  const [open, setOpen] = useState(""), formations = normalizeFormations(world?.hisFormations);
+  const [open, setOpen] = useState(""), formations = normalizeFormations(world?.hisFormations), all = useRef(null);
+  // (The form he was at the foot of is gone: what he made comes into view.)
+  const done = () => { setOpen(""); requestAnimationFrame(() => all.current?.scrollIntoView({ block: "center" })); };
   if (!forces.length && !formations.length) return null;
-  return <div className="oh-formations">
+  return <div className="oh-formations" ref={all}>
     {formations.length > 0 && <small>Formations</small>}
     {formations.map((one) => { const who = one.parts.map((part) => ({ part, force: forces.find((force) => force.id === part.id) })).filter(({ force }) => force); return <div key={one.id}>
       <div className="pol-line oh-army-line"><span><i className="oh-form-badges">{who.slice(0, 3).map(({ force }) => <span className="oh-army-badge" key={force.id}><UnitBadge badge={force.badge} /></span>)}</i><span><b data-no-translate>{one.name}</b><em><span>{SHAPES[one.shape].label}</span><span data-no-translate>{`${one.leader ? `, led by ${one.leader}` : ""} · ${who.map(({ part, force }) => `${count(part.count || force.count)} ${force.name}`).join(", ") || "nobody left in it"}`}</span></em></span></span>
         <b><button type="button" className="oh-power-quiet" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}>Change</button></b></div>
-      {open === one.id && <Edit world={world} forces={forces} had={one} busy={busy} write={write} onDone={() => setOpen("")} />}
+      {open === one.id && <Edit world={world} forces={forces} had={one} busy={busy} write={write} onDone={done} />}
     </div>; })}
-    {open === "new" ? <Edit world={world} forces={forces} had={null} busy={busy} write={write} onDone={() => setOpen("")} />
+    {open === "new" ? <Edit world={world} forces={forces} had={null} busy={busy} write={write} onDone={done} />
       : forces.length > 0 && <button type="button" className="oh-power-quiet" onClick={() => setOpen("new")}>Make a formation</button>}
   </div>;
 }

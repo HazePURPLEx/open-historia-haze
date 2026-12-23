@@ -80,6 +80,8 @@ const NEW_UPDATES = [
         "When the story changed something about you or your people but wrote it down in the wrong place, the game threw it away. Now it's kept, on the right page.",
         "Your Advisor and the story are told the same facts in fewer words, so what's new costs you less to play: your seat, your army, your firms.",
         "The rules of your story now call you by your name. They used to have a blank where it goes.",
+        "Your story can't take back what you've won. An old rule said a person has no party or government: your seat, your party, your movement and your army are yours.",
+        "Power and your Character page stand beside your Advisor now, not over him, and Escape closes them.",
       ],
     }],
   },
