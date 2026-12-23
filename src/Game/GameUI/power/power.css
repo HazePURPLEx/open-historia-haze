@@ -82,6 +82,10 @@
 .oh-war-form option { background: #171b20; }
 .oh-war-part .oh-person-press button { border-color: rgba(244, 241, 234, .3); }
 .oh-war-army .oh-person-press { margin-top: .45rem; }
+.oh-own-army .oh-war-form > :is(select, input) { width: 100%; }
+.oh-own-army .oh-march-odds b { color: var(--ink); }
+.oh-own-army .is-good { color: #86efac; }
+.oh-own-army .is-bad { color: #fdba74; }
 .oh-war-error { color: #f28b82 !important; }
 
 @media (max-width: 760px) {

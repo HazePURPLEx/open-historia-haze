@@ -1,0 +1,172 @@
+/*! Open Historia — an army of his own: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/hisArmy.test.js
+// (docs/integration/war-rework/plan.md: "make it a side of its own ... a country it takes is yours, grip 100".) On wars.test.js's small
+// made-up map: Small lies between Big and Friend, and he lives in Far, out to sea.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runDays } from "./countryDays.js";
+import { addGameDays } from "./gameDates.js";
+import { gripOf } from "./grip.js";
+import { armyGrammar, armyName, canMarchOn, fileArmyReply, forcesOf, marchOdds, marchesOf, saysIn, withWarOrder, withoutMarch } from "./hisPart.js";
+import { normalizeForces } from "./warForces.js";
+import { landOf } from "./warLand.js";
+import { normalizeWarOrders } from "./warOrders.js";
+import { normalizeWarRecords } from "./warRecord.js";
+import { heldByHim, hisArmies, leadsOf, takenByHim } from "./wars.js";
+import { hisArmiesSaid, skipWarsBlock, splitArmyLines, warCards, warsChanged, warsForAdvisor } from "./warsTold.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
+
+const square = (id, x, y, owner) => ({ properties: { id, name: `${owner} ${id}`, owner }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } });
+const rows = [];
+for (let x = 0; x < 12; x += 1) for (let y = 0; y < 3; y += 1) rows.push(square(`${x}-${y}`, x, y, x < 5 ? "Big" : x < 8 ? "Small" : "Friend"));
+rows.push(square("far", 40, 0, "Far"));
+const cities = [["Bigton", 1.5, 1.5], ["Smallton", 6.5, 1.5], ["Friendton", 10.5, 1.5], ["Farton", 40.5, 0.5]].map(([name, lng, lat]) => ({ name, lng, lat, population: 1000, capital: true }));
+const land = landOf({ features: rows }, cities);
+const START = "2016-03-01", ME = "Zed Smith", ARMY = "The Vanguard";
+const army = (size, quality = 50, reach = 10) => ({ size, quality, reach, condition: 100, called: 0 });
+const actor = (name) => ({ polityKey: name, politicalSystem: { type: "republic" }, government: { headOfState: `${name}'s leader`, approval: 50, stability: 60 }, leader: { name: `${name}'s leader` } });
+const guards = (staff) => ({ id: "g", name: "Zed Guard", kind: "security", stage: "growing", staff, audience: 5 });
+const squad = { id: "b1", name: "Sentinels", size: "robot", mark: 3, status: "ready", count: 40, worker: true, does: "" };
+const treaty = { agreements: [{ id: "t", type: "mutual_defense", status: "active", title: "The Pact", parties: ["Small", "Friend"] }] };
+const world = ({ staff = 40000, builds = [], forces = {}, ...more } = {}) => ({
+  person: { name: ME, home: "Far", stats: [], values: {} }, regionOwnershipOverrides: Object.fromEntries(rows.map(({ properties }) => [properties.id, properties.owner])), regionSovereigntyOverrides: {},
+  politicalActors: { schemaVersion: 6, byPolity: Object.fromEntries(["Big", "Small", "Friend", "Far"].map((name) => [name, actor(name)])) },
+  forces: { Big: army(100), Small: army(20), Friend: army(300, 70, 50), Far: army(500, 80, 90), ...forces }, character: { builds, identities: [], businesses: [] }, ventures: { ventures: staff ? [guards(staff)] : [] }, circle: { people: [] }, wars: [], ...more,
+});
+const play = (from, cuts, date = START) => cuts.reduce(({ now, at }, days) => {
+  const to = addGameDays(at, days), next = JSON.parse(JSON.stringify(runDays(now, { from: at, to, land, given: {} }).world));
+  next.wars = normalizeWarRecords(next.wars); next.forces = normalizeForces(next.forces); next.warOrders = normalizeWarOrders(next.warOrders);
+  if (!next.warOrders.length) delete next.warOrders;
+  return { now: next, at: to };
+}, { now: from, at: date }).now;
+const march = (w, row = {}) => withWarOrder(w, { do: "march", country: "Small", as: ARMY, ...row }, { date: START, player: ME });
+const own = (w) => w.wars.find((war) => war.own);
+
+test("he sends his own army into a country, and it takes it, holds it, and it is his", () => {
+  const sent = march(world());
+  assert.equal(sent.note, "The Vanguard: 40,000 guards of Zed Guard, off to Small");
+  assert.deepEqual(marchesOf(sent.world), [{ war: "own-small-2016-03-01", as: ARMY, country: "Small", what: ["40,000 guards of Zed Guard"] }]);
+  assert.equal(forcesOf(sent.world, { date: START })[0].free, 0, "they are on their way");
+  const after = play(sent.world, [200]), war = own(after);
+  assert.equal(war.status, "ended");
+  assert.deepEqual(leadsOf(war), [ARMY, "Small"]);
+  assert.equal(heldByHim(after, "Small"), 1);
+  assert.ok(takenByHim(after, "Small"));
+  // The land is held, and stays whose it was.
+  const taken = Object.entries(after.regionOwnershipOverrides).filter(([, who]) => who === ARMY);
+  assert.equal(taken.length, 9);
+  assert.ok(taken.every(([id]) => after.regionSovereigntyOverrides[id] === "Small"));
+  const grip = gripOf(after, "Small", { date: "2016-09-01", player: ME, people: [] });
+  assert.equal(grip.value, 100);
+  assert.equal(grip.title, "In charge");
+  assert.ok(grip.rows.find((row) => row.key === "hold").why.includes("Your army holds it"));
+  assert.equal(saysIn(after, "Small", { date: "2016-09-01", player: ME }).how, "grip", "its own army does as he says");
+  // Nobody of his is lost, and all are home.
+  assert.equal(forcesOf(after, { date: "2016-10-01" })[0].free, 40000);
+  // No country's army was made of it.
+  assert.equal(after.forces[ARMY], undefined);
+});
+
+test("it comes to the same however the skip is cut", () => {
+  const sent = march(world({ builds: [squad] })).world, facts = (w) => JSON.stringify([w.wars, w.forces, w.countrySums, w.regionOwnershipOverrides, w.regionSovereigntyOverrides]);
+  const whole = facts(play(sent, [150]));
+  for (const cut of [[1, 149], [40, 60, 50], Array(30).fill(5)]) assert.equal(facts(play(sent, cut)), whole);
+});
+
+test("one too small takes nothing, and a country's friends throw a larger one out", () => {
+  const few = play(march(world({ staff: 500 })).world, [90]);
+  assert.equal(heldByHim(few, "Small"), 0);
+  assert.equal(own(few).status, "active");
+  const friends = play(march(world(treaty)).world, [120]), war = own(friends);
+  assert.ok(war.fight.news.some((one) => one.did === "joined" && one.who === "Friend"));
+  assert.equal(heldByHim(friends, "Small"), 0);
+  assert.equal(gripOf(friends, "Small", { date: "2016-07-01", player: ME, people: [] }).value < 100, true);
+});
+
+test("the odds he is told are what the war weighs", () => {
+  const w = world(treaty), going = forcesOf(w, { date: START }).map((one) => ({ ...one, count: one.free })), odds = marchOdds(w, "Small", going);
+  assert.deepEqual([odds.yours, odds.theirs, odds.enough, odds.friends], [60000, 15000, true, ["Friend"]]);
+  assert.ok(odds.all > odds.theirs && !odds.enoughForAll);
+  assert.equal(marchOdds(world(), "Small", going).enoughForAll, true);
+});
+
+test("a country with nuclear weapons is never entered on an order; an Action does it", () => {
+  const nuclear = world({ regionOwnershipOverrides: { ...Object.fromEntries(rows.map(({ properties }) => [properties.id, properties.owner === "Small" ? "Israel" : properties.owner])) } });
+  assert.match(march(nuclear, { country: "Israel" }).problem, /nuclear weapons.*Action/);
+  assert.ok(!canMarchOn(nuclear).includes("Israel"));
+  const line = "army | do: march | country: Israel | name: all | as: The Vanguard | action: a-1", events = [{ date: "2016-03-04", impacts: { actionIds: ["a-1"] } }];
+  const his = splitArmyLines(nuclear, [line], { events, orders: ["a-1"], from: START, to: "2016-04-01", land });
+  assert.deepEqual(his.ops.map(({ do: what, date, country, as, thousands }) => [what, date, country, as, thousands]), [["march", "2016-03-04", "Israel", ARMY, 60]]);
+  const after = runDays(nuclear, { from: START, to: "2016-04-01", land, given: { wars: his.ops } }).world;
+  assert.equal(own(after).startedDate, "2016-03-04");
+  // And the story's own line sends nobody.
+  const story = splitArmyLines(nuclear, [line.replace(" | action: a-1", "")], { events, orders: ["a-1"], from: START, to: "2016-04-01", land });
+  assert.equal(story.ops.length, 0);
+  assert.equal(story.refused.length, 1);
+});
+
+test("he can call it off before it goes, bring it home after, and undo the word", () => {
+  const w = world(), sent = march(w).world;
+  assert.equal(withoutMarch(sent, "own-small-2016-03-01").warOrders.length, 0);
+  assert.equal(withWarOrder(sent, { do: "home" }, { date: START, player: ME }).world.warOrders.length, 0);
+  const kept = withRecordChange(w, sent, { source: "You (Wars)", date: START, round: 1, player: ME });
+  assert.deepEqual(normalizeWarOrders((undoRecordChange(kept, kept.recordChanges[0].id).world || {}).warOrders), []);
+  // Part of the way through: what it held is taken back, and it is over.
+  const day = addGameDays(START, 12), on = play(sent, [12]);
+  assert.ok(heldByHim(on, "Small") > 0 && heldByHim(on, "Small") < 1, `${heldByHim(on, "Small")}`);
+  const leave = withWarOrder(on, { do: "leave", country: ARMY }, { date: day, player: ME });
+  assert.match(leave.note, /is coming home/);
+  const home = play(leave.world, [30], day);
+  assert.equal(own(home).status, "ended");
+  assert.equal(heldByHim(home, "Small"), 0);
+  assert.deepEqual(home.regionOwnershipOverrides, w.regionOwnershipOverrides);
+});
+
+test("more of his join it there, and a country that listens to him comes in beside it", () => {
+  const on = play(march(world({ builds: [squad] }), { name: "Zed Guard" }).world, [6]), day = addGameDays(START, 6);
+  const more = withWarOrder(on, { do: "march", country: "Small", name: "Sentinels" }, { date: day, player: ME });
+  assert.match(more.note, /^The Vanguard: 40 Sentinels, off to Small/);
+  const both = play(more.world, [3], day);
+  assert.equal(both.wars.filter((war) => war.own).length, 1);
+  assert.deepEqual(own(both).fight.help.map((one) => one.force.name), ["Zed Guard", "Sentinels"]);
+});
+
+test("it is named as he says, then as the last one was, and never as a country", () => {
+  assert.equal(armyName(world(), ME), "Zed Smith's army");
+  const after = play(march(world()).world, [5]);
+  assert.equal(armyName(after, ME), ARMY);
+  assert.deepEqual(hisArmies(after), [ARMY]);
+  assert.match(march(world(), { as: "Friend" }).problem, /is a country's name/);
+  assert.match(march(world({ staff: 0 })).problem, /nobody free to send/);
+  assert.match(march(world(), { country: "Narnia" }).problem, /isn't a country on the map/);
+});
+
+test("his Advisor can send it, with a war on or none, and is told what it is and what it holds", () => {
+  const w = world(), grammar = armyGrammar(w, { date: START, player: ME, home: "Far" });
+  assert.match(grammar, /do: march \| country: <whose land>.*Zed Guard \(40000\)/);
+  assert.equal(armyGrammar(world({ staff: 0 }), { date: START, player: ME }), "");
+  const done = fileArmyReply(w, "At once.\n[ARMY] do: march | country: Small | name: all | as: The Vanguard", { date: START, player: ME });
+  assert.equal(done.reply, "At once.");
+  assert.match(done.notes[0], /off to Small/);
+  const after = play(done.world, [200]);
+  assert.equal(hisArmiesSaid(after), "The Vanguard is his own army: no country, and nobody's but his. It holds all of Small, and what he says goes there.");
+  assert.match(warsForAdvisor(after, { date: "2016-09-20", player: ME, home: "Far" }), /It holds all of Small/);
+  assert.equal(hisArmiesSaid(w), "");
+  // (No more than he agreed the wars may take of an Advisor message.)
+  assert.ok(warsForAdvisor(play(done.world, [6]), { date: addGameDays(START, 6), player: ME, home: "Far" }).length <= 1770);
+  const on = play(done.world, [6]);
+  assert.match(skipWarsBlock(on, play(on, [10], addGameDays(START, 6)), { from: addGameDays(START, 6), to: addGameDays(START, 16), home: "Far" }), /The Vanguard attacks, putting in all of it that is there/);
+});
+
+test("the Wars page has his own army on it, and what changed says it", () => {
+  const w = march(world()).world, on = play(w, [8]), card = warCards(on)[0];
+  assert.equal(card.own, true);
+  assert.match(card.armies[0].text, /^Yours, worth about 60,000 soldiers\. Fresh\.$/);
+  assert.deepEqual(card.yours.map(({ text, country }) => [text, country]), [["40,000 guards of Zed Guard", ARMY]]);
+  assert.match(warsChanged(w, on)[0], /The Vanguard in Small has begun/);
+});
+
+test("nobody fighting is said so, and what it holds is still his", () => {
+  const after = play(march(world()).world, [200]);
+  assert.match(warCards(after)[0].armies[0].text, /^Yours\. Nobody is fighting for it now\.$/);
+});

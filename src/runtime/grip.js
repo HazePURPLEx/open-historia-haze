@@ -13,7 +13,7 @@ import { hisOffices } from "./leadersChanged.js";
 import { personStatValue } from "./person.js";
 import { placeNamed } from "./regions/provinces.js";
 import { neededFor } from "./stateContracts.js";
-import { helpGiven } from "./wars.js";
+import { heldByHim, helpGiven, takenByHim } from "./wars.js";
 import { industryHold, lovedIn } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
 
@@ -34,6 +34,7 @@ export const STEPS = Object.freeze([
 export const GRIP_MOST = Object.freeze({ known: 15, business: 35, people: 30, hold: 20 });
 const AWAY = 0.5; // how much of his fame carries abroad
 const SEAT = Object.freeze({ 1: 4, 2: 6, 3: 9, 4: 13, 5: 20 }); // what one of his in power is worth, by how high they sit
+const GROUND = 20; // what his own army holds there, all of it
 const OWED = 3, TURF = Object.freeze({ held: 2, contested: 1 }), TURF_MOST = 6, GIFT = 2, GIFT_MOST = 8, OFFICE = 15;
 // Help sent to a country at war, in thousands of soldiers, and how well he is known there for it.
 const HELPED = [[20, 12], [5, 8], [1, 5], [0, 3]];
@@ -57,14 +58,14 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- Business: by how much of the country works for him.
   const staff = staffOf(world, country), loved = lovedIn(world?.ventures, country, home), jobs = bounded(jobsFrom(country, staff) / 2, 10) * loved;
   // --- His people in power, and what he holds over anybody there.
-  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), needed = [...neededFor(world?.deals, country, date), ...industryHold(world?.ventures, country, home)];
+  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...industryHold(world?.ventures, country, home)];
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved + stood, GRIP_MOST.known), why: [...(stood ? ["You sent help when it was at war"] : []), ...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },
     { key: "people", name: "Your people in power", got: bounded(his.reduce((sum, one) => sum + (SEAT[one.weight] || 0), 0), GRIP_MOST.people), why: his.map((one) => one.name) },
     { key: "hold", name: "What you hold over them", got: bounded(needed.reduce((sum, one) => sum + one.worth, 0) + owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...needed.map((one) => one.what), ...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
   ].map((row) => ({ ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));
-  const sum = rows.reduce((total, row) => total + row.got, 0), value = office?.leads ? 100 : bounded(sum + (office ? OFFICE : 0), 99);
+  const sum = rows.reduce((total, row) => total + row.got, 0), value = office?.leads || taken ? 100 : bounded(sum + (office ? OFFICE : 0), 99);
   const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE, unseen = step === 0 && !face && needed.length > 0;
   return { country, value, step, title: face ? "A known face" : STEPS[step].title, says: face ? "People know who you are. Nobody in power does what you say yet." : unseen ? "Hardly anybody there has heard of you. The people running it have." : STEPS[step].says, famous: rows[0].got >= FACE,
     foothold: Boolean(office) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", leads: Boolean(office?.leads) };

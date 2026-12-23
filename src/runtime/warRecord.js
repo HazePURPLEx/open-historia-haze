@@ -230,6 +230,8 @@ export const normalizeWarRecord = (entry, { fallbackId = "" } = {}) => {
   const part = fight ? [] : helpRows(entry.part).filter((one) => one.his).slice(-40);
   if (part.length) war.part = part;
   if (entry.his === true) war.his = true;
+  // The side that attacks is an army of his own, and no country (wars.js, hisPart.js).
+  if (entry.own === true) war.own = true;
   return war;
 };
 

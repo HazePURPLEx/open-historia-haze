@@ -10,6 +10,7 @@ import { leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js";
 import { voteCards, votesOf } from "../../../runtime/votes.js";
+import { forcesOf } from "../../../runtime/hisPart.js";
 import { warCards } from "../../../runtime/warsTold.js";
 
 const clean = (value) => String(value ?? "").trim();
@@ -42,7 +43,7 @@ export const powerView = (world, place, { date = "", beats = [], player = "" } =
     elsewhere: places.map((country) => { const there = gripOf(world, country, { date, beats, player }); return { country, value: there.value, title: there.title, foothold: there.foothold }; }).sort((a, b) => b.value - a.value),
     carriers: people.filter((one) => one.his || one.owes).map((one) => one.name),
     own: place === home || directLawCountries(world, [player]).includes(place),
-    wars: warCards(world).length > 0,
+    wars: warCards(world).length > 0 || forcesOf(world, { date }).length > 0,
     listensTo: (person) => listens(person, grip),
   };
 };

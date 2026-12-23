@@ -8,8 +8,8 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
-import { armyGrammar, forcesOf, HELP, partIn, partText } from "./hisPart.js";
-import { isQuiet, isTold, leadsOf, liveWars, normalizeFight, sideIn, standingOf } from "./wars.js";
+import { armyGrammar, forcesOf, HELP, ownWar, partIn, partText, whoGoes } from "./hisPart.js";
+import { hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -43,6 +43,18 @@ const heldText = (war) => {
 };
 const whyText = (war, side) => and(war.fight.why.filter((one) => one.side === side).slice(0, 3).map((one) => WHY_SAID[one.what]));
 const friendsOf = (war, side, date) => war.fight.came.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0).map((one) => one.who);
+// An army of his own, in words; and, for the AI, what it is and what it holds, where there is one.
+export const ownText = (force) => (force.size ? `Yours, worth about ${Math.max(1, Math.round(force.size * 1000)).toLocaleString("en-GB")} soldiers. ${conditionWord(force.condition).replace(/^./, (first) => first.toUpperCase())}.` : "Yours. Nobody is fighting for it now.");
+// i18n-ignore: the model's own data, never shown.
+export const hisArmiesSaid = (world) => {
+  const owners = world?.regionOwnershipOverrides || {}, sovereigns = world?.regionSovereigntyOverrides || {};
+  return hisArmies(world).flatMap((name) => {
+    const held = new Map();
+    for (const [id, holder] of Object.entries(owners)) if (fold(holder) === fold(name)) { const of = sovereigns[id] || holder; held.set(of, (held.get(of) || 0) + 1); }
+    const live = liveWars(world).some((war) => war.own && fold(leadsOf(war)[0]) === fold(name));
+    return held.size || live ? [`${name} is his own army: no country, and nobody's but his.${held.size ? ` It holds ${and([...held.keys()].map((of) => { const all = Object.entries(owners).filter(([id, holder]) => fold(sovereigns[id] || holder) === fold(of)).length; return held.get(of) >= all ? `all of ${of}` : `${held.get(of)} of ${of}'s ${all} regions`; }))}, and what he says goes there.` : ""}`] : [];
+  }).join(" ");
+};
 // Several of them, the ones that count for most first.
 const some = (names, world, most = 3) => {
   const ranked = [...names].sort((a, b) => armyOf(world, b).size * armyOf(world, b).quality ** 2 - armyOf(world, a).size * armyOf(world, a).quality ** 2);
@@ -67,7 +79,7 @@ const happened = (war, { from = "", to = "" } = {}, { most = NEWS, world = {} } 
 // i18n-ignore: the model's instructions, never shown.
 const inFull = (war, world, { from, to, orders = false }) => {
   const { fight } = war, leads = leadsOf(war), { lines, more } = happened(war, { from, to }, { world });
-  const doing = (side) => `${leads[side]} ${fight.aims[side].do === "attack" ? "attacks" : fight.aims[side].do === "leave" ? "is leaving" : "holds"}, putting in ${EFFORT_SAID[fight.aims[side].size]}`;
+  const doing = (side) => `${leads[side]} ${fight.aims[side].do === "attack" ? "attacks" : fight.aims[side].do === "leave" ? "is leaving" : "holds"}, putting in ${isOwn(war, side) ? "all of it that is there" : EFFORT_SAID[fight.aims[side].size]}`;
   const friends = [0, 1].map((side) => friendsOf(war, side, to)).map((names, side) => (names.length ? `Beside ${leads[side]}: ${some(names, world)}.` : ""));
   const side = [0, 1].find((one) => standingOf(fight, one, to) === "winning");
   const why = side === undefined ? "" : [whyText(war, side) ? `Why: ${whyText(war, side)}.` : "", whyText(war, 1 - side) ? `For ${leads[1 - side]}: ${whyText(war, 1 - side)}.` : ""].filter(Boolean).join(" ");
@@ -81,6 +93,7 @@ const inALine = (war, world, { from, to, orders = false }) => {
 };
 const LINES_RULE = "Write in characterUpdates, only for what his Action does or what a government in one of your events decides: army | do: <attack, hold or leave> | war: <its name> | country: <whose army> | size: <small, medium, large or huge: how much of its army> | place: <what it goes for> | action: <his Action's id>. Help sent from outside: army | do: help | war: | country: <whose side> | by: <who sends it> | what: | size: | action:.";
 const SEND_RULE = (own) => `His own robots or guards, only where his Action sends them (${own.map((one) => `${one.name}: ${one.free}`).join(", ")}): army | do: send | war: | country: <whose side> | name: | count: | action: <its id>.`;
+const MARCH_RULE = "His own army going into a country, only by his Action: army | do: march | country: <whose land> | name: <which of his, or all> | as: <what it is called> | action: <its id>.";
 const START_RULE = "A government goes to war only for a reason already in this story, and seldom: army | do: start | by: <attacker> | against: <defender> | on: <the day> | why: <a few words>. Tell how it began; the game plays out the rest.";
 // `before`, `after`: the world as the period finds it and as the game has worked it out to `to` with nothing more done to it.
 export const skipWarsBlock = (before, after, { from = "", to = "", home = "", about = "", orders = false } = {}) => {
@@ -89,13 +102,14 @@ export const skipWarsBlock = (before, after, { from = "", to = "", home = "", ab
   // (One with a side that holds no land on the map, a movement or a militia, can't be worked out: it is the story's own. The widest first.)
   const untold = list(after?.wars).filter((war) => was.has(war.id) && !war.fight).sort((a, b) => Number(Boolean(partText(after, b))) - Number(Boolean(partText(after, a))) || list(b.zones).length - list(a.zones).length).slice(0, LINES).map((war) => `- ${war.title}${orders ? ` (${war.id})` : ""}, since ${String(war.startedDate).slice(0, 4)}: ${leadsOf(war).join(" against ")}. The game does not work this one out: it stands as the story has it.${partText(after, war, { date: to }) ? ` His part: ${partText(after, war, { date: to })}: say what comes of it.` : ""}`);
   const own = orders ? forcesOf(before, { date: from }).filter((one) => one.free > 0).slice(0, 6) : [];
-  if (!all.length) return [`[Wars]`, START_RULE, untold.length && own.length ? SEND_RULE(own) : "", ...untold].filter(Boolean).join("\n");
+  const his = hisArmiesSaid(before);
+  if (!all.length) return [`[Wars]`, START_RULE, untold.length && own.length ? SEND_RULE(own) : "", own.length ? MARCH_RULE : "", his, ...untold].filter(Boolean).join("\n");
   const ranked = [...all].sort((a, b) => Number(near(b, { home, about })) - Number(near(a, { home, about })) || happened(b, { from, to }).rows.length - happened(a, { from, to }).rows.length || (a.id < b.id ? -1 : 1));
   const full = ranked.filter((war) => near(war, { home, about })).slice(0, FULL), far = ranked.filter((war) => !full.includes(war)).slice(0, LINES);
   const rule = full.length || orders
     ? `The game settles these wars. What stands here happened, on these dates: tell it, and give no battle, capture, retreat or ending of your own. His Action comes first: from its day on, tell the war as his Action leaves it, and give nothing listed here after that day. ${LINES_RULE}${own.length ? ` ${SEND_RULE(own)}` : ""}`
     : "The game settles these. Say how one stands only as it stands here, and only where it fits.";
-  return [`[Wars]`, rule, START_RULE, ...full.map((war) => `- ${inFull(war, after, { from, to, orders })}`), ...far.map((war) => `- ${inALine(war, after, { from, to, orders })}`), ...untold].join("\n");
+  return [`[Wars]`, rule, START_RULE, ...(own.length ? [MARCH_RULE] : []), ...(his ? [his] : []), ...full.map((war) => `- ${inFull(war, after, { from, to, orders })}`), ...far.map((war) => `- ${inALine(war, after, { from, to, orders })}`), ...untold].join("\n");
 };
 // The Advisor's: how each stands today. Nothing where there is none.
 export const advisorWarsBlock = (world, { date = "", home = "", about = "" } = {}) => {
@@ -109,7 +123,8 @@ export const advisorWarsBlock = (world, { date = "", home = "", about = "" } = {
 const ADVISOR_MOST = 1770;
 export const warsForAdvisor = (world, { about = "", ...when } = {}) => {
   const told = advisorWarsBlock(world, { date: when.date, home: when.home, about });
-  return [told, armyGrammar(world, { ...when, room: Math.max(400, ADVISOR_MOST - told.length - 1) })].filter(Boolean).join("\n");
+  const his = hisArmiesSaid(world);
+  return [told, his, armyGrammar(world, { ...when, room: Math.max(400, ADVISOR_MOST - told.length - his.length - 2) })].filter(Boolean).join("\n");
 };
 
 // --- From the story -------------------------------------------------------------------------------------------------------
@@ -140,6 +155,16 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
       if (!his) begun += 1;
       const war = { title: `The war between ${by} and ${against}`, status: "active", sideA: [by], sideB: [against], startedDate: date, lastUpdatedDate: date, cause: clean(row.why), ...(his ? { his: true } : {}) };
       ops.push({ do: "record", date, war: { ...war, id: mintWarId(contentWarId(war), new Set([...list(world?.wars).map((one) => one.id), ...ops.filter((op) => op.do === "record").map((op) => op.war.id)])) } });
+      continue;
+    }
+    // An army of his own takes a country on, by an Action of his: whatever weapons it has, and whoever stands by it.
+    if (row.do === "march") {
+      const target = countryOn(world, row.country), going = his && target ? whoGoes(world, row, from) : [];
+      if (!his) { no("It names no Action of his that was carried out."); continue; }
+      if (!target) { no(`"${clean(row.country) || "?"}" isn't a country on the map.`); continue; }
+      if (!going.length) { no("Nobody of his is free to go."); continue; }
+      const mine = ownWar(world, target, { date, player: clean(world?.person?.name), as: row.as });
+      for (const one of going) ops.push({ do: "march", date, war: mine.id, title: mine.title, as: mine.as, country: target, by: "", what: one.count === 1 ? one.name : `${one.goes.toLocaleString("en-GB")} ${one.kind === "guards" ? `guards of ${one.name}` : one.name}`, thousands: (one.goes * one.each) / 1000, condition: one.condition, force: { kind: one.kind, id: one.id, name: one.name, count: one.goes }, ...(clean(row.place) ? { place: clean(row.place) } : {}) });
       continue;
     }
     const war = warNamed(world, row) || ops.find((op) => op.do === "record" && [op.war.title, ...leadsOf(op.war)].some((name) => fold(name) === fold(row.war)))?.war;
@@ -207,7 +232,7 @@ export const warCards = (world, { date = list(world?.wars).map((war) => clean(wa
       how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : howItGoes(war, date), held: heldText(war),
       why: [0, 1].flatMap((side) => (whyText(war, side) ? [`${leads[side]}: ${whyText(war, side)}`] : [])),
       friends: [0, 1].flatMap((side) => { const names = friendsOf(war, side, date); return names.length ? [`Beside ${leads[side]}: ${some(names, world, 5)}`] : []; }),
-      armies: leads.map((who) => ({ who, text: armyText(armyOf(world, who)) })), yours: over ? [] : partIn(world, war, { date }), leads, news: lines, last: rows.at(-1)?.date || war.startedDate,
+      armies: leads.map((who, side) => ({ who, text: isOwn(war, side) ? ownText(ownArmy(over ? null : war.fight, war.fight.on)) : armyText(armyOf(world, who)) })), own: war.own === true, yours: over ? [] : partIn(world, war, { date }), leads, news: lines, last: rows.at(-1)?.date || war.startedDate,
     };
   }).sort((a, b) => Number(a.over) - Number(b.over) || Number(b.open) - Number(a.open) || compareGameDates(b.last, a.last));
 };

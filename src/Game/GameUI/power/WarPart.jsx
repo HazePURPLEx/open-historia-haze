@@ -8,20 +8,20 @@ import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { forcesOf, saysIn, withWarOrder } from "../../../runtime/hisPart.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
-import { sideIn } from "../../../runtime/wars.js";
+import { isOwn, sideIn } from "../../../runtime/wars.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 
 const ORDERS = [["attack", "Attack"], ["hold", "Hold"], ["leave", "Go home"], ["talk", "Ask for peace"]];
-const WHY = { leads: "You lead it.", his: "Its leader is yours.", grip: "They do what you ask there.", owes: "Its leader owes you one. This spends it." };
+const WHY = { yours: "It's your army.", leads: "You lead it.", his: "Its leader is yours.", grip: "They do what you ask there.", owes: "Its leader owes you one. This spends it." };
 
 export function WarPart({ world, war, date, player, beats, round, home, names, onAsk }) {
   const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const forces = useMemo(() => forcesOf(world, { date }).filter((one) => one.free > 0), [world, date]);
-  const [side, setSide] = useState(war.leads[1] || war.leads[0] || ""), [name, setName] = useState(""), [count, setCount] = useState("");
+  const [side, setSide] = useState((war.own ? war.leads[0] : war.leads[1]) || war.leads[0] || ""), [name, setName] = useState(""), [count, setCount] = useState("");
   const chosen = forces.find((one) => one.name === name) || forces[0];
-  const [first, second] = war.leads;
+  const [first, second] = war.leads, own = isOwn(war, 0);
   // Whose army would do as he says: the two that lead it, and his own country, in it or not.
-  const armies = useMemo(() => [...new Set([first, second, home].filter(Boolean))].map((country) => ({ country, leads: country === first || country === second, inIt: sideIn((world?.wars || []).find((one) => one.id === war.id), country) >= 0, ...saysIn(world, country, { date, beats, player }) })), [world, war.id, first, second, home, date, beats, player]);
+  const armies = useMemo(() => [...new Set([first, second, home].filter(Boolean))].filter((country) => !own || country !== second).map((country) => ({ country, leads: country === first || country === second, inIt: sideIn((world?.wars || []).find((one) => one.id === war.id), country) >= 0, ...saysIn(world, country, { date, beats, player }) })), [world, war.id, first, second, own, home, date, beats, player]);
   const say = async (row) => {
     setBusy(true); setError("");
     try {
@@ -39,7 +39,7 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
   return <div className="oh-war-part">
     <small>Your part</small>
     {war.yours.map((one, at) => <div className="pol-line" key={at}>
-      <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`}`}</em></span>
+      <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : own && one.country === first ? (one.coming ? "on the way" : "in it") + (one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`) : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`}`}</em></span>
       <b>{one.force ? <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-power-badge">{one.word}</span>}</b>
     </div>)}
     {!war.yours.length && <p>{war.told ? "Nothing yet. Send help, and the story says what comes of it." : "Nothing yet. You give orders and send help; the war decides how it goes."}</p>}
@@ -60,7 +60,7 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
       {listening.map((one) => <div className="oh-war-army" key={one.country}>
         <p><b data-no-translate>{names(one.country)}</b> <span>{WHY[one.how]}</span></p>
         <div className="oh-person-press">{one.inIt ? ORDERS.filter(([key]) => one.leads || key !== "talk").map(([key, label]) => <button type="button" key={key} disabled={busy} onClick={() => void say({ do: key, country: one.country, ...(key === "attack" ? { size: "large" } : {}) })}>{label}</button>)
-          : war.leads.map((lead) => <button type="button" key={lead} disabled={busy} onClick={() => void say({ do: "join", country: one.country, beside: lead })}><span>Come in beside</span> <span data-no-translate>{names(lead)}</span></button>)}</div>
+          : (own ? [first] : war.leads).map((lead) => <button type="button" key={lead} disabled={busy} onClick={() => void say({ do: "join", country: one.country, beside: lead })}><span>Come in beside</span> <span data-no-translate>{names(lead)}</span></button>)}</div>
       </div>)}
       {deaf.map((one) => <p key={one.country}><span data-no-translate>{one.leader}</span> <span>doesn't do what you ask yet. Your say in</span> <span data-no-translate>{withThe(names(one.country))}</span>: {one.value} <span>of the 60 it takes, or do them a favour.</span></p>)}
     </div>}

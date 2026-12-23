@@ -26,8 +26,8 @@ import { leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
-import { leadsOf, liveWars, sideIn } from "../wars.js";
-import { warCards } from "../warsTold.js";
+import { hisArmies, leadsOf, liveWars, ownArmy, sideIn } from "../wars.js";
+import { ownText, warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
 import { hisSide } from "./his/layers.js";
@@ -172,7 +172,9 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   });
   // Its people are those of the land that is its own; what each makes and how many are out of work, the country's it began as.
   const from = tableProvince(mine[0]?.id)?.from, own = from && countryNowOf(world, from) === country ? figures(from) : null;
-  const people = mine.reduce((sum, one) => sum + figures(tableProvince(one.id).from).at.get(one.id).people, 0);
+  // (An army of his own has no land that is its own: its people are those of what it holds, and its army is what he has sent.)
+  const his = hisArmies(world).includes(country), its = his ? held : mine;
+  const people = its.reduce((sum, one) => sum + figures(tableProvince(one.id).from).at.get(one.id).people, 0);
   const rows = [
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
@@ -184,8 +186,8 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
       return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];
     })(),
-    { key: "army", name: "Armed forces", say: armyText(armyOf(world, country)) },
-    { key: "holds", name: "Holds abroad", say: held.map((one) => one.name).slice(0, 6).join(", ") },
+    { key: "army", name: "Armed forces", say: his ? ownText(ownArmy(normalizeFight(liveWars(world).find((war) => war.own && leadsOf(war)[0] === country)?.fight), on)) : armyText(armyOf(world, country)) },
+    { key: "holds", name: his ? "Holds" : "Holds abroad", say: held.map((one) => one.name).slice(0, 6).join(", ") },
     { key: "lost", name: "Held by others", say: mine.filter((one) => one.holder !== country).map((one) => `${one.name} (${one.holder})`).slice(0, 6).join(", ") },
   ].filter((row) => clean(row.say)).map((row) => ({ change: "", ...row }));
   const wars = warCards(world, { date: on }).filter((card) => !card.over && sideIn(list(world.wars).find((war) => war.id === card.id), country) >= 0);
@@ -195,7 +197,7 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
     war: wars[0] || null, wars, warzones: mine.filter((one) => at.has(one.id)).map((one) => one.name),
     damage: hurt.length ? { value: Math.round(hurt[0].damage), word: damageWord(hurt[0].damage), where: hurt.map((one) => one.name) } : null,
     // (By how many live there, so that far islands aren't the first to be offered.)
-    provinces: mine.map((one) => ({ id: one.id, name: one.name, holder: one.holder, people: figures(tableProvince(one.id).from).at.get(one.id).people })).sort((a, b) => b.people - a.people || a.name.localeCompare(b.name)).map(({ people: _people, ...one }) => one),
+    provinces: its.map((one) => ({ id: one.id, name: one.name, holder: one.holder, people: figures(tableProvince(one.id).from).at.get(one.id).people })).sort((a, b) => b.people - a.people || a.name.localeCompare(b.name)).map(({ people: _people, ...one }) => one),
     votes: from ? votesHere(world, country, from, { date: on, beats }).map(({ vote }) => ({ id: vote.id, name: vote.name, date: vote.date, over: Boolean(vote.result) })) : [],
     cities: [], his: [],
   };

@@ -119,6 +119,7 @@ const NEW_UPDATES = [
         "Every war in Power has a part for you now. You give orders and send help. You never play the war.",
         "Send money, arms, food or people to either side by telling your Advisor. They hold out longer for it, and they remember who sent it.",
         "Send your own robots, or the guards of a security firm. They're on the map where you sent them. They come home worn, and none is lost.",
+        "Or make an army of your own of them, name it, and send it into a country. You're told the odds first, and who would come to its help. What it takes, it holds: your army's name goes on the map, and a country it takes does what you say.",
         "Tell an army to attack, hold, go home or join in, or a government to ask for peace. They listen if you lead the country, its leader is yours or owes you one, or your say there is 60 or more.",
         "An Action still beats all of it: what you write is what happens.",
       ],

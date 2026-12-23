@@ -24,6 +24,7 @@ import { onWantedPower, POWER_TABS, takeWantedPower } from "./openPower.js";
 import { PoliticiansTab } from "./PoliticiansTab.jsx";
 import { StandingTab } from "./StandingTab.jsx";
 import { VotesTab } from "./VotesTab.jsx";
+import { OwnArmy } from "./OwnArmy.jsx";
 import { WarPart } from "./WarPart.jsx";
 import { WarsTab } from "./WarsTab.jsx";
 import "../politics/politics.css";
@@ -87,7 +88,7 @@ export function PowerScreen({ onClose }) {
           {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
           <div className="oh-power-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
-        {tab === "wars" && <WarsTab world={world} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
+        {tab === "wars" && <WarsTab world={world} own={<OwnArmy world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
         </>}
       </div>
     </div>
