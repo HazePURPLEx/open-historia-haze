@@ -46,13 +46,14 @@ test("with nothing behind him they hold out, and it costs him nothing", () => {
   assert.ok(!withStand(passed.world, { for: "rule", country: GB }, { ...at, date: "2016-06-05" }).problem, "he can ask again");
 });
 
-test("crowds, robots and a name they fear each count, and enough of them and they give in within three days", () => {
-  const world = strong();
+test("crowds, robots and a name they fear each count: a steady country digs in, and a shaky one gives in within three days", () => {
+  const steady = strong(), world = structuredClone(steady); world.politicalActors.byPolity[GB].government.stability = 40;
   assert.ok(got(world, "people") > 15 && got(world, "guns") > 30);
   const feared = { ...world, character: { ...world.character, identities: [{ name: "The Emperor", fame: 90 }] } };
   assert.ok(got(feared, "fear", { as: "The Emperor" }) > got(world, "fear"));
   const asked = raceFor(world, { for: "rule", country: GB }, at);
-  if (asked.behind.sum >= asked.behind.steady) assert.equal(asked.answer.days, 3);
+  assert.ok(asked.behind.takes > asked.behind.steady); assert.equal(asked.answer.days, 3);
+  const firm = raceFor(steady, { for: "rule", country: GB }, at); assert.ok(firm.behind.sum > firm.behind.steady && firm.behind.sum < firm.behind.takes, "more than steady is not enough"); assert.equal(firm.answer.days, 30);
   const { world: next } = withStand(world, { for: "rule", country: GB }, at), day = openVotes(next, at).find((vote) => vote.race?.kind === "rule").date;
   const passed = runDays(next, { from: date, to: day, beats: [] });
   assert.match(passed.events.at(-1).title, /^The United Kingdom gives in to Rowan Marsh$/);

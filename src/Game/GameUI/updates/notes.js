@@ -91,10 +91,10 @@ const NEW_UPDATES = [
     banners: [{
       title: "Start a movement, or just take it",
       items: [
-        "Start a movement: a name, what it stands for and the town it begins in. It's in Power, under My standing. It grows from there by itself, town to town, and the map shows where it's strong.",
-        "Rallies, speeches and good deeds win it more. It can come out for a side in a vote, and once it's a party its people vote for it.",
+        "Start a movement: a name, what it stands for and the town it begins in. It's in Power, under My standing. It grows by itself, faster with rallies and good deeds, and the map shows where it's strong. Make it a party and its people vote for it.",
         "Take a country without a vote: make a demand, with whatever you have behind you. People in the streets, robots, your people inside, what they need, what they owe, a name they fear.",
-        "You see what you've got against how steady they are before you ask. Enough, and they give in within days. Too little, and they laugh. In between, they hit back: raids on your robots, arrests, contracts torn up.",
+        "You see what you've got against what it takes before you ask. Enough, and they give in within days. Too little, and they laugh. In between, they hit back: raids on your robots, marches broken up, contracts torn up.",
+        "They can come for you too. Your lawyer gets you out: a day with one of your own people, a few with an ordinary one. Arrest you, and more people take your side.",
         "Say what happens if they refuse. A threat they believe keeps them off you. Do it, and they feel it. Let it go, and next time they'll think you're bluffing.",
         "Lead it yourself, or put somebody of yours in front and run it from behind. A country your own army takes is yours to run as well: its laws and its money.",
       ],
