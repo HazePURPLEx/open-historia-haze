@@ -31,17 +31,18 @@ const Titled = ({ name, children }) => <><h3>{name}</h3>{children}</>;
 
 // `within`: the provinces of a country, to pick from by name; `back`: its country's name, on a province's card; `by`: the button that
 // colours the map now, whose past is the one drawn.
-export function PlaceCard({ view, within = [], back = "", by = "", since = "", names, onPick, onBack, onClose, onOpen = null, children = null }) {
+export function PlaceCard({ view, within = [], back = "", by = "", since = "", names, onPick, onBack, onClose, onOpen = null, top = null, children = null }) {
   const [all, setAll] = useState(false);
   // Those with a bar first, all of them; damage has a row of its own, above the rest.
   const own = view.rows.filter((row) => row.key !== "damage"), heads = own.filter((row) => Number.isFinite(row.bar)), rest = own.filter((row) => !Number.isFinite(row.bar)), rows = all ? rest : rest.slice(0, ROWS);
   const past = view.rows.find((row) => row.key === by && row.line?.length > 1) || view.rows.find((row) => row.line?.length > 1);
-  const wars = view.wars ? view.wars.filter((war) => all || war.open).slice(0, all ? undefined : 2) : [], taken = back && view.war;
+  const wars = view.wars && !top?.length ? view.wars.filter((war) => all || war.open).slice(0, all ? undefined : 2) : [], taken = back && view.war;
   const his = view.his || [], mine = all ? his : his.slice(0, HIS), only = [view.faith && { key: "faith", name: "Faith", say: view.faith.word }, view.history && { key: "history", name: "History changed", say: view.history.word, note: (view.history.why || []).map((one) => one.what).join(". ") }].filter(Boolean);
   return <>
     <button type="button" className="oh-flat-close" onClick={onClose} aria-label={back ? "Close province" : "Back to the world"}>✕</button>
     <h2 data-no-translate>{names(view.name)}</h2>
     {view.note && <p data-no-translate>{view.note}</p>}
+    {top}
     <dl>
       {view.holder !== view.country && view.country && view.holder && <Row warn row={{ key: "holder", name: "Held by", say: names(view.holder) }} />}
       {taken && <Row warn row={{ key: "war", name: "At war", say: view.war.title }} />}

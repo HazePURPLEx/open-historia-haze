@@ -22,6 +22,14 @@ const makeShape = (shapes, areas, flat) => {
     get name() { return (name ??= nameSpot(this.far.length ? this.far : this.near, flat)); },
   };
 };
+// One of the map's own areas by itself, for the ground a war is on. Kept with the shapes: an area never changes.
+const alone = new WeakMap();
+export const areaShape = (shapes, id) => {
+  if (!alone.has(shapes)) alone.set(shapes, new Map());
+  const known = alone.get(shapes), key = String(id);
+  if (!known.has(key)) known.set(key, shapes.areas.has(key) ? makeShape(shapes, [key], NAME.province) : null);
+  return known.get(key);
+};
 const kept = (memo, key, make) => { let one = memo.get(key); if (!one) { one = make(); memo.set(key, one); } return one; };
 const longest = (list, of) => list.reduce((best, one) => (best && of(best) >= of(one) ? best : one), null);
 

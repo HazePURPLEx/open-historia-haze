@@ -3,6 +3,7 @@
 // changed and at no other time. What to show is told to it (show, setModel); paint.js draws it, PoliticalMap.jsx decides.
 import { provinceAt } from "./model.js";
 import { direct, paint } from "./paint.js";
+import { createWarScene } from "./warScene.js";
 
 const FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, NEAREST = 3, CLICK_PX = 8;
 // The world as he first sees it, in kilometres; on a phone, Europe with Africa and Asia beside it.
@@ -14,6 +15,8 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
   const g = canvas.getContext("2d", { alpha: false });
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
+  const scene = createWarScene({ still });
+  let looping = 0, last = 0, watched = {};
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, raise = 0, glide = 0, gone = false;
   const phone = () => view.width <= 760;
 
@@ -21,10 +24,20 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
     waiting = 0;
     if (!model || gone) return;
     const from = onDraw ? performance.now() : 0;
-    paint(g, model, view, { ...shown, hover, lift, pulse, phone: phone(), names });
+    paint(g, model, view, { ...shown, ...watched, hover, lift, pulse, phone: phone(), names, scene: scene.wars.length ? scene : null });
     onDraw?.(performance.now() - from);
   };
-  const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); };
+  const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); if (scene.wars.length) live(); };
+  // While an army is on the move: a picture for every step of it, and none once they all stand.
+  const live = () => { if (looping || gone) return; last = performance.now(); looping = requestAnimationFrame(march); };
+  const march = (now) => {
+    looping = 0;
+    const more = scene.tick(Math.min(0.05, Math.max(0.001, (now - last) / 1000)), view, phone());
+    last = now;
+    cancelAnimationFrame(waiting);
+    drawNow();
+    if (more && !gone) looping = requestAnimationFrame(march);
+  };
   const least = () => fit(WORLD, 1).k * 0.75;
   const settle = () => {
     view.k = between(least(), view.k, NEAREST);
@@ -141,6 +154,8 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
       }
       draw();
     },
+    // A day of the wars he is looking at (warScene.js, show), and with it { taken, recolour, beside } for the ground (paint.js).
+    war: (wars, { play = false, ...ground } = {}) => { watched = ground; scene.show(wars, { play }); draw(); },
     // What a skip changed, province ids: lit once, and let go.
     pulse: (ids) => {
       cancelAnimationFrame(lighting);
@@ -165,7 +180,7 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
     },
     destroy: () => {
       gone = true;
-      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(lighting); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
+      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(looping); cancelAnimationFrame(lighting); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
       for (const [name, listener] of heard) canvas.removeEventListener(name, listener);
       canvas.removeEventListener("wheel", onWheel);
     },

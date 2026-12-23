@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { MAP_CARD_OPENED } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -18,13 +19,19 @@ import { tableProvince } from "../../runtime/regions/provinces.js";
 import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
 import { createFlatMap } from "./flatMap.js";
-import { placeOf, scaleOfZoom } from "./geometry.js";
+import { latOf, lngOf, placeOf, scaleOfZoom } from "./geometry.js";
+import { holesOf } from "./marks.js";
 import { MapKey } from "./MapKey.jsx";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
 import { openHis } from "./openHis.js";
-import { shadeOf } from "./paint.js";
+import { PALETTE, shadeOf, UNKNOWN } from "./paint.js";
 import { PlaceCard } from "./PlaceCard.jsx";
-import { onFlyFlat } from "./store.js";
+import { Player } from "./Player.jsx";
+import { onFlyFlat, onStrikeFlat } from "./store.js";
+import { createStrikesOver } from "./strikesOver.js";
+import { useWatching, wholeWar } from "./useWatching.js";
+import { WarBox } from "./WarBox.jsx";
+import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
 
 // The outlines worked out so far, and what he had open: kept while he looks at another map.
@@ -32,15 +39,19 @@ const memory = { outlines: new Map(), colours: new Map() };
 let kept = { game: "", land: null, pick: null, layer: "" };
 // The last skip whose changes have been lit up, so that each is lit once.
 let lit = "";
+const EMPTY = Object.freeze({ note: "", rows: [], war: null, damage: null, log: [], cities: [], his: [] });
+const NO_WARS = Object.freeze([]);
 const NOTHING = Object.freeze({ land: null, pick: null, layer: "" });
-const PULSE_MOST = 60, NEAR_KM = 25;
 const peopleIn = (id) => tableProvince(id)?.people || 0;
+const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
+const startOf = (game) => String(game?.startDate ?? "");
+const PULSE_MOST = 60, NEAR_KM = 25;
 const dateOf = (game) => String(game?.gameDate ?? "");
 
 // `covered`: a panel has the bottom of a phone's screen, where the card would be. `drawer`: how wide the one open on the right is.
 export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile();
-  const canvas = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null);
+  const canvas = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null);
   const [open, setOpen] = useState(() => (kept.game === game ? kept : NOTHING));
   const [, renamed] = useState(0);
   const names = polityDisplayName;
@@ -48,15 +59,23 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
 
   const date = useRuntimeState("game", dateOf) || "", find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
   const provinces = useMemo(() => (world ? provincesOf(world) : []), [world]);
-  const model = useMemo(() => buildModel(shapes, provinces, { memory, colours: COLOURS_FIRST, people: peopleIn }), [shapes, provinces]);
+  // Who holds what today; and, while he watches days gone by, who held it the day before the first of them.
+  const today = useMemo(() => buildModel(shapes, provinces, BUILT), [shapes, provinces]);
   // What the numbers ask of the screen: the day, the calendar's events (for the votes), and where a place is (for what is his).
-  const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(model, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, find, model]);
+  const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, find, today]);
+  const every = useMemo(() => (world ? mapLayers(world, when) : []), [world, when]);
+  const votes = useMemo(() => every.filter((one) => one.over).map((one) => ({ key: one.key, id: one.key.slice(one.key.indexOf(":") + 1), name: one.name, country: one.countries?.[0] || "" })), [every]);
+  const began = useRuntimeState("game", startOf) || "", game1 = useMemo(() => ({ startDate: began }), [began]);
+  const watching = useWatching({ world, game: game1, date, when, votes }), { watch, base, day, taken, strikes } = watching;
+  const model = useMemo(() => (base === world ? today : buildModel(shapes, provincesOf(base), BUILT)), [base, world, today, shapes]);
   // (A country that is gone, or a province with it, closes its card.)
   const land = open.land && model.country.has(open.land) ? open.land : null, pick = land && model.province.has(open.pick) && model.province.get(open.pick).holder === land ? open.pick : null;
   // The buttons at the top: those for the whole world, and those of the country he has open. One that says the same of every
   // province there says nothing, and is left out.
-  const every = useMemo(() => (world ? mapLayers(world, when) : []), [world, when]);
-  const hurt = useMemo(() => { const wars = every.find(({ kind }) => kind === "wars"), all = new Map(); if (wars) for (const { id } of model.provinces) { const one = wars.value(id); if (one) all.set(id, one); } return all; }, [every, model]);
+  const hurtNow = useMemo(() => { const wars = every.find(({ kind }) => kind === "wars"), all = new Map(); if (wars) for (const { id } of today.provinces) { const one = wars.value(id); if (one) all.set(id, one); } return all; }, [every, today]);
+  // (On a day gone by, only where there was fighting that day: how damaged it was then isn't kept.)
+  const past = day && watch.at < watch.last ? day : null;
+  const hurt = useMemo(() => (past ? new Map(past.wars.flatMap((war) => war.going.map(({ province }) => [province, { war: true, damage: 0 }]))) : hurtNow), [past, hurtNow]);
   const spreads = useMemo(() => {
     const within = land ? model.country.get(land).provinces : model.provinces;
     return every.flatMap((one) => {
@@ -66,8 +85,13 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
       return spread.known && !(land && spread.alike) ? [{ layer: one, spread, shade: shadeOf(one, spread) }] : [];
     });
   }, [every, model, land, hurt]);
-  const on = spreads.find(({ layer }) => layer.key === open.layer) || null, layer = on?.layer || null;
-  useEffect(() => { kept = { game, land, pick, layer: layer?.key || "" }; }, [game, land, pick, layer]);
+  const night = watch?.kind === "vote" ? watching.night.slice(0, watch.at) : null, showing = night ? votes.find(({ id }) => id === watch.id)?.key : day ? "" : open.layer;
+  const chosen = spreads.find(({ layer }) => layer.key === showing) || null, seen = watch?.kind === "vote" ? watch.at : -1;
+  // While a vote is counted, only the regions that are in have a colour.
+  const on = useMemo(() => { if (!chosen?.spread || seen < 0) return chosen; const known = new Set(watching.night.slice(0, seen).map(({ id }) => id)); return { ...chosen, shade: (province) => (known.has(province.id) ? chosen.shade(province) : UNKNOWN) }; }, [chosen, seen, watching.night]);
+  const layer = on?.layer || null;
+  const watched = Boolean(watch);
+  useEffect(() => { if (!watched) kept = { game, land, pick, layer: open.layer }; }, [game, land, pick, open.layer, watched]);
 
   // How much of the screen is not the map's own: the card, and what stands along the edges.
   const room = useCallback(() => {
@@ -75,25 +99,49 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     const side = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--oh-right-drawer-safe-offset")) || 0;
     if (wide <= 760) return [above + 8, 14, box ? Math.min(high * 0.44, box.height || high * 0.44) + 12 : 90, 14];
     // (The buttons at the top stand over its left alone, so a country may reach up beside them.)
-    return box ? [100, wide - box.left + 20, 70, 40] : [20, side + 10, 20, 10];
+    const low = high - (bar.current?.getBoundingClientRect().top ?? high);
+    return box ? [100, wide - box.left + 20, Math.max(70, low + 14), 40] : [20, side + 10, Math.max(20, low), 10];
   }, []);
 
   const click = useRef(null), opened = useRef(null);
   useLayoutEffect(() => {
     const own = createFlatMap(canvas.current, { room, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
+    over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1), opened.current?.());
     fit();
     window.addEventListener("resize", fit);
     const { classList } = document.documentElement;
     classList.add("oh-flat-map");
     document.fonts?.load("700 20px Figtree").then(() => own.draw()).catch(() => {});
-    return () => { window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); map.current = null; };
+    return () => { window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
   }, [room, names]);
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
   const where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
   const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
   useLayoutEffect(() => { map.current?.show({ land, pick, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places }); }, [land, pick, on, hurt, him, places]);
+  // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
+  const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);
+  const fought = useMemo(() => (land ? wars.filter((war) => war.about === land || war.leads.includes(land)) : NO_WARS), [wars, land]);
+  useLayoutEffect(() => {
+    const holderAt = (area) => taken.get(String(area)) ?? model.holderOf.get(String(area)), own = (name) => PALETTE[model.colour(name)] || PALETTE[6];
+    const recolour = new Map(), beside = new Set();
+    for (const war of fought) { const [a] = coloursOf(own(war.leads[0]), own(war.leads[1])); if (a !== own(war.leads[0])) recolour.set(war.leads[0], a); for (const side of war.ours) for (const name of side) beside.add(name); }
+    const colourOf = (name) => recolour.get(name) || own(name);
+    map.current?.war(wars.filter((war) => war.going.length).map((war) => ({ ...war, model, holderAt, colourOf, colours: war.leads.map(colourOf) })), { play: playing, taken, recolour, beside });
+  }, [wars, fought, taken, model, playing]);
+  // What flies that day, as it is played.
+  useEffect(() => {
+    if (!playing || !day || !strikes.length) return;
+    const spot = (id, near) => { const province = model.province.get(id), hole = near && province ? holesOf(province)[(day.wars[0]?.day * 5 || 0) % Math.max(1, holesOf(province).length)] : null, [x, y] = hole ? [hole.x, hole.y] : province?.shape.name || []; return Number.isFinite(x) ? [lngOf(x), latOf(y)] : null; };
+    const at = (end, near) => (typeof end === "string" ? spot(end, near) : Number.isFinite(end?.lng) ? [end.lng, end.lat] : null);
+    const flown = strikes.map((strike, n) => ({ ...strike, id: strike.id || `film-${day.date}-${n}` })).filter((strike) => at(strike.from) && at(strike.to));
+    if (flown.length) over.current?.play(flown.slice(0, 3), (strike) => ({ from: at(strike.from), to: at(strike.to, true) }));
+  }, [day, strikes, playing, model]);
+  useEffect(() => onStrikeFlat((list, endsOf) => over.current?.play(list, endsOf) ?? null), []);
+  // Each region lights as it comes in.
+  const latest = night?.length && playing ? night[night.length - 1].id : "";
+  useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);
   // What a time skip moved lights up once, when he is back at the map.
   useEffect(() => {
     const key = world ? `${game}:${world.whatChanged?.to || world.regions?.on || ""}` : "";
@@ -107,12 +155,13 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
   useLayoutEffect(() => { opened.current = () => (land ? model.country.get(land)?.main : null); }, [land, model]);
 
   // Opening a country takes him to it. (The card is on the page by then, so the map knows the room it has.)
-  const flown = useRef(null);
+  // (A war is watched from a little further off: the army that attacks comes from outside.)
+  const flown = useRef(null), wide = useRef(false);
   useEffect(() => {
     if (flown.current === land) return;
     const first = flown.current === null;
     flown.current = land;
-    if (land) map.current?.flyTo(model.country.get(land).main); else if (!first) map.current?.goHome();
+    if (land) map.current?.flyTo(model.country.get(land).main, wide.current ? 0.8 : undefined); else if (!first) map.current?.goHome();
   }, [land, model]);
   // A drawer that opens moves the card, so what he has open moves over with it.
   const beside = useRef(drawer);
@@ -132,6 +181,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
       else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null });
     };
   }, [land, pick, model, choose]);
+  const showWar = (war) => { watching.watchWar(war); wide.current = true; if (land === war.about) map.current?.flyTo(model.country.get(land).main, 0.8); choose({ land: war.about, pick: null }); };
+  const showVote = (vote) => { watching.watchVote(vote); choose({ land: vote.country, pick: null }); };
   const back = useCallback(() => setOpen((now) => (now.pick ? { ...now, pick: null } : NOTHING)), []);
   useBackToClose(Boolean(land) && !covered, back);
   useEffect(() => {
@@ -151,26 +202,41 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     return true;
   }), [model, choose]);
 
-  const view = useMemo(() => (!world || !land ? null : pick ? provinceView(world, pick, when) : countryView2(world, land, when)), [world, land, pick, when]);
+  const view = useMemo(() => (!world || !land ? null : pick ? provinceView(world, pick, when) : countryView2(world, land, when) || { ...EMPTY, name: land, country: land, holder: land }), [world, land, pick, when]);
   const within = useMemo(() => (land ? model.country.get(land).provinces.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) : []), [land, model]);
+  // How much of the other's land whoever attacks has, on the day shown.
+  const own = (name) => PALETTE[model.colour(name)] || PALETTE[6];
+  const boxes = pick ? NO_WARS : fought.map((war) => {
+    const [side, home] = war.about === war.leads[0] ? [1, 0] : [0, 1], areas = [...model.holderOf].filter(([area, who]) => (world.regionSovereigntyOverrides?.[area] || who) === war.about);
+    return { war: { ...war, home }, held: { who: war.leads[side], taken: areas.filter(([area, who]) => war.ours[side].has(taken.get(area) ?? who)).length, of: areas.length, colour: side ? own(war.leads[1]) : coloursOf(own(war.leads[0]), own(war.leads[1]))[0] } };
+  });
   const showCard = Boolean(view) && !(phone && covered);
   return <div className="oh-flat" data-card={showCard ? "" : undefined}>
+    <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>
       <h1>Political</h1>
-      {!pick && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
-      {spreads.length > 0 && (!land || within.length > 1) && <div className="oh-flat-layers" role="group" aria-label="Colour the map by">
+      {!pick && !watch && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
+      {spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" role="group" aria-label="Colour the map by">
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => choose({ layer: key })}>{name}</button>)}
       </div>}
       {on && <MapKey on={on} />}
+      {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${night[night.length - 1].ahead}` : "", won: night.length === watching.night.length ? [...(night.at(-1)?.soFar || [])].sort((a, b) => b.share - a.share)[0]?.name || "" : "" }} onPlay={watching.play} onGo={watching.go} onClose={() => { wide.current = false; watching.stop(); }} />
+        : !land && <>
+          {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch the war</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
+          {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
+        </>}
     </div>
     <div className="oh-flat-zoom">
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
       <button type="button" onClick={() => { setOpen(NOTHING); if (!land) map.current?.goHome(); }}>Whole world</button>
+      {watching.back && !watch && <button type="button" onClick={watching.lookBack}>Look back</button>}
     </div>
+    {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
-      <PlaceCard view={view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back} />
+      <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
+        top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} onWatch={whole && (() => showWar(whole))} />; })} />
     </aside>}
   </div>;
 }
