@@ -29,7 +29,8 @@ import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
 import { droppedThreads } from "./lifeThreads.js";
 import { normalizeVotes, votesMoved } from "./votes.js";
-import { normalizeSums } from "./countrySums.js";
+import { jobText } from "./workers.js";
+import { normalizeSums, withSumsWoundBack } from "./countrySums.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
@@ -80,8 +81,18 @@ const restorePhoneContacts = (phone, changes) => {
     return { ...thread, heat: change.was };
   }) };
 };
+// A list, kept whole and put back whole. (The first entries kept only its rows that moved, by their place in it, and an undo of one
+// left the list empty: every push he had made for a vote, and all of Britain's numbers. Those are put back by what each row is.)
+const wholeList = (key, idOf) => (now, was) => {
+  if (!was?.__parts) return NORMALIZE[key](was);
+  const rows = NORMALIZE[key](now), parts = Object.entries(was.__parts);
+  const back = new Map(parts.filter(([, row]) => row).map(([, row]) => [idOf(row), row]));
+  const added = new Set(parts.filter(([, row]) => !row).map(([at]) => rows[at]).filter(Boolean).map(idOf).filter((id) => !back.has(id)));
+  return NORMALIZE[key]([...rows.filter((row) => !back.has(idOf(row)) && !added.has(idOf(row))), ...back.values()]);
+};
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
+  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country),
   laws: (_now, was) => normalizeLaws(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
@@ -298,6 +309,20 @@ const characterNotes = (beforeRaw, afterRaw) => {
     if (was.wearing !== now.wearing) notes.push(`${now.wearing ? "Now wearing" : "No longer wearing"}: ${text(now.name, 60)}`);
     if (Boolean(was.carried) !== Boolean(now.carried) && !now.wearing && !was.wearing) notes.push(`${now.carried ? "Now on him" : "No longer on him"}: ${text(now.name, 60)}`);
     if (!same(without(was, ["quantity", "category", "wearing", "carried", "lastWorn"]), without(now, ["quantity", "category", "wearing", "carried", "lastWorn"]))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
+  }
+  // What he built, and his robots (workers.js): one finished, renamed, sent to a job, or with something done.
+  const builds = compare(b.builds, a.builds, (r) => text(r.id, 60) || fold(r.name));
+  for (const r of builds.added) notes.push(`Workshop: + ${text(r.name, 60)}`);
+  for (const r of builds.removed) notes.push(`Workshop: − ${text(r.name, 60)}`);
+  for (const [was, now] of builds.changed) {
+    const name = text(now.name, 60);
+    if (was.name !== now.name) notes.push(`${text(was.name, 60)} is called ${name} now`);
+    if (was.status !== now.status) notes.push(`${name}: ${now.status === "ready" ? (was.status === "broken" ? "mended" : "finished") : `Mark ${now.mark} begun`}`);
+    if ((was.count || 1) !== (now.count || 1)) notes.push(`${name}: ${was.count || 1} → ${now.count || 1}`);
+    if (!same(was.job, now.job)) notes.push(`${name}: ${now.job ? jobText(now.job) : "no job now"}`);
+    if (now.coming && !same(was.coming, now.coming)) notes.push(`${name}: ${now.coming.count} more on the bench`);
+    const did = list(now.history).at(-1);
+    if (was.name === now.name && was.status === now.status && did && !same(did, list(was.history).at(-1))) notes.push(`${name}: ${text(did.text, 120)}`);
   }
   for (const [key, label] of [["businesses", "Business"], ["powers", "Power"]]) {
     const diff = compare(b[key], a[key], (r) => fold(r.name));
@@ -669,6 +694,14 @@ export const withRecordChange = (before, after, { id = "", source = "", date = "
   return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
 };
 
+// What a reply told and could not be filed: said under it in the history, where nothing would have been (BUGS.md B-51).
+export const withNotRecorded = (world, { id = "", lines = [], at = "" } = {}) => {
+  const entries = normalizeRecordChanges(world?.recordChanges);
+  if (!text(id, 120) || entries.some((entry) => entry.id === id)) return world;
+  const notes = list(lines).slice(0, 6).map((line) => `Not saved, as the game went back: ${text(String(line).replace(/^[^a-z]*\[[^\]]*\]\s*/i, ""), 160)}`);
+  return { ...world, recordChanges: [...entries, { id: text(id, 120), at: at || new Date().toISOString(), date: "", round: 0, source: "Advisor", player: "", notes, sections: [], stats: {}, undoable: false }].slice(-RECORD_CHANGES_MOST) };
+};
+
 export const recordChangeFor = (world, { id = "", messageId = "" } = {}) => {
   const entries = normalizeRecordChanges(world?.recordChanges);
   return (id && entries.find((entry) => entry.id === id)) || (messageId && entries.findLast((entry) => entry.messageId === messageId)) || null;
@@ -741,6 +774,8 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
       next = { ...next, countryStats: { ...next.countryStats, [player]: stats } };
     }
   }
+  // (A country's own record says what its numbers do, and no entry holds it.)
+  if (plan.entries.some((entry) => entry.sections.includes("countrySums"))) next = withSumsWoundBack(next, world);
   const undone = new Set(plan.entries.map((entry) => entry.id));
   // A summary still in the world outbox belongs to its journal entry. Do
   // not replay an undelivered summary after the user has undone that entry.

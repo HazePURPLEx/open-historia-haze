@@ -27,7 +27,8 @@ test("the country header leads directly into its tabs; only an actionable Stats 
   const notice = ui.indexOf("Territory changed: refresh this country's Stats", content);
   assert.ok(hero > 0 && hero < tabs && tabs < content && content < hold && hold < notice,
     "only a real geographical Stats hold should appear below navigation in the National view");
-  assert.match(ui.slice(content, notice), /statsView === "economy" && sheet\?\.continuity\?\.progressionBlocked/);
+  assert.match(ui.slice(content, notice), /olderShown && sheet\?\.continuity\?\.progressionBlocked/);
+  assert.match(ui, /const olderShown = statsView === "economy" && \(!countryKept \|\| olderFor === targetCountry\);/, "a country whose numbers are kept shows them first");
   assert.match(ui.slice(content, notice), /role="status"/);
   assert.doesNotMatch(ui, /GDP advances automatically when a valid annual growth rate exists/);
   assert.doesNotMatch(ui, /Last assessed: \{/);

@@ -12,6 +12,7 @@ import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
+import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
 import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/belongings.js";
@@ -320,11 +321,13 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
   const categories = sheet.settings.categories;
   const wanted = fold(find);
   const shown = useMemo(() => {
-    const kept = sheet.possessions.filter((item) => !wanted || [item.name, item.location, item.notes, item.category].some((part) => fold(part).includes(wanted)));
+    // (His robots have a page of their own: robotsTab.jsx.)
+    const robots = new Set(workersOf(sheet).map((build) => fold(build.name)));
+    const kept = sheet.possessions.filter((item) => !robots.has(fold(item.name)) && (!wanted || [item.name, item.location, item.notes, item.category].some((part) => fold(part).includes(wanted))));
     if (sort === "value") return [...kept].sort((a, b) => worthOf(b) - worthOf(a));
     if (sort === "name") return [...kept].sort((a, b) => a.name.localeCompare(b.name));
     return kept;
-  }, [sheet.possessions, wanted, sort]);
+  }, [sheet, wanted, sort]);
   const total = shown.reduce((sum, item) => sum + worthOf(item), 0);
   const upkeep = shown.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0);
   const save = async (values) => { if (await write((c) => withCharacterRecord(c, "possessions", values))) setEditing(null); };

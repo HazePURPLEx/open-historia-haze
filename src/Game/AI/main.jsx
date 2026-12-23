@@ -24,7 +24,7 @@ import { isPoliticalActorTool, collectPoliticalActorToolCalls } from "./politica
 import { TIMELINE_CONSEQUENCE_TOOL_NAME, collectTimelineConsequenceToolCalls } from "./timelineConsequenceWire.js";
 import { agentClient } from "./agentConnection.js";
 import { onSimulationsIdle, isSimulationBusy } from "./simulationStatus.js";
-import { recordCheckScope, recordCheckMatches } from "./recordCheckScope.js";
+import { recordCheckScope, recordCheckMatches, timeOnlyWentOn } from "./recordCheckScope.js";
 import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
 import { actorStamp, assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, typedAdvisorRequestDirective, typedAdvisorQuestion, runTypedAdvisorRequest, typedProjectHistory } from "./advisorRequestModes.js";
@@ -246,6 +246,7 @@ import { advisorWarsBlock } from "../../runtime/warsTold.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
+import { withNotRecorded } from "../../runtime/recordChanges.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
 import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
@@ -4405,6 +4406,8 @@ const idleForFiling = (most = 45000) => (!isSimulationBusy() ? Promise.resolve(t
     const timer = setTimeout(() => { off(); resolve(!isSimulationBusy()); }, most);
     off = onSimulationsIdle(() => { clearTimeout(timer); off(); resolve(true); });
 }));
+const FILED_LATER = "What this changes is saved when the time skip is done.";
+const NOT_FILED = "None of this was saved: the game went back while your Advisor was answering. Say it again if you still want it.";
 const mayFileReply = (campaign, text, who = "A reply") => {
     const why = campaignIdentity() !== campaign ? "the campaign changed while it was written" : isSimulationBusy() ? "a turn is running" : "";
     if (why && hasRecordLines(text)) logDebugEvent("household", `${who}: its record lines were not filed (${why}); they stay in the reply.`);
@@ -4443,7 +4446,7 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "", f
     startRecordCheck(recordChangeId);
     try {
         const basis = await readRecordCheckBasis(campaign);
-        if (!basis || (filingScope && !recordCheckMatches(filingScope, basis.game, basis.world))) return;
+        if (!basis || (filingScope && !recordCheckMatches(filingScope, basis.game, basis.world) && !timeOnlyWentOn(filingScope, basis.game, basis.world))) return;
         const lines = await proposeRecordsFromMessage({ text, question });
         if (!lines.length || campaignIdentity() !== campaign) return;
         // Waits out a running turn however long it takes (up to a quarter of an hour), as its lines are nowhere else
@@ -5205,19 +5208,40 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         // was asked in, after a running turn. With what he asked (`asked`): nothing lasting is filed for a message that is all
         // questions ("Could I afford an £80 coat?", the politics QA, 2026-12-20, P0), nor what the Advisor marks as only
         // asked about; what he says he does is filed as his doing.
+        // (Whether it marks anything as only asked about, before those marks are taken off: GameUI/advisor.jsx.)
+        opts.onRaw?.(answered);
         // A slow ordinary reply can arrive after undo, a skip or a campaign
         // switch. Recheck inside the queued write, including after the read.
+        // Time that only went on refuses nothing: he told it, and it is so (B-51).
+        // `later`: the reply is with him already, so the conversation it came in may well have moved on.
+        let refused = false, later = false;
         const filingGuard = filingScope ? async world => {
             const live = await readJson(JSON_URLS.game, { force: true });
-            return currentConversation() && !isSimulationBusy() && !isSharedMultiplayerSession()
-                && campaignIdentity() === filingCampaign && recordCheckMatches(filingScope, live, world);
+            refused = !((later || currentConversation()) && !isSimulationBusy() && !isSharedMultiplayerSession()
+                && campaignIdentity() === filingCampaign && (recordCheckMatches(filingScope, live, world) || timeOnlyWentOn(filingScope, live, world)));
+            return !refused;
         } : null;
         const fileOrdinary = async (written) => {
-            if (hasRecordLines(written)) await idleForFiling();
+            const records = hasRecordLines(written);
+            const file = (text) => fileHouseholdReply(text, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? ""), typed: typedLines, guard: filingGuard });
+            if (records) await idleForFiling();
             assertConversation();
-            return mayFileReply(filingCampaign, written, "Advisor")
-                ? await fileHouseholdReply(written, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? ""), typed: typedLines, guard: filingGuard })
-                : written;
+            // A skip that takes longer than that: he reads the reply now, and its records are filed when the skip is done, once,
+            // under this message.
+            if (records && filingGuard && _changeId && isSimulationBusy() && campaignIdentity() === filingCampaign) {
+                const lines = recordLinesOf(written);
+                later = true;
+                void (async () => {
+                    for (let waited = 0; isSimulationBusy() && waited < 40 && campaignIdentity() === filingCampaign; waited += 1) await idleForFiling();
+                    await file(lines.join("\n"));
+                    if (refused) logDebugEvent("household", "Records told while a time skip ran could not be filed after it.", lines);
+                    if (refused && campaignIdentity() === filingCampaign) await mutateWorldState((world) => withNotRecorded(world, { id: _changeId, lines }));
+                })().catch((error) => logDebugEvent("household", "Records told while a time skip ran could not be filed after it.", String(error?.message || error)));
+                return `${String(written).split("\n").filter((line) => !lines.includes(line)).join("\n").trimEnd()}\n\n(${FILED_LATER})`;
+            }
+            if (!mayFileReply(filingCampaign, written, "Advisor")) return written;
+            const filed = await file(written);
+            return records && refused ? `${filed}\n\n(${NOT_FILED})` : filed;
         };
         // A political proposal has no authority to debit or file anything: its own [POLITICS] line goes for review alone.
         // The rest of the reply is ordinary life, filed as any reply's would be: a purchase, a contact or a night told
