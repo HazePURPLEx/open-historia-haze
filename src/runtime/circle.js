@@ -20,8 +20,9 @@
 // Pure, and runs in bare node.
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
-import { isGameDate, normalizeGameDate } from "./gameDates.js";
+import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
@@ -167,7 +168,8 @@ export const normalizePerson = (raw) => {
   // How many time skips the orders have stood unsettled (settleCircleWork); none without orders.
   const periods = Math.trunc(Number(raw.ordersPeriods));
   person.ordersPeriods = person.orders && periods > 0 ? Math.min(periods, 99) : 0;
-  return person;
+  // What they are after for themselves, how it stands, and what they owe him (wants.js): only what the card has of it.
+  return { ...person, ...wantOf(raw) };
 };
 
 export const normalizeCircle = (raw) => {
@@ -195,7 +197,9 @@ export const normalizeCircle = (raw) => {
     // `in`: the lists they were on (c card, k contact, p profile); `gone`: he removed their card.
     synced[oneLine(key, 80)] = { notes: oneLine(row.notes, FIELD_MOST.notes), relationship: oneLine(row.relationship, FIELD_MOST.relationship), met: oneLine(row.met, FIELD_MOST.met), in: String(row.in ?? "").replace(/[^ckp]/g, "").slice(0, 3),
       // Their stage, what the household had them as, and whether texting already made them someone he is talking to.
-      ...(row.stage === "" || STAGES.includes(row.stage) ? { stage: row.stage } : {}), ...(HIS_WORD_STAGES.includes(row.record) ? { record: row.record } : {}), ...(row.talked === true ? { talked: true } : {}), ...(row.gone === true ? { gone: true } : {}) };
+      ...(row.stage === "" || STAGES.includes(row.stage) ? { stage: row.stage } : {}), ...(HIS_WORD_STAGES.includes(row.record) ? { record: row.record } : {}), ...(row.talked === true ? { talked: true } : {}), ...(row.gone === true ? { gone: true } : {}),
+      // The ambition he typed on their private page, once it is on the card (people.js).
+      ...(oneLine(row.goal, 160) ? { goal: oneLine(row.goal, 160) } : {}) };
   }
   return { people, ...(Object.keys(synced).length ? { synced } : {}) };
 };
@@ -274,7 +278,8 @@ export const withoutPerson = (circle, id) => {
 const TAGGED = taggedLine("CIRCLE");
 const SKIP_LINE = wordLine("circle");
 const OPS = new Set(["add", "update", "remove", "deed"]);
-const KEY_OF = { tohim: "stage", assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group", boyfriend: "partner", girlfriend: "partner", husband: "partner", wife: "partner" };
+const KEY_OF = { tohim: "stage", assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group", boyfriend: "partner", girlfriend: "partner", husband: "partner", wife: "partner",
+  want: "wants", sofar: "soFar", owe: "owes", oweshim: "owes", ask: "asks", asked: "asks" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -327,10 +332,12 @@ export const SKIP_ADDS_MOST = 3;
 const skipMayStage = (person, stage) => (HIS_WORD_STAGES.includes(person?.stage) ? stage === "ex" : !HIS_WORD_STAGES.includes(stage));
 const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "partner"]);
 const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels", "partner"]);
-export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) => {
+// `room`: how many more of them may bring him something that waits for his answer (waiting.js roomIn).
+export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0 } = {}) => {
   let c = normalizeCircle(circle);
   const notes = [];
   let added = 0;
+  let places = room;
   for (const { op, fields } of list(ops)) {
     // An add finds only the same person (exactly, or but for a title): "Storm Junior" is no Storm.
     const found = findPerson(c, fields.name, { loose: op !== "add" });
@@ -384,11 +391,15 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     else if (group === "friend" && !worksForHim(next) && ["", "met", "known", undefined].includes(next.stage)) next = withStage(next, "friend", date);
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];
+    // What they are after, how it stands, and what they owe him.
+    const wanted = withWantLine(next, fields, { date, skip, may: mayWant(next), room: places > 0 });
+    next = wanted.record;
     // One of the People a line is about has just been part of his story: seen on that day.
     if ((next.group === "people") && dateOf(date)) next.lastSeen = dateOf(fields.seen) || dateOf(date);
     const after = withPerson(c, next);
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
+    if (wanted.asked) places -= 1;
     if (!found) added += 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} added`);
   }
@@ -403,10 +414,10 @@ export const fileCircleReply = (world, reply, { date = "" } = {}) => {
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, reply: withoutCircleLines(reply) };
 };
 // A time skip's lines (its characterUpdates). { world, changed, notes }
-export const fileCircleSkipLines = (world, lines, { date = "" } = {}) => {
+export const fileCircleSkipLines = (world, lines, { date = "", room = 0 } = {}) => {
   const ops = readCircleLines(list(lines).map(String).join("\n"), { tagged: false });
   if (!ops.length) return { world, changed: false, notes: [] };
-  const applied = applyCircleOps(world?.circle, ops, { date, skip: true });
+  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes };
 };
 
@@ -496,7 +507,7 @@ const stageTold = (p) => {
   const before = list(p.stages).slice(0, -1).map((entry) => entry.stage).filter((stage) => ["dating", "girlfriend", "wife", "ex"].includes(stage));
   return `to him: ${p.hush ? "his SECRET girlfriend (never public)" : STAGE_TOLD[p.stage]}${since ? ` since ${since}` : ""}${p.stage === "ex" && before.length ? `, once his ${before.at(-1) === "dating" ? "date" : before.at(-1)}` : ""}`;
 };
-const personLine = (p, { deeds = 0, date = "" } = {}) => {
+const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {}) => {
   // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known.
   const age = ageOn(p.born, date);
   const bits = [
@@ -518,24 +529,50 @@ const personLine = (p, { deeds = 0, date = "" } = {}) => {
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",
     p.talent ? `what he alone sees in them: ${p.talent}` : "",
+    ...(wants || owes ? wantBits(p, { debt: !wants }) : []),
     p.quiet && atWork(p) ? (p.quiet === UNDATED ? "no word from them in the last time skip" : `no word from them in the time skip to ${p.quiet}`) : "",
     p.notes,
   ].filter(Boolean);
   const done = deeds ? p.deeds.slice(-deeds).map((d) => `${d.date ? `${d.date} ` : ""}${d.text}`) : [];
   return `- ${bits.join("; ")}${done.length ? ` (lately: ${done.join("; ")})` : ""}`;
 };
-export const circleText = (circle, { deeds = 0, date = "" } = {}) => {
+// `wanting`: the ids of those whose wants are told with them; `owing`: of those whose debts to him are.
+export const circleText = (circle, { deeds = 0, date = "", wanting = [], owing = [] } = {}) => {
   const c = normalizeCircle(circle);
   return CIRCLE_GROUPS.map((group) => {
     const here = c.people.filter((p) => p.group === group);
-    return here.length ? `${GROUP_HEADING[group]}:\n${here.map((p) => personLine(p, { deeds, date })).join("\n")}` : "";
+    return here.length ? `${GROUP_HEADING[group]}:\n${here.map((p) => personLine(p, { deeds, date, wants: wanting.includes(p.id), owes: owing.includes(p.id) })).join("\n")}` : "";
   }).filter(Boolean).join("\n");
+};
+
+// Whether someone is after something of their own that the story may give them: anyone he has met or is in touch with, and
+// anyone who works for him; never the dead, nor one marked as wanting nothing (HazePURPLEx, 2026-12-22).
+export const mayWant = (person) => Boolean(person) && person.status !== "dead" && !person.noWants && (worksForHim(person) || person.stage === "talking" || !neverMet(person));
+// Whether `text` names them: by their whole name, or by one word of it that no other card has.
+const namedIn = (people, text) => {
+  const said = String(text ?? "");
+  if (!said.trim()) return () => false;
+  const counts = new Map();
+  for (const person of people) for (const word of new Set(tokens(plainName(person.name)))) counts.set(word, (counts.get(word) || 0) + 1);
+  return (person) => wordIn(said, person.name) || plainName(person.name).split(/\s+/).some((word) => word.length >= 3 && counts.get(fold(word)) === 1 && wordIn(said, word));
+};
+// Whose wants are told, and who is still to be given one. `about`: what is being said or done now, whose people come first.
+const wantersOf = (circle, about = "", room = WANTS_ROOM.skip) => {
+  const people = normalizeCircle(circle).people;
+  const ordered = byLatest(people.filter((p) => p.status !== "dead"), namedIn(people, about));
+  const wanting = fitting(ordered.filter((p) => p.wants).slice(0, WANTS_TOLD), room);
+  const told = wanting.kept;
+  return {
+    told,
+    owing: fitting(ordered.filter((p) => p.owes && !told.includes(p)).slice(0, WANTS_TOLD), Math.max(0, wanting.left), { debt: true }).kept,
+    empty: wanting.left < WANTS_ROOM.toAsk || told.length >= WANTS_TOLD ? [] : ordered.filter((p) => !p.wants && mayWant(p)).slice(0, WANTS_ASKED),
+  };
 };
 
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), stage (what they are to him: met, known, talking, dating, girlfriend, wife, ex, friend or family), relationship (only what the stage does not say, in a word or two: cooling off, rivals, client), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), stage (what they are to him: met, known, talking, dating, girlfriend, wife, ex, friend or family), relationship (only what the stage does not say, in a word or two: cooling off, rivals, client), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), " + ADVISOR_WANTS + ", deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
@@ -570,8 +607,10 @@ const notMetYet = (circle) => {
   const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);
   return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";
 };
-export const advisorCircleBlock = (circle, { player = "", date = "" } = {}) => {
-  const text = circleText(circle, { deeds: 2, date });
+// `about`: what he has just said, whose people's wants come first.
+export const advisorCircleBlock = (circle, { player = "", date = "", about = "" } = {}) => {
+  const { told, owing } = wantersOf(circle, about, WANTS_ROOM.advisor);
+  const text = circleText(circle, { deeds: 2, date, wanting: told.map((p) => p.id), owing: owing.map((p) => p.id) });
   return [
     `[${player || "The player"}'s Inner Circle, Friends, Secret Agents and the People in His Life, Kept by the Game]`,
     text || "Nobody recorded yet.",
@@ -602,14 +641,19 @@ const workSection = (circle, who) => {
   ];
 };
 
-export const skipCircleBlock = (circle, { player = "", date = "" } = {}) => {
-  const text = circleText(circle, { deeds: 1, date }) || "Nobody yet.";
+// `from`, `to`: the period; `about`: his Actions, whose people's wants come first; `room`: how many of them may ask
+// something of him in it (waiting.js roomIn).
+export const skipCircleBlock = (circle, { player = "", date = "", from = date, to = "", about = "", room = 0 } = {}) => {
+  const { told, empty } = wantersOf(circle, about);
+  const text = circleText(circle, { deeds: 1, date, wanting: told.map((p) => p.id) }) || "Nobody yet.";
   const who = player || "the player";
+  const end = to || (from ? addGameDays(from, 30) : "");
   return [
     `[${who}'s Inner Circle, Friends, Secret Agents and the People in His Life]`,
     `Each carries on with their assignment and standing orders, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
     ...workSection(circle, who),
+    ...skipWantsText({ told: told.length, empty: empty.map((p) => p.name), who, days: diffGameDays(from, end) ?? 30, room }),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event changes what one of them is to him, add stage: <met, known, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line, their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
@@ -628,5 +672,6 @@ export const speakerCircleBlock = (circle, speaker, { date = "" } = {}) => {
       : `You are ${person.group === "friend" ? "his friend" : person.group === "secret" ? "his secret agent: nobody else knows you work for him, and you keep it that way" : "one of his inner circle"}. Speak and act as this card says: where you are, your orders, your powers${person.group === "secret" ? ", your deal with him" : ""} and what you have done.`,
     // (Not what he sees in them: that is his alone.)
     personLine({ ...person, talent: "" }, { deeds: 5, date }),
-  ].join("\n");
+    ownWantText(person),
+  ].filter(Boolean).join("\n");
 };

@@ -4323,7 +4323,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
           ? commitmentsBlock(worldData, gameData?.country || "") : ""].filter(Boolean).join("\n");
     // His inner circle and friends (runtime/circle.js), in a game that keeps them or keeps his character sheet (where
     // the circle is started from the Advisor).
-    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
+    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "", about: currentQuestion || "" }) : "";
     // His ventures (runtime/ventures.js), in a game that keeps any, or with the personal screens on.
     const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "";
     // His deals (runtime/deals.js): what each side has said, what is due and when; and what he has settled, read near the end.
@@ -5355,7 +5355,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
         commitmentsBlock(worldData, gameData?.country || ""),
-        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "" }) : "",
+        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "", about: `${asked}\n${message}` }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
         // His deals, and what he has settled (runtime/deals.js).

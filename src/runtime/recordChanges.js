@@ -20,6 +20,7 @@ import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
 import { normalizeSchedule } from "./schedule.js";
 import { normalizeCircle } from "./circle.js";
+import { WANT_KEYS, wantNote } from "./wants.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
 import { normalizePerson, personStatRow } from "./person.js";
@@ -400,7 +401,10 @@ const circleNotes = (beforeRaw, afterRaw) => {
     // (lastSeen moves with any line about one of the People: never a change worth its own note.)
     // (What they are to him, told as a move: "Clemency: talking → dating". Its history and its secrecy go with it.)
     if (was.stage !== now.stage) notes.push(`${text(now.name, 60)}: ${was.stage || "not met"} → ${now.stage || "not met"}`);
-    const stageOnly = ["stage", "stages", "hush", ...(was.stage !== now.stage && [was.group, now.group].every((group) => ["people", "friend"].includes(group)) ? ["group"] : [])];
+    // (What they are after, how it stands and what they owe him: a line of its own, runtime/wants.js.)
+    const want = wantNote(was, now, text(now.name, 60));
+    if (want) notes.push(text(want, 240));
+    const stageOnly = [...WANT_KEYS, "stage", "stages", "hush", ...(was.stage !== now.stage && [was.group, now.group].every((group) => ["people", "friend"].includes(group)) ? ["group"] : [])];
     if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]))) {
       const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen", ...stageOnly].includes(key) && !same(was[key], now[key]));
       notes.push(was.status !== now.status ? `${text(now.name, 60)} now ${now.status}`

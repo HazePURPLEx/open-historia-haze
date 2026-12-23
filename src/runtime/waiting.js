@@ -8,6 +8,8 @@
 // Pure.
 import { PART_NAMES } from "./countryTold.js";
 import { crisesOf } from "./countrySums.js";
+import { diffGameDays } from "./gameDates.js";
+import { askedLately } from "./wants.js";
 
 export const ASKS_A_MONTH = 2;
 // (A crisis and all it brings are one thing, however many parts of a country are in it.)
@@ -15,10 +17,14 @@ const crisis = (world) => (Array.isArray(world?.countrySums) ? world.countrySums
   const parts = crisesOf(world, country);
   return parts.length ? [{ id: `crisis:${country}`, what: `${country}: ${parts.map((part) => PART_NAMES[part]).join(", ")}` }] : [];
 });
-const SOURCES = [crisis];
+// Somebody in his life who came to him for help with what they want (wants.js).
+const people = (world, { date }) => askedLately(world?.circle?.people, date).map((person) => ({ id: `person:${person.id}`, what: `${person.name}: ${person.wants || "wants your help"}` }));
+const SOURCES = [crisis, people];
 
 export const waitingFor = (world, { date = "" } = {}) => {
   const seen = new Set();
   return SOURCES.flatMap((source) => source(world, { date })).filter((one) => one?.id && !seen.has(one.id) && seen.add(one.id));
 };
 export const roomToAsk = (world, { date = "" } = {}) => Math.max(0, ASKS_A_MONTH - waitingFor(world, { date }).length);
+// The same over a whole skip: two for each month in it, less what already waits as it begins.
+export const roomIn = (world, { from = "", to = "" } = {}) => Math.max(0, ASKS_A_MONTH * Math.max(1, Math.round((diffGameDays(from, to) || 0) / 30)) - waitingFor(world, { date: from }).length);

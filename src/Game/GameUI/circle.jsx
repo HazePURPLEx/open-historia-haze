@@ -10,6 +10,7 @@ import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/q
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ageOn, bornFromAge, normalizeBorn } from "../../runtime/ages.js";
+import { withWantTyped } from "../../runtime/wants.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -173,6 +174,13 @@ const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting,
       <Told label="Between you">{person.relationship && !saysStage(person) ? person.relationship : ""}</Told>
       {person.hush && record ? <Told label="Your secret">{[`Kept from ${record.deceiving || "everyone"}`, record.cover ? `kept quiet by: ${record.cover}` : "", record.suspicion ? `suspicion ${record.suspicion} of 100` : ""].filter(Boolean).join(" · ")}</Told> : null}
       {record?.foundOut ? <Told label="Found out">{[day(record.foundOut), record.foundBy].filter(Boolean).join(": ")}</Told> : null}
+      {/* What they are after for themselves (runtime/wants.js): how it stands, and what they owe him. */}
+      {alive && person.wants ? <>
+        <Told label="Wants">{person.wants}</Told>
+        <Told label="So far">{person.soFar}</Told>
+        {person.told ? null : <div style={{ ...soft, fontSize: "0.72rem", marginTop: "0.3rem" }}>You've worked this out. They haven't said it.</div>}
+      </> : null}
+      {alive ? <Told label="Owes you">{person.owes}</Told> : null}
       <Told label="How they see you">{person.feels}</Told>
       <Told label="Loyalty">{person.loyalty}</Told>
       <Told label="What you see in them">{person.talent}</Told>
@@ -222,7 +230,7 @@ const useNarrow = () => {
   return narrow;
 };
 
-const CirclePanel = ({ onClose }) => {
+export const CirclePanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const gameDate = game?.gameDate || "";
   const stored = useRuntimeState("world", selectCircle);
@@ -288,7 +296,7 @@ const CirclePanel = ({ onClose }) => {
     const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null;
     const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";
     const card = {
-      ...draft, born, loyalty: "",
+      ...withWantTyped(draft, draft, was), born, loyalty: "",
       ...(does !== doesWas ? { title: "", role: does } : {}),
       ...(notHuman ? {} : { species: "" }),
       group: works || (stage === "friend" || stage === "family" ? "friend" : "people"),

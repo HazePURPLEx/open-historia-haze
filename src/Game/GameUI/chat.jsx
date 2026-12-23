@@ -38,7 +38,7 @@ import { Household } from "./household.jsx";
 import { Character, CharacterScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
-import { Circle } from "./circle.jsx";
+import { Circle, CirclePanel } from "./circle.jsx";
 import { WeekPlanner } from "./weekPlanner.jsx";
 import { Government } from "./government.jsx";
 import { Science } from "./science.jsx";
@@ -5896,6 +5896,8 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.phone && !dock.launchers.includes("character") && <CharacterScreen isOpen={activePanel === "character"} onClose={() => onTogglePanel("character")} />}
         {/* His inner circle and friends (circle.jsx). */}
         {dock.launchers.includes("circle") && <Circle hovered={canHover && hoveredCircle} setHovered={setHoveredCircle} isOpen={activePanel === "circle"} onToggle={() => onTogglePanel("circle")} />}
+        {/* On a phone the dock has no room for it: someone's page opens from Contacts on his phone (personOpen.js), as Character does. */}
+        {dock.phone && !dock.launchers.includes("circle") && activePanel === "circle" && <CirclePanel onClose={() => onTogglePanel("circle")} />}
         {/* His Week Planner (weekPlanner.jsx). */}
         {dock.launchers.includes("week") && <WeekPlanner hovered={canHover && hoveredWeek} setHovered={setHoveredWeek} isOpen={activePanel === "week"} onToggle={() => onTogglePanel("week")} />}
         {/* The player's science (science.jsx). */}

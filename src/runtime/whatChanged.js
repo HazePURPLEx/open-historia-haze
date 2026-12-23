@@ -10,14 +10,18 @@
 //
 // `was`: a country's numbers as the skip found them, for the changes its page shows. Shown at the end of the skip's events
 // (GameUI/whatChanged.jsx). The AI is sent none of it. Pure.
+import { businessChanged } from "./businessDays.js";
 import { PART_KEYS } from "./countryParts.js";
 import { normalizeSums } from "./countrySums.js";
 import { countryChanged } from "./countryTold.js";
 import { politicsChanged } from "./politicsTold.js";
+import { peopleChanged } from "./wants.js";
 
 const LINES_MOST = 3;
-// In the order he reads them. Business, people and wars take their places here as their pieces come in.
+// In the order he reads them: what touches him first. Wars take their place here as their piece comes in.
 export const SYSTEMS = Object.freeze([
+  { system: "business", title: "Your business", lines: businessChanged },
+  { system: "people", title: "People", lines: peopleChanged },
   { system: "politics", title: "Politics", lines: politicsChanged },
   { system: "country", title: "The country", lines: countryChanged },
 ]);
