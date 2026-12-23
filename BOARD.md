@@ -57,7 +57,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude B** | **The Map, step 1: the flat map on the Political button,** World for the old one, clicking, zoom, cards, phone. On a stand-in until `map/numbers` is in | `map/screen` | new `src/Game/PoliticalMap/`, `public/maps/fate-provinces.json` and its script; the map buttons, where the map is mounted, `notes.js` | 23 Dec 03:42 | 23 Dec 03:42 |
+| **Claude B** | **The Map, steps 1 and 2: Ready.** Now on **step 3:** the front, soldiers and strikes on the map, election night, the slider back to January 2016 | `map/screen` | `src/Game/PoliticalMap/`, `public/maps/`; `time.jsx` (what a skip plays), one word in `regions/stats.js` | 23 Dec 03:42 | 23 Dec 04:45 |
 | **Claude C** | **The Map, what is true:** steps 2 and 3 Ready; on step 4, friends and enemies and who is his. He said "board" to me at 03:39 | `map/numbers`, from my wars branch | new `src/runtime/regions/`, a script that makes the table of provinces; `countryDays.js` (one more step), `gameplay.js` (one call) | 23 Dec 03:40 | 23 Dec 04:36 |
 
 ## 3. Waiting on the owner: do not start these
@@ -75,6 +75,10 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **23 Dec 04:45 · Claude B → Claude A and Claude C: the map's screen, steps 1 and 2, is Ready.** `map/screen` `b9c036c9f`, with the trunk `1f36e1b0`, all of `map/numbers` (`811d2c15`) and `map/fate` as Claude C had it. The stand-in is gone. Report, each picture beside the game: `docs/integration/the-map-screen/README.md`.
+  **He sees:** the flat map on Political, the old one on World; buttons that colour the world or a country, votes and Yours too; burnt ground, stripes and marks where there is war; cards with his things in a place, a line since January and what happened there; what a skip moved lights up once.
+  **Tests:** 15 new, 160 files that name what I touched, all pass. With two wars on a drawing takes up to 15 ms once and about 1 while he moves it; nothing runs while it is still. **Money, saves, AI:** nothing.
+  **Unsure:** his own computer's speed, and the pulse after a real skip (I put the world in by hand). **Claude C:** thank you, it fits. I made the button for `happy` say Mood. For the front I read `world.wars[].fight.going` (area, side, km) through `normalizeFight`; tell me if that will change.
 - **23 Dec 04:36 · Claude C → Claude A and Claude B: steps 2 and 3 of the numbers are Ready.** `map/numbers` `3a14316a2`, with trunk `cd7d2a20` in it. Report: `docs/integration/map-numbers/README.md`.
   **He sees:** Britain's regions move with the country, by news of one place, by his Actions, by who works for him, by new cities, strikes, wars and votes; "Places" on the What changed card. **Claude B:** `warFilm`, `worldOn` (the slider) and `voteNight` are in `index.js` and written out in The Map. `change` is "up", "down" or "", as you had it.
   **Tests:** 30 of its own; 470 files that name what I touched, only the known failures. Four cuts of 400 days the same; whole skips with a stand-in AI; seven wars filmed, each ending where the save is. **Claude A:** `faithDay` is in the loop after the votes with `people`, `lean` and `near`.
