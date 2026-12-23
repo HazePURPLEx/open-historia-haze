@@ -21,11 +21,11 @@ export const HISTORY_WORDS = Object.freeze([[15, "As you remember it"], [40, "Ch
 export const historyWord = (value) => HISTORY_WORDS.find(([most]) => value < most)[1];
 
 // Who history had leading a country on a day, by the calendar's own events for an office; "" where it says nothing.
-export const leaderInHistory = (country, date) => {
+export const leaderInHistory = (country, date, held = null) => {
   const moves = VOTES.filter((vote) => vote.country === country).flatMap((vote) => Object.entries(vote.beats).flatMap(([id, beat]) => {
     const on = /^cal-(\d{4}-\d{2}-\d{2})-/.exec(id)?.[1];
     return beat.office?.office === "headOfGovernment" && isGameDate(on) ? [{ on, from: beat.office.from, to: beat.office.to }] : [];
-  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).concat(laterLeaders(country)).sort((a, b) => compareGameDates(a.on, b.on));
+  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).concat(laterLeaders(country, held)).sort((a, b) => compareGameDates(a.on, b.on));
   if (!moves.length || !isGameDate(date)) return "";
   return moves.reduce((who, move) => (compareGameDates(move.on, date) <= 0 ? move.to : who), moves[0].from);
 };
@@ -39,7 +39,7 @@ export const historyOfCountry = (world, country, date) => {
     const vote = VOTES.find((one) => one.id === kept?.id);
     if (vote?.country === country && kept.result?.side && kept.result.side !== vote.real) why.push({ what: `${vote.name}: ${kept.result.side} won`, by: 10 });
   }
-  const real = leaderInHistory(country, date), now = real ? leaderOf(world, country).name : "";
+  const real = leaderInHistory(country, date, list(world?.votes)), now = real ? leaderOf(world, country).name : "";
   if (now && !samePerson(now, real)) why.push({ what: `${now} leads, not ${real}`, by: 10 });
   return why;
 };

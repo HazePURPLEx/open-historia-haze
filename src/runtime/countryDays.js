@@ -76,7 +76,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     const date = n ? addGameDays(from, n) : from;
     // (`world` may hold who leads it at the skip's end: on a day before they took over, it is whoever they took over from.)
     const leads = (country) => list(given.leaders).find((one) => one?.country === country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0)?.from || leaderOf(state.world, country).name;
-    const today = { date, from, to, beats, fired, land, given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes) } };
+    const today = { date, from, to, beats, fired, land, ahead: list(given.leaders).filter((one) => one?.country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0), given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes) } };
     // (What the calendar did on the first day was counted by the skip that ended on it.)
     const news = n ? calendarNewsOn(state.world, date, { beats, fired, leads }) : [];
     if (news.length) today.given = { ...today.given, stats: [...news, ...today.given.stats] };

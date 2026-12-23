@@ -6,15 +6,17 @@ import { runDays } from "./countryDays.js";
 import { addGameDays } from "./gameDates.js";
 import { peopleInPower } from "./inPower/known.js";
 import { LATER_YEARS } from "./laterYears.js";
-import { leaderOf } from "./leadersChanged.js";
+import { leaderOf, leadersInEvents } from "./leadersChanged.js";
+import { officeChangeOps } from "./officeChanges.js";
 import { politicsChanged } from "./politicsTold.js";
+import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { ladderOf, raceFor, withStand } from "./races.js";
 import { historyOfCountry } from "./regions/his/historyChanged.js";
 import { mapLayers } from "./regions/view.js";
 import { realProvince, realVote } from "./regions/real.js";
 import { electorsOf, voteByProvince, voteNight } from "./regions/votesHere.js";
-import { nextElectionOf, advisorVotesBlock, daysToVote, openVotes, skipVotesBlock, splitVoteLines, voteCards, votedHere, votesOf, withPush } from "./votes.js";
+import { advisorVotesBlock, daysToVote, nextElectionOf, openVotes, skipVotesBlock, splitVoteLines, voteCards, votedHere, votesOf, withPush } from "./votes.js";
 import { goesOn, laterVote, LATER_CALENDAR, LATER_VOTES } from "./votesLater.js";
 
 const UK = "United Kingdom", US = "United States", DEM = "Democratic Party", REP = "Republican Party", EM = "En Marche!", FN = "National Front";
@@ -258,4 +260,96 @@ test("nothing longer to the AI: one line while it's near, one when it is settled
   changed.votes = changed.votes.map((entry) => ({ ...entry, pushes: [] }));
   assert.match(skipVotesBlock(changed, { from: "2020-01-05", to: "2020-02-05", beats }), /Not as in real life: 2017, President of France, Marine Le Pen won\./);
   assert.equal(laterVote("nothing"), null);
+});
+
+// --- What C2 found ------------------------------------------------------------------------------------------------------------
+const kept = new Map();
+// A game left alone till a day.
+const on = (date, home = UK) => { const key = `${date} ${home}`; if (!kept.has(key)) kept.set(key, go(world(home), "2016-01-01", date)); return structuredClone(kept.get(key)); };
+const when = (date) => ({ date, beats, player: "Rowan Marsh" });
+const rules = (w, country) => getPoliticalProfile(w, country).government.rulingPartyIds[0];
+const operate = (w, polityKey, row) => { const next = structuredClone(w), done = applyPoliticalActorOperation(next, { ...row, polityKey, argsJson: JSON.stringify(row) }); assert.ok(done.applied, row.op); return next; };
+const dead = (w, ...names) => ({ ...w, circle: { people: names.map((name) => ({ name, status: "dead" })) } });
+// A skip whose story has a change of office in it: the record has it before the days are gone through, as in the game.
+const told = (w, from, to, date, change) => {
+  let end = w;
+  for (const row of officeChangeOps(end, change).ops) end = operate(end, row.polityKey, { op: row.op, ...JSON.parse(row.argsJson) });
+  return play(end, from, to, { leaders: leadersInEvents(w, [{ date, impacts: { officeChanges: change } }]) });
+};
+
+test("he can stand for President of the United States for either party, by its own states", () => {
+  for (const [date, day] of [["2020-08-10", "2020-11-03"], ["2024-08-10", "2024-11-05"]]) for (const name of [REP, DEM]) {
+    const w = withStand(on(date), { for: "country", party: name, country: US }, when(date)).world;
+    assert.ok(advisorVotesBlock(w, when(date)) && skipVotesBlock(w, { from: date, to: addGameDays(date, 7), beats }));
+    const [card] = voteCards(w, when(date)), count = Object.fromEntries(card.sides.map((side) => [side.name, side.electors]));
+    assert.equal(Object.values(count).reduce((sum, n) => sum + n, 0), 538);
+    assert.ok(count["Rowan Marsh"] > 100, `${name}: ${count["Rowan Marsh"]}`);
+    assert.ok(later(play(w, date, day).world, day === "2020-11-03" ? "us-president-2020" : "us-president-2024").result);
+  }
+});
+
+test("the story may swear the winner in itself: the government is theirs all the same, and the vote was between who there was", () => {
+  for (const [country, from, mid, to, date, change, party, id] of [
+    ["France", "2017-05-01", "2017-05-10", "2017-06-01", "2017-05-14", "France~headOfState~Emmanuel Macron", "en-marche", "fr-president-2017"],
+    [US, "2020-10-15", "2021-01-10", "2021-02-01", "2021-01-20", "United States~headOfState~Joe Biden", "democratic-party", "us-president-2020"],
+    ["Germany", "2021-09-01", "2021-12-01", "2021-12-31", "2021-12-08", "Germany~headOfGovernment~Olaf Scholz", "spd", "de-bundestag-2021"],
+    [US, "2024-10-15", "2025-01-10", "2025-02-01", "2025-01-20", "United States~headOfState~Donald Trump", "republican-party", "us-president-2024"],
+    ["Germany", "2025-02-01", "2025-05-01", "2025-06-01", "2025-05-06", "Germany~headOfGovernment~Friedrich Merz", "cdu-csu", "de-bundestag-2025"],
+  ]) {
+    assert.equal(rules(told(on(mid), mid, to, date, change).world, country), party, date);
+    const both = told(on(from), from, to, date, change).world;
+    assert.equal(rules(both, country), party, `${date}, the vote in the same skip`);
+    assert.deepEqual(later(both, id).race.sides.slice(0, 2).map((side) => side.lead), laterVote(id).sides.slice(0, 2).map((side) => side.who));
+  }
+});
+
+test("a party he leads puts him in, one the record hasn't yet can be stood for, and a push at home counts however far off the vote", () => {
+  let w = withStand(on("2017-06-01"), { for: "party", party: "SPD", country: "Germany" }, when("2017-06-01")).world;
+  w = go(push(w, "2017-06-01", "Leader of the Social Democratic Party", "Rowan Marsh", "wins"), "2017-06-01", "2017-08-15");
+  assert.equal(leads(play(push(w, "2017-08-15", "Germany's election", "SPD", "wins"), "2017-08-15", "2018-03-15").world, "Germany"), "Rowan Marsh");
+  const stood = withStand(on("2017-02-01"), { for: "country", party: EM, country: "France" }, when("2017-02-01")).world;
+  assert.ok(later(stood, "fr-president-2017").sides[0].start > 40);
+  assert.equal(rules(play(push(stood, "2017-02-10", "President of France", "Rowan Marsh", "wins"), "2017-02-10", "2017-05-20").world, "France"), "en-marche");
+  push(on("2020-06-01", US), "2020-06-01", "US presidential election", "Donald Trump", "large");
+  push(on("2017-05-01", "Germany"), "2017-05-01", "Germany's election", "SPD", "large");
+  push(on("2021-08-01"), "2021-08-01", "Germany's election", "Olaf Scholz", "large");
+});
+
+test("whoever wins, somebody takes office: any party's own, over whoever stands in for the last one, and never the dead", () => {
+  const won = (date, side, to) => play(push(on(date), date, "Germany's election", side, "wins"), date, to).world;
+  assert.deepEqual([rules(won("2017-06-01", "FDP", "2018-03-15"), "Germany"), leads(won("2017-06-01", "FDP", "2018-03-15"), "Germany")], ["fdp", "Christian Lindner"]);
+  assert.equal(leads(won("2025-01-10", "AfD", "2025-06-01"), "Germany"), "Alice Weidel");
+  for (const [from, date, change, to, country, name] of [
+    ["2020-12-10", "2020-12-20", "United States~headOfState~Mike Pence", "2021-02-01", US, "Joe Biden"],
+    ["2024-12-10", "2024-12-20", "United States~headOfState~Kamala Harris", "2025-02-01", US, "Donald Trump"],
+    ["2017-05-08", "2017-05-10", "France~headOfState~Gérard Larcher~died", "2017-06-01", "France", "Emmanuel Macron"],
+  ]) { const next = addGameDays(date, 1); assert.equal(leads(play(reload(told(on(from), from, next, date, change).world), next, to).world, country), name, date); }
+  assert.notEqual(leads(play(dead(on("2017-05-09"), "Emmanuel Macron"), "2017-05-09", "2017-06-01").world, "France"), "Emmanuel Macron");
+  // Dead before the vote, with nobody to stand instead: the story has it, and the record still has it to come.
+  for (const w of [on("2017-04-25"), push(on("2017-04-25"), "2017-04-25", "President of France", "Marine Le Pen", "large")]) {
+    const { world: after, events } = play(dead(w, "Emmanuel Macron"), "2017-04-25", "2017-05-20");
+    assert.deepEqual([events.filter((event) => /France/.test(event.title)).length, getPoliticalProfile(after, "France").government.nextElection.latestDate], [0, "2017-05-31"]);
+  }
+});
+
+test("no vote for a party or a country that is no more, nor a handover where nobody is elected any longer", () => {
+  assert.equal(later(play(operate(on("2021-06-01"), "Germany", { op: "dissolve-party", partyId: "spd" }), "2021-06-01", "2021-10-01").world, "de-bundestag-2021").result.side, "CDU/CSU");
+  const gone = { ...on("2017-05-01"), polityOverrides: { France: { code: "France", name: "France", aliases: [], status: "dissolved" } } };
+  assert.deepEqual(play(gone, "2017-05-01", "2017-06-01").events.filter((event) => /France/.test(event.title)), []);
+  const junta = operate(on("2020-12-01"), US, { op: "set-political-system", patch: { type: "military_dictatorship", representation: "none", regimeCharacter: "authoritarian" } });
+  assert.equal(leads(play(junta, "2020-12-01", "2021-02-01").world, US), "Donald Trump");
+});
+
+test("one he stands in goes with the record to another day, and one long over is told in few words", () => {
+  const stood = withStand(on("2021-06-10"), { for: "country", country: "France" }, when("2021-06-10")).world, moved = structuredClone(stood);
+  moved.politicalActors.byPolity.France.government.nextElection = due("head-of-state", "2021-12-12");
+  assert.equal(play(moved, "2021-06-10", "2022-06-01").world.votes.find((vote) => vote.id === "fr-president-2022").result.date, "2021-12-12");
+  const w = go(push(on("2017-04-01"), "2017-04-01", "President of France", "Marine Le Pen", "wins"), "2017-04-01", "2020-04-01");
+  const lines = skipVotesBlock(w, { from: "2020-04-01", to: "2020-04-08", beats }).split("\n").filter((line) => /President of France/.test(line)).join("\n");
+  assert.ok(lines && lines.length < 160, lines);
+});
+
+test("a game that never held them isn't told that history changed", () => {
+  const w = reload(runDays(world(), { from: "2016-01-01", to: "2018-01-01", beats: [TRUMP_16] }).world);
+  assert.deepEqual(historyOfCountry(w, "France", "2018-01-01"), []);
 });

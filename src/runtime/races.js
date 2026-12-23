@@ -34,7 +34,7 @@ import { citiesIn, placeNamed, provinceTable } from "./regions/provinces.js";
 import { HIT_ON, allHandedBack, behindRace, withHimOut, withLawyer, threatKey, threatOpen, withCalledOff, withThreat, withThreatDone } from "./standoff.js";
 import { THREATS, answerOf, behindHim, behindText, hiddenAs } from "./takeover.js";
 import { VOTES } from "./votes.js";
-import { goesOn, laterElection, laterParty, laterVote, LATER_COUNTRIES, LATER_DAYS, partiesMissing, takesOver } from "./votesLater.js";
+import { goesOn, isGone, laterElection, laterParty, laterVote, LATER_COUNTRIES, LATER_DAYS, partiesMissing, stillWho, takesOver } from "./votesLater.js";
 import { takenByHim } from "./wars.js";
 
 export const KINDS = Object.freeze(["council", "parliament", "party", "country", "rule"]);
@@ -147,8 +147,10 @@ const withHisName = (world, country, sides) => {
 };
 // One of the big votes after 2016. A party that somebody of his leads there is in it too, with who backs it, off the others by their size.
 const startedAs = (world, country) => LATER_COUNTRIES.find((name) => name === country) || LATER_COUNTRIES.find((name) => countryNow(world, name) === country) || "";
-const laterRace = (world, country, { row, date, sides }) => {
-  const led = seatsOf(world).filter((seat) => seat.kind === "party" && seat.country === country), more = row.president ? [] : partiesOf(world, country).filter((party) => led.some((seat) => fold(seat.party) === fold(party.name)) && !sides.some((side) => side.name === party.name) && num(party.support?.percent) > 0);
+const laterRace = (world, country, { row, date, sides: usual }) => {
+  // (By the name the party has in this vote, whatever it is called by now.)
+  const inIt = (name) => usual.find((side) => side.name === name || (fold(laterParty(world, country, row, side.name)?.name) === fold(name)))?.name || name;
+  const led = seatsOf(world).filter((seat) => seat.kind === "party" && seat.country === country).map((seat) => ({ ...seat, party: inIt(seat.party) })), sides = row.president ? usual : usual.map((side) => { const seat = led.findLast((one) => one.party === side.name); return seat ? { ...side, lead: seat.who } : side; }), more = row.president ? [] : partiesOf(world, country).filter((party) => led.some((seat) => fold(seat.party) === fold(party.name)) && !sides.some((side) => side.name === party.name) && num(party.support?.percent) > 0);
   const taken = more.reduce((sum, party) => sum + party.support.percent, 0), left = (100 - Math.min(90, taken)) / 100, stand = sides.map((side) => ({ ...side, start: taken ? one(side.start * left) : side.start }));
   const all = withHisName(world, country, [...stand, ...more.map((party) => ({ name: party.name, ...(clean(party.shortName) && party.shortName !== party.name ? { short: clean(party.shortName, 40) } : {}), start: one(party.support.percent) }))]);
   const rest = one(100 - all.reduce((sum, side) => sum + side.start, 0)), party = led.find((seat) => seat.him)?.party || "";
@@ -175,7 +177,12 @@ const refreshed = (world, entry, country) => {
   if (entry.race.kind === "rule" && !entry.result) { const behind = behindRace(world, { ...entry.race, country }, dayOf(world)); return { ...entry, race: { ...entry.race, behind: behindText(behind), sides: [{ name: entry.race.who, ...(behind.hidden ? { short: entry.race.as } : {}), start: behind.share }, { name: THEM, start: one(100 - behind.share) }] } }; }
   if (entry.race.kind !== "country" || entry.result) return entry;
   const now = electionOf(world, country, { calendar: Boolean(entry.race.later) });
-  if (!now || (entry.race.later && now.id !== entry.id)) return entry;
+  if (entry.race.later && now?.id !== entry.id) {
+    // (One he stands in goes with the record, where that has it on another day.)
+    const due = entry.race.who ? electionObligationOf(getPoliticalProfile(world, country)?.government) : null;
+    return due && (compareGameDates(entry.race.date, due.earliestDate) < 0 || compareGameDates(entry.race.date, due.latestDate) > 0) ? { ...entry, race: { ...entry.race, date: due.latestDate } } : entry;
+  }
+  if (!now) return entry;
   const ours = entry.race.sides.filter((side) => side.name === entry.race.who), rows = now.race.sides.filter((side) => side.name !== entry.race.party || !ours.length);
   // (A candidate of his for president stands where the party he stands for would, or takes from all of them.)
   const taken = ours.reduce((sum, side) => sum + side.start, 0), rest = rows.reduce((sum, side) => sum + side.start, 0) || 1;
@@ -327,9 +334,10 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
   }
   const saved = list(world?.votes).find((entry) => entry?.id === next.id && entry.race?.who);
   if (saved) return { problem: `${saved.race.who} is already standing for president.` };
-  const theirs = party ? next.race.sides.find((side) => side.name === party.name)?.start || 0 : 0, pull = pullOf(world, country, about), start = between(party ? theirs * 0.9 + pull * 0.3 : 1 + pull * 0.6, 1, MOST);
-  const rows = next.race.sides.filter((side) => side.name !== party?.name).map((side) => ({ name: side.name, share: side.start, ...(side.short ? { short: side.short } : {}) }));
-  return { id: next.id, race: { ...next.race, begun: date, title: next.race.title || "President", who, ...(him ? { him } : {}), ...(party || clean(row.party) ? { party: party?.name || clean(row.party) } : { party: undefined }), sides: sidesWith(who, start, rows) } };
+  const its = next.race.sides.find((side) => !side.rest && fold(side.name) === fold(party?.name || row.party)) || (next.race.later && party ? next.race.sides.find((side) => laterParty(world, country, laterVote(next.race.later), side.name)?.id === party.id) : null);
+  const theirs = its?.start || 0, pull = pullOf(world, country, about), start = between(its || party ? theirs * 0.9 + pull * 0.3 : 1 + pull * 0.6, 1, MOST);
+  const rows = next.race.sides.filter((side) => side !== its && side.name !== party?.name).map((side) => ({ name: side.name, share: side.start, ...(side.short ? { short: side.short } : {}) }));
+  return { id: next.id, race: { ...next.race, begun: date, title: next.race.title || "President", who, ...(him ? { him } : {}), ...(its || party || clean(row.party) ? { party: its?.name || party?.name || clean(row.party) } : { party: undefined }), sides: sidesWith(who, start, rows) } };
 };
 // He stands, or puts somebody up, or steps down, or gives a seat up, or, leading the country, calls its election: { world, note } or { world, problem }. `row`: a [STAND] line's
 // (powerLines.js) or the screen's. `mayWin`: from an Action of his, which may say that it is won.
@@ -428,7 +436,8 @@ export const afterRace = (world, vote) => {
   }
   const later = laterVote(race.later);
   if (later && result.side !== race.who) return afterLater(world, vote, later);
-  const { party, same, leader } = governsAfter(world, vote), row = partyNamed(world, country, party), government = getPoliticalProfile(world, country)?.government || {};
+  if (later) { world = partiesMissing(world, country, later, votedFor(race, result)).reduce((all, one) => operated(all, { op: "create-party", polityKey: country, party: one }), world); }
+  const { party, same, leader } = governsAfter(world, vote), row = partyNamed(world, country, party) || (later && party ? laterParty(world, country, later, party) : null), government = getPoliticalProfile(world, country)?.government || {};
   let next = world;
   // How they voted is how they stand from now on.
   for (const side of vote.sides) if (!side.rest) { const theirs = partyNamed(world, country, side.name === race.who ? race.party : side.name); if (theirs) next = operated(next, { op: "set-party-support", polityKey: country, partyId: theirs.id, percent: Math.round(result.shares[side.name] || 0) }); }
@@ -444,8 +453,9 @@ export const afterRace = (world, vote) => {
 };
 // One of the big votes after 2016, won by anybody but him: how the parties stand from now on, when they vote again, and who takes over and
 // when (withLaterIn). `race`: what is kept of that.
+const votedFor = (race, result) => ({ ...result.shares, ...(race.who && race.party ? { [race.party]: result.shares[race.who] ?? 0 } : {}) });
 const afterLater = (world, { result, race, country }, row) => {
-  let next = partiesMissing(world, country, row, result.shares).reduce((all, party) => operated(all, { op: "create-party", polityKey: country, party }), world);
+  let next = partiesMissing(world, country, row, votedFor(race, result)).reduce((all, party) => operated(all, { op: "create-party", polityKey: country, party }), world);
   if (!row.runoff) for (const side of race.sides) { const party = !side.rest && (laterParty(next, country, row, side.name) || partyNamed(next, country, side.name)); if (party) next = operated(next, { op: "set-party-support", polityKey: country, partyId: party.id, percent: Math.round(result.shares[side.name] || 0) }); }
   next = withGovernment(next, country, { nextElection: { ...row.next } });
   const won = race.sides.find((side) => side.name === result.side), now = leaderOf(world, country), title = headTitle(world, country);
@@ -458,11 +468,20 @@ const afterLater = (world, { result, race, country }, row) => {
 // anybody into it since.
 export const withLaterIn = (world, date) => list(world?.votes).filter((entry) => entry?.race?.takes?.on === date && entry.result && laterVote(entry.race.later)).reduce((next, { race, result }) => {
   const country = countryNow(next, race.country), row = laterVote(race.later), now = country ? leaderOf(next, country) : { name: "" };
-  if (!now.name || !samePerson(now.name, race.takes.from) || takenByHim(next, country)) return next;
+  // (The story may have sworn them in itself: then it is their government that is still to come. Or whoever stands in by law has the office.)
+  const name = stillWho(next, country, row, result.side, race.takes.name), there = samePerson(now.name, name);
+  if (!now.name || !name || !(there || [race.takes.from, ...list(row.acting)].some((who) => samePerson(now.name, who))) || takenByHim(next, country) || isGone(next, country) || !elects(next, country)) return next;
   const party = laterParty(next, country, row, result.side) || partyNamed(next, country, result.side), beside = list(row.with?.[party?.id]).filter((id) => partiesOf(next, country).some((one) => one.id === id));
-  const led = withInFront(next, country, race.takes.name, now.title || headTitle(next, country));
-  return party ? operated(led, { op: "form-coalition", polityKey: country, rulingPartyIds: [party.id], coalitionPartyIds: [party.id, ...beside], coalitionName: row.called?.[party.id] || (beside.length ? `Coalition led by ${party.shortName || party.name}` : `${party.shortName || party.name} government`) }) : led;
+  const led = there ? next : withInFront(next, country, name, now.title || headTitle(next, country));
+  return party && ruling(next, country)[0]?.id !== party.id ? operated(led, { op: "form-coalition", polityKey: country, rulingPartyIds: [party.id], coalitionPartyIds: [party.id, ...beside], coalitionName: row.called?.[party.id] || (beside.length ? `Coalition led by ${party.shortName || party.name}` : `${party.shortName || party.name} government`) }) : led;
 }, world);
+// A country's record with somebody else's name in its leader's offices, and nothing else of it touched.
+export const ledBy = (world, country, name) => {
+  const byPolity = world?.politicalActors?.byPolity || {}, key = Object.keys(byPolity).find((one) => one === country || countryNow(world, one) === country), actor = byPolity[key], now = leaderOf(world, country).name;
+  if (!actor || !now) return world;
+  const swap = (held) => (typeof held === "string" ? (samePerson(held, now) ? name : held) : held && samePerson(held.name, now) ? { ...held, name } : held), swapped = (of, keys) => Object.fromEntries(keys.filter((one) => of?.[one]).map((one) => [one, swap(of[one])]));
+  return { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...byPolity, [key]: { ...actor, ...swapped(actor, ["leader"]), government: { ...actor.government, ...swapped(actor.government, ["headOfState", "headOfGovernment"]) } } } } };
+};
 const withGovernment = (world, country, change) => {
   const byPolity = world?.politicalActors?.byPolity || {}, key = Object.keys(byPolity).find((name) => name === country || countryNow(world, name) === country);
   return key ? { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...byPolity, [key]: { ...byPolity[key], government: { ...byPolity[key].government, ...change } } } } } : world;

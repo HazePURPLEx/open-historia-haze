@@ -9,8 +9,8 @@
 // for that party, or they are dead, have had their two terms, or are out of it: then it is whoever counts for most in that party. Nobody is
 // made up. The start stays the party's.
 //
-// Not held where history has gone too far for it: he took the country, somebody he put up leads it, or its leader is nobody the game
-// knows (him among them, and anybody the story made up). Then its next election is what it was before this: the story's.
+// Not held where history has gone too far for it: he took the country, somebody he put up leads it, its leader is nobody the game knows
+// (him among them, and anybody the story made up), or one who'd have stood for President is dead and their party has nobody else. Then its next election is what it was before this: the story's.
 //
 // Only in a game whose calendar goes on into the later years (laterYears.js). Pure.
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
@@ -40,24 +40,28 @@ const AMERICAN = { country: "United States", name: "US presidential election", h
 // how their parties stand. `early`: only where that person still leads; otherwise on the day the law has it.
 export const LATER_VOTES = Object.freeze([
   { ...FRENCH, id: "fr-president-2017", date: "2017-05-07", known: "2017-04-23", real: EM[1], sides: [side(EM, 66.1, "Emmanuel Macron"), side(FN, 33.9, "Marine Le Pen")],
-    takes: "2017-05-14", from: "François Hollande", next: { ...on("2022-04-24"), kind: "head-of-state" } },
-  { ...GERMAN, id: "de-bundestag-2017", date: "2017-09-24", real: UNION[1], sides: [side(UNION, 32.9, "Angela Merkel"), side(SPD, 20.5, "Martin Schulz"), side(AFD, 12.6), side(FDP, 10.7), side(LEFT, 9.2), side(GREENS, 8.9)],
+    takes: "2017-05-14", from: "François Hollande", acting: ["Gérard Larcher"], next: { ...on("2022-04-24"), kind: "head-of-state" } },
+  { ...GERMAN, id: "de-bundestag-2017", date: "2017-09-24", real: UNION[1], sides: [side(UNION, 32.9, "Angela Merkel"), side(SPD, 20.5, "Martin Schulz"), side(AFD, 12.6, "Alice Weidel"), side(FDP, 10.7, "Christian Lindner"), side(LEFT, 9.2, "Sahra Wagenknecht"), side(GREENS, 8.9, "Cem Özdemir")],
     takes: "2018-03-14", from: "Angela Merkel", next: { ...on("2021-09-26"), kind: "legislative" } },
   { ...AMERICAN, id: "us-president-2020", date: "2020-11-03", known: "2020-08-20", real: DEM[1], sides: [side(DEM, 51.3, "Joe Biden"), side(REP, 46.8, "Donald Trump")],
-    takes: "2021-01-20", from: "Donald Trump", next: { ...on("2024-11-05"), kind: "head-of-state" } },
-  { ...GERMAN, id: "de-bundestag-2021", date: "2021-09-26", real: SPD[1], sides: [side(SPD, 25.7, "Olaf Scholz"), side(UNION, 24.1, "Armin Laschet", { instead: "Angela Merkel" }), side(GREENS, 14.8), side(FDP, 11.5), side(AFD, 10.3), side(LEFT, 4.9)],
+    takes: "2021-01-20", from: "Donald Trump", acting: ["Mike Pence"], next: { ...on("2024-11-05"), kind: "head-of-state" } },
+  { ...GERMAN, id: "de-bundestag-2021", date: "2021-09-26", real: SPD[1], sides: [side(SPD, 25.7, "Olaf Scholz"), side(UNION, 24.1, "Armin Laschet", { instead: "Angela Merkel" }), side(GREENS, 14.8, "Annalena Baerbock"), side(FDP, 11.5, "Christian Lindner"), side(AFD, 10.3, "Alice Weidel"), side(LEFT, 4.9, "Dietmar Bartsch")],
     takes: "2021-12-08", from: "Angela Merkel", with: { spd: ["greens", "fdp"] }, next: { status: "scheduled", earliestDate: "2025-02-23", latestDate: "2025-09-28", kind: "legislative" } },
   { ...FRENCH, id: "fr-president-2022", date: "2022-04-24", known: "2022-04-10", real: EM[1], sides: [side(EM, 58.5, "Emmanuel Macron"), side(FN, 41.5, "Marine Le Pen")],
-    takes: "2022-05-14", from: "Emmanuel Macron", next: { status: "scheduled", earliestDate: "2027-04-01", latestDate: "2027-05-31", kind: "head-of-state" } },
+    takes: "2022-05-14", from: "Emmanuel Macron", acting: ["Gérard Larcher"], next: { status: "scheduled", earliestDate: "2027-04-01", latestDate: "2027-05-31", kind: "head-of-state" } },
   { ...AMERICAN, id: "us-president-2024", date: "2024-11-05", known: "2024-08-20", real: REP[1], sides: [side(REP, 49.8, "Donald Trump"), side(DEM, 48.3, "Kamala Harris", { instead: "Joe Biden" })],
-    takes: "2025-01-20", from: "Joe Biden", next: { ...on("2028-11-07"), kind: "head-of-state" } },
-  { ...GERMAN, id: "de-bundestag-2025", date: "2025-02-23", early: ["Olaf Scholz", "2025-09-28"], real: UNION[1], sides: [side(UNION, 28.5, "Friedrich Merz"), side(AFD, 20.8), side(SPD, 16.4, "Olaf Scholz"), side(GREENS, 11.6), side(LEFT, 8.8)],
+    takes: "2025-01-20", from: "Joe Biden", acting: ["Kamala Harris"], next: { ...on("2028-11-07"), kind: "head-of-state" } },
+  { ...GERMAN, id: "de-bundestag-2025", date: "2025-02-23", early: ["Olaf Scholz", "2025-09-28"], real: UNION[1], sides: [side(UNION, 28.5, "Friedrich Merz"), side(AFD, 20.8, "Alice Weidel"), side(SPD, 16.4, "Olaf Scholz"), side(GREENS, 11.6, "Robert Habeck"), side(LEFT, 8.8, "Heidi Reichinnek")],
     takes: "2025-05-06", from: "Olaf Scholz", with: { "cdu-csu": ["spd"] }, next: { status: "scheduled", earliestDate: "2029-01-25", latestDate: "2029-03-25", kind: "legislative" } },
 ]);
 export const LATER_COUNTRIES = Object.freeze([...new Set(LATER_VOTES.map((row) => row.country))]);
 export const laterVote = (id) => LATER_VOTES.find((row) => row.id === id) || null;
 export const LATER_DAYS = new Set(LATER_VOTES.flatMap((row) => [row.date, ...(row.early ? [row.early[1]] : [])]));
 
+// The two parties founded, or back, since the record was written.
+const NEW_SINCE = new Set(["en-marche", "fdp"]);
+// A country that is no more keeps its record.
+export const isGone = (world, country) => fold(world?.polityOverrides?.[country]?.status) === "dissolved";
 const TERMS_MOST = 2;
 const GONE = new Set(["dead", "retired", "captured", "missing"]);
 const partyIn = (world, country, { id, party }) => list(getPoliticalProfile(world, country)?.parties).find((one) => one.id === id || fold(one.name) === fold(party)) || null;
@@ -74,37 +78,46 @@ const whoFor = (world, row, country, one) => {
   const government = getPoliticalProfile(world, country)?.government || {}, party = partyIn(world, country, one), leader = leaderOf(world, country).name;
   const governs = Boolean(party) && (party.ruling || list(government.rulingPartyIds).includes(party.id)) && list(getPoliticalProfile(world, country)?.parties).find((each) => each.ruling || list(government.rulingPartyIds).includes(each.id))?.id === party.id;
   if (governs && !samePerson(leader, one.instead) && canStand(world, row, country, leader)) return leader;
-  if (!one.who || canStand(world, row, country, one.who)) return one.who;
+  if (one.who && canStand(world, row, country, one.who)) return one.who;
   return castOf(row.country, row.date).filter((person) => person.real && fold(person.party) === fold(one.party) && canStand(world, row, country, person.name)).sort((a, b) => b.weight - a.weight)[0]?.name || "";
 };
+// Whoever one of them put in, on the day they take over: themselves, or where they have died or gone since, whoever that party really had; "" for nobody.
+export const stillWho = (world, country, row, party, name) => {
+  const about = (who) => canStand(world, { ...row, president: false }, country, who), real = row.sides.find((each) => each.party === party)?.who || "";
+  return about(name) ? name : real && !samePerson(real, name) && about(real) ? real : "";
+};
 // Whether a leader is somebody the game knows of there: in its cast, or in one of these votes.
-const known = (row, name) => castOf(row.country, "").some((person) => person.real && samePerson(person.name, name)) || LATER_VOTES.some((each) => each.country === row.country && [each.from, ...each.sides.map((one) => one.who)].some((who) => who && samePerson(who, name))) || (row.country === "United States" && ["Hillary Clinton", "Donald Trump"].some((who) => samePerson(who, name)));
+const known = (row, name) => castOf(row.country, "").some((person) => person.real && samePerson(person.name, name)) || LATER_VOTES.some((each) => each.country === row.country && [each.from, ...list(each.acting), ...each.sides.map((one) => one.who)].some((who) => who && samePerson(who, name))) || (row.country === "United States" && ["Hillary Clinton", "Donald Trump"].some((who) => samePerson(who, name)));
 // Whether he, or somebody he put there, has the country: by an army, a demand, or an election one of his won.
 const hisDoing = (world, country, leader) => takenByHim(world, country) || list(world?.votes).some(({ race, result } = {}) => race && !race.left && race.who && result?.side === race.who && race.country === country && (race.kind === "rule" || (race.kind === "country" && samePerson(race.who, leader))));
 
 // The vote of these that a country's next election is, as this game has it on the day: { row, date, sides: [{ name, short, start, lead }] }, or null.
 // `country`: by the name it goes by now, `from` the one it began with; `due`: the window its record has for it.
 export const laterElection = (world, country, from, due) => {
-  if (!due) return null;
+  if (!due || isGone(world, country)) return null;
   const leader = leaderOf(world, country).name;
   for (const row of LATER_VOTES) {
     if (row.country !== from) continue;
     const date = row.early && !samePerson(leader, row.early[0]) ? row.early[1] : row.date;
     if (compareGameDates(date, due.earliestDate) < 0 || compareGameDates(date, due.latestDate) > 0) continue;
     if (!leader || !known(row, leader) || hisDoing(world, country, leader)) return null;
+    // (A party that is no more is in no election. The two that were founded, or came back, since 2016 are not on its record until then.)
+    const about = row.sides.filter((one) => NEW_SINCE.has(one.id) || partyIn(world, country, one));
     // (A party is called what it is called for short; a President's by who stands for it.)
-    return { row, date, sides: row.sides.map((one) => { const lead = whoFor(world, row, country, one), short = row.president ? lead : one.short; return { name: one.party, start: one.start, ...(short ? { short } : {}), ...(lead ? { lead } : {}) }; }) };
+    const sides = about.map((one) => { const lead = whoFor(world, row, country, one), short = row.president ? lead : one.short; return { name: one.party, start: one.start, ...(short ? { short } : {}), ...(lead ? { lead } : {}) }; });
+    // (With somebody of them dead and nobody to stand instead, who does is the story's to say.)
+    return sides.length < 2 || (row.president && sides.some(({ lead }) => !lead)) ? null : { row, date, sides };
   }
   return null;
 };
 // The day whoever won one of them takes over: as many days after it as it really was.
 export const takesOver = (row, date) => (isGameDate(date) && date !== row.date ? addGameDays(date, diffGameDays(row.date, row.takes)) : row.takes);
 // The parties of one that the record hasn't: each as an operation would found it.
-export const partiesMissing = (world, country, row, shares = {}) => row.sides.filter((one) => !partyIn(world, country, one)).map((one) => ({
+export const partiesMissing = (world, country, row, shares = {}) => row.sides.filter((one) => Object.hasOwn(shares, one.party) && !partyIn(world, country, one)).map((one) => ({
   id: one.id, name: one.party, ...(one.short ? { shortName: one.short } : {}), color: one.colour, role: "opposition", ...(row.runoff ? {} : { support: { percent: Math.round(shares[one.party] ?? one.start), basis: "generated-estimate" } }),
 }));
 export const laterParty = (world, country, row, name) => { const one = row.sides.find((each) => each.party === name); return one ? partyIn(world, country, one) : null; };
 // Who really led one of these countries after each: [{ on, from, to }], only where it changed hands (historyChanged.js).
-export const laterLeaders = (country) => LATER_VOTES.filter((row) => row.country === country).flatMap((row) => { const to = row.sides.find((one) => one.party === row.real).who; return samePerson(to, row.from) ? [] : [{ on: row.takes, from: row.from, to }]; });
+export const laterLeaders = (country, held = null) => LATER_VOTES.filter((row) => row.country === country && (!held || held.some((vote) => vote?.id === row.id && vote.result))).flatMap((row) => { const to = row.sides.find((one) => one.party === row.real).who; return samePerson(to, row.from) ? [] : [{ on: row.takes, from: row.from, to }]; });
 // A settled one that went another way than it really did, or put somebody else in.
 export const wentElse = (entry) => { const row = laterVote(entry?.race?.later), won = entry?.result?.side; return Boolean(row && won) && (won !== row.real || !samePerson(list(entry.race.sides).find((one) => one.name === won)?.lead, row.sides.find((one) => one.party === won)?.who)); };

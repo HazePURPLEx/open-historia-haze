@@ -28,8 +28,8 @@ import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
-import { afterRace, governed, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
-import { goesOn, laterVote, wentElse } from "./votesLater.js";
+import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
+import { goesOn, laterVote, LATER_COUNTRIES, wentElse } from "./votesLater.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
 // Of its government's Support, how much moves its side by one point.
@@ -98,9 +98,11 @@ const fold = (value) => clean(value).toLowerCase();
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 // The calendar's own, or one of races.js by what is saved of it.
 const defOf = (entry) => VOTES.find((vote) => vote.id === entry?.id) || (entry?.race && normalizeRace(entry.race) ? raceVote({ id: entry.id, race: normalizeRace(entry.race) }) : null);
-const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.name, side.short].some((text) => text && fold(text) === fold(name)))?.name || "";
+const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.name, side.short, side.lead].some((text) => text && fold(text) === fold(name)))?.name || "";
 // A side as it is said: a party by its short name.
 const sayOf = (vote, name) => vote.sides.find((side) => side.name === name)?.short || name;
+// The country a vote began in, by the name its figures have.
+const bornIn = (vote) => (VOTES.find((one) => one.id === vote.id) || laterVote(vote.race?.later) || vote.race).country;
 const standing = (vote) => vote.sides.filter((side) => !side.rest);
 // A country by the name it goes by now, or "" where there is no such country any more.
 export const countryNow = (world, name) => (clean(name) ? resolveScriptedPolityIdentity(world, clean(name)) : "");
@@ -133,11 +135,11 @@ export const votesOf = (world, beats = []) => {
 };
 // Those still to come after `date`. (One whose day had passed before the game had votes went as it really did.) One of the big votes after
 // 2016 that is years off, and that he has had no hand in, is none yet: only from some months before it, or in a period to `to` that reaches them.
-export const openVotes = (world, { date = "", to = "", beats = [] } = {}) => votesOf(world, beats).filter((vote) => vote.country && !vote.result && isGameDate(date) && compareGameDates(vote.date, date) > 0 && !(vote.race?.later && !vote.mine && yearsOff(vote, isGameDate(to) ? to : date)));
+export const openVotes = (world, { date = "", to = "", beats = [] } = {}) => votesOf(world, beats).filter((vote) => vote.country && !vote.result && isGameDate(date) && compareGameDates(vote.date, date) > 0 && !(vote.race?.later && !vote.mine && vote.country !== homeNow(world) && yearsOff(vote, isGameDate(to) ? to : date)));
 // When a country votes next, for a reader: { day, when, dated }. The day itself once one of the big votes after 2016 is months off, else as its
 // record has it ("April or May 2017", with no day).
 export const nextElectionOf = (world, country, { date = "", beats = [] } = {}) => {
-  const near = openVotes(world, { date, beats }).find((vote) => vote.country === country && vote.race?.later && vote.race.kind === "country");
+  const near = openVotes(world, { date, beats }).find((vote) => vote.country === country && vote.race?.later && vote.race.kind === "country" && !yearsOff(vote, date));
   if (near) return { day: near.date, when: formatGameDateReadable(near.date), dated: true };
   const government = getPoliticalProfile(world, country)?.government || {}, due = electionObligationOf(government);
   return { day: due?.precision === "day" && isGameDate(due.earliestDate) ? due.earliestDate : "", when: electionWhen(government), dated: Boolean(due) };
@@ -174,7 +176,7 @@ export const sharesText = (vote, world) => (vote.result ? vote.sides.map(({ name
 // Whoever is ahead; level to the last decimal, the way it really went.
 const aheadOf = (vote, shares) => shares.filter(({ name }) => sideOf(vote, name)).sort((a, b) => b.share - a.share || (a.name === vote.real ? -1 : b.name === vote.real ? 1 : 0))[0].name;
 // The electors each side would have by those shares, { "<side>": how many }, for a vote won by them; null for any other.
-const tallyOf = (vote, world, shares = null) => { const own = VOTES.find((one) => one.id === vote.id); return electorsOf(world, own ? { ...vote, sides: own.sides } : vote, own ? own.country : vote.race.country, shares); };
+const tallyOf = (vote, world, shares = null) => { const own = VOTES.find((one) => one.id === vote.id); return electorsOf(world, own ? { ...vote, sides: own.sides } : vote, bornIn(vote), shares); };
 const electorsNow = (vote, world, shares = null) => tallyOf(vote, world, shares)?.count || null;
 const winnerOf = (vote, world, shares) => { const electors = electorsNow(vote, world, shares); return aheadOf(vote, electors ? Object.entries(electors).map(([name, share]) => ({ name, share })) : shares); };
 const electorsText = (vote, world) => { const tally = tallyOf(vote, world), electors = tally?.count; return electors ? `. It is won by ${tally.unit === "seats" ? "seats, region by region" : "electors, state by state"}: ${Object.entries(electors).map(([name, n]) => `${sayOf(vote, name)} ${n}`).join(", ")}` : ""; };
@@ -209,7 +211,7 @@ export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, p
 // many of the votes are cast there; what more a place cannot hold comes from everywhere. {} for a vote nobody counts by place.
 const LOCAL_MOST = 15;
 const placedIn = (vote, row, points) => {
-  const from = (VOTES.find((one) => one.id === vote.id) || vote.race).country, id = clean(row.in) ? placeNamed(row.in, from)?.id : "", name = id ? id.split("|")[1] : "", part = name ? castIn(from, vote.race?.kind === "country" ? "election" : vote.id, name) : 0;
+  const from = bornIn(vote), id = clean(row.in) ? placeNamed(row.in, from)?.id : "", name = id ? id.split("|")[1] : "", part = name ? castIn(from, vote.race?.kind === "country" ? "election" : vote.id, name) : 0;
   return part ? { in: name, local: Math.round(Math.min(LOCAL_MOST, points / part) * 100) / 100 } : {};
 };
 // The vote a line names. Unnamed, it is the one there is, where there is one.
@@ -222,7 +224,7 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   const side = sideOf(vote, row.side);
   if (!side) return { world, problem: `${vote.name} has no side called "${clean(row.side) || "?"}", so nothing moved.` };
   const wins = row.size === "wins" && mayWin;
-  if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${side} (${vote.name}) couldn't be read, so nothing moved.` };
+  if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${sayOf(vote, side)} (${vote.name}) couldn't be read, so nothing moved.` };
   const points = wins ? 0 : num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale });
   const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
@@ -347,7 +349,17 @@ export const votesBegun = (state, { from, beats }) => {
   return world === state.world ? state : { ...state, world };
 };
 // One day of it: who a vote before it put in an office, what was done for a side that day, then every vote whose day it is.
-export const votesDay = (state, { date, from, to, beats, fired, given }) => {
+// (`ahead`: the changes of leader the story told of later days. They are on the record from the first: on this day it is still whoever they
+// took over from, for one of the big votes after 2016 and whoever it puts in.)
+export const votesDay = (state, today) => {
+  const early = goesOn(today.beats) ? list(today.ahead).filter((one, at, all) => LATER_COUNTRIES.some((name) => countryNow(state.world, name) === one.country || name === one.country) && all.findIndex((other) => other.country === one.country) === at)
+    .map(({ country, from }) => ({ country, from, to: leaderOf(state.world, country).name })).filter(({ from, to }) => to && !samePerson(from, to)) : [];
+  if (!early.length) return votesOn(state, today);
+  const done = votesOn({ ...state, world: early.reduce((next, one) => ledBy(next, one.country, one.from), state.world) }, today);
+  const his = done.settled.slice(state.settled.length).filter(({ race, result }) => race?.kind === "country" && race.who && result.side === race.who).map((vote) => vote.country);
+  return { ...done, world: early.reduce((next, one) => (his.includes(one.country) ? next : ledBy(next, one.country, one.to)), done.world) };
+};
+const votesOn = (state, { date, from, to, beats, fired, given }) => {
   const arriving = withVoteOffices(state.world, fired, date);
   // (Most days have none of it.)
   const raced = () => raceDay(arriving, date, { calendar: goesOn(beats) }) && racesOf(arriving, normalizeVotes(arriving.votes), homeNow(arriving), { on: date, calendar: goesOn(beats) }).some((vote) => vote.date === date && !vote.result);
@@ -492,10 +504,11 @@ const otherwise = (vote) => (vote.race ? wentElse(vote) : vote.result.side !== v
 // it went another way than anybody would think.)
 const officeText = ({ race, result }) => { const won = race.sides.find((side) => side.name === result.side), said = won?.short || result.side, lead = race.takes?.name || won?.lead || ""; return `${said}${!lead ? "" : race.takes ? `, ${samePerson(lead, said) ? "" : `${lead} `}in office from ${day(race.takes.on)}` : samePerson(lead, said) ? ", who stays" : `, and ${lead} stays`}`; };
 const abroadSettled = (votes, date, home) => {
-  const far = votes.filter((vote) => vote.result && vote.race?.later && !his(home, vote)), now = far.filter((vote) => compareGameDates(vote.result.date, date) > 0), gone = far.filter((vote) => !now.includes(vote) && wentElse(vote));
+  const far = votes.filter((vote) => vote.result && vote.race?.later && (!his(home, vote) || longOver(vote, date))), now = far.filter((vote) => compareGameDates(vote.result.date, date) > 0), gone = far.filter((vote) => !now.includes(vote) && wentElse(vote));
   return [now.length ? `Settled abroad, and the game writes these events, so write none: ${now.map((vote) => `${day(vote.result.date)}, ${vote.name}, ${officeText(vote)}`).join("; ")}.` : "", gone.length ? `Not as in real life: ${gone.map((vote) => `${vote.result.date.slice(0, 4)}, ${vote.name}, ${sayOf(vote, vote.result.side)} won`).join("; ")}.` : ""].filter(Boolean);
 };
-const resultsTold = (every, world, date, home) => [...abroadSettled(every, date, home), ...resultsOf(every.filter((vote) => !vote.race?.later || his(home, vote)), world, date, home)];
+const longOver = (vote, date) => (diffGameDays(vote.result.date, date) ?? 0) > RESULT_TOLD_DAYS;
+const resultsTold = (every, world, date, home) => [...abroadSettled(every, date, home), ...resultsOf(every.filter((vote) => !vote.race?.later || (his(home, vote) && !(vote.result && longOver(vote, date)))), world, date, home)];
 const resultsOf = (votes, world, date, home) => votes.filter((vote) => vote.result && (otherwise(vote) || compareGameDates(vote.result.date, date) > 0
   || (his(home, vote) && (diffGameDays(vote.result.date, date) ?? 0) <= (vote.race && vote.race.kind !== "country" ? RACE_TOLD_DAYS : RESULT_TOLD_DAYS))))
   .map((vote) => `Settled on ${day(vote.result.date)}, ${vote.name}: ${sharesText(vote, world)}.${thenText(vote, world) ? ` ${thenText(vote, world)}.` : ""}${otherwise(vote) ? " What followed the other way in real life does not happen." : ""}${compareGameDates(vote.result.date, date) > 0 ? " The game writes this event: write none for it." : ""}`);
