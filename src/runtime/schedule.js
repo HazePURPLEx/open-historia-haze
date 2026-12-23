@@ -719,10 +719,11 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   // that day; those long past are let go.
   // (A plan for the day the skip starts on, still planned, is the period's too: planSection. One for the day it lands
   // on is his to play, as that day goes on.)
-  const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0;
+  // (One written down after its day had gone is over too: nothing asked about it, and it waited for ever. BUGS.md B-68.)
+  const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0, over = (plan) => diffGameDays(plan.date, from) > 0;
   const settledPlans = s.plans
     .map((plan) => {
-      if (!inPeriod(plan) || plan.status !== "planned") return plan;
+      if (!(inPeriod(plan) || over(plan)) || plan.status !== "planned") return plan;
       // The start date is eligible for plans but absent from the elapsed days.
       const missed = Boolean(awayOn(s, plan.date));
       return { ...plan, status: missed ? "missed" : "done", outcome: plan.outcome || (missed ? "He was away that day." : "") };

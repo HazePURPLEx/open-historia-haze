@@ -486,6 +486,14 @@ const withGovernment = (world, country, change) => {
   const byPolity = world?.politicalActors?.byPolity || {}, key = Object.keys(byPolity).find((name) => name === country || countryNow(world, name) === country);
   return key ? { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...byPolity, [key]: { ...byPolity[key], government: { ...byPolity[key].government, ...change } } } } } : world;
 };
+// The next election of a country, put on a day. One he has had a hand in goes to that day with what he did for it (where it is one of those
+// after 2016, votesLater.js, it is that one from now on).
+export const withElectionOn = (world, country, day) => {
+  const due = electionObligationOf(getPoliticalProfile(world, country)?.government), next = withGovernment(world, country, { nextElection: { status: "scheduled", kind: due?.kind || "legislative", earliestDate: day, latestDate: day } });
+  const now = electionOf(next, country, { calendar: true });
+  if (!now?.race.later) return next;
+  return { ...next, votes: list(next.votes).map((entry) => (entry?.race?.kind === "country" && !entry.result && !entry.race.later && countryNow(next, entry.race.country) === country ? { ...entry, id: now.id, race: { ...entry.race, date: day, later: now.race.later } } : entry)) };
+};
 // An election called for another day, by whoever leads the country: { world, note } or { world, problem }.
 const CALLED = 42;
 export const withElectionCalled = (world, country, { date = "" } = {}) => {

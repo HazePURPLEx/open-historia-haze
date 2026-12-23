@@ -4,12 +4,10 @@
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
-import { yearlyMoney } from "../../runtime/character.js";
-import { pressOfficerOf } from "../../runtime/press.js";
-import { keepAYear } from "../../runtime/units.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { cardRoleOf } from "../../runtime/people.js";
 import { normalizeCircle } from "../../runtime/circle.js";
-import { GIFTS, businessesOf, companyAccounts, reachablePeople, sendGift, sendMoney } from "../../runtime/phoneLife.js";
+import { GIFTS, businessesOf, companyAccounts, moneyAYear, reachablePeople, sendGift, sendMoney } from "../../runtime/phoneLife.js";
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Row, Scroll, Section, Tabs } from "./phoneKit.jsx";
 import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
@@ -52,8 +50,9 @@ export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, 
   const [at, setAt] = useState("me");
   const [sending, setSending] = useState(false);
   const firm = companies.find((entry) => entry.name === at) || null;
-  // All of it, as the Character screen counts it: rent and bills, salaries from his companies.
-  const { in: income, out: costs, tax } = yearlyMoney(sheet, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date) });
+  // All of it, as the Character screen counts it (phoneLife.js moneyAYear): rent and bills, salaries, the businesses he owns himself, his army.
+  const yearKept = useRuntimeState("world", (kept) => JSON.stringify(moneyAYear(kept, player, { date })), `${player}|${date}`);
+  const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
   const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;

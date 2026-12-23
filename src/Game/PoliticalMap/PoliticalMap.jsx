@@ -224,8 +224,9 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   }, [back]);
 
   // The search box, Find me and the rest ask for a place: he is taken there.
-  useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open }) => {
+  useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open, province: id }) => {
     if (!map.current) return false;
+    if (id) { const one = model.province.get(id); if (!one?.holder) return false; flown.current = one.holder; map.current.flyTo(one.shape.box); choose({ land: one.holder, pick: id }); return true; }
     if (bounds) { const [[west, south], [east, north]] = bounds, a = placeOf(west, north), b = placeOf(east, south); map.current.flyTo([a[0], a[1], b[0], b[1]], 0.85, scaleOfZoom(6.5)); return true; }
     const at = placeOf(lng, lat);
     map.current.flyToPlace(at, scaleOfZoom(zoom ?? 5));

@@ -6,7 +6,7 @@
 // company sits under, set by him. It is how the page shows them, never who is paid: each keeps its own account. Pure.
 import { normalizeCharacter, parentsAmong, withGroupWorths, withHoldingWorths } from "./character.js";
 import { companiesOf, normalizeInvestors } from "./investors.js";
-import { EARNING_STAGES, boostOf, companyVentures, monthlyIncome, normalizeVentures, ownerOf, venturesOwners } from "./ventures.js";
+import { EARNING_STAGES, boostOf, companyVentures, hisOwnBusinesses, monthlyIncome, normalizeVentures, ownerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -45,8 +45,9 @@ export const companyTree = (world, player = "") => {
 
 // (1) All of it together. What it is worth, and his part of that, by his top companies alone: a holding's worth already
 // holds its share of the companies under it (character.js withHoldingWorths), so they are never counted twice.
-export const empireOf = (world, player = "") => {
-  const owners = venturesOwners(world, player);
+// (With what he owns himself: the page lists it, and said it was worth nothing. `date`: today, which its worth goes by.)
+export const empireOf = (world, player = "", { date = "" } = {}) => {
+  const owners = venturesOwners(world, player), { worth: owned } = hisOwnBusinesses(world, player, { date });
   world = withGroupWorths(world);
   const parents = parentsOf(companiesOf(world));
   const companies = companiesOf(world).map((b) => companyRow(world, b, owners, player));
@@ -55,8 +56,8 @@ export const empireOf = (world, player = "") => {
   const { floats } = normalizeInvestors(world?.deals);
   return {
     companies: companies.length,
-    worth: cents(tops.reduce((sum, row) => sum + row.value, 0)),
-    yours: cents(tops.reduce((sum, row) => sum + (row.value * row.stake) / 100, 0)),
+    worth: cents(tops.reduce((sum, row) => sum + row.value, 0) + owned),
+    yours: cents(tops.reduce((sum, row) => sum + (row.value * row.stake) / 100, 0) + owned),
     year: cents(companies.reduce((sum, row) => sum + row.year, 0) + own.reduce((sum, p) => sum + p.year, 0)),
     bank: cents(companies.reduce((sum, row) => sum + row.bank, 0)),
     staff: companies.reduce((sum, row) => sum + row.staff, 0) + own.reduce((sum, p) => sum + p.staff, 0),

@@ -43,7 +43,7 @@ export const useFlatMap = () => {
   return { can, shown: can && mode === "political" && body === "earth", shapes: now === "failed" ? null : now };
 };
 
-// Somebody asks for a place, { lng, lat, zoom } or { bounds: [[west, south], [east, north]] }. True where this map took him there.
+// Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
 let sky = null;
