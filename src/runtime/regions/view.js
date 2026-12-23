@@ -64,6 +64,8 @@ const hisOf = (world, date, { find, locate }) => {
   sides.set(world, { date, find, locate, side });
   return side;
 };
+// His robots and where each is (his/robots.js): [{ name, count, say, little, big, id, lost }].
+export const hisRobots = (world, { date = "", find = null, locate = null } = {}) => (mapKnown(world) ? hisOf(world, dayOf(world, date), { find, locate }).robots : []);
 // --- Wars and damage ----------------------------------------------------------------------------------------------------------
 // The province a war is being fought in now: { id, title, by, against, share }, `share` how much of the province the attacker has or is across.
 const warsNow = (world) => {

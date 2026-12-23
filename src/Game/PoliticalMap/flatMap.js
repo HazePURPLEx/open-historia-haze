@@ -3,6 +3,7 @@
 // changed and at no other time. What to show is told to it (show, setModel); paint.js draws it, PoliticalMap.jsx decides.
 import { provinceAt } from "./model.js";
 import { direct, paint } from "./paint.js";
+import { paintSquads, squadsAt, squadUnder } from "./squads.js";
 import { createWarScene } from "./warScene.js";
 
 const FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, NEAREST = 3, CLICK_PX = 8;
@@ -17,6 +18,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
   let looping = 0, last = 0, watched = {}, dressed = false;
+  let squads = [], squadOn = null;
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, raise = 0, glide = 0, gone = false;
   const phone = () => view.width <= 760;
 
@@ -25,6 +27,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!model || gone) return;
     const from = onDraw ? performance.now() : 0;
     paint(g, model, view, { ...shown, ...watched, hover, lift, pulse, phone: phone(), names, scene: scene.wars.length ? scene : null });
+    squads = shown.robots?.size ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him }) : [];
+    if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.label === squadOn.label && one.rows[0].name === squadOn.name));
     drawMen();
     onDraw?.(performance.now() - from);
   };
@@ -105,8 +109,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const readHover = () => {
     hoverWait = 0;
     if (scene.point(hoverAt, view, { land: shown.land, phone: phone() })) drawMen();
-    const next = hoverAt ? under(...hoverAt) : null;
-    if (next === hover) return;
+    const next = hoverAt ? under(...hoverAt) : null, on = hoverAt && squads.length ? squadUnder(squads, hoverAt) : null, was = squadOn;
+    squadOn = on ? { at: on.at, label: on.label, name: on.rows[0].name } : null;
+    if (next === hover) { if (was?.at !== squadOn?.at || was?.name !== squadOn?.name) draw(); return; }
     hover = next;
     canvas.style.cursor = next ? "pointer" : "grab";
     draw();
@@ -143,7 +148,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = (event) => { hoverAt = null; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover) { hover = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn) { hover = squadOn = null; draw(); } };
   const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
   const onKey = (event) => {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];

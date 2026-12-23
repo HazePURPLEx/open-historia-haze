@@ -3,13 +3,15 @@
 // docs/integration/robots/plan.md). A card for each one or squad with a job, the little one first; those with none fold into a line.
 // Building and bettering them stays in the Workshop. Each change is the Advisor's own record line (runtime/workers.js), so what he
 // does here and what he tells his Advisor are the same thing.
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { partsOf } from "../../runtime/hisPart.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { COMPANION, companionOf, couldWork, headsOf, jobText, withCompanionFound, workersOf } from "../../runtime/workers.js";
 import { buildTitle, countOf } from "../../runtime/workshopRecords.js";
+import { robotsLost } from "../../runtime/regions/his/robots.js";
+import { getPlaceFinder } from "../Map/whereHeIs.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.55rem", width: "100%" };
@@ -65,7 +67,7 @@ const NameForm = ({ build, taken, off, label, onSave, onCancel }) => {
   );
 };
 
-const Robot = ({ build, taken, off, line, away }) => {
+const Robot = ({ build, taken, off, line, away, lost }) => {
   const [open, setOpen] = useState(false);
   const [doing, setDoing] = useState("");
   const count = countOf(build), history = [...(build.history || [])].reverse(), last = history[0];
@@ -79,6 +81,7 @@ const Robot = ({ build, taken, off, line, away }) => {
         </span>
         <span data-no-translate style={{ display: "block", fontSize: "0.8rem", marginTop: "0.2rem" }}>{upper(jobText(build.job))}</span>
         {away.filter((one) => one.name === build.name).map((one, at) => <span key={at} style={{ color: "#fbbf24", display: "block", fontSize: "0.78rem" }}><span data-no-translate>{count > 1 ? one.count.toLocaleString("en-GB") : ""}</span> <span>At war:</span> <span data-no-translate>{one.war}</span></span>)}
+        {lost.includes(build.name) && <span style={{ ...soft, display: "block" }}>The map doesn't know where that is</span>}
         {!build.job && !build.companion && <span style={{ ...soft, display: "block" }}>No job</span>}
         {last && <span data-no-translate style={{ ...soft, display: "block", marginTop: "0.15rem" }}>{last.date ? `${day(last.date)}: ` : ""}{upper(last.text)}</span>}
       </button>
@@ -119,13 +122,15 @@ export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorksh
   const [showIdle, setShowIdle] = useState(false);
   const [showOther, setShowOther] = useState(false);
   const off = locked || busy, away = JSON.parse(useRuntimeState("world", selectAway) || "[]");
+  // Those told to work somewhere the map can't find, as one string.
+  const selectLost = useMemo(() => (world) => JSON.stringify(world ? robotsLost(world, { date, find: getPlaceFinder() }) : []), [date]), lost = JSON.parse(useRuntimeState("world", selectLost) || "[]");
   const all = workersOf(sheet), little = companionOf(sheet), other = couldWork(sheet);
   const taken = (name) => (sheet.builds || []).some((build) => build !== little && build.name.toLowerCase() === said(name).toLowerCase());
   const shown = all.filter((build) => build.status !== "broken");
   // The little one first, then those at work, the last sent first; those with no job fold into a line.
   const working = shown.filter((build) => build.companion || build.job || build.status === "building" || away.some((one) => one.name === build.name)).sort((a, b) => Number(Boolean(b.companion)) - Number(Boolean(a.companion)) || String(b.job?.since || "").localeCompare(String(a.job?.since || "")));
   const idle = shown.filter((build) => !working.includes(build)), heads = headsOf(sheet);
-  const props = { taken, off, line: fileLine, away };
+  const props = { taken, off, line: fileLine, away, lost };
   return (
     <div data-oh-robots="">
       {(!little || little.status === "broken") && <Little found={little} taken={taken} off={off} line={fileLine} onFind={() => void write((c) => withCompanionFound(c, date))} />}
