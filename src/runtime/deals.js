@@ -24,6 +24,8 @@ import { scheduleOf as readSchedule } from "./paySchedule.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { applyInvestorOps, isInvestorLine, normalizeInvestors, readInvestorLines } from "./investors.js";
 import { applyPressOps, isPressLine, normalizePress, normalizeOfficerLeft, normalizePressOfficer, readPressLines } from "./press.js";
+import { withStatPushes } from "./countrySums.js";
+import { contractSaid, stoppedBetween } from "./stateContracts.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -116,6 +118,8 @@ const normalizeDeal = (raw) => {
     ...(next.date || next.what ? { next } : {}), into: oneLine(raw.into, 100), started: dateOf(raw.started), starts: dateOf(raw.starts), ends: dateOf(raw.ends),
     ...(dateOf(raw.signed) ? { signed: dateOf(raw.signed) } : {}), ...(pay ? { pay } : {}), ...(raw.once === true ? { once: true } : {}), earned: cents(raw.earned),
     ...(showsOf(raw.shows) ? { shows: showsOf(raw.shows) } : {}), ...(Number(raw.brought) ? { brought: Math.round(Number(raw.brought)) } : {}), ...(Number(raw.part) ? { part: Math.round(Number(raw.part) * 1000) / 1000 } : {}),
+    // A government's: which country, what for and how big (stateContracts.js).
+    ...(contractSaid(raw.state) ? { state: contractSaid(raw.state) } : {}),
     notes: oneLine(raw.notes, 400),
     // An investor's offer this deal is the copy of (businessOffers.js): decided there, by its id, for both.
     ...(dateOf(raw.settledThrough) ? { settledThrough: dateOf(raw.settledThrough) } : {}),
@@ -242,11 +246,15 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
       if (next.pay?.rate) next.pay = { ...next.pay, volume: Math.round((came.gained * MONTH) / days) };
     }
     const byUse = came ? deal.pay?.rate * came.gained : isOut(deal.venture) ? (monthlyOf({ ...deal.pay, amount: 0 }) * days) / MONTH : 0;
-    const amount = deal.pay && !salaried(deal.with) ? cents(first + (monthlyOf({ ...deal.pay, rate: 0 }) * days) / MONTH + byUse) : 0;
+    // (A loan is paid out as it is signed, and pays him from then on: two payments, one each way.)
+    const lent = deal.state?.does === "loan" && first > 0 && !salaried(deal.with);
+    if (lent) { payments.push({ id: deal.id, with: deal.with, venture: deal.venture, amount: first, days: 0, into: deal.into, out: true }); next.earned = cents(next.earned - first); }
+    const amount = deal.pay && !salaried(deal.with) ? cents((lent ? 0 : first) + (monthlyOf({ ...deal.pay, rate: 0 }) * days) / MONTH + byUse) : 0;
     if (first) next.once = true;
     if (amount > 0) {
-      payments.push({ id: deal.id, with: deal.with, venture: deal.venture, amount, days, into: deal.into, out: deal.pay.out === true });
-      next.earned = cents(next.earned + (deal.pay.out ? -amount : amount));
+      const out = deal.pay.out === true && deal.state?.does !== "loan";
+      payments.push({ id: deal.id, with: deal.with, venture: deal.venture, amount, days, into: deal.into, out });
+      next.earned = cents(next.earned + (out ? -amount : amount));
     }
     if (isGameDate(deal.ends) && diffGameDays(deal.ends, to) >= 0) {
       next = { ...next, status: "ended", history: told(next, deal.ends, "It ran its course") };
@@ -446,6 +454,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     const next = { ...deal };
     for (const key of ["about", "venture", "into", "notes"]) if (fields[key] !== undefined && (!skip || fresh || key === "notes")) next[key] = fields[key];
     if (fields.shows !== undefined && (!skip || fresh)) next.shows = showsOf(fields.shows);
+    if ((fields.state !== undefined || fields.does !== undefined || fields.size !== undefined) && (OPEN(next) || !skip)) { const said = contractSaid({ country: fields.state ?? next.state?.country, does: fields.does ?? next.state?.does, size: fields.size ?? next.state?.size }); if (said) next.state = said; }
     for (const key of ["starts", "ends"]) if (dateOf(fields[key]) && (OPEN(next) || !skip)) next[key] = dateOf(fields[key]);
     if (fields.next !== undefined) next.next = nextSaid(fields.next);
     // The copy of an investor's offer, by its exact id where it is still open: never by the party's name.
@@ -491,6 +500,10 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
       }
       else if (status === "off") { kept = withLinkedOffer(changed(kept, next.id, (one) => ({ status: "off", history: told(one, date, "They pulled out") })), next, "gone"); notes.push(`Deal with ${next.with}: they pulled out`); }
       else { kept = walkAway(kept, next.id, { date }); notes.push(`Deal with ${next.with}: ${status === "declined" ? "you walked away" : "ended"}`); }
+    } else if (skip && status === "ended" && next.state && next.status === "accepted") {
+      // (A government's contract that an Action of his ended: they go short of it, which their pulling out would not do.)
+      kept = changed(kept, next.id, (one) => ({ status: "ended", ends: date, history: told(one, date, "It was ended") }));
+      notes.push(`Deal with ${next.with}: ended`);
     } else if (skip && (status === "off" || status === "ended" || status === "declined") && ["talking", "accepted"].includes(next.status)) {
       kept = withLinkedOffer(changed(kept, next.id, (one) => ({ status: "off", ready: false, history: told(one, date, "They pulled out") })), next, "gone");
       notes.push(`Deal with ${next.with}: they pulled out`);
@@ -517,6 +530,11 @@ const applyDecisionOps = (record, ops, { date = "" } = {}) => {
   }
   return { deals: kept, notes };
 };
+// The world with its deals changed: where that ended a contract with a state before its day, what it does to that country as well.
+export const withDealsChanged = (world, deals, date) => {
+  const next = { ...world, deals }, pushes = stoppedBetween(normalizeDeals(world?.deals), normalizeDeals(deals), date);
+  return pushes.length ? withStatPushes(next, pushes, date) : next;
+};
 // The Advisor's reply: its [DEAL] and [DECISION] lines filed and taken out. { world, changed, notes, reply }
 // `skip`: lines read back off a time skip's story, which speak for the other side alone and settle nothing.
 export const fileDealReply = (world, reply, { date = "", player = "", leader = "", maySign = true, skip = false } = {}) => {
@@ -529,8 +547,9 @@ export const fileDealReply = (world, reply, { date = "", player = "", leader = "
   const both = applyDecisionOps(done.deals, skip ? [] : settled, { date });
   const moved = done.changed || both.notes.length > 0;
   // And his press (press.js), in the same record.
-  const told = applyPressOps(moved ? { ...world, deals: both.deals } : world, press, { date, skip, his: maySign, player });
-  const sold = applyInvestorOps(told.changed ? told.world : moved ? { ...world, deals: both.deals } : world, investors, { date, player, leader, his: maySign && !skip });
+  const settledWorld = moved ? withDealsChanged(world, both.deals, date) : world;
+  const told = applyPressOps(settledWorld, press, { date, skip, his: maySign, player });
+  const sold = applyInvestorOps(told.changed ? told.world : settledWorld, investors, { date, player, leader, his: maySign && !skip });
   return { world: sold.world, changed: moved || told.changed || sold.changed, notes: [...done.notes, ...both.notes, ...told.notes, ...sold.notes], reply: withoutDealLines(reply) };
 };
 
@@ -538,7 +557,8 @@ export const fileDealReply = (world, reply, { date = "", player = "", leader = "
 // i18n-ignore: the model's instructions, never shown.
 const apart = (term) => term.his && term.theirs && fold(term.his) !== fold(term.theirs);
 export const dealText = (deal) => {
-  const head = `- With ${deal.with}${deal.about ? `, about ${deal.about}` : ""}${deal.venture ? ` (${deal.venture})` : ""}`;
+  const contract = deal.state ? `; for the government of ${deal.state.country}: ${deal.state.does}, ${deal.state.size}${deal.state.does === "loan" ? ", so while it runs they owe him" : ", so while it runs they need him, and if he ends it they go short and their leader is blamed"}` : "";
+  const head = `- With ${deal.with}${deal.about ? `, about ${deal.about}` : ""}${deal.venture ? ` (${deal.venture})` : ""}${contract}`;
   if (!OPEN(deal)) return `${head}: ${deal.status === "accepted" ? `SIGNED ${deal.signed}${deal.pay ? `; ${deal.pay.out ? "he pays them" : "they pay him"} ${offerText(deal.pay)}, paid by the game` : ""}${deal.shows ? `; they show ${deal.venture || "it"} to their customers: ${figure(deal.brought || 0)} joined through them so far, counted by the game` : ""}${deal.ends ? `; until ${deal.ends}` : ""}${deal.terms.length ? `; agreed: ${deal.terms.map((term) => `${term.point}: ${term.his}`).join("; ")}` : ""}` : deal.status === "declined" ? "he walked away" : deal.status === "off" ? "they pulled out" : "ended"}.`;
   const lines = [`${head}: TALKING, nothing signed. ${deal.ready ? "They have said yes to his terms: it is his to sign." : deal.turn === "him" ? "It is his move." : "It is their move: they have his answer."}${deal.next ? ` Next: ${[deal.next.date, deal.next.what].filter(Boolean).join(", ")}.` : ""}`];
   for (const term of deal.terms) lines.push(`    ${term.point}: his ${term.his || "not said"}; theirs ${term.theirs || "not said"}${apart(term) ? " [APART]" : ""}`);
@@ -554,6 +574,7 @@ const told3 = (deals) => [...deals.filter(OPEN), ...deals.filter((deal) => deal.
 const DEAL_GRAMMAR = [
   "A deal is anything with terms between him and somebody: a partnership, a client, a licence, an investment, a job offer, a price for a service. Open one the moment terms are first talked about, and keep it up in every reply that moves it, one line a thing:",
   "[DEAL] add | with: <who> | about: <what it is for> | venture: <his, if it is about one> | into: <who is paid: himself or his company> | shows it to: <only where they put his venture in front of their own customers: small (a small firm), national, big (many countries) or global (a worldwide giant); none otherwise>   (the game then brings it users from them every skip once signed: never give a number)",
+  "[DEAL] add, or update while it is talked of, with a government: state: <the country> | does: <hospitals, schools, food, roads, power, homes, safety, army or loan> | size: <small, medium, large or huge>   (with: whoever signs for it. The country is the better for it while it runs, and needs him. A loan: once: what he lends, amount: what they pay him)",
   "[DEAL] term | with: <who> | point: <Market, Length, Exclusive, Data, Who owns it…> | his: <what he wants> | theirs: <what they want>   (each side only as it was said; leave out the one that was not)",
   "[DEAL] offer | with: <who> | from: <him or them> | once: <paid on signing> | amount: <…> | every: <week, month, quarter or year> | rate: <a price each> | per: <what it is paid for> | volume: <about how many a month>   (its money; he pays: yes where he is the one who pays)",
   "[DEAL] update | with: <who> | turn: <him or them> | next: <YYYY-MM-DD, what is due then> | ends: <date> | status: <accepted, walked away or ended>   (status only when he says so himself, in this message: terms: his or theirs says whose were taken. They say yes to his terms: they accept: yes, and he signs it himself)",
@@ -587,13 +608,14 @@ export const skipDealsBlock = (record, { player = "the player", to = "", open = 
   const { deals } = normalizeDeals(record);
   const going = deals.filter((deal) => !deal.offerId && (OPEN(deal) || deal.status === "accepted"));
   // Nothing going: somebody may still come to him with terms, where what he makes is out and known.
-  if (!going.length) return open ? `[${player}'s Deals This Period]\nNone open. Where the period gives it a reason (what he makes is good, growing or in the news), a company may come to him with terms, one at the most: deal add | with: <who> | about: <what for> | venture: <his> | shows it to: <small, national, big or global, where they would put it in front of their own customers; none otherwise>, then their terms: deal term | with: <who> | point: <…> | theirs: <…>, and deal offer | with: <who> | amount: <…> | every: <…>. He answers it himself: he signs and refuses nothing in this period.` : "";
+  if (!going.length) return open ? `[${player}'s Deals This Period]\nNone open. Where the period gives it a reason (what he makes is good, growing or in the news), a company may come to him with terms, or a government that needs something he can do (deal add | with: <who signs> | about: <what for> | state: <the country> | does: <hospitals, schools, food, roads, power, homes, safety, army or loan> | size: <small, medium, large or huge>), one at the most: deal add | with: <who> | about: <what for> | venture: <his> | shows it to: <small, national, big or global, where they would put it in front of their own customers; none otherwise>, then their terms: deal term | with: <who> | point: <…> | theirs: <…>, and deal offer | with: <who> | amount: <…> | every: <…>. He answers it himself: he signs and refuses nothing in this period.` : "";
   const due = going.filter((deal) => deal.next?.date && isGameDate(to) && diffGameDays(deal.next.date, to) >= 0);
   return [
     `[${player}'s Deals This Period]`,
     going.map(dealText).join("\n"),
     due.length ? `Due in it: ${due.map((deal) => `${deal.next.date}, ${deal.with}${deal.next.what ? `: ${deal.next.what}` : ""}`).join("; ")}. What the other side owes that day comes; what ${player} owes is only asked for.` : "",
     `Only the other side moves. ${player} signs, refuses, counters or concedes nothing in this period but by an Action of his. They keep to what they said above unless something in the period gives them a reason. In characterUpdates, a line for each thing they did: deal term | with: <who> | point: <…> | theirs: <their new answer>; deal offer | with: <who> | rate: <…> | per: <…> | amount: <…> | every: <…>; deal update | with: <who> | next: <YYYY-MM-DD, what> | did: <what they did, a few words>. They say yes to his terms: deal update | with: <who> | they accept: yes. They pull out: deal update | with: <who> | status: off. Somebody new puts terms to him: deal add | with: <who> | about: <…>, then their terms.`,
+    going.some((deal) => deal.status === "accepted" && deal.state) ? "What a contract with a government does for the country is counted by the game: write no number for it. One that an Action of his ends: deal update | with: <who> | status: ended." : "",
     going.some((deal) => deal.status === "accepted" && deal.shows) ? "Where a signed one shows his venture to their customers, the game adds those people itself: write no audience line for it." : "",
     going.some((deal) => deal.status === "accepted" && deal.pay?.rate && !deal.shows) ? "One paid by use: deal update | with: <who> | volume: <about how many a month now>, where the period shows it. The game pays it." : "",
   ].filter(Boolean).join("\n");

@@ -58,7 +58,7 @@ export const countryView = (world, country, { before = null } = {}) => {
       key: head, name: HEAD_NAMES[head], value: Math.round(values[head]), word: headWord(head, values[head]), change: moved(values[head], before?.now && headOf(before.now, head)),
       parts: Object.keys(HEADS[head]).map((part) => ({
         key: part, name: PART_NAMES[part], value: Math.round(sums.now[part]), change: moved(sums.now[part], before?.now?.[part]), figure: figureOf(part, sums.now[part]),
-        why: whyOf(sums, part).filter(({ by }) => Math.abs(by) >= DRAWN).slice(0, 4).map(({ from, by }) => ({ from, name: FROM[from] || PART_NAMES[from], by: Math.round(by * 10) / 10 })),
+        why: whyOf(sums, part).filter(({ by }) => Math.abs(by) >= DRAWN).slice(0, 4).map(({ from, by }) => ({ from, name: from === "yours" && part !== "jobs" ? "What you do for them" : FROM[from] || PART_NAMES[from], by: Math.round(by * 10) / 10 })),
         log: sums.log.filter((row) => row.what && (row.stat === part || row.stat === head)).slice(-4).reverse(),
       })),
     })),

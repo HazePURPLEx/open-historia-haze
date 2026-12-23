@@ -9,7 +9,9 @@ import { countryView } from "../../../runtime/countryTold.js";
 import { electionWhen } from "../../../runtime/electionSchedule.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
+import { withThe } from "../../../runtime/hisOffice.js";
 import { leaderOf } from "../../../runtime/leadersChanged.js";
+import { contractsOf, FOR } from "../../../runtime/stateContracts.js";
 import { armyOf, armyText } from "../../../runtime/warForces.js";
 import "../politics/politics.css";
 import "./country.css";
@@ -31,7 +33,8 @@ function Part({ part }) {
 }
 
 // `date`: the day it is, for a game already going whose numbers begin with its next skip: until then they are as they start.
-export function CountryTab({ world, place, date = "" }) {
+// `onAsk`: his Advisor asked something, on the Power screen.
+export function CountryTab({ world, place, date = "", onAsk = null }) {
   const [open, setOpen] = useState("");
   const view = useMemo(() => countryView(withSumsBegun(world, place, date), place, { before: world?.whatChanged?.was?.[place] ? { now: world.whatChanged.was[place] } : null }), [world, place, date]);
   if (!view) return <p>Nothing is kept of how this country is doing yet.</p>;
@@ -42,7 +45,8 @@ export function CountryTab({ world, place, date = "" }) {
     <article className="ohc-card"><h3 data-no-translate>{place}</h3>
       <p className="country-said">{view.said.map((line) => <span key={line}>{line}. </span>)}</p></article>
     {view.crises.map((crisis) => <article className="ohc-card country-crisis" key={crisis.part}>
-      <small>{`Crisis · ${crisis.name}`}</small><h3>{crisis.what}</h3><p>{crisis.opening}</p></article>)}
+      <small>{`Crisis · ${crisis.name}`}</small><h3>{crisis.what}</h3><p>{crisis.opening}</p>
+      {onAsk && <button type="button" className="oh-power-quiet" onClick={() => onAsk(`${place}: "${crisis.what}" "${crisis.opening}" How would I go about it?`)}>How would I do that?</button>}</article>)}
     <article className="ohc-card">
       {view.heads.map((head) => <div key={head.key} className="country-head" data-tone={tone(head.value)}>
         <button type="button" aria-expanded={open === head.key} onClick={() => setOpen(open === head.key ? "" : head.key)}>
@@ -59,6 +63,11 @@ export function CountryTab({ world, place, date = "" }) {
       {inPower && <div className="pol-line">In power<b data-no-translate>{inPower}</b></div>}
       {electionWhen(government) && <div className="pol-line">Next election<b data-no-translate>{electionWhen(government)}</b></div>}
     </article>
+    {onAsk && <article className="ohc-card"><small>What they need you for</small>
+      {contractsOf(world?.deals, date, place).map((deal) => <div className="pol-line" key={deal.id}><span>{FOR[deal.state.does]}</span><b data-no-translate>{deal.ends ? `until ${formatGameDateReadable(deal.ends)}` : `since ${formatGameDateReadable(deal.signed)}`}</b></div>)}
+      <p>A contract with a government pays you, makes the country better at what it's for, and gives you a hold over them. You can end it whenever you like.</p>
+      <button type="button" className="oh-power-quiet" onClick={() => onAsk(`What does the government of ${withThe(place)} need done that I could do for them on a contract, and who would I sign it with?`)}>What could I do for them?</button>
+    </article>}
     <article className="ohc-card"><small>Armed forces</small><p data-no-translate>{armyText(armyOf(world, place))}</p></article>
   </div>;
 }

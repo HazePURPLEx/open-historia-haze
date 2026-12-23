@@ -10,7 +10,8 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { resolveBusinessOffer } from "../../runtime/businessOffers.js";
-import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
+import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDealsChanged, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
+import { CONTRACT_SIZES, contractSaid, FOR } from "../../runtime/stateContracts.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -116,8 +117,10 @@ const CounterForm = ({ deal, busy, onSend, onCancel }) => {
   );
 };
 
+const SIZE_SAID = { small: "Small", medium: "Medium", large: "Large", huge: "Huge" };
 const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
   const [values, setValues] = useState({ with: initial?.with || "", about: initial?.about || "", venture: initial?.venture || "", into: initial?.into || "", shows: initial?.shows || "", next: initial?.next?.date || "", what: initial?.next?.what || "", starts: initial?.starts || "", ends: initial?.ends || "", notes: initial?.notes || "" });
+  const [state, setState] = useState({ country: initial?.state?.country || "", does: initial?.state?.does || "", size: initial?.state?.size || "medium" });
   const signed = initial && initial.status !== "talking";
   const [terms, setTerms] = useState(initial?.terms?.length ? initial.terms : [{ point: "", his: "", theirs: "" }]);
   const [his, setHis] = useState(blank(signed ? initial.pay : initial?.offers?.his));
@@ -130,7 +133,7 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
     if (!values.with.trim()) return;
     const { next, what, ...rest } = values;
     const mine = { ...offerOf(his), out };
-    onSave({ ...(initial || { status: "talking", turn: "him" }), ...rest, next: next || what ? { date: next, what } : null, terms: terms.filter((one) => one.point.trim()).map((one) => (signed ? { ...one, theirs: one.his } : one)), ...(signed ? { pay: mine } : { offers: { his: mine, theirs: { ...offerOf(theirs), out } } }) });
+    onSave({ ...(initial || { status: "talking", turn: "him" }), ...rest, state: contractSaid(state), next: next || what ? { date: next, what } : null, terms: terms.filter((one) => one.point.trim()).map((one) => (signed ? { ...one, theirs: one.his } : one)), ...(signed ? { pay: mine } : { offers: { his: mine, theirs: { ...offerOf(theirs), out } } }) });
   };
   return (
     <form style={card} onSubmit={save}>
@@ -143,6 +146,11 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
         {label("Whose account", <select value={values.into} onChange={set("into")} style={field} data-no-translate><option value="">{values.venture ? "The venture's" : "Yours"}</option>{values.venture && <option value="himself">Yours</option>}{[...new Set([values.into === "himself" ? "" : values.into, ...choices.into])].filter(Boolean).map((name) => <option key={name} value={name}>{name}</option>)}</select>)}
       </div>
       {values.venture && <div style={{ ...row, marginTop: "0.4rem" }}>{label("Do they put it in front of their own customers?", <select value={values.shows} onChange={set("shows")} style={field}><option value="">No</option>{Object.entries(PARTNER_SIZES).map(([key, entry]) => <option key={key} value={key}>{`Yes: ${entry.label}`}</option>)}</select>)}</div>}
+      <div style={{ ...row, marginTop: "0.4rem" }}>
+        {label("What a government needs you for", <select value={state.does} onChange={(event) => setState({ ...state, does: event.target.value })} style={field}><option value="">It isn't with a government</option>{Object.entries(FOR).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>)}
+        {state.does && label("Which country", <input value={state.country} onChange={(event) => setState({ ...state, country: event.target.value })} style={field} data-no-translate />)}
+        {state.does && label("How big", <select value={state.size} onChange={(event) => setState({ ...state, size: event.target.value })} style={field}>{Object.keys(CONTRACT_SIZES).map((key) => <option key={key} value={key}>{SIZE_SAID[key]}</option>)}</select>)}
+      </div>
       <div style={{ ...soft, fontWeight: 700, marginTop: "0.6rem" }}>{signed ? "What was agreed" : "Terms: what you want, and what they want"}</div>
       {terms.map((one, index) => (
         <div key={index} style={{ ...row, borderTop: index ? "1px solid rgba(255,255,255,0.07)" : "none", flexWrap: "wrap", padding: "0.3rem 0" }}>
@@ -192,6 +200,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
           : <button type="button" style={action("danger")} onClick={() => setAsking("remove")}>Remove</button>)}
       </div>
       {(deal.about || deal.venture) && <div data-no-translate style={soft}>{[deal.about, deal.venture && !deal.about.includes(deal.venture) ? deal.venture : ""].filter(Boolean).join(" · ")}</div>}
+      {deal.state && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}><b>{deal.state.does === "loan" ? "A loan to a government" : "For a government"}</b>: <span data-no-translate>{deal.state.country}</span>. <span>{deal.state.does === "loan" ? "" : FOR[deal.state.does]}</span>{deal.state.does === "loan" ? "" : ". "}<span>{SIZE_SAID[deal.state.size]}</span>.{open || deal.status === "accepted" ? <> <span>{deal.state.does === "loan" ? "They're better off for it, and while they owe you, they listen." : "They're better off for it, and they need you, for as long as it runs."}</span></> : null}</div>}
       {deal.next && open && (
         <div style={{ fontSize: "0.78rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[deal.next.date, deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
       )}
@@ -221,7 +230,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
       {!locked && (open ? ["", "walk"].includes(asking) : deal.status === "accepted" && ["", "walk"].includes(asking)) && (
         <div style={{ ...row, marginTop: "0.5rem" }}>
           {asking === "walk" ? (<>
-            <span style={{ ...soft, alignSelf: "center" }}>{open ? "Walk away from it?" : "End this deal today?"}</span>
+            <span style={{ ...soft, alignSelf: "center" }}>{open ? "Walk away from it?" : !deal.state ? "End this deal today?" : deal.state.does === "loan" ? "Let them off the rest of it?" : "End it today? They go short of it, and their leader is blamed."}</span>
             <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((record) => walkAway(record, deal.id, { date: today }))}>{open ? "Walk away" : "End it"}</button>
             <button type="button" style={pill()} onClick={() => setAsking("")}>No</button>
           </>) : open ? (<>
@@ -252,7 +261,7 @@ const useDeals = (game, source) => {
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, { ...world, deals: change(normalizeDeals(world?.deals)) }, { source, date, round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, withDealsChanged(world, change(normalizeDeals(world?.deals)), date), { source, date, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));

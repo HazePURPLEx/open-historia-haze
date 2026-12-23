@@ -93,6 +93,21 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // runtime/stateContracts.js (business-rework/plan.md, "Contracts with a state" and "Lending to a state").
+    id: "2026-12-government-contracts",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Do what a government needs done",
+      items: [
+        "Feed their hospitals, build their roads, supply their army or lend them money. Tell your Advisor, or press What could I do for them? on a country's page in Power.",
+        "It's a deal like any other, and only you sign it. You're paid, and the country really gets better at what it's for, for as long as it runs.",
+        "They need you for it, which counts in how much say you have there.",
+        "End it, and they go short. Their leader gets the blame.",
+      ],
+    }],
+  },
+  {
     // runtime/wars.js, warsTold.js (the one plan, piece 4; HazePURPLEx said yes on 2026-12-22).
     id: "2026-12-wars-that-play-out",
     kind: "minor",

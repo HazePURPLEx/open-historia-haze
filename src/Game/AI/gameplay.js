@@ -339,6 +339,7 @@ import { ownPlaceFor } from "../../runtime/ownPlace.js";
 import { offersComing, settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, findDeal, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
+import { stoppedBetween } from "../../runtime/stateContracts.js";
 import { keepsVentures, plansOfPeriod, routinesOf, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
@@ -11983,7 +11984,7 @@ const applySimulationResult = async ({
     // What its events built, took away and bombed, by the province it stands in (runtime/regions/days.js).
     const locate = placedAnew(baseWorld, nextWorld) ? await regionFinder() : null;
     const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate, start }), ...normalizeArray(result.loop.given.regions)];
-    nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
+    nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
       nextWorld = withSumsYours(withSumsOnRecord(nextWorld, country), country);

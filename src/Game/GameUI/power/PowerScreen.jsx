@@ -16,6 +16,7 @@ import { ADVISOR_PROMPT_EVENT } from "../../../runtime/quickCommands.js";
 import { ensureScreenStyles } from "../characterScreen.jsx";
 import { useUnseenEventIds } from "../useUnseenEvents.js";
 import { GovernmentPanel } from "../government.jsx";
+import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { CountryTab } from "./CountryTab.jsx";
 import { HomeHere } from "./HomeHere.jsx";
 import { powerView } from "./model.js";
@@ -81,7 +82,7 @@ export function PowerScreen({ onClose }) {
         {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}
         {tab === "country" && <>
-          {counted ? <CountryTab world={world} place={place} date={date} /> : <PlainCountry world={world} place={place} when={when} />}
+          {counted ? <CountryTab world={world} place={place} date={date} onAsk={askAdvisor} /> : <PlainCountry world={world} place={place} when={when} />}
           {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
           <div className="oh-power-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}

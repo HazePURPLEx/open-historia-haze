@@ -12,6 +12,7 @@ import { peopleInPower } from "./inPower/known.js";
 import { hisOffices } from "./leadersChanged.js";
 import { personStatValue } from "./person.js";
 import { placeNamed } from "./regions/provinces.js";
+import { neededFor } from "./stateContracts.js";
 import { staffIn } from "./ventureAbroad.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -52,12 +53,12 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- Business: by how much of the country works for him.
   const staff = staffOf(world, country), jobs = bounded(jobsFrom(country, staff) / 2, 10);
   // --- His people in power, and what he holds over anybody there.
-  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0);
+  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), needed = neededFor(world?.deals, country, date);
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved, GRIP_MOST.known), why: [...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`] : [] },
     { key: "people", name: "Your people in power", got: bounded(his.reduce((sum, one) => sum + (SEAT[one.weight] || 0), 0), GRIP_MOST.people), why: his.map((one) => one.name) },
-    { key: "hold", name: "What you hold over them", got: bounded(owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
+    { key: "hold", name: "What you hold over them", got: bounded(needed.reduce((sum, one) => sum + one.worth, 0) + owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...needed.map((one) => one.what), ...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
   ].map((row) => ({ ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));
   const sum = rows.reduce((total, row) => total + row.got, 0), value = office?.leads ? 100 : bounded(sum + (office ? OFFICE : 0), 99);
   const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE;

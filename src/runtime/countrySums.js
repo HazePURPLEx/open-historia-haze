@@ -19,6 +19,7 @@ import { HEADS, HEAD_KEYS, HEAD_SIZES, KINDS, PARTS, PART_KEYS, PART_SIZES, boun
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { SIZES } from "./powerLines.js";
+import { contractCountries, contractParts } from "./stateContracts.js";
 import { staffIn } from "./ventureAbroad.js";
 
 export const STATS = Object.freeze(["support", "stability"]);
@@ -111,14 +112,15 @@ const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world
 // What his companies give a country in work: the people who work for him there, by how many of all in work they are. Worked out
 // from his staff each time, never added up skip by skip. (A company is in the country he lives in, or in the one it was opened in:
 // ventureAbroad.js. One his AIs run, and robots, count for no jobs: his yes, 21:59.)
-const yoursIn = (world, country, counted = null) => some({ jobs: jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)) });
+// And what he does for a government, for as long as he does it (stateContracts.js): `date`, the day it is asked for.
+const yoursIn = (world, country, counted = null, date = "") => some({ jobs: jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)), ...contractParts(world?.deals, country, date) });
 // A country's sums begun from its record on `date`, where it has none yet.
 export const withSumsBegun = (world, country, date) => {
   if (sumsOf(world, country) || !isGameDate(date)) return world;
   const now = feelingOf(world, country);
   if (!now) return world;
   const start = startOf(country, now);
-  return keep(world, { country, on: date, start, now: { ...start }, lasting: {}, scar: {}, yours: yoursIn(world, country), trends: trendsOf(country), log: [], healed: true });
+  return keep(world, { country, on: date, start, now: { ...start }, lasting: {}, scar: {}, yours: yoursIn(world, country, null, date), trends: trendsOf(country), log: [], healed: true });
 };
 
 const noted = (entry, rows) => ({ ...entry, log: [...entry.log, ...rows.map((row) => ({ ...row, by: Math.round(row.by * 10) / 10, what: clean(row.what) }))].slice(-LOG_MOST) });
@@ -162,8 +164,8 @@ export const withSumsSaid = (world, country, said, date) => {
   return !entry || !given.length ? world : keep(world, given.reduce((next, stat) => pushed(next, { stat, to: said[stat], date, what: "your Action" }), entry));
 };
 // How many work for him, as they stand in `at`, or `staff` of them: what they give his country from here on.
-export const withSumsYours = (world, country, at = world, staff = null) => {
-  const entry = sumsOf(world, country), yours = entry && yoursIn(at, country, staff);
+export const withSumsYours = (world, country, at = world, staff = null, date = "") => {
+  const entry = sumsOf(world, country), yours = entry && yoursIn(at, country, staff, date || entry.on);
   return !entry || JSON.stringify(entry.yours) === JSON.stringify(yours) ? world : keep(world, { ...entry, yours });
 };
 // The country's own record written from its sums, whatever else wrote on it meanwhile.
@@ -240,7 +242,13 @@ export const statsDay = (state, { date, given }) => {
   for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => fold(push.country) === fold(country)));
   // (Where enough people work for him that a country would notice, its numbers are followed from then on.)
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
-  if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0));
+  if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date);
+  // What he does for a government begins and ends on its own day, whether or not his companies did their books on it (stateContracts.js).
+  for (const country of contractCountries(next?.deals, date)) next = withSumsBegun(next, country, date);
+  for (const entry of normalizeSums(next?.countrySums)) {
+    const yours = some({ jobs: entry.yours.jobs, ...contractParts(next?.deals, entry.country, date) });
+    if (Object.keys(yours).length !== Object.keys(entry.yours).length || Object.entries(yours).some(([part, by]) => entry.yours[part] !== by)) next = keep(next, { ...entry, yours });
+  }
   return next === state.world ? state : { ...state, world: next };
 };
 // The numbers gone back to a moment kept earlier that day (rewind.js): the country's record with them, which the moment does
