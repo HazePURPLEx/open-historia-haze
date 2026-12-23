@@ -80,8 +80,18 @@ const restorePhoneContacts = (phone, changes) => {
     return { ...thread, heat: change.was };
   }) };
 };
+// A list, kept whole and put back whole. (The first entries kept only its rows that moved, by their place in it, and an undo of one
+// left the list empty: every push he had made for a vote, and all of Britain's numbers. Those are put back by what each row is.)
+const wholeList = (key, idOf) => (now, was) => {
+  if (!was?.__parts) return NORMALIZE[key](was);
+  const rows = NORMALIZE[key](now), parts = Object.entries(was.__parts);
+  const back = new Map(parts.filter(([, row]) => row).map(([, row]) => [idOf(row), row]));
+  const added = new Set(parts.filter(([, row]) => !row).map(([at]) => rows[at]).filter(Boolean).map(idOf).filter((id) => !back.has(id)));
+  return NORMALIZE[key]([...rows.filter((row) => !back.has(idOf(row)) && !added.has(idOf(row))), ...back.values()]);
+};
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
+  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country),
   laws: (_now, was) => normalizeLaws(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,

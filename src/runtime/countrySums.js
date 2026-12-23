@@ -77,7 +77,8 @@ const withChatHealed = (world, entry) => {
   const lasting = { ...entry.lasting }, scar = { ...entry.scar }, counted = new Set();
   for (const change of list(world?.recordChanges)) {
     if (change?.source !== "Advisor" || change.undone || !list(change.sections).includes("countrySums") || list(change.sections).includes("laws")) continue;
-    const was = list(change.snapshot?.countrySums).find((one) => fold(one?.country) === fold(entry.country));
+    const had = change.snapshot?.countrySums;
+    const was = (Array.isArray(had) ? had : Object.values(had?.__parts || {})).find((one) => fold(one?.country) === fold(entry.country));
     for (const [index, row] of entry.log.entries()) {
       if (row.date !== change.date || row.by >= 0 || row.what === LEFT_THE_EU || counted.has(index) || list(was?.log).some((old) => old?.date === row.date && old.stat === row.stat && old.what === row.what && old.by === row.by)) continue;
       counted.add(index);
