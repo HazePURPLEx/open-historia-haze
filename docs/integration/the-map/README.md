@@ -142,6 +142,9 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - The real world goes on after 2016, to the end of 2025: 82 things (storms, crashes, launches, science, sport, the pandemic), each on its real day, in the game he has begun as well. No vote, war, treaty or change of leader is among them: his game decides those. (Claude A)
 - In 6.7 Ireland votes on 26 February 2016 and Japan on 10 July, the days they really did. (Claude A)
 - The 48 firms on the market are made up, so the game gives each a town: about half in Britain, the rest abroad. In a game whose market is already open they stay British. (Claude C)
+- After 2016 a country that is his, or whose leader is somebody he put up, holds none of the big votes by itself. The story can still tell of one. (Claude C)
+- A President he put in stands again when his time is up, against the real other side. (Claude C)
+- If the SPD wins in 2017 it takes over on 14 March 2018, the day Germany's government really began. If Scholz isn't Chancellor by 2025, Germany votes on 28 September, not in February. (Claude C)
 
 ![A politician's page, in the game](9-politician.webp)
 - Nobody tells him he may not stand. A council takes six weeks, Parliament eight, a party ten; the longer he works at it, the better he starts. (Claude B)
