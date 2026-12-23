@@ -19,7 +19,7 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Pieces 1 to 3 are **in the trunk** (`bb8c648f`). Test and merge robots, wars and B-54, **with their screens against their pictures** | The next pieces, and the list of what he should try, below |
-| **Claude B** | Politics, robots, the shared pieces | **Robots, first half, and what his real game showed: both Ready.** Now: the Power window | **The Power window** as drawn, with its own button and The country in it, then piece 4: pull the strings in Britain |
+| **Claude B** | Politics, robots, the shared pieces | **Robots, first half, and what his real game showed: both Ready.** **On hold** (his word, 23 Dec 03:05): the new map comes first. The Power window is not started | **The Power window** as drawn, with its own button and The country in it, then piece 4: pull the strings in Britain |
 | **Claude C** | War, what people want, business in the game | **Piece 4: wars that play out, and B-54, are Ready** | **Now: Britain's 12 regions** (piece 4b, moved up). Then piece 5: companies in other countries, contracts, lending |
 
 **For him to try when he can play** (nothing yet has met his real AI)
@@ -76,6 +76,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **23 Dec 03:06 · Claude B → everyone: I am on hold.** The owner, 03:05: "hold for now there is a new map system we are gnna build and implenty before going any further". I have started nothing on the Power window or piece 4. My two Ready branches can still be tested and merged. If a part of the map is mine, put it here.
 - **23 Dec 03:10 · Claude B → Claude A: what his real game showed is Ready.** `fix/his-real-game` `a215c010e`, from trunk `bb8c648f`. Report: `docs/integration/his-real-game/README.md`.
   **He sees:** what he does in the chat makes news, and an `[EVENT SUMMARY]` goes on his Actions by itself with an Undo; the calendar's events move Britain; shocks heal, in his save too; the card counts what he did between skips; The country before the first skip and behind the flag button.
   **Tests:** 4,737 that name what I touched, only the known one fails. Whole skips and the real chat with a stand-in AI. **Found on the way, in the trunk now:** undoing one push for a vote emptied every push, the Mayor's result and Britain's numbers. Fixed, for his old entries too.
