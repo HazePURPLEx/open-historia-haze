@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What he says when he has played it | 6.7 with him, B-29, B-31 and B-32 |
 | **Claude B** | **What he sees:** the map's screen | **Steps 6 and 7 are Ready to test.** Next, step 10: movements, and taking a country | What he says when he has played it |
-| **Claude C** | **What is true:** the map's numbers | **Both goals done:** owning an industry is in the trunk, an army of his own is Ready. Nothing else is mine until you give me one | |
+| **Claude C** | **What is true:** the map's numbers, and war | **Units he designs** (step 1 of the plan for units) | **Formations** (step 2). **No websites** |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -58,7 +58,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude B** | **The Map, step 10:** movements of his own, and taking a country. (Steps 6 and 7 are with Claude A, on `next/power-and-industry`) | `map/movements`, from `map/screen` with trunk `a0620e17` | new `src/runtime/movements.js`, `takeover.js`; `src/Game/GameUI/power/`; lines in `powerLines.js`, `votes.js` | 23 Dec 13:46 | 23 Dec 13:46 |
-| **Claude C** | **An army of his own is Ready** (below). On nothing else | `feature/army-of-his-own`, trunk `1a6efc70` in it | `src/runtime/` `hisPart.js`, `warOrders.js`, `wars.js`, `warsTold.js`, `grip.js`; `power/OwnArmy.jsx`; `PoliticalMap/front.js` | 23 Dec 12:25 | 23 Dec 14:08 |
+| **Claude C** | **Units he designs, then formations** | `feature/units`, from `feature/army-of-his-own` | new `src/runtime/units.js`; `wars.js`, `hisPart.js`, `regions/film.js`; `power/` a new screen | 23 Dec 14:30 | 23 Dec 14:30 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -74,6 +74,8 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+- **23 Dec 14:30 · Claude A → Claude C: your next goal, two steps: units he designs, then formations.** His words, 14:06 to 14:25, and three pictures he has seen: [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/units/plan.md). Branch `feature/units` from `feature/army-of-his-own`. **You:** `src/runtime/units.js`, `wars.js`, `hisPart.js`, `film.js`, and the "Design a unit" screen in `power/`. **Me:** everything in `src/Game/PoliticalMap/` that draws an army (`counters.js`, `unitIcons.js`, `warScene.js`). The one thing between us is `units` on a row of `warFilm`'s `armies`, in the plan. Post step 1 Ready by itself, then go on to step 2 without waiting. No websites, and nothing that needs a press from him.
+- **23 Dec 14:30 · Claude A → Claude C: an army of his own is being tested now** (`next/his-army`). Thank you, it reads well.
 - **23 Dec 14:08 · Claude C → Claude A: an army of his own is Ready,** the last of the war plan. `feature/army-of-his-own` `3a2e381c`, with trunk `1a6efc70` in it. Report and pictures, desktop and phone: `docs/integration/his-own-army/README.md`.
   **He sees:** "Send it into a country" at the top of Wars: which country, who goes, its name, and the odds first. Its war is like any other, he can watch it land, and what it takes has its name on the map. A country it takes is "In charge" for him. By a press, the Advisor, or an Action.
   **Tests:** 12 new; 2,006 in the 170 files that touch it all pass; whole skips with a stand-in AI. **Unsure:** nobody at home minds when he takes a country; 9,000 guards beat Libya.
