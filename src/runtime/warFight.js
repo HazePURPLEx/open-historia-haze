@@ -9,7 +9,7 @@ const num = (value) => (typeof value === "number" && Number.isFinite(value) ? va
 const dayOf = (value) => (isGameDate(clean(value)) ? clean(value) : "");
 export const EFFORT = Object.freeze({ small: 0.1, medium: 0.25, large: 0.5, huge: 0.9 }); // the share of its army a country puts in
 export const NEWS_MOST = 90;
-const DID = new Set(["took", "freed", "joined", "left", "asked", "began", "ended"]);
+const DID = new Set(["took", "freed", "joined", "left", "asked", "began", "ended", "home"]);
 const WHY = Object.freeze(["troops", "quality", "effort", "fresh", "friends", "help", "home"]);
 export const DOES = Object.freeze(["attack", "hold", "leave"]);
 // --- The record ------------------------------------------------------------------------------------------------------------
@@ -24,7 +24,9 @@ export const normalizeFight = (raw) => {
     going: Object.fromEntries(Object.entries(raw.going && typeof raw.going === "object" ? raw.going : {}).filter(([, one]) => num(one?.km) !== null).map(([id, one]) => [id, { by: sideOf(one.by), km: one.km }])),
     gained: [dayOf(raw.gained?.[0]), dayOf(raw.gained?.[1])],
     ...(asked ? { asked } : {}),
-    help: list(raw.help).filter((one) => dayOf(one?.from) && num(one.thousands) !== null).map((one) => ({ side: sideOf(one.side), by: clean(one.by), what: clean(one.what), thousands: one.thousands, from: one.from })),
+    help: list(raw.help).filter((one) => dayOf(one?.from) && num(one.thousands) !== null).map((one) => ({ side: sideOf(one.side), by: clean(one.by), what: clean(one.what), thousands: one.thousands, from: one.from,
+      // His own (hisPart.js): who they are, how worn, and the day they came home.
+      ...(one.his === true ? { his: true } : {}), ...(clean(one.force?.id) ? { force: { kind: clean(one.force.kind), id: clean(one.force.id), name: clean(one.force.name), count: num(one.force.count) ?? 0 }, condition: num(one.condition) ?? 100, ...(dayOf(one.to) ? { to: one.to } : {}) } : {}) })),
     news: list(raw.news).filter((one) => dayOf(one?.date) && DID.has(one.did)).map((one) => ({ date: one.date, side: sideOf(one.side), did: one.did, who: clean(one.who), ...(clean(one.place) ? { place: clean(one.place) } : {}), ...(clean(one.id) ? { id: clean(one.id) } : {}), ...(one.capital === true ? { capital: true } : {}) })).slice(-NEWS_MOST),
     held: [0, 1].map((side) => ({ lost: num(raw.held?.[side]?.lost) ?? 0, of: num(raw.held?.[side]?.of) ?? 0 })),
     why: list(raw.why).filter((one) => WHY.includes(one?.what)).map((one) => ({ side: sideOf(one.side), what: one.what })),

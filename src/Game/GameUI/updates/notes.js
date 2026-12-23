@@ -93,6 +93,22 @@ const NEW_UPDATES = [
     }],
   },
   {
+    // runtime/hisPart.js, warOrders.js (war-rework/plan.md, "What an order from you does").
+    id: "2026-12-your-part-in-a-war",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Take a side in a war",
+      items: [
+        "Every war in Power has a part for you now. You give orders and send help. You never play the war.",
+        "Send money, arms, food or people to either side by telling your Advisor. They hold out longer for it, and they remember who sent it.",
+        "Send your own robots, or the guards of a security firm. They're on the map where you sent them. They come home worn, and none is lost.",
+        "Tell an army to attack, hold, go home or join in, or a government to ask for peace. They listen if you lead the country, its leader is yours or owes you one, or your say there is 60 or more.",
+        "An Action still beats all of it: what you write is what happens.",
+      ],
+    }],
+  },
+  {
     // runtime/stateContracts.js (business-rework/plan.md, "Contracts with a state" and "Lending to a state").
     id: "2026-12-government-contracts",
     kind: "minor",

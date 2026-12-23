@@ -5,10 +5,12 @@
 //
 // A row: { kind, name, say, open }, `open` the page it belongs to. `provinceAt(lng, lat)` gives a province's id, "" at sea. Pure.
 import { neverMet } from "../../circle.js";
+import { partsOf } from "../../hisPart.js";
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { provinceOfBranch } from "../../ventureAbroad.js";
 import { countOf } from "../../workshopRecords.js";
 import { jobText, workersOf } from "../../workers.js";
+import { provincesOf, tableProvince } from "../provinces.js";
 import { followingsOf } from "./faith.js";
 
 const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle" });
@@ -28,11 +30,20 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
   // (The people of his story are on the circle from the first day: none is his until he has met them, or a card would give them away.)
   const strangers = new Set((world?.circle?.people || []).filter(neverMet).map((one) => clean(one.name).toLowerCase()));
   for (const thing of things) if (!(OPEN[thing.kind] === "circle" && strangers.has(clean(thing.name).toLowerCase()))) put(thing, { kind: thing.kind, name: thing.name, say: thing.detail });
+  // What he has sent to a war is in the biggest province of the country it is beside (hisPart.js), and nowhere else.
+  const sent = partsOf(world).filter((one) => one.force && !one.coming), away = new Map();
+  for (const one of sent) {
+    away.set(one.force.name, (away.get(one.force.name) || 0) + one.force.count);
+    const id = provincesOf(world).filter((each) => each.holder === one.country).sort((a, b) => (tableProvince(b.id)?.people || 0) - (tableProvince(a.id)?.people || 0) || (a.id < b.id ? -1 : 1))[0]?.id;
+    if (!id) continue;
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push({ kind: "robot", name: clean(one.what), say: "At war", open: one.force.kind === "guards" ? OPEN.business : OPEN.robot, count: one.force.count });
+  }
   // A robot is where its job is; one with no place of its own is with him.
   for (const robot of workersOf(world?.character)) {
-    if (robot.status === "broken") continue;
+    if (robot.status === "broken" || (away.get(robot.name) || 0) >= countOf(robot)) continue;
     const place = clean(robot.job?.place);
-    put((place && find(place)) || him, { kind: "robot", name: robot.name, say: jobText(robot.job) || "No job yet", count: countOf(robot) });
+    put((place && find(place)) || him, { kind: "robot", name: robot.name, say: jobText(robot.job) || "No job yet", count: countOf(robot) - (away.get(robot.name) || 0) });
   }
   // A company of his in another country, in the province it opened in.
   for (const venture of world?.ventures?.ventures || []) {

@@ -33,6 +33,7 @@ import { onFlyFlat, onStrikeFlat } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { WarBox } from "./WarBox.jsx";
+import { partsOf } from "../../runtime/hisPart.js";
 import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
 
@@ -242,7 +243,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
-        top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} onWatch={whole && (() => showWar(whole))} />; })}>
+        top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {!pick && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: land === home ? "standing" : "politicians" })}>Power</button>}
       </PlaceCard>
     </aside>}

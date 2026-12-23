@@ -24,12 +24,13 @@ import { onWantedPower, POWER_TABS, takeWantedPower } from "./openPower.js";
 import { PoliticiansTab } from "./PoliticiansTab.jsx";
 import { StandingTab } from "./StandingTab.jsx";
 import { VotesTab } from "./VotesTab.jsx";
+import { WarPart } from "./WarPart.jsx";
 import { WarsTab } from "./WarsTab.jsx";
 import "../politics/politics.css";
 import "./country.css";
 import "./power.css";
 
-const dateOf = (game) => String(game?.gameDate ?? ""), playerOf = (game) => String(game?.country ?? "");
+const dateOf = (game) => String(game?.gameDate ?? ""), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 // Where he was last, while the page is open.
 const FIRST = COUNTRIES_WITH_A_CAST[0];
 let kept = { place: "", tab: "standing", person: "" };
@@ -42,7 +43,7 @@ function PlainCountry({ world, place, when }) {
 }
 
 export function PowerScreen({ onClose }) {
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "";
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
   const home = String(world?.person?.home || "").trim();
   const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
   useEffect(() => { ensureScreenStyles(); }, []);
@@ -86,7 +87,7 @@ export function PowerScreen({ onClose }) {
           {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
           <div className="oh-power-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
-        {tab === "wars" && <WarsTab world={world} />}
+        {tab === "wars" && <WarsTab world={world} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
         </>}
       </div>
     </div>

@@ -55,7 +55,7 @@ export const withoutRecordsHead = (reply) => {
 };
 
 // A record line, however it is set off.
-const LINE = /^[ \t>*_`•\d.)-]{0,8}\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|PUSH|COUNTRY|LAW|HOME|STATS?)\].*\S/gim;
+const LINE = /^[ \t>*_`•\d.)-]{0,8}\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|PUSH|COUNTRY|LAW|ARMY|HOME|STATS?)\].*\S/gim;
 export const linesIn = (reply) => (text(reply).match(LINE) || []).map((line) => line.trim());
 export const onlyPowerLines = (reply) => linesIn(reply).every((line) => /\[CHARACTER\]\**\s*power\s+(?:use|seen)\b/i.test(line));
 

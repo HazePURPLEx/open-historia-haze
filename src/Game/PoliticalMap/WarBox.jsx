@@ -5,11 +5,13 @@ import { conditionWord } from "../../runtime/warForces.js";
 
 const thousands = (value) => (value >= 1 ? `${Math.round(value).toLocaleString("en-GB")},000` : Math.max(100, Math.round(value * 10) * 100).toLocaleString("en-GB"));
 // `war`: a day of it (timeline.js); `held`: { who, taken, of, colour }, what the side that attacks has of the other's land.
-export function WarBox({ war, held, names, onWatch = null }) {
+// `yours`: what he has in it, in words (runtime/hisPart.js).
+export function WarBox({ war, held, names, yours = "", onWatch = null }) {
   return <dl className="oh-flat-war">
     <div><dt>{war.over ? "The war" : "At war"}</dt><dd className={war.over ? undefined : "warn"} data-no-translate>{war.title}, <span>day</span> {war.day + 1}</dd></div>
     {held?.of > 0 && <div><dt><span data-no-translate>{names(held.who)}</span> <span>holds</span></dt><dd data-no-translate>{held.taken} <span>of</span> {held.of} <span>places</span></dd><span className="oh-flat-bar" aria-hidden="true"><i style={{ background: held.colour, width: `${(held.taken / held.of) * 100}%` }} /></span></div>}
     {war.armies.map((army) => <div key={`${army.side}:${army.who}`}><dt><span data-no-translate>{names(army.who)}</span> <span>{army.side === war.home ? "has" : "sent"}</span></dt><dd data-no-translate>{thousands(army.thousands)}, {conditionWord(army.condition)}</dd></div>)}
+    {yours && <div><dt>You sent</dt><dd data-no-translate>{yours}</dd></div>}
     {war.armies.length > 0 && <p>Each small mark on the map is 1,000 soldiers.</p>}
     {onWatch && <button type="button" className="oh-flat-more" onClick={onWatch}>Watch the war</button>}
   </dl>;

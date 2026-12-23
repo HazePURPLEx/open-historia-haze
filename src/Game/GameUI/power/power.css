@@ -69,6 +69,17 @@
 .oh-person-lately:first-of-type { border-top: none; }
 .oh-person-lately time { color: var(--ink); font-weight: 600; }
 
+.oh-war-part { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .8rem; }
+.oh-war-part .pol-line > b { align-items: center; display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: flex-end; }
+.oh-war-form { border-left: 2px solid var(--line); display: grid; gap: .6rem; margin-top: .8rem; padding-left: .9rem; }
+.oh-war-form form { display: flex; flex-wrap: wrap; gap: .5rem; }
+.oh-war-form select, .oh-war-form input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); flex: 1 1 11rem; font: inherit; font-size: .92rem; min-height: 2.6rem; min-width: 0; padding: .45rem .7rem; }
+.oh-war-form input { flex: 0 1 7rem; }
+.oh-war-form option { background: #171b20; }
+.oh-war-part .oh-person-press button { border-color: rgba(244, 241, 234, .3); }
+.oh-war-army .oh-person-press { margin-top: .45rem; }
+.oh-war-error { color: #f28b82 !important; }
+
 @media (max-width: 760px) {
   .oh-power .ohc-header { padding: .8rem 4rem .8rem 1rem; }
   .oh-power h2 { font-size: 1.35rem; line-height: 2.6rem; }

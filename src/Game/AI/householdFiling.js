@@ -32,6 +32,7 @@ import { fileDealReply } from "../../runtime/deals.js";
 import { fileThreadReply } from "../../runtime/lifeThreads.js";
 import { fileVoteReply, homeNow } from "../../runtime/votes.js";
 import { fileLawReply } from "../../runtime/hisOffice.js";
+import { fileArmyReply } from "../../runtime/hisPart.js";
 import { withStatPushes } from "../../runtime/countrySums.js";
 import { withRegionPushes } from "../../runtime/regions/days.js";
 import { fileRegionReply } from "../../runtime/regions/lines.js";
@@ -45,7 +46,7 @@ import { fileHerRecognition, fileMirrorsReply, mirrorLinesIn } from "../../runti
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|LAW)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|LAW|ARMY)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -183,9 +184,11 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       if (placed.regions.length) { voted.world = withRegionPushes(voted.world, placed.regions, date); voted.changed = true; voted.notes = [...placed.notes, ...voted.notes]; }
       // And a law of the country he leads (runtime/hisOffice.js), made as he decides it.
       const lawful = advisor && !fromSkip && /\[LAW\]/i.test(voted.reply) ? fileLawReply(voted.world, voted.reply, { player, date, round: Number(game?.round) || 0 }) : { world: voted.world, changed: false, notes: [], reply: voted.reply };
-      const days = { ...scheduled, world: lawful.world, reply: lawful.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed };
+      // And his part in a war (runtime/hisPart.js): it waits for the war's next day.
+      const armed = advisor && !fromSkip && /\[ARMY\]/i.test(lawful.reply) ? fileArmyReply(lawful.world, lawful.reply, { date, player, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: lawful.world, changed: false, notes: [], reply: lawful.reply };
+      const days = { ...scheduled, world: armed.world, reply: armed.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed || armed.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes, ...armed.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

@@ -12,7 +12,9 @@ import { hisOffices, officesKept, withOfficesKept } from "./leadersChanged.js";
 export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "person", "ventures", "deals", "phone", "government", "advisorOrders", "nativeEvents",
   // What a chat can move the same day: a side in a vote, his country's numbers, and the laws (HazePURPLEx said yes to THE-PLAN.md,
   // 2026-12-22, "Records in the save"). Left out, going back took back what he said and left the vote where he had pushed it.
-  "votes", "countrySums", "regions", "laws"]);
+  "votes", "countrySums", "regions", "laws",
+  // What he has told a war to do, which nothing has carried out yet (hisPart.js).
+  "warOrders"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

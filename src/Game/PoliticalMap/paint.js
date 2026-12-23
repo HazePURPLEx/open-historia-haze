@@ -205,14 +205,16 @@ export const paint = (g, model, view, state) => {
       view.homeAt = [Math.min(x - wide - 12, X(box[0]) - 8), y - 10, Math.max(x, X(box[2])) + 8, Y(box[3]) + 8];
     } else view.homeAt = [X(box[0]) - 10, y - 10, X(box[2]) + 10, Y(box[3]) + 10];
   }
-  if (open) for (const province of open.provinces) {
+  // (The picked one's name first, then the ones with the most room: a name that would run into one of those is left for the pointer to tell.)
+  const inside = [];
+  if (open) for (const province of [...open.provinces].sort((a, b) => (b === picked) - (a === picked) || b.shape.name[2] - a.shape.name[2])) {
     const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? PICKED : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
     // (Where it is too small for its name and its mark both, the mark says more.)
     if (!mine && struck && half * view.k <= 17) { unnamed.add(province); continue; }
     // (Where he is standing on its name, it goes above him.)
     const over = him && Math.abs(him.y - y) * view.k < 14 && Math.abs(him.x - x) * view.k < Math.min(half * view.k, 60) + 6 ? 17 : 0;
     g.fillStyle = !over && (shade || mine) && isBright(under) && !(struck && (struck.war || struck.damage > 45)) ? "#12171c" : "#fff";
-    if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine ? lift * 4 : 0) + over })) unnamed.add(province);
+    if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine ? lift * 4 : 0) + over, taken: inside })) unnamed.add(province);
   } else if (view.k > PROVINCE_NAMES) for (const province of model.provinces) if (seen(province.shape.box, view)) {
     const [x, y, half] = province.shape.name;
     if (!drawName(g, view, province.name, [x, y, half * 0.8], { most: 13, least: 10, weight: 600, shade: 0.8, edge: Boolean(shade), taken: spaces })) unnamed.add(province);

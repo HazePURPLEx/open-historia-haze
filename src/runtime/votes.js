@@ -201,8 +201,8 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   return { world: saved(world, { ...vote, pushes: [...vote.pushes, push] }), note: wins ? `${vote.name}: ${side} is to win` : `${vote.name}: ${side} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
 };
 
-// (A law's line is hisOffice.js's.)
-const isMine = (line) => isPowerLine(line) && readPowerLine(line).kind !== "law";
+// (A law's line is hisOffice.js's, and an army's hisPart.js's.)
+const isMine = (line) => isPowerLine(line) && !["law", "army"].includes(readPowerLine(line).kind);
 // The chief Advisor's reply: its [PUSH] and [COUNTRY] lines counted and taken out. One that counts for nothing says so in the
 // reply. { world, changed, notes, reply, stats: [a country's pushes, for the caller to count] }.
 export const fileVoteReply = (world, reply, { date = "", beats = [] } = {}) => {

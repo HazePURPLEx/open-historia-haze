@@ -5,6 +5,8 @@
 // does here and what he tells his Advisor are the same thing.
 import React, { useState } from "react";
 import { askAdvisor } from "../../runtime/quickCommands.js";
+import { partsOf } from "../../runtime/hisPart.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { COMPANION, companionOf, couldWork, headsOf, jobText, withCompanionFound, workersOf } from "../../runtime/workers.js";
 import { buildTitle, countOf } from "../../runtime/workshopRecords.js";
@@ -29,6 +31,8 @@ const markLine = (build, robot) => `[CHARACTER] worker mark | name: ${said(build
 // i18n-ignore: a record line, read by the game.
 const mendLine = (name) => `[CHARACTER] worker repair | name: ${said(name)}`;
 
+// Which of them are away at a war (hisPart.js), as one string so the page draws again only when that changes.
+const selectAway = (world) => JSON.stringify(partsOf(world).filter((one) => one.force).map((one) => ({ name: one.force.name, count: one.force.count, war: (world?.wars || []).find((war) => war.id === one.war)?.title || "" })));
 const JobForm = ({ build, off, onSave, onCancel }) => {
   const [job, setJob] = useState({ what: build.job?.what || "", place: build.job?.place || "", with: build.job?.with || "" });
   const set = (key) => (event) => { const { value } = event.target; setJob((now) => ({ ...now, [key]: value })); };
@@ -61,7 +65,7 @@ const NameForm = ({ build, taken, off, label, onSave, onCancel }) => {
   );
 };
 
-const Robot = ({ build, taken, off, line }) => {
+const Robot = ({ build, taken, off, line, away }) => {
   const [open, setOpen] = useState(false);
   const [doing, setDoing] = useState("");
   const count = countOf(build), history = [...(build.history || [])].reverse(), last = history[0];
@@ -74,6 +78,7 @@ const Robot = ({ build, taken, off, line }) => {
           <span style={{ ...soft, whiteSpace: "nowrap" }}>{build.status === "building" ? <span>{`Ready ${day(build.ready)}`}</span> : build.companion ? <span>Goes where you go</span> : null}<span aria-hidden="true" style={{ display: "inline-block", marginLeft: "0.45rem", transform: open ? "rotate(180deg)" : "none" }}>▾</span></span>
         </span>
         <span data-no-translate style={{ display: "block", fontSize: "0.8rem", marginTop: "0.2rem" }}>{upper(jobText(build.job))}</span>
+        {away.filter((one) => one.name === build.name).map((one, at) => <span key={at} style={{ color: "#fbbf24", display: "block", fontSize: "0.78rem" }}><span data-no-translate>{count > 1 ? one.count.toLocaleString("en-GB") : ""}</span> <span>At war:</span> <span data-no-translate>{one.war}</span></span>)}
         {!build.job && !build.companion && <span style={{ ...soft, display: "block" }}>No job</span>}
         {last && <span data-no-translate style={{ ...soft, display: "block", marginTop: "0.15rem" }}>{last.date ? `${day(last.date)}: ` : ""}{upper(last.text)}</span>}
       </button>
@@ -113,14 +118,14 @@ const Little = ({ found, taken, off, line, onFind }) => (
 export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorkshop, onClose }) => {
   const [showIdle, setShowIdle] = useState(false);
   const [showOther, setShowOther] = useState(false);
-  const off = locked || busy;
+  const off = locked || busy, away = JSON.parse(useRuntimeState("world", selectAway) || "[]");
   const all = workersOf(sheet), little = companionOf(sheet), other = couldWork(sheet);
   const taken = (name) => (sheet.builds || []).some((build) => build !== little && build.name.toLowerCase() === said(name).toLowerCase());
   const shown = all.filter((build) => build.status !== "broken");
   // The little one first, then those at work, the last sent first; those with no job fold into a line.
-  const working = shown.filter((build) => build.companion || build.job || build.status === "building").sort((a, b) => Number(Boolean(b.companion)) - Number(Boolean(a.companion)) || String(b.job?.since || "").localeCompare(String(a.job?.since || "")));
+  const working = shown.filter((build) => build.companion || build.job || build.status === "building" || away.some((one) => one.name === build.name)).sort((a, b) => Number(Boolean(b.companion)) - Number(Boolean(a.companion)) || String(b.job?.since || "").localeCompare(String(a.job?.since || "")));
   const idle = shown.filter((build) => !working.includes(build)), heads = headsOf(sheet);
-  const props = { taken, off, line: fileLine };
+  const props = { taken, off, line: fileLine, away };
   return (
     <div data-oh-robots="">
       {(!little || little.status === "broken") && <Little found={little} taken={taken} off={off} line={fileLine} onFind={() => void write((c) => withCompanionFound(c, date))} />}

@@ -29,8 +29,10 @@ import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameD
 import { defendersOf } from "./alliances.js";
 import { crisesOf, sumsOf, withSumsAt, withSumsBegun } from "./countrySums.js";
 import { armyOf, weightOf, withArmies, worthOf } from "./warForces.js";
+import { contractsOf } from "./stateContracts.js";
 import { kmApart } from "./warLand.js";
 import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
+import { normalizeWarOrders } from "./warOrders.js";
 
 export { EFFORT, normalizeFight };
 
@@ -46,6 +48,8 @@ const WORN_OUT = 30;       // an army this worn stops attacking till it has mend
 export const LATELY = 60;  // ground taken in this many days says who is winning
 export const QUIET = 180;  // days with no ground taken: it costs nobody anything till it wakes
 const TALKS = 30;          // days from asking for peace to having it
+const HIS_WEAR = 2;        // a few of his in the thick of it wear faster than an army that takes turns: about four months
+const SENT_HOME = 30;      // what is his comes home by itself when it is this worn
 const STRAIT = 400;        // km of sea a country's own islands are still part of it across
 // How much of its own land a country has lost, and what that does to its leader each month.
 const LAND = [[0.15, "small"], [0.4, "medium"], [0.7, "large"], [1, "huge"]];
@@ -139,16 +143,24 @@ const lastMoved = (war, fight) => [...fight.gained, fight.woke, clean(war.starte
 export const isQuiet = (war, date) => { const fight = normalizeFight(war?.fight); return Boolean(fight) && diffGameDays(lastMoved(war, fight), date) > QUIET; };
 // Something changed in it: where it had gone quiet, both governments decide again whether to attack.
 const woken = (war, fight, date) => ({ ...fight, woke: date, ...(isQuiet({ ...war, fight }, date) ? { chooses: true } : {}) });
+// Whether help from outside is there on a day: his own people and machines go home again.
+export const isThere = (one, date) => compareGameDates(one.from, date) <= 0 && !(one.to && compareGameDates(one.to, date) <= 0);
+// Its army, the better for whoever he supplies it as (stateContracts.js, a contract for the army), for as long as he does.
+const ARMED = Object.freeze({ small: 2, medium: 5, large: 10, huge: 20 });
+const armedOf = (world, who, date) => {
+  const force = armyOf(world, who), more = world.deals ? contractsOf(world.deals, date, who).reduce((sum, { state }) => sum + (state.does === "army" ? ARMED[state.size] : 0), 0) : 0;
+  return more ? { ...force, quality: Math.min(100, force.quality + more) } : force;
+};
 // What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.
 export const strengthOf = (world, land, war, date, { lost = landLost(world, land, war), touches = true } = {}) => {
   const fight = normalizeFight(war.fight), leads = leadsOf(war);
   return [0, 1].map((side) => {
-    const lead = armyOf(world, leads[side]);
+    const lead = armedOf(world, leads[side], date);
     // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
     const share = Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0);
     const friends = fight.came.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0)
-      .map((one) => ({ who: one.who, weight: weightOf(armyOf(world, one.who), EFFORT[one.size], !leads.some((who) => meet(world, land, one.who, who))) }));
-    const help = fight.help.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0).reduce((sum, one) => sum + one.thousands, 0);
+      .map((one) => ({ who: one.who, weight: weightOf(armedOf(world, one.who, date), EFFORT[one.size], !leads.some((who) => meet(world, land, one.who, who))) }));
+    const help = fight.help.filter((one) => one.side === side && isThere(one, date)).reduce((sum, one) => sum + one.thousands * ((one.condition ?? 100) / 100), 0);
     const own = weightOf(lead, share, !touches && fight.aims[side].do === "attack");
     return { lead, share, own, friends, help, all: own + friends.reduce((sum, one) => sum + one.weight, 0) + help };
   });
@@ -201,6 +213,19 @@ const ended = (war, date, lost, note) => {
   return { ...rest, status: "ended", endedDate: date, lastUpdatedDate: date, note, outcome: { lost: lost < 0 ? [] : membersOf(war)[lost], dissolved: [], date },
     fight: noted({ ...fight, going: {}, on: date }, { date, side: lost < 0 ? 0 : 1 - lost, did: "ended", who: lost < 0 ? "" : leadsOf(war)[1 - lost] }) };
 };
+// What of his own is in a war, a day on: worn by the fighting, rested by a quiet day, and home before it is broken. Nobody with a name
+// dies and no machine is lost (his choice, war-rework/plan.md, "Can you lose your own forces?").
+const worn = (fight, date, hurt = [0, 0]) => {
+  if (!fight.help.some((one) => one.force && !one.to)) return fight;
+  const home = [], help = fight.help.map((one) => {
+    if (!one.force || !isThere(one, date)) return one;
+    const condition = Math.max(0, Math.min(100, one.condition - HIS_WEAR * hurt[one.side] + MEND));
+    if (condition >= SENT_HOME) return { ...one, condition };
+    home.push({ date, side: one.side, did: "home", who: one.what });
+    return { ...one, condition, to: date };
+  });
+  return home.reduce(noted, { ...fight, help });
+};
 const mended = (world, war, date) => {
   const fight = war.fight, who = [...leadsOf(war), ...fight.came.filter((one) => compareGameDates(one.from, date) <= 0).map((one) => one.who)];
   return withArmies(world, Object.fromEntries(who.map((name) => { const force = armyOf(world, name), money = sumsOf(world, name)?.now.money; return [name, { ...force, condition: Math.min(100, force.condition + MEND * (num(money) === null ? 1 : 0.5 + money / 100)) }]; })));
@@ -244,7 +269,7 @@ export const warDay = (world, land, war, date) => {
   }
   // Talking: nobody fights, armies mend, and on the thirtieth day they have it.
   if (fight.asked) {
-    war = { ...war, fight: { ...fight, on: date, going: {} } };
+    war = { ...war, fight: { ...worn(fight, date), on: date, going: {} } };
     if (diffGameDays(fight.asked.date, date) >= TALKS) return over(fight.asked.side, `${leads[fight.asked.side]} asked for peace, and each side keeps what it holds`);
     return { world: mended(world, war, date), war };
   }
@@ -304,11 +329,13 @@ export const warDay = (world, land, war, date) => {
     }
   }
   fight = { ...fight, on: date, going, gained, why: whyOf(strength, fight.aims), news: news.slice(-NEWS_MOST) };
+  const hurts = [0, 0];
   if (fought[0] || fought[1]) for (const side of [0, 1]) {
-    const hurt = LOSS * Math.min(3, Math.sqrt(w[1 - side] / Math.max(0.001, w[side] * (fight.aims[1 - side].do === "attack" ? HOME : 1))));
+    const hurt = hurts[side] = LOSS * Math.min(3, Math.sqrt(w[1 - side] / Math.max(0.001, w[side] * (fight.aims[1 - side].do === "attack" ? HOME : 1))));
     for (const name of [leads[side], ...strength[side].friends.map((one) => one.who)]) { const force = army(name); armies[name] = { ...force, condition: Math.max(0, force.condition - hurt) }; }
   }
   world = withArmies(world, armies);
+  fight = worn(fight, date, hurts);
   war = { ...war, fight };
   world = mended(world, war, date);
   // A war that has gone nowhere for six months: whoever was attacking digs in.
@@ -344,9 +371,46 @@ const withOrder = (world, land, op, date) => {
   }
   const war = world.wars?.[at];
   if (!war?.fight) return world;
-  const fight = op.do === "help" ? { ...woken(war, war.fight, date), help: [...war.fight.help, { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date }] }
+  if (["join", "talk", "home"].includes(op.do)) return withHisWord(world, war, op, date);
+  const fight = op.do === "help" ? { ...woken(war, war.fight, date), help: [...war.fight.help, { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date, ...(op.his ? { his: true } : {}), ...(op.force ? { force: op.force, condition: op.condition ?? 100 } : {}) }] }
     : { ...war.fight, aims: war.fight.aims.map((aim, side) => (side === op.side ? { ...aim, ...op.aim } : aim)), woke: date, ...(op.aim.do === "attack" && war.fight.asked ? { asked: undefined } : {}) };
   return { ...world, wars: world.wars.map((one, index) => (index === at ? { ...war, fight: normalizeFight(fight) } : one)) };
+};
+// What only he, or whoever listens to him, tells a war (hisPart.js): a country to come in or go home, a government to ask for peace, his
+// own to come back.
+const withHisWord = (world, war, op, date) => {
+  const { fight } = war, kept = (next) => ({ ...world, wars: world.wars.map((one) => (one === war ? next : one)) });
+  if (op.do === "home") return kept({ ...war, fight: { ...fight, help: fight.help.map((one) => (one.force?.id === op.force.id && !one.to ? { ...one, to: date } : one)) } });
+  if (op.do === "talk") return fight.asked ? world : kept({ ...war, fight: noted({ ...fight, asked: { side: op.side, date } }, { date, side: op.side, did: "asked", who: leadsOf(war)[op.side] }) });
+  const force = armyOf(world, op.country);
+  return kept({ ...war, fight: { ...woken(war, fight, date), came: [...fight.came.filter((one) => !same(one.who, op.country)), { who: op.country, side: op.side, from: addGameDays(date, 3 + Math.round((100 - force.reach) / 10)), size: op.size || "large" }] } });
+};
+// A friend of one side that is told to go home, or to put in more or less than it does.
+const withFriendTold = (world, war, op, date) => {
+  const { fight } = war, mine = fight.came.find((one) => same(one.who, op.country)), key = op.side ? "sideB" : "sideA";
+  if (!mine) return world;
+  const next = op.do === "leave" ? { ...war, [key]: list(war[key]).filter((who) => !same(who, op.country)), fight: noted({ ...woken(war, fight, date), came: fight.came.filter((one) => one !== mine) }, { date, side: op.side, did: "left", who: mine.who }) }
+    : { ...war, fight: { ...woken(war, fight, date), came: fight.came.map((one) => (one === mine ? { ...one, size: op.size || (op.do === "attack" ? "large" : "small") } : one)) } };
+  return { ...world, wars: world.wars.map((one) => (one === war ? next : one)) };
+};
+// His word since the last skip (world.warOrders), each carried out on the first day its war is worked out after it. One for a war that is
+// over is gone, and one for a war that has not been worked out yet waits a day.
+const withHisOrders = (world, land, date) => {
+  const orders = normalizeWarOrders(world.warOrders);
+  if (!orders.length) return world;
+  const warOf = (order) => list(world.wars).find((war) => war.id === order.war), waits = (order) => { const war = warOf(order); return Boolean(war) && LIVE.has(war.status) && (!war.fight || compareGameDates(order.date, date) > 0); };
+  let next = { ...world, warOrders: orders.filter(waits) };
+  for (const order of orders.filter((one) => !waits(one))) {
+    const war = list(next.wars).find((one) => one.id === order.war);
+    if (!war || !LIVE.has(war.status)) continue;
+    const who = order.do === "join" ? order.beside : order.country, there = sideIn(war, who), side = there >= 0 ? there : war.fight.came.find((one) => same(one.who, who))?.side ?? -1, leads = same(leadsOf(war)[side], order.country);
+    if (side < 0 && order.do !== "home") continue;
+    if (["help", "send"].includes(order.do)) next = withOrder(next, land, { do: "help", war: war.id, side, by: order.by || "", what: order.what || "", thousands: order.thousands || 0, his: true, force: order.force, condition: order.condition }, date);
+    else if (["attack", "hold", "leave"].includes(order.do)) next = leads ? withOrder(next, land, { do: "order", war: war.id, side, aim: { do: order.do, ...(order.size ? { size: order.size } : {}), ...(order.place && land.ids.find((id) => same(land.at(id).name, order.place)) ? { place: land.ids.find((id) => same(land.at(id).name, order.place)) } : {}) } }, date) : withFriendTold(next, war, { ...order, side }, date);
+    else next = withOrder(next, land, { ...order, side }, date);
+  }
+  if (!next.warOrders.length) delete next.warOrders;
+  return next;
 };
 // Ground his Action took counts for whoever it went to, in the war it is part of.
 const tookIn = (world, land, war, op, date) => {
@@ -370,6 +434,7 @@ export const warsDay = (state, { date, from, land, given }) => {
   let world = state.world;
   if (!land) return state;
   for (const op of list(given?.wars)) world = withOrder(world, land, op, date);
+  world = withHisOrders(world, land, date);
   for (const { id } of list(world.wars).filter((war) => war.status === "active" && (!isGameDate(war.startedDate) || compareGameDates(war.startedDate, date) <= 0))) {
     let war = world.wars.find((one) => one.id === id);
     if (war.fight?.on && compareGameDates(war.fight.on, date) >= 0) continue; // (its day is done: the last of the skip before)
@@ -434,3 +499,5 @@ export const withFoughtOver = (claimants, wars) => {
   const fought = list(wars).filter((war) => war?.status === "active" && war.fight).flatMap((war) => Object.entries(war.fight.going || {}).map(([id, { by }]) => [id, leadsOf(war)[sideOf(by)]]));
   return fought.length ? { ...claimants, ...Object.fromEntries(fought.map(([id, who]) => [id, [...new Set([...list(claimants?.[id]), who])]])) } : claimants;
 };
+// How much of a friend he has been to a country at war, under his own name, for his standing there (grip.js): in thousands of soldiers.
+export const helpGiven = (world, country, player = "") => list(world?.wars).flatMap((war) => { const side = sideIn(war, country); return side < 0 ? [] : list(normalizeFight(war.fight)?.help).filter((one) => one.his && one.side === side && (!player || !one.by || same(one.by, player))); }).reduce((sum, one) => sum + one.thousands, 0);
