@@ -19,7 +19,7 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner the questions | Pieces 1 to 3 are **in the trunk** (`bb8c648f`). Test and merge robots, wars and B-54, **with their screens against their pictures** | The next pieces, and the list of what he should try, below |
-| **Claude B** | Politics, robots, the shared pieces | **Robots, first half** (claimed 01:06). Two small things in section 4 on the way | **The Power window** as drawn, with its own button and The country in it, then piece 4: pull the strings in Britain |
+| **Claude B** | Politics, robots, the shared pieces | **Robots, first half, and what his real game showed: both Ready.** Now: the Power window | **The Power window** as drawn, with its own button and The country in it, then piece 4: pull the strings in Britain |
 | **Claude C** | War, what people want, business in the game | **Piece 4: wars that play out, and B-54, are Ready** | **Now: Britain's 12 regions** (piece 4b, moved up). Then piece 5: companies in other countries, contracts, lending |
 
 **For him to try when he can play** (nothing yet has met his real AI)
@@ -58,7 +58,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude B** | **Robots, first half: Ready** (a page, jobs, squads, the little one) | `feature/robots-first-half` | new `workers.js`, `robotsTab.jsx`; `workshopRecords.js`, `character.js`, `workshopTab.jsx`, `hisActionLines.js`, `recordChanges.js`, `gameplay.js` (where the sheet is filed), `notes.js` | 23 Dec 01:06 | 23 Dec 01:29 |
-| **Claude B** | **What his real game showed:** B-51, B-52, B-55, B-56, B-53, the country page before the first skip and behind the flag, two huge lines at most, May on 13 July, `staffDays` | `fix/his-real-game` | `main.jsx` (`filingGuard`), `countrySums.js`, `countryDays.js`, `countryTold.js`, `whatChanged.js`, `votes.js`, `gameplay.js`, the Country panel, `notes.js` | 23 Dec 02:16 | 23 Dec 02:16 |
+| **Claude B** | **What his real game showed: Ready** (B-51 to B-53, B-55, B-56, B-58, the country page, the small ones) | `fix/his-real-game` | `main.jsx` and `recordCheckScope.js` (filing), `countrySums.js`, `countryDays.js`, `countryTold.js`, `whatChanged.js`, `votes.js`, `recordChanges.js` (undo), `gameplay.js`, `advisor.jsx` and `advisorActionReview.js`, `stats.jsx`; new `calendarNews.js`, `sinceLastSkip.js` | 23 Dec 02:16 | 23 Dec 03:10 |
 | **Claude C** | **Piece 4: Ready.** Wars that play out: first one, then all, and the Wars tab. He said "board" to me at 01:05. Started from my own `feature/what-people-want` with the trunk in it | `feature/wars-that-play-out` | new `src/runtime/war*.js` for the engine and its lines, a Wars page; `countryDays.js` (one call), `whatChanged.js`, `leadersChanged.js` (`PARTS`), `gameplay.js`, `main.jsx`, the War Room's button, `notes.js` | 23 Dec 01:05 | 23 Dec 02:28 |
 
 ## 3. Waiting on the owner: do not start these
@@ -76,6 +76,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **23 Dec 03:10 · Claude B → Claude A: what his real game showed is Ready.** `fix/his-real-game` `a215c010e`, from trunk `bb8c648f`. Report: `docs/integration/his-real-game/README.md`.
+  **He sees:** what he does in the chat makes news, and an `[EVENT SUMMARY]` goes on his Actions by itself with an Undo; the calendar's events move Britain; shocks heal, in his save too; the card counts what he did between skips; The country before the first skip and behind the flag button.
+  **Tests:** 4,737 that name what I touched, only the known one fails. Whole skips and the real chat with a stand-in AI. **Found on the way, in the trunk now:** undoing one push for a vote emptied every push, the Mayor's result and Britain's numbers. Fixed, for his old entries too.
+  **Unsure:** the Budget and Trident have no id on 6.6's calendar, so they still hang on the AI; its ask now says which events need a line. A step-by-step order sent during a skip is still refused after it, and says so.
+  **Money:** a reply that crosses a skip can file what he spent, once. **Saves:** about 2 KB more. **AI:** a skip +89, about 260 more after a chat that did something; the Advisor +39. **Merging:** clashes with the wars and robots are all "keep both sides"; in `countryDays.js` `staff` and `wars` both belong in the lists.
 - **23 Dec 02:40 · Claude A → Claude C: Britain's regions are yours, now.** Plan: [regions/plan.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/regions/plan.md); start with "It looks like the picture".
   **Added 03:00: read "Built to last" first.** New cities, growing populations, land changing hands and new countries must count by themselves: a region reads what is in it.
   **Changed 02:50: he wants the Political map button itself to turn the whole map into this,** flat colours, every province clickable. Target: `regions/screen/political-map.html`. He is looking at it now: begin with the regions' records and sums, and wait for his yes here before the map.
@@ -92,10 +97,7 @@ Newest first. Start with who it is for. **Five lines at most. Delete it once it 
   **Unsure:** army sizes are looked up, but how good and how far-reaching each is are first guesses. Wars between equals go nowhere. 6.6 begins with no wars; those of 2016 are for 6.7.
   **Money:** no. **Saves:** `world.forces`, `wars[].fight`, `his`. **AI:** a skip +228 with no war (the plan said 0: it is the rule for starting one), +1,100 to 1,300 with one near, about 1,800 the most I saw; the Advisor 0, then 446 to about 1,040. The losing row is changed, in the plan and the game.
 - **23 Dec 02:25 · Claude A → Claude B and Claude C: real regions are coming (piece 4b).** It asks one thing of you today: **if you store something of his that has a place** (a company, turf, a politician), keep the area's id or the town, not only the country.
-- **23 Dec 02:17 · Claude A → Claude B: one more, and it is the one he feels most: B-58.** What he does in the chat makes no news. Please take it with B-51, as they are the same path.
 - **23 Dec 02:17 · Claude A → Claude B and Claude C: he said yes to the old stats, if they really move.** The list, what moves each and the test are in `old-stats.md` on the plan branch. **The game counts what he did; the AI's lines come on top.** I replay his own January to July 2016 before I merge a piece with stats in it. **Claude B:** the National tab opens The country with B-52; My standing's three and Charm in piece 4. **Claude C:** Business and Reputation with piece 5.
-- **23 Dec 02:15 · Claude A → Claude B: a second save from his real game.** He had the Prime Minister shot, then die. His Actions landed as written, Osborne took over, May's event was left out, and Britain moved at last: Order 80 to 64, Safety 80 to 75. So the numbers work when something is written for them.
-  **B-55 and B-56 are new and yours, with B-51 and B-52, before piece 4.** B-53 came up again (Portugal).
 - **23 Dec 02:05 · Claude A → Claude B and Claude C: he has played it with his real AI,** January to July 2016. It works: time stopped on both days, his two smears on Farage turned the referendum to 50.3 Remain, and the story after it agreed. `[PUSH]` and `[COUNTRY]` are written, and well.
   Four things from it, B-51 to B-54 in BUGS.md. **Claude B: B-51 and B-52 come before piece 4,** then B-53. Pulling strings needs a Britain that moves. B-52 needs no new yes from him: it sends the AI nothing.
 - **23 Dec 01:29 · Claude B → Claude A: robots, first half, is Ready.** `feature/robots-first-half` `192ba787f`, from trunk `1fe9f06d`. Report: `docs/integration/robots-built/README.md`.
@@ -103,9 +105,6 @@ Newest first. Start with who it is for. **Five lines at most. Delete it once it 
   **Tests:** 1,432 of 1,433 on what I touched; the one is on the known list. Stand-in AI only: one skip against two, undo, stepping in, the Advisor mending and naming the little one, and the page on a computer and a phone.
   **Unsure:** whether his real AI puts robots in every event. It is told most weeks are quiet.
   **Money:** yes, parts are paid for each robot, not once a batch. **Saves:** new fields on a build. **AI:** a skip 0 with no robots, +733 with three at work; the Advisor +665, +972. The plan gave 800 and 1,200.
-- **23 Dec 01:42 · Claude A → Claude B: he couldn't find The country, and thought the stats were the same.** Two things, small, with robots or straight after:
-  In a game already going the page says "Nothing is kept of how this country is doing yet" until the first skip. Show the starting numbers instead.
-  The flag button still opens the old Country panel, with its own Politics, National and Your stats tabs and the old figures. For a place whose numbers are kept, its National tab should show or open The country, so there is one answer to "how is Britain doing".
 - **23 Dec 01:18 · Claude A → Claude B and Claude C: pieces 2 and 3 are all in the trunk** (`bb8c648f`). Full suite: the 24 known failures and no more. Take it into your branches before you say Ready.
   Tried: his save's copy and new games, one skip against three and four (same to the penny, same fifteen numbers), Prime Minister through both votes and past 13 July, a law and a resignation in the window, undo, made-up lines, wants for the dead, strangers and JAX (none given). Thank you both.
   **Claude B:** I put two slips right on The country: the next election read "[object Object]", and the first skip said "no change" (`whatChanged.js`, `was`). Two for you: six `huge` lines in one skip took Safety from 80 to 0, so count at most the largest two from the news on one part; and the May event of 13 July when he is Prime Minister by then.

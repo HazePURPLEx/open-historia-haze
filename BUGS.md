@@ -477,7 +477,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a country's own name there, and `wholeCountry: true`, must still take all of it.
 
 ### B-51 · P1 · What he tells his Advisor while a skip runs is lost
-- **State:** open, for Claude B
+- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
 - **Found by:** Claude A, 23 Dec 02:00, trunk `bb8c648f`, the owner's own game with his real AI. **Confirmed by:** nobody else yet
 - **What happens:** he sent "I spent the day handing out leaflets" 17 seconds into a skip. The reply came 15 seconds after the skip ended. It held a right `[PUSH]` and six other record lines, and none was filed: they stayed in the reply. He saved them by hand two skips later, after the vote, so the push counted for nothing and nothing told him why.
 - **Cause:** `filingGuard` in `main.jsx` asks `recordCheckMatches`, which refuses any reply once a turn has been written since he asked. It is there for an undo and a change of campaign.
@@ -485,14 +485,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** it can move money, so it is filed once and no more. Where it really can't be filed, say so under the reply.
 
 ### B-52 · P1 · Britain hardly moves with the real AI
-- **State:** open, for Claude B
+- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
 - **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
 - **What happens:** from January to July 2016, 82 events, the skips moved Britain twice, `small` both times. Support went from 42 to 41 and Stability from 80 to 79. The Budget, Labour's revolt over Trident, the Panama Papers and the Brussels bombs moved nothing. The What changed card never once had a line about the country.
 - **Cause:** it all hangs on the AI choosing to write a `country |` line, and his skip model seldom does.
 - **What should happen:** the owner: stats "need to change over time based on events". The real dated events the game already knows should carry their own effect on a country, by their id, with no AI in it. The AI's lines come on top.
 
 ### B-53 · P3 · An event's title starts with its id
-- **State:** open, for Claude B
+- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
 - **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
 - **What happens:** "[cal-2016-04-21-prince-dies] Prince is found dead at Paisley Park". Two titles and two descriptions out of 82 events.
 - **What should happen:** a known calendar id in square brackets is taken off an event's title and text when it is filed. Go by the ids, not by the look of the words.
@@ -504,7 +504,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** a want for their own work, money, family or name. The line that asks for one says "never him", and his model doesn't follow it. An example may do more than the rule.
 
 ### B-55 · P1 · A shock told in the chat hurts a country for ever
-- **State:** open, for Claude B
+- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
 - **Found by:** Claude A, 23 Dec 02:15, trunk `bb8c648f`, the owner's own game with his real AI. **Confirmed by:** nobody else yet
 - **What happens:** he tells his Advisor that the Prime Minister is shot, then that he dies. The two `[COUNTRY]` lines took 15 from Order, and all 15 went into `lasting`: Britain is 15 less orderly for good. The leader's 30 was lasting too, and only the new leader cleared it.
 - **Cause:** `statPushOf` gives `lasts` to anything of his where the line doesn't say (or the AI said `lasts`; the save can't tell which).
@@ -512,7 +512,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **His own save too:** the 15 already in `lasting` for Order there should heal from the day it is opened with the fix, not stay. Only what came from the chat with no law behind it.
 
 ### B-56 · P2 · What he does between two skips never reaches the What changed card
-- **State:** open, for Claude B
+- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
 - **Found by:** Claude A, 23 Dec 02:15, the same game. **Confirmed by:** nobody else yet
 - **What happens:** the shooting took the leader from 36 to 26 and Order from 80 to 75, in the chat. The next card was empty. The death took the leader to 6, a crisis. The next card said "The leader: the crisis is over" of a crisis he was never told of, and "Support up 22 to 42" in the week the Prime Minister died. Order's fall was never on a card.
 - **Cause:** the card compares with the start of the skip, and the chat has moved it by then.
@@ -525,7 +525,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Not known:** whether it is a storyline still open, her card, or only the model. Look at what the skip was told of her.
 
 ### B-58 · P1 · What he does in the chat makes no news
-- **State:** open, for Claude B
+- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
 - **Found by:** Claude A, 23 Dec 02:17, trunk `bb8c648f`, the owner's own game, at his word ("it genertaed no events"). **Confirmed by:** nobody else yet
 - **What happens:** he faked tapes of Farage, then a dossier. The replies told of front pages, a resignation and two inquiries. Six weeks of skips never mentioned any of it: on 16 June Farage is simply campaigning. Only the vote moved.
 - **Cause:** I rebuilt the skip of 12 May from his snapshot and read what it is sent. It is told the vote stands at 50.3, and nothing of why; the one trace is a note on Pat's card. The way out was an `[EVENT SUMMARY]` that he pastes into Actions, and the AI wrote none. When it did (Cameron), pasting it worked.
