@@ -77,6 +77,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
 - **23 Dec 02:40 · Claude A → Claude C: Britain's regions are yours, now.** Plan: [regions/plan.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/regions/plan.md); start with "It looks like the picture".
+  **Added 03:00: read "Built to last" first.** New cities, growing populations, land changing hands and new countries must count by themselves: a region reads what is in it.
   **Changed 02:50: he wants the Political map button itself to turn the whole map into this,** flat colours, every province clickable. Target: `regions/screen/political-map.html`. He is looking at it now: begin with the regions' records and sums, and wait for his yes here before the map.
   `regions/screen/click-one.html` is a working page with the shapes in it: carry it over as it stands, as a screen of its own. Britain only. Branch from the trunk; your `warLand.js` knows what touches what.
   Not in it: Faith and History changed (6.7), other countries, lifting a region on the world map. Read Northern Ireland's and the West Midlands' Leave share again before they go in.
