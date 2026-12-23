@@ -271,7 +271,7 @@ export const businessChanged = (before, after) => {
     if (now.stage === "closed") return was && was.stage !== "closed" ? [{ size: Infinity, line: `${now.name} has closed.` }] : [];
     if (!was && now.bought) return [{ size: Infinity, line: `${now.name} is yours, with its ${Number(now.staff) === 1 ? "one person" : `${(Number(now.staff) || 0).toLocaleString("en-GB")} people`}.` }];
     if (!was) return [{ size: Infinity, line: `${now.name} has started.` }];
-    const moved = [gained(now.staff, was.staff, "person on staff", "people on staff"), gained(now.sites, was.sites, "place", "places"), gained(now.audience, was.audience, unitOf(now))].filter(Boolean);
+    const moved = [gained(now.staff, was.staff, "person on staff", "people on staff"), gained(now.sites, was.sites, "place", "places"), gained(now.audience, was.audience, unitOf(now).replace(/people$/, "person").replace(/s$/, ""), unitOf(now))].filter(Boolean);
     return moved.length ? [{ size: Math.abs((now.staff || 0) - (was.staff || 0)), line: `${now.name}: ${moved.join(", ")}.` }] : [];
   }).sort((a, b) => b.size - a.size).map(({ line }) => line);
 };
