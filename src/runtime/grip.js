@@ -69,7 +69,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   const sum = rows.reduce((total, row) => total + row.got, 0), seat = hisSeats(world, country).sort((a, b) => SEATS[b.kind] - SEATS[a.kind])[0] || null, front = frontedFor(world).find((one) => same(one.country, country))?.front || "", value = office?.leads || front || taken ? 100 : bounded(sum + Math.max(office ? OFFICE : 0, SEATS[seat?.kind] || 0), 99);
   const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE, unseen = step === 0 && !face && needed.length > 0;
   return { country, value, step, title: face ? "A known face" : STEPS[step].title, says: face ? "People know who you are. Nobody in power does what you say yet." : unseen ? "Hardly anybody there has heard of you. The people running it have." : STEPS[step].says, famous: rows[0].got >= FACE,
-    foothold: Boolean(office || seat) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", seat: seat ? seat.title : "", front, leads: Boolean(office?.leads || front || taken) };
+    foothold: Boolean(office || seat) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", seat: seat ? seat.title : "", front, masked: frontedFor(world).some((one) => one.himself && same(one.country, country)), leads: Boolean(office?.leads || front || taken) };
 };
 // Would they do what he asks? One answer for a vote, a law or a war: yes if they're his, if he is that far up, or if they owe him.
 export const LISTENS_AT = 60;

@@ -33,7 +33,8 @@ import { warsDay } from "./wars.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
-const STEPS = [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersDay, movementsDay];
+// (Asked for when a day is run, not as this file loads: some of them play days ahead with this very loop, standoff.js.)
+const stepsOf = () => [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersDay, movementsDay];
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -52,6 +53,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     if (!due.has(date)) due.set(date, { stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
     due.get(date)[part].push({ ...row, date });
   }
+  const steps = stepsOf();
   for (let n = 0; n <= days; n += 1) {
     const date = n ? addGameDays(from, n) : from;
     // (`world` may hold who leads it at the skip's end: on a day before they took over, it is whoever they took over from.)
@@ -62,7 +64,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     if (news.length) today.given = { ...today.given, stats: [...news, ...today.given.stats] };
     const before = state.world;
     today.before = before;
-    for (const step of STEPS) state = step(state, today);
+    for (const step of steps) state = step(state, today);
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };
   }
   return state;

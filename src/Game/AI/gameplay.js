@@ -551,6 +551,8 @@ import { landOf } from "../../runtime/warLand.js";
 import { readPowerLine } from "../../runtime/powerLines.js";
 import { liveWars, warOpsOf } from "../../runtime/wars.js";
 import { settleUnits } from "../../runtime/unitsMade.js";
+import { isStandoff, standoffsPutRight } from "../../runtime/standoff.js";
+import { normalizeWarOrders } from "../../runtime/warOrders.js";
 import { skipWarsBlock, splitArmyLines, warEvents } from "../../runtime/warsTold.js";
 import { sinceLastSkipBlock } from "../../runtime/sinceLastSkip.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../../runtime/countrySums.js";
@@ -11982,11 +11984,16 @@ const applySimulationResult = async ({
     const { start, ops } = warOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to });
     // (The battlefields of a game from before its wars played out by themselves: their ground stands as it was taken.)
     if (warsPlayOut() && normalizeArray(start.battlefields).length) { start.battlefields = []; start.units = normalizeArray(start.units).map(({ committedTo: _off, ...unit }) => unit); }
-    const land = await warLandOf(start, baseGame, { may: ops.length > 0 || normalizeArray(result.loop.given.wars).length > 0 });
+    const land = await warLandOf(start, baseGame, { may: ops.length > 0 || normalizeArray(result.loop.given.wars).length > 0 || normalizeArray(result.loop.given.stands).length > 0 });
     // What its events built, took away and bombed, by the province it stands in (runtime/regions/days.js).
     const locate = placedAnew(baseWorld, nextWorld) ? await regionFinder() : null;
     const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate, start }), ...normalizeArray(result.loop.given.regions)];
-    nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
+    const ran = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land });
+    nextWorld = ran.world;
+    // What a country did to him after he demanded it, as it came to with all his Actions changed: told so (runtime/standoff.js).
+    const real = ran.events.filter(isStandoff), first = normalizeArray(result.loop.given.standoffs), added = [];
+    nextEvents = standoffsPutRight(nextEvents, first, real, (event) => { const entry = normalizeEventEntry({ ...event, id: `standoff-${nextGame.round}-${event.date}-${added.length}` }, freshEvents.length + added.length); added.push(entry.id); return entry; });
+    if (added.length) nextWorld = withLatestTurnEventIds(nextWorld, (ids) => [...ids, ...added]);
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
       nextWorld = withSumsYours(withSumsOnRecord(nextWorld, country), country);
@@ -22386,9 +22393,11 @@ const fileReviewedAgentReports = async (review, { campaignId = "" } = {}) => {
 
 // The scenario's own calendar, and whether this game has votes: one person's own game (runtime/votes.js).
 const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
-// The land its wars are fought over (runtime/warLand.js), read only for a game with a war, or one that may begin: `may`.
+// The land its wars are fought over (runtime/warLand.js), read only for a game with a war, or one that may begin: `may`, or an army of
+// his own that is told to go in (it waited for ever where no war was on, 2026-12-23).
+const toldToMarch = (world) => normalizeWarOrders(world?.warOrders).some((order) => order.do === "march");
 const warLandOf = async (world, game, { may = false } = {}) => {
-  if (!may && !liveWars(world).length) return null;
+  if (!may && !liveWars(world).length && !toldToMarch(world)) return null;
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
   return landOf(regions, cities);
 };
@@ -22487,7 +22496,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       const orders = normalizeActions(playerActionsFor(context.bundle.actions, context.bundle.game, world)).filter((action) => action.status === "planned").map((action) => action.id);
       const to = normalizeString(merged.stopDate) || targetDate;
       // What his Actions and the news did in a war (runtime/warsTold.js): its lines are its own.
-      const land = await warLandOf(world, context.bundle.game, { may: normalizeArray(merged.warUpdates).length > 0 || normalizeArray(merged.characterUpdates).some((line) => readPowerLine(line)?.kind === "army") });
+      const land = await warLandOf(world, context.bundle.game, { may: normalizeArray(merged.warUpdates).length > 0 || normalizeArray(merged.characterUpdates).some((line) => ["army", "stand"].includes(readPowerLine(line)?.kind)) });
       const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
       const placed = splitRegionLines(world, war.rest, { events: merged.events, orders, country: homeNow(world) });
@@ -22500,6 +22509,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
+      // (And what a country he has demanded did to him, to be put right by the days as the turn leaves them.)
+      merged.loop.given.standoffs = passed.events.filter(isStandoff);
       merged.events = [...merged.events, ...passed.events];
       if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
     }
@@ -22560,7 +22571,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   });
 
   // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
-  if (merged.loop && (liveWars(bundle.world).length || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
     const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
     const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
     const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
