@@ -17,19 +17,21 @@ const badgeOf = (rows) => ({ icon: iconOf(rows), label: labelOf(rows), many: row
 export const wideOf = ({ label }, s = 1) => (label ? ICON + 13 + label.length * 7.4 : ICON) * s;
 
 // Where each badge stands, on the screen: [{ x, y, s, w, h, icon, label, many, rows, at }], `at` the province or the country. `robots`: Map(province id → rows).
-// Under the name of its place, or beside or over it where that is on another name, a badge or him. A small country far off has the icon alone.
-export const squadsAt = (model, view, { robots, land = null, pick = null, lift = 1, phone = false, him = null } = {}) => {
+// Under the name of its place, or beside or over it where that is on another name, a badge, one of the map's buttons (`off`) or him. A small country far off has the icon alone.
+export const squadsAt = (model, view, { robots, land = null, pick = null, lift = 1, phone = false, him = null, off = [] } = {}) => {
   const out = [], s = phone ? 0.86 : 0.92, h = HIGH * s, X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
   const full = (view.named || []).map(({ x, y, half, size }) => ({ x: X(x), y: Y(y), w: half * 2, h: size }));
+  for (const [left, top, right, bottom] of off) full.push({ x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top });
   if (him && (land || view.k > PROVINCE_LINES)) full.push({ x: X(him.x), y: Y(him.y), w: 16, h: 16 });
   const clear = (x, y, w) => full.every((one) => Math.abs(one.x - x) >= (one.w + w) / 2 || Math.abs(one.y - y) >= (one.h + h) / 2);
+  const seen = (x, y, w) => x - w / 2 > 0 && x + w / 2 < view.width && y - h / 2 > 0 && y + h / 2 < view.height;
   const whose = (x, y) => provinceAt(model, (x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y)?.holder || "";
   // (Under its name as it is written now, and on the spot itself where it is too small to have one.)
   const written = (spot) => (view.named || []).find((one) => one.x === spot[0] && one.y === spot[1]), room = (spot) => { const name = written(spot); return { down: name ? (name.size + h) / 2 + 2 : 3, beside: name?.half || 0 }; };
   const add = (badges, x, y, at, { of, down, beside = 0 }) => {
     const wide = badges.reduce((sum, one) => sum + wideOf(one, s), 0) + GAP * (badges.length - 1), side = beside + wide / 2 + 6;
-    // (On its own land first, then off whatever else is there, then the nearest.)
-    const cost = ([a, b], n) => (whose(x + a, y + b) === of ? 0 : 60) + (clear(x + a, y + b, wide) ? 0 : 50) + n, off = Math.max(down, 18), all = [[0, down], [0, off + 9], [side, 0], [-side, 0], [wide / 2, off], [-wide / 2, off], [0, -off], [0, off * 2], [-side, off / 2], [side, off / 2]];
+    // (Where he can see it, on its own land, off whatever else is there, and as near as may be.)
+    const cost = ([a, b], n) => (whose(x + a, y + b) === of ? 0 : 60) + (clear(x + a, y + b, wide) ? 0 : 50) + (seen(x + a, y + b, wide) || !seen(x, y, 0) ? 0 : 70) + n, step = Math.max(down, 18), all = [[0, down], [0, step + 9], [side, 0], [-side, 0], [wide / 2, step], [-wide / 2, step], [0, -step], [0, step * 2], [-side, step / 2], [side, step / 2], [0, step * 4], [0, step * 6], [side * 2, 0], [-side * 2, 0]];
     const [dx, dy] = all.map((one, n) => [cost(one, n), one]).sort((a, b) => a[0] - b[0])[0][1];
     let left = x + dx - wide / 2;
     for (const one of badges) { const w = wideOf(one, s); out.push({ ...one, at, s, w, h, x: left + w / 2, y: y + dy }); left += w + GAP; }

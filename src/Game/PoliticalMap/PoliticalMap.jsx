@@ -53,6 +53,8 @@ const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25;
+// (A heading is as wide as the page: its words are not.)
+const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
@@ -60,7 +62,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 // `events`: the Events panel is open, on the left.
 export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, events = false }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile();
-  const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null);
+  const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   const [open, setOpen] = useState(() => (kept.game === game ? kept : NOTHING));
   const [, renamed] = useState(0);
   const names = polityDisplayName;
@@ -117,9 +119,18 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     return box ? [100, wide - box.left + 20, Math.max(70, low + 14), 40 + left] : [20, side + 10, Math.max(20, low), 10 + left];
   }, []);
 
+  // (On a phone the buttons stand over the land itself: a name half under one can't be read, so none is begun there.)
+  const buttons = useRef([]);
+  useLayoutEffect(() => {
+    const now = phone ? [...top.current.querySelectorAll("button, p"), ...zoom.current.querySelectorAll("button"), words(top.current.querySelector("h1"))].map((one) => one.getBoundingClientRect()).map(({ left, top: high, right, bottom }) => [left, high, right, bottom]) : [];
+    if (String(now) === String(buttons.current)) return;
+    buttons.current = now;
+    map.current?.draw();
+  });
+
   const click = useRef(null), opened = useRef(null);
   useLayoutEffect(() => {
-    const own = createFlatMap(canvas.current, { men: men.current, room, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onDraw: window.__OH_FLAT_DRAWN__ || null });
+    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1), opened.current?.());
@@ -249,7 +260,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
         </>}
     </div>
-    <div className="oh-flat-zoom">
+    <div className="oh-flat-zoom" ref={zoom}>
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
       <button type="button" onClick={() => { setOpen(NOTHING); if (!land) map.current?.goHome(); }}>Whole world</button>

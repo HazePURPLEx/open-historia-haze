@@ -11,9 +11,9 @@ const FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, NEAREST = 3, CLICK_PX = 8;
 const WORLD = [-19000, -11800, 19900, 7200], WORLD_PHONE = [-2600, -11000, 6200, -3200];
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 
-// `room()`: [top, right, bottom, left], how much of each side something else covers. `onClick(province or null, view)`. `still()`:
+// `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `still()`:
 // whether things should jump and not glide (Reduce motion). `onDraw(ms)`: how long a picture took, for whoever measures it.
-export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
   const g = canvas.getContext("2d", { alpha: false }), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
@@ -26,8 +26,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     waiting = 0;
     if (!model || gone) return;
     const from = onDraw ? performance.now() : 0;
-    paint(g, model, view, { ...shown, ...watched, hover, lift, pulse, phone: phone(), names, scene: scene.wars.length ? scene : null });
-    squads = shown.robots?.size ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him }) : [];
+    paint(g, model, view, { ...shown, ...watched, hover, lift, pulse, phone: phone(), off: off(), names, scene: scene.wars.length ? scene : null });
+    squads = shown.robots?.size ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: off() }) : [];
     if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.label === squadOn.label && one.rows[0].name === squadOn.name));
     drawMen();
     onDraw?.(performance.now() - from);

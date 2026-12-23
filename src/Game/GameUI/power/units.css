@@ -124,11 +124,13 @@
   .oh-unit-card svg { height: 3.4rem; width: 3.4rem; }
   .oh-unit-goods { grid-template-columns: minmax(0, 1fr); }
   .oh-power .oh-unit-good button { min-height: 2.6rem; }
-  .oh-unit-good > span { flex-basis: 8rem; }
+  .oh-unit-good { gap: .4rem; }
+  .oh-unit-good > span { flex-basis: 7.2rem; }
   .oh-unit-badges { gap: .45rem; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .oh-unit-two { gap: .8rem; }
+  .oh-unit-two { gap: .8rem; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
   .oh-power .pol-line.oh-army-line { flex-wrap: wrap; gap: .1rem 1rem; }
   .oh-power .pol-line.oh-army-line > span { flex: 1 1 13rem; }
   .oh-power .pol-line.oh-army-line > b { margin-left: auto; }
+  .oh-power .oh-formations .pol-line.oh-army-line > span { flex-basis: 100%; }
   .oh-power .oh-unit-form textarea { min-height: 6.4rem; }
 }

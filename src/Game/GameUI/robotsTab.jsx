@@ -16,8 +16,8 @@ import { getPlaceFinder } from "../Map/whereHeIs.js";
 import { openTextsWith } from "./personOpen.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.55rem", width: "100%" };
-const button = { background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, color: "#e5e7eb", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 600, padding: "0.4rem 0.7rem" };
+const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minHeight: "var(--oh-press, auto)", minWidth: 0, padding: "0.45rem 0.55rem", width: "100%" };
+const button = { background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, color: "#e5e7eb", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 600, minHeight: "var(--oh-press, auto)", padding: "0.4rem 0.7rem" };
 const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
 const row = { display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.5rem" };
 const card = { display: "block", marginBottom: "0.6rem" };

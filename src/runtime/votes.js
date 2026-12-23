@@ -21,6 +21,7 @@ import { getPoliticalProfile } from "./politicalActors.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
+import { seenColour } from "./partyColour.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
 import { mapKnown, placeNamed } from "./regions/provinces.js";
 import { withThe } from "./hisOffice.js";
@@ -531,7 +532,7 @@ const HIS = "#3fc9b0", GREY = "#8b949c";
 export const coloursOf = (vote, world) => {
   if (!vote.race) return vote.colours ? { colours: vote.colours } : {};
   const parties = list(getPoliticalProfile(world, vote.country)?.parties), own = (name) => parties.find((party) => party.name === name)?.color;
-  return { colours: standing(vote).map(({ name }) => (name === vote.race.who ? HIS : own(name) || GREY)) };
+  return { colours: standing(vote).map(({ name }) => (name === vote.race.who ? HIS : seenColour(own(name)) || GREY)) };
 };
 
 // The votes the time panel shows him: those still to come that are his to follow, the next first, then any settled in the last
