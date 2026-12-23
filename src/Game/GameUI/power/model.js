@@ -25,7 +25,7 @@ const electionOf = (world, place, date) => {
 
 export const powerView = (world, place, { date = "", beats = [], player = "" } = {}) => {
   const home = clean(world?.person?.home), leader = leaderOf(world, place).name, people = peopleInPower(world, place, { date, beats }).map((one) => ({ ...one, leads: samePerson(one.name, leader) })), grip = gripOf(world, place, { date, beats, player, people });
-  const cards = voteCards(world, { date, beats }).filter((vote) => vote.country === place), election = electionOf(world, place, date);
+  const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), election = cards.some((vote) => vote.kind === "country" && !vote.won) ? null : electionOf(world, place, date);
   const all = votesOf(world, beats).filter((vote) => vote.country === place);
   const leaning = Object.fromEntries(cards.map((vote) => [vote.id, people.reduce((sum, one) => { const side = one.leans.find((lean) => lean.vote === vote.name)?.side; return side ? { ...sum, [side]: (sum[side] || 0) + one.weight } : sum; }, {})]));
   const open = cards.filter((vote) => !vote.won);
@@ -40,6 +40,8 @@ export const powerView = (world, place, { date = "", beats = [], player = "" } =
     place, home, people, grip, cards, leaning, coming, done,
     later: election ? [{ id: "election", name: "The next election", when: election.when }] : [],
     elsewhere: places.map((country) => { const there = gripOf(world, country, { date, beats, player }); return { country, value: there.value, title: there.title, foothold: there.foothold }; }).sort((a, b) => b.value - a.value),
+    // Those who would stand because he says so.
+    mine: people.filter((one) => one.his).map((one) => one.name),
     carriers: people.filter((one) => one.his || one.owes).map((one) => one.name),
     own: place === home || directLawCountries(world, [player]).includes(place),
     wars: warCards(world).length > 0,

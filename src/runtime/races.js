@@ -192,7 +192,7 @@ const operated = (world, operation) => {
 };
 // A party's words in a sentence and an id for a new one.
 const slug = (name) => fold(name).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "party";
-const HIS_COLOUR = "#2f9e8f";
+const HIS_COLOUR = "#3fc9b0";
 
 // What he would stand for, before he does: { race } or { problem }. The screen asks it for where he would begin.
 export const raceFor = (world, row, { date = "", beats = [], player = "" } = {}) => {
@@ -201,10 +201,15 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
   if (!country || !isGameDate(date)) return { problem: "There's no country to stand in yet." };
   if (!elects(world, country)) return { problem: `Nobody is voted in in ${withThe(country)}.` };
   const named = clean(row.who), him = !named || samePerson(named, player), who = him ? clean(player) : named, about = { him, who, date, beats, player };
+  // (He stands for the party he leads, unless he says otherwise: "none" is on his own.)
+  if (him && !clean(row.party) && kind !== "party") { const led = hisSeats(world, country).find((seat) => seat.kind === "party")?.party; if (led) return raceFor(world, { ...row, party: led }, { date, beats, player }); }
+  if (fold(row.party) === "none") row = { ...row, party: "" };
   const party = partyNamed(world, country, row.party), open = list(world?.votes).filter((entry) => entry?.race && !entry.result && entry.race.who === who);
   if (kind === "council" || kind === "parliament") {
     if (open.some((entry) => entry.race.kind === kind)) return { problem: `${who} is already standing for ${open.find((entry) => entry.race.kind === kind).race.title}.` };
     const at = placeNamed(clean(row.in), country), home = placeNamed(clean(world?.schedule?.settings?.home).split(",")[0], country), place = at?.id || (clean(row.in) ? "" : home?.id || ""), town = clean(row.in) || (place ? place.split("|")[1] : country);
+    const has = seatsOf(world).find((seat) => seat.kind === kind && seat.country === country && samePerson(seat.who, who));
+    if (has && fold(has.town) === fold(town)) return { problem: `${who} is ${has.title} already.` };
     const rows = backing(world, country, place, date), theirs = party ? rows.find((each) => fold(each.name) === fold(party.name))?.share || 0 : 0, pull = pullOf(world, country, about);
     const start = between(party ? theirs * 0.85 + pull * 0.6 : LEAST + pull, LEAST, MOST), others = rows.filter((each) => !party || fold(each.name) !== fold(party.name));
     return { race: { kind, country, date: addGameDays(date, DAYS[kind]), begun: date, title: `${seatWords(country, kind)[0]} for ${withThe(town)}`, who, ...(him ? { him } : {}), ...(place ? { place } : {}), town, ...(party || clean(row.party) ? { party: party?.name || clean(row.party) } : {}), sides: sidesWith(who, start, others), ...(ruling(world, country)[0] && others.some((each) => each.name === ruling(world, country)[0].name) ? { government: ruling(world, country)[0].name } : {}) } };
@@ -281,7 +286,8 @@ const yearsOn = (date, years) => { const [year, ...rest] = date.split("-"); cons
 // What follows a race that is over, on its day: { world, then: a sentence for its event }.
 export const afterRace = (world, vote) => {
   const { race, result, country } = vote;
-  if (race.kind === "council" || race.kind === "parliament") return { world, then: "" };
+  // (Nobody sits for two places at once.)
+  if (race.kind === "council" || race.kind === "parliament") return { world: result.side !== race.who ? world : { ...world, votes: list(world.votes).map((entry) => (entry?.id !== vote.id && entry?.result?.side === race.who && entry.race?.kind === race.kind && entry.race.who === race.who && entry.race.country === race.country && !entry.race.left ? { ...entry, race: { ...entry.race, left: result.date } } : entry)) }, then: "" };
   const title = leaderOf(world, country).title;
   if (race.kind === "party") {
     const party = partyNamed(world, country, race.party), first = ruling(world, country)[0];

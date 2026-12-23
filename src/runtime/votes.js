@@ -177,7 +177,7 @@ export const reachOf = (world, as = "") => {
 // What a change to his votes was, for the list of recent changes (recordChanges.js).
 export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote) => {
   const old = normalizeVotes(before).find((one) => one.id === vote.id), was = old?.pushes.length || 0, race = vote.race;
-  if (race?.who && !old) return [race.own ? `${race.who} founded ${partyText(race.party)}` : `${race.who} stands for ${race.title}`];
+  if (race?.who && !old) return [race.own ? `${race.who} founded ${partyText(race.party)}` : `${race.who} stands to be ${race.title}`];
   if (race?.left && !old.race.left) return [`${race.who} resigned as ${race.title}`];
   return vote.pushes.slice(was).map((push) => `${defOf(vote).name}: ${push.side} +${push.points}${push.what ? ` (${push.what})` : ""}`);
 });
@@ -473,7 +473,8 @@ const abroadText = (votes) => (votes.length ? [`Abroad, only for something of hi
 const hisText = ({ race, mine }) => (!race || !mine ? "" : race.who ? ` ${race.him ? "He" : race.who} stands in it${race.party ? ` for ${partyText(race.party)}` : " on his own"}.` : ` He leads ${partyText(race.party)} into it.`);
 // An election years off that he has had no hand in is no news yet.
 const ELECTION_TOLD_DAYS = 120;
-const tooFar = (vote, date) => vote.race?.kind === "country" && !vote.mine && !vote.pushes.length && (diffGameDays(date, vote.date) ?? 0) > ELECTION_TOLD_DAYS;
+export const yearsOff = (vote, date) => vote.race?.kind === "country" && !vote.pushes.length && (diffGameDays(date, vote.date) ?? 0) > ELECTION_TOLD_DAYS;
+const tooFar = (vote, date) => !vote.mine && yearsOff(vote, date);
 // How he, or somebody he puts up, comes to stand for something (races.js).
 const STAND_PARTS = "for: council, parliament, party (to lead it) or country (to lead it) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up>";
 
@@ -513,20 +514,30 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
 };
 
 // --- What he sees ----------------------------------------------------------------------------------------------------------
+// A colour for each side of a race: its party's own, his in green, and grey for anybody else. The calendar's have their own or none.
+const HIS = "#3fc9b0", GREY = "#8b949c";
+export const coloursOf = (vote, world) => {
+  if (!vote.race) return vote.colours ? { colours: vote.colours } : {};
+  const parties = list(getPoliticalProfile(world, vote.country)?.parties), own = (name) => parties.find((party) => party.name === name)?.color;
+  return { colours: standing(vote).map(({ name }) => (name === vote.race.who ? HIS : own(name) || GREY)) };
+};
+
 // The votes the time panel shows him: those still to come that are his to follow, the next first, then any settled in the last
 // month.
 // [{ id, name, country, date, days, called, sides: [{ name, share, electors }], colours, moved: [{ side, points, what, secret }], won, numbers }].
-export const voteCards = (world, { date = "", beats = [] } = {}) => {
+// (An election years off is not on it until it is near or he has had a hand in it; `far`: with it, where his own party stands in it.)
+export const voteCards = (world, { date = "", beats = [], far = false } = {}) => {
   if (!isGameDate(date)) return [];
   const home = homeNow(world);
+  const allOf = (vote) => { const count = electorsNow(vote, world); return count ? { seats: Object.values(count).reduce((sum, n) => sum + n, 0) } : {}; };
   const sidesOf = (vote) => { const tally = tallyOf(vote, world), electors = tally?.count; return (vote.result ? vote.sides.map(({ name }) => ({ name, share: vote.result.shares[name] })) : sharesOf(vote, world)).filter(({ name }) => sideOf(vote, name)).map(({ name, share }) => ({ name: sayOf(vote, name), share: shown(share), ...(electors ? { electors: electors[name], unit: tally.unit } : {}) })); };
   return votesOf(world, beats)
-    .filter((vote) => vote.country && his(home, vote) && (vote.result ? (diffGameDays(vote.result.date, date) ?? 0) <= RESULT_SHOWN_DAYS : compareGameDates(vote.date, date) > 0))
+    .filter((vote) => vote.country && his(home, vote) && (vote.result || (far && vote.mine) || !yearsOff(vote, date)) && (vote.result ? (diffGameDays(vote.result.date, date) ?? 0) <= RESULT_SHOWN_DAYS : compareGameDates(vote.date, date) > 0))
     .sort((a, b) => Boolean(a.result) - Boolean(b.result))
     .map((vote) => ({
       id: vote.id, name: vote.name, country: vote.country, date: vote.date, days: diffGameDays(date, vote.date), won: vote.result ? sayOf(vote, vote.result.side) : "",
       called: !vote.announced || compareGameDates(vote.announced, date) <= 0,
-      sides: sidesOf(vote), ...(vote.colours ? { colours: vote.colours } : {}), ...(vote.mine ? { mine: sayOf(vote, vote.mine) } : {}), ...(vote.race ? { kind: vote.race.kind } : {}),
+      sides: sidesOf(vote), ...allOf(vote), ...coloursOf(vote, world), ...(vote.mine ? { mine: sayOf(vote, vote.mine) } : {}), ...(vote.race ? { kind: vote.race.kind } : {}),
       moved: vote.pushes.map(({ side, size, points, what, secret }) => ({ side: sayOf(vote, side), points, what, secret: secret === true, wins: size === "wins" })).reverse(),
       numbers: feelingOf(world, vote.country),
     }));

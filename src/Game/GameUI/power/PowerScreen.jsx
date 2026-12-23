@@ -22,6 +22,7 @@ import { HomeHere } from "./HomeHere.jsx";
 import { powerView } from "./model.js";
 import { onWantedPower, POWER_TABS, takeWantedPower } from "./openPower.js";
 import { PoliticiansTab } from "./PoliticiansTab.jsx";
+import { StandPart } from "./StandPart.jsx";
 import { StandingTab } from "./StandingTab.jsx";
 import { VotesTab } from "./VotesTab.jsx";
 import { WarPart } from "./WarPart.jsx";
@@ -45,9 +46,9 @@ function PlainCountry({ world, place, when }) {
 export function PowerScreen({ onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
   const home = String(world?.person?.home || "").trim();
-  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
+  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
   useEffect(() => { ensureScreenStyles(); }, []);
-  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
+  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
   useEffect(() => { kept = at; }, [at]);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
@@ -79,7 +80,9 @@ export function PowerScreen({ onClose }) {
       <nav className="oh-power-nav" aria-label="Power" ref={strip}>{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => go({ tab: key, person: "" })}>{name}</button>)}</nav>
       <div className="ohc-main" key={`${place}:${tab}:${at.person}`}>
         {unread ? <p>Finish reading the latest events first. This page has what came of them.</p> : <>
-        {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country })} onTab={(key) => go({ tab: key })} />}
+        {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country, stand: "" })} onTab={(key) => go({ tab: key })}>
+          <StandPart key={`${place}:${at.stand || ""}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} mine={view.mine} wanted={at.stand || ""} />
+        </StandingTab>}
         {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}
         {tab === "country" && <>

@@ -2,7 +2,7 @@
 // Where a vote (votes.js) has provinces with real results of their own, each has its own shares: as it really voted, by how far the
 // whole country stands from how it really went. They add up to the country's by the votes cast there. Pure.
 import { getPoliticalProfile } from "../politicalActors.js";
-import { sharesOf, votesOf } from "../votes.js";
+import { sharesOf, votesOf, yearsOff } from "../votes.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
 import { regionsOf } from "./kept.js";
 import { realCountries, realCountry, realProvince, realVote } from "./real.js";
@@ -97,7 +97,7 @@ const seatsOf = (world, vote, from, shares) => {
 // The votes of a country with something to show on the map on a day: open, or not long over. The next one first. (`known`: the day on
 // which it was plain who stands in it. Before that, only he has it on his map, once he has had a hand in it.)
 export const votesHere = (world, country, from, { date = "", beats = [] } = {}) => (isGameDate(date) ? votesOf(world, beats) : [])
-  .filter((vote) => vote.country === country && (vote.result ? (diffGameDays(vote.result.date, date) ?? 0) <= SHOWN : compareGameDates(vote.date, date) > 0 && (!vote.known || vote.pushes.length > 0 || compareGameDates(vote.known, date) <= 0)))
+  .filter((vote) => vote.country === country && (vote.result ? (diffGameDays(vote.result.date, date) ?? 0) <= SHOWN : compareGameDates(vote.date, date) > 0 && !yearsOff(vote, date) && (!vote.known || vote.pushes.length > 0 || compareGameDates(vote.known, date) <= 0)))
   .sort((a, b) => Boolean(a.result) - Boolean(b.result) || compareGameDates(a.date, b.date))
   .map((vote) => ({ vote, here: voteByProvince(world, vote, from) })).filter(({ here }) => here);
 export const aheadIn = (shares) => [...shares].sort((a, b) => b.share - a.share)[0];
@@ -122,7 +122,7 @@ export const voteNight = (world, voteId, { beats = [] } = {}) => {
       for (const [name, n] of Object.entries(electors?.each.get(row.id) || {})) won[name] += n;
       for (const { name, share } of row.shares) sum[name] += (share * cast) / 100;
       const last = at === rows.length - 1;
-      return { ...row, ...(won ? { electors: { ...won } } : {}), counted: Math.round((100 * all) / rows.reduce((total, one) => total + one.cast, 0)), unit: electors?.unit, soFar: vote.sides.map(({ name }) => ({ name, share: last ? vote.result.shares[name] : (100 * sum[name]) / all })) };
+      return { ...row, ...(won ? { electors: { ...won } } : {}), counted: Math.round((100 * all) / rows.reduce((total, one) => total + one.cast, 0)), unit: electors?.unit, soFar: vote.sides.map(({ name, short, rest }) => ({ name, ...(short ? { short } : {}), ...(rest ? { rest } : {}), share: last ? vote.result.shares[name] : (100 * sum[name]) / all })) };
     });
   }
   return [];
