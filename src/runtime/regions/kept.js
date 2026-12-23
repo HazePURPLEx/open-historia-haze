@@ -8,7 +8,7 @@
 //     out, made, happy   points out of work, % made, points of how happy they are with whoever governs; `scar` the part of each that heals
 //     damage   0 to 100
 //     away     who fled it, and will come home
-//     cities   [{ id, name, people, on, from }] built there since the game began
+//     cities   [{ id, name, people, on, lng, lat }] built there since the game began
 //     log      [{ date, stat, by, what }], the last of them
 //     line     { "<stat>": [[date, value], …] } on the 1st of each month, for the small line on its card
 //   was        what the last time skip began from: { "<province id>": { "<stat>": value, holder } }
@@ -30,7 +30,7 @@ const numbers = (raw, keys, least, most) => Object.fromEntries(keys.map((key) =>
 const keptFrom = (raw) => ({
   ...NOTHING, ...numbers(raw, ["people"]), ...numbers(raw, ["out", "happy"], -100, 100), ...numbers(raw, ["made"], -95, 900), ...numbers(raw, ["damage"], 0, 100), ...numbers(raw, ["away"], 0),
   scar: numbers(raw?.scar, ["out", "made", "happy"], -100, 100),
-  cities: list(raw?.cities).filter((city) => clean(city?.name) && isGameDate(city.on)).map((city) => ({ id: clean(city.id), name: clean(city.name), people: num(city.people, 0), on: city.on, from: num(city.from, 0, 1) })),
+  cities: list(raw?.cities).filter((city) => clean(city?.name) && isGameDate(city.on)).map((city) => ({ id: clean(city.id), name: clean(city.name), people: num(city.people, 0), on: city.on, lng: num(city.lng, -180, 180), lat: num(city.lat, -90, 90) })),
   log: list(raw?.log).filter((row) => isGameDate(row?.date) && clean(row.stat)).map((row) => ({ date: row.date, stat: clean(row.stat), by: num(row.by), what: clean(row.what) })).slice(-LOG_MOST),
   line: Object.fromEntries(Object.entries(record(raw?.line)).map(([stat, points]) => [stat, list(points).filter((point) => isGameDate(point?.[0]) && Number.isFinite(point[1])).map(([date, value]) => [date, value]).slice(-LINE_MOST)]).filter(([, points]) => points.length)),
 });

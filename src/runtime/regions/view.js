@@ -1,15 +1,20 @@
 /*! Open Historia — the map, as the screen asks for it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What GameUI's political map draws (docs/integration/the-map/README.md, "What passes between us"). The screen names no stat, no country
-// and no vote: it draws these. Each takes the world, and { date, beats }: the day it is, and the calendar's scripted events (for votes).
+// and no vote: it draws these. Each takes the world, and { date, beats, find, locate }: the day it is, the calendar's scripted events
+// (for votes), and for what is his (his/layers.js) where a place named is (placeFinder, lifeOnMap.js) and which area a spot is in
+// (regionLocatorOf, regionLocator.js). Without those two, his homes and people are not on it.
 //
 //   mapLayers(world)              the buttons at the top: [{ key, name, kind, countries, value(id), say(value), sides?, only? }]
-//                                 kind "ramp": from less to more. "two sides": value is how far one side is ahead, below 0 for the first of
-//                                 `sides` and above it for the second. "wars": value is { war, damage }.
+//                                 kind "ramp": from less to more (`most`: out of what, where there is an end to it). "two sides": value is
+//                                 how far one side is ahead, below 0 for the first of `sides` and above it for the second. "wars": value is
+//                                 { war, damage }
 //   provinceView(world, id)       { id, name, country, holder, parts?, note, rows, war, damage, cities, his }
-//   countryView2(world, country)  the same for a country, with `heads` (its headlines, with a bar each) and `provinces`
+//   countryView2(world, country)  the same for a country: its headlines first, each a row with a bar and `parts` (countryTold.js), then its facts;
+//                                 and `wars`, `warzones`, `votes`, `crises` and `provinces` [{ id, name, holder }]
 //   changedSince(world)           ids of provinces that moved in the last time skip, the most first
 //
-//   a row   { key, name, say, change, better?, line? }   change: how far since the last skip in the row's own unit, 0 for not
+//   a row   { key, name, say, change, by?, better?, line?, bar?, all? }   change: "up", "down" or "", since the last skip, and by how much;
+//           line: its values on the 1st of each month, oldest first, and today's; bar: 0 to 100; all: the rest of it, [{ name, say }]
 // Pure.
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
@@ -23,10 +28,10 @@ import { armyOf, armyText } from "../warForces.js";
 import { leadsOf, liveWars, sideIn } from "../wars.js";
 import { warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
-import { hisIn, hisLayers } from "./his/index.js";
+import { hisSide } from "./his/layers.js";
 import { keptOf, regionsOf } from "./kept.js";
-import { citiesIn, peopleAt, provinceAt, provinceTable, provincesOf, tableProvince } from "./provinces.js";
-import { realProvince } from "./real.js";
+import { citiesIn, mapKnown, peopleAt, provinceAt, provinceTable, provincesOf, tableProvince } from "./provinces.js";
+import { realCountry, realProvince } from "./real.js";
 import { REGION_STATS, cardStats, damageWord, statOf } from "./stats.js";
 import { aheadIn, votesHere } from "./votesHere.js";
 import { capital, clean, list } from "./words.js";
@@ -35,10 +40,26 @@ const rounded = (stat, value) => Math.round(value / stat.step) * stat.step;
 const nameOf = (person) => person?.name || (typeof person === "string" ? person : "");
 const percent = (value) => `${value.toFixed(1)}%`;
 
-// Every country's figures, each worked out once however many provinces ask.
+const way = (by) => (by > 0 ? "up" : by < 0 ? "down" : "");
+// Every country's figures, each worked out once however many provinces ask, for as long as the world is the same one.
+const readers = new WeakMap();
 const reader = (world, date) => {
-  const known = new Map();
-  return (from) => { if (!known.has(from)) known.set(from, figuresOf(world, from, date)); return known.get(from); };
+  const kept = readers.get(world) || {};
+  if (kept.date !== date) {
+    const known = new Map();
+    readers.set(world, { date, of: (from) => { if (!known.has(from)) known.set(from, figuresOf(world, from, date)); return known.get(from); } });
+  }
+  return readers.get(world).of;
+};
+// What is his (his/layers.js), read once for a world and a day.
+const sides = new WeakMap();
+const hisOf = (world, date, { find, locate }) => {
+  const kept = sides.get(world);
+  if (kept?.date === date && kept.find === find && kept.locate === locate) return kept.side;
+  const figures = reader(world, date), provinces = provincesOf(world).map((one) => ({ id: one.id, country: one.country, get people() { return figures(tableProvince(one.id).from).at.get(one.id).people; } }));
+  const side = hisSide(world, { provinces, find: find || (() => null), provinceAt: (lng, lat) => provinceAt(locate?.(lng, lat) || "") }, { date });
+  sides.set(world, { date, find, locate, side });
+  return side;
 };
 // --- Wars and damage ----------------------------------------------------------------------------------------------------------
 // The province a war is being fought in now: { id, title, by, against, share }, `share` how much of the province the attacker has or is across.
@@ -52,6 +73,8 @@ const warsNow = (world) => {
       const one = at.get(id) || { id: war.id, title: clean(war.title), by: leads[by], against: leads[1 - by], areas: [] };
       one.areas.push({ area, by, km }); at.set(id, one);
     }
+    // One fought on ground of its own naming, whoever holds it (warRecord.js): a war with a side that has no land on the map.
+    for (const area of list(war.zones)) { const id = provinceAt(area); if (id && !at.has(id)) at.set(id, { id: war.id, title: clean(war.title), by: leads[0], against: leads[1], areas: [] }); }
   }
   return at;
 };
@@ -61,7 +84,7 @@ const landOver = (id, war, world) => {
 };
 
 // --- The buttons at the top ---------------------------------------------------------------------------------------------------
-export const mapLayers = (world, { date = "", beats = [] } = {}) => {
+export const mapLayers = (world, { date = "", beats = [], find = null, locate = null } = {}) => {
   const on = dayOf(world, date), figures = reader(world, on), wars = warsNow(world);
   const fromOf = (id) => tableProvince(id)?.from || "";
   const value = (stat) => (id) => {
@@ -83,7 +106,7 @@ export const mapLayers = (world, { date = "", beats = [] } = {}) => {
     });
   }
   layers.push({ key: "wars", name: "Wars", kind: "wars", countries: null, value: (id) => { const war = wars.get(id), { damage } = keptOf(world, id); return war || damage >= 0.5 ? { war: Boolean(war), damage } : null; }, say: ({ war, damage }) => [war ? "Warzone" : "", damageWord(damage)].filter(Boolean).join(", "), short: ({ damage }) => damageWord(damage) });
-  return [...layers, ...hisLayers(world, { date: on })];
+  return [...layers, ...(mapKnown(world) ? hisOf(world, on, { find, locate }).layers : [])];
 };
 
 // --- A province's card --------------------------------------------------------------------------------------------------------
@@ -92,23 +115,30 @@ const rowsOf = (world, id, figures, { date, beats }) => {
   const rows = cardStats().flatMap((stat) => {
     const value = stat.of(here);
     if (value === null || value === undefined) return [];
-    const then = Number.isFinite(was[stat.key]) ? was[stat.key] : value, change = rounded(stat, value) - rounded(stat, then), line = kept.line[stat.key];
-    return [{ key: stat.key, name: stat.name, say: stat.say(value), change: Math.abs(change) < stat.step / 2 ? 0 : change, ...(change ? { better: stat.worse ? change < 0 : change > 0 } : {}), ...(line?.length > 1 ? { line: [...line, [date, value]] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
+    const then = Number.isFinite(was[stat.key]) ? was[stat.key] : value, moved = rounded(stat, value) - rounded(stat, then), by = Math.abs(moved) < stat.step / 2 ? 0 : moved, line = kept.line[stat.key];
+    return [{ key: stat.key, name: stat.name, say: stat.say(value), change: way(by), ...(by ? { by, better: stat.worse ? by < 0 : by > 0 } : {}), ...(line?.length > 1 ? { line: [...line.map(([, n]) => n), value] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
   });
-  if (here.backs.length) rows.push({ key: "backs", name: "Who they back", say: `${here.backs[0].name}, ${Math.round(here.backs[0].share)}%`, change: 0, all: here.backs.slice(0, 6).map(({ name, share }) => ({ name, say: `${Math.round(share)}%` })) });
+  if (here.backs.length) rows.push({ key: "backs", name: "Who they back", say: `${here.backs[0].name}, ${Math.round(here.backs[0].share)}%`, change: "", all: here.backs.slice(0, 6).map(({ name, share }) => ({ name, say: `${Math.round(share)}%` })) });
   for (const { vote, here: votes } of votesHere(world, figures.country, from, { date, beats })) {
     const shares = votes.at.get(id);
     if (!shares) continue;
     const { name, share } = aheadIn(shares);
-    rows.push({ key: `vote:${vote.id}`, name: vote.result ? vote.name : `The question now: ${vote.name}`, say: `${name} ${percent(share)}`, change: 0, all: shares.map((side) => ({ name: side.name, say: percent(side.share) })) });
+    rows.push({ key: `vote:${vote.id}`, name: vote.result ? vote.name : `The question now: ${vote.name}`, say: `${name} ${percent(share)}`, change: "", all: shares.map((side) => ({ name: side.name, say: percent(side.share) })) });
   }
   return rows;
 };
-export const provinceView = (world, id, { date = "", beats = [] } = {}) => {
+// A place's cities by the names they go by now, as many people as live there now, and those built since.
+const citiesOf = (world, id, kept) => {
+  const counted = realCountry(tableProvince(id).from)?.cities || {};
+  const first = citiesIn(id).map(({ name, lng, lat, people }) => { const key = name.toLowerCase(), now = Number(world.cityPopulations?.[key]); return { name: world.cityRenames?.[key] || name, lng, lat, people: now > 0 ? now : counted[name] ?? people }; });
+  const built = kept.cities.map((city) => ({ name: city.name, lng: city.lng, lat: city.lat, people: city.people, built: city.on }));
+  return [...first, ...built].sort((a, b) => (b.people || 0) - (a.people || 0)).map((city) => ({ ...city, ...(city.people ? { say: statOf("people").say(city.people) } : {}) }));
+};
+export const provinceView = (world, id, { date = "", beats = [], find = null, locate = null } = {}) => {
   const table = tableProvince(id), now = provincesOf(world).find((one) => one.id === id);
   if (!table || !now) return null;
-  const on = dayOf(world, date), figures = figuresOf(world, table.from, on), kept = keptOf(world, id), war = warsNow(world).get(id), real = realProvince(id);
-  const cities = [...kept.cities.map((city) => ({ name: city.name, people: city.people, say: `${statOf("people").say(city.people)} people`, built: city.on })), ...citiesIn(id).slice(0, 6).map((name) => ({ name }))];
+  const on = dayOf(world, date), figures = reader(world, on)(table.from), kept = keptOf(world, id), war = warsNow(world).get(id), real = realProvince(id);
+  const cities = citiesOf(world, id, kept);
   return {
     id, name: table.name, country: now.country, holder: now.holder, ...(now.parts ? { parts: now.parts } : {}),
     note: real?.towns || cities.map((city) => city.name).filter((name) => name !== table.name).slice(0, 4).join(", "),
@@ -116,7 +146,7 @@ export const provinceView = (world, id, { date = "", beats = [] } = {}) => {
     war: war ? { id: war.id, title: war.title, by: war.by, against: war.against, held: landOver(id, war, world) } : null,
     damage: kept.damage >= 0.5 ? { value: Math.round(kept.damage), word: damageWord(kept.damage) } : null,
     log: kept.log.filter((row) => row.what).slice(-4).reverse().map((row) => ({ date: row.date, what: row.what, stat: row.stat, by: row.by })),
-    cities, his: hisIn(world, id),
+    cities, his: [], ...hisOf(world, on, { find, locate }).view(id),
   };
 };
 
@@ -127,7 +157,7 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   const on = dayOf(world, date), figures = reader(world, on), government = getPoliticalProfile(world, country)?.government || {}, leader = leaderOf(world, country);
   const parties = list(getPoliticalProfile(world, country)?.parties), sums = countryView(world, country, { before: world?.whatChanged?.was?.[country] ? { now: world.whatChanged.was[country] } : null });
   // Its headlines: all five where its numbers are its own, else the two that its record has of it.
-  const feeling = feelingOf(world, country);
+  const feeling = feelingOf(world, country), headRow = (head) => ({ ...head, say: capital(head.word), bar: head.value, change: way(head.change), by: head.change });
   const heads = sums && hasFigures(country) ? sums.heads : ["support", "stability"].flatMap((key) => {
     const kept = sums?.heads.find((head) => head.key === key), value = feeling?.[key];
     return kept ? [kept] : Number.isFinite(value) ? [{ key, name: HEAD_NAMES[key], value: Math.round(value), word: headWord(key, value), change: 0, parts: [] }] : [];
@@ -145,16 +175,16 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
     { key: "army", name: "Armed forces", say: armyText(armyOf(world, country)) },
     { key: "holds", name: "Holds abroad", say: held.map((one) => one.name).slice(0, 6).join(", ") },
     { key: "lost", name: "Held by others", say: mine.filter((one) => one.holder !== country).map((one) => `${one.name} (${one.holder})`).slice(0, 6).join(", ") },
-  ].filter((row) => clean(row.say)).map((row) => ({ change: 0, ...row }));
+  ].filter((row) => clean(row.say)).map((row) => ({ change: "", ...row }));
   const wars = warCards(world, { date: on }).filter((card) => !card.over && sideIn(list(world.wars).find((war) => war.id === card.id), country) >= 0);
   const hurt = mine.map((one) => ({ id: one.id, name: one.name, damage: keptOf(world, one.id).damage })).filter((one) => one.damage >= 0.5).sort((a, b) => b.damage - a.damage), at = warsNow(world);
   return {
-    name: country, country, holder: country, note: capital(government.form), said: sums && hasFigures(country) ? sums.said : [], crises: sums?.crises || [], heads, rows,
+    name: country, country, holder: country, note: capital(government.form), said: sums && hasFigures(country) ? sums.said : [], crises: sums?.crises || [], rows: [...heads.map(headRow), ...rows],
     war: wars[0] || null, wars, warzones: mine.filter((one) => at.has(one.id)).map((one) => one.name),
     damage: hurt.length ? { value: Math.round(hurt[0].damage), word: damageWord(hurt[0].damage), where: hurt.map((one) => one.name) } : null,
     provinces: mine.map((one) => ({ id: one.id, name: one.name, holder: one.holder })).sort((a, b) => a.name.localeCompare(b.name)),
     votes: from ? votesHere(world, country, from, { date: on, beats }).map(({ vote }) => ({ id: vote.id, name: vote.name, date: vote.date, over: Boolean(vote.result) })) : [],
-    cities: [], his: hisIn(world, "", country),
+    cities: [], his: [],
   };
 };
 

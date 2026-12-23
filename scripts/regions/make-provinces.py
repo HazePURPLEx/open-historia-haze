@@ -17,7 +17,7 @@ PEOPLE. A country's people in 2016 (the World Bank: warForces.js) over its areas
 rest by how many towns there are (four fifths) and by land (one fifth). Against the twelve regions of Britain by the ONS it is
 within a tenth for ten of them. Real figures by region take its place where the game has them (britain.js).
 """
-import collections, heapq, json, math, os, re, sys
+import collections, heapq, json, math, os, re, sys, unicodedata
 import numpy as np
 from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
@@ -37,10 +37,11 @@ def apart(a, b):
     return math.hypot(x * k, a[1] - b[1])
 
 # --- Which areas make a province ---
-here = collections.defaultdict(list)
+here, spots = collections.defaultdict(list), {}
 for c in cities["features"]:
     p = Point(c["geometry"]["coordinates"]); hit = [i for i in T.query(p) if S[i].contains(p)] or [int(T.nearest(p))]
     here[int(hit[0])].append((c["properties"]["population"] or 0, c["properties"]["city"]))
+    spots[(c["properties"]["city"], int(hit[0]))] = c["geometry"]["coordinates"]
 part = {}
 for country, ids in owned.items():
     if country in named:
@@ -122,12 +123,24 @@ for n, (country, name) in enumerate(order):
     for text in (country, name): assert not set("~;,\\\"\n") & set(text), text
     km2 = sum(land[i] for i in ids) * 111.32 ** 2
     rows.setdefault(country, []).append("~".join([name, ",".join(str(props[i]["id"]) for i in ids), ",".join(thousands(people[i]) for i in ids), ",".join(map(str, sorted(near[n]))), str(max(1, round(km2)))]))
+# Each city the map draws: where it stands, and how many live there by GeoNames (the map's own figures are a round number for its
+# size); 0 where GeoNames has none of its name within 30 km.
+plain = lambda text: re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower())
+close = collections.defaultdict(list)
+for g in geonames:
+    if g[2] != "PPLX": close[(round(g[4]), round(g[5]))].append(g)
+def living(name, lng, lat):
+    near = [(apart((g[4], g[5]), (lng, lat)), g) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for g in close[(round(lng) + dx, round(lat) + dy)]]
+    same = [g for d, g in near if d * 111.32 < 30 and (plain(g[0]) == plain(name) or plain(name).startswith(plain(g[0])) and len(plain(g[0])) > 3)]
+    big = [g for d, g in near if d * 111.32 < 8]
+    return max((g[3] for g in same), default=max((g[3] for g in big), default=0))
 towns_at = []
 for i in sorted(part):
-    for p, name in sorted(here[i], reverse=True): towns_at.append((name, str(props[i]["id"])))
+    found = [(living(name, *spots[(name, i)]), name) for _, name in here[i]]
+    for p, name in sorted(found, reverse=True): towns_at.append((name, str(props[i]["id"]), spots[(name, i)], p))
 # Other towns a story may name, that the map does not draw: of 150,000 people and over; of 30,000, and parts of cities, where the
 # provinces are given by name.
-drawn = {name.lower() for name, _ in towns_at} | {props[i]["name"].lower() for i in part}
+drawn = {name.lower() for name, *_ in towns_at} | {props[i]["name"].lower() for i in part}
 others, bare = {}, [g for g in geonames if g[3] >= 30000]
 for a, b in zip(*T.query(np.array([Point(g[4], g[5]) for g in bare]), predicate="within")):
     g, i = bare[int(a)], int(b)
@@ -140,13 +153,13 @@ out = ["/*! Open Historia — the provinces of the world © 2026 Nicholas Krol, 
   "// (GeoNames, geonames.org, CC BY 4.0).",
   "//",
   "//   PROVINCE_TABLE  { country: \"name~area ids~people in each, thousands~provinces next to it, by number~km2; ...\" }, numbered in this order",
-  "//   AREA_NAMES      \"id~name; ...\", the areas' own, and CITY_AREAS \"city~area id; ...\": what a place's name may be found by; TOWN_AREAS,\n//                   the same for towns the map does not draw",
+  "//   AREA_NAMES      \"id~name; ...\", the areas' own, and CITY_AREAS \"city~area id~lng~lat~people, thousands; ...\"; TOWN_AREAS\n//                   \"town~area id; ...\", those the map does not draw",
   "export const PROVINCE_TABLE = Object.freeze({"]
 for country, list_ in rows.items(): out.append(f"  {json.dumps(country, ensure_ascii=False)}: {json.dumps(';'.join(list_), ensure_ascii=False)},")
 out.append("});")
 clean = lambda text: re.sub(r"[~;]", " ", text)
 out.append("export const AREA_NAMES = " + json.dumps(";".join(f"{props[i]['id']}~{clean(props[i]['name'])}" for i in sorted(part)), ensure_ascii=False) + ";")
-out.append("export const CITY_AREAS = " + json.dumps(";".join(f"{clean(n)}~{i}" for n, i in towns_at), ensure_ascii=False) + ";")
+out.append("export const CITY_AREAS = " + json.dumps(";".join(f"{clean(n)}~{i}~{x:.2f}~{y:.2f}~{round(p / 1000)}" for n, i, (x, y), p in towns_at), ensure_ascii=False) + ";")
 out.append("export const TOWN_AREAS = " + json.dumps(";".join(f"{clean(n)}~{i}" for n, (_, i) in sorted(others.items())), ensure_ascii=False) + ";")
 path = os.path.join(ROOT, "src/runtime/regions/provinceTable.js"); open(path, "w").write("\n".join(out) + "\n")
 print(len(order), "provinces of", len(rows), "countries,", len(part), "areas,", round(os.path.getsize(path) / 1024), "KB")
