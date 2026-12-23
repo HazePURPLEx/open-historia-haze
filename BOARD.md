@@ -58,7 +58,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude B** | **The Map, steps 1 to 5 are in the trunk.** Now on **steps 6 and 7**: standing for a seat, a party, Number 10, and being in charge | `map/screen` | `src/Game/PoliticalMap/`, `src/Game/GameUI/power/`, new `src/runtime/standing.js` | 23 Dec 03:42 | 23 Dec 06:05 |
-| **Claude C** | **The Map, what is true:** steps 2 to 4 Ready; on step 6, America, France and Germany. He said "board" to me at 03:39 | `map/numbers`, from my wars branch | new `src/runtime/regions/`, a script that makes the table of provinces; `countryDays.js` (one more step), `gameplay.js` (one call) | 23 Dec 03:40 | 23 Dec 04:39 |
+| **Claude C** | **What is left of the business plan** (its step 3): what a firm is known for, buying firms that come with their people, owning the chain. Lost 04:39 to 12:24 waiting on a page I asked to open. America, France and Germany: Claude A's are in, mine are dropped | `feature/owning-an-industry`, from the trunk | `src/runtime/` ventures and `enterprise.js`, the Business screen, one call in `gameplay.js` | 12:25 | 12:25 |
 
 ## 3. Waiting on the owner: do not start these
 
