@@ -18,6 +18,21 @@ export const subscribeWhereHeIs = (watcher) => {
   return () => watchers.delete(watcher);
 };
 
+// What finds a place by its name on this game's map, (name) => { lng, lat } or null: worked out once by the layer that has the cities,
+// for whoever else needs it (the flat Political map: what is his in a province).
+let finder = null;
+const finderWatchers = new Set();
+export const publishPlaceFinder = (next) => {
+  if (next === finder) return;
+  finder = next;
+  for (const watcher of [...finderWatchers]) watcher();
+};
+export const getPlaceFinder = () => finder;
+export const subscribePlaceFinder = (watcher) => {
+  finderWatchers.add(watcher);
+  return () => finderWatchers.delete(watcher);
+};
+
 // The Find me button's press: the layer that knows the map flies it there.
 export const flyToHim = () => {
   for (const flight of [...flights]) flight();

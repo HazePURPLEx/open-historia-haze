@@ -87,6 +87,7 @@ test("a button's colours: dark to light, or two sides, and what isn't known is n
   const sides = spreadOf({ kind: "two sides", value: (id) => ({ a: -40, b: 0, c: 12 })[id] }, ["a", "b", "c"].map(row));
   assert.deepEqual(["a", "b", "c"].map((id) => sides.of(row(id)).share), [-1, 0, 0.5]);
   assert.equal(spreadOf({ kind: "ramp", value: () => 5 }, ["a", "b"].map(row)).alike, true);
+  assert.equal(spreadOf({ kind: "ramp", most: 100, value: () => 25 }, ["a", "b"].map(row)).of(row("a")).share, 0.5);
   // Over the whole world one far above everybody doesn't make the rest alike.
   const many = Array.from({ length: 200 }, (_, n) => row(String(n))), world = spreadOf({ kind: "ramp", value: (id) => (id === "0" ? 1e6 : Number(id)) }, many);
   assert.ok(world.high < 200 && world.of(row("0")).share === 1);
@@ -127,7 +128,7 @@ const cardOf = (() => {
   new Function("require", "module", "exports", text)(require, module, module.exports);
   return (props) => renderToStaticMarkup(React.createElement(module.exports.PlaceCard, { names: (name) => name, onPick() {}, onBack() {}, onClose() {}, ...props }));
 })();
-const row = (key, name, say, more = {}) => ({ key, name, say, change: 0, ...more });
+const row = (key, name, say, more = {}) => ({ key, name, say, change: "", ...more });
 const view = (more = {}) => ({ name: "Yorkshire", country: UK, holder: UK, note: "Leeds, Sheffield", rows: [], war: null, damage: null, log: [], cities: [], his: [], ...more });
 
 test("a card shows six rows and the rest on Show all, and names no stat of its own", () => {
@@ -140,19 +141,26 @@ test("a card shows six rows and the rest on Show all, and names no stat of its o
 });
 
 test("a place taken, fought over and damaged says so first, and one at peace says none of it", () => {
-  const html = cardOf({ back: UK, by: "people", view: view({ holder: "France", war: { id: "w", title: "France into Britain", by: "France", against: UK, held: 0.4 }, damage: { value: 46, word: "Badly damaged" }, rows: [row("people", "People", "5.1 million", { change: -1, line: [["2016-01-01", 5.4], ["2016-02-01", 5.1]] }), row("damage", "Damage", "x")], log: [{ date: "2016-03-12", what: "Hull is bombed", stat: "damage", by: 30 }] }) });
-  for (const said of ["Held by", "France into Britain", "40%", "Badly damaged, 46%", "5.1 million ↓", "<polyline", "Hull is bombed"]) assert.ok(html.includes(said), said);
+  const html = cardOf({ back: UK, by: "people", since: "2016-01-01", view: view({ holder: "France", war: { id: "w", title: "France into Britain", by: "France", against: UK, held: 0.4 }, damage: { value: 46, word: "Badly damaged" }, rows: [row("people", "People", "5.1 million", { change: "down", line: [5.4, 5.1] }), row("damage", "Damage", "x")], log: [{ date: "2016-03-12", what: "Hull is bombed", stat: "damage", by: 30 }] }) });
+  for (const said of ["Held by", "France into Britain", "40%", "Badly damaged, 46%", "5.1 million ↓", "January 2016", "<polyline", "Hull is bombed"]) assert.ok(html.includes(said), said);
   assert.equal(html.match(/<dt>Damage/g).length, 1);
   const calm = cardOf({ back: UK, view: view({ rows: [row("people", "People", "5.4 million")] }) });
   for (const said of ["Held by", "At war", "Damage", "polyline", "What happened here", "Only you see this"]) assert.ok(!calm.includes(said), said);
 });
 
 test("a country's card has its headlines as bars, its wars in words, and its provinces to pick from", () => {
-  const html = cardOf({ within: [{ id: "a", name: "A" }, { id: "b", name: "B" }], view: view({ name: "Spain", country: "Spain", holder: "Spain", heads: [{ key: "support", name: "Support", word: "shaky", value: 38, change: -2 }], crises: [{ part: "order", name: "Order", what: "Riots." }], wars: [{ id: "w", title: "France into Spain", how: "France is winning.", held: "France holds 1 of 54 regions", open: true, over: false }], warzones: ["Bilbao"], damage: { value: 60, word: "In ruins", where: ["Bilbao"] } }) });
+  const html = cardOf({ within: [{ id: "a", name: "A" }, { id: "b", name: "B" }], view: view({ name: "Spain", country: "Spain", holder: "Spain", rows: [row("support", "Support", "Shaky", { bar: 38, change: "down" })], crises: [{ part: "order", name: "Order", what: "Riots." }], wars: [{ id: "w", title: "France into Spain", how: "France is winning.", held: "France holds 1 of 54 regions", open: true, over: false }], warzones: ["Bilbao"], damage: { value: 60, word: "In ruins", where: ["Bilbao"] } }) });
   for (const said of ["Shaky ↓", "width:38%", "data-low", "Riots.", "France is winning. France holds 1 of 54 regions.", "Warzones", "Or pick a province", "<option value=\"b\""]) assert.ok(html.includes(said), said);
 });
 
 test("what only he sees stands under a line that says so", () => {
-  const html = cardOf({ back: UK, view: view({ faith: { n: 40, word: "A few follow you" }, history: { value: 30, word: "Drifting", why: ["You live here"] } }) });
-  assert.ok(html.indexOf("Only you see this") < html.indexOf("A few follow you") && html.includes("Drifting"));
+  const html = cardOf({ back: UK, view: view({ faith: { n: 40, word: "A few follow you" }, history: { value: 30, word: "Drifting", why: [{ what: "Your robots", by: 8 }, { what: "Sadiq Khan leads", by: 10 }] } }) });
+  assert.ok(html.indexOf("Only you see this") < html.indexOf("A few follow you") && html.includes("Drifting") && html.includes("Your robots. Sadiq Khan leads"));
+});
+
+test("what is his in a place stands on its card, and opens the page that has it", () => {
+  assert.ok(cardOf({ back: UK, view: view() }).includes("Nothing yet"));
+  assert.ok(!cardOf({ view: view() }).includes("Nothing yet"), "a country's card doesn't say it");
+  const html = cardOf({ back: UK, onOpen() {}, view: view({ his: [{ kind: "home", name: "A flat in Leeds", say: "Rented", open: "properties", count: 1 }, { kind: "robot", name: "Porters", say: "Night shift", open: "robots", count: 12 }] }) });
+  for (const said of ["Yours here", "A flat in Leeds", "Porters ×12", "oh-flat-row"]) assert.ok(html.includes(said), said);
 });

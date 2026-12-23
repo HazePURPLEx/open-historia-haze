@@ -14,10 +14,10 @@
 .oh-flat button:hover { background: #29323b; }
 .oh-flat button[aria-pressed=true] { background: var(--you); border-color: var(--you); color: #12171c; }
 
-.oh-flat-top { align-items: flex-start; display: flex; flex-direction: column; gap: 12px; left: calc(.75rem + env(safe-area-inset-left, 0px)); max-width: min(46rem, calc(100vw - 30rem - var(--oh-right-drawer-safe-offset, 0px))); pointer-events: none; position: fixed; top: calc(4.6rem + env(safe-area-inset-top, 0px)); z-index: 9990; }
+.oh-flat-top { align-items: flex-start; display: flex; flex-direction: column; gap: 12px; left: calc(.75rem + env(safe-area-inset-left, 0px)); max-width: min(56rem, calc(100vw - 30rem - var(--oh-right-drawer-safe-offset, 0px))); pointer-events: none; position: fixed; top: calc(4.6rem + env(safe-area-inset-top, 0px)); z-index: 9990; }
 .oh-flat-top h1 { font-size: 26px; font-weight: 800; line-height: 1.1; margin: 0; }
-.oh-flat-top p { color: var(--soft); margin: -6px 0 0; }
-.oh-flat-top h1, .oh-flat-top p { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.oh-flat-top h1 { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.oh-flat-top > p:not(.oh-flat-key) { background: rgba(16, 22, 27, .82); border-radius: 8px; color: var(--ink); margin: -4px 0 0 -8px; padding: 1px 8px; }
 .oh-flat-layers { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
 .oh-flat .oh-flat-key { align-items: center; background: var(--card); border-radius: 999px; color: var(--ink); display: flex; font-size: 14px; gap: 14px; list-style: none; margin: 0; padding: 5px 14px; text-shadow: none; }
 .oh-flat-key li, .oh-flat-key span { align-items: center; display: flex; gap: 8px; }
@@ -47,6 +47,7 @@
 .oh-flat-card svg { display: block; height: 44px; width: 100%; }
 .oh-flat-card [data-row=line] dt, .oh-flat-card [data-row=line] dd { grid-column: 1/-1; }
 .oh-flat-card h3 { font-size: 16px; font-weight: 700; margin: 16px 0 4px; }
+.oh-flat-card h3 + dl { margin-top: 4px; }
 .oh-flat-log { color: var(--soft); font-size: 14.5px; list-style: none; margin: 0; padding: 0; }
 .oh-flat-log li { padding: 4px 0; }
 .oh-flat-log time { color: var(--ink); font-weight: 600; margin-right: 4px; }
@@ -60,7 +61,8 @@
 @media (max-width: 760px) {
   /* (Its words stand beside the way out of the game, which is on the left there; the buttons have the row under both.) */
   .oh-flat-top { gap: 10px; left: 14px; max-width: none; right: 14px; top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
-  .oh-flat-top h1, .oh-flat-top p { margin-left: 3.6rem; }
+  .oh-flat-top h1 { margin-left: 3.6rem; }
+  .oh-flat-top > p:not(.oh-flat-key) { margin-left: calc(3.6rem - 8px); }
   .oh-flat-top h1 { font-size: 22px; }
   .oh-flat-top h1 + .oh-flat-layers { margin-top: 14px; }
   .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; width: 100%; }

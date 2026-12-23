@@ -17,7 +17,7 @@ import { LIFE_CLICK_LAYERS, LIFE_ICON_IDS, provideLifeIcon } from "./lifeIcons.j
 import { resolveMissingImages } from "./missingImages.js";
 import { useLayerOrder } from "./useLayerOrder.js";
 import { useWorldState } from "./useWorldState.js";
-import { onFlyToHim, publishWhereHeIs } from "./whereHeIs.js";
+import { onFlyToHim, publishPlaceFinder, publishWhereHeIs } from "./whereHeIs.js";
 import { flyFlat } from "../PoliticalMap/store.js";
 
 // The panel a click on each kind opens (GameUI/main.jsx's "oh:open-panel").
@@ -92,10 +92,10 @@ const LifeLayers = () => {
     () => buildLocalPlaceEntries({ cities: placeIndex.cities, polities: placeIndex.polities, markers, cityRenames, polityOverrides }),
     [placeIndex, markers, cityRenames, polityOverrides],
   );
-  const shown = useMemo(() => {
-    const find = placeFinder({ entries, regions, remembered: life.character?.places });
-    return lifeOnMap(life, date, find);
-  }, [entries, regions, life, date]);
+  const find = useMemo(() => placeFinder({ entries, regions, remembered: life.character?.places }), [entries, regions, life]);
+  useEffect(() => { publishPlaceFinder(entries.length ? find : null); }, [find, entries]);
+  useEffect(() => () => publishPlaceFinder(null), []);
+  const shown = useMemo(() => lifeOnMap(life, date, find), [life, date, find]);
   const data = useMemo(() => lifeFeatures(shown, { label: name }), [shown, name]);
   const any = Boolean(shown.him || shown.things.length);
 
