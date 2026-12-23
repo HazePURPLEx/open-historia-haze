@@ -19,7 +19,7 @@ export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = n
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
-  return <section className={`ohc-screen oh-win ${className}`.trim()} role="dialog" aria-label={name}>
+  return <section className={["ohc-screen oh-win", className].filter(Boolean).join(" ")} role="dialog" aria-label={name}>
     <header className="ohc-header">
       {back && <button type="button" className="oh-win-back" onClick={back}>Back</button>}
       <h2>{name}</h2>
