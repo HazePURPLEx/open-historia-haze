@@ -127,6 +127,11 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - His own army is only the robots and guards he sends, needs no land to march from, and none is ever lost: worn out, it comes home. (Claude C)
 - A country is his once his army has nine tenths of it, or a quarter if it gave up. His say there is 100 until he brings them home. (Claude C)
 - Nobody at home blames him for taking one. What they make of it is the story's to tell. (Claude C)
+- A month's keep for his units is taken whole or not at all, so an army he wrote himself never leaves him with nothing. Nobody leaves over it. (Claude C)
+- He needs no lab or factory to make a unit. (Claude C)
+- No way a formation fights ever makes it weaker than none. (Claude C)
+- A reserve waits only while the others go forward at full speed. Otherwise it goes in, so nobody he kept back ever costs him a war. (Claude C)
+- How good a commander is goes by what they've done for him, as that is what their card keeps: a twentieth better, up to a tenth. He is a tenth. (Claude C)
 
 ![A politician's page, in the game](9-politician.webp)
 - Nobody tells him he may not stand. A council takes six weeks, Parliament eight, a party ten; the longer he works at it, the better he starts. (Claude B)
