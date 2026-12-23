@@ -8,6 +8,7 @@
 //   say(v)       the value as he reads it; short(v) on the map, where there is less room
 //   part         which of the country's fifteen numbers a line about this province alone would name (countryParts.js), and how much of
 //                it each of the four sizes is; `up` says which way is more of it
+//   step, big    the least of it worth showing, and how much is a lot (none: 3 in a hundred of what it was)
 //   notice       what he notices when it moves: a stat with none does not belong here
 //   card         where it stands on the card, or 0 for not on it; colour: whether the map can be coloured by it
 //   tell(v)      in a few words, for the AI, or none
@@ -23,7 +24,7 @@ export const REGION_STATS = Object.freeze([
     notice: "Who there is to work for him, buy from him, follow him and vote.", card: 1, colour: true, tell: (v) => `${millions(v)} people`,
   },
   {
-    key: "out", name: "Out of work", of: (p) => p.out, all: (c) => c.out, say: (v) => `${v.toFixed(1)}%`, short: (v) => `${v.toFixed(1)}%`, step: 0.1, kind: "ramp", worse: true,
+    key: "out", name: "Out of work", of: (p) => p.out, all: (c) => c.out, say: (v) => `${v.toFixed(1)}%`, short: (v) => `${v.toFixed(1)}%`, step: 0.1, big: 1, kind: "ramp", worse: true,
     parts: ["jobs"], sizes: { small: 0.4, medium: 1, large: 2.5, huge: 6 }, least: 0.3, most: 90,
     notice: "Staff are quick to find where many are out of work, and whoever brings jobs there is thanked for it.", card: 2, colour: true, tell: (v) => `${v.toFixed(1)}% out of work`,
   },
@@ -33,12 +34,12 @@ export const REGION_STATS = Object.freeze([
     notice: "How much people there have to spend with him.", card: 3, colour: true, tell: (v) => `£${whole(v)} made a head`,
   },
   {
-    key: "happy", name: "Happy with the government", of: (p) => p.happy, all: (c) => c.happy, say: (v) => `${Math.round(v)}%`, short: (v) => `${Math.round(v)}%`, step: 1, kind: "ramp",
+    key: "happy", name: "Happy with the government", of: (p) => p.happy, all: (c) => c.happy, say: (v) => `${Math.round(v)}%`, short: (v) => `${Math.round(v)}%`, step: 1, big: 5, kind: "ramp",
     parts: ["leader", "trust", "services", "safety", "order", "unity"], sizes: { small: 2, medium: 5, large: 12, huge: 25 }, least: 0, most: 100,
     notice: "Where a push against those in power, or for them, lands hardest.", card: 4, colour: true, tell: (v) => `${Math.round(v)}% happy with the government`,
   },
   {
-    key: "damage", name: "Damage", of: (p) => (p.damage >= 0.5 ? p.damage : null), all: () => null, say: (v) => `${damageWord(v)}, ${Math.round(v)}%`, short: (v) => `${Math.round(v)}%`, step: 1, kind: "ramp", worse: true, bar: true,
+    key: "damage", name: "Damage", of: (p) => (p.damage >= 0.5 ? p.damage : null), all: () => null, say: (v) => `${damageWord(v)}, ${Math.round(v)}%`, short: (v) => `${Math.round(v)}%`, step: 1, big: 5, kind: "ramp", worse: true, bar: true,
     sizes: { small: 5, medium: 15, large: 35, huge: 70 }, least: 0, most: 100,
     notice: "Fewer jobs, less made, and people leaving, until it is rebuilt.", card: 9, colour: false, tell: (v) => damageWord(v).toLowerCase(),
   },

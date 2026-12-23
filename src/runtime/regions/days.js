@@ -12,8 +12,8 @@
 //
 // EVERY SIZE IS A FIRST GUESS. No chance in it. Pure.
 import { normalizeSums } from "../countrySums.js";
-import { addGameDays, compareGameDates, isGameDate } from "../gameDates.js";
-import { markerFamilyOf } from "../markerFamily.js";
+import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
+import { kindFamily, markerFamilyOf } from "../markerFamily.js";
 import { normalizeFight } from "../warFight.js";
 import { liveWars } from "../wars.js";
 import { countryNowOf, figuresOf, madeAfter, madeBy, provincesFrom } from "./figures.js";
@@ -127,22 +127,22 @@ const pushed = (world, state, push, date) => {
 export const regionOpsOf = (before, after, { events = [], to = "", locate = null } = {}) => {
   const day = new Map(list(events).map((event) => [event?.id, isGameDate(event?.date) ? event.date : to])), ops = [];
   const dayOf = (one) => list(one?.sourceEventIds).map((id) => day.get(id)).filter(Boolean).at(-1) || (isGameDate(one?.updatedDate) ? one.updatedDate : to);
-  const isCity = (marker) => markerFamilyOf(marker) === "settlement" && !marker.surface;
+  // (A city by its kind or its family, or anything an event says people live in.)
+  const isCity = (marker) => Boolean(marker) && !marker.surface && (markerFamilyOf(marker) === "settlement" || kindFamily(marker.kind) === "settlement" || Number(after?.cityPopulations?.[fold(marker.name)] ?? before?.cityPopulations?.[fold(marker.name)]) > 0);
   const had = new Map(list(before?.markers).map((marker) => [marker.id, marker])), has = new Map(list(after?.markers).map((marker) => [marker.id, marker]));
   const living = (name) => { const n = Number(after?.cityPopulations?.[fold(name)]); return n > 0 ? n : 0; }, was = (name) => { const n = Number(before?.cityPopulations?.[fold(name)]); return n > 0 ? n : cityPeople(name); };
+  // (Where its people came from, where the event says so: a country's name.)
+  const sizes = list(events).flatMap((event) => list(event?.impacts?.markerOps).filter((op) => clean(op?.op) === "population" && clean(op.name)).map((op) => ({ name: clean(op.name), people: Number(op.population), moved: clean(op.moved), date: isGameDate(event.date) ? event.date : to })));
+  const cameFrom = (name) => { const moved = sizes.findLast((size) => fold(size.name) === fold(name))?.moved; return moved ? { moved } : {}; };
   for (const marker of has.values()) {
     if (!isCity(marker)) continue;
     const old = had.get(marker.id), area = locate?.(marker.lng, marker.lat) || placeNamed(marker.name)?.area || "";
-    if (!old && area) ops.push({ do: "city", date: isGameDate(marker.foundedAt) && !day.size ? marker.foundedAt : dayOf(marker), id: marker.id, name: marker.name, people: living(marker.name), area, lng: marker.lng, lat: marker.lat });
+    if (!old && area) ops.push({ do: "city", date: isGameDate(marker.foundedAt) && !day.size ? marker.foundedAt : dayOf(marker), id: marker.id, name: marker.name, people: living(marker.name), area, lng: marker.lng, lat: marker.lat, ...cameFrom(marker.name) });
     else if (old && old.status !== "destroyed" && marker.status === "destroyed") ops.push({ do: "destroyed", date: dayOf(marker), id: marker.id });
   }
   for (const marker of had.values()) if (isCity(marker) && !has.has(marker.id)) ops.push({ do: "gone", date: to, id: marker.id });
   // The size of a city, as an event says it: told by the operation itself, as the map's own cities also grow with their country.
-  for (const event of list(events)) for (const op of list(event?.impacts?.markerOps)) {
-    const name = clean(op?.name || op?.marker), people = Number(op?.population);
-    if (clean(op?.op) !== "population" || !name || !(people >= 0)) continue;
-    ops.push({ do: "size", date: isGameDate(event.date) ? event.date : to, name, people, from: was(name) });
-  }
+  for (const { name, people, date, moved } of sizes) if (people >= 0) ops.push({ do: "size", date, name, people, from: was(name), ...(moved ? { moved } : {}) });
   const struck = new Set(list(before?.strikes).map((strike) => strike.id));
   for (const strike of list(after?.strikes)) {
     const hits = (strike.count || 1) - (strike.down || 0);
@@ -155,10 +155,12 @@ export const regionOpsOf = (before, after, { events = [], to = "", locate = null
 // How many lived in one of the map's own cities as it was made.
 const cityPeople = (name) => { const place = placeNamed(name); return (place && citiesIn(place.id).find((city) => fold(city.name) === fold(name))?.people) || 0; };
 const cityOf = (state, name) => { for (const [id, one] of Object.entries(state.kept)) { const city = one.cities.find((each) => each.id === name || fold(each.name) === fold(name)); if (city) return { id, city }; } return null; };
-// A city's people come, `n` of them, half from the rest of its country by how many live there; and go back the same way for less than none.
-const peopled = (world, state, id, cityId, n, date) => {
+// A city's people come, `n` of them, from the rest of its country by how many live there, half of them where nobody said (`moved`: where
+// from); and go back the same way for less than none.
+const peopled = (world, state, id, cityId, n, date, moved = "") => {
+  const elsewhere = !moved ? ELSEWHERE : fromOf(world, moved) === tableProvince(id).from ? 1 : 0;
   const all = figuresOf({ ...world, regions: state }, tableProvince(id).from, date), others = [...all.at].filter(([other]) => other !== id), sum = others.reduce((total, [, one]) => total + one.people, 0);
-  const took = Object.fromEntries(others.map(([other, one]) => [other, sum ? (n * ELSEWHERE * one.people) / sum : 0]).filter(([, count]) => Math.abs(count) >= 1));
+  const took = Object.fromEntries(others.map(([other, one]) => [other, sum ? (n * elsewhere * one.people) / sum : 0]).filter(([, count]) => Math.abs(count) >= 1));
   let next = edit(state, id, (one) => ({ people: one.people + n, cities: one.cities.map((city) => (city.id === cityId ? { ...city, people: city.people + n, took: Object.fromEntries([...new Set([...Object.keys(city.took), ...Object.keys(took)])].map((other) => [other, (city.took[other] || 0) + (took[other] || 0)])) } : city)) }));
   for (const [other, count] of Object.entries(took)) next = edit(next, other, (one) => ({ people: one.people - count }));
   return next;
@@ -169,11 +171,11 @@ const DID = {
     const id = provinceAt(op.area);
     if (!id || cityOf(state, op.id)) return state;
     const next = edit(state, id, (one) => ({ cities: [...one.cities, { id: op.id, name: op.name, people: 0, on: date, lng: op.lng, lat: op.lat, took: {} }], log: noted(one, { date, stat: "people", by: op.people, what: op.people ? `${op.name} was built for ${counted(op.people)}` : `${op.name} was built` }) }));
-    return op.people ? peopled(world, next, id, op.id, op.people, date) : next;
+    return op.people ? peopled(world, next, id, op.id, op.people, date, op.moved) : next;
   },
   size: (world, state, op, date) => {
     const built = cityOf(state, op.name);
-    if (built) return peopled(world, state, built.id, built.city.id, op.people - built.city.people, date);
+    if (built) return peopled(world, state, built.id, built.city.id, op.people - built.city.people, date, op.moved);
     // (One of the map's own: by how much the game had it change. Its first size here is only written down.)
     const place = op.from > 0 ? placeNamed(op.name) : null;
     return place ? edit(state, place.id, (one) => ({ people: one.people + op.people - op.from, log: noted(one, { date, stat: "people", by: op.people - op.from, what: `${op.name} ${op.people > op.from ? "grew" : "shrank"} to ${counted(op.people)}` }) })) : state;
@@ -257,16 +259,18 @@ const nextDay = (world, state, date, atWar, staff) => {
   return next;
 };
 // How a vote settled that day went in each province, and what it leaves behind.
-const settledOn = (world, state, date) => {
+// `before`: those of a game from before its provinces were followed, by how much of it has healed since.
+const settledOn = (world, state, date, { before = false } = {}) => {
   let next = state;
   for (const vote of list(world?.votes)) {
-    if (vote?.result?.date !== date || next.votes[vote.id]) continue;
+    if (!vote?.result || next.votes[vote.id] || (before ? compareGameDates(vote.result.date, date) > 0 : vote.result.date !== date)) continue;
+    const heals = before ? 0.5 ** ((diffGameDays(vote.result.date, date) || 0) / HAPPY_HEALS) : 1;
     for (const from of followed(world)) {
       const here = voteByProvince(world, { ...vote, sides: Object.keys(vote.result.shares).map((name) => ({ name })), pushes: list(vote.pushes) }, from);
       if (!here || here.only) continue;
       next = { ...next, votes: { ...next.votes, [vote.id]: Object.fromEntries([...here.at].map(([id, shares]) => [id, Object.fromEntries(shares.map(({ name, share }) => [name, Math.round(share * 10) / 10]))])) } };
       for (const [id, shares] of here.at) {
-        const won = shares.find((side) => side.name === vote.result.side)?.share ?? 0, best = Math.max(...shares.map((side) => side.share)), by = -Math.min(LOST_MOST, (best - won) * LOST);
+        const won = shares.find((side) => side.name === vote.result.side)?.share ?? 0, best = Math.max(...shares.map((side) => side.share)), by = -Math.min(LOST_MOST, (best - won) * LOST) * heals;
         if (by < -0.05) next = edit(next, id, (one) => ({ happy: one.happy + by, scar: { ...one.scar, happy: (one.scar.happy || 0) + by }, log: noted(one, { date, stat: "happy", by: Math.round(by * 10) / 10, what: `${vote.result.side} won, and most here voted the other way` }) }));
       }
     }
@@ -289,6 +293,7 @@ export const regionsDay = (state, { date, from, given }) => {
   if (!next.on) {
     const countries = normalizeSums(world.countrySums).map((entry) => fromOf(world, entry.country)).filter(Boolean);
     next = { ...next, on: date, countries: Object.fromEntries(countries.map((own) => [own, { made: madeBy(world, own, date) }])) };
+    next = settledOn(world, next, date, { before: true });
   } else for (let at = next.on; compareGameDates(date, at) > 0;) { at = addGameDays(at, 1); next = { ...nextDay(world, next, at, atWar, staff), on: at }; }
   for (const op of done) next = DID[op.do](world, next, op, date, atWar);
   for (const push of pushes) next = pushed(world, next, push, date);

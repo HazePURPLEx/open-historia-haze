@@ -53,10 +53,17 @@ export const regionsOf = (world) => {
   });
   return read.get(raw);
 };
+const at = (n, places) => { const by = 10 ** places; return Math.round(n * by) / by; };
+const each = (row, places) => Object.fromEntries(Object.entries(row).map(([key, n]) => [key, at(n, places)]).filter(([, n]) => n));
+const cut = (one) => ({
+  ...one, people: at(one.people, 2), staff: at(one.staff, 2), out: at(one.out, 6), made: at(one.made, 6), happy: at(one.happy, 6), damage: at(one.damage, 6),
+  ...Object.fromEntries(PASSING.map((kind) => [kind, each(one[kind], 6)])), away: each(one.away, 2), cities: one.cities.map((city) => ({ ...city, took: each(city.took, 2) })),
+});
 export const keptOf = (world, id) => regionsOf(world).kept[id] || NOTHING;
 // As it is saved: nothing that is nothing. undefined for a world with none of it, so that one saves as it did before.
 export const normalizeRegions = (raw) => {
   const { on, countries, kept, was, votes } = regionsOf({ regions: raw });
-  const lean = Object.fromEntries(Object.entries(kept).map(([id, one]) => [id, some(one)]).filter(([, one]) => Object.keys(one).length));
+  // (To the hundredth of a person and the millionth of a point: a day loses nothing by it, and a save is half the size.)
+  const lean = Object.fromEntries(Object.entries(kept).map(([id, one]) => [id, some(cut(one))]).filter(([, one]) => Object.keys(one).length));
   return on ? { on, ...some({ countries, kept: lean, was, votes }) } : undefined;
 };

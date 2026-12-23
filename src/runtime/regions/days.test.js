@@ -12,6 +12,7 @@ import { fileRegionReply, splitRegionLines } from "./lines.js";
 import { placeNamed, provinceTable, tableProvince } from "./provinces.js";
 import { realProvince } from "./real.js";
 import { skipRegionsBlock } from "./told.js";
+import { regionsChanged } from "./view.js";
 
 const UK = "United Kingdom", YORKSHIRE = `${UK}|Yorkshire`, LONDON = `${UK}|London`, NORTH_EAST = `${UK}|North East`, START = "2016-01-01", LEEDS = placeNamed("Leeds").area;
 const BEATS = [{ id: "cal-2016-06-24-britain-votes-to-leave-the-eu" }];
@@ -124,6 +125,20 @@ test("a vote is counted place by place, and leaves its mark on who lost there", 
   assert.ok(happy(`${UK}|Scotland`) < happy(YORKSHIRE) - 2, "Scotland voted the other way");
   const pushed = play(world(), [180], { beats: BEATS, given: { pushes: [{ vote: "EU referendum", side: "Remain", size: "medium", points: 1, in: "Leeds", what: "a rally", date: "2016-06-01" }] } }).regions.votes["eu-referendum-2016"];
   near(pushed[YORKSHIRE].Leave, 57.7 - 12.2, 0.4, "all of it from there"); near(pushed[LONDON].Leave, 40.1, 0.3);
+});
+
+test("a game from before its provinces were followed knows how each voted, and what is left of it", () => {
+  const result = { date: "2016-06-23", side: "Remain", shares: { Remain: 50.3, Leave: 49.7 } };
+  const now = play(world({ votes: [{ id: "eu-referendum-2016", pushes: [], result }] }), [10], { from: "2016-07-21", beats: BEATS });
+  assert.equal(now.regions.votes["eu-referendum-2016"][YORKSHIRE].Leave, 55.5);
+  assert.match(regionsOf(now).kept[YORKSHIRE].log[0].what, /^Remain won, and most here voted the other way/);
+});
+
+test("the page after a skip has a line for a place something happened to", () => {
+  const before = play(world(), [30]), after = play(before, [30], { from: "2016-01-31", given: { regions: [strike(9), { region: `${UK}|Wales`, stat: "out", to: 3, what: "", date: "2016-02-02" }] } });
+  assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31" }), ["Yorkshire: Missile strike by Russia. Damage up to 17%.", "Wales: Your Action. Out of work down to 3.0%."]);
+  assert.deepEqual(regionsChanged(before, play(before, [30], { from: "2016-01-31" }), { from: "2016-01-31" }), []);
+  assert.ok(JSON.stringify(after.regions).length < 12000, `${JSON.stringify(after.regions).length}`);
 });
 
 test("the map says what moved in the last skip, the most first", () => {
