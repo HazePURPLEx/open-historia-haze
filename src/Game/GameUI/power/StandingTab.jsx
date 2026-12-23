@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { STEPS } from "../../../runtime/grip.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { withThe } from "../../../runtime/hisOffice.js";
 
 const CLIMB = STEPS.slice(1);
 const width = (value, at) => { const from = STEPS[at].at, to = STEPS[at + 1].at; return Math.max(0, Math.min(100, ((value - from) / (to - from)) * 100)); };
@@ -12,7 +13,7 @@ export function StandingTab({ grip, coming, done, elsewhere, names, onPlace, onT
   const [why, setWhy] = useState(false);
   return <div className="oh-power-two">
     <article className="ohc-card oh-power-wide">
-      <h3><span>{grip.leads ? "You lead" : grip.title}</span>{grip.leads ? " " : <> <span>in</span> </>}<span data-no-translate>{names(grip.country)}</span></h3>
+      <h3><span>{grip.leads ? "You lead" : grip.title}</span>{grip.leads ? " " : <> <span>in</span> </>}<span data-no-translate>{withThe(names(grip.country))}</span></h3>
       <p>{grip.office && !grip.leads ? <><span>You hold an office here:</span> <span data-no-translate>{grip.office}</span>. </> : null}<span>{grip.says}</span></p>
       <ol className="oh-power-climb" aria-label="The climb">
         {CLIMB.map((step, at) => <li key={step.title} data-now={grip.step === at + 1 ? "" : undefined}><i><b style={{ width: `${width(grip.value, at)}%` }} /></i><span>{step.title}</span></li>)}

@@ -26,8 +26,10 @@ let wanted = "";
 export const takeWantedTab = () => { const tab = wanted === "hers" ? "hers-paragon" : wanted; wanted = ""; return tab; };
 // The Politics pages have moved to the Power screen, in a game played as one person: each by its old name opens where it went.
 const TO_POWER = Object.freeze({ politics: "standing", career: "standing", network: "standing", parties: "politicians", elections: "votes", parliament: "votes", legislation: "votes", government: "country", country: "country", wars: "wars" });
+export const powerTabOf = (tab, world) => (usesPhoneForChats(world) && Object.hasOwn(TO_POWER, tab) ? TO_POWER[tab] : "");
 export const openCharacterTab = (tab) => {
-  if (Object.hasOwn(TO_POWER, tab) && usesPhoneForChats(getRuntimeValue("world"))) { openPower({ tab: TO_POWER[tab] }); return; }
+  const onPower = powerTabOf(tab, getRuntimeValue("world"));
+  if (onPower) { openPower({ tab: onPower }); return; }
   wanted = tab === "hers" || TABS.some(([key]) => key === tab) ? tab : "";
   window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "character" } }));
   window.dispatchEvent(new Event(EVENT));
