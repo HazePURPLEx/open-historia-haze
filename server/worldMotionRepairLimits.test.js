@@ -351,8 +351,10 @@ test("the main pass warns every storyline the backstop holds, active wars below 
     const entry = attentionEntry(text, storyline.id);
     assert.ok(entry, `${storyline.id} is not in the attention list`);
     assert.match(entry, /MUST MOVE THIS PERIOD: \d+ days with no visible development/);
-    assert.ok(entry.includes(describeAntiStasisObjectiveRule()), `${storyline.id} is not told the numbers:\n${entry}`);
+    assert.match(entry, /how is under \[Storyline Records\]/);
   }
+  // (Once for them all, not in each: runtime/toldOnce.js.)
+  assert.equal(text.split(describeAntiStasisObjectiveRule()).length, 2);
 });
 
 test("the main pass's general rule states the numbers and offers no way out the validator rejects", () => {

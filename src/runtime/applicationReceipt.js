@@ -28,6 +28,7 @@
 // (receiptPlayerNotes.js, which the language packs carry), with `event`, the
 // title of the event it concerns, beside it; the Events panel shows those. A
 // note saved before `player` existed has only `text`, and the panel shows that.
+import { toldOnce } from "./toldOnce.js";
 import { EVENT_IMPACT_KEYS } from "./eventImpactKeys.js";
 import { countedNote, receiptPlayerNote } from "./receiptPlayerNotes.js";
 
@@ -274,6 +275,9 @@ const KIND_HEADINGS = Object.freeze({
   short: "Kept exactly as you wrote it, but short of what was asked — meet it this turn",
 });
 
+// Every election nobody has held yet ends in the same words (electionObligations.js), seven of them in his game.
+const OWED = [{ long: " No canonical resolution was applied; keep the obligation overdue and address it in a later period.", once: "Of each election outstanding: no canonical resolution was applied; keep the obligation overdue and address it in a later period." }];
+
 // The block the next jump opens with. Empty when there was no previous turn to
 // report on, so a fresh campaign's first prompt is byte-for-byte what it was.
 export const renderApplicationReceipt = (receipt, {
@@ -312,7 +316,7 @@ export const renderApplicationReceipt = (receipt, {
     const notes = normalized.notes.filter((note) => note.kind === kind);
     if (notes.length === 0) continue;
     lines.push(`${KIND_HEADINGS[kind]}:`);
-    for (const note of notes) lines.push(`- ${note.text}`);
+    lines.push(...toldOnce(notes.map((note) => `- ${note.text}`), OWED));
   }
   if (normalized.omitted > 0) {
     lines.push(`(${normalized.omitted} further note${normalized.omitted === 1 ? "" : "s"} omitted for length.)`);

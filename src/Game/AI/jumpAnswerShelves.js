@@ -257,6 +257,42 @@ const recordLineOf = (head, value) => {
   if (!body) return "";
   return body.toLowerCase().startsWith(head) ? body : `${head} | ${body}`;
 };
+// His records' own shelves (gameplaySchemas.js PLAYER_RECORD_LIST_KEYS), written on the event that changes them: every line of
+// an event's was cut out (HazePURPLEx's game, the skip to 21 July 2016: one event's, his profile's own).
+const HIS_SHELVES = ["characterUpdates", "scienceUpdates", "lawUpdates"];
+const liftHisShelves = (payload, moved) => {
+  const lines = Object.fromEntries(HIS_SHELVES.map((key) => [key, []]));
+  const take = (from, index, where) => {
+    let left = from;
+    for (const key of HIS_SHELVES) {
+      if (from[key] === undefined || from[key] === null) continue;
+      const said = asList(from[key]);
+      if (!said.every((entry) => typeof entry === "string")) continue;
+      if (left === from) left = { ...from };
+      delete left[key];
+      lines[key].push(...said.flatMap(linesOf));
+      moved.push({ event: index, field: `${where}${key}`, to: key });
+    }
+    return left;
+  };
+  const events = payload.events.map((event, index) => {
+    if (!isRecord(event)) return event;
+    const own = take(event, index, "");
+    if (!isRecord(own.impacts)) return own;
+    const impacts = take(own.impacts, index, "impacts.");
+    return impacts === own.impacts ? own : { ...own, impacts };
+  });
+  if (events.every((event, index) => event === payload.events[index])) return payload;
+  const next = { ...payload, events };
+  for (const key of HIS_SHELVES) {
+    if (!lines[key].length) continue;
+    // (One the answer has at its end as well is written once.)
+    const had = Array.isArray(payload[key]) ? payload[key] : linesOf(payload[key] ?? "");
+    const more = lines[key].filter((line, at) => !had.includes(line) && lines[key].indexOf(line) === at);
+    next[key] = Array.isArray(payload[key]) ? [...had, ...more] : [...had, ...more].join("\n");
+  }
+  return next;
+};
 const liftOwnFields = (payload, moved) => {
   const shelved = new Set([...EVENT_IMPACT_KEYS, ...LEDGER_NAMES, ...EVENT_FIELDS_IN_IMPACTS, "politicalClaims", "scriptedBeat"]);
   const lines = [];
@@ -295,7 +331,7 @@ const liftOwnFields = (payload, moved) => {
 export const reshelveJumpAnswer = (given) => {
   if (!isRecord(given) || !Array.isArray(given.events)) return { payload: given, moved: [] };
   const moved = [];
-  const payload = liftOwnFields(given, moved);
+  const payload = liftOwnFields(liftHisShelves(given, moved), moved);
   const ledgers = {};
   const localClaims = [];
   const lifted = (key, value, event, index) => {
