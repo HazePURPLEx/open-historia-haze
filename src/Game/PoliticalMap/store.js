@@ -3,7 +3,7 @@
 // had (docs/integration/the-map: "Another scenario with a map of its own keeps the old map, until somebody makes its provinces").
 // What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
 import { useEffect, useSyncExternalStore } from "react";
-import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
+import { MAP_SETTING_KEYS, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { useMapBody } from "../../runtime/mapBody.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -45,6 +45,8 @@ export const useFlatMap = () => {
 
 // Somebody asks for a place, { lng, lat, zoom } or { bounds: [[west, south], [east, north]] }. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
-// What only the world map can show yet: he is taken to it. True where he had to be.
-export const leaveFlat = () => { if (!flight) return false; setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world"); return true; };
+// Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
+let sky = null;
+export const strikeFlat = (strikes, endsOf) => sky?.(strikes, endsOf) ?? null;
+export const onStrikeFlat = (play) => { sky = play; return () => { if (sky === play) sky = null; }; };
 export const onFlyFlat = (fly) => { flight = fly; return () => { if (flight === fly) flight = null; }; };

@@ -29,6 +29,7 @@ import { soundEffectsEnabled } from "../../runtime/vaultSounds.js";
 import { createScreenTear } from "./screenTear.js";
 import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
 import { getUnits } from "./unitsController.js";
+import { strikeFlat } from "../PoliticalMap/store.js";
 import { frontsReplayEndsAt } from "./frontsController.js";
 import { isBeamStrike } from "../../runtime/fronts/beams.js";
 
@@ -188,11 +189,13 @@ const StrikeLayers = () => {
       const placed = strike.to && Number.isFinite(strike.to.lng) && strike.from && Number.isFinite(strike.from.lng);
       return placed ? { from: [strike.from.lng, strike.from.lat], to: [strike.to.lng, strike.to.lat] } : strikeEnds(strike, known());
     };
-    for (const { plan, after } of planTurnStrikes(list, endsOf, { flat, kmPerPixel, between: BETWEEN })) {
+    // (Over the flat Political map, where that is what he is looking at: PoliticalMap/strikesOver.js.)
+    const overFlat = strikeFlat(list, endsOf);
+    for (const { plan, after } of overFlat ?? planTurnStrikes(list, endsOf, { flat, kmPerPixel, between: BETWEEN })) {
       // (One already being played starts afresh.)
       playingRef.current = playingRef.current.filter((entry) => entry.plan.id !== plan.id);
       // (A formation's own strike waits for the battlefields' replay: runtime/fronts/beams.js.)
-      playingRef.current.push({ plan, begins: now + after * 1000, ...(isBeamStrike({ id: plan.id }) ? { afterReplay: true, order: started.length } : {}) });
+      if (!overFlat) playingRef.current.push({ plan, begins: now + after * 1000, ...(isBeamStrike({ id: plan.id }) ? { afterReplay: true, order: started.length } : {}) });
       // An orbital beam (an ion cannon) is heard as it is seen: its charge, its fall and its hum (runtime/strikeSounds.js).
       if (plan.beam) {
         try {
@@ -201,7 +204,7 @@ const StrikeLayers = () => {
       }
       started.push({ id: plan.id, weapon: plan.weapon, km: Math.round(plan.km), shown: plan.shown, down: plan.down, lasts: Math.round(plan.lasts * 10) / 10, from: plan.from, to: plan.to });
     }
-    if (started.length === 0) return started;
+    if (started.length === 0 || overFlat) return started;
     cancelAnimationFrame(frameRef.current);
     const tick = () => {
       try {
