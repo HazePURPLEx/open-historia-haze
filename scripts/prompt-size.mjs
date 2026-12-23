@@ -3,7 +3,13 @@
 // Usage:
 //   node scripts/prompt-size.mjs <save> [--task jumpForward|autoJumpForward] [--days 30]
 //        [--regions regions.geojson] [--cities cities.geojson] [--json out.json] [--dump prompt.txt]
-//        [--past-talks]
+//        [--past-talks] [--scenario scenario.json] [--ask "a message to the Advisor"]
+//
+// --scenario: the scenario the save was played on (scenario.json, beside the
+// save in a Game export, is found by itself). Its features decide what a game is
+// told: without them one person's life sim is measured as a country's game.
+//
+// --ask: measures the Advisor's request for that message, not a skip's.
 //
 // --past-talks: the older conversations kept on file (Game/AI/chatArchive.js)
 // are indexed and searched as the game does it, by the model that ships with
@@ -299,6 +305,11 @@ function report() {
 // ---- Run the skip ------------------------------------------------------------------
 const load = (relative) => import(pathToFileURL(path.join(root, relative)).href);
 const gameplay = await load("src/Game/AI/gameplay.js");
+const scenarioFile = flag("scenario") || findSibling("scenario.json");
+if (scenarioFile) {
+  const { scenario } = readJsonFile(path.resolve(scenarioFile));
+  (await load("src/runtime/gameFeatures.js")).setActiveFeatures(scenario?.features, assets.game?.features || null);
+}
 // Loaded now: the capture ends the process from inside a fetch.
 ({ toGeminiSchema } = await load("src/Game/AI/geminiSchema.js"));
 ({ measurePromptSections } = await load("src/Game/AI/contextDiagnostics.js"));
@@ -338,7 +349,10 @@ if (nodeEmbedder) {
   process.stderr.write(`prompt-size: ${indexed} chunk(s) of the chats kept on file indexed in ${Date.now() - started} ms\n`);
 }
 
-const run = taskKey === "autoJumpForward"
+const ask = flag("ask");
+const run = ask
+  ? async () => (await load("src/Game/AI/main.jsx")).sendMessage(ask, { threadId: "chief" })
+  : taskKey === "autoJumpForward"
   ? () => gameplay.simulateAutoJump({ days })
   : () => gameplay.simulateTimelineJump({ days });
 try {

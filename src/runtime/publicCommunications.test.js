@@ -76,7 +76,7 @@ test("Rostra briefing reflects retained post engagement, quote identity and unav
  {id:"p3",kind:"voice",author:"Another",country:"Iran",text:"Old quote",quote:"p999",date:game.gameDate,round:9}];
  assert.equal(advisorRostraContext({feed,round:9,enabled:false}),"");
  const context=advisorRostraContext({feed,round:9,query:"railway",enabled:true});
- assert.match(context,/"id":"p1"/);assert.match(context,/"likes":0/);assert.match(context,/"quote":"p1"/);assert.match(context,/Original is outside the retained feed/);
+ assert.match(context,/^\["p1",.*,1,0,0,"Our railway"\]$/m);assert.match(context,/"quote":"p1"/);assert.match(context,/Original is outside the retained feed/);
  assert.match(context,/not individual actions or approval/);
 });
 
@@ -172,16 +172,16 @@ test("assertPublicStatementsRetained tolerates non-array input and unclosed publ
 
   // Querying a JSON key ("date") must NOT boost irrelevant old posts ahead of recent posts.
   const dateCtx = advisorRostraContext({ feed: bigFeed, round: 9, query: "date", enabled: true });
-  assert.doesNotMatch(dateCtx, /"id":"p1"/);
-  assert.doesNotMatch(dateCtx, /"id":"p2"/);
+  assert.doesNotMatch(dateCtx, /^\["p1",/m);
+  assert.doesNotMatch(dateCtx, /^\["p2",/m);
 
   // Singular/plural prefix matching promotes the old railway post; CJK substring & unspaced sentence queries promote the old Tokyo post.
   const railCtx = advisorRostraContext({ feed: bigFeed, round: 9, query: "railway", enabled: true });
-  assert.match(railCtx, /"id":"p1"/);
+  assert.match(railCtx, /^\["p1",/m);
   const cjkCtx = advisorRostraContext({ feed: bigFeed, round: 9, query: "東京", enabled: true });
-  assert.match(cjkCtx, /"id":"p2"/);
+  assert.match(cjkCtx, /^\["p2",/m);
   const cjkSentenceCtx = advisorRostraContext({ feed: bigFeed, round: 9, query: "東京の鉄道計画について教えて", enabled: true });
-  assert.match(cjkSentenceCtx, /"id":"p2"/);
+  assert.match(cjkSentenceCtx, /^\["p2",/m);
 });
 
 test("STATS8-011 missing audience preserves wording for review but cannot authorize publication",()=>{

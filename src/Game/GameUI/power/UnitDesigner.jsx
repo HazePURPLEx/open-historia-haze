@@ -11,13 +11,12 @@ import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { CAN, GOOD, readyOn, soldiers, UNIT_KINDS, unitNamed, unitSays, unitTerms, WAYS } from "../../../runtime/units.js";
 import { pounds, withUnitsMade } from "../../../runtime/unitsMade.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
-import { UNIT_ICONS } from "../../PoliticalMap/unitIcons.js";
+import { UnitBadge } from "./UnitBadge.jsx";
 import "./units.css";
 
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 // As many as a counter on the map says it: 900, 4k, 1.2m.
 const short = (value) => (value >= 1e6 ? `${Number((value / 1e6).toPrecision(2))}m` : value >= 1000 ? `${value >= 1e4 ? Math.round(value / 1000) : Number((value / 1000).toPrecision(2))}k` : String(value));
-export const UnitBadge = ({ badge }) => <svg viewBox="0 0 512 512" aria-hidden="true"><path d={UNIT_ICONS[badge] || UNIT_ICONS.special} /></svg>;
 // To pick from, as in the picture he was shown.
 const BADGES = ["enhanced", "strong", "clone", "robot", "golem", "mask", "cyborg", "special", "helmet", "infantry", "armour", "air", "drone", "turret", "wolf", "lightning"];
 const FIRST = "enhanced";

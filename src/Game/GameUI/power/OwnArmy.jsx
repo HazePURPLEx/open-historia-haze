@@ -12,7 +12,9 @@ import { comingOf, normalizeUnits, readyOf, soldiers, unitTerms } from "../../..
 import { pounds, withUnitsGone, withUnitsMade } from "../../../runtime/unitsMade.js";
 import { conditionWord } from "../../../runtime/warForces.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
-import { UnitBadge } from "./UnitDesigner.jsx";
+import { normalizeFormations, SHAPES } from "../../../runtime/formations.js";
+import { Formations } from "./Formations.jsx";
+import { UnitBadge } from "./UnitBadge.jsx";
 
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 const about = (value) => count(value >= 1000 ? Number(value.toPrecision(2)) : value);
@@ -38,13 +40,13 @@ export function OwnArmy({ world, date, player, beats, round, names, onDesign }) 
   const forces = useMemo(() => forcesOf(world, { date }), [world, date]), free = forces.filter((one) => one.free > 0), waiting = marchesOf(world);
   const lands = useMemo(() => (open ? canMarchOn(world) : []), [open, world]);
   const going = useMemo(() => whoGoes(world, { name: who }, date).map((one) => ({ ...one, count: one.goes })), [world, who, date]), odds = useMemo(() => (country ? marchOdds(world, country, going) : null), [world, country, going]);
-  const name = said ?? armyName(world, player), units = normalizeUnits(world?.hisUnits), others = forces.filter((one) => one.kind !== "units");
+  const formations = normalizeFormations(world?.hisFormations).filter((one) => whoGoes(world, { name: one.name }, date).length > 0), chosen = formations.find((one) => one.name === who), name = said ?? armyName(world, player), units = normalizeUnits(world?.hisUnits), others = forces.filter((one) => one.kind !== "units");
   const write = async (change) => {
     setBusy(true); setError("");
     try {
       assertNoTurnRunning();
       let problem = "";
-      await mutateWorldState((now) => { const done = change(now); problem = done.problem || ""; return done.world === now ? now : withRecordChange(now, done.world, { source: "You (Wars)", date, round, player }); });
+      await mutateWorldState((now) => { const done = change(now, { date, player, beats }); problem = done.problem || ""; return done.world === now ? now : withRecordChange(now, done.world, { source: "You (Wars)", date, round, player }); });
       if (problem) setError(problem); else { setOpen(false); setCountry(""); return true; }
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
     return false;
@@ -55,16 +57,18 @@ export function OwnArmy({ world, date, player, beats, round, names, onDesign }) 
     {!forces.length && !units.length && <p>Nobody yet. Design a unit of your own: people, clones, robots, anything. Robots from your Workshop and the guards of a security firm can go too.</p>}
     {others.map((one) => <div className="pol-line oh-army-line" key={one.id}><span><i className="oh-army-badge"><UnitBadge badge={one.badge} /></i><span><b data-no-translate>{one.name}</b><em><span data-no-translate>{count(one.count)}</span> <span>{one.kind === "guards" ? "guards" : one.count === 1 ? "robot" : "robots"}</span></em></span></span><b>{one.free < one.count ? <span className="oh-power-badge">{one.free ? "some away" : "away"}</span> : <span className="oh-power-badge">{conditionWord(one.condition)}</span>}</b></div>)}
     {units.map((unit) => <Unit key={unit.id} unit={unit} world={world} date={date} player={player} force={forces.find((one) => one.id === unit.id)} busy={busy} write={write} />)}
+    {!open && <Formations world={world} forces={forces} busy={busy} write={write} />}
     {waiting.map((one) => <div className="pol-line" key={one.war}><span><b data-no-translate>{one.as}</b><em data-no-translate>{`goes into ${withThe(names(one.country))} on the next day: ${one.what.join(", ")}`}</em></span><b><button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now) => ({ world: withoutMarch(now, one.war) }))}>Call it off</button></b></div>)}
     {!open && <div className="oh-person-press"><button type="button" data-strong={units.length ? undefined : ""} onClick={onDesign}>Design a unit</button>{free.length > 0 && <button type="button" onClick={() => setOpen(true)}>Send it into a country</button>}</div>}
     {open && <form className="oh-war-form" onSubmit={(event) => { event.preventDefault(); if (country) void write((now) => withWarOrder(now, { do: "march", country, name: who, as: name }, { date, player, beats })); }}>
       <select aria-label="Which country" value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Which country?</option>{lands.map((one) => <option key={one} value={one} data-no-translate="">{names(one)}</option>)}</select>
-      {free.length > 1 && <select aria-label="Who goes" value={who} onChange={(event) => setWho(event.target.value)}><option value="">Everybody you have</option>{free.map((one) => <option key={one.id} value={one.name}>{`${one.name} (${count(one.free)})`}</option>)}</select>}
+      {free.length + formations.length > 1 && <select aria-label="Who goes" value={who} onChange={(event) => setWho(event.target.value)}><option value="">Everybody you have</option>{formations.map((one) => <option key={one.id} value={one.name}>{one.name}</option>)}{free.map((one) => <option key={one.id} value={one.name}>{`${one.name} (${count(one.free)})`}</option>)}</select>}
       <input aria-label="What your army is called" value={name} maxLength={80} onChange={(event) => setSaid(event.target.value)} />
       {odds && <p className="oh-march-odds">
         <span>Yours are worth about</span> <b data-no-translate>{about(odds.yours)}</b> <span>soldiers.</span> <span data-no-translate>{names(country)}</span> <span>at home is worth about</span> <b data-no-translate>{about(odds.theirs)}</b>.{" "}
         {odds.friends.length > 0 && <><b data-no-translate>{odds.friends.length}</b> <span>{odds.friends.length === 1 ? "friend would come to its help, and together they're worth about" : "friends would come to its help, and together they're worth about"}</span> <b data-no-translate>{about(odds.all)}</b>.{" "}</>}
         <span className={odds.friends.length ? (odds.enoughForAll ? "is-good" : "is-bad") : odds.enough ? "is-good" : "is-bad"}>{odds.friends.length ? (odds.enoughForAll ? "You're stronger than all of them." : odds.enough ? "You'd take ground, until its friends get there." : "You're not strong enough yet.") : odds.enough ? "You're strong enough to take ground." : "You're not strong enough yet."}</span>
+        {chosen && <>{" "}<b data-no-translate>{chosen.name}</b>: <span>{SHAPES[chosen.shape].says}</span></>}
         {odds.friends.length > 0 && odds.later > 0 && <>{" "}<span>Nobody will find yours at first, so its friends come</span> <b data-no-translate>{odds.later}</b> <span>{odds.later === 1 ? "day later." : "days later."}</span></>}
       </p>}
       <div className="oh-person-press"><button type="submit" disabled={busy || !country || !going.length || !name.trim()}>{country ? <><span>Go into</span> <span data-no-translate>{land}</span></> : "Send them in"}</button><button type="button" className="oh-power-quiet" onClick={() => setOpen(false)}>Not now</button></div>

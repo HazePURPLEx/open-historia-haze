@@ -2,7 +2,8 @@
 // "style 2 does look good" (HazePURPLEx, 2026-12-23 14:25, of docs/integration/units/styles.webp): each part of an army is a small dark
 // tag, its badge on its side's colour, how many there are and how worn they are. Close up it opens into a card with its name and what it
 // is doing. No little men: "the icons atm look very childish". What the units are is armyUnits.js; who is there and when, warScene.js.
-import { along, longOf } from "./battle.js";
+import { along, further, longOf } from "./battle.js";
+import { formationsIn, stands, together } from "./inShape.js";
 import { shortly } from "./armyUnits.js";
 import { mix } from "./paint.js";
 import { UNIT_ICONS } from "./unitIcons.js";
@@ -15,9 +16,11 @@ const icon = (g, key, x, y, size, face) => { g.save(); g.translate(x, y); g.scal
 
 // --- Drawing one ------------------------------------------------------------------------------------------------------------------
 // The tag or the card itself: a dark plate, the badge's end of it in the side's colour, and his own with a white edge.
-const plate = (g, x, y, w, h, s, { colour, his }, badge, round) => {
+const plate = (g, x, y, w, h, s, { colour, his, many = 0 }, badge, round) => {
   const box = (down, grow) => { g.beginPath(); g.roundRect(x - w / 2 - grow, y - h / 2 - grow + down, w + grow * 2, h + grow * 2, round * s); };
   g.fillStyle = "rgba(5,8,10,.35)"; box(2.5 * s, s); g.fill();
+  // (A formation, all of it in one: others behind it.)
+  for (let at = Math.min(2, many - 1); at > 0; at -= 1) { g.save(); g.translate(at * 3.4 * s, at * -3.4 * s); g.fillStyle = DARK; box(0, 0); g.fill(); g.lineWidth = 1.4 * s; g.strokeStyle = HIS_EDGE; g.stroke(); g.restore(); }
   g.fillStyle = DARK; box(0, 0); g.fill();
   g.save(); box(0, 0); g.clip(); g.fillStyle = mix(colour, INK, his ? 0.12 : 0.22); g.fillRect(x - w / 2, y - h / 2, badge * s, h); g.restore();
   g.lineWidth = 1.4 * s; g.strokeStyle = his ? HIS_EDGE : mix(colour, "#ffffff", 0.18); box(0, 0); g.stroke();
@@ -46,7 +49,7 @@ export const card = (g, x, y, s, unit) => {
 };
 
 // --- Where each belongs --------------------------------------------------------------------------------------------------------------
-const GAP = 6, RINGS = 15, STEP = 12, TURNS = 16;
+const GAP = 6, RINGS = 15, STEP = 12, TURNS = 16, PARTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
 // How many a side there is room for along lines `long` px in all: abreast, and as many again behind them. However short the line, one for
 // each part an army has.
 export const roomFor = (long, [w, h]) => Math.max(5, Math.min(9, Math.ceil((long / ((w + h) / 2 + GAP)) * 2.2)));
@@ -57,6 +60,29 @@ export const placed = (units, { lines, heads, X, Y, k, box: [w, h], whose, names
   const longs = lines.map((line) => longOf(line) * k), whole = longs.reduce((sum, long) => sum + long, 0), done = [];
   if (!(whole > 0)) return done;
   const spots = [];
+  // A formation of his goes to one part of the front, where there is ground for it, the nearest to where it was, and stands there in its
+  // shape. Where nowhere has room, all of it is one counter among the others.
+  const inOne = new Set(), taken = [], loose = [];
+  for (const [, mine] of formationsIn(units.filter((one) => !one.many))) {
+    for (const one of mine) inOne.add(one);
+    const { side, formation: { shape } } = mine[0], from = mine.map((one) => was(one.id)).filter(Boolean), had = from.length ? { x: from.reduce((sum, one) => sum + one.x, 0) / from.length, y: from.reduce((sum, one) => sum + one.y, 0) / from.length } : null;
+    const row = stands(shape, mine), bends = shape !== "spearhead" && shape !== "pincer", pitch = (a, b) => Math.min((w + GAP) / Math.max(0.01, Math.abs(a)), (h + GAP) / Math.max(0.01, Math.abs(b)));
+    const standing = (line, on, at) => {
+      const ahead = heads[on] === side ? 1 : -1, toward = ({ dx, dy }) => [dx * ahead, dy * ahead], middle = further(line, at, 0), [ax, ay] = toward(middle);
+      return row.map(({ unit, t, n, row: behind }) => {
+        const here = bends ? further(line, at, (t * pitch(-ay, ax)) / k) : null, [nx, ny] = here ? toward(here) : [ax, ay], off = (Math.abs(nx) * w + Math.abs(ny) * h) / 2 + 16 + n * Math.min(pitch(nx, ny), (h + GAP) * 1.4) + behind * pitch(nx, ny);
+        return [{ ...unit, t, n: n + behind, row: behind, nx, ny }, { x: (here ? X(here.x) : X(middle.x) - ay * t * pitch(-ay, ax)) - nx * off, y: (here ? Y(here.y) : Y(middle.y) + ax * t * pitch(-ay, ax)) - ny * off, nx, ny, face: nx >= 0 ? 1 : -1 }];
+      });
+    };
+    let best = null, least = Infinity;
+    lines.forEach((line, on) => { if (line.length) for (const at of PARTS) {
+      const there = standing(line, on, at), out = there.filter(([, one]) => whose(one.x, one.y) !== side).length, crowd = there.filter(([, one], a) => there.some(([, two], b) => b < a && Math.abs(one.x - two.x) < w && Math.abs(one.y - two.y) < h)).length, x = there.reduce((sum, [, one]) => sum + one.x, 0) / there.length, y = there.reduce((sum, [, one]) => sum + one.y, 0) / there.length;
+      const cost = (out + crowd) * 90 + (had ? Math.min(260, Math.hypot(had.x - x, had.y - y)) : (1 - longs[on] / Math.max(...longs)) * 60) + (heads[on] === side ? 0 : 40) + Math.abs(at - 0.5) * 30 + taken.reduce((sum, two) => sum + Math.max(0, w * 3 - Math.hypot(two.x - x, two.y - y)), 0);
+      if (cost < least) { least = cost; best = { there, x, y, out: out + crowd }; }
+    } });
+    if (best && best.out <= (had ? 0.5 : 0.4) * (bends ? 0.6 : 1) * row.length) { taken.push(best); spots.push(...best.there); } else loose.push(...together(mine));
+  }
+  units = [...units.filter((one) => !inOne.has(one)), ...loose];
   for (const back of [false, true]) for (const side of [0, 1]) {
     const row = units.filter((one) => one.side === side && Boolean(one.back) === back);
     // (Somebody at every part of the front while there is anybody left, and the rest where it is longest.)

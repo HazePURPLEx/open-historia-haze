@@ -48,6 +48,7 @@ import { leaderOf } from "../../runtime/socialFeed.js";
 import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
 import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
+import { withHisName } from "../../runtime/toldOnce.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
 import { homeCountryOf, lifeCountries, lifeFocusOn, requireLifeCountryScope } from "./lifeFocus.js";
 import { eventsKnownTo, isPrivateLifeEvent, publicEvents } from "../../runtime/lifeEvents.js";
@@ -1091,6 +1092,8 @@ export { joinPolityNames };
 // `ids`: a planned order opens with its id in brackets. A time skip cites an
 // order by it (impacts.actionIds), and its [Player Focus] list names the
 // orders by id alone, so their words are sent once (playerFocus.js).
+// A title the game cut from the order's own first words says nothing the order doesn't.
+const opensWith = (said, title) => String(said).startsWith(String(title ?? "").replace(/(?:…|\.{3})$/, "").trim());
 export const buildActionHistoryText = (actions, { includeResolved = false, includePlanned = true, limit = ACTION_HISTORY_LIMIT, ids = false } = {}) => {
   const normalizedActions = normalizeActions(actions)
     .filter((action) => includePlanned || action.status !== "planned");
@@ -1100,7 +1103,8 @@ export const buildActionHistoryText = (actions, { includeResolved = false, inclu
     const kindLabel = `${action.kind === "chat" ? "chat" : action.happened ? "it happened, as written" : "action, happens as written"}${action.ownerCode ? `, ${action.ownerCode}` : ""}`;
     const statusLabel = action.status !== "planned" ? ` [${action.status}]` : "";
     const id = ids && action.status === "planned" && action.id ? `[${action.id}] ` : "";
-    return `- ${id}(${kindLabel}) ${action.title}${statusLabel}: ${buildActionDisplayText(action)}${fiscalActionPrompt(action)}`;
+    const said = buildActionDisplayText(action);
+    return `- ${id}(${kindLabel}) ${id && opensWith(said, action.title) ? "" : `${action.title}${statusLabel}: `}${said}${fiscalActionPrompt(action)}`;
   };
 
   if (!includeResolved) {
@@ -1143,13 +1147,13 @@ export const buildHappenedOrdersBlock = (actions) => {
   if (asWritten.length) blocks.push([
     ACTIONS_AS_WRITTEN_HEADING,
     "These are the player's author instructions, not attempts for you to judge, whatever a rule above says of orders. Each happens exactly as he wrote it: every outcome, figure, name and date he gives, in full, whatever his difficulty, the era's science or the record would otherwise say. It never fails, is never only partly done, delayed, made smaller or undone in this period, and nobody in it says it could not happen. Write each as an event with its id in impacts.actionIds, on the day it says (else when it would naturally fall in the period), with every change it makes in impacts and records: a venture's users, sales or takings by its venture update line with his figure, stats by their lines, offices by theirs. Spend the period's other events on what followed from it: the world reacts to it there.",
-    ...asWritten.map((action) => `- [${action.id}] ${action.title && action.title !== action.text ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
+    ...asWritten.map((action) => `- [${action.id}] ${action.title && !opensWith(buildActionDisplayText(action), action.title) ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
   ].join("\n"));
   if (!happened.length) return blocks.join("\n\n");
   return [...blocks, [
     "[What Already Happened This Period — the player's records]",
     "These are not his orders or attempts. Each already happened, exactly as written: write each as its own event with its id, and only its id, in impacts.actionIds, dated where it says (else early in the period), with its places and every change it makes in impacts (who now holds an office, stats, records), and a description of one sentence: the game puts the record's own words in as the event's text. It never fails, is never only partly done, and is never undone or turned round in this period. Spend the period's other events on what followed from it and what he did not see: the world reacts to it there.",
-    ...happened.map((action) => `- [${action.id}] ${action.title && action.title !== action.text ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
+    ...happened.map((action) => `- [${action.id}] ${action.title && !opensWith(buildActionDisplayText(action), action.title) ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
   ].join("\n")].join("\n\n");
 };
 
@@ -2407,7 +2411,7 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
       `Language: ${readingLanguageName(world.language || bundle.game.language)}`,
       `Difficulty: ${bundle.game.difficulty || "standard"}`,
       `World before round one: ${world.startingTimelineText || "No world briefing provided."}`,
-      `Simulation rules: ${rulesWithLaws(world.simulationRules || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
+      `Simulation rules: ${rulesWithLaws(withHisName(world.simulationRules, bundle.game?.country) || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
       "",
     ];
   return [
@@ -2600,7 +2604,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
       `Language: ${readingLanguageName(world.language || bundle.game.language, { chat: conversation })}`,
       `Difficulty: ${bundle.game.difficulty || "standard"}`,
       `World before round one: ${world.startingTimelineText || "No world briefing provided."}`,
-      `Simulation rules: ${rulesWithLaws(world.simulationRules || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
+      `Simulation rules: ${rulesWithLaws(withHisName(world.simulationRules, bundle.game?.country) || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
       "",
     ];
   return [
@@ -3163,7 +3167,7 @@ export const buildPromptContext = async (bundle, {
   const standingTurn = rulesApart ? { ...ruleTurn, about: "" } : ruleTurn;
   if (rulesApart) {
     put("rulesNamedNow", [bundle.world.simulationRules, chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName })]
-      .map((rules) => rulesForTurn(normalizeString(rules), { ...ruleTurn, apart: true })).filter(Boolean).join("\n\n"));
+      .map((rules) => withHisName(rulesForTurn(normalizeString(rules), { ...ruleTurn, apart: true }), bundle.game?.country)).filter(Boolean).join("\n\n"));
   }
   put(
     "simulationRules",
@@ -3171,7 +3175,7 @@ export const buildPromptContext = async (bundle, {
       [
         rulesForTurn(normalizeString(bundle.world.simulationRules), standingTurn) || "No extra simulation rules were provided.",
         rulesForTurn(chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }), standingTurn),
-      ].filter(Boolean).join("\n\n"),
+      ].filter(Boolean).map((rules) => withHisName(rules, bundle.game?.country)).join("\n\n"),
       bundle.world?.laws,
       { round: Number(bundle.game?.round) || 0 },
     ),

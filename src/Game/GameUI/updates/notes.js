@@ -63,8 +63,38 @@ const NEW_UPDATES = [
       items: [
         "When a country's Economy is better than it was when you began, your businesses there get more customers: up to a quarter more.",
         "So a big trade deal, or a hundred thousand people working for you, can come back to you as customers.",
-        "Shops and cafés get more visits, and everything else is joined by more people. Bad times never cost you any.",
+        "Shops and cafés get more visits. Apps, brands and firms win more people each month. Bad times never cost you any.",
         "You can see how many more on each business, and beside Economy on the country's page.",
+      ],
+    }],
+  },
+  // runtime/formations.js; GameUI/power/Formations.jsx (docs/integration/formations/README.md).
+  {
+    id: "2026-12-formations",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Formations",
+      items: [
+        "Put your units, robots and guards together in a formation, with a name and somebody to lead it. It's under Wars in Power, or just tell your Advisor.",
+        "Choose who's in front, at the sides, behind or in reserve. Those in front wear out first, and a reserve waits, fresh, until it's needed.",
+        "Choose how it fights: a line, a spearhead, a pincer, a wall or a reserve. Each really changes the war, and you see it before you send it.",
+        "Change how it fights whenever you like, even at war. It counts from the next day.",
+        "On the map it's one counter with its own name. Come closer and they stand in the shape you chose, and open out as they take ground.",
+      ],
+    }],
+  },
+  // Game/AI/jumpAnswerShelves.js; runtime/toldOnce.js (docs/integration/told-once/README.md).
+  {
+    id: "2026-12-nothing-lost",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Nothing it writes about you gets lost",
+      items: [
+        "When the story changed something about you or your people but wrote it down in the wrong place, the game threw it away. Now it's kept, on the right page.",
+        "Your Advisor and the story are told the same facts in fewer words, so what's new costs you less to play: your seat, your army, your firms.",
+        "The rules of your story now call you by your name. They used to have a blank where it goes.",
       ],
     }],
   },

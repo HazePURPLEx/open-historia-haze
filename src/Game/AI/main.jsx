@@ -223,6 +223,7 @@ import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
 import { getRuntimeSlice } from "../../runtime/runtimeStore.js";
 import { governmentFinanceAdvisorContext } from "../../runtime/governmentFinanceView.js";
 import { advisorRostraContext } from "../../runtime/advisorRostra.js";
+import { withHisName } from "../../runtime/toldOnce.js";
 import { publicAudienceOptions, publicIssuerOptions, publicStatementContext, permitsPublicDraft } from "../../runtime/publicCommunications.js";
 import { withCatchUp } from "./conversationCatchUp.js";
 import { advisorMemoryDirectiveForMode, advisorMemoryContextEntry, latestAdvisorMemory, splitAdvisorMemory } from "./advisorMemory.js";
@@ -4114,7 +4115,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
     const rendered = collapseRepeatedWorldContext(
         renderConversationTemplate((lifeView ? lifeAdvisorTemplate : String)(guardPromptTemplate("advisor", promptPack.advisor, promptPack.bypassLengthLimit === true)), { ...variables, ...helperValues }),
         variables,
-        { rules: worldData?.simulationRules },
+        { rules: withHisName(worldData?.simulationRules, gameData?.country) },
     );
     const groupLookups = discussionOnly || noLookups ? null : advisorGroupLookups({ world: worldData, player: gameData?.country || "" });
     const diplomaticLookups = discussionOnly || noLookups || !advisorGroupFunctionsAllowed()
@@ -4205,7 +4206,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
         // advice serves. The advisor's alone of the conversations — a leader is
         // never told a government's aims.
         describeGoalForAdvisor(playerGoalOf(worldData, gameData?.country)),
-        describeWorldLedgersForAdvisor(worldData, chatData, gameData?.country || ""),
+        describeWorldLedgersForAdvisor(worldData, chatData, gameData?.country || "", { person: lifeView }),
         // The Game Master's standing reminders (runtime/gmChanges.js): what is
         // true now, whatever the record says. Empty — and so absent — without any.
         renderReminders(worldData?.simulationReminders, { formatDate: formatDateReadable }),
@@ -4841,7 +4842,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     const rendered = collapseRepeatedWorldContext(
         renderConversationTemplate(guardPromptTemplate("leader", promptPack.leader, promptPack.bypassLengthLimit === true), { ...variables, ...helperValues }),
         variables,
-        { rules: worldData?.simulationRules },
+        { rules: withHisName(worldData?.simulationRules, gameData?.country) },
     );
     const politicalDecision = buildDiplomaticPoliticalContext({
         world: worldData,
