@@ -608,43 +608,43 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What it should do:** always say what his size does, in the lines that fit how used to him she is, her limits and wishes first. Her timing from her experience, ease and likes. A first-timer slows a rough start. Rest that lasts. His powers help him and her stamina, recovery and length; none of them ever decides what she wants.
 
 ### B-64 · P1 · His money is told three ways on one day
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** Overview: broke within a month. Bank: +£9,600 a month. Business: +£6.8m a month. `yearlyMoney` knows nothing of the ventures he owns himself; Overview also counts what his units cost and Bank doesn't.
 - **What it should do:** One sum for all of them.
 
 ### B-65 · P1 · His worth leaves out the businesses he owns himself
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** "Worth in all £3.1m" with £409m of them on the Investors page. `netWorthOf` counts companies on his sheet only.
 - **What it should do:** Count them, by the figure Investors already gives.
 
 ### B-66 · P2 · Projects is the country game's in a one-person game
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** It opens on Government Finances and an unassessed national treasury. His projects are paid from his Fortune (`personFunds.js`).
 - **What it should do:** Say what his own money can put into them.
 
 ### B-67 · P1 · Britain has no 2017 or 2019 election
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** A fresh game's next one is 7 May 2020. `votes-after-2016/plan.md` said Britain's were in already: wrong, Claude A's mistake.
 - **What it should do:** As France's and Germany's: on their real days, where history has not gone another way.
 
 ### B-68 · P3 · A plan nobody answered waits for ever
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** His own save: a plan of 17 March 2016 is still "waiting for the next time skip" in July. Nothing asks about it once `WAITING_PLAN_DAYS` pass.
 - **What it should do:** Close it, and say nothing came of it.
 
 ### B-69 · P2 · Votes and elections aren't on his calendar
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** `calendarOf` and the Week Planner know plans, routines and birthdays only.
 - **What it should do:** Show them on their day, and those coming up.
 
 ### B-70 · P3 · The phone's Maps leaves out the businesses he owns himself
-- **State:** Claude A, 23 Dec (his "YES fix", 22:36). Branch `fix/what-was-missed`.
+- **State:** fixed, tested and in the trunk (`2832691a`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** `placesOf` lists companies on his sheet with a location, never a venture.
 - **What it should do:** List them where the Political map shows them.
