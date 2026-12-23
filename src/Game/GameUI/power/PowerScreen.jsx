@@ -28,6 +28,7 @@ import { StandingTab } from "./StandingTab.jsx";
 import { TakePart } from "./TakePart.jsx";
 import { VotesTab } from "./VotesTab.jsx";
 import { OwnArmy } from "./OwnArmy.jsx";
+import { UnitDesigner } from "./UnitDesigner.jsx";
 import { WarPart } from "./WarPart.jsx";
 import { WarsTab } from "./WarsTab.jsx";
 import "../politics/politics.css";
@@ -70,6 +71,7 @@ export function PowerScreen({ onClose }) {
   // (What a time skip did isn't given away here before he has read it.)
   const unread = useUnseenEventIds().size > 0;
   if (!view) return null;
+  if (at.design && tab === "wars" && !unread) return <UnitDesigner world={world} date={date} player={player} round={round} onDone={() => go({ design: false })} />;
   return <section className="ohc-screen oh-power oh-politics" role="dialog" aria-label="Power">
     <header className="ohc-header">
       <h2>Power</h2>
@@ -95,7 +97,7 @@ export function PowerScreen({ onClose }) {
           {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
           <div className="oh-power-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
-        {tab === "wars" && <WarsTab world={world} own={<OwnArmy world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
+        {tab === "wars" && <WarsTab world={world} own={<OwnArmy onDesign={() => go({ design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
         </>}
       </div>
     </div>

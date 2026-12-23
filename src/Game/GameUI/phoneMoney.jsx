@@ -6,6 +6,7 @@ import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { yearlyMoney } from "../../runtime/character.js";
 import { pressOfficerOf } from "../../runtime/press.js";
+import { keepAYear } from "../../runtime/units.js";
 import { cardRoleOf } from "../../runtime/people.js";
 import { normalizeCircle } from "../../runtime/circle.js";
 import { GIFTS, businessesOf, companyAccounts, reachablePeople, sendGift, sendMoney } from "../../runtime/phoneLife.js";
@@ -46,13 +47,13 @@ const Balance = ({ label, value, children = null }) => (
 const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
   <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
 ));
-export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, player = "" }) => {
+export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, player = "", date = "" }) => {
   const companies = useMemo(() => companyAccounts(world), [world]);
   const [at, setAt] = useState("me");
   const [sending, setSending] = useState(false);
   const firm = companies.find((entry) => entry.name === at) || null;
   // All of it, as the Character screen counts it: rent and bills, salaries from his companies.
-  const { in: income, out: costs, tax } = yearlyMoney(sheet, player, { press: pressOfficerOf(world)?.salary || 0 });
+  const { in: income, out: costs, tax } = yearlyMoney(sheet, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date) });
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
   const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;

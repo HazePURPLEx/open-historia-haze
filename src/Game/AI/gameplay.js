@@ -550,6 +550,7 @@ import { runDays } from "../../runtime/countryDays.js";
 import { landOf } from "../../runtime/warLand.js";
 import { readPowerLine } from "../../runtime/powerLines.js";
 import { liveWars, warOpsOf } from "../../runtime/wars.js";
+import { settleUnits } from "../../runtime/unitsMade.js";
 import { skipWarsBlock, splitArmyLines, warEvents } from "../../runtime/warsTold.js";
 import { sinceLastSkipBlock } from "../../runtime/sinceLastSkip.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../../runtime/countrySums.js";
@@ -11990,6 +11991,8 @@ const applySimulationResult = async ({
       nextWorld = withSumsYours(withSumsOnRecord(nextWorld, country), country);
     }
     if (nextWorld.countrySums === undefined) delete nextWorld.countrySums;
+    // Fighters of his own an Action of his made (runtime/unitsMade.js).
+    if (normalizeArray(result.loop.given.units).length) nextWorld = settleUnits(nextWorld, normalizeString(baseGame.country), result.loop.given.units).world;
   }
 
   // Permanent compact Stats history: snapshots only the numeric sheets that
@@ -22490,7 +22493,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, ...(stands.length ? { stands } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);

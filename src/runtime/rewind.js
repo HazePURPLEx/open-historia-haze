@@ -14,7 +14,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // 2026-12-22, "Records in the save"). Left out, going back took back what he said and left the vote where he had pushed it.
   "votes", "countrySums", "regions", "laws",
   // What he has told a war to do, which nothing has carried out yet (hisPart.js).
-  "warOrders"]);
+  "warOrders",
+  // The units he has made (units.js).
+  "hisUnits"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
