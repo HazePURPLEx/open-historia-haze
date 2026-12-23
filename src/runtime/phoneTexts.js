@@ -13,6 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
+import { robotNamed, robotTexting } from "./robotPeople.js";
 import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
@@ -171,6 +172,8 @@ export const resolveTextName = (world, from) => {
   }
   const exact = people.find((person) => fold(person.name) === key);
   if (exact) return exact.name;
+  // (A robot of his that can text goes by its own name, before anybody's first name.)
+  if (robotTexting(world, said)) return robotNamed(world, said).name;
   const byFirst = people.filter((person) => fold(person.name).split(" ")[0] === key);
   if (byFirst.length === 1) return byFirst[0].name;
   const byRole = people.filter((person) => person.role.split(",").map(fold).some((part) => part && (part === key || part === `his ${key}`)));

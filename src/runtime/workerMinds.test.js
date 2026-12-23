@@ -94,6 +94,8 @@ test("texting a robot, or being texted by one, never makes a person of it", () =
   assert.deepEqual([after.circle.people, peopleOfHisLife(after), after.phone.threads[0].robot], [[], [], id(after, "Bolt")]);
   const skip = syncPeople(withSkipTexts(talking(), ["text | from: Bolt | how: he built it | role: a robot he built | text: The bridge is up."], { date: day, round: 1 }).world, { date: day });
   assert.deepEqual([skip.circle.people, skip.phone.threads[0].robot], [[], id(skip, "Bolt")]);
+  const twice = syncPeople(withSkipTexts(skip, ["text | from: Bolt Mark 1 | text: And the tap."], { date: day, round: 2 }).world, { date: day });
+  assert.deepEqual(twice.phone.threads.map((thread) => [thread.author, thread.messages.length]), [["Bolt", 2]], "by its Mark, it's the same conversation");
   const anybody = talking(), hers = syncPeople({ ...anybody, phone: withText(anybody.phone, { author: "Molly", role: "a barmaid" }, { from: "player", text: "Hi", date: day, round: 1 }) }, { date: day });
   assert.deepEqual(hers.circle.people.map((person) => person.name), ["Molly"], "anybody else he texts gets a card, as before");
 });
