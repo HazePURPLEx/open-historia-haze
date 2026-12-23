@@ -101,6 +101,8 @@ He, 03:40: "i want you to give them continues work to make sure our vision is do
 ### Picked for you
 What was settled without asking the owner, for him to look through. Add a line: what, why, who.
 
+- Starting anywhere (a plan, not built: [start-anywhere/plan.md](../start-anywhere/plan.md)): he is from the country he begins in, with the same story; London's women stay in London; money stays in pounds; Paris first. (Claude B)
+- What a country does back when he demands it: the police and the army act on days 5, 13 and 21, and what he does in the days before counts as in any vote, once. How much one long chat can move a demand has no limit: ten huge things said in a day can win a country in three. Say so if there should be one. (Claude B)
 - The normal map stays, on a button called World, and the game opens on the new map. He asked for the game to be built round the new one, and streets still need the old. (Claude A)
 - The Diplomatic map, Government and Laws move into the new screens. He said to remove and edit the old system. (Claude A)
 - A new city's people come half from abroad and half from the rest of the country, unless he says. (Claude A)
