@@ -66,4 +66,9 @@ export const RUSSIA = Object.freeze([
     doings: ["Sat outside a hospital until they let her read the list", "Found one of them alive, and wouldn't let go of his sleeve", "Baked for the guards", "Was called an agent on the news, and wore the word on a badge", "Drove over the border with a priest and a tin of soup", "Took a call from a general at midnight, and it was to thank her"],
     asks: [["Let me help you look"], ["Tell me what the boys told you"], ["Stand with me in front of a camera", "owes"], ["Drop it", "his"]],
     secret: "Her own son is one of the ones who gives the orders." }),
+  made("ru-timofeeva", "Rita Timofeeva", "Union leader, a tractor works in the Urals", KPRF, "Chelyabinsk", 2, { wants: "The wages that are written on the slip", stuck: "The works has been told to make something that isn't tractors",
+    opening: "She'll ask what your people are paid, to the rouble.",
+    doings: ["Stopped the line with a whistle that had been her mother's", "Took the director's chair out to the yard and sat in it till he came for it", "Got four months' pay out of him, and a goose", "Read the new contract aloud, the secret parts too", "Taught the night shift to skate", "Voted for nobody and wrote why on the paper"],
+    asks: [["Walk me round the works"], ["Tell me what they're making there now"], ["Stop the line for me", "owes"], ["Bring me the drawings", "his"]],
+    secret: "She signed the paper that says she never saw what they're making." }),
 ]);
