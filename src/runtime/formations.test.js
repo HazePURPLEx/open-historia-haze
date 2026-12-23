@@ -204,3 +204,45 @@ test("a country in two wars comes out the same however he skips, whichever of th
   const whole = plain(play(w, [80]));
   for (const cuts of [[7, 23, 50], Array(16).fill(5), Array(80).fill(1)]) assert.equal(plain(play(w, cuts)), whole, `${cuts.length}`);
 });
+
+// --- And what she found the second time ------------------------------------------------------------------------------------------------------
+test("more of his can go to an army of his that holds land; and the same thing told twice is one", () => {
+  const w = play(say(world({ hisUnits: [unit("Titans", 90000), unit("Ghosts", 20000)] }), { do: "march", country: "Small", name: "Titans", as: "The Vanguard" }), [30]);
+  assert.ok(took(w).length > 0 && own(w).status === "active");
+  const more = say(w, { do: "march", country: "Small", name: "Ghosts", as: "The Vanguard" }, AFTER(30));
+  assert.deepEqual([more.warOrders.length, more.warOrders[0].war], [1, own(w).id]);
+  const once = say(w, { do: "send", war: own(w).id, country: "The Vanguard", name: "Ghosts", count: "500" }, AFTER(60));
+  assert.equal(say(once, { do: "send", war: own(w).id, country: "The Vanguard", name: "Ghosts", count: "500" }, AFTER(60)).warOrders.length, 1);
+});
+
+test("an Action's lines go by their days, and the old let go before the new are made", () => {
+  const days = [{ date: AFTER(5), impacts: { actionIds: ["a-1"] } }, { date: AFTER(9), impacts: { actionIds: ["a-2"] } }], said = (w, lines) => splitArmyLines(w, lines, { events: days, orders: ["a-1", "a-2"], from: START, to: AFTER(20), land });
+  const anew = said(world(), ["army | do: lose | name: Titans | action: a-1", "army | do: make | name: Titans | count: 5000 | action: a-1"]);
+  assert.equal(settleUnits(world(), ME, anew.units).world.hisUnits.find((one) => one.name === "Titans").made.reduce((all, lot) => all + lot.count, 0), 5000);
+  const remade = said(formed("line", "Titans front"), ["army | do: form | name: The Hammer | who: Ghosts front | action: a-2", "army | do: march | country: Small | name: The Hammer | action: a-1"]);
+  assert.deepEqual(remade.ops.filter((op) => op.do === "march").map((op) => op.force.name), ["Titans"]);
+});
+
+test("on its way it goes as it is made up now; at war it can't be broken up; and a new leader takes nothing from a reserve", () => {
+  const coming = sent("line", "Titans front, Ghosts sides"), now = say(coming, { do: "form", name: "The Hammer", who: "Titans front, Echo Legion behind" });
+  assert.deepEqual(now.warOrders.map((one) => [one.do, one.force.name, one.force.form.spot]), [["march", "Titans", "front"], ["march", "Echo Legion", "back"]]);
+  const at = play(coming, [5]);
+  assert.match(withWarOrder(at, { do: "disband", name: "The Hammer" }, { date: AFTER(5), player: ME }).problem, /Bring it home first/);
+  const strong = world({ hisUnits: [unit("Titans", 250000), unit("Ghosts", 20000)] }), waiting = play(sent("line", "Titans front, Ghosts reserve", "Kane", strong), [10]);
+  const called = { ...waiting, wars: waiting.wars.map((war) => ({ ...war, fight: { ...war.fight, help: war.fight.help.map((one) => (one.force.name === "Ghosts" ? { ...one, called: AFTER(9) } : one)) } })) };
+  assert.equal(rowOf(play(say(called, { do: "form", name: "The Hammer", by: "him" }, AFTER(10)), [1], AFTER(10)), "Ghosts").called, AFTER(9));
+  // A war that is over stays as it was fought.
+  const ended = { ...waiting, wars: waiting.wars.map((war) => ({ ...war, status: "ended", endedDate: AFTER(10) })) }, { ops } = by(ended, ["do: form | name: The Hammer | as: wall"]);
+  assert.ok(runDays(ended, { from: AFTER(10), to: AFTER(12), land, given: { wars: ops } }).world.wars[0].fight.help.every((one) => one.force.form.shape === "line"));
+});
+
+test("whatever he has and however long its name is, the wars take no more of the AI than he agreed", () => {
+  for (const [letters, many] of [["Guard", 3], ["Guard", 20], ["The Royal Volunteer Regiment of the Eastern Coast and Harbour", 12]]) {
+    const names = Array.from({ length: many }, (_, at) => `${letters} ${at + 1}`), all = world({ hisUnits: names.map((name) => ({ ...unit(name, 9000), what: "Volunteers from the coast, changed in my lab over a winter." })) });
+    let w = say(all, { do: "form", name: `${letters} Army`, as: "pincer", parts: names.map((name, at) => ({ id: unit(name).id, count: 4000, spot: ["front", "side", "back", "reserve"][at % 4] })) });
+    for (const country of ["Small", "Friend"]) w = say(w, { do: "march", country, name: country === "Small" ? `${letters} Army` : names[0], as: `${letters} Host` });
+    w = play(w, [30]);
+    const told = warsForAdvisor(w, { date: AFTER(30), player: ME, home: "Far" }).length, skips = [true, false].map((orders) => skipWarsBlock(w, w, { from: AFTER(30), to: AFTER(60), home: "Far", orders }).length);
+    assert.ok(told <= 2170 && skips.every((size) => size <= 2140), `${letters} ${many}: ${told}, ${skips}`);
+  }
+});

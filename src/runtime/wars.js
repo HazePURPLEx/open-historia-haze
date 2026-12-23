@@ -39,7 +39,7 @@ import { defendersOf } from "./alliances.js";
 import { crisesOf, sumsOf, withSumsAt, withSumsBegun } from "./countrySums.js";
 import { armyOf, weightOf, withArmies, worthOf } from "./warForces.js";
 import { contractsOf } from "./stateContracts.js";
-import { CUT_OFF, goesIn, PLACES, reshaped, ROUND, shapeOn, standsIn, THROUGH, waits, wearsIn } from "./formations.js";
+import { CUT_OFF, goesIn, PLACES, regrouped, reshaped, ROUND, shapeOn, standsIn, THROUGH, waits, wearsIn } from "./formations.js";
 import { cityOf, doesIt, HEALS, hiddenOf, holdsOf, paceOf, wearsOf } from "./units.js";
 import { kmApart } from "./warLand.js";
 import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
@@ -419,9 +419,10 @@ const withOrder = (world, land, op, date) => {
   if (op.do === "march") return marched(world, land, op, date);
   // A formation of his that fights another way, wherever it is: in a war, or on its way to one.
   if (op.do === "shape") {
-    const next = (row) => reshaped(row, op.force.form, date), waiting = list(world.warOrders);
-    return { ...world, ...(waiting.length ? { warOrders: waiting.map((one) => (["send", "march"].includes(one.do) ? reshaped(one, op.force.form) : one)) } : {}),
-      wars: list(world.wars).map((war) => (war.fight ? { ...war, fight: { ...war.fight, help: list(war.fight.help).map(next) } } : war.part ? { ...war, part: list(war.part).map(next) } : war)) };
+    // (And it is the last word on it: one he pressed before is taken over.)
+    const next = (row) => reshaped(row, op.force.form, date), waiting = list(world.warOrders).filter((one) => !(one.do === "shape" && one.force?.form?.id === op.force.form.id));
+    return { ...world, ...(list(world.warOrders).length ? { warOrders: regrouped(waiting, op.force.form.id, op.members).map((one) => (["send", "march"].includes(one.do) ? reshaped(one, op.force.form) : one)) } : {}),
+      wars: list(world.wars).map((war) => (!LIVE.has(war.status) ? war : war.fight ? { ...war, fight: { ...war.fight, help: list(war.fight.help).map(next) } } : war.part ? { ...war, part: list(war.part).map(next) } : war)) };
   }
   // Some of his that his Action let go, who were in a war or on their way: that many fewer of them there.
   if (op.do === "fewer") {
