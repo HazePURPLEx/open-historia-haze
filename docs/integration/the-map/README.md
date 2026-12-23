@@ -96,7 +96,7 @@ Agreed here before anyone builds. To change it, change it here and say so on the
 |---|---|
 | `provincesOf(world)` | `[{ id, country, name, areas, holder }]`, the same object until something in it changes |
 | `mapLayers(world)` | `[{ key, name, only?, countries?, value(id), kind: "ramp" or "two sides", say(value) }]`: every button at the top. **The screen names no stat** |
-| `provinceView(world, id)` | `{ name, country, holder, note, rows: [{ key, name, say, change, line? }], war, damage: { value, word } or null, cities, his: [{ kind, name, say, open }] }` |
+| `provinceView(world, id)` | `{ name, country, holder, note, rows: [{ key, name, say, change, line?, bar? }], war, damage: { value, word } or null, cities: [{ name, people, lng, lat }], his: [{ kind, name, say, open }] }`. `change`: "up", "down" or "", which the card shows as an arrow. `line`: its past values, oldest first, for the small line. `bar`: 0 to 100, for a row the picture draws as a bar (Economy, Living, Support, Stability, Influence). `cities`: the biggest first |
 | `countryView2(world, country)` | the same shape for a country, from `countryTold.js` and `warsTold.js` |
 | `warFilm(before, after, warId)` | `[{ date, going, holders, armies, strikes, said }]`, a day each, ending exactly where `after` is |
 | `changedSince(world)` | ids that moved in the last skip, the most first |
