@@ -28,6 +28,7 @@ import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
 import { droppedThreads } from "./lifeThreads.js";
 import { normalizeVotes, votesMoved } from "./votes.js";
+import { jobText } from "./workers.js";
 import { normalizeSums } from "./countrySums.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
@@ -297,6 +298,20 @@ const characterNotes = (beforeRaw, afterRaw) => {
     if (was.wearing !== now.wearing) notes.push(`${now.wearing ? "Now wearing" : "No longer wearing"}: ${text(now.name, 60)}`);
     if (Boolean(was.carried) !== Boolean(now.carried) && !now.wearing && !was.wearing) notes.push(`${now.carried ? "Now on him" : "No longer on him"}: ${text(now.name, 60)}`);
     if (!same(without(was, ["quantity", "category", "wearing", "carried", "lastWorn"]), without(now, ["quantity", "category", "wearing", "carried", "lastWorn"]))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
+  }
+  // What he built, and his robots (workers.js): one finished, renamed, sent to a job, or with something done.
+  const builds = compare(b.builds, a.builds, (r) => text(r.id, 60) || fold(r.name));
+  for (const r of builds.added) notes.push(`Workshop: + ${text(r.name, 60)}`);
+  for (const r of builds.removed) notes.push(`Workshop: − ${text(r.name, 60)}`);
+  for (const [was, now] of builds.changed) {
+    const name = text(now.name, 60);
+    if (was.name !== now.name) notes.push(`${text(was.name, 60)} is called ${name} now`);
+    if (was.status !== now.status) notes.push(`${name}: ${now.status === "ready" ? (was.status === "broken" ? "mended" : "finished") : `Mark ${now.mark} begun`}`);
+    if ((was.count || 1) !== (now.count || 1)) notes.push(`${name}: ${was.count || 1} → ${now.count || 1}`);
+    if (!same(was.job, now.job)) notes.push(`${name}: ${now.job ? jobText(now.job) : "no job now"}`);
+    if (now.coming && !same(was.coming, now.coming)) notes.push(`${name}: ${now.coming.count} more on the bench`);
+    const did = list(now.history).at(-1);
+    if (was.name === now.name && was.status === now.status && did && !same(did, list(was.history).at(-1))) notes.push(`${name}: ${text(did.text, 120)}`);
   }
   for (const [key, label] of [["businesses", "Business"], ["powers", "Power"]]) {
     const diff = compare(b[key], a[key], (r) => fold(r.name));

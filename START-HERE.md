@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **23 Dec · Robots with jobs (robots, first half).** A robot is a Workshop build with a job, a count and a history (`src/runtime/workers.js`), on a page of its own under Business. Squads are one record. A skip's story may only say what one did; its history is written from the events that name it. [Report](docs/integration/robots-built/README.md).
 - **23 Dec · How Britain is doing (piece 3).** Fifteen numbers under five headlines, moved by the news, by him and by each other (`src/runtime/countryParts.js`, `countrySums.js`), with a page under Politics. New shared pieces: the "what changed" card (`src/runtime/whatChanged.js`, a row in `SYSTEMS`) and the count of what waits for him (`src/runtime/waiting.js`). [Report](docs/integration/the-country/README.md).
 - **22 Dec · Businesses by the month (piece 2, B-49).** Every business does its books on the 1st, 8th, 15th and 22nd (`src/runtime/businessDays.js`), so it comes to the same however he skips. [Report](docs/integration/business-by-the-month/README.md).
 - **22 Dec · A leader with the powers of one (piece 2, B-47).** Who leads a country is read off its own record, and whatever changes it is noticed (`src/runtime/leadersChanged.js`; a system joins in `PARTS`). A new leader starts with the country's first support. An office of his gives him its laws, is shown, told to the AI and can be resigned (`src/runtime/hisOffice.js`). [Report](docs/integration/new-leader/README.md).

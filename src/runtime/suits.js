@@ -30,7 +30,7 @@ export const suitWorn = (character) => suitsOf(character).find((suit) => suit.id
 export const fittableBuilds = (character, { suitId = "", slot = "" } = {}) => {
   const fitted = new Set(suitsOf(character).flatMap((suit) => Object.entries(suit.slots)
     .filter(([key]) => !(suit.id === suitId && key === slot)).map(([, name]) => fold(name))));
-  return list(character?.builds).filter((build) => build?.status === "ready" && !fitted.has(fold(build.name)));
+  return list(character?.builds).filter((build) => build?.status === "ready" && !build.companion && !build.job && !fitted.has(fold(build.name)));
 };
 
 const withSuits = (character, suits) => ({ ...character, suits });

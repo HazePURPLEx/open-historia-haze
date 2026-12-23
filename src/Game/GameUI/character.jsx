@@ -54,6 +54,7 @@ import { politicsView } from "./politics/model.js";
 import { PoliticsPage } from "./politics/PoliticsPage.jsx";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { WorkshopTab } from "./workshopTab.jsx";
+import { RobotsTab } from "./robotsTab.jsx";
 import { SuitsPanel } from "./suits.jsx";
 import { AisPanel } from "./ais.jsx";
 import { keepsBedroom } from "../../runtime/bedroom.js";
@@ -480,7 +481,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
   const groups = TAB_GROUPS.map(([group, title, pages]) => {
     if (group === "politics" && !canBrowsePolitics) return null;
-    const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (!mirrorFormOf(key) || hers[mirrorFormOf(key)]) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
+    const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (!mirrorFormOf(key) || hers[mirrorFormOf(key)]) && (key !== "book" || hisVoice)).filter(([key]) => (key !== "workshop" && key !== "robots") || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
     if (!shown.length) return null;
     return { group, title, shown, first: shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0] };
   }).filter(Boolean);
@@ -614,6 +615,10 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
           <WorkshopTab character={sheet} builds={sheet.builds || []} fortune={fortune} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} date={game?.gameDate || ""} game={game} />
           {/* His AIs and their jobs (ais.jsx). */}
           <AisPanel sheet={sheet} ventures={ventures} locked={locked} busy={busy} write={write} />
+        </>)}
+        {tab === "robots" && (<>
+          {heading("Robots")}
+          <RobotsTab sheet={sheet} locked={locked} busy={busy} fileLine={fileLine} write={write} date={game?.gameDate || ""} onWorkshop={() => openTab("workshop")} onClose={onClose} />
         </>)}
         {tab === "powers" && (<>
           {heading("Powers")}

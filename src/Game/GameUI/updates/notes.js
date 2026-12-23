@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // His robots (runtime/workers.js, GameUI/robotsTab.jsx; HazePURPLEx, 2026-12-23: "Robots").
+  {
+    id: "2026-12-robots-with-jobs",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Robots with jobs",
+      items: [
+        "Your robots have a page of their own: Character, under Business: Robots. Look in the box under your workbench first.",
+        "Give one a job in your own words, and a place or a person if you like. It keeps at it until you change it, and its card remembers what it did.",
+        "Build as many as you want at once. They're a squad with one name, one job and one card, and each one's parts are paid for.",
+        "Tell your Advisor the rest: \"send ten of them to the hospital\", \"put Atlas on the door\", \"build me twenty more\".",
+        "None of them breaks, gets lost or turns on you unless you write it.",
+        "Things you built before are still in your Workshop. Any of them can be made a robot from the new page.",
+      ],
+    }],
+  },
   // The country's fifteen numbers (runtime/countryParts.js, countrySums.js), its page and the "what changed" card (HazePURPLEx,
   // 2026-12-22: "pretty much yes to all").
   {

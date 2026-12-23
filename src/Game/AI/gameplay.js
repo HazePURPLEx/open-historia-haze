@@ -323,8 +323,9 @@ const directLawRule = (world, game) => {
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
+import { canBuild, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
@@ -11269,6 +11270,11 @@ const applySimulationResult = async ({
       : { world: worldWithImpacts, notes: [] };
     recordEffectsApplied ||= Boolean(filedHoldings.changed);
     worldWithImpacts = filedHoldings.world;
+    // What an Action of his began in the period is finished in it too, where its days have passed: the sheet was settled before the
+    // Action was filed, so forty robots begun on the 8th for the 10th were still on the bench on 3 June (found 2026-12-23).
+    if (worldWithImpacts.character?.builds?.length) worldWithImpacts = { ...worldWithImpacts, character: withBuildsDone(worldWithImpacts.character, normalizeString(nextGame.gameDate)) };
+    // What his robots were in, by the period's own events (runtime/workers.js).
+    if (workersOf(worldWithImpacts.character).length) worldWithImpacts = { ...worldWithImpacts, character: withWorkerDeeds(worldWithImpacts.character, recordEvents) };
     // The texts people in his life sent him during the period, from the same lines (runtime/phoneTexts.js).
     if (keepsPerson(worldWithImpacts) && skipLines.length) {
       const texted = withSkipTexts(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
@@ -21094,7 +21100,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // What the player wrote as already happened, apart from his orders (promptContext.js buildHappenedOrdersBlock),
           // in every part of a long skip that has some left to tell (B-16): the block stood in the first part alone.
           !context.amend ? [buildHappenedOrdersBlock(ordersLeft), ordersLeft.some((action) => action.kind !== "chat") && !isFinalSegment ? laterPartRule(segmentTarget) : ""].filter(Boolean).join("\n") : "",
-          !context.amend ? hisRecordsBlock(ordersLeft, { ventures: keepsVentures(bundle.world) }) : "",
+          !context.amend ? hisRecordsBlock(ordersLeft, { ventures: keepsVentures(bundle.world), workers: canBuild(bundle.world?.character) }) : "",
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
