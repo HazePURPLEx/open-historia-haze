@@ -35,13 +35,14 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
     const leads = samePerson(one.name, leader.name), led = one.weight === 5 && fold(one.role) === title;
     return leads ? { ...one, role: leader.title || one.role, weight: 5 } : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : one;
   });
+  const died = list(profile?.died);
   const has = (name) => cast.some((one) => samePerson(one.name, name));
   const ruling = parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id));
   // Those the record names that nobody has written up: who leads it and who heads the state, with what the country itself is after.
   const written = [[leader.name, leader.title || "Leader", ruling[0]?.name || "", list(profile?.goals)[0], list(profile?.domesticPressures)[0]], [nameOf(government.headOfState), "Head of state", "", "", ""]]
     .filter(([name], at, all) => name && !has(name) && all.findIndex(([other]) => samePerson(other, name)) === at)
     .map(([name, role, party, wants, stuck]) => ({ id: `record:${fold(name).replace(/[^\p{L}\p{N}]+/gu, "-")}`, name, real: true, role, party, province: "", weight: role === "Head of state" ? 2 : 5, wants: clean(wants), stuck: clean(stuck), opening: "", doings: [], asks: MEET, leans: {} }));
-  return [...written, ...cast].flatMap((one) => {
+  return [...written, ...cast].filter((one) => !died.some((name) => samePerson(name, one.name))).flatMap((one) => {
     const card = cardOf(one.name), { wants, soFar, owes } = card ? wantOf(card) : {};
     if (card && GONE.has(card.status)) return [];
     const his = Boolean(card) && worksForHim(card), party = parties.find((each) => [each.name, each.shortName].some((name) => fold(name) && fold(name) === fold(one.party)));

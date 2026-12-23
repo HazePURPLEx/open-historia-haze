@@ -49,7 +49,7 @@ export const LIFE_OFFICE_OPS = Object.freeze(["replace-leader", "set-party-leade
 // i18n-ignore: model instructions.
 export const LIFE_OFFICE_RULE = [
   "[Who Holds Office]",
-  "When an event of this answer changes who holds an office (a head of state or of government dies, resigns, is removed or is succeeded; a party chooses a new leader), it writes officeChanges, one line an office: country~headOfState, headOfGovernment or partyLeader~who now holds it~party (partyLeader only). Any event may. No other political change comes with it unless his orders or an election due in this answer bring it.",
+  "When an event of this answer changes who holds an office (a head of state or of government dies, resigns, is removed or is succeeded; a party chooses a new leader), it writes officeChanges, one line an office: country~headOfState, headOfGovernment or partyLeader~who now holds it~party (partyLeader only)~died (if whoever held it before has died). Any event may. No other political change comes with it unless his orders or an election due in this answer bring it.",
 ].join("\n");
 
 const hasAny = (object, keys) => keys.some((key) => {

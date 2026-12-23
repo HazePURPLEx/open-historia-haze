@@ -8,7 +8,9 @@ import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 import { normalizeWorldState } from "./gameState.js";
+import { peopleInPower } from "./inPower/known.js";
 import { officeChangeOps, recordOfficeChange, withOfficeChanges } from "./officeChanges.js";
+import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { settleGeneratedPoliticalEvent, movesSeats } from "../Game/AI/politicalClaimRepair.js";
 
 const world65 = async () => {
@@ -52,7 +54,7 @@ test("1. life skips are told the exact shape of every political operation, and t
   const lifeBranches = gameplay.match(/if \(life && orders\) \{[\s\S]*?\n {2}if \(calm\)/)[0];
   assert.equal((lifeBranches.match(/POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE/g) || []).length, 2);
   assert.match(gameplay, /const LIFE_LEVER_LINES = Object\.freeze\(\[.*"• officeChanges"/);
-  assert.match(gameplay, /"• officeChanges \\"<country's current full name>~<headOfState\|headOfGovernment\|partyLeader>~<who now holds it>~<the party, partyLeader only>\\"/);
+  assert.match(gameplay, /"• officeChanges \\"<country's current full name>~<headOfState\|headOfGovernment\|partyLeader>~<who now holds it>~<the party, partyLeader only>~<died, if whoever held it before has died>\\"/);
   const schemas = readFileSync(new URL("../Game/AI/gameplaySchemas.js", import.meta.url), "utf8");
   assert.match(schemas, /officeChanges: \{ type: "string" \}/);
 });
@@ -87,4 +89,21 @@ test("2. what a report told and the record missed can be recorded by hand, nothi
   assert.match(recordOfficeChange(world, { polityKey: "United Kingdom", office: "partyLeader", name: "X", party: "Nobody's Party" }).error, /no party "Nobody's Party"/);
   const time = readFileSync(new URL("../Game/GameUI/time.jsx", import.meta.url), "utf8");
   assert.match(time, /event\.politicalOutcomeIncomplete === true && <RecordOfficeChange countries=\{Array\.isArray\(event\.concerns\) \? event\.concerns : \[\]\} \/>/);
+});
+
+test("a change of office can say that whoever held it before has died, and the record keeps it", () => {
+  const world = () => ({ politicalActors: { byPolity: { "United Kingdom": { polityKey: "United Kingdom", politicalSystem: { type: "constitutional_monarchy" }, leader: "David Cameron", government: { headOfState: "Queen Elizabeth II", headOfGovernment: "David Cameron" }, parties: [] } } } });
+  for (const line of ["United Kingdom~headOfGovernment~Theresa May~~died", "United Kingdom~headOfGovernment~Theresa May~died"]) {
+    const before = world(), { ops, unresolved } = officeChangeOps(before, line);
+    assert.deepEqual(unresolved, []);
+    for (const packed of ops) assert.ok(applyPoliticalActorOperation(before, { ...JSON.parse(packed.argsJson), op: packed.op, polityKey: packed.polityKey }).applied);
+    const actor = before.politicalActors.byPolity["United Kingdom"];
+    assert.equal(actor.government.headOfGovernment.name, "Theresa May");
+    assert.deepEqual(actor.died, ["David Cameron"], line);
+    assert.ok(!peopleInPower(before, "United Kingdom", { date: "2016-08-01" }).some((one) => one.name === "David Cameron"), "and Power has nobody dead in it");
+  }
+  // (One who only stepped down is still about.)
+  const after = recordOfficeChange(world(), { polityKey: "United Kingdom", office: "headOfGovernment", name: "Theresa May" }).world;
+  assert.equal(after.politicalActors.byPolity["United Kingdom"].died, undefined);
+  assert.equal(peopleInPower(after, "United Kingdom", { date: "2016-08-01" }).find((one) => one.name === "David Cameron").role, "Was Prime Minister");
 });

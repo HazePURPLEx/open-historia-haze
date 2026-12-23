@@ -767,6 +767,9 @@ export const applyPoliticalActorOperation = (world, operation, { strictElectionT
       return result({ op, error: "replace-leader requires a leader name/object." });
     }
     const before = actor.government && typeof actor.government === "object" ? actor.government : {};
+    // Whoever held it before has died, where the change says so (officeChanges.js): kept, as nothing else on the record would say it.
+    const last = clean(before[office]?.name ?? before[office]);
+    if (operation.died === true && last) actor.died = [...new Set([...asArray(actor.died), last])].slice(-40);
     actor.government = { ...before, [office]: cloneValue(leader) };
     // The head of state is the record's leader, and holds that office (politicalActors.js leaderOfOffices).
     if (office === "headOfState") actor.leader = { ...(typeof leader === "string" ? { name: clean(leader) } : cloneValue(leader)), office };

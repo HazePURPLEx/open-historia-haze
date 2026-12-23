@@ -5,7 +5,7 @@
 // refused: "office must be headOfState or headOfGovernment" five times for Cameron's death, and May's government as
 // { "primeMinister": "Theresa May" }, emptied and refused (the owner's 6.5 game's log, 2026-12-20).
 //
-// officeChanges are written in the answer one line each, "country~office~name~party" (compact, as the answer's other
+// officeChanges are written in the answer one line each, "country~office~name~party~died" (compact, as the answer's other
 // ledgers are, so every skip's format still fits its ceiling): the country, the office (one of OFFICES, told in the
 // levers and read exactly), the person now in it, and for a party leader the party by its name. Here each becomes the record's own operation,
 // replace-leader or set-party-leader, before the political checks run, so nothing about it is guessed. A party the
@@ -23,12 +23,12 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const list = (value) => (Array.isArray(value) ? value : []);
 const pack = (op, polityKey, args) => ({ op, polityKey, argsJson: JSON.stringify(args) });
 
-// An event's officeChanges as written: lines "country~office~name~party" (the answer's compact form), or objects
-// { polityKey, office, name, party }.
+// An event's officeChanges as written: lines "country~office~name~party~died" (the answer's compact form; `died` where whoever held it
+// before has died), or objects { polityKey, office, name, party, died }.
 export const readOfficeChanges = (value) => (typeof value === "string"
   ? value.split(/\n|;/).map((line) => line.trim()).filter(Boolean).map((line) => {
-    const [polityKey, office, name, party] = line.split("~").map(clean);
-    return { polityKey, office, name, party };
+    const [polityKey, office, name, ...rest] = line.split("~").map(clean), isDied = (part) => part.toLowerCase() === "died";
+    return { polityKey, office, name, party: rest.find((part) => !isDied(part)), ...(rest.some(isDied) ? { died: true } : {}) };
   })
   : list(value));
 
@@ -53,9 +53,9 @@ export const officeChangeOps = (world, changes) => {
       const both = samePerson(holder(office), holder(other)) && !readOfficeChanges(changes).some((one) => one !== change && clean(one?.polityKey) === polityKey && clean(one?.office) === other);
       // And the office keeps what it is called.
       const title = samePerson(clean(actor?.leader?.name ?? actor?.leader), holder(office)) ? clean(actor?.leader?.title) : "";
-      const leader = { name, ...(title ? { title } : {}) };
+      const leader = { name, ...(title ? { title } : {}) }, died = change?.died === true ? { died: true } : {};
       if (both) ops.push(pack("replace-leader", polityKey, { office: other, leader }));
-      ops.push(pack("replace-leader", polityKey, { office, leader }));
+      ops.push(pack("replace-leader", polityKey, { office, leader, ...died }));
       continue;
     }
     const party = politicalPartyMatches(getPoliticalProfile(world, polityKey), clean(change?.party))[0];
