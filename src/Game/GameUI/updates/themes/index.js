@@ -57,6 +57,7 @@ const LIVING_ATLAS_CHROME = { ...DIPLOMATIC_ATLAS_CHROME, button: { ...DIPLOMATI
 const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ffc04a", borderRadius: "999px", color: "#12171c" }, arrow: { background: "#1a2128", border: "1px solid #4d5963", borderRadius: "999px", color: "#f3f1ea" }, dot: { on: "#ffc04a", off: "#4d5963", radius: "999px" }, skip: { color: "#b3bac0" } };
 
 export const THEMES = Object.freeze({
+  riseToPower: { Page: lazy(() => import("./RiseToPower.jsx")), chrome: THE_MAP_CHROME },
   theMap: { Page: lazy(() => import("./TheMap.jsx")), chrome: THE_MAP_CHROME },
   livingAtlas: { Page: lazy(() => import("./LivingAtlas.jsx")), chrome: LIVING_ATLAS_CHROME },
   herTurn: { Page: lazy(() => import("./HerTurn.jsx")), chrome: HER_TURN_CHROME },
