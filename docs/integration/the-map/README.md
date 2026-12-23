@@ -136,7 +136,9 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - Money he spends on a province comes from the country's public money, never his. (Claude B)
 
 ![The general election, won](10-election.webp)
-- A country he demands hits back when he worries it and nothing holds it off (his word, 23 Dec 14:58). It takes robots, breaks up marches and tears up contracts. It never arrests him, and an army of his only goes in when he sends it. (Claude B)
+- A country he demands hits back when he worries it and nothing holds it off (his word, 23 Dec 14:58): it takes robots, breaks up marches, tears up contracts, and then its police come for him (15:37). An army of his only goes in when he sends it. (Claude B)
+- His lawyer is an ordinary one until he picks one of his own people. The game never picks for him, so Livia only is if he has won her round and says so. (Claude B)
+- There is no trial: he is out on bail, and the story takes it from there. (Claude B)
 - The robots they seized are his again if he takes the country or calls it off. If they hold out, they keep them till he does take it. (Claude B)
 - A threat not carried out within thirty days of a refusal, or called off, is taken for a bluff the next time. (Claude B)
 - A movement never shrinks by itself. One he does nothing for has about 3 million behind it after four years; what he does for it is worth far more. (Claude B)
