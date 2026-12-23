@@ -66,180 +66,59 @@ const NEW_UPDATES = [
         "Open a province to see what they're doing there, or press Send robots here. Their job goes with them.",
         "Give a robot a voice, in your own words, and it's in your phone's contacts. Text it, ring it, or tell it what to do next.",
         "Give it a mind: minor, medium, advanced, core, or one of the AIs you've built. One mind can run a whole squad.",
-        "A country your army has taken says so on its card: held by your army, and run by you.",
       ],
     }],
   },
-  // runtime/laterYears.js.
   {
-    id: "2026-12-years-ahead",
-    kind: "minor",
+    // A day's building as one update (it was twelve small cards, of which a device shows four): politics-rework/plan.md "Four ways to the
+    // top", units/plan.md, business-rework/plan.md step 3, good-times, firms-at-home, told-once, told-as-new, on-a-phone, runtime/laterYears.js.
+    id: "2026-12-rise-to-power",
+    kind: "major",
     date: "2026-12-23",
     banners: [{
-      title: "The world after 2016",
-      items: [
-        "The real world used to go quiet when 2016 ended. Now it carries on: storms, fires, rockets, science, sport, crashes and shocks, each on the day it really happened, up to the end of 2025.",
-        "You know what's coming and nobody else does. Buy early, warn people, be there, or stop it.",
-        "If something you've done has already changed it, it doesn't happen the old way.",
-        "Elections and wars aren't on the list: your game works those out for itself. It counts in the game you're already playing.",
+      theme: "riseToPower",
+      scene: "climb",
+      title: "Rise to power",
+      lead: "You start as a citizen nobody has heard of. There are four ways to the top now, and every one of them really gets there.",
+      sections: [
+        { heading: "Stand for something", icon: "flag", items: ["Stand for a council, for Parliament, or to lead a party. Time stops on the day. Lose, and you can stand again.", "Lead the party in power and the country is yours that day. Or win the general election: 650 seats, counted region by region on the map.", "Once you lead, spend the country's money on any province from its card, or call the election early."] },
+        { heading: "Start a movement", icon: "people", items: ["Give it a name, what it stands for and the town it begins in. It grows by itself, faster with rallies and good deeds, and the map shows where it's strong.", "Make it a party and its people vote for it."] },
+        { heading: "Or just take it", icon: "chess", items: ["Make a demand, with whatever you have behind you: people in the streets, robots, what they need, what they owe, a name they fear. You see what you've got against what it takes before you ask.", "Too little, and they laugh. In between, they hit back: raids, marches broken up, contracts torn up, an arrest. Your lawyer gets you out.", "Lead it yourself, or put somebody of yours in front and run it from behind."] },
+        { heading: "All on one screen", icon: "eye", items: ["My standing, in Power, says how you stand and why, how far along each way you are, and what's coming up. Or just tell your Advisor what you want."] },
       ],
-    }],
-  },
-  // runtime/goodTimes.js (docs/integration/good-times/README.md).
-  {
-    id: "2026-12-good-times",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Good times bring customers",
-      items: [
-        "When a country's Economy is better than it was when you began, your businesses there get more customers: up to a quarter more.",
-        "So a big trade deal, or a hundred thousand people working for you, can come back to you as customers.",
-        "Shops, cafés and gyms get more through the door. Apps, brands and firms win more people each month. Bad times never cost you any.",
-        "You can see how many more on each business, and beside Economy on the country's page.",
-      ],
-    }],
-  },
-  // runtime/formations.js; GameUI/power/Formations.jsx (docs/integration/formations/README.md).
-  {
-    id: "2026-12-formations",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Formations",
-      items: [
-        "Put your units, robots and guards together in a formation, with a name and somebody to lead it. It's under Wars in Power, or just tell your Advisor.",
-        "Choose who's in front, at the sides, behind or in reserve. Those in front wear out first, and a reserve waits, fresh, until it's needed.",
-        "Choose how it fights: a line, a spearhead, a pincer, a wall or a reserve. Each really changes the war, and you see it before you send it.",
-        "Change how it fights whenever you like, even at war. It counts from the next day.",
-        "On the map it's one counter with its own name. Come closer and they stand in the shape you chose, and open out as they take ground.",
-        "On a phone, how you stand and the four ways to the top fit one screen. Dark party colours show up, and names on the map keep out from under the buttons.",
-      ],
-    }],
-  },
-  // Game/AI/jumpAnswerShelves.js; runtime/toldOnce.js (docs/integration/told-once/README.md).
-  {
-    id: "2026-12-nothing-lost",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Nothing it writes about you gets lost",
-      items: [
-        "When the story changed something about you or your people but wrote it down in the wrong place, the game threw it away. Now it's kept, on the right page.",
-        "Your Advisor and the story are told the same facts in fewer words, so what's new costs you less to play: your seat, your army, your firms.",
-        "The rules of your story now call you by your name. They used to have a blank where it goes.",
-        "Your story can't take back what you've won. An old rule said a person has no party or government: your seat, your party, your movement and your army are yours.",
-        "Power and your Character page stand beside your Advisor now, not over him, and Escape closes them.",
-      ],
-    }],
-  },
-  // runtime/units.js, unitsMade.js; GameUI/power/UnitDesigner.jsx (docs/integration/units/README.md).
-  {
-    id: "2026-12-design-a-unit",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Design your own units",
-      items: [
-        "Make fighters of your own: people, enhanced humans, clones, robots, anything. Say what they are in your own words. It's under Wars in Power.",
-        "Press what they're good at and see what each is worth, what they cost, and when they're ready. Everything can be five.",
-        "Fast ones move the front further, tough ones last, some take cities, and hidden ones aren't found for weeks. They can heal, fly, cross water and more.",
-        "Send them to help a side, or as an army of your own. Your Advisor can make them too, and an Action gives you them that day.",
-      ],
-    }],
-  },
-  // runtime/movements.js, takeover.js; GameUI/power/MovementPart.jsx, TakePart.jsx (the-map, step 10; politics-rework/plan.md, "Four ways to the top").
-  {
-    id: "2026-12-movements-and-taking-it",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Start a movement, or just take it",
-      items: [
-        "Start a movement: a name, what it stands for and the town it begins in. It's in Power, under My standing. It grows by itself, faster with rallies and good deeds, and the map shows where it's strong. Make it a party and its people vote for it.",
-        "Take a country without a vote: make a demand, with whatever you have behind you. People in the streets, robots, your people inside, what they need, what they owe, a name they fear.",
-        "You see what you've got against what it takes before you ask. Enough, and they give in within days. Too little, and they laugh. In between, they hit back: raids on your robots, marches broken up, contracts torn up.",
-        "They can come for you too. Your lawyer gets you out: a day with one of your own people, a few with an ordinary one. Arrest you, and more people take your side.",
-        "Say what happens if they refuse. A threat they believe keeps them off you. Do it, and they feel it. Let it go, and next time they'll think you're bluffing.",
-        "Lead it yourself, or put somebody of yours in front and run it from behind. A country your own army takes is yours to run as well: its laws and its money.",
-      ],
-    }],
-  },
-  // PoliticalMap/counters.js, armyUnits.js (docs/integration/units/plan.md; HazePURPLEx, 2026-12-23 14:25: "style 2 does look good").
-  {
-    id: "2026-12-counters",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Counters for armies",
-      items: [
-        "The little soldiers are gone. Each part of an army is a counter now: what it is, how many, and a bar for how worn out they are.",
-        "Infantry, tanks, artillery and aircraft each have their own badge. Friends who come to help have their own colour and name.",
-        "Put the pointer on one, or zoom in close, and it opens into a card that says what it's doing.",
-        "From further off each army is one counter. They slide to their next place as land is taken, and the fighting is cleaner too.",
-      ],
-    }],
-  },
-  // runtime/wars.js (ownArmy), hisPart.js; GameUI/power/OwnArmy.jsx (docs/integration/his-own-army/README.md).
-  {
-    id: "2026-12-an-army-of-your-own",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
+    }, {
+      theme: "riseToPower",
+      scene: "army",
       title: "An army of your own",
-      items: [
-        "Send your robots and guards into a country as an army of your own, with a name you give it. It's under Wars in Power, or just tell your Advisor.",
-        "You're told the odds first: what yours are worth, what that country is worth, and who would come to its help.",
-        "Watch it land on the map. Tell it to attack, hold, go home or ask for peace, and send more whenever you like.",
-        "What it takes, it holds, with your army's name on the map. A country it takes does what you say.",
+      lead: "Make fighters of any kind, put them in formation and send them. You give the orders. You never play the war.",
+      sections: [
+        { heading: "Design your own units", icon: "gear", items: ["People, enhanced humans, clones, robots, anything. Say what they are in your own words and press what they're good at. Everything can be five.", "Fast ones move the front further, tough ones last, hidden ones aren't found for weeks. They can heal, fly, cross water and more."] },
+        { heading: "Put them in formation", icon: "wall", items: ["A line, a spearhead, a pincer, a wall or a reserve, with a name and somebody to lead it. Each really changes the war, and you see it before you send it.", "Change how it fights whenever you like, even at war."] },
+        { heading: "Send it into a country", icon: "swords", items: ["You're told the odds first, and who would come to its help. Watch it land, then tell it to attack, hold, go home or ask for peace.", "A country it takes is yours to run: its laws and its money. It's all under Wars in Power."] },
+        { heading: "Counters, not little men", icon: "map", items: ["Each part of an army is a counter: what it is, how many, and how worn out they are. Put the pointer on one, or zoom in, and it says what it's doing.", "They stand along the front, on ground their own side holds, and open out as they take more."] },
       ],
-    }],
-  },
-  // runtime/races.js, inCharge.js; GameUI/power/StandPart.jsx (politics-rework/plan.md, "Four ways to the top"; the-map, steps 6 and 7).
-  {
-    id: "2026-12-stand-and-win",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Stand for something, and win it",
-      items: [
-        "Stand for a council, for Parliament, or to lead a party. Press it in Power, under My standing, or Stand here on a province. Or just tell your Advisor.",
-        "Everything you do before the day moves the vote, and time stops when it comes. Lose, and you can stand again.",
-        "Lead the party in power and the country is yours that day. Lead another one, and win the general election: 650 seats, counted region by region on the map.",
-        "Found a party of your own, or put somebody of yours up instead of you.",
-        "Once you lead a country, spend its money on any province from its card: jobs, hospitals, homes, police, or rebuilding what was hit. You can call the election early too.",
-        "My standing is one screen now: how you stand and why, four ways to the top to press, and what's coming up.",
-      ],
-    }],
-  },
-  {
-    // runtime/firmKnown.js, firmsForSale.js, industry.js, ventures.js suppliedIn (business-rework/plan.md, step 3, "Owning it").
-    id: "2026-12-owning-an-industry",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
+    }, {
+      theme: "riseToPower",
+      scene: "trade",
       title: "Own an industry",
-      items: [
-        "Buy a firm that's already there, in any country and any trade: gyms in France, a farm in Kansas, a bank in Cardiff. Press Buy a firm in Ventures, or tell your Advisor.",
-        "It comes with its people, its places and its customers, and its manager stays. A listed company you take over does too. When a country's having bad times, its firms go at half price.",
-        "Choose what each company is known for: cheap, the best, good to work for, or not to be crossed. Each one changes how it earns, and what the country gets from it.",
-        "Let one of yours supply another, the farm to the cafés. Each one takes a tenth off what it costs to run, up to a quarter.",
-        "Lead a trade and own what supplies it, and that country can't do without you. It counts in how much say you have there.",
+      lead: "Buy the firms that feed yours, in any country, until it can't do without you.",
+      sections: [
+        { heading: "Buy a firm that's already there", icon: "star", items: ["Any country and any trade: gyms in France, a farm in Kansas, a bank in Cardiff. It comes with its people, its places and its customers.", "When a country's having bad times, its firms go at half price. Press Buy a firm in Ventures, or tell your Advisor."] },
+        { heading: "Known for something", icon: "heart", items: ["Cheap, the best, good to work for, or not to be crossed. Each one changes how a company earns, and what the country gets from it."] },
+        { heading: "Own the chain", icon: "gear", items: ["Let one of yours supply another, the farm to the cafés. Each one takes a tenth off what it costs to run, up to a quarter.", "Lead a trade and own what supplies it, and you have a say in how that country is run."] },
+        { heading: "Good times bring customers", icon: "leaf", items: ["When a country's Economy is better than it was when you began, your businesses there get up to a quarter more customers. Bad times never cost you any.", "So the jobs you bring can come back to you. Each business says how many more it has."] },
+        { heading: "Listed companies everywhere", icon: "map", items: ["About half are abroad now: robots in Osaka, medicine in Zurich, ships in Rotterdam. Take one over and it stands on the map where it really is.", "In a game whose market is already open, they stay where they were."] },
       ],
-    }],
-  },
-  // The armies on the Political map (PoliticalMap/battle.js, warScene.js; HazePURPLEx, 2026-12-23, with a film of it: "war doesnt look great").
-  {
-    id: "2026-12-armies-on-the-map",
-    kind: "minor",
-    date: "2026-12-23",
-    banners: [{
-      title: "Armies along the front",
-      items: [
-        "Armies stand along the whole of the front now, and only on ground their own side holds.",
-        "Zoom out and they fold into one war marker.",
-        "There's fire along the line while a war goes on, not only while you watch it.",
-        "Watching a war is slower, so you can follow it.",
+    }, {
+      theme: "riseToPower",
+      scene: "years",
+      title: "The world after 2016",
+      lead: "The real world used to go quiet when 2016 ended. Now it carries on to the end of 2025, each thing on the day it really happened.",
+      sections: [
+        { heading: "You know what's coming", icon: "eye", items: ["Storms, fires, rockets, science, sport, crashes and shocks, and nobody else knows. Buy early, warn people, be there, or stop it.", "If something you've done has already changed it, it doesn't happen the old way. Elections and wars aren't on the list: your game works those out for itself.", "It counts in the game you're already playing."] },
+        { heading: "What you've won stays won", icon: "flag", items: ["Your story can't take back your seat, your party, your movement or your army. An old rule said a person has none of them."] },
+        { heading: "Nothing gets lost", icon: "book", items: ["When the story changed something about you or your people but wrote it in the wrong place, the game threw it away. Now it's kept, on the right page.", "Once something has happened, a deal or a storyline no longer says it's still to come, so it isn't told to you as new a second time."] },
+        { heading: "Easier to read", icon: "phone", items: ["Power and your Character page stand beside your Advisor, not over him, and Escape closes them. On a phone, how you stand and all four ways to the top fit one screen.", "Your Advisor and the story are told the same facts in fewer words, so all this costs you less to play."] },
       ],
     }],
   },

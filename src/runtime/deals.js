@@ -262,7 +262,9 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
     }
     return next;
   });
-  return { deals: normalizeDeals({ ...kept, deals }), payments, notes };
+  // (A next step whose day the period reached has been: it was told as still due at every skip after, BUGS.md B-57.)
+  const passed = (deal) => (isGameDate(deal.next?.date) && diffGameDays(deal.next.date, to) >= 0 ? { ...deal, next: null, ...(deal.next.what && ["talking", "accepted"].includes(deal.status) && !deal.history.some((row) => row.date >= deal.next.date) ? { history: told(deal, deal.next.date, `Due: ${deal.next.what}`) } : {}) } : deal);
+  return { deals: normalizeDeals({ ...kept, deals: deals.map(passed) }), payments, notes };
 };
 
 // By name, as his companies' directors are kept (character.js): a director with a salary.
@@ -271,7 +273,7 @@ const onPayroll = (world, name) => list(world?.character?.businesses).some((firm
 // The same paid into his records: the account it names (a company's own, an identity's, his Fortune), else the one its
 // venture is paid into. { world, notes }
 export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => {
-  if (!normalizeDeals(world?.deals).deals.some((deal) => deal.status === "accepted")) return { world, notes: [] };
+  if (!normalizeDeals(world?.deals).deals.some((deal) => deal.status === "accepted" || deal.next?.date)) return { world, notes: [] };
   const ventures = normalizeVentures(world.ventures).ventures;
   const named = (name) => (name ? ventures.find((one) => fold(one.name) === fold(name)) : null);
   let grown = world.ventures;
@@ -285,7 +287,7 @@ export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => 
   };
   const done = settleDeals(world.deals, from, to, { salaried: name => onPayroll(world, name), isOut: (name) => { const venture = named(name); return !venture || !beforeLaunch(venture); }, joins });
   const notes = [...done.notes];
-  let next = { ...world, deals: done.deals, ventures: grown };
+  let next = { ...world, deals: done.deals, ...(grown ? { ventures: grown } : {}) };
   for (const entry of done.payments) {
     // Someone on his companies' payroll is paid there, never by a deal as well: a CEO's "[DEAL] offer … CEO salary"
     // would pay her twice, or pay him her salary where it does not say who pays (HazePURPLEx's 6.6 save, 2026-12-21).

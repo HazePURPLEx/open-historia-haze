@@ -317,6 +317,19 @@ test("occupations outliving their war are put to the time skip, and only those",
   assert.deepEqual(occupationsAfterTheirWar(rows, { wars: [{ status: "active", sideA: ["Poland"], sideB: ["German Reich"] }] }).map((row) => row.regionId), ["FRA.1_1", "BRT.1_1"]);
 });
 
+test("the land an army of his own holds stays that country's in his hands: no skip makes it the army's own, gives it back or asks", () => {
+  const rows = [
+    { regionId: "LBY.1", name: "Tripoli", sovereign: "Libya", controller: "The Titans", claimants: [] },
+    { regionId: "POL.1_1", name: "Masovia", sovereign: "Poland", controller: "German Reich", claimants: [] },
+  ];
+  const world = { wars: [
+    { id: "own-libya", status: "ended", own: true, his: true, endedDate: "2017-02-06", sideA: ["The Titans"], sideB: ["Libya"], outcome: { lost: ["Libya"] } },
+    { id: "war-pl", status: "ended", endedDate: "1945-05-08", sideA: ["German Reich"], sideB: ["Poland"], outcome: { lost: ["Poland"] } },
+  ] };
+  assert.deepEqual(occupationsAfterTheirWar(rows, world).map((row) => row.regionId), ["POL.1_1"]);
+  assert.deepEqual(occupationsAfterTheirWar(rows, { wars: [{ ...world.wars[0], own: undefined }] }).map((row) => row.regionId), ["LBY.1", "POL.1_1"], "anybody else's, as before");
+});
+
 test("the ended wars with no outcome are put to the time skip under their keys", () => {
   const text = describeWarsAwaitingOutcome([
     { key: "w1", title: "German Reich–Poland War", sideA: ["German Reich"], sideB: ["Poland", "Romania"], ended: "1945-05-08", note: "German unconditional surrender" },
