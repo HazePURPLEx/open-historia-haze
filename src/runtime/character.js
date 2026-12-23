@@ -30,6 +30,7 @@ import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot,
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
+import { keepFor } from "./units.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
@@ -773,11 +774,12 @@ export const delegateLine = (character, name, player = "") => {
 // What his companies pay him a year as their director (from their own accounts).
 // What comes in and goes out a year, all of it: his businesses, jobs, regular money and salaries in; upkeep and regular
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). `press`: his press officer's
-// salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0 } = {}) => {
+// salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). `units`: what the units he made cost to keep
+// (units.js keepAYear). { in, out }
+export const yearlyMoney = (character, player = "", { press = 0, units = 0 } = {}) => {
   const regular = yearlyRegular(character);
   const tax = yearlyTax(character, player);
-  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax + press, tax };
+  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax + press + units, tax };
 };
 // His income tax a year on what the sheet pays him (settleTaxes): his businesses, jobs, salaries and rent; his
 // ventures' own takings and what he pays himself are taxed as they come, apart from this.
@@ -1911,8 +1913,11 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   // to run into): his regular costs first, the upkeep from what is left.
   const has = fortuneOf({ ...world, character: c }, player);
   const can = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity;
+  // (What the units he made cost to keep, units.js: all of it where he can pay it, and where he can't none, so that an army he wrote himself
+  // never leaves him with nothing. Nobody of it leaves him either.)
+  const keeping = keepFor(world?.hisUnits, from, to).map((one) => ({ name: `${one.name}: keeping them`, kind: "cost", amount: -one.amount, days: one.days })), keep = cents(keeping.reduce((sum, line) => sum - line.amount, 0)), kept = keep && keep <= can - regular.out;
   let left = can;
-  const costs = regular.lines.filter((line) => line.amount < 0).map((line) => {
+  const costs = [...regular.lines.filter((line) => line.amount < 0), ...(kept ? keeping : [])].map((line) => {
     const paid = Math.min(-line.amount, left);
     left = cents(left - paid);
     return { ...line, paid: cents(paid), short: paid < -line.amount };
@@ -1973,7 +1978,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days${line.short ? " (not all of it: his money ran out)" : ""}`, amount: -line.paid });
   if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: his money ran out)" : ""}`, amount: -upkeep });
   const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep - regularPaid - property.paid), c.settings.fortuneStat);
-  return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
+  return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out + (kept ? keep : 0) - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
 };
 
 // Tax ("No tax", review, 2026-12-16; "lets do a simple version, keep cash untaxed", HazePURPLEx): a flat percent of

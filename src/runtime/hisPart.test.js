@@ -146,7 +146,8 @@ test("what the Advisor may write: nothing in peace, help for anybody, armies onl
   assert.ok(!/Armies that do as he says|His own/.test(plain));
   assert.match(full, /His own he can send: Sentinels \(40\)/);
   assert.match(full, /Armies that do as he says: Big\./);
-  assert.ok(plain.length < 420 && full.length < 900, `${plain.length}, ${full.length}`);
+  // (A line of it is how a first unit of his own is made: units.test.js.)
+  assert.ok(plain.length < 550 && full.length < 900, `${plain.length}, ${full.length}`);
 });
 
 test("undone, it was never said; and a war's page opens where he has a part in it", () => {

@@ -37,6 +37,7 @@ import { PressTab } from "./press.jsx";
 import { DealsTab, DecisionsTab } from "./deals.jsx";
 import { StorylinesTab } from "./storylines.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
+import { keepAYear } from "../../runtime/units.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
@@ -370,6 +371,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
+const selectUnits = (world) => world?.hisUnits;
 const selectScience = (world) => world?.science ?? null;
 const selectHasMirrors = (world) => Array.isArray(world?.household?.mirrors) && world.household.mirrors.length > 0;
 
@@ -388,6 +390,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
   const person = useRuntimeState("world", selectPerson);
   const schedule = useRuntimeState("world", selectSchedule);
   const ventures = useRuntimeState("world", selectVentures);
+  const units = useRuntimeState("world", selectUnits);
   const science = useRuntimeState("world", selectScience);
   // The women from his past lives, where the scenario has them (mirrorsTab.jsx).
   const hasMirrors = useRuntimeState("world", selectHasMirrors);
@@ -552,7 +555,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet))}</div></div>
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet))}</div></div>
             <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
-            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out)}</div></div>
+            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || ""))}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Regular money")}

@@ -10,8 +10,6 @@ import { leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js";
 import { voteCards, votesOf } from "../../../runtime/votes.js";
-import { forcesOf } from "../../../runtime/hisPart.js";
-import { warCards } from "../../../runtime/warsTold.js";
 
 const clean = (value) => String(value ?? "").trim();
 const DONE = 5, SOON = 4, FAR = 366; // further off than this, a date says more than the days left
@@ -45,7 +43,7 @@ export const powerView = (world, place, { date = "", beats = [], player = "" } =
     mine: people.filter((one) => one.his).map((one) => one.name),
     carriers: people.filter((one) => one.his || one.owes).map((one) => one.name),
     own: place === home || directLawCountries(world, [player]).includes(place),
-    wars: warCards(world).length > 0 || forcesOf(world, { date }).length > 0,
+    wars: true, // (A unit can be designed with no war on, and nobody to send yet.)
     listensTo: (person) => listens(person, grip),
   };
 };

@@ -53,7 +53,7 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
         <select aria-label="Who goes" value={chosen.name} onChange={(event) => { setName(event.target.value); setCount(""); }}>{forces.map((one) => <option key={one.id} value={one.name}>{one.name} ({one.free.toLocaleString("en-GB")})</option>)}</select>
         {chosen.free > 1 && <input aria-label="How many" inputMode="numeric" value={count} placeholder={String(chosen.free)} onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))} />}
         <button type="submit" disabled={busy}>Send them</button>
-      </form> : <p>You have no robots or guards of your own to send yet. Robots come from your Workshop, guards from a security firm.</p>}
+      </form> : <p>You have nobody of your own to send yet. Robots come from your Workshop, guards from a security firm, and you can design a unit of your own.</p>}
       <button type="button" className="oh-power-quiet" onClick={() => onAsk(`I send help to ${names(side)} in ${war.title}: `)}>Send money, arms, food or people instead</button>
     </div>}
     {open === "tell" && <div className="oh-war-form">

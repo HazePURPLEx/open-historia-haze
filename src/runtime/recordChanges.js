@@ -31,13 +31,14 @@ import { droppedThreads } from "./lifeThreads.js";
 import { normalizeVotes, votesMoved } from "./votes.js";
 import { jobText } from "./workers.js";
 import { normalizeSums, withSumsWoundBack } from "./countrySums.js";
+import { normalizeUnits } from "./units.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { regionsMoved, withRegionsBack } from "./regions/days.js";
 import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "offices"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "offices"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -51,7 +52,7 @@ const schedulePlan = (raw) => {
 const NORMALIZE = {
   laws: normalizeLaws,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
-  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders,
+  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits,
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {} };
@@ -95,7 +96,7 @@ const wholeList = (key, idOf) => (now, was) => {
 };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
-  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack,
+  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, hisUnits: wholeList("hisUnits", (row) => row.id),
   // (One a time skip has carried out since is not told again.)
   warOrders: (now, was) => { const had = new Set(normalizeWarOrders(was).map((one) => one.id)); return normalizeWarOrders(now).filter((one) => had.has(one.id)); },
   laws: (_now, was) => normalizeLaws(was),
@@ -540,12 +541,17 @@ const dealsNotes = (beforeRaw, afterRaw) => {
   for (const [, now] of settled.changed) notes.push(`Settled: ${text(now.what, 80)}`);
   return notes;
 };
+// The units he makes and lets go (units.js).
+const unitsMoved = (before, after) => {
+  const was = normalizeUnits(before), now = normalizeUnits(after), all = (unit) => (unit?.made || []).reduce((sum, lot) => sum + lot.count, 0);
+  return [...new Set([...now, ...was].map((unit) => unit.name))].flatMap((name) => { const by = all(now.find((unit) => unit.name === name)) - all(was.find((unit) => unit.name === name)); return by ? [`${Math.abs(by).toLocaleString("en-GB")} ${name} ${by > 0 ? "made" : "let go"}`] : []; });
+};
 const NOTES_OF = {
   domesticEligibility: () => ["Council eligibility confirmed"],
   domesticPolitics: () => ["Political career or office updated"],
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
-  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"],
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
     const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));

@@ -312,7 +312,7 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
 
 // Every record the history keeps (runtime/recordChanges.js RECORD_SECTIONS): one without a label was shown as an empty
 // name, a stray " · ," after the round (HazePURPLEx, 2026-12-11).
-const SECTION_LABELS = { lifeThreads: "Storylines", votes: "Votes", countrySums: "Your country", regions: "The map", warOrders: "Your part in a war", offices: "Who holds office", paths: "Standing orders", advisorOrders: "Advisor orders", household: "Household", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "Inner Circle", government: "Government", domesticPolitics: "Political life", domesticEligibility: "Political eligibility", laws: "Laws", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", sceneDrive: "Drive", phone: "Contact state" };
+const SECTION_LABELS = { lifeThreads: "Storylines", votes: "Votes", countrySums: "Your country", regions: "The map", warOrders: "Your part in a war", hisUnits: "Your units", offices: "Who holds office", paths: "Standing orders", advisorOrders: "Advisor orders", household: "Household", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "Inner Circle", government: "Government", domesticPolitics: "Political life", domesticEligibility: "Political eligibility", laws: "Laws", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", sceneDrive: "Drive", phone: "Contact state" };
 
 // The history: newest first. `sections`: the records this panel keeps, shown first; "All" shows every one.
 export const RecordChangesList = ({ sections = [] }) => {

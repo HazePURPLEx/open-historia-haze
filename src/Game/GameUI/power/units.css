@@ -1,0 +1,101 @@
+/*! Open Historia — designing a unit, to the picture he was shown (docs/integration/units/designer.webp). AGPL-3.0-or-later. */
+.oh-unit { --teal: #39ab98; --card: #12181e; --amber: #ffc04a; }
+.oh-power.oh-unit .ohc-header { border-bottom: none; padding: 1.5rem 4.6rem .4rem 1.8rem; }
+.oh-power.oh-unit h2 { font-size: 1.7rem; }
+.oh-power.oh-unit .oh-power-close { right: 1.6rem; top: 1.3rem; }
+.oh-unit-body { align-content: start; display: grid; flex: 1; gap: 1rem 1.8rem; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); min-height: 0; overflow-y: auto; padding: .9rem 1.8rem 1.6rem; }
+.oh-unit-side, .oh-unit-form { align-content: start; display: grid; gap: 1rem; min-width: 0; }
+.oh-unit-form > *, .oh-unit-two > * { display: block; margin: 0; min-width: 0; }
+.oh-unit-form label > span, .oh-unit-title { color: var(--soft); display: block; font-size: .92rem; font-weight: 600; margin-bottom: .4rem; }
+
+/* How they look on the map. */
+.oh-unit-map { border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; height: 18.4rem; overflow: hidden; position: relative; }
+.oh-unit-map > svg { display: block; height: 100%; width: 100%; }
+.oh-unit-map .land { fill: #418a80; }
+.oh-unit-map .theirs { fill: #b88c4e; }
+.oh-unit-map :is(.glow, .front, .edge) { fill: none; stroke-linejoin: round; }
+.oh-unit-map .glow { stroke: rgba(224, 148, 66, .55); stroke-width: 22; }
+.oh-unit-map .front { stroke: #f7e2b0; stroke-width: 5; }
+.oh-unit-map .edge { stroke: #10151a; stroke-width: 2; }
+.oh-unit-map > div { left: 11%; position: absolute; top: 7%; width: 78%; }
+.oh-unit-map > div > span { color: #f4f1ea; display: block; font-size: .88rem; font-weight: 600; margin: 0 0 .4rem; }
+.oh-unit-counter, .oh-unit-card { background: var(--card); border: 2px solid #f4f1e6; box-shadow: 0 4px 0 rgba(5, 8, 10, .35); box-sizing: border-box; color: #f6f4ed; display: flex; overflow: hidden; }
+.oh-unit-counter { align-items: center; border-radius: 12px; font-size: 1.15rem; font-weight: 700; gap: .7rem; height: 2.8rem; margin-bottom: .95rem; padding: 0 1.4rem 0 0; width: max-content; }
+:is(.oh-unit-counter, .oh-unit-card) i { align-items: center; align-self: stretch; background: var(--teal); display: flex; flex: none; justify-content: center; }
+.oh-unit-counter i { width: 2.7rem; }
+.oh-unit-counter svg { height: 1.8rem; width: 1.8rem; }
+.oh-unit-card { border-radius: 14px; min-height: 6.2rem; }
+.oh-unit-card i { width: 6rem; }
+.oh-unit-card svg { height: 4rem; width: 4rem; }
+.oh-unit-card > div { align-content: center; display: grid; flex: 1; gap: .15rem; min-width: 0; padding: .6rem 1.1rem; }
+.oh-unit-card b { font-size: 1.3rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-power .oh-unit-card em { color: #b9c1c8; font-size: 1rem; font-weight: 600; }
+.oh-unit-card u { background: #eef0f2; border-radius: 4px; display: block; height: .45rem; margin-top: .4rem; }
+:is(.oh-unit-map, .oh-unit-badges, .oh-army-badge) svg path { fill: currentColor; }
+:is(.oh-unit-counter, .oh-unit-card) i { color: #fff; }
+
+/* What they come to. */
+.oh-unit-sums { background: rgba(244, 241, 234, .025); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1.1rem; }
+.oh-unit-sums > div { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; padding: .38rem 0; }
+.oh-unit-sums span { color: var(--soft); }
+.oh-unit-sums b { font-weight: 700; text-align: right; }
+.oh-power .oh-unit-sums p { border-top: 1px solid var(--line); font-size: .88rem; margin-top: .5rem; padding-top: .6rem; }
+.oh-power .oh-unit-make button { background: var(--amber); border: none; border-radius: 12px; color: #14181c; font-size: 1.1rem; font-weight: 800; min-height: 3.4rem; width: 100%; }
+.oh-power .oh-unit-make button:disabled { opacity: .4; }
+.oh-power .oh-unit-make p { margin-top: .5rem; text-align: center; }
+
+/* What he fills in. */
+.oh-power .oh-unit-form :is(input, select, textarea) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .16); border-radius: 11px; box-sizing: border-box; color: var(--ink); font: inherit; font-size: 1.02rem; margin: 0; min-height: 3rem; padding: .6rem .95rem; width: 100%; }
+.oh-power .oh-unit-form textarea { line-height: 1.45; min-height: 4.9rem; resize: vertical; }
+.oh-unit-form ::placeholder { color: rgba(244, 241, 234, .42); }
+.oh-unit-form option { background: #171b20; }
+.oh-power .oh-unit-form .oh-unit-own { margin-top: .6rem; }
+.oh-unit-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.oh-unit-form label + .oh-unit-chips { margin-top: -.3rem; }
+.oh-power .oh-unit-chips button { background: rgba(244, 241, 234, .03); border: 1px solid rgba(244, 241, 234, .16); border-radius: 999px; color: var(--ink); font-size: .95rem; font-weight: 600; min-height: 2.5rem; padding: .35rem 1.05rem; }
+.oh-power .oh-unit-chips button[aria-pressed=true] { border-color: var(--amber); color: #ffd27a; }
+.oh-power .oh-unit-chips button[data-full][aria-pressed=true] { background: var(--amber); color: #14181c; }
+.oh-unit-badges { display: grid; gap: .55rem; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.oh-power .oh-unit-badges button { align-items: center; background: rgba(244, 241, 234, .025); border: 2px solid rgba(244, 241, 234, .1); border-radius: 12px; color: #d3d8dd; display: flex; justify-content: center; min-height: 3.6rem; padding: .3rem; }
+.oh-power .oh-unit-badges button[aria-checked=true] { background: var(--teal); border-color: #f4f1e6; color: #fff; }
+.oh-unit-badges svg { height: 2.4rem; width: 2.4rem; }
+.oh-unit-goods { display: grid; gap: .1rem 1.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oh-unit-good { align-items: center; display: flex; gap: .6rem; }
+.oh-unit-good > span { flex: 0 0 7.4rem; font-size: .98rem; font-weight: 600; }
+.oh-unit-good > div { display: flex; flex: 1; }
+.oh-power .oh-unit-good button { background: none; border: none; border-radius: 6px; flex: 1; min-height: 2.1rem; padding: 0 .13rem; }
+.oh-unit-good i { background: rgba(244, 241, 234, .13); border-radius: 6px; display: block; height: .62rem; }
+.oh-unit-good [data-on] i { background: var(--amber); }
+.oh-unit-two { display: grid; gap: 1.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Who he has, by their badge (OwnArmy.jsx). */
+.oh-army-badge { align-items: center; background: #2f8f80; border-radius: 9px; color: #fff; display: flex; flex: none; height: 2.6rem; justify-content: center; width: 2.6rem; }
+.oh-army-badge svg { height: 1.8rem; width: 1.8rem; }
+.oh-power .pol-line.oh-army-line { align-items: center; }
+.oh-power .pol-line.oh-army-line > span { align-items: center; display: flex; flex: 1; gap: .75rem; max-width: none; min-width: 0; }
+.oh-power .pol-line.oh-army-line > b { align-items: center; display: flex; flex-wrap: wrap; gap: .1rem .9rem; justify-content: flex-end; }
+.oh-power .oh-army-line .oh-power-badge { margin-left: 0; }
+
+@media (max-width: 860px) {
+  .oh-power.oh-unit .ohc-header { padding: .9rem 4rem .3rem 1rem; }
+  .oh-power.oh-unit h2 { font-size: 1.35rem; }
+  .oh-power.oh-unit .oh-power-close { right: .8rem; top: .7rem; }
+  .oh-unit-body { gap: 1rem; grid-template-columns: minmax(0, 1fr); padding: .6rem 1rem 1.2rem; }
+  .oh-unit-side { display: contents; }
+  .oh-unit-map { height: 16rem; order: 1; }
+  .oh-unit-form { order: 2; }
+  .oh-unit-sums { order: 3; }
+  .oh-unit-make { order: 4; }
+  .oh-unit-map > div { left: 6%; width: 88%; }
+  .oh-unit-card i { width: 5rem; }
+  .oh-unit-card svg { height: 3.4rem; width: 3.4rem; }
+  .oh-unit-goods { grid-template-columns: minmax(0, 1fr); }
+  .oh-power .oh-unit-good button { min-height: 2.6rem; }
+  .oh-unit-good > span { flex-basis: 8rem; }
+  .oh-unit-badges { gap: .45rem; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .oh-unit-two { gap: .8rem; }
+  .oh-power .pol-line.oh-army-line { flex-wrap: wrap; gap: .1rem 1rem; }
+  .oh-power .pol-line.oh-army-line > span { flex: 1 1 13rem; }
+  .oh-power .pol-line.oh-army-line > b { margin-left: auto; }
+  .oh-power .oh-unit-form textarea { min-height: 6.4rem; }
+}
