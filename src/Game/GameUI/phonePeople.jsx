@@ -27,7 +27,7 @@ const groupsOf = (circle, household, character) => {
     ["Exes", at("ex")],
     ["Others", [...household.brides, ...household.girlfriends, ...household.contacts].filter((person) => !carded.has(person.name.toLowerCase())).map((person) => ({ name: person.name, title: person.job || person.met || "" }))],
     // (His robots with a voice: runtime/workers.js.)
-    ["Robots", talkersOf(character).map((robot) => ({ name: robot.name, title: jobText(robot.job), role: "a robot he built" }))],
+    ["Robots", talkersOf(character).filter((robot) => !carded.has(robot.name.toLowerCase())).map((robot) => ({ name: robot.name, title: jobText(robot.job), role: "a robot he built" }))],
   ].filter(([, people]) => people.length);
 };
 const PersonRow = ({ person, right = null, onOpen }) => (

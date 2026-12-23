@@ -120,7 +120,8 @@ test("a robot is where its job is: by a thing of his, a town, a province, a coun
   assert.match(where({ what: "digs", place: "Libya" }).id, /^Libya\|/);
   assert.equal(where({ what: "drives her", with: "Imogen Thursfield" }).id, L);
   const docks = (home) => robotsWhere({ person: { home }, character: { builds: [robot("Atlas", { job: { what: "unloads", place: "the Leeds canal docks" } })] } }, { ...ground, life })[0].id;
-  assert.deepEqual([docks(UK), docks("France")], [Y, ""], "a town of his own country, named in it");
+  assert.deepEqual([docks(UK), docks("France")], [Y, Y], "a town named in it");
+  assert.equal(where({ what: "drives them", with: "the nurses in Leeds" }).id, Y);
   assert.equal(where(null).id, L, "one with no job is with him");
   assert.deepEqual([where({ what: "digs", place: "the old Blackmoor pit" }).id, where({ what: "digs", place: "the old Blackmoor pit" }).lost], ["", "the old Blackmoor pit"]);
   assert.equal(where(null, { status: "broken" }), undefined);
@@ -147,4 +148,22 @@ test("sent where he clicks, its job goes with it, and there is where it is found
   assert.deepEqual([waits.what, waits.place], ["Waiting there", "Yorkshire"]);
   assert.ok(withRobotsSent(world, { id: Y, name: "Bench" }).problem);
   assert.ok(withRobotsSent(world, { id: Y, name: "Nobody" }).problem);
+});
+
+test("a place is read as somebody who lives there means it, and left off where it could be somewhere else", () => {
+  const read = (place, more = {}) => robotsWhere({ person: { home: UK }, character: { builds: [robot("Atlas", { job: { what: "works", place } })] } }, { find: () => null, provinceAt: ground.provinceAt, life: { ...life, things: [], towns: [], ...more } })[0].id.replace(`${UK}|`, "");
+  const right = { Newcastle: "North East", "St James's Park, Newcastle": "North East", "the turkey farm, Norfolk": "East of England", Kent: "South East", Richmond: "London", Birmingham: "West Midlands", Washington: "United States|Washington DC", Boston: "United States|Massachusetts", "the port of Rotterdam": "Netherlands|Rotterdam", "São Paulo": "Brazil|Sao Paulo", Mexico: "Mexico|Mexico City", "Liverpool docks": "North West", home: "London", "Normandy, France": "France|Normandy" };
+  for (const [place, id] of Object.entries(right)) assert.equal(read(place), id, place);
+  for (const place of ["Oxford Street", "the shop on Oxford Street", "Liverpool Street station", "Manchester Square", "outside Parliament", "the garage", "everywhere"]) assert.equal(read(place), "", place);
+  const friend = { things: [{ kind: "circle", name: "Georgia", lng: -0.1, lat: 51.5 }, { kind: "business", name: "Normandy Robotics", lng: -0.1, lat: 51.5 }, { kind: "home", name: "Mayfair penthouse", lng: -0.1, lat: 51.5 }] };
+  assert.deepEqual([read("Georgia", friend), read("Normandy", friend), read("his penthouse in Mayfair", friend)], ["Georgia|Tbilisi", "France|Normandy", "London"]);
+});
+
+test("away is away by whatever name, and one ordered off can't be sent somewhere else", () => {
+  const war = { id: "w", title: "The War", status: "active", sideA: ["Russia"], sideB: ["Ukraine"], startedDate: "2016-07-01", fight: { on: "2016-07-10", help: [{ side: 1, by: "Zed", what: "15 Atlas", thousands: 1, from: "2016-07-01", his: true, condition: 100, force: { kind: "robots", id: "atlas", name: "Atlas", count: 15, each: 10 } }] } };
+  const world = (name) => ({ character: { builds: [robot(name, { id: "atlas", count: 40, job: { what: "guards", place: "Leeds" } })] }, wars: [war] });
+  for (const name of ["Atlas", "Longshoremen"]) assert.equal(robotsWhere(world(name), { ...ground, life })[0].count, 25, name);
+  const going = { ...world("Atlas"), wars: [{ ...war, fight: { ...war.fight, help: [] } }], warOrders: [{ id: "o", war: "w", do: "send", date: "2016-07-20", country: "Ukraine", side: 1, count: 40, thousands: 4, force: { kind: "robots", id: "atlas", name: "Atlas", count: 40, each: 10 } }] };
+  assert.equal(robotsWhere(going, { ...ground, life })[0].count, 40, "still at home until they go");
+  assert.deepEqual(canSend(going), []);
 });

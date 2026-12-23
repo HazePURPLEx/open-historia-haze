@@ -32,7 +32,7 @@ export const plansWith = (schedule, name, today) => normalizeSchedule(schedule).
     && plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === fold(name)));
 
 // What whoever writes is told of the rest of the answer. i18n-ignore: the model's instructions, never shown.
-export const textAskLines = (world, author, { date = "", him = "him", first = false, call = false } = {}) => {
+export const textAskLines = (world, author, { date = "", him = "him", first = false, call = false, robot = false } = {}) => {
   const thread = author ? textThreadWith(world?.phone, author) : null;
   const others = list(world?.phone?.threads).filter((entry) => entry?.style && fold(entry.author) !== fold(author)).slice(-6);
   const foldable = textsToFold(thread, { player: him });
@@ -44,13 +44,14 @@ export const textAskLines = (world, author, { date = "", him = "him", first = fa
       : thread?.style
       ? `YOUR TEXTING STYLE, which never changes: ${thread.style}. Give it back in "style" as it is.`
       : `"style": how you always text, in under 15 words, from who you are, your age and your work (length, capitals, punctuation, emojis or none, abbreviations, how quickly you get to the point).${others.length ? ` Plainly unlike these: ${others.map((entry) => `${entry.author}: ${entry.style}`).join("; ")}.` : ""}`,
-    `PLANS: "planAction" is "made" only when both of you have now agreed, in these texts, to meet or do something on a particular day, and your own text may be the one that agrees. An offer, a maybe, or a question nobody has answered is "none". "changed" when you both move one you have, "cancelled" when either of you calls it off. Then planWhat (a few words: "Dinner at Lokal"), planDate (YYYY-MM-DD), planTime ("21:00", or morning, afternoon, evening or night where no time was said) and planWhere. Otherwise "none" and the rest empty.${first ? " He has not answered yet, so never \"made\" here." : ""}${days ? ` The days: ${days}.` : ""}`,
-    "FEELINGS: \"feeling\" is \"warmer\" or \"colder\" only where what he has just texted truly changes how you see him; most texts change nothing (\"same\"). feelingWhy: why, in a few words, as you would put it yourself.",
-    call ? "\"photo\": leave it empty." : "PHOTOS: \"photo\" is what a photo you send with this shows, in one plain sentence, only where he asked for one or you would truly send one (your dog, the view, what you are wearing out): most texts have none. Everyday and clothed, never nude or sexual.",
+    // (A robot he built has none of a person's: robotPeople.js.)
+    robot ? "\"planAction\": \"none\". \"feeling\": \"same\". \"photo\": leave it empty." : `PLANS: "planAction" is "made" only when both of you have now agreed, in these texts, to meet or do something on a particular day, and your own text may be the one that agrees. An offer, a maybe, or a question nobody has answered is "none". "changed" when you both move one you have, "cancelled" when either of you calls it off. Then planWhat (a few words: "Dinner at Lokal"), planDate (YYYY-MM-DD), planTime ("21:00", or morning, afternoon, evening or night where no time was said) and planWhere. Otherwise "none" and the rest empty.${first ? " He has not answered yet, so never \"made\" here." : ""}${days ? ` The days: ${days}.` : ""}`,
+    robot ? "" : "FEELINGS: \"feeling\" is \"warmer\" or \"colder\" only where what he has just texted truly changes how you see him; most texts change nothing (\"same\"). feelingWhy: why, in a few words, as you would put it yourself.",
+    robot ? "" : call ? "\"photo\": leave it empty." : "PHOTOS: \"photo\" is what a photo you send with this shows, in one plain sentence, only where he asked for one or you would truly send one (your dog, the view, what you are wearing out): most texts have none. Everyday and clothed, never nude or sexual.",
     foldable
       ? `"memory": some of your older texts with him are about to be put away. Write, in under 120 words, what you would still remember of them together with what you remember already: what was said that matters, promises, jokes you share, anything he told you about himself. The texts:\n${foldable.lines}`
       : "\"memory\": leave it empty.",
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 };
 
 // The same of a plan, for a group chat. i18n-ignore: the model's instructions, never shown.

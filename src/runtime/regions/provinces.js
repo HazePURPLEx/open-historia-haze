@@ -97,6 +97,28 @@ export const placeNamed = (name, country = "") => {
   const live = (one) => one.people || tableProvince(one.id).people * (one.area ? 0.01 : 1), best = first.sort((a, b) => live(b) - live(a))[0];
   return best ? { id: best.id, area: best.area } : null;
 };
+// A place as somebody of a country means it: a province, or a town by its whole name or the one there whose name begins with it
+// ("Newcastle", of Newcastle upon Tyne), whichever has more people. { id, people } or null, `people` 0 where nobody has counted.
+export const placeWithin = (name, country) => {
+  const key = fold(name), here = (one) => fold(one.id.split("|")[0]) === fold(country);
+  if (!key || !country) return null;
+  const [provinces, said, cities, areas, towns] = named(), whole = [provinces, said].flatMap((kind) => kind.get(key) || []).find(here);
+  if (whole) return { id: whole.id, people: tableProvince(whole.id).people };
+  const own = (cities.get(key) || []).filter(here), longer = [...cities].filter(([city]) => city.startsWith(`${key} `) || city.startsWith(`${key}-`)).flatMap(([, rows]) => rows).filter(here);
+  const best = [...own, ...(longer.length === 1 ? longer : [])].sort((a, b) => (b.people || 0) - (a.people || 0))[0] || [areas, towns].flatMap((kind) => kind.get(key) || []).find(here);
+  return best ? { id: best.id, people: best.people || 0 } : null;
+};
+// The same for anywhere in the world: a city of `least` people or more, the biggest of its name, or a name only one place has. { id, people } or null.
+export const placeAbroad = (name, least = 300000) => {
+  const key = fold(name), [provinces, said, cities, areas, towns] = named();
+  if (!key) return null;
+  const all = cities.get(key) || [], big = all.filter((one) => one.people >= least).sort((a, b) => b.people - a.people)[0];
+  if (big) return { id: big.id, people: big.people };
+  const only = (kinds) => { const ids = new Set(kinds.flatMap((kind) => kind.get(key) || []).map(({ id }) => id)); return ids.size === 1 ? { id: [...ids][0], people: kinds.includes(provinces) ? tableProvince([...ids][0]).people : 0 } : null; };
+  return only([provinces, said]) || (all.length ? null : only([areas, towns]));
+};
+// Whether any place of the world's own has that name.
+export const isPlaceName = (name) => named().some((kind) => kind.has(fold(name)));
 // The cities the map draws in a province, the biggest first: [{ name, area, lng, lat, people }], `people` null where nobody has counted.
 let towns = null;
 export const citiesIn = (id) => {

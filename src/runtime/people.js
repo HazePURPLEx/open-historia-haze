@@ -25,7 +25,7 @@
 // rather than replacing it. Nothing anyone wrote is dropped: the first sync of an old save joins what each list said.
 // A card he removed is not made again from her contact (circle.synced marks it gone) until a card of that name is
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
-import { withRobotTexts } from "./workers.js";
+import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
 import { ageNumber, ageOn, bornFromAge } from "./ages.js";
@@ -169,7 +169,7 @@ export const syncPeople = (given, { date = "" } = {}) => {
   const phone = world.phone && typeof world.phone === "object" ? world.phone : null;
   const contacts = list(household?.contacts);
   const profiles = list(household?.profiles);
-  // (A conversation with a robot of his is with no person, and goes by the name the robot has now: workers.js.)
+  // (A conversation with a robot of his is with no person: robotPeople.js.)
   const threads = list(phone?.threads).filter((thread) => !thread?.robot);
   const recordAt = new Map([...list(household?.girlfriends).map((record) => [foldName(record?.name), { stage: "girlfriend", record }]), ...list(household?.brides).map((record) => [foldName(record?.name), { stage: "wife", record }])]);
   if (!list(circle.people).length && !recordAt.size && !contacts.length && !profiles.length && !threads.length && !circle.synced) return world;

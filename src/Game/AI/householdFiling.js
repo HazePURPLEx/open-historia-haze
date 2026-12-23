@@ -15,6 +15,7 @@ import { applyFilingSteps, filingReplay, prepareFilingSteps, rejectedTurn, valid
 import { proposalsOf, heldNote, marksAsked, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
 import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
+import { robotLinesOut } from "../../runtime/robotPeople.js";
 import { mutateWorldState, readEventsState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -133,7 +134,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   // The events his storylines are worked out from, only where the reply lets one go.
   const threadEvents = advisor && !fromSkip && /\[STORYLINES?\]/i.test(text) ? await readEventsState().catch(() => []) : null;
   return world => {
-    let shown = text, notes = [];
+    // (A line that would make a person of a robot he built files nothing, and says so: runtime/robotPeople.js.)
+    const clear = robotLinesOut(world, text);
+    let shown = clear.text, notes = [];
+    const told = (filed) => [filed, ...clear.notes].filter(Boolean).join("\n\n");
       // Only the keepers the records name, and the Advisor, write to them; a cult's channel its own members alone (its
       // head announces a promotion there).
       const household = normalizeHousehold(world?.household);
@@ -143,10 +147,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
-          const done = fileReply(household, text, { date, reports: true, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
+          const done = fileReply(household, clear.text, { date, reports: true, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
           return { ...done, reply: withoutReportBlocks(done.reply) };
         })()
-        : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
+        : fileReply(household, clear.text, { date, reports: advisor, sceneId, sceneParticipants, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
       // The character sheet is the Advisor's alone to change.
       const sheetOnly = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the Warlord's Ledger on it (runtime/warlordsLedger.js): his enemies and his turf, the Advisor's too.
@@ -226,10 +230,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         notes.push(...forms.notes);
         if (forms.changed) { after = forms.world; household2 = null; }
       }
-      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: restored(shown), notes: [] };
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [] };
       // Ages as their cards keep them, brought up to today (runtime/people.js settleAges).
       const next = settleAges(withHouseholdStats(household2 ? { ...after, household: household2 } : after, player), date);
-      return { world: next, reply: restored(shown), notes };
+      return { world: next, reply: told(restored(shown)), notes };
   };
 };
 

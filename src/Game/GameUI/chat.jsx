@@ -4625,12 +4625,13 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
         setMessageAnyoneError("");
         try {
             assertNoTurnRunning();
-            let target = "";
+            let target = "", robot = "";
             await mutateWorldState((world) => {
                 const made = withContact(world, { name, who, player: playerCountry });
-                target = made.name;
+                target = made.name; robot = made.robot || "";
                 return made.made ? made.world : null;
             });
+            if (robot) throw new Error("That's a robot you built. Give it a voice and text it from your phone.");
             if (!target) throw new Error("Give them a name.");
             const folded = target.toLowerCase();
             const open = chatsRef.current.find((chat) => chat?.status !== "closed" && Array.isArray(chat?.countries)
