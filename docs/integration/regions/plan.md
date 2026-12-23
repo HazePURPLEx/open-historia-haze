@@ -78,6 +78,34 @@ He asked (02:29): "what would be a good reperesntion of our senario, our timetra
 - Slowly, by itself: a place well below its country loses a few people a year to one above it.
 - Every size is a first guess. `runDays` counts it, so that a skip cut in two comes to the same.
 
+## Built to last
+He asked (03:00): "can we future proof it. If we built new cities for example and popuations increased would stats increase?" Yes. **A region's figures come from what is in it, so whatever is added later counts by itself.** Nothing below may need a change to the map, the card or the sums.
+
+**Cities are read, not copied.** The game already keeps a city that an event or an Action builds, removes, renames or changes the size of (`markerOps` build, remove, rename, population; `world.markers`, `world.cityPopulations`). A region reads those by where they stand.
+
+| What happens | What moves |
+|---|---|
+| **A new city** | It shows on the flat map and on its region's card. The region's people go up by its size. Work comes with it: some jobs at once, the rest over about two years. What the region makes is its people times what each makes, so its economy goes up too, and Britain's with it |
+| **Where its people come from** | As the event or Action says. From abroad, or grown there: the country's total goes up. From elsewhere in the country: the total holds and the other regions go down. Not said: half and half |
+| **A city grows or shrinks** | Its region by the same number. A city is never counted twice: the region's people are the city's and everybody else's |
+| **A city is destroyed** | The people who got away move to the regions next to it. The rest are gone from the total |
+| **A port, power station, university, railway** | Work and economy where it stands, by its size. The same one path as his factories |
+| **Years go by** | Each country's people grow or fall at its real rate from 2016, shared by region. Nothing stands still for ten years |
+| **Land changes hands** | A region keeps its own people, figures and past, and goes to its new country's total. Part of one taken: it is split along the areas |
+| **A new country** | Made out of the regions it takes. It has a colour, a card and a total the same day |
+| **Regions joined, split or renamed** | By a list in the scenario or by an Action. The past goes with the areas |
+| **Land that wasn't there** (an island he builds, a base on the Moon) | A region of its own, with a shape or, with none, as a dot |
+
+**Rules for the builder**
+- Areas have ids and never change. A region is a list of areas and a name. Figures are kept by region, shapes in a file of their own: either can be replaced without the other.
+- No country, city or stat is named in the engine. Britain is the first entry in a list.
+- Colours are given out by the rule (no two neighbours alike), so a new country gets one by itself.
+- **More never hurts him:** a new city he builds doesn't put his region's people out of work. Its jobs catch up.
+- An Action says a number, and that is the number.
+- The AI is asked for nothing new: a skip already writes what was built. Check with his real wording that a city he orders is really put on the map, as was done for places taken (B-48). A story that says it was built and a map that doesn't show it is a bug.
+
+**Tests:** build a city of 500,000 in Yorkshire: 5.39 million becomes 5.89 million, made there goes up, Britain's total follows. Take it away again: back to where it was. Do it in one skip and in four: the same. Hand Yorkshire to France and back: nothing lost. Run ten years with nobody doing anything: people within a hundredth of the real 2016 to 2026 rate.
+
 ## Every country
 | | Which | How |
 |---|---|---|
