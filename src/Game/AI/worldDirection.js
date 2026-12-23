@@ -217,6 +217,25 @@ export const validateScriptedEventBindings = (events, due) => {
     return missing.length ? "Missing scriptedBeat bindings: " + missing.join(", ") + ". Bind each eligible ID to its one generated event; preserve distinct follow-up events and their impacts. Do not repeat a telling." : "";
 };
 
+// An answer sometimes starts an event's title with the id it was to put in scriptedBeat ("[cal-2016-04-21-prince-dies] Prince is
+// found dead", BUGS.md B-53). A known id in its square brackets is taken off the title and the text, and is the event's own where
+// it names none. By the calendar's ids alone, never the look of the words. How many were cleaned.
+export const withoutBeatIds = (events, beats) => {
+    const ids = asArray(beats).map((beat) => asText(beat?.id)).filter(Boolean);
+    let cleaned = 0;
+    for (const event of asArray(events)) {
+        for (const field of ["title", "description"]) {
+            const said = event?.[field];
+            const found = typeof said === "string" && said.includes("[") ? ids.filter((id) => said.includes(`[${id}]`)) : [];
+            if (!found.length) continue;
+            event[field] = found.reduce((text, id) => text.split(`[${id}]`).map((piece, index) => (index ? piece.replace(/^ /, "") : piece)).join(""), said).trim();
+            if (!asText(event.scriptedBeat) && found.length === 1) event.scriptedBeat = found[0];
+            cleaned += 1;
+        }
+    }
+    return cleaned;
+};
+
 // A provider's tag is a reference, not the authority to fire a beat. Prefer
 // an exact ID, then a uniquely truncated ID; keep one source per eligible beat.
 // Missing beats are materialized by ensureScriptedEvents, as in the old native

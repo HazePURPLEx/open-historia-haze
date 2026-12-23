@@ -4,6 +4,7 @@
 //
 //   [PUSH] vote: EU referendum | side: Remain | size: large | what: … | as: … | secret: yes       a side in a vote (votes.js)
 //   [COUNTRY] place: United Kingdom | part: support | way: down | size: small | lasts: fades | on: … | why: …   a country's number (countrySums.js)
+//   army | do: attack | war: … | country: … | size: large | place: … | action: …                      a war (warsTold.js): a skip's only, by the word
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //
 // From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
@@ -20,6 +21,7 @@ export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
 const FORMS = {
   push: { parts: ["vote", "side", "size", "what", "as", "secret", "action"], about: "what" },
   country: { parts: ["place", "part", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
+  army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "action"], about: "why" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };
 const KINDS = Object.keys(FORMS);
@@ -43,7 +45,7 @@ export const readPowerLine = (line) => {
     if (said) row[said[1].toLowerCase()] = clean(said[2], form.most);
     else row[SIZES.includes(fold(part)) || fold(part) === "wins" ? "size" : form.about] ??= clean(part);
   }
-  for (const key of ["size", "way", "part"]) if (row[key]) row[key] = fold(row[key]);
+  for (const key of ["size", "way", "part", "do"]) if (row[key]) row[key] = fold(row[key]);
   if ("secret" in row) row.secret = /^(yes|true)$/i.test(row.secret);
   // An id set off as the list of Actions sets it ("(a12)", "[a12]").
   if (row.action) row.action = row.action.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");

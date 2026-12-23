@@ -10,6 +10,8 @@ import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { groupsOnTerritory, isPersonGroup, normalizeGroups, playerGroupKey, playerIsPerson } from "../../runtime/groups.js";
 import { homeCountriesOf, normalizePerson, withHome } from "../../runtime/person.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { feelingOf, sumsOf } from "../../runtime/countrySums.js";
+import { CountryTab } from "./power/CountryTab.jsx";
 import { extendBounds } from "./eventFocus.js";
 import { showEventOnTimeline, warTimelineEventId, warTimelineEventOpensWar } from "./turnReveal.js";
 import { isPolityLandless, mutateWorldState, readGameData, readWorldStateView, writeWorldState } from "../../runtime/gameState.js";
@@ -839,12 +841,24 @@ const PersonStatsView = ({ world, displayCurrency }) => {
 
 // The person's National tab: the figures of the country he lives in (runtime/person.js homeOf), read-only, as its own
 // card has them. A country whose figures nobody has assessed yet is opened on its own card, which assesses them.
+// A country whose fifteen numbers the game keeps (runtime/countrySums.js) is shown by them, as its page on the Character screen
+// shows it, and the older figures wait below until he opens them.
+const showsTheCountry = (world, country) => Boolean(country && world) && (Boolean(sumsOf(world, country)) || (normalizePerson(world.person).home === country && Boolean(feelingOf(world, country))));
+const TheCountry = ({ world, place, date, older, onOlder }) => (
+    <div style={{ marginTop: "0.85rem" }}>
+    <section className="oh-politics" aria-label="The country"><CountryTab world={world} place={place} date={date} /></section>
+    <button type="button" className="oh-tap-row" aria-expanded={older} onClick={onOlder} style={{ ...refreshMenuButtonStyle, marginTop: "0.75rem" }}>{older ? "Hide the older figures" : "Show the older figures"}</button>
+    </div>
+);
+
 const HomeNationalView = ({ world, definition, displayCurrency, shared, date, round }) => {
     const person = normalizePerson(world?.person);
     const home = person.home;
     const sheets = world?.countryStats || {};
     const key = home ? Object.keys(sheets).find((name) => name.toLowerCase() === home.toLowerCase()) : "";
     const sheet = key ? sheets[key] : null;
+    const [older, setOlder] = useState(false);
+    const kept = showsTheCountry(world, home);
     const openHome = () => window.dispatchEvent(new CustomEvent(OPEN_COUNTRY_STATS_EVENT, { detail: { country: home } }));
     if (!home) {
         return <div style={{ ...cardStyle, color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", marginTop: "0.85rem" }}>Choose where you live on the Politics tab to see its national stats here.</div>;
@@ -855,7 +869,8 @@ const HomeNationalView = ({ world, definition, displayCurrency, shared, date, ro
         <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.74rem" }}>Where you live: <span data-no-translate style={{ color: "#fff", fontWeight: 750 }}>{home}</span></div>
         <button type="button" className="oh-tap-row" onClick={openHome} style={{ background: "none", border: "none", color: "#93c5fd", cursor: "pointer", fontSize: "0.72rem", fontWeight: 700, padding: 0 }}>Open its card</button>
         </div>
-        {definition?.custom && sheet ? (
+        {kept && <TheCountry world={world} place={home} date={date} older={older} onOlder={() => setOlder(!older)} />}
+        {kept && !older ? null : definition?.custom && sheet ? (
             <CustomStatsSheet
                 key={key}
                 definition={definition}
@@ -1960,6 +1975,8 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     // The ↻ menu, open for one polity only: `step` is "open" or "confirm" (the
     // rebuild asked for, not yet confirmed). Pointing the pane elsewhere closes it.
     const [refreshMenu, setRefreshMenu] = useState({ target: "", step: "" });
+    // The country whose older figures he has opened, below its fifteen numbers.
+    const [olderFor, setOlderFor] = useState("");
     const [sourceReviewAction, setSourceReviewAction] = useState({ target: "", step: "", busy: false, error: "" });
     // On a phone, Back closes the statistics sheet on top, not the advisor under it.
     useBackToClose(advancedOpen, closeAdvanced);
@@ -2704,6 +2721,8 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     const isPlayer = targetCountry && targetCountry.toUpperCase() === String(player.code).toUpperCase();
     // The player plays one person ("Play as a person", runtime/groups.js): his card is a person's, not a country's.
     const isPerson = Boolean(isPlayer && worldSnapshot && playerIsPerson(worldSnapshot, targetCountry));
+    const countryKept = !isPerson && Boolean(worldSnapshot) && playerIsPerson(worldSnapshot, player.code) && showsTheCountry(worldSnapshot, targetCountry);
+    const olderShown = statsView === "economy" && (!countryKept || olderFor === targetCountry);
     // A person's own tabs on another card, or a country's on his, open on Politics instead.
     const viewFits = isPerson ? !["economy", "ranking"].includes(statsView) : !["personal", "home"].includes(statsView);
     useEffect(() => {
@@ -2941,17 +2960,20 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             </div>
 
             <div className="oh-country-content" data-view={statsView}>
+            {statsView === "economy" && countryKept && (
+                <TheCountry world={worldSnapshot} place={targetCountry} date={player.date} older={olderFor === targetCountry} onOlder={() => setOlderFor(olderFor === targetCountry ? "" : targetCountry)} />
+            )}
             {/* Only a real Statistics hold needs a visible notice. Routine
                 progression dates and mechanics do not belong between the
                 country identity and its navigation tabs. */}
-            {statsView === "economy" && sheet?.continuity?.territorialPendingRegionIds?.length > 0 && !sheet?.continuity?.progressionBlocked && (
+            {olderShown && sheet?.continuity?.territorialPendingRegionIds?.length > 0 && !sheet?.continuity?.progressionBlocked && (
                 <div role="status" style={{ fontSize:"0.73rem", lineHeight:1.45, marginTop:"0.8rem",
                     padding:"0.6rem 0.8rem", borderLeft:"3px solid #f59e0b",
                     color:"var(--oh-ui-text, rgba(255,255,255,0.82))",background:"var(--oh-ui-overlay-card, rgba(245,158,11,0.08))",borderRadius:"6px" }}>
                     GDP and population cover assessed territory only. Unassessed regions await valuation; existing readings continue to progress.
                 </div>
             )}
-            {statsView === "economy" && sheet?.continuity?.progressionBlocked && (
+            {olderShown && sheet?.continuity?.progressionBlocked && (
                 <div role="status" style={{
                     borderLeft: "3px solid #f59e0b",
                     background: "var(--oh-ui-overlay-card, rgba(245,158,11,0.08))",
@@ -3005,19 +3027,19 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 <GroupsOnTerritory world={worldSnapshot} targetCountry={targetCountry} isPlayer={Boolean(player.code) && targetCountry === player.code} mapRef={mapRef} viewer={player.code} />
             )}
 
-            {statsView === "economy" && statSheetDefinitionError && (
+            {olderShown && statSheetDefinitionError && (
                 <div style={{ backgroundColor: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "10px", fontSize: "0.8rem", marginTop: "1rem", padding: "0.7rem 0.8rem" }}>
                 {statSheetDefinitionError}
                 </div>
             )}
 
-            {statsView === "economy" && !statSheetDefinitionError && state.status === "loading" && (
+            {olderShown && !statSheetDefinitionError && state.status === "loading" && (
                 <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.82rem", marginTop: "1rem" }}>
                 {state.waiting || heldRequests.includes("sheet") ? "Waiting for the world to finish updating, then compiling national statistics…" : "Compiling national statistics…"}
                 </p>
             )}
 
-            {statsView === "economy" && state.status === "error" && (
+            {olderShown && state.status === "error" && (
                 <div style={{ backgroundColor: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "10px", fontSize: "0.8rem", marginTop: "1rem", padding: "0.7rem 0.8rem" }}>
                 {state.error}
                 <button
@@ -3052,7 +3074,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 </p>
             )}
 
-            {statsView === "economy" && !statSheetDefinitionError && sheet && state.status === "ready" && (
+            {olderShown && !statSheetDefinitionError && sheet && state.status === "ready" && (
                 <>
                 {statSheetDefinition.custom ? (
                     <>

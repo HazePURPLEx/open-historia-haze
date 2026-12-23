@@ -2,7 +2,7 @@
 // Run with: node --test src/runtime/countrySums.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { feelingOf, normalizeSums, statPushOf, sumsOf, supportMoved, withStatPushes, withSumsAt, withSumsBegun, withSumsOnRecord, withSumsSaid, withSumsWoundBack, withSumsYours } from "./countrySums.js";
+import { LEFT_THE_EU, feelingOf, normalizeSums, statPushOf, sumsOf, supportMoved, withNewsCapped, withStatPushes, withSumsAt, withSumsBegun, withSumsOnRecord, withSumsSaid, withSumsWoundBack, withSumsYours } from "./countrySums.js";
 import { polityChanged } from "../../server/polityChanged.js";
 
 const UK = "United Kingdom";
@@ -92,7 +92,7 @@ test("a save from the piece before opens with its Support and Stability as they 
   const kept = sumsOf(old, UK);
   assert.ok(Math.abs(kept.lasting.leader - 2 / 0.7) < 1e-9 && Math.abs(kept.lasting.unity + 1) < 1e-9);
   assert.equal(kept.log[0].what, "a leak");
-  assert.deepEqual(normalizeSums(withSumsAt(old, UK, "2016-05-05").countrySums), normalizeSums(old.countrySums), "and only once");
+  assert.deepEqual(normalizeSums(withSumsAt(old, UK, "2016-05-05").countrySums), normalizeSums(old.countrySums).map((entry) => ({ ...entry, healed: true })), "and only once");
 });
 
 test("an Action sets a part or a headline to a number, and it stays there; nobody else's line can", () => {
@@ -116,4 +116,47 @@ test("the people who work for him lift his country's jobs, by how many they are 
   assert.equal(withSumsYours(one, UK), one, "the same staff count once");
   assert.deepEqual(sumsOf(withSumsYours({ ...one, ventures: { ventures: [] } }, UK), UK).yours, {});
   assert.deepEqual(sumsOf(withSumsBegun({ ...w, person: { home: "France" } }, UK, "2016-01-01"), UK).yours, {}, "and only where he lives");
+});
+
+// BUGS.md B-55 (his own game, 2026-12-23): a Prime Minister shot in the chat left Britain 15 less orderly for good.
+test("what he tells his Advisor heals; only a law, a vote or an Action keeps a country down for good", () => {
+  const kind = (row, how) => statPushOf({ part: "order", way: "down", size: "large", ...row }, { places: [UK], home: UK, date: "2016-02-01", ...how }).push.kind;
+  assert.deepEqual([kind({}, { chat: true }), kind({ lasts: "lasts" }, { chat: true }), kind({ lasts: "fades" }, { chat: true }), kind({ lasts: "lasts" }, { chat: true, law: true })], ["heals", "heals", "fades", "lasts"]);
+  assert.equal(kind({ way: "up", lasts: "lasts" }, { chat: true }), "lasts", "what he does for it may stay");
+  assert.deepEqual([kind({}, { his: true }), kind({}, {}), kind({ lasts: "lasts" }, {})], ["lasts", "fades", "lasts"], "an Action of his and the news as they were");
+  const shot = withStatPushes(begun(), [statPushOf({ part: "order", way: "down", size: "large", why: "he is shot" }, { places: [UK], home: UK, date: "2016-01-01", chat: true }).push], "2016-01-01");
+  assert.equal(sumsOf(shot, UK).lasting.order, undefined);
+  assert.ok(sumsOf(withSumsAt(shot, UK, "2020-01-01"), UK).now.order > 76, "and years on it is nearly gone");
+});
+
+test("a save from before that: what a reply took off with no law in it heals from the day it is opened, once", () => {
+  const at = "2016-06-23";
+  const first = withSumsAt(begun(), UK, at, [{ stat: "stability", way: "down", size: "large", kind: "lasts", what: LEFT_THE_EU, date: at }]);
+  const reply = (w, by, id, more = {}) => {
+    const { countrySums } = withSumsAt(w, UK, at, [{ stat: "order", way: "down", size: by, kind: "lasts", what: `told in ${id}`, date: at }]);
+    return { ...w, countrySums, recordChanges: [...(w.recordChanges || []), { id, source: "Advisor", date: at, sections: ["countrySums"], snapshot: { countrySums: w.countrySums }, ...more }] };
+  };
+  const aged = (w) => ({ ...w, countrySums: w.countrySums.map(({ healed: _new, ...entry }) => entry) });
+  const old = aged(reply(reply(first, "medium", "shot"), "large", "dead"));
+  assert.equal(old.countrySums[0].lasting.order, -21);
+  const kept = sumsOf(old, UK);
+  assert.deepEqual([kept.lasting.order, kept.scar.order], [-6, -15], "the vote's own six stay");
+  assert.equal(kept.now.order, old.countrySums[0].now.order, "nothing jumps");
+  const on = withSumsAt(old, UK, "2016-07-23");
+  assert.equal(on.countrySums[0].healed, true);
+  assert.equal(sumsOf(on, UK).lasting.order, -6, "once");
+  assert.ok(sumsOf(withSumsAt(on, UK, "2021-01-01"), UK).now.order > kept.now.order + 8);
+  // A law passed in the reply, one taken back, and the history cut short.
+  assert.equal(sumsOf(aged(reply(first, "large", "law", { sections: ["laws", "countrySums"] })), UK).lasting.order, -16);
+  assert.equal(sumsOf(aged(reply(first, "large", "gone", { undone: true })), UK).lasting.order, -16);
+  const cut = aged(reply(first, "large", "cut", { snapshot: undefined }));
+  assert.equal(sumsOf(cut, UK).lasting.order, -6);
+});
+
+test("of the news a skip tells, the two largest on one part count; what his Actions did always does", () => {
+  const push = (stat, size, more = {}) => ({ country: UK, stat, way: "down", size, kind: "fades", what: size, ...more });
+  const { stats, dropped } = withNewsCapped([push("safety", "small"), push("safety", "huge"), push("safety", "huge"), push("safety", "huge"), push("order", "small"), push("safety", "huge", { his: true })]);
+  assert.deepEqual([stats.length, dropped.length], [4, 2]);
+  assert.ok(stats.some((one) => one.his) && stats.some((one) => one.stat === "order"));
+  assert.deepEqual(withNewsCapped([push("stability", "huge"), push("order", "huge"), push("order", "large"), push("unity", "small")]).stats.map((one) => [one.stat, one.size]), [["stability", "huge"], ["order", "huge"], ["unity", "small"]], "a headline is each of its parts");
 });

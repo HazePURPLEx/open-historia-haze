@@ -102,6 +102,14 @@ export const reviewAdvisorActionProposals = (operations, messageId, currentActio
   return { proposals: valid, problems: rejected, repeatProblems };
 };
 
+// What an Advisor's reply says has already happened ([EVENT SUMMARY], runtime/actionEdit.js summariesIn) as Actions of his that
+// did: put on the list by themselves, each with its Undo (BUGS.md B-58; HazePURPLEx's own game, 2026-12-23: a week of front pages
+// told in the chat, and no news of it after). `from`: past the reply's other proposals. None that is on his list already.
+export const happenedProposals = (summaries, messageId, currentActions, { round, from = 0 } = {}) => (Array.isArray(summaries) ? summaries : [])
+  .filter((one, index, all) => !repeatedOrder(currentActions, one.title, { round }) && all.findIndex((other) => other.title === one.title) === index)
+  .slice(0, Math.max(0, Math.min(4, MAX_PROPOSALS_PER_REPLY - from)))
+  .map(({ title, text }, index) => ({ id: `proposal-${from + index}`, actionId: `action-${messageId}-${from + index}`, operation: "create", title: nonempty(title, 240), text: nonempty(text), kind: "action", happened: true }));
+
 const validateProposal = (proposal) => {
   if (!proposal || typeof proposal !== "object" || Array.isArray(proposal)
       || !/^proposal-\d{1,2}$/.test(proposal.id || "")
@@ -161,6 +169,7 @@ export const planApprovedAdvisorAction = (actions, proposal, normalizeAction, { 
     ...created,
     id: item.actionId,
     ...(item.fiscalIntent ? {fiscalIntent:normalizeFiscalIntent(item.fiscalIntent)} : {}),
+    ...(item.happened === true ? { happened: true } : {}),
   }), { repeatOf });
   if (plan.problems.length || plan.items.length !== 1) {
     throw new Error(plan.problems.join(" ") || "The requested Action could not be queued.");

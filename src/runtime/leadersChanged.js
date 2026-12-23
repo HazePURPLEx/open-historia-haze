@@ -8,8 +8,7 @@
 //   withNewLeaders(before, after, { date })  the world after, with what follows
 //   hisOffices(world, player)                the offices HE holds, by the same record: [{ country, office, title, as, leads }]
 //
-// A new leader starts afresh with his country (countrySums.js). A war that has gone quiet joins here (THE-PLAN.md): a part of its
-// own in PARTS. An office of his needs no part and no record of its own: it is his because the country's record says so ("an
+// A new leader starts afresh with his country (countrySums.js). A war of its own is decided on again (wars.js). An office of his needs no part and no record of its own: it is his because the country's record says so ("an
 // Action makes him Prime Minister and he has no powers", BUGS.md B-47; the owner: Actions happen as written).
 //
 // One man under two spellings is one ("Putin", "Vladimir Putin"): by findPerson (circle.js), as everyone he knows is told apart.
@@ -20,8 +19,9 @@ import { compareGameDates } from "./gameDates.js";
 import { officeChangeOps } from "./officeChanges.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
+import { warsOnNewLeader } from "./wars.js";
 
-const PARTS = [sumsOnNewLeader];
+const PARTS = [sumsOnNewLeader, warsOnNewLeader];
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();

@@ -1,5 +1,7 @@
 /*! Open Historia — how a country is doing. AGPL-3.0-or-later. */
 .oh-country { display: grid; gap: .9rem; grid-template-columns: minmax(0,1fr); }
+/* (The Character screen draws its own cards; behind the flag button nothing else does.) */
+.oh-country .ohc-card { background: rgba(244,241,234,.035); border: 1px solid var(--rule); border-radius: 12px; }
 .oh-country .country-said { color: #f4f1ea; font-size: .95rem; font-weight: 600; }
 .oh-country .country-crisis { border-color: #f28b82; }
 .oh-country .country-crisis small { color: #f28b82; }
@@ -15,3 +17,9 @@
 .oh-country .country-parts { border-left: 2px solid var(--rule); display: grid; gap: .8rem; margin: .35rem 0 .7rem .2rem; padding-left: .8rem; }
 .oh-country .country-part p { font-size: .8rem; margin-top: .25rem; }
 .oh-country .country-part .pol-event { font-size: .8rem; margin-top: .35rem; }
+.oh-politics .oh-country .war-name {
+  align-items: baseline; background: transparent; border: none; border-radius: 8px; display: flex; gap: .65rem; justify-content: space-between; padding: 0; text-align: left; width: 100%;
+}
+.oh-country .war-name > b { font-size: 1.08rem; }
+.oh-country .war-name > span { color: #bfc5cb; font-weight: 500; }
+.oh-country article > div > p { margin-top: .2rem; }

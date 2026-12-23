@@ -3,12 +3,12 @@
 // out in a skip by itself, a day at a time and in this order, so each thing reads the others as they stand that day and the
 // same time cut into other skips comes to the same:
 //
-//   business on the 1st (B-49, to join) · wars (to join) · the country's numbers (countrySums.js) · votes due (votes.js)
+//   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · votes due (votes.js)
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
 //
-// `given`: what the skip's answer and his Actions did, each on its own day: { pushes, stats, leaders, told, settled }. `leaders`:
-// who came to lead a country in the story. `told`: results the AI was already given as facts, which stay as they were told unless
+// `given`: what the skip's answer and his Actions did, each on its own day: { pushes, stats, leaders, staff, wars, told, settled }. `leaders`:
+// who came to lead a country in the story. `staff`: who works for him after each count of his companies' books (businessDays.js). `wars`: what it did to a war (wars.js); `land` is the map's own, for them. `told`: results the AI was already given as facts, which stay as they were told unless
 // a line of his Action names that very vote. `settled`: results this skip's own events have told, which stay whatever else.
 // One before the first day counts from it, and one with no day, or past the last, on the last. `fired`: the game's record of its
 // scenario's events, for those that put somebody in an office. `at`: the world as it stood on `from`, where `world` is a turn's end.
@@ -18,17 +18,19 @@
 //
 // A system joins with a step of its own, from its own file: (state, { date, from, to, beats, given }) → state, where state is
 // { world, events, settled, notes } and `given` is that day's.
+import { calendarNewsOn } from "./calendarNews.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeSums, statsDay, withSumsYours } from "./countrySums.js";
-import { leadersChanged, withNewLeader } from "./leadersChanged.js";
+import { leaderOf, leadersChanged, withNewLeader } from "./leadersChanged.js";
 import { votesBegun, votesDay } from "./votes.js";
+import { warsDay } from "./wars.js";
 
-const STEPS = [statsDay, votesDay];
-const BY_DAY = ["pushes", "stats", "leaders"];
-const NONE = Object.freeze({ pushes: [], stats: [], leaders: [] });
+const STEPS = [warsDay, statsDay, votesDay];
+const BY_DAY = ["pushes", "stats", "leaders", "staff", "wars"];
+const NONE = Object.freeze({ pushes: [], stats: [], leaders: [], staff: [], wars: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
 
-export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world } = {}) => {
+export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
   if (days === null || days < 0) return state;
@@ -39,12 +41,17 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
   const due = new Map();
   for (const part of BY_DAY) for (const row of list(given[part])) {
     const date = dayOf(row);
-    if (!due.has(date)) due.set(date, { pushes: [], stats: [], leaders: [] });
+    if (!due.has(date)) due.set(date, { pushes: [], stats: [], leaders: [], staff: [], wars: [] });
     due.get(date)[part].push({ ...row, date });
   }
   for (let n = 0; n <= days; n += 1) {
     const date = n ? addGameDays(from, n) : from;
-    const today = { date, from, to, beats, fired, given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes) } };
+    // (`world` may hold who leads it at the skip's end: on a day before they took over, it is whoever they took over from.)
+    const leads = (country) => list(given.leaders).find((one) => one?.country === country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0)?.from || leaderOf(state.world, country).name;
+    const today = { date, from, to, beats, fired, land, given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes) } };
+    // (What the calendar did on the first day was counted by the skip that ended on it.)
+    const news = n ? calendarNewsOn(state.world, date, { beats, fired, leads }) : [];
+    if (news.length) today.given = { ...today.given, stats: [...news, ...today.given.stats] };
     const before = state.world;
     for (const step of STEPS) state = step(state, today);
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };

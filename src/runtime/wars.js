@@ -1,0 +1,436 @@
+/*! Open Historia — wars that play out by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Wars happen around him: each is worked out a day at a time from both sides' armed forces, and what one person does can change it
+// (docs/integration/THE-PLAN.md, piece 4; HazePURPLEx said yes to it, 2026-12-22). It takes the place of the battlefields
+// (runtime/fronts/) in a one-person game, where every country was equally strong, the same war cut into other skips was another
+// war, nobody could cross a sea, and an Action that took a place was thrown out.
+//
+// There is no chance in it, and nothing is worked out "as a skip begins": all a day needs is in the save, so a war comes out the
+// same however he skips. EVERY NUMBER IN THE SUMS IS A FIRST GUESS.
+//
+//   world.wars[].fight  {
+//     aims   [first side's, second's]: { do: attack | hold | leave, size, place, into }   `into`: may enter a country with nuclear
+//            weapons, which only his own word allows
+//     came   [{ who, side, from, size }]   everyone on a side beside the one that leads it, and the day each comes in
+//     going  { <region>: { by, km } }      ground being fought over, and how far across it they are
+//     gained [day, day]                    when each side last took ground
+//     asked  { side, date }                whose government has asked for peace: thirty days of talks, and nobody fights
+//     help   [{ side, by, what, thousands, from }]   what came from outside
+//     news   [{ date, side, did, who, place, id }]   what happened, for the story, the Wars page and what changed
+//     held   [{ lost, of }, …]  how much of each leader's own land the other side holds
+//     why    [{ side, what }]   what tips it, the most first
+//     woke, chooses   something changed in a war that had gone quiet, and its governments decide again
+//     on     the last day worked out }
+//
+// Who holds a region stays where it is for the whole game (regionOwnershipOverrides, regionSovereigntyOverrides). A war reads its
+// two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
+//
+// Pure.
+import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
+import { defendersOf } from "./alliances.js";
+import { crisesOf, sumsOf, withSumsAt, withSumsBegun } from "./countrySums.js";
+import { armyOf, weightOf, withArmies, worthOf } from "./warForces.js";
+import { kmApart } from "./warLand.js";
+import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
+
+export { EFFORT, normalizeFight };
+
+const HOME = 1.5;          // defending your own ground
+const PACE_KM = 4;         // a day, for each 1 the attacker is ahead by, up to 3
+const THRUSTS = 3;         // places attacked at once
+const LOSS = 0.35;         // condition a day in a hard, even fight
+const MEND = 0.15;         // condition a day got back
+const CALL_UP = 0.00004;   // of its people a day, once its own land is being taken, up to one in a hundred
+const CALL_UP_MOST = 0.01;
+const RAW = 0.25;          // what somebody just called up counts for, beside an ordinary soldier's 1
+const WORN_OUT = 30;       // an army this worn stops attacking till it has mended
+export const LATELY = 60;  // ground taken in this many days says who is winning
+export const QUIET = 180;  // days with no ground taken: it costs nobody anything till it wakes
+const TALKS = 30;          // days from asking for peace to having it
+const STRAIT = 400;        // km of sea a country's own islands are still part of it across
+// How much of its own land a country has lost, and what that does to its leader each month.
+const LAND = [[0.15, "small"], [0.4, "medium"], [0.7, "large"], [1, "huge"]];
+// (On its own charter an alliance for security, with no promise in its treaty to fight for each other.)
+const NO_PROMISE = new Set(["sco"]);
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLowerCase();
+const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
+const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const dayOf = (value) => (isGameDate(clean(value)) ? clean(value) : "");
+
+export const leadsOf = (war) => [clean(war?.sideA?.[0]), clean(war?.sideB?.[0])];
+const membersOf = (war) => [list(war?.sideA).map(clean), list(war?.sideB).map(clean)];
+export const sideIn = (war, country) => membersOf(war).findIndex((side) => side.some((one) => same(one, country)));
+const LIVE = new Set(["active", "ceasefire"]);
+export const liveWars = (world) => list(world?.wars).filter((war) => LIVE.has(war?.status));
+
+// --- The land, as the world has it -------------------------------------------------------------------------------------------
+const holderOf = (world, id) => world.regionOwnershipOverrides?.[id] || "";
+const lawfulOf = (world, id) => world.regionSovereigntyOverrides?.[id] || holderOf(world, id);
+// Which regions are lawfully whose, kept for as long as nothing of it changes. (Taking ground in a war changes who holds a region,
+// never whose it is: so this is worked out again only where a border has moved.)
+const lawful = new WeakMap();
+const lawfulMap = (world, land) => {
+  const owners = world.regionOwnershipOverrides || {};
+  let found = lawful.get(owners);
+  if (!found || found.sovereigns !== world.regionSovereigntyOverrides || found.land !== land) {
+    const by = new Map();
+    for (const id of land.ids) { const name = lawfulOf(world, id); if (name) { if (!by.has(name)) by.set(name, []); by.get(name).push(id); } }
+    lawful.set(owners, found = { sovereigns: world.regionSovereigntyOverrides, land, by, homes: new Map() });
+  }
+  return found;
+};
+export const capitalOf = (world, land, country) => land.seats.find((seat) => lawfulOf(world, seat.id) === country)?.id || "";
+// A country's own land that a war can reach: all that joins up with its capital, its own islands across a strait among it.
+// { ids: Set, near(id), capital }
+export const homeOf = (world, land, country) => {
+  const { by, homes } = lawfulMap(world, land);
+  if (homes.has(country)) return homes.get(country);
+  const own = by.get(country) || [], mine = new Set(own), groups = [], seen = new Set();
+  for (const first of own) {
+    if (seen.has(first)) continue;
+    const group = [first]; seen.add(first);
+    for (let at = 0; at < group.length; at += 1) for (const next of land.at(group[at]).near) if (mine.has(next) && !seen.has(next)) { seen.add(next); group.push(next); }
+    groups.push(group);
+  }
+  const capital = capitalOf(world, land, country) || [...own].sort((a, b) => land.at(b).km - land.at(a).km || (a < b ? -1 : 1))[0] || "";
+  const ids = new Set(groups.find((group) => group.includes(capital)) || []), across = new Map();
+  const left = groups.filter((group) => !group.includes(capital));
+  for (let joined = true; joined && left.length;) {
+    joined = false;
+    for (const group of [...left]) {
+      let best = null;
+      for (const a of group) for (const b of ids) { const km = kmApart(land.at(a), land.at(b)); if (!best || km < best.km || (km === best.km && a + b < best.a + best.b)) best = { km, a, b }; }
+      if (!best || best.km > STRAIT) continue;
+      for (const [a, b] of [[best.a, best.b], [best.b, best.a]]) across.set(a, [...(across.get(a) || []), b]);
+      for (const id of group) ids.add(id);
+      left.splice(left.indexOf(group), 1); joined = true;
+    }
+  }
+  const home = { ids, capital, near: (id) => (across.has(id) ? [...land.at(id).near, ...across.get(id)] : land.at(id).near) };
+  homes.set(country, home);
+  return home;
+};
+// Whether two countries' own land meets.
+const meet = (world, land, a, b) => {
+  const other = homeOf(world, land, b).ids;
+  for (const id of homeOf(world, land, a).ids) if (land.at(id).near.some((next) => other.has(next))) return true;
+  return false;
+};
+
+// --- How a war stands --------------------------------------------------------------------------------------------------------
+// Whose side holds a region: the one its holder is on, 0 or 1; -1 for neither.
+const heldBy = (sides, holder) => (sides[0].has(fold(holder)) ? 0 : sides[1].has(fold(holder)) ? 1 : -1);
+const sidesOf = (war) => membersOf(war).map((side) => new Set(side.map(fold)));
+// How much of each leader's own land the other side holds: [{ lost, of }, …].
+export const landLost = (world, land, war) => {
+  const sides = sidesOf(war);
+  return leadsOf(war).map((lead, side) => { const { ids } = homeOf(world, land, lead); let lost = 0; for (const id of ids) if (heldBy(sides, holderOf(world, id)) === 1 - side) lost += 1; return { lost, of: ids.size }; });
+};
+// How it goes for a side: who took ground last, and lately. "winning", "losing" or "even".
+export const standingOf = (fight, side, date) => {
+  const [mine, theirs] = [fight.gained[side], fight.gained[1 - side]];
+  const last = [mine, theirs].filter(Boolean).sort(compareGameDates).at(-1);
+  if (!last || diffGameDays(last, date) > LATELY || mine === theirs) return "even";
+  return last === mine ? "winning" : "losing";
+};
+const lastMoved = (war, fight) => [...fight.gained, fight.woke, clean(war.startedDate)].filter(isGameDate).sort(compareGameDates).at(-1) || "";
+export const isQuiet = (war, date) => { const fight = normalizeFight(war?.fight); return Boolean(fight) && diffGameDays(lastMoved(war, fight), date) > QUIET; };
+// Something changed in it: where it had gone quiet, both governments decide again whether to attack.
+const woken = (war, fight, date) => ({ ...fight, woke: date, ...(isQuiet({ ...war, fight }, date) ? { chooses: true } : {}) });
+// What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.
+export const strengthOf = (world, land, war, date, { lost = landLost(world, land, war), touches = true } = {}) => {
+  const fight = normalizeFight(war.fight), leads = leadsOf(war);
+  return [0, 1].map((side) => {
+    const lead = armyOf(world, leads[side]);
+    // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
+    const share = Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0);
+    const friends = fight.came.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0)
+      .map((one) => ({ who: one.who, weight: weightOf(armyOf(world, one.who), EFFORT[one.size], !leads.some((who) => meet(world, land, one.who, who))) }));
+    const help = fight.help.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0).reduce((sum, one) => sum + one.thousands, 0);
+    const own = weightOf(lead, share, !touches && fight.aims[side].do === "attack");
+    return { lead, share, own, friends, help, all: own + friends.reduce((sum, one) => sum + one.weight, 0) + help };
+  });
+};
+
+// What tips it, the most first: each thing by how much more of it one side has than the other.
+const whyOf = (strength, aims) => {
+  const [a, b] = strength, by = (what, x, y) => ({ what, side: x >= y ? 0 : 1, by: Math.abs(Math.log(Math.max(0.01, x) / Math.max(0.01, y))) });
+  const bare = (one) => Math.max(0.001, one.own), aided = (one, more) => (bare(one) + more) / bare(one);
+  const sum = (one) => one.friends.reduce((all, friend) => all + friend.weight, 0);
+  return [by("troops", a.lead.size, b.lead.size), by("quality", worthOf(a.lead.quality), worthOf(b.lead.quality)), by("effort", a.share, b.share), by("fresh", a.lead.condition, b.lead.condition),
+    by("friends", aided(a, sum(a)), aided(b, sum(b))), by("help", aided(a, a.help), aided(b, b.help)), ...(aims[0].do === "attack" && aims[1].do !== "attack" ? [{ what: "home", side: 1, by: Math.log(HOME) }] : [])]
+    .filter((one) => one.by > 0.15).sort((x, y) => y.by - x.by).slice(0, 5).map(({ side, what }) => ({ side, what }));
+};
+
+// --- One war begun ----------------------------------------------------------------------------------------------------------
+const noted = (fight, row) => ({ ...fight, news: [...fight.news, row].slice(-NEWS_MOST) });
+// Who is bound to come to a country's help, each with the day they are there: a neighbour in three days, the rest by how far
+// their army can go. One bound to both sides stays out.
+const allies = (world, land, war, date) => {
+  const [attacker, defender] = leadsOf(war), inIt = new Set(membersOf(war).flat().map(fold));
+  const bound = (who) => defendersOf(world, who).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id)));
+  const theirs = new Set(bound(attacker).map(({ ally }) => fold(ally)));
+  return bound(defender).filter(({ ally }) => !inIt.has(fold(ally)) && !theirs.has(fold(ally)) && homeOf(world, land, ally).ids.size).map(({ ally }) => {
+    const near = [attacker, defender].some((who) => meet(world, land, ally, who));
+    return { who: ally, side: 1, from: addGameDays(date, near ? 3 : 6 + Math.round((100 - armyOf(world, ally).reach) / 10)), size: near ? "large" : "medium" };
+  }).filter(({ who }) => armyOf(world, who).size >= 1);
+};
+const begun = (world, land, war, date, { fresh = true } = {}) => {
+  // (Attacked by his own word, a country with nuclear weapons may be entered: nobody else goes into one.)
+  const members = membersOf(war), into = war.his === true;
+  // One already on when it is first worked out goes on as it stood: attacking if it is new, both holding if it has lasted.
+  const attack = fresh || (isGameDate(war.startedDate) && diffGameDays(war.startedDate, date) < QUIET);
+  const fight = normalizeFight({
+    on: date, aims: [{ do: attack ? "attack" : "hold", size: "large", ...(into ? { into } : {}) }, { do: "hold", size: "medium" }],
+    came: [0, 1].flatMap((side) => members[side].slice(1).map((who) => ({ who, side, from: date, size: "medium" }))), news: [],
+  });
+  let next = leadsOf(war).reduce((all, lead) => withSumsBegun(all, lead, date), world);
+  fight.held = landLost(next, land, war);
+  if (!fresh) return { world: next, war: { ...war, fight } };
+  const called = allies(next, land, war, date);
+  // Attacked: people stand behind whoever leads them.
+  next = withSumsAt(next, leadsOf(war)[1], date, [{ stat: "leader", way: "up", size: "large", kind: "heals", what: `Attacked by ${leadsOf(war)[0]}`, date }, { stat: "unity", way: "up", size: "medium", kind: "heals", what: `Attacked by ${leadsOf(war)[0]}`, date }]);
+  return { world: next, war: { ...war, fight: noted({ ...fight, came: [...fight.came, ...called] }, { date, side: 0, did: "began", who: leadsOf(war)[0] }) } };
+};
+
+// --- One day of one war -----------------------------------------------------------------------------------------------------
+const ended = (war, date, lost, note) => {
+  const { fight, ...rest } = war;
+  return { ...rest, status: "ended", endedDate: date, lastUpdatedDate: date, note, outcome: { lost: lost < 0 ? [] : membersOf(war)[lost], dissolved: [], date },
+    fight: noted({ ...fight, going: {}, on: date }, { date, side: lost < 0 ? 0 : 1 - lost, did: "ended", who: lost < 0 ? "" : leadsOf(war)[1 - lost] }) };
+};
+const mended = (world, war, date) => {
+  const fight = war.fight, who = [...leadsOf(war), ...fight.came.filter((one) => compareGameDates(one.from, date) <= 0).map((one) => one.who)];
+  return withArmies(world, Object.fromEntries(who.map((name) => { const force = armyOf(world, name), money = sumsOf(world, name)?.now.money; return [name, { ...force, condition: Math.min(100, force.condition + MEND * (num(money) === null ? 1 : 0.5 + money / 100)) }]; })));
+};
+// What a war does to a side's country, once a month.
+const monthOf = (world, war, side, { lost, of }, date) => {
+  const how = standingOf(war.fight, side, date), other = leadsOf(war)[1 - side], months = Math.round(diffGameDays(war.startedDate, date) / 30);
+  const down = (stat, size, what) => ({ stat, way: "down", size, kind: "heals", what, date });
+  if (lost) return [down("leader", LAND.find(([most]) => lost / of <= most)[1], `${other} holds some of its land`), ...["order", "growth", "safety", "trade"].map((part) => down(part, "medium", "The war at home")), down("unity", "small", "The war at home")];
+  // (Every other month: seven months of losing far away bring down a leader who stands where Britain's does.)
+  if (months % 2) return [];
+  if (how === "losing") return [down("leader", "medium", `Losing the war with ${other}`)];
+  return how === "even" && !isQuiet(war, date) ? [down("leader", "small", `The war with ${other} goes nowhere`)] : [];
+};
+const take = (world, id, holder, owner) => {
+  const owners = { ...world.regionOwnershipOverrides, [id]: holder }, sovereigns = { ...world.regionSovereigntyOverrides };
+  if (same(holder, owner)) delete sovereigns[id]; else sovereigns[id] = owner;
+  // (Where whose land it is has not moved, what was worked out of that stands.)
+  const known = same(lawfulOf(world, id), owner) && lawful.get(world.regionOwnershipOverrides);
+  if (known) lawful.set(owners, { ...known, sovereigns });
+  return { ...world, regionOwnershipOverrides: owners, regionSovereigntyOverrides: sovereigns };
+};
+
+export const warDay = (world, land, war, date) => {
+  let fight = war.fight;
+  const leads = leadsOf(war), sides = sidesOf(war), homes = leads.map((lead) => homeOf(world, land, lead));
+  // Everyone who comes in that day.
+  for (const one of fight.came) if (one.from === date && !sides[one.side].has(fold(one.who))) {
+    const key = one.side ? "sideB" : "sideA";
+    war = { ...war, [key]: [...list(war[key]), one.who] }; sides[one.side].add(fold(one.who));
+    fight = noted(fight, { date, side: one.side, did: "joined", who: one.who });
+  }
+  const lost = landLost(world, land, { ...war, fight });
+  const over = (side, note) => ({ world, war: ended({ ...war, fight: { ...fight, held: landLost(world, land, war) } }, date, side, note) });
+  // One that has been told to leave goes home: what it held is whose it was, and the war is over.
+  const leaving = fight.aims.findIndex((aim) => aim.do === "leave");
+  if (leaving >= 0) {
+    for (const id of homes[1 - leaving].ids) if (heldBy(sides, holderOf(world, id)) === leaving) world = take(world, id, leads[1 - leaving], leads[1 - leaving]);
+    fight = noted(fight, { date, side: leaving, did: "left", who: leads[leaving] });
+    return over(leaving, `${leads[leaving]} has gone home, and the old border is back`);
+  }
+  // Talking: nobody fights, armies mend, and on the thirtieth day they have it.
+  if (fight.asked) {
+    war = { ...war, fight: { ...fight, on: date, going: {} } };
+    if (diffGameDays(fight.asked.date, date) >= TALKS) return over(fight.asked.side, `${leads[fight.asked.side]} asked for peace, and each side keeps what it holds`);
+    return { world: mended(world, war, date), war };
+  }
+  const holder = (id) => heldBy(sides, holderOf(world, id));
+  const nearOf = (side) => (id) => homes[side].near(id);
+  const next = [0, 1].map((side) => {
+    const found = [];
+    for (const at of [1 - side, side]) for (const id of homes[at].ids) if (holder(id) === 1 - side && nearOf(at)(id).some((other) => holder(other) === side)) found.push(id);
+    return found;
+  });
+  const touches = next[0].length > 0 || next[1].length > 0;
+  // Woken: a government that only held attacks where its own land is held, or where the war was its own, if it is strong enough.
+  if (fight.chooses) {
+    const { chooses: _done, ...rest } = fight, w = strengthOf(world, land, { ...war, fight }, date, { lost, touches }).map((one) => one.all);
+    fight = { ...rest, aims: fight.aims.map((aim, side) => (aim.do === "hold" && (side === 0 || lost[side].lost > 0) && w[side] > w[1 - side] * HOME * 1.1 ? { ...aim, do: "attack" } : aim)) };
+  }
+  // Its own land is being taken: a country calls people up.
+  let armies = {};
+  const army = (name) => armies[name] || armyOf(world, name);
+  for (const side of [0, 1]) {
+    const force = army(leads[side]);
+    if (!lost[side].lost || force.called >= force.people * CALL_UP_MOST) continue;
+    const come = force.people * CALL_UP, size = force.size + come;
+    armies[leads[side]] = { ...force, size, called: force.called + come, quality: 50 * Math.sqrt((worthOf(force.quality) * force.size + RAW * come) / size) };
+  }
+  world = withArmies(world, armies); armies = {};
+  const strength = strengthOf(world, land, { ...war, fight }, date, { lost, touches });
+  const w = strength.map((one) => one.all), going = { ...fight.going }, gained = [...fight.gained], fought = [false, false];
+  let news = fight.news;
+  for (const side of [0, 1]) {
+    const aim = fight.aims[side], force = army(leads[side]);
+    const back = lost[side].lost > 0 && w[side] > w[1 - side] * HOME; // one that only defends takes back its own, when it can
+    if ((aim.do !== "attack" && !back) || force.condition < WORN_OUT || crisesOf(world, leads[side]).includes("loyalty")) continue;
+    const ahead = w[side] / Math.max(0.001, w[1 - side] * HOME) - 1, mine = (id) => homes[side].ids.has(id);
+    let places = next[side];
+    // No ground beside the enemy: a landing on a coast, or over the border of a neighbour that has come in.
+    if (!touches) {
+      const beside = fight.came.some((one) => one.side === side && compareGameDates(one.from, date) <= 0 && meet(world, land, one.who, leads[side]));
+      places = [...homes[0].ids, ...homes[1].ids].filter((id) => holder(id) === 1 - side && (land.at(id).coast || (mine(id) && beside)));
+    }
+    if (aim.do !== "attack") places = places.filter(mine);
+    if (armyOf(world, leads[1 - side]).nuclear && !aim.into) places = places.filter(mine);
+    if (!places.length || (!touches && ahead <= 0)) continue;
+    fought[side] = true;
+    if (ahead <= 0) continue;
+    const goal = land.at(aim.place) ? aim.place : homes[1 - side].capital, seat = land.at(goal) || land.at(places[0]);
+    const ranked = places.map((id) => ({ id, first: id === goal ? 0 : 1, begun: going[id]?.by === side ? 0 : 1, km: kmApart(land.at(id), seat) }))
+      .sort((a, b) => a.first - b.first || a.begun - b.begun || a.km - b.km || (a.id < b.id ? -1 : 1));
+    for (const { id } of ranked.slice(0, touches ? THRUSTS : 1)) {
+      const km = (going[id]?.by === side ? going[id].km : 0) + PACE_KM * Math.min(3, ahead);
+      if (km < land.at(id).km) { going[id] = { by: side, km }; continue; }
+      delete going[id];
+      const freed = mine(id), owner = freed ? leads[side] : leads[1 - side];
+      world = take(world, id, leads[side], owner);
+      gained[side] = date;
+      news = [...news, { date, side, did: freed ? "freed" : "took", who: leads[side], place: land.at(id).name, id, ...(id === homes[1 - side].capital || id === homes[side].capital ? { capital: true } : {}) }];
+    }
+  }
+  fight = { ...fight, on: date, going, gained, why: whyOf(strength, fight.aims), news: news.slice(-NEWS_MOST) };
+  if (fought[0] || fought[1]) for (const side of [0, 1]) {
+    const hurt = LOSS * Math.min(3, Math.sqrt(w[1 - side] / Math.max(0.001, w[side] * (fight.aims[1 - side].do === "attack" ? HOME : 1))));
+    for (const name of [leads[side], ...strength[side].friends.map((one) => one.who)]) { const force = army(name); armies[name] = { ...force, condition: Math.max(0, force.condition - hurt) }; }
+  }
+  world = withArmies(world, armies);
+  war = { ...war, fight };
+  world = mended(world, war, date);
+  // A war that has gone nowhere for six months: whoever was attacking digs in.
+  if (fight.aims.some((aim) => aim.do === "attack") && isQuiet(war, date)) war = { ...war, fight: { ...fight, aims: fight.aims.map((aim) => (aim.do === "attack" ? { ...aim, do: "hold" } : aim)) } };
+  const now = landLost(world, land, war), days = diffGameDays(war.startedDate, date);
+  war = { ...war, fight: { ...war.fight, held: now } };
+  if (days > 0 && days % 30 === 0) for (const side of [0, 1]) world = withSumsAt(world, leads[side], date, monthOf(world, war, side, now[side], date));
+  for (const side of [0, 1]) {
+    if (strength[side].friends.length) continue; // one with friends beside it isn't beaten while they fight
+    if (now[side].of && now[side].lost === now[side].of) return over(side, `${leads[side]} has no land left`);
+    if (homes[side].capital && holder(homes[side].capital) === 1 - side && armyOf(world, leads[side]).condition < 40) return over(side, `${leads[side]}'s capital is gone and its army is broken`);
+  }
+  if (strength[1].friends.length && !now[1].lost && gained[1]) return over(0, `${leads[0]} is thrown out, and it stops at the border`);
+  for (const side of [0, 1]) if (crisesOf(world, leads[side]).includes("leader")) return { world, war: { ...war, fight: noted({ ...war.fight, asked: { side, date } }, { date, side, did: "asked", who: leads[side] }) } };
+  return { world, war };
+};
+
+// --- What the turn's story and his Actions did -------------------------------------------------------------------------------
+// Each on its own day (countryDays.js `given.wars`):
+//   { do: "row", id, holder, owner }          a region an Action of his took: it is so, and the war goes on from there
+//   { do: "record", war }                     a war as the story left its record: begun, joined, held or ended
+//   { do: "order", war, side, aim }           what a government tells its army
+//   { do: "help", war, side, by, what, thousands }
+const withOrder = (world, land, op, date) => {
+  if (op.do === "row") return { ...take(world, op.id, op.holder, op.owner), wars: list(world.wars).map((war) => tookIn(world, land, war, op, date)) };
+  const at = list(world.wars).findIndex((war) => war.id === (op.war?.id ?? op.war));
+  if (op.do === "record") {
+    const was = list(world.wars)[at];
+    let fight = was?.fight ? withMembers(was.fight, op.war, date) : null;
+    if (fight && op.war.status === "ended" && LIVE.has(was.status)) fight = noted({ ...fight, going: {}, held: landLost(world, land, op.war) }, { date, side: 0, did: "ended", who: "" });
+    const kept = { ...op.war, ...(fight ? { fight } : {}) };
+    return { ...world, wars: at < 0 ? [...list(world.wars), kept] : world.wars.map((war, index) => (index === at ? kept : war)) };
+  }
+  const war = world.wars?.[at];
+  if (!war?.fight) return world;
+  const fight = op.do === "help" ? { ...woken(war, war.fight, date), help: [...war.fight.help, { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date }] }
+    : { ...war.fight, aims: war.fight.aims.map((aim, side) => (side === op.side ? { ...aim, ...op.aim } : aim)), woke: date, ...(op.aim.do === "attack" && war.fight.asked ? { asked: undefined } : {}) };
+  return { ...world, wars: world.wars.map((one, index) => (index === at ? { ...war, fight: normalizeFight(fight) } : one)) };
+};
+// Ground his Action took counts for whoever it went to, in the war it is part of.
+const tookIn = (world, land, war, op, date) => {
+  if (!war.fight || !LIVE.has(war.status)) return war;
+  const sides = sidesOf(war), from = heldBy(sides, holderOf(world, op.id)), to = heldBy(sides, op.holder);
+  if (to < 0 || from !== 1 - to) return war;
+  const { [op.id]: _done, ...going } = war.fight.going, freed = same(op.holder, op.owner), capital = leadsOf(war).some((lead) => homeOf(world, land, lead).capital === op.id);
+  return { ...war, fight: noted({ ...war.fight, going, gained: war.fight.gained.map((day, side) => (side === to ? date : day)), woke: date }, { date, side: to, did: freed ? "freed" : "took", who: op.holder, place: land.at(op.id)?.name || op.id, id: op.id, ...(capital ? { capital } : {}) }) };
+};
+// The members a war's record has now: whoever is new comes in that day, and whoever has gone is gone.
+const withMembers = (fight, war, date) => {
+  const members = membersOf(war), leads = leadsOf(war).map(fold);
+  const kept = fight.came.filter((one) => compareGameDates(one.from, date) > 0 || members[one.side].some((who) => same(who, one.who)));
+  const more = [0, 1].flatMap((side) => members[side].filter((who) => !leads.includes(fold(who)) && !kept.some((one) => same(one.who, who))).map((who) => ({ who, side, from: date, size: "medium" })));
+  return { ...(more.length || kept.length < fight.came.length ? woken(war, fight, date) : fight), came: [...kept, ...more] };
+};
+
+// --- In the loop ------------------------------------------------------------------------------------------------------------
+// One day of every war (countryDays.js). `land`: the map's own (warLand.js); without one no war moves.
+export const warsDay = (state, { date, from, land, given }) => {
+  let world = state.world;
+  if (!land) return state;
+  for (const op of list(given?.wars)) world = withOrder(world, land, op, date);
+  for (const { id } of list(world.wars).filter((war) => war.status === "active" && (!isGameDate(war.startedDate) || compareGameDates(war.startedDate, date) <= 0))) {
+    let war = world.wars.find((one) => one.id === id);
+    if (war.fight?.on && compareGameDates(war.fight.on, date) >= 0) continue; // (its day is done: the last of the skip before)
+    if (leadsOf(war).some((lead) => !homeOf(world, land, lead).ids.size)) continue; // a side with no land on the map is only told of
+    if (!normalizeFight(war.fight)) {
+      const fresh = isGameDate(war.startedDate) && compareGameDates(war.startedDate, from) >= 0;
+      ({ world, war } = begun(world, land, war, date, { fresh }));
+    } else ({ world, war } = warDay(world, land, { ...war, fight: normalizeFight(war.fight) }, date));
+    world = { ...world, wars: world.wars.map((one) => (one.id === id ? { ...war, lastUpdatedDate: war.fight.news.at(-1)?.date === date ? date : war.lastUpdatedDate } : one)) };
+  }
+  return world === state.world ? state : { ...state, world };
+};
+// Somebody new leads a country (leadersChanged.js): one that had asked for peace chooses again, and so do both governments of a
+// war that had gone quiet. A government attacks where its own land is held, or where the war was its own, if it is strong enough.
+export const warsOnNewLeader = (world, { country, date }) => {
+  const mine = (war) => LIVE.has(war.status) && war.fight && leadsOf(war).some((lead) => same(lead, country));
+  if (!list(world?.wars).some(mine)) return world;
+  return { ...world, wars: world.wars.map((war) => {
+    if (!mine(war)) return war;
+    const side = leadsOf(war).findIndex((lead) => same(lead, country)), { asked, ...rest } = normalizeFight(war.fight);
+    return { ...war, fight: { ...woken(war, rest, date), ...(asked && asked.side !== side ? { asked } : {}) } };
+  }) };
+};
+
+// What a turn did to its wars, told apart from how they stand by it: { start, ops }. `start` is the world after the turn with its
+// wars, and the ground of whoever is in one, as the turn found them (`before`); `ops` what the turn did to them, each on the day
+// of the event that carries it, as warsDay reads them. Everything else is as the turn left it.
+export const warOpsOf = (before, after, { events = [], to = "" } = {}) => {
+  const ops = [], had = new Map(list(before?.wars).map((war) => [war.id, war]));
+  const parties = new Set([...liveWars(before), ...liveWars(after)].flatMap((war) => membersOf(war).flat().map(fold)));
+  const when = new Map();
+  for (const event of list(events)) for (const key of ["regionControlOps", "regionTransfers"]) for (const op of list(event?.impacts?.[key])) if (op?.regionId && (key === "regionTransfers" || op.op === "control")) when.set(clean(op.regionId), { date: clean(event.date), op, whole: key === "regionTransfers" });
+  const owners = { ...after?.regionOwnershipOverrides }, sovereigns = { ...after?.regionSovereigntyOverrides };
+  const row = (id, holder, owner) => { if ([holder, holderOf(before, id)].some((name) => parties.has(fold(name)))) { ops.push({ do: "row", date: when.get(id)?.date || to, id, holder, owner }); return true; } return false; };
+  let moved = false;
+  if (before?.regionOwnershipOverrides !== after?.regionOwnershipOverrides || before?.regionSovereigntyOverrides !== after?.regionSovereigntyOverrides) for (const id of Object.keys(owners)) {
+    if (holderOf(before, id) === holderOf(after, id) && lawfulOf(before, id) === lawfulOf(after, id)) continue;
+    if (!holderOf(before, id) || !row(id, holderOf(after, id), lawfulOf(after, id))) continue;
+    owners[id] = holderOf(before, id); moved = true;
+    const was = before.regionSovereigntyOverrides?.[id];
+    if (was) sovereigns[id] = was; else delete sovereigns[id];
+  }
+  // (Before the turn's own record is written, what its events say of the ground: an occupation takes it, and leaves it whose it was.)
+  if (!moved && before?.regionOwnershipOverrides === after?.regionOwnershipOverrides) for (const [id, { op, whole }] of when) {
+    const holder = clean(op.toCode);
+    if (holder && holderOf(before, id) && !same(holder, holderOf(before, id))) row(id, holder, whole || /^(treaty|annexation|unification|independence)$/i.test(clean(op.basis)) ? holder : lawfulOf(before, id));
+  }
+  const wars = list(after?.wars).flatMap((war) => {
+    const was = had.get(war.id);
+    if (!was) { if (LIVE.has(war.status) || isGameDate(war.startedDate)) ops.push({ do: "record", date: isGameDate(war.startedDate) ? war.startedDate : to, war: { ...war, status: "active", his: true } }); if (war.status === "ended") ops.push({ do: "record", date: war.endedDate || to, war: { ...war, his: true } }); return []; }
+    const changed = was.status !== war.status || JSON.stringify(membersOf(was)) !== JSON.stringify(membersOf(war));
+    if (!changed) return [{ ...war, ...(was.fight ? { fight: was.fight } : {}) }];
+    ops.push({ do: "record", date: (war.status === "ended" ? war.endedDate : war.lastUpdatedDate) || to, war: { ...war, ...(was.his ? { his: true } : {}) } });
+    return [was];
+  });
+  const start = { ...after, ...(moved ? { regionOwnershipOverrides: owners, regionSovereigntyOverrides: sovereigns } : {}), ...(after?.wars || wars.length ? { wars } : {}) };
+  return { start, ops };
+};
+// The regions being fought over, for the map: whoever is part of the way across one claims it. The claims as they were for a world
+// at peace, or with nothing under way.
+export const withFoughtOver = (claimants, wars) => {
+  const fought = list(wars).filter((war) => war?.status === "active" && war.fight).flatMap((war) => Object.entries(war.fight.going || {}).map(([id, { by }]) => [id, leadsOf(war)[sideOf(by)]]));
+  return fought.length ? { ...claimants, ...Object.fromEntries(fought.map(([id, who]) => [id, [...new Set([...list(claimants?.[id]), who])]])) } : claimants;
+};

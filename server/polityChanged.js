@@ -11,8 +11,9 @@
 //
 // Under server/ because the server's own rename calls it, and server code never imports src/. Pure.
 import { sumsOnPolityChange } from "./countrySumsPolity.js";
+import { warsOnPolityChange } from "./warsPolity.js";
 
-const PARTS = [sumsOnPolityChange];
+const PARTS = [sumsOnPolityChange, warsOnPolityChange];
 const exact = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 export const polityChanged = (world, { how = "", from = "", to = "", same = exact } = {}) =>
   PARTS.reduce((next, part) => part(next, { how, from, to, same }), world);

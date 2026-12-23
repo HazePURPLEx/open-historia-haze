@@ -290,3 +290,26 @@ test("a change's money is written in his fortune's own currency", async () => {
   const plain = [{ ...pounds, prefix: "" }];
   assert.match(describeRecordChanges(world(2940, plain), world(2910, plain)).notes.join(" | "), /−\$30/);
 });
+
+test("undoing what he told of a vote or his country puts both back as they were, and an entry from before the fix too", async () => {
+  const { runDays } = await import("./countryDays.js");
+  const { statPushOf, sumsOf, withStatPushes } = await import("./countrySums.js");
+  const { openVotes, withPush } = await import("./votes.js");
+  const UK = "United Kingdom", date = "2016-05-06";
+  const beats = [{ id: "cal-2016-05-07-sadiq-khan-elected-mayor-of-london", date: "2016-05-07" }, { id: "cal-2016-06-24-britain-votes-to-leave-the-eu", date: "2016-06-24" }];
+  const push = (w, what) => withPush(w, { vote: "EU referendum", side: "Remain", size: "large", what }, { date, open: openVotes(w, { date, beats }) }).world;
+  const began = { person: { home: UK }, politicalActors: { schemaVersion: 1, byPolity: { [UK]: { government: { approval: 42, stability: 80, headOfGovernment: "David Cameron", rulingPartyIds: [] }, parties: [] } } } };
+  const before = push(runDays(began, { from: "2016-05-01", to: date, beats }).world, "leaflets");
+  const shot = statPushOf({ part: "order", way: "down", size: "huge", why: "shot" }, { places: [UK], home: UK, date, chat: true }).push;
+  const after = withRecordChange(before, withStatPushes(push(before, "a rally"), [shot], date), { id: "told", source: "Advisor", date });
+  assert.equal(after.votes.find((vote) => vote.id === "eu-referendum-2016").pushes.length, 2);
+  const check = (told) => {
+    const back = undoRecordChange(told, "told").world;
+    assert.deepEqual(back.votes, before.votes, "the leaflets and the Mayor stay");
+    assert.deepEqual(sumsOf(back, UK), sumsOf(before, UK));
+    assert.equal(back.politicalActors.byPolity[UK].government.stability, before.politicalActors.byPolity[UK].government.stability, "its record too");
+  };
+  check(after);
+  const parts = (was, now) => ({ __parts: Object.fromEntries(now.flatMap((row, at) => (JSON.stringify(row) === JSON.stringify(was[at]) ? [] : [[at, was[at] ?? null]]))) });
+  check({ ...after, recordChanges: after.recordChanges.map((entry) => ({ ...entry, snapshot: { votes: parts(before.votes, after.votes), countrySums: parts(before.countrySums, after.countrySums) } })) });
+});

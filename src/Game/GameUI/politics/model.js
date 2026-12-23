@@ -6,7 +6,7 @@ import { lawsOf } from "../../../runtime/laws.js";
 import { hisOffices } from "../../../runtime/leadersChanged.js";
 
 export const POLITICS_TABS = [
-  ["politics", "Political Overview"], ["country", "The country"], ["career", "My Career"], ["network", "My Network"],
+  ["politics", "Political Overview"], ["country", "The country"], ["wars", "Wars"], ["career", "My Career"], ["network", "My Network"],
   ["parties", "Political Parties"], ["elections", "Elections"], ["parliament", "Parliament"],
   ["government", "Government"], ["legislation", "Legislation"],
 ];

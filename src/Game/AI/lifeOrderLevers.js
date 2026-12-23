@@ -29,7 +29,7 @@ export const ORDER_FIELDS = Object.freeze(["warUpdates", "peaceTreaties", "lawUp
 export const LIFE_ORDER_RULE = [
   "[What His Orders Do to the World]",
   "An event that gives one of his orders its outcome (its id in impacts.actionIds) carries what that order really does, through the same levers any event has: what it builds goes in markerOps (a lab, a factory, a launch site; a satellite or station he puts up is kind satellite or space station, `at` the site it went up from), what it launches or fires in strikes (a rocket going up to orbit is a rocket launch; a beam from orbit an orbital beam), the forces it raises or moves in unitOps, the ground it takes in regionControlOps, and where he holds the office or power for it, the laws, agreements, wars and political changes it makes. Exactly what the order did, at its real scale: never more, never less.",
-  "Every other event of his life carries none of these: the world's own news is told, never run, and no event of the world builds, strikes, moves a force, takes ground, starts a war or passes a law.",
+  "Every other event of his life carries none of these: the world's own news is told, never run, and no event of the world builds, strikes, moves a force, takes ground, starts a war (but by a line of its own, where [Wars] gives one) or passes a law.",
 ].join("\n");
 
 // The one change to a state's politics a life records without an order of his: a national election that falls due in

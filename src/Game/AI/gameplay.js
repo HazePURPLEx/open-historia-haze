@@ -323,8 +323,9 @@ const directLawRule = (world, game) => {
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
+import { canBuild, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
@@ -535,12 +536,17 @@ import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../.
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
-import { beatsAfterVotes, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
+import { beatsAfterVotes, beatsUntrue, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
 import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js";
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
 import { withWhatChanged } from "../../runtime/whatChanged.js";
 import { runDays } from "../../runtime/countryDays.js";
+import { landOf } from "../../runtime/warLand.js";
+import { readPowerLine } from "../../runtime/powerLines.js";
+import { liveWars, warOpsOf } from "../../runtime/wars.js";
+import { skipWarsBlock, splitArmyLines, warEvents } from "../../runtime/warsTold.js";
+import { sinceLastSkipBlock } from "../../runtime/sinceLastSkip.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../../runtime/countrySums.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
@@ -719,7 +725,7 @@ import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaign
 import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { subscribeToLibraryState, getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
-import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
 // The player's own screens in every game (the Personal screens feature, server/gameFeatures.js).
 const personalScreensOn = () => isActiveFeatureEnabled("personalScreens");
 import { scenarioRulesExcerpt } from "./rulesExcerpt.js";
@@ -806,6 +812,7 @@ import {
   dateKey,
   firstSkipIncludesScriptedOrigin,
   scriptedBeatsInSpan,
+  withoutBeatIds,
   validateScriptedEventBindings,
   reconcileScriptedEventBindings,
   beatIsWritten,
@@ -1929,7 +1936,8 @@ const buildTemplateVariables = async (bundle, options = {}) => {
       buildMilitaryFeasibilityText(bundle.world, bundle.actions);
   }
   // Not a template variable (kept off the keys the diagnostics and demand checks count): the skip's war parts left out.
-  Object.defineProperty(variables, "lifeCalm", { value: lifeWithoutWar(bundle.world, variables.lifeCountries), enumerable: false });
+  // (Where wars play out by themselves, runtime/wars.js, no skip is told how to fight one.)
+  Object.defineProperty(variables, "lifeCalm", { value: warsPlayOut() || lifeWithoutWar(bundle.world, variables.lifeCountries), enumerable: false });
   // And whether he has orders this round (lifeOrderLevers.js): a life-sim skip is then given the levers his orders need.
   Object.defineProperty(variables, "lifeOrders", { value: normalizeActions(playerActionsFor(bundle.actions, bundle.game, bundle.world)).some((action) => action.status === "planned"), enumerable: false });
   if (isContextDiagnosticsEnabled()) {
@@ -3545,8 +3553,12 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (variables.lifeThreadsContext) blocks.push(variables.lifeThreadsContext);
     // The votes still to come where he lives, and how the country feels about its government (runtime/votes.js).
     if (variables.votesContext) blocks.push(variables.votesContext);
+    // The wars, as the game has worked them out for the period (runtime/warsTold.js).
+    if (variables.warsContext) blocks.push(variables.warsContext);
     // How his country is doing (runtime/countryTold.js).
     if (variables.countryContext) blocks.push(variables.countryContext);
+    // And what he did in the chat since the last skip, for its news (runtime/sinceLastSkip.js).
+    if (variables.sinceContext) blocks.push(variables.sinceContext);
     // An office of his (runtime/hisOffice.js), and his country where nobody leads it.
     if (variables.officeContext) blocks.push(variables.officeContext);
   }
@@ -3676,7 +3688,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     ? normalizeString(variables.worldInitiativeContext).replace(`\n${DIPLOMATIC_SLICE_RULES}`, "")
     : normalizeString(variables.worldInitiativeContext);
   if (director) blocks.push(director);
-  blocks.push(buildWarLedgerDirective(variables, { rulesAbove }));
+  // (Where wars play out by themselves, what they come to is told with his life, above: runtime/warsTold.js.)
+  if (!warsPlayOut()) blocks.push(buildWarLedgerDirective(variables, { rulesAbove }));
   blocks.push(buildDiplomaticLedgerDirective(rulesAbove
     ? { ...variables, canonicalDiplomaticContext: normalizeString(variables.canonicalDiplomaticContext).replace(`\n${DIPLOMATIC_SLICE_RULES}`, "") }
     : variables, { rulesAbove }));
@@ -10795,6 +10808,8 @@ const applySimulationResult = async ({
     date: nextGame.gameDate,
     round: nextGame.round,
     players: humanCountriesOf(nextGame),
+    // (Whoever is bound to come in does so in the war itself, on their own day, where wars play out by themselves.)
+    playsOut: warsPlayOut(),
     fronts: turnFronts,
     held: await regionHoldingsOf(worldWithImpacts, nextGame, campaignId),
     // (With a player's offer of peace the skip ended the war over: that offer accepted, on its own terms, playersWarsHold.js.)
@@ -11273,6 +11288,11 @@ const applySimulationResult = async ({
       : { world: worldWithImpacts, notes: [] };
     recordEffectsApplied ||= Boolean(filedHoldings.changed);
     worldWithImpacts = filedHoldings.world;
+    // What an Action of his began in the period is finished in it too, where its days have passed: the sheet was settled before the
+    // Action was filed, so forty robots begun on the 8th for the 10th were still on the bench on 3 June (found 2026-12-23).
+    if (worldWithImpacts.character?.builds?.length) worldWithImpacts = { ...worldWithImpacts, character: withBuildsDone(worldWithImpacts.character, normalizeString(nextGame.gameDate)) };
+    // What his robots were in, by the period's own events (runtime/workers.js).
+    if (workersOf(worldWithImpacts.character).length) worldWithImpacts = { ...worldWithImpacts, character: withWorkerDeeds(worldWithImpacts.character, recordEvents) };
     // The texts people in his life sent him during the period, from the same lines (runtime/phoneTexts.js).
     if (keepsPerson(worldWithImpacts) && skipLines.length) {
       const texted = withSkipTexts(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
@@ -11429,6 +11449,8 @@ const applySimulationResult = async ({
   const tradingIncome = aiTakings(worldWithImpacts.character, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)));
   const ventureTotals = new Map();
   const hasVentures = keepsVentures(worldWithImpacts);
+  // Who works for him after each count of the books, for his country's jobs (runtime/countryDays.js).
+  let staffDays = [];
   if (hasVentures || tradingIncome.length) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const stop = normalizeString(nextGame.gameDate);
@@ -11437,6 +11459,7 @@ const applySimulationResult = async ({
       const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;
+      staffDays = done.staffDays;
       for (const [id, pence] of done.totals) ventureTotals.set(id, pence);
       if (done.managed.length) logDebugEvent("turn", `Company managers: ${done.managed.join("; ")}.`, undefined, { verbose: true });
       if (done.paid.length || done.notes.length) logDebugEvent("turn", `Ventures: ${[...done.notes, ...done.paid].join("; ")}.`, undefined, { verbose: true });
@@ -11948,7 +11971,12 @@ const applySimulationResult = async ({
     // Somebody new who leads a country, on the day the period's event told it, or on its last where the record alone says so.
     const told = leadersInEvents(baseWorld, [...freshEvents, ...timelineHiddenEvents]);
     const leaders = [...told, ...leadersChanged(baseWorld, nextWorld).filter(({ country }) => !told.some((one) => one.country === country))];
-    nextWorld = runDays(nextWorld, { ...result.loop, given: { ...result.loop.given, leaders }, beats, fired: nextGame.scriptedEventState, at: baseWorld }).world;
+    // A war is gone through from how the turn found it: what the story and his Actions did to it, each on its own day.
+    const { start, ops } = warOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to });
+    // (The battlefields of a game from before its wars played out by themselves: their ground stands as it was taken.)
+    if (warsPlayOut() && normalizeArray(start.battlefields).length) { start.battlefields = []; start.units = normalizeArray(start.units).map(({ committedTo: _off, ...unit }) => unit); }
+    const land = await warLandOf(start, baseGame, { may: ops.length > 0 || normalizeArray(result.loop.given.wars).length > 0 });
+    nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, wars: [...ops, ...normalizeArray(result.loop.given.wars)] }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
       nextWorld = withSumsYours(withSumsOnRecord(nextWorld, country), country);
@@ -20653,8 +20681,13 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       // The days up to a vote this skip stops for, which is told as still open, and all of them where it stops for none.
       const skipFrom = normalizeString(bundle.game.gameDate);
       const stopsFor = state.life && votesHere(bundle) ? voteThatStops(ledgerWorld, { from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats() }) : null;
+      const warLand = state.life && votesHere(bundle) ? await warLandOf(ledgerWorld, bundle.game) : null;
+      const daysTo = stopsFor ? addGameDays(stopsFor.date, -1) : segmentTarget;
       const votesWorld = !state.life || !votesHere(bundle) ? null
-        : runDays(ledgerWorld, { from: skipFrom, to: stopsFor ? addGameDays(stopsFor.date, -1) : segmentTarget, beats: calendarBeats() }).world;
+        : runDays(ledgerWorld, { from: skipFrom, to: daysTo, beats: calendarBeats(), land: warLand }).world;
+      const asItBegins = votesWorld && !context.amend ? runDays(ledgerWorld, { from: skipFrom, to: state.segmentOrigin, beats: calendarBeats(), land: warLand }).world : null;
+      // (What the wars were said to come to, which the turn tells apart from what they come to after his Actions.)
+      if (votesWorld) state.warsTold = votesWorld.wars;
       if (votesWorld) state.votesTold = votesTold(votesWorld, bundle.world);
       const calendarSpan = scriptedBeatsInSpan(
         Array.isArray(direction?.scriptedEvents) ? direction.scriptedEvents : [],
@@ -20898,9 +20931,13 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         votesContext: votesWorld && !context.amend ? skipVotesBlock(votesWorld, {
           from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats(), orders: ordersLeft.length > 0,
         }) : "",
-        countryContext: votesWorld && !context.amend ? skipCountryBlock(runDays(ledgerWorld, { from: skipFrom, to: state.segmentOrigin, beats: calendarBeats() }).world, homeNow(ledgerWorld), {
+        warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
+          from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
+        }) : "",
+        countryContext: asItBegins ? skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
         }) : "",
+        sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: state.segmentOrigin }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
@@ -21099,7 +21136,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // What the player wrote as already happened, apart from his orders (promptContext.js buildHappenedOrdersBlock),
           // in every part of a long skip that has some left to tell (B-16): the block stood in the first part alone.
           !context.amend ? [buildHappenedOrdersBlock(ordersLeft), ordersLeft.some((action) => action.kind !== "chat") && !isFinalSegment ? laterPartRule(segmentTarget) : ""].filter(Boolean).join("\n") : "",
-          !context.amend ? hisRecordsBlock(ordersLeft, { ventures: keepsVentures(bundle.world) }) : "",
+          !context.amend ? hisRecordsBlock(ordersLeft, { ventures: keepsVentures(bundle.world), workers: canBuild(bundle.world?.character) }) : "",
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
@@ -21218,6 +21255,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // Auto jumps owe only the eligible beats through their actual stop.
           let due=[];
           let requirements=fixedNativeRequirements;
+          withoutBeatIds(candidate?.events, calendarBeats());
           const hasScripted=scriptedBeats.length || normalizeArray(candidate?.events).some(event => normalizeString(event?.scriptedBeat));
           if (hasScripted) {
             const stopKey = mode === "auto" ? dateKey(candidate?.stopDate) : null;
@@ -22333,6 +22371,12 @@ const fileReviewedAgentReports = async (review, { campaignId = "" } = {}) => {
 
 // The scenario's own calendar, and whether this game has votes: one person's own game (runtime/votes.js).
 const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
+// The land its wars are fought over (runtime/warLand.js), read only for a game with a war, or one that may begin: `may`.
+const warLandOf = async (world, game, { may = false } = {}) => {
+  if (!may && !liveWars(world).length) return null;
+  const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
+  return landOf(regions, cities);
+};
 const votesHere = (bundle) => playerIsPerson(bundle?.world, bundle?.game?.country) && !hostingSharedGame() && !inSharedGame();
 
 // Merge the segments into the one round the player asked for and write it.
@@ -22412,15 +22456,28 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     // The day-by-day loop (runtime/countryDays.js): what his Actions did for a side of a vote, and what the news did to his
     // country, is taken off the record lines, and a vote whose day this skip reaches is settled here by the game, its result
     // told by an event of the game's own.
+    withoutBeatIds(merged.events, calendarBeats());
     if (votesHere(context.bundle)) {
+      // (One of the calendar's own that this very answer made untrue: he is Prime Minister by the day May was to be.)
+      const untrue = beatsUntrue(context.bundle.world, merged.events);
+      if (untrue.length) {
+        merged.events = merged.events.filter((event) => !untrue.includes(event?.scriptedBeat));
+        state.scriptedEventState = { ...state.scriptedEventState, ...Object.fromEntries(untrue.filter((id) => state.scriptedEventState?.[id]).map((id) => [id, { ...state.scriptedEventState[id], outcome: "skipped" }])) };
+        logDebugEvent("turn", `Left out, as somebody else holds the office by then: ${untrue.join(", ")}.`);
+      }
       const world = context.bundle.world, from = normalizeString(context.bundle.game?.gameDate), beats = calendarBeats();
       const orders = normalizeActions(playerActionsFor(context.bundle.actions, context.bundle.game, world)).filter((action) => action.status === "planned").map((action) => action.id);
-      const { pushes, stats, rest, refused } = splitVoteLines(world, merged.characterUpdates, { events: merged.events, orders, from, beats });
+      const to = normalizeString(merged.stopDate) || targetDate;
+      // What his Actions and the news did in a war (runtime/warsTold.js): its lines are its own.
+      const land = await warLandOf(world, context.bundle.game, { may: normalizeArray(merged.warUpdates).length > 0 || normalizeArray(merged.characterUpdates).some((line) => readPowerLine(line)?.kind === "army") });
+      const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
+      const { pushes, stats, rest, refused: unread } = splitVoteLines(world, war.rest, { events: merged.events, orders, from, beats });
+      const refused = [...war.refused, ...unread];
       merged.characterUpdates = rest;
-      if (refused.length) logDebugEvent("turn", "Lines about a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
+      if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to: normalizeString(merged.stopDate) || targetDate, given: { pushes: weighed(world, pushes), stats, leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
-      const passed = runDays(world, { ...merged.loop, beats });
+      merged.loop = { from, to, given: { wars: war.ops, pushes: weighed(world, pushes), stats, leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
       merged.events = [...merged.events, ...passed.events];
@@ -22481,6 +22538,17 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     // a cancelled skip ends here, not as a turn written without its checks.
     signal,
   });
+
+  // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
+  if (merged.loop && (liveWars(bundle.world).length || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+    const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
+    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
+    const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
+    if (ops.length || merged.loop.given.wars.length) {
+      const story = runDays(bundle.world, days).world, passed = runDays(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }).world;
+      builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));
+    }
+  }
 
   const result = {
     clearActions: merged.clearActions,

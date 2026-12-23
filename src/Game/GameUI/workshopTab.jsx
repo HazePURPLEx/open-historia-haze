@@ -7,7 +7,7 @@ import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { ShowOff } from "./press.jsx";
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
-import { BUILD_SIZES, buildTerms, buildTitle, productOf } from "../../runtime/workshopRecords.js";
+import { BUILD_SIZES, COUNT_MOST, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
 import { withVenture } from "../../runtime/ventures.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -20,17 +20,21 @@ const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
 export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
   const [showing, setShowing] = useState("");
-  const [draft, setDraft] = useState({ name: "", does: "", size: "robot" });
+  const [draft, setDraft] = useState({ name: "", does: "", size: "robot", quantity: "1" });
   const [better, setBetter] = useState({ id: "", does: "" });
   const [note, setNote] = useState("");
+  // (The little robot waits on the Robots page until it is mended.)
+  const made = builds.filter((build) => build.status !== "broken").reverse();
   const short = (cost) => typeof fortune === "number" && fortune < cost;
   const off = locked || busy;
   const taken = builds.some((build) => build.name.toLowerCase() === draft.name.trim().toLowerCase());
-  const { cost } = buildTerms(draft.size);
+  // So many of one design are a squad (runtime/workers.js), their parts paid for each.
+  const many = Math.max(1, Math.min(COUNT_MOST, Math.trunc(Number(draft.quantity)) || 1));
+  const cost = buildTerms(draft.size).cost * many;
   const start = async (event) => {
     event.preventDefault();
     // i18n-ignore: a record line or command, read by the game.
-    if (await fileLine(`[CHARACTER] build add | name: ${said(draft.name)} | does: ${said(draft.does)} | size: ${draft.size}`)) setDraft({ name: "", does: "", size: draft.size });
+    if (await fileLine(`[CHARACTER] build add | name: ${said(draft.name)} | does: ${said(draft.does)} | size: ${draft.size}${many > 1 ? ` | quantity: ${many}` : ""}`)) setDraft({ name: "", does: "", size: draft.size, quantity: "1" });
   };
   const improve = async (build) => {
     // i18n-ignore: a record line or command, read by the game.
@@ -52,26 +56,28 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   return (
     <>
       <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem" }}>
-        <div style={soft}>Describe something and build it. You pay for the parts, and it goes in your Possessions when it is done.</div>
+        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else in your Possessions.</div>
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
           <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, width: "auto" }}>
             {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${size.takes}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
           </select>
+          <label style={{ ...soft, alignItems: "center", display: "inline-flex", gap: "0.35rem" }}><span>How many</span>
+            <input type="number" min="1" max={COUNT_MOST} inputMode="numeric" value={draft.quantity} onChange={(event) => setDraft((now) => ({ ...now, quantity: event.target.value }))} style={{ ...field, width: "5rem" }} /></label>
           <span style={{ ...soft, flex: 1 }}>{`Parts: ${fmt(cost)}`}</span>
           <button type="submit" disabled={off || !draft.name.trim() || !draft.does.trim() || taken || short(cost)} style={{ ...main, opacity: off || !draft.name.trim() || !draft.does.trim() || taken || short(cost) ? 0.5 : 1 }}>Build it</button>
         </div>
-        {short(cost) ? <div style={{ ...soft, color: "#fca5a5" }}>You can't afford the parts yet.</div> : taken ? <div style={soft}>You have one of that name. Improve it below.</div> : null}
+        {short(cost) ? <div style={{ ...soft, color: "#fca5a5" }}>You can't afford the parts yet.</div> : taken ? <div style={soft}>You have one of that name. Improve it below, or tell your Advisor how many more you want.</div> : null}
       </form>
       {note ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.5rem" }}>{note}</div> : null}
-      {builds.length === 0 ? <div style={soft}>Nothing built yet.</div> : null}
-      {[...builds].reverse().map((build) => {
-        const next = buildTerms(build.size, { next: true });
+      {made.length === 0 ? <div style={soft}>Nothing built yet.</div> : null}
+      {made.map((build) => {
+        const each = buildTerms(build.size, { next: true }), next = { ...each, cost: each.cost * countOf(build) };
         return (
           <div key={build.id} data-oh-build={build.name} style={card}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-              <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{buildTitle(build)}</span>
+              <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{buildTitle(build)}{countOf(build) > 1 ? ` ×${countOf(build)}` : ""}</span>
               <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${build.ready}` : "Ready"}</span>
             </div>
             <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{build.does}</div>
@@ -85,7 +91,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
                 <button type="button" disabled={off} style={button} onClick={() => setBetter({ id: build.id, does: "" })}>Improve it</button>
                 {showing !== build.id && <button type="button" disabled={off} style={button} onClick={() => setShowing(build.id)}>Show it off</button>}
-                {build.product ? <span style={soft}>Sold on the Ventures tab</span> : <button type="button" disabled={off} style={button} onClick={() => void sell(build)}>Turn it into a product</button>}
+                {build.product ? <span style={soft}>Sold on the Ventures tab</span> : !build.companion && <button type="button" disabled={off} style={button} onClick={() => void sell(build)}>Turn it into a product</button>}
               </div>
             )) : null}
             {showing === build.id && build.status === "ready" && !locked ? <ShowOff build={build} game={game} onClose={() => { setShowing(""); setNote(""); }} /> : null}
