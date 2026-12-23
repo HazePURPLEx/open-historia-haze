@@ -97,7 +97,7 @@
   .oh-flat-top h1 + .oh-flat-layers { margin-top: 14px; }
   .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; width: 100%; }
   .oh-flat-layers button { flex: none; }
-  .oh-flat-zoom { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
+  .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
   .oh-flat[data-card] .oh-flat-zoom { display: none; }
   .oh-flat-player { width: 100%; }
   .oh-flat-player-row button { padding: 8px 12px; }

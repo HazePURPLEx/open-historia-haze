@@ -116,8 +116,9 @@ const drawTag = (g, view, text, { box }, lift = 0) => {
 //                       since the world the model is of; recolour, Map(country → colour); beside, countries lit with the one opened
 //   pulse               { ids, light: 0 to 1 }, what has just changed, or null
 //   lift                0 to 1, how far the picked one is out; names(country), its name as it is shown; phone
+//   off                 what stands over the map, [left, top, right, bottom] each, in pixels: no name is begun under it
 export const paint = (g, model, view, state) => {
-  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, lift = 1, phone = false, names = (name) => name } = state;
+  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, lift = 1, phone = false, off = [], names = (name) => name } = state;
   const far = view.k < FAR_SCALE, px = 1 / view.k, k = view.k * view.ratio;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = SEA;
@@ -192,7 +193,7 @@ export const paint = (g, model, view, state) => {
   g.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
   const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
-  const unnamed = new Set(), spaces = [];
+  const unnamed = new Set(), spaces = [...off];
   // (Where the names and marks are, on the map: the counters of a war keep off them, warScene.js.)
   view.named = scene ? [] : null;
   for (const country of model.countries) if (country.name && country !== open && !drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: Boolean(shade) && !open, taken: spaces })) unnamed.add(country);
@@ -210,7 +211,7 @@ export const paint = (g, model, view, state) => {
     } else view.homeAt = [X(box[0]) - 10, y - 10, X(box[2]) + 10, Y(box[3]) + 10];
   }
   // (The picked one's name first, then the ones with the most room: a name that would run into one of those is left for the pointer to tell.)
-  const inside = [];
+  const inside = [...off];
   if (open) for (const province of [...open.provinces].sort((a, b) => (b === picked) - (a === picked) || b.shape.name[2] - a.shape.name[2])) {
     const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? PICKED : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
     // (Where it is too small for its name and its mark both, the mark says more.)

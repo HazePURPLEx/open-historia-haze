@@ -130,18 +130,38 @@
 .oh-take-said { border-bottom: 1px solid var(--line); margin-bottom: .9rem; padding-bottom: .9rem; }
 
 @media (max-width: 760px) {
+  .oh-power { gap: 0; }
   .oh-power-why, .oh-ways-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .oh-ways-row button { padding: .75rem .8rem; }
-  .oh-power .ohc-header { padding: .8rem 4rem .8rem 1rem; }
+  .oh-power .ohc-header { gap: .4rem .7rem; padding: .6rem 4rem .7rem 1rem; }
+  .oh-power .oh-power-close { height: 2.75rem; top: .55rem; width: 2.75rem; }
   .oh-power h2 { font-size: 1.35rem; line-height: 2.6rem; }
-  .oh-power-places { flex-basis: calc(100% + 3rem); flex-wrap: nowrap; margin-right: -3rem; overflow-x: auto; scrollbar-width: none; }
-  .oh-power-places > * { flex: none; }
+  .ohc-header .oh-power-places { flex-basis: calc(100% + 3rem); flex-wrap: nowrap; margin-right: -3rem; overflow-x: auto; scrollbar-width: none; }
+  .ohc-header .oh-power-places > * { flex: none; }
+  .oh-power-places :is(button, select) { min-height: 2.75rem; }
+  .oh-power-places select { width: 9.8rem; }
   .oh-power-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .oh-power-nav { border-bottom: 1px solid var(--line); border-right: none; flex-direction: row; gap: 0; overflow-x: auto; padding: 0 .4rem; scrollbar-width: none; }
   .oh-power-nav button { border-radius: 0; min-height: 2.9rem; padding: .5rem .7rem; }
   .oh-power-nav button[aria-pressed=true] { background: transparent; box-shadow: inset 0 -3px 0 var(--gold); }
-  .oh-power .oh-power-climb li { font-size: .7rem; overflow-wrap: normal; }
+  .oh-power .oh-power-quiet { min-height: 2.75rem; }
   .oh-face[data-big] { font-size: 1.35rem; height: 4.2rem; width: 4.2rem; }
+  /* How he stands and the four ways, together on one screen of it. */
+  .oh-power .ohc-main { padding: .7rem .8rem 1.2rem; }
+  .oh-power .ohc-card { padding: .85rem .9rem; }
+  .oh-power-two { gap: .7rem; }
+  .oh-power .oh-standing { gap: .3rem; }
+  .oh-power .oh-standing > .oh-power-quiet { right: .9rem; top: .2rem; }
+  .oh-power .oh-power-climb { margin-top: .5rem; }
+  .oh-power .oh-power-climb li { font-size: .75rem; overflow-wrap: normal; }
+  .oh-power-why { gap: .4rem .9rem; margin-top: .6rem; }
+  .oh-power-why dt { font-size: .82rem; line-height: 1.2; }
+  .oh-power-why dd { font-size: 1.05rem; line-height: 1.35; }
+  .oh-power .oh-ways > small { margin-bottom: .3rem; }
+  .oh-ways-row { gap: .5rem; }
+  .oh-ways-row button { gap: .15rem; min-height: 0; padding: .6rem .7rem; }
+  .oh-ways-row button b { font-size: .92rem; line-height: 1.35; }
+  .oh-ways-row button span { font-size: .84rem; line-height: 1.3; }
+  .oh-power .oh-take .pol-line > span { max-width: 80%; }
 }
 
 /* Its button on the bottom bar. */
