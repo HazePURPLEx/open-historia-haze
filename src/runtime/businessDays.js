@@ -15,7 +15,7 @@ import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
 import { leaderOf } from "./socialFeed.js";
 import { settleBuiltOn } from "./ventureReach.js";
-import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, venturesOwners, VENTURES_MOST } from "./ventures.js";
+import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, unitOf, venturesOwners, VENTURES_MOST } from "./ventures.js";
 
 export const BOOKS_DAYS = Object.freeze([1, 8, 15, 22]);
 // The longest there is between two of them (the 22nd to the 1st), and the most steps one skip takes (over five years of them).
@@ -135,6 +135,9 @@ const asOneLine = (rows, posted) => {
 // A period of his businesses. `lines`: the skip's own (filed in its last books, or by themselves where it has none); `orders`:
 // what his Actions set. { world, steps, totals (a Map: each venture's earnings over the skip, in pence), notes, paid, managed,
 // changed }.
+// `staffDays`: who works for him after each count, [{ date, staff }], from the day the skip began, for the country's jobs
+// (countrySums.js counts the same people: not a closed business's, nor one run by his AIs).
+const staffOn = (record) => (record?.ventures || []).filter((venture) => venture?.stage !== "closed" && !venture?.aiRun).reduce((sum, venture) => sum + Math.max(0, Number(venture?.staff) || 0), 0);
 export const settleBusiness = (world, player, { from = "", to = "", lines = [], orders = [] } = {}) => {
   const began = normalizeVentures(world?.ventures);
   const steps = booksSteps(began, from, to);
@@ -145,6 +148,7 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
   const managed = [];
   const paid = [];
   const posted = [];
+  const staffDays = [{ date: from, staff: staffOn(began) }];
   let next = world;
   let changed = false;
   if (!steps.length) {
@@ -152,7 +156,7 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     const filed = settleVentures(next.ventures, to, to, { lines, routines: routinesOf(next), owners, funds, unmanaged: next.ventures, orders });
     // (Where its next books begin is kept: the days of this skip are counted in them.)
     const books = isGameDate(from) ? { ...began.books, to: booksFrom(began, from) } : began.books;
-    return { world: { ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, steps, totals, notes: filed.notes, paid, managed, changed: Boolean(filed.recordChanged) };
+    return { world: { ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, steps, staffDays, totals, notes: filed.notes, paid, managed, changed: Boolean(filed.recordChanged) };
   }
   for (const [index, [start, end]] of steps.entries()) {
     // Each company's manager under its standing policy (companyDesk.js): staff and marketing for the days set before the
@@ -171,6 +175,7 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     const over = settleBuiltOn(settled.ventures, start, end);
     notes.push(...settled.notes, ...over.notes);
     next = { ...next, ventures: over.ventures };
+    staffDays.push({ date: end, staff: staffOn(over.ventures) });
     for (const [id, turn] of settled.turns) {
       const all = turns.get(id) || { updates: 0, hired: 0, let: 0 };
       turns.set(id, { updates: all.updates + turn.updates, hired: all.hired + turn.hired, let: all.let + turn.let, marketing: turn.marketing });
@@ -213,5 +218,22 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
       ...(sheet.businesses ? { businesses: sheet.businesses.map((firm) => (firm.books?.length ? { ...firm, books: asOneLine(firm.books, posted) } : firm)) } : {}),
     } };
   }
-  return { world: next, steps, totals, notes, paid, managed, changed };
+  return { world: next, steps, staffDays, totals, notes, paid, managed, changed };
+};
+
+// --- What changed -----------------------------------------------------------------------------------
+// Business's part of the "what changed" page (whatChanged.js): what each business gained or lost over a skip, the most staff first.
+const gained = (now, was, one, many = one) => {
+  const change = Math.round((Number(now) || 0) - (Number(was) || 0));
+  return change ? `${Math.abs(change).toLocaleString("en-GB")} ${change > 0 ? "more" : "fewer"} ${Math.abs(change) === 1 ? one : many}` : "";
+};
+export const businessChanged = (before, after) => {
+  const had = new Map(normalizeVentures(before?.ventures).ventures.map((venture) => [venture.id, venture]));
+  return normalizeVentures(after?.ventures).ventures.flatMap((now) => {
+    const was = had.get(now.id);
+    if (now.stage === "closed") return was && was.stage !== "closed" ? [{ size: Infinity, line: `${now.name} has closed.` }] : [];
+    if (!was) return [{ size: Infinity, line: `${now.name} has started.` }];
+    const moved = [gained(now.staff, was.staff, "person on staff", "people on staff"), gained(now.sites, was.sites, "place", "places"), gained(now.audience, was.audience, unitOf(now))].filter(Boolean);
+    return moved.length ? [{ size: Math.abs((now.staff || 0) - (was.staff || 0)), line: `${now.name}: ${moved.join(", ")}.` }] : [];
+  }).sort((a, b) => b.size - a.size).map(({ line }) => line);
 };

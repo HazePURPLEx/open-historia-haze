@@ -328,6 +328,7 @@ import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
+import { roomIn } from "../../runtime/waiting.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
@@ -3532,7 +3533,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "";
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions) });
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: roomIn(world, { from, to: to || addGameDays(from, 30) }) });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
@@ -11294,7 +11295,7 @@ const applySimulationResult = async ({
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
-    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate) });
+    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
     recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.

@@ -16,18 +16,17 @@
 // have done, once, with its day. The AI writes the named fields and the game reads those alone, never the story's words.
 //
 // Pure.
-import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 
 export const WANT_MOST = Object.freeze({ wants: 160, soFar: 200, owes: 160 });
-// How many people's wants the AI is told of at once, how many without one it is asked to give one, how many people move in a
-// month, and how many things in a month may wait for his answer.
+// How many people's wants the AI is told of at once, how many without one it is asked to give one, and how many people move in a
+// month. (How many may wait for his answer is counted for the whole game: waiting.js.)
 export const WANTS_TOLD = 5;
 export const WANTS_ASKED = 2;
 // How many characters of them a skip and the Advisor are told at most, so that long ones never pass what he agreed to: with
 // the lines about them, 1,650 a skip and 1,010 to the Advisor. A skip is asked to give new ones only while there is this much left.
 export const WANTS_ROOM = Object.freeze({ skip: 700, advisor: 540, toAsk: 260 });
 export const WANTS_MOVE_A_MONTH = 3;
-export const WAITING_A_MONTH = 2;
 const DEED_MOST = 300;
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -99,14 +98,11 @@ export const withWantLine = (record, fields, { date = "", skip = false, may = tr
 };
 
 // --- How many come to him ---------------------------------------------------------------------------
-const monthsIn = (days) => Math.max(1, Math.round((Number(days) || 0) / 30));
-// How many of these came to him for help in the month before `date`.
+// Those who came to him for help in the month to `date`: his people's part of what waits for his answer (waiting.js).
 export const askedLately = (records, date) => list(records).filter((record) => {
   const gone = record?.asked && date ? diffGameDays(record.asked, date) : null;
   return gone !== null && gone >= 0 && gone < 30;
-}).length;
-// How many more things may wait for his answer from `from` to `to`: two a month in the whole game, less what already does.
-export const roomToAsk = (waiting, from, to) => Math.max(0, WAITING_A_MONTH * monthsIn(diffGameDays(from, to)) - waiting);
+});
 // About how many of them take a step in that time.
 export const stepsIn = (days, people) => Math.max(1, Math.min(people, Math.round((Number(days) || 30) / 30 * WANTS_MOVE_A_MONTH)));
 
@@ -160,27 +156,26 @@ export const skipWantsText = ({ told = 0, empty = [], who = "the player", days =
 export const ADVISOR_WANTS = "wants (one plain thing they are after for themselves, never him unless the story made it so; for someone he has just met, something small, done in weeks), so far (how it stands), told (yes once he has heard it from them), ended (got it or gave up; so far then says what changed for them), owes (what they owe him; settled once he calls it in): write these for anyone he has talked to, when this chat shows it or he says it; wants: none, when he says they want nothing";
 
 // --- What changed -----------------------------------------------------------------------------------
-// What changed of a person's want, for the history of changes and the page after a skip: one line at most, the most that matters.
+// What changed of a person's want, in a line for the history of changes and the page after a skip: the most that matters.
 // (One that is over is told by what they have done.)
-export const wantNote = (was, now) => {
+export const wantNote = (was, now, name = now?.name) => {
   const [before, after] = [wantOf(was), wantOf(now)];
-  if (after.owes && after.owes !== before.owes) return `owes you: ${after.owes}`;
-  if (after.wants && after.wants !== before.wants) return `wants: ${after.wants}`;
-  if (after.soFar && after.soFar !== before.soFar) return `so far: ${after.soFar}`;
-  if (before.owes && !after.owes) return "paid you back";
-  if (after.told && !before.told) return "told you what they want";
-  if (after.noWants && !before.noWants) return "nothing of their own";
+  if (after.owes && after.owes !== before.owes) return `${name} owes you: ${after.owes}`;
+  if (after.wants && after.wants !== before.wants) return `${name} wants: ${after.wants}`;
+  if (after.soFar && after.soFar !== before.soFar) return `${name}, so far: ${after.soFar}`;
+  if (before.owes && !after.owes) return `${name} no longer owes you`;
+  if (after.told && !before.told) return `${name} told you what they want`;
+  if (after.noWants && !before.noWants) return `${name} wants nothing for themselves`;
   return "";
 };
-// The people a skip moved, for the one page after it: `most` lines, { name, text }. Those waiting for his answer first, then what is
-// over, then the rest. `before` and `after` are the cards (or politicians) as they stood, matched by id.
-export const peopleMoved = (before, after, { most = 3 } = {}) => {
-  const had = new Map(list(before).map((record) => [record?.id, record]));
-  return list(after).flatMap((now) => {
+// The people's part of the "what changed" page (whatChanged.js): who waits for his answer first, then what is over, then the rest.
+export const peopleChanged = (before, after) => {
+  const had = new Map(list(before?.circle?.people).map((record) => [record?.id, record]));
+  return list(after?.circle?.people).flatMap((now) => {
     const was = had.get(now?.id) || {};
-    const over = was.wants && was.wants !== now.wants ? list(now.deeds).slice(list(was.deeds).length).find((deed) => deed.text.startsWith("Wanted ")) : null;
-    const asked = Boolean(now.asked && now.asked !== was.asked);
-    const text = asked ? `asks for your help: ${[now.wants, now.soFar].filter(Boolean).join(". ")}` : over ? over.text : wantNote(was, now);
-    return text ? [{ name: now.name, text, rank: asked ? 0 : over ? 1 : 2 }] : [];
-  }).sort((a, b) => a.rank - b.rank).slice(0, most).map(({ name, text }) => ({ name, text }));
+    const asked = now.asked && now.asked !== was.asked;
+    const over = was.wants && was.wants !== now.wants ? list(now.deeds).slice(-3).find((deed) => String(deed?.text).startsWith("Wanted ") && !list(was.deeds).some((old) => old?.text === deed.text)) : null;
+    const line = asked ? `${now.name} asks for your help: ${[now.wants, now.soFar].filter(Boolean).join(". ")}` : over ? `${now.name} ${over.text.replace("Wanted", "wanted")}` : wantNote(was, now);
+    return line ? [{ line, rank: asked ? 0 : over ? 1 : 2 }] : [];
+  }).sort((a, b) => a.rank - b.rank).map(({ line }) => line);
 };

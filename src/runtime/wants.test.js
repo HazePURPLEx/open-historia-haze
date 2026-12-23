@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { advisorCircleBlock, applyCircleOps, fileCircleReply, fileCircleSkipLines, findPerson, mayWant, normalizeCircle, normalizePerson, readCircleLines, skipCircleBlock, speakerCircleBlock } from "./circle.js";
-import { askedLately, peopleMoved, roomToAsk, stepsIn, wantNote, withWantTyped } from "./wants.js";
+import { askedLately, peopleChanged, stepsIn, wantNote, withWantTyped } from "./wants.js";
+import { roomIn, waitingFor } from "./waiting.js";
 import { syncPeople } from "./people.js";
 import { personalAction } from "./personalLife.js";
 import { normalizeHousehold } from "./household.js";
@@ -15,7 +16,7 @@ const imogen = (more = {}) => ({ name: "Imogen Thursfield", group: "people", rol
 const stranger = { name: "Katya Voronova", group: "people", role: "Runs a command in London" };
 const world = (...people) => ({ circle: normalizeCircle({ people }) });
 const on = (w, name) => findPerson(w.circle, name);
-const skip = (w, lines, dates = { from: "2016-01-01", date: "2016-02-01" }) => fileCircleSkipLines(w, lines, dates).world;
+const skip = (w, lines, dates = { from: "2016-01-01", date: "2016-02-01" }) => fileCircleSkipLines(w, lines, { date: dates.date, room: roomIn(w, { from: dates.from, to: dates.date }) }).world;
 const say = (w, line, date = "2016-01-05") => fileCircleReply(w, `He nods.\n[CIRCLE] ${line}`, { date }).world;
 
 test("a skip gives a want to someone he knows who has none, and moves it along", () => {
@@ -87,16 +88,18 @@ test("at most two a month bring him something, counted by the game", () => {
   // A week later there is no room; a month and more later there is.
   w = skip(w, ask(["Cat"]), { from: "2016-02-01", date: "2016-02-08" });
   assert.equal(on(w, "Cat").asked, undefined);
-  assert.equal(askedLately(w.circle.people, "2016-02-08"), 2);
-  assert.match(skipCircleBlock(w.circle, { date: "2016-02-08", to: "2016-02-15" }), /None of them asks the player for help/);
+  assert.deepEqual(askedLately(w.circle.people, "2016-02-08").map((p) => p.name), ["Ann", "Ben"]);
+  assert.deepEqual(waitingFor(w, { date: "2016-02-08" }).map((one) => one.what), ["Ann: a hand", "Ben: a hand"]);
+  assert.match(skipCircleBlock(w.circle, { date: "2016-02-08", to: "2016-02-15", room: roomIn(w, { from: "2016-02-08", to: "2016-02-15" }) }), /None of them asks the player for help/);
   assert.equal(on(skip(w, ask(["Cat"]), { from: "2016-03-05", date: "2016-04-05" }), "Cat").asked, "2016-04-05");
-  assert.equal(roomToAsk(0, "2016-01-01", "2016-07-01"), 12);
+  assert.equal(roomIn(world(), { from: "2016-01-01", to: "2016-07-01" }), 12);
+  assert.equal(roomIn(w, { from: "2016-02-08", to: "2016-04-08" }), 2);
   assert.deepEqual([stepsIn(7, 5), stepsIn(30, 5), stepsIn(30, 2), stepsIn(180, 5)], [1, 3, 2, 5]);
 });
 
 test("a skip is told five at most, those his Actions name first, and asked to fill two while there is room", () => {
   const people = Array.from({ length: 9 }, (_, i) => ({ name: `Person${i} Surname${i}`, group: "people", stage: "known", ...(i < 4 || i === 8 ? { wants: `want ${i}` } : {}), lastSeen: `2016-01-0${i + 1}` }));
-  const block = skipCircleBlock(normalizeCircle({ people: [...people, stranger] }), { player: "Rowan", date: "2016-02-01", to: "2016-03-01", about: "Give Surname0 £20,000 for the campaign." });
+  const block = skipCircleBlock(normalizeCircle({ people: [...people, stranger] }), { player: "Rowan", date: "2016-02-01", to: "2016-03-01", about: "Give Surname0 £20,000 for the campaign.", room: 2 });
   assert.deepEqual([...block.matchAll(/; wants: want (\d)/g)].map((m) => m[1]), ["0", "1", "2", "3", "8"]);
   assert.equal([...block.matchAll(/wants: want 0/g)].length, 1);
   assert.match(block, /About 3 take a step/);
@@ -161,7 +164,7 @@ test("typed on their page, a new want starts afresh; ticked as wanting nothing, 
 test("the history says what changed, and going back puts it as it was", () => {
   const before = world(imogen({ wants: PARLIAMENT }));
   const after = say(before, "update | name: Imogen Thursfield | owes: a favour in Parliament");
-  assert.equal(wantNote(on(before, "Imogen"), on(after, "Imogen")), "owes you: a favour in Parliament");
+  assert.equal(wantNote(on(before, "Imogen"), on(after, "Imogen")), "Imogen Thursfield owes you: a favour in Parliament");
   assert.match(JSON.stringify(withRecordChange(before, after, { source: "Advisor", date: "2016-01-05", round: 1, player: "UK" }).recordChanges || {}), /Imogen Thursfield owes you: a favour in Parliament/);
   // Said in a chat, then rewound (rewind.js keeps the circle whole).
   const powers = { character: { powers: [{ name: "Rewind", act: "back" }] } };
@@ -171,13 +174,9 @@ test("the history says what changed, and going back puts it as it was", () => {
   assert.deepEqual((back.world || back).circle, before.circle);
 });
 
-test("the page after a skip: who waits for him first, then what is over, three at most", () => {
+test("the page after a skip: who waits for him first, then what is over, then the rest", () => {
   const before = world(...["Ann", "Ben", "Cat", "Dee", "Eve"].map((name) => ({ name, group: "people", stage: "friend", wants: "a bakery" })));
   const after = skip(before, ["circle update | name: Ann | so far: Found a shop", "circle update | name: Ben | ended: got it | so far: It opened", "circle update | name: Cat | so far: The bank said no | asks: yes", "circle update | name: Dee | told: yes"]);
-  assert.deepEqual(peopleMoved(before.circle.people, after.circle.people), [
-    { name: "Cat", text: "asks for your help: a bakery. The bank said no" },
-    { name: "Ben", text: "Wanted a bakery, and got it. It opened" },
-    { name: "Ann", text: "so far: Found a shop" },
-  ]);
-  assert.deepEqual(peopleMoved(after.circle.people, after.circle.people), []);
+  assert.deepEqual(peopleChanged(before, after), ["Cat asks for your help: a bakery. The bank said no", "Ben wanted a bakery, and got it. It opened", "Ann, so far: Found a shop", "Dee told you what they want"]);
+  assert.deepEqual(peopleChanged(after, after), []);
 });

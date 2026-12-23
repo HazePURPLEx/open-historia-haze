@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addGameDays } from "./gameDates.js";
-import { booksDaysIn, booksSteps, nextBooks, settleBusiness } from "./businessDays.js";
+import { booksDaysIn, booksSteps, businessChanged, nextBooks, settleBusiness } from "./businessDays.js";
 import { withPolicy } from "./companyDesk.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeVentures, skipVenturesReminder, usualOf } from "./ventures.js";
@@ -130,4 +130,19 @@ test("the story is told the figures the skip then comes to, or that there are no
   assert.match(told("2016-02-03"), new RegExp(`400 regulars at the start, ${cafe.audience.toLocaleString("en-GB")} on 2016-02-03`));
   assert.match(told("2016-01-07"), /400 regulars at the start, and the same all period/);
   assert.match(told("2016-01-07"), /the next is on 2016-01-08/);
+});
+
+test("the page after a skip says what each business gained, the most staff first, and who works for him is known by the day", () => {
+  const before = worldOf([venture("cafe"), venture("store")]);
+  const whole = settleBusiness(before, player, { from: start, to: addGameDays(start, 60) });
+  const lines = businessChanged(before, whole.world);
+  assert.equal(lines.length, 2);
+  for (const line of lines) assert.match(line, /^The (cafe|store): \d+ more (person|people) on staff, .*[\d,]+ more \w+\.$/);
+  assert.deepEqual(businessChanged(whole.world, whole.world), []);
+  assert.deepEqual(businessChanged(before, { ventures: { ventures: [{ ...before.ventures.ventures[0], stage: "closed" }, before.ventures.ventures[1]] } }), ["The cafe has closed."]);
+  // The same days and the same staff in one skip as in two.
+  const first = settleBusiness(before, player, { from: start, to: addGameDays(start, 25) });
+  const second = settleBusiness(first.world, player, { from: addGameDays(start, 25), to: addGameDays(start, 60) });
+  assert.deepEqual([...first.staffDays, ...second.staffDays.slice(1)], whole.staffDays);
+  assert.equal(whole.staffDays[0].date, start);
 });

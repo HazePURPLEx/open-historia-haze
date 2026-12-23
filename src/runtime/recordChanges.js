@@ -402,8 +402,8 @@ const circleNotes = (beforeRaw, afterRaw) => {
     // (What they are to him, told as a move: "Clemency: talking → dating". Its history and its secrecy go with it.)
     if (was.stage !== now.stage) notes.push(`${text(now.name, 60)}: ${was.stage || "not met"} → ${now.stage || "not met"}`);
     // (What they are after, how it stands and what they owe him: a line of its own, runtime/wants.js.)
-    const want = wantNote(was, now);
-    if (want) notes.push(`${text(now.name, 60)} ${text(want, 160)}`);
+    const want = wantNote(was, now, text(now.name, 60));
+    if (want) notes.push(text(want, 240));
     const stageOnly = [...WANT_KEYS, "stage", "stages", "hush", ...(was.stage !== now.stage && [was.group, now.group].every((group) => ["people", "friend"].includes(group)) ? ["group"] : [])];
     if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]))) {
       const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen", ...stageOnly].includes(key) && !same(was[key], now[key]));
