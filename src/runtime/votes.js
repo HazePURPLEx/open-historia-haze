@@ -479,12 +479,21 @@ const pushText = (vote) => (push) => `${sayOf(vote, push.side)}, ${push.size}: $
 // and any that falls inside the period being told, which the game's own event tells.
 // (Nothing in real life went one way or the other in a race of his.)
 const otherwise = (vote) => (vote.race ? wentElse(vote) : vote.result.side !== vote.real);
-const resultsTold = (votes, world, date, home) => votes.filter((vote) => vote.result && (otherwise(vote) || compareGameDates(vote.result.date, date) > 0
+// (The big ones after 2016 that are nothing to him, in a few words: who won and who is in office for it. In the period, and for good where
+// it went another way than anybody would think.)
+const officeText = ({ race, result }) => { const won = race.sides.find((side) => side.name === result.side), said = won?.short || result.side, lead = race.takes?.name || won?.lead || ""; return `${said}${!lead ? "" : race.takes ? `, ${samePerson(lead, said) ? "" : `${lead} `}in office from ${day(race.takes.on)}` : samePerson(lead, said) ? ", who stays" : `, and ${lead} stays`}`; };
+const abroadSettled = (votes, date, home) => {
+  const far = votes.filter((vote) => vote.result && vote.race?.later && !his(home, vote)), now = far.filter((vote) => compareGameDates(vote.result.date, date) > 0), gone = far.filter((vote) => !now.includes(vote) && wentElse(vote));
+  return [now.length ? `Settled abroad, and the game writes these events, so write none: ${now.map((vote) => `${day(vote.result.date)}, ${vote.name}, ${officeText(vote)}`).join("; ")}.` : "", gone.length ? `Not as in real life: ${gone.map((vote) => `${vote.result.date.slice(0, 4)}, ${vote.name}, ${sayOf(vote, vote.result.side)} won`).join("; ")}.` : ""].filter(Boolean);
+};
+const resultsTold = (every, world, date, home) => [...abroadSettled(every, date, home), ...resultsOf(every.filter((vote) => !vote.race?.later || his(home, vote)), world, date, home)];
+const resultsOf = (votes, world, date, home) => votes.filter((vote) => vote.result && (otherwise(vote) || compareGameDates(vote.result.date, date) > 0
   || (his(home, vote) && (diffGameDays(vote.result.date, date) ?? 0) <= (vote.race && vote.race.kind !== "country" ? RACE_TOLD_DAYS : RESULT_TOLD_DAYS))))
   .map((vote) => `Settled on ${day(vote.result.date)}, ${vote.name}: ${sharesText(vote, world)}.${thenText(vote, world) ? ` ${thenText(vote, world)}.` : ""}${otherwise(vote) ? " What followed the other way in real life does not happen." : ""}${compareGameDates(vote.result.date, date) > 0 ? " The game writes this event: write none for it." : ""}`);
 const sidesText = (open) => (open.length > 1 ? "<its name>" : standing(open[0]).map(({ name }) => sayOf(open[0], name)).join(" or "));
 // (A vote abroad is his once he takes a side in it, and this is how the story learns that he could.)
-const abroadText = (votes) => (votes.length ? [`Abroad, only for something of his that is about it: ${votes.map((vote) => `${vote.name}, ${day(vote.date)}, ${standing(vote).map(({ name }) => sayOf(vote, name)).join(" or ")}`).join("; ")}.`] : []);
+const orText = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]);
+const abroadText = (votes) => (votes.length ? [`Abroad, if what he does is about it: ${votes.map((vote) => `${vote.name}, ${formatGameDateReadable(vote.date, "D MMMM")}, ${orText(standing(vote).map(({ name }) => sayOf(vote, name)))}`).join("; ")}.`] : []);
 
 // Whose race it is, where it is one of his.
 const hisText = ({ race, mine }) => (!race || !mine ? "" : race.kind === "rule" ? ` ${race.as || "He"} demands it hand itself over${race.front ? `, to ${race.front} in front` : ""}. Behind him: ${race.behind || "nothing yet"}.${standoffText(race)}` : race.who ? ` ${race.him ? "He" : race.who} stands in it${race.party ? ` for ${partyText(race.party)}` : " on his own"}.` : ` He leads ${partyText(race.party)} into it.`);

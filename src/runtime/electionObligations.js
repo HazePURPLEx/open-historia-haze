@@ -20,21 +20,22 @@ const byIdentity=(a,b)=>a.polity.localeCompare(b.polity)||a.id.localeCompare(b.i
 export const planElectionAttention=(world,{originDate,targetDate,people=[],round=0,segmentIndex=0,limit=ELECTION_ATTENTION_LIMIT,decided=null}={})=>{
   if(!isCanonicalGameDate(originDate)||!isCanonicalGameDate(targetDate)||compareGameDates(targetDate,originDate)<0)return {selected:[],total:0,waiting:0};
   const seats=new Set(list(people).map(p=>resolveScriptedPolityIdentity(world,p)).filter(Boolean));
-  const candidates=[],seen=new Set();
+  const candidates=[],seen=new Set(),counted=new Set();
   for(const [key,actor] of Object.entries(world?.politicalActors?.byPolity??{})){
     const polity=resolveScriptedPolityIdentity(world,key);
     if(!polity||seen.has(polity))continue;
     const schedule=electionObligationOf(actor?.government);
     if(!schedule||compareGameDates(schedule.earliestDate,targetDate)>0)continue;
     // (`decided`: one the game itself counts, votes.js, is nobody else's to tell.)
-    if(decided?.(polity,schedule))continue;
+    // It has the place its line had: the list is no longer for it.
+    if(decided?.(polity,schedule)){counted.add(polity);continue;}
     seen.add(polity);
     const status=compareGameDates(schedule.latestDate,originDate)<=0?"overdue":
       compareGameDates(schedule.latestDate,targetDate)<=0?"deadline":"open-window";
     candidates.push({...schedule,polity,status,player:seats.has(polity),tier:powerTierForPolity(world,polity),
       legislature:clean(actor.government.legislature),legislatureSeats:actor.government.legislatureSeats});
   }
-  const cap=Math.max(0,Math.min(ELECTION_ATTENTION_LIMIT,Math.trunc(Number(limit)||0)));
+  const cap=Math.max(0,Math.min(ELECTION_ATTENTION_LIMIT,Math.trunc(Number(limit)||0))-counted.size);
   const selected=[],used=new Set();
   const add=(rows,count)=>{
     let added=0;

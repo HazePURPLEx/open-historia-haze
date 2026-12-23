@@ -111,7 +111,7 @@ test("he takes a side in one abroad: it's told to nobody before it's near, time 
   assert.deepEqual(openVotes(w, { date: "2017-01-02", beats }).filter((vote) => vote.race?.later).map((vote) => vote.id), [], "months off, it is none yet");
   assert.doesNotMatch(skipVotesBlock(w, { from: "2017-01-02", to: "2017-01-05", beats }), /France/);
   assert.match(skipVotesBlock(w, { from: "2017-01-02", to: "2017-05-20", beats }), /President of France/, "but for a skip that goes past it");
-  assert.match(advisorVotesBlock(w, { date: "2017-02-01", beats }), /Abroad, only for something of his that is about it: President of France, 7 May 2017, Emmanuel Macron or Marine Le Pen\./);
+  assert.match(advisorVotesBlock(w, { date: "2017-02-01", beats }), /Abroad, if what he does is about it: President of France, 7 May, Emmanuel Macron or Marine Le Pen\./);
   assert.equal(daysToVote(w, { from: "2017-02-01", days: 365, beats }).vote, null, "nothing of his is in it");
   let his = push(w, "2017-02-01", "President of France", "Marine Le Pen", "huge");
   assert.equal(daysToVote(his, { from: "2017-02-01", days: 365, beats }).vote.date, "2017-05-07");
@@ -240,7 +240,13 @@ test("on the map it's by who stands, from the day it was plain who does", () => 
 
 test("nothing longer to the AI: one line while it's near, one when it is settled, and none else", () => {
   const w = go(world(), "2016-10-01", "2017-01-05"), length = (from, to) => skipVotesBlock(play(w, from, to).world, { from, to, beats }).length, none = length("2017-01-05", "2017-01-06");
-  assert.ok(length("2017-01-05", "2017-02-05") - none <= 160, `${length("2017-01-05", "2017-02-05") - none}`);
-  assert.ok(length("2017-01-05", "2018-01-05") - none <= 640, `a whole year: ${length("2017-01-05", "2018-01-05") - none}`);
+  assert.ok(length("2017-01-05", "2017-02-05") - none <= 130, `${length("2017-01-05", "2017-02-05") - none}`);
+  assert.ok(length("2017-01-05", "2018-01-05") - none <= 260, `a whole year: ${length("2017-01-05", "2018-01-05") - none}`);
+  const year = play(w, "2017-01-05", "2018-01-05").world;
+  assert.match(skipVotesBlock(year, { from: "2017-01-05", to: "2018-01-05", beats }), /Settled abroad, and the game writes these events, so write none: 7 May 2017, President of France, Emmanuel Macron, in office from 14 May 2017; 24 September 2017, Germany's election, CDU\/CSU, and Angela Merkel stays\./);
+  assert.doesNotMatch(skipVotesBlock(year, { from: "2018-01-05", to: "2018-02-05", beats }), /France|Germany/, "and once it's over, not a word where it went as it did");
+  const changed = play(push(w, "2017-01-10", "President of France", "Marine Le Pen", "wins"), "2017-01-10", "2017-05-08").world;
+  changed.votes = changed.votes.map((entry) => ({ ...entry, pushes: [] }));
+  assert.match(skipVotesBlock(changed, { from: "2020-01-05", to: "2020-02-05", beats }), /Not as in real life: 2017, President of France, Marine Le Pen won\./);
   assert.equal(laterVote("nothing"), null);
 });
