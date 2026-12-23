@@ -4,7 +4,7 @@
 import { provinceAt } from "./model.js";
 import { direct, paint } from "./paint.js";
 
-const FLY_MS = 520, LIFT_MS = 170, NEAREST = 3, CLICK_PX = 8;
+const FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, NEAREST = 3, CLICK_PX = 8;
 // The world as he first sees it, in kilometres; on a phone, Europe with Africa and Asia beside it.
 const WORLD = [-19000, -11800, 19900, 7200], WORLD_PHONE = [-2600, -11000, 6200, -3200];
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
@@ -14,14 +14,14 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
   const g = canvas.getContext("2d", { alpha: false });
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
-  let model = null, shown = { land: null, pick: null, layer: null }, hover = null, lift = 1, waiting = 0, flight = 0, raise = 0, glide = 0, gone = false;
+  let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, raise = 0, glide = 0, gone = false;
   const phone = () => view.width <= 760;
 
   const drawNow = () => {
     waiting = 0;
     if (!model || gone) return;
     const from = onDraw ? performance.now() : 0;
-    paint(g, model, view, { ...shown, hover, lift, phone: phone(), names });
+    paint(g, model, view, { ...shown, hover, lift, pulse, phone: phone(), names });
     onDraw?.(performance.now() - from);
   };
   const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); };
@@ -129,7 +129,7 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
   return {
     view, draw, zoomBy, under,
     setModel: (next) => { model = next; hover = hover ? next.province.get(hover.id) ?? null : null; draw(); },
-    // What is opened, picked and coloured by. A province newly picked lifts out.
+    // What is opened, picked, coloured by, and stands on it (paint.js, `state`). A province newly picked lifts out.
     show: (next) => {
       const picked = next.pick && next.pick !== shown.pick;
       shown = { ...shown, ...next };
@@ -140,6 +140,13 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
         if (!lift) raise = requestAnimationFrame(step);
       }
       draw();
+    },
+    // What a skip changed, province ids: lit once, and let go.
+    pulse: (ids) => {
+      cancelAnimationFrame(lighting);
+      if (!ids.length || still()) { pulse = null; return; }
+      const start = performance.now(), step = (now) => { const t = (now - start) / PULSE_MS; pulse = t < 1 ? { ids, light: Math.sin(Math.PI * Math.min(1, t * 1.6 > 0.5 ? 0.5 + (t - 0.3125) * 0.727 : t * 1.6)) } : null; draw(); lighting = pulse ? requestAnimationFrame(step) : 0; };
+      lighting = requestAnimationFrame(step);
     },
     flyTo: (box, share, most) => { if (box) go(fit(box, share, most)); },
     // To a place, no nearer than it already is where that is near enough.
@@ -158,7 +165,7 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
     },
     destroy: () => {
       gone = true;
-      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
+      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(lighting); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
       for (const [name, listener] of heard) canvas.removeEventListener(name, listener);
       canvas.removeEventListener("wheel", onWheel);
     },

@@ -1,7 +1,7 @@
 /*! Open Historia — the flat Political map as it stands: who holds what, in shapes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The provinces the game says there are (src/runtime/regions/, provincesOf: [{ id, country, name, areas, holder }]) with the shapes
-// they are drawn by (geometry.js). A country here is everything one holder has, so land taken joins it at once. Outlines are
-// kept from one time to the next: only what changed is worked out again. Pure.
+// The provinces the game says there are (runtime/regions/, provincesOf: [{ id, country, name, areas, holder, parts? }]) with the
+// shapes they are drawn by (geometry.js). A country here is everything one holder has, area by area, so land taken joins it at once,
+// a part of a province too. Outlines are kept from one time to the next: only what changed is worked out again. Pure.
 import { boxOf, inside, mainBox, nameSpot, outlineOf, pointsOf } from "./geometry.js";
 
 const NAME = { country: 0.3, province: 0.45 };
@@ -23,40 +23,44 @@ const makeShape = (shapes, areas, flat) => {
   };
 };
 const kept = (memo, key, make) => { let one = memo.get(key); if (!one) { one = make(); memo.set(key, one); } return one; };
+const longest = (list, of) => list.reduce((best, one) => (best && of(best) >= of(one) ? best : one), null);
 
-// `memory`: what the last one worked out, handed back in: { shapes: Map, colours: Map }. `colours`: { country: 0 to 7 } to begin with.
-export const buildModel = (shapes, provinces, { memory = { outlines: new Map(), colours: new Map() }, colours = {} } = {}) => {
-  const list = [], areaIn = new Map(), byHolder = new Map(), outlines = new Map();
+// `memory`: what the last one worked out, handed back in: { outlines: Map, colours: Map }. `colours`: { country: 0 to 7 } to begin
+// with. `people(id)`: how many live in a province, for where a country's middle is.
+export const buildModel = (shapes, provinces, { memory = { outlines: new Map(), colours: new Map() }, colours = {}, people = () => 0 } = {}) => {
+  const list = [], areaIn = new Map(), holderOf = new Map(), byHolder = new Map(), outlines = new Map();
   const outline = (areas, flat) => { const key = `${flat}:${areas.join(" ")}`; const one = kept(memory.outlines, key, () => makeShape(shapes, areas, flat)); outlines.set(key, one); return one; };
+  const heldBy = (name) => { if (!byHolder.has(name)) byHolder.set(name, { areas: [], provinces: [] }); return byHolder.get(name); };
   for (const province of provinces) {
     const areas = province.areas.map(String).filter((id) => shapes.areas.has(id));
     if (!areas.length) continue;
-    const one = { ...province, areas, shape: outline(areas, NAME.province), index: list.length };
+    const holder = province.holder || "", one = { ...province, holder, areas, shape: outline(areas, NAME.province), index: list.length };
     list.push(one);
-    for (const id of areas) areaIn.set(id, one);
-    const holder = province.holder || "";
-    if (byHolder.has(holder)) byHolder.get(holder).push(one); else byHolder.set(holder, [one]);
+    heldBy(holder).provinces.push(one);
+    for (const id of areas) { areaIn.set(id, one); holderOf.set(id, holder); }
+    for (const part of province.parts || []) for (const id of part.areas) if (holderOf.has(String(id))) holderOf.set(String(id), part.holder);
+    for (const id of areas) heldBy(holderOf.get(id)).areas.push(id);
   }
-  const countries = [...byHolder].map(([name, own]) => {
-    const shape = outline(own.flatMap((one) => one.areas), NAME.country);
-    return { name, provinces: own, shape, get main() { return mainBox(shape.near) || shape.box; } };
+  const countries = [...byHolder].filter(([, own]) => own.areas.length).map(([name, own]) => {
+    const shape = outline(own.areas, NAME.country);
+    return { name, provinces: own.provinces, shape, get main() { return mainBox(shape.near, longest(own.provinces, ({ id }) => people(id))?.shape.name) || shape.box; } };
   });
   const country = new Map(countries.map((one) => [one.name, one]));
 
   // Each border's two sides, and so what kind of line it is: between two countries, or inside one.
   const sides = new Map();
-  for (const [id, rings] of shapes.areas) { const one = areaIn.get(id); if (one) for (const ring of rings) for (const arc of ring) { const key = arc < 0 ? ~arc : arc; if (sides.has(key)) sides.get(key).push(one); else sides.set(key, [one]); } }
+  for (const [id, rings] of shapes.areas) { if (areaIn.has(id)) for (const ring of rings) for (const arc of ring) { const key = arc < 0 ? ~arc : arc; if (sides.has(key)) sides.get(key).push(id); else sides.set(key, [id]); } }
   const between = [], within = new Map(), nextTo = new Map(), touching = new Map();
-  for (const [arc, [a, b]] of sides) {
-    if (!b || a === b) continue;
-    const meet = (map, x, y) => { if (!map.has(x)) map.set(x, new Set()); map.get(x).add(y); };
-    meet(nextTo, a.id, b.id); meet(nextTo, b.id, a.id);
-    const x = a.holder || "", y = b.holder || "";
-    if (x === y) { if (within.has(x)) within.get(x).push(arc); else within.set(x, [arc]); } else { between.push(arc); meet(touching, x, y); meet(touching, y, x); }
+  const meet = (map, x, y) => { if (!map.has(x)) map.set(x, new Set()); map.get(x).add(y); };
+  for (const [arc, [one, other]] of sides) {
+    if (!other) continue;
+    const a = areaIn.get(one), b = areaIn.get(other), x = holderOf.get(one), y = holderOf.get(other);
+    if (a !== b) { meet(nextTo, a.id, b.id); meet(nextTo, b.id, a.id); }
+    if (x !== y) { between.push(arc); meet(touching, x, y); meet(touching, y, x); } else if (a !== b) { if (within.has(x)) within.get(x).push(arc); else within.set(x, [arc]); }
   }
   memory.outlines = outlines;
   colourIn(countries, touching, memory.colours, colours);
-  return { shapes, provinces: list, countries, country, province: new Map(list.map((one) => [one.id, one])), areaIn, between, within, nextTo, touching, colour: (name) => memory.colours.get(name) ?? -1, memory };
+  return { shapes, provinces: list, countries, country, province: new Map(list.map((one) => [one.id, one])), areaIn, holderOf, sides, between, within, nextTo, touching, colour: (name) => memory.colours.get(name) ?? -1, memory };
 };
 
 // No two neighbours alike, and nobody changes colour when somebody else's border moves: a country keeps the one it has, and a new
@@ -84,4 +88,16 @@ export const provinceAt = (model, x, y, reach = 0) => {
   let found = at(x, y);
   for (const part of [0.5, 1]) for (let turn = 0; turn < 8 && !found && reach; turn += 1) found = at(x + Math.cos((turn * Math.PI) / 4) * reach * part, y + Math.sin((turn * Math.PI) / 4) * reach * part);
   return found;
+};
+
+// --- Coloured by a stat --------------------------------------------------------------------------------------------------------
+// What a button colours: { of(province) → { value, share } or null, low, high }, `share` 0 to 1 between the lowest and the highest of
+// `provinces`, or, with two sides, -1 to 1 by which is ahead. Of the whole world the few furthest out don't set the ends: a city
+// state is so far above everybody that all the rest would look alike.
+const ENDS = 0.02, FEW = 60, AHEAD = 24;
+export const spreadOf = (layer, provinces) => {
+  const two = layer.kind === "two sides", values = new Map(provinces.map(({ id }) => [id, layer.value(id)]).filter(([, value]) => Number.isFinite(value)));
+  const known = [...values.values()].sort((a, b) => a - b), cut = known.length > FEW ? Math.floor(known.length * ENDS) : 0, low = known[cut], high = known[known.length - 1 - cut];
+  const share = (value) => (two ? Math.max(-1, Math.min(1, value / AHEAD)) : high > low ? Math.sqrt(Math.max(0, Math.min(1, (value - low) / (high - low)))) : 0.5);
+  return { of: ({ id }) => (values.has(id) ? { value: values.get(id), share: share(values.get(id)) } : null), low, high, known: known.length, alike: known.length > 0 && known[0] === known[known.length - 1] };
 };
