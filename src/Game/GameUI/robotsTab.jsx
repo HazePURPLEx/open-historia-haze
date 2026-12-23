@@ -8,10 +8,12 @@ import { askAdvisor } from "../../runtime/quickCommands.js";
 import { partsOf } from "../../runtime/hisPart.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
-import { COMPANION, companionOf, couldWork, headsOf, jobText, withCompanionFound, workersOf } from "../../runtime/workers.js";
+import { AI_TIERS, aisOf } from "../../runtime/ais.js";
+import { brainOf, COMPANION, companionOf, couldWork, doesOf, headsOf, jobText, talks, tierName, withCompanionFound, workersOf } from "../../runtime/workers.js";
 import { buildTitle, countOf } from "../../runtime/workshopRecords.js";
 import { robotsLost } from "../../runtime/regions/his/robots.js";
 import { getPlaceFinder } from "../Map/whereHeIs.js";
+import { openTextsWith } from "./personOpen.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.55rem", width: "100%" };
@@ -21,6 +23,8 @@ const row = { display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.5r
 const card = { display: "block", marginBottom: "0.6rem" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
+// i18n-ignore: who it is to him, for the AI.
+const roleOf = (build) => (countOf(build) > 1 ? "robots he built" : "a robot he built");
 const upper = (text) => (text ? text[0].toUpperCase() + text.slice(1) : "");
 const day = (date) => (date ? formatGameDateReadable(date, "D MMM") || date : "");
 
@@ -32,6 +36,10 @@ const nameLine = (build, name) => `[CHARACTER] worker name | name: ${said(build.
 const markLine = (build, robot) => `[CHARACTER] worker mark | name: ${said(build.name)} | robot: ${robot ? "yes" : "no"}`;
 // i18n-ignore: a record line, read by the game.
 const mendLine = (name) => `[CHARACTER] worker repair | name: ${said(name)}`;
+// i18n-ignore: a record line, read by the game.
+const voiceLine = (build, how) => `[CHARACTER] worker voice | name: ${said(build.name)} | how: ${said(how) || "none"}`;
+// i18n-ignore: a record line, read by the game.
+const mindLine = (build, { tier = "", ai = "" }) => `[CHARACTER] worker brain | name: ${said(build.name)} | ${ai ? `ai: ${said(ai)}` : `tier: ${tier}`}`;
 
 // Which of them are away at a war (hisPart.js), as one string so the page draws again only when that changes.
 const selectAway = (world) => JSON.stringify(partsOf(world).filter((one) => one.force).map((one) => ({ name: one.force.name, count: one.force.count, war: (world?.wars || []).find((war) => war.id === one.war)?.title || "" })));
@@ -67,7 +75,34 @@ const NameForm = ({ build, taken, off, label, onSave, onCancel }) => {
   );
 };
 
-const Robot = ({ build, taken, off, line, away, lost }) => {
+// How it talks, in his words. Saved empty, it has no voice.
+const VoiceForm = ({ build, off, onSave, onCancel }) => {
+  const [how, setHow] = useState(build.voice || "");
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); onSave(how); }} style={row}>
+      <input aria-label="How it talks" placeholder="How it talks, in your own words" value={how} maxLength={200} onChange={(event) => setHow(event.target.value)} style={{ ...field, flex: "1 1 14rem", width: "auto" }} />
+      <button type="submit" disabled={off || !how.trim()} style={{ ...main, opacity: off || !how.trim() ? 0.5 : 1 }}>Save its voice</button>
+      {build.voice && <button type="button" disabled={off} style={button} onClick={() => onSave("")}>Take its voice away</button>}
+      <button type="button" style={button} onClick={onCancel}>Cancel</button>
+    </form>
+  );
+};
+// Its mind: one of its own, by how clever, or one of his AIs. Pressed, it's done.
+const MindForm = ({ mind, ais, off, onSave, onCancel }) => (
+  <div style={{ marginTop: "0.5rem" }}>
+    <div style={{ ...row, marginTop: 0 }} role="group" aria-label="Its mind">
+      {[["none", "None"], ...AI_TIERS].map(([key, label]) => <button key={key} type="button" disabled={off} aria-pressed={(mind?.tier || "none") === key} style={(mind?.tier || "none") === key ? main : button} onClick={() => onSave({ tier: key })}>{label}</button>)}
+      {ais.length > 0 && <select aria-label="One of your AIs" value="" disabled={off} onChange={(event) => event.target.value && onSave({ ai: event.target.value })} style={{ ...field, width: "auto" }}>
+        <option value="">One of your AIs</option>
+        {ais.map((ai) => <option key={ai.id} value={ai.name} data-no-translate="">{ai.name}</option>)}
+      </select>}
+      <button type="button" style={button} onClick={onCancel}>Cancel</button>
+    </div>
+  </div>
+);
+
+const Robot = ({ build, taken, off, line, away, lost, sheet, onClose }) => {
+  const mind = brainOf(sheet, build), could = talks(build);
   const [open, setOpen] = useState(false);
   const [doing, setDoing] = useState("");
   const count = countOf(build), history = [...(build.history || [])].reverse(), last = history[0];
@@ -87,15 +122,24 @@ const Robot = ({ build, taken, off, line, away, lost }) => {
       </button>
       {build.coming && <div style={{ ...soft, color: "#fbbf24", marginTop: "0.3rem" }}>{`${build.coming.count} more, ready ${day(build.coming.ready)}`}</div>}
       {open && <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", marginTop: "0.6rem", paddingTop: "0.55rem" }}>
-        {build.does && <div data-no-translate style={{ fontSize: "0.78rem", lineHeight: 1.5 }}>{upper(build.does)}</div>}
+        {build.does && <div data-no-translate style={{ fontSize: "0.78rem", lineHeight: 1.5 }}>{upper(doesOf(build))}</div>}
+        {(build.voice || mind) && <div style={{ ...soft, marginTop: "0.35rem" }}>
+          {build.voice && <div><span>Its voice:</span> <span data-no-translate style={{ color: "#e5e7eb" }}>{upper(build.voice)}</span></div>}
+          {mind && <div><span>Its mind:</span> <span data-no-translate style={{ color: "#e5e7eb" }}>{mind.name === build.name ? tierName(mind.tier) : `${mind.name}, ${tierName(mind.tier)}`}</span></div>}
+        </div>}
         {history.length > 1 && <div style={{ marginTop: "0.5rem" }}>
           <div style={{ ...soft, fontWeight: 700 }}>What it has done</div>
           {history.map((entry, at) => <div key={at} data-no-translate style={{ fontSize: "0.77rem", lineHeight: 1.6 }}>{entry.date ? `${day(entry.date)}: ` : ""}{upper(entry.text)}</div>)}
         </div>}
         {doing === "job" ? <JobForm build={build} off={off} onCancel={() => setDoing("")} onSave={(job) => void done(jobLine(build, job))} />
           : doing === "name" ? <NameForm build={build} taken={taken} off={off} label="Rename it" onCancel={() => setDoing("")} onSave={(name) => void done(nameLine(build, name))} />
+            : doing === "voice" ? <VoiceForm build={build} off={off} onCancel={() => setDoing("")} onSave={(how) => void done(voiceLine(build, how))} />
+              : doing === "mind" ? <MindForm mind={mind} ais={aisOf(sheet).filter((ai) => ai.id !== mind?.id && !ai.on)} off={off} onCancel={() => setDoing("")} onSave={(to) => void done(mindLine(build, to))} />
             : <div style={row}>
+              {could && <button type="button" style={main} onClick={() => { onClose(); openTextsWith({ name: build.name, role: roleOf(build) }); }}>{count > 1 ? "Text them" : "Text it"}</button>}
               <button type="button" disabled={off} style={button} onClick={() => setDoing("job")}>{build.job ? "Change its job" : "Give it a job"}</button>
+              {build.status === "ready" && <button type="button" disabled={off} style={button} onClick={() => setDoing("voice")}>{build.voice ? "Change its voice" : "Give it a voice"}</button>}
+              {build.status === "ready" && <button type="button" disabled={off} style={button} onClick={() => setDoing("mind")}>{mind ? "Its mind" : "Give it a mind"}</button>}
               <button type="button" disabled={off} style={button} onClick={() => setDoing("name")}>Rename it</button>
               {!build.companion && <button type="button" disabled={off} style={button} onClick={() => void done(markLine(build, false))}>It's not a robot</button>}
             </div>}
@@ -130,7 +174,7 @@ export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorksh
   // The little one first, then those at work, the last sent first; those with no job fold into a line.
   const working = shown.filter((build) => build.companion || build.job || build.status === "building" || away.some((one) => one.name === build.name)).sort((a, b) => Number(Boolean(b.companion)) - Number(Boolean(a.companion)) || String(b.job?.since || "").localeCompare(String(a.job?.since || "")));
   const idle = shown.filter((build) => !working.includes(build)), heads = headsOf(sheet);
-  const props = { taken, off, line: fileLine, away, lost };
+  const props = { taken, off, line: fileLine, away, lost, sheet, onClose };
   return (
     <div data-oh-robots="">
       {(!little || little.status === "broken") && <Little found={little} taken={taken} off={off} line={fileLine} onFind={() => void write((c) => withCompanionFound(c, date))} />}

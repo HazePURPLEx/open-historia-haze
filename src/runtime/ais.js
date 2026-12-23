@@ -101,14 +101,16 @@ export const withoutAi = (character, id) => ({ ...character, ais: aisOf(characte
 // How many of each line are at work, by the chain of command: Cores and Advanced work on their own; Medium need an
 // Advanced (or a Core, as five) above them, five each; Minor need a Medium at work above them, twenty each. Filled in
 // the order the lines were built. { [id]: working }.
+// (One that is a robot's mind works by itself, whatever its tier: it has a body of its own, and nobody has to run it. workers.js.)
+export const inRobot = (character, ai) => Boolean(ai?.on) && list(character?.builds).some((build) => build?.worker === true && build.status !== "broken" && oneLine(build.name).toLowerCase() === oneLine(ai.on).toLowerCase());
 export const aisAtWork = (character) => {
   const ais = aisOf(character);
   const total = (tier) => ais.filter((ai) => ai.tier === tier).reduce((sum, ai) => sum + ai.count, 0);
   const room = { core: Infinity, advanced: Infinity, medium: RUNS.advanced * (total("advanced") + RUNS.core * total("core")) };
   const working = {};
-  for (const tier of ["core", "advanced", "medium"]) for (const ai of ais.filter((one) => one.tier === tier)) { working[ai.id] = ai.paused ? 0 : Math.min(ai.count, room[tier]); room[tier] -= working[ai.id]; }
+  for (const tier of ["core", "advanced", "medium"]) for (const ai of ais.filter((one) => one.tier === tier)) { const own = inRobot(character, ai); working[ai.id] = ai.paused ? 0 : own ? ai.count : Math.min(ai.count, room[tier]); if (!own) room[tier] -= working[ai.id]; }
   let minors = RUNS.medium * ais.filter((ai) => ai.tier === "medium").reduce((sum, ai) => sum + working[ai.id], 0);
-  for (const ai of ais.filter((one) => one.tier === "minor")) { working[ai.id] = ai.paused ? 0 : Math.min(ai.count, minors); minors -= working[ai.id]; }
+  for (const ai of ais.filter((one) => one.tier === "minor")) { const own = inRobot(character, ai); working[ai.id] = ai.paused ? 0 : own ? ai.count : Math.min(ai.count, minors); if (!own) minors -= working[ai.id]; }
   return working;
 };
 export const powerAtWork = (character, ai) => (aisAtWork(character)[ai.id] || 0) * AI_POWER[ai.tier];
@@ -162,7 +164,8 @@ const JOB_TEXT = {
 const TIER_TEXT = { minor: "Minor, as able as a decent computer model", medium: "Medium, as able as a person", advanced: "Advanced, a superintelligence", core: "Core, a 2115 intelligence as great as JAX" };
 // i18n-ignore: the model's instructions, never shown.
 export const aisText = (character) => {
-  const ais = aisOf(character);
+  // (One that is only a robot's mind is told with the robot: workers.js.)
+  const ais = aisOf(character).filter((ai) => !(inRobot(character, ai) && ["", "other"].includes(ai.job.kind)));
   if (!ais.length) return "";
   const at = aisAtWork(character);
   return `His AIs, built by him from 2115 knowledge, needing no special machine, working day and night: ${ais.map((ai) => `${ai.count > 1 ? `${ai.count.toLocaleString("en-GB")} × ` : ""}${ai.name} (${TIER_TEXT[ai.tier]}${ai.good ? `; ${ai.good}` : ""})${at[ai.id] < ai.count ? `, ${(ai.count - at[ai.id]).toLocaleString("en-GB")} idle with nothing above them to run them` : ""}, ${JOB_TEXT[ai.job.kind](ai.job)}`).join("; ")}. Higher tiers run the lower ones. What they do is real work in the period, as able as their tier, and its results show in the story: whatever they run is run well, and nothing they run is neglected.`;
@@ -235,6 +238,6 @@ export const advisorAisBlock = (world) => {
     "[AI] update | name: <its name> | <any of those fields>",
     "[AI] remove | name: <its name>",
     "A Medium runs up to 20 Minor, an Advanced up to 5 Medium, a Core up to 5 Advanced: build enough above them, or the rest sit idle. None needs a machine.",
-    ais.length ? aisText(world.character) : "He has no AIs yet.",
+    ais.length ? aisText(world.character) || "The only ones he has are his robots' minds." : "He has no AIs yet.",
   ].join("\n");
 };

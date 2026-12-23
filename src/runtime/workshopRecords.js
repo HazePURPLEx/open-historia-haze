@@ -35,6 +35,8 @@ const workerFields = (raw) => {
     ...(countOf(raw) > 1 ? { count: countOf(raw) } : {}),
     ...(what ? { job: { what, place: oneLine(raw.job.place, 120), with: oneLine(raw.job.with, 120), since: isGameDate(raw.job.since) ? raw.job.since : "" } } : {}),
     ...(raw.companion === true ? { companion: true } : {}),
+    ...(oneLine(raw.voice, 200) ? { voice: oneLine(raw.voice, 200) } : {}),
+    ...(Array.isArray(raw.was) && raw.was.length ? { was: raw.was.map((name) => oneLine(name, 80)).filter(Boolean).slice(-4) } : {}),
     ...(history.length ? { history: history.slice(raw.companion === true ? -40 : -12) } : {}),
     ...(coming > 0 ? { coming: { count: Math.min(COUNT_MOST, coming), ready: isGameDate(raw.coming.ready) ? raw.coming.ready : "" } } : {}),
   };

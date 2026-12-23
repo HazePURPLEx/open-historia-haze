@@ -7,6 +7,7 @@ import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
 import { dayWord, memoriesOf } from "../../runtime/phoneLife.js";
+import { jobText, talkersOf } from "../../runtime/workers.js";
 import { whenInDay } from "../../runtime/schedule.js";
 import { STAGE_LABEL, STAGE_TONE, STANDING_LABEL, STANDING_TONE, badge, profileOf } from "./circleKit.jsx";
 import { toYou } from "./household.jsx";
@@ -14,7 +15,7 @@ import { openPersonPage } from "./personOpen.js";
 import { Act, AppBar, Avatar, Empty, FONT, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Scroll, Section } from "./phoneKit.jsx";
 
 const STAGE_ORDER = [["Wives", "wife"], ["Girlfriends", "girlfriend"], ["Dating", "dating"], ["Talking", "talking"], ["Family and friends", "family", "friend"]];
-const groupsOf = (circle, household) => {
+const groupsOf = (circle, household, character) => {
   const at = (...stages) => circle.people.filter((person) => stages.includes(person.stage));
   const rest = circle.people.filter((person) => !person.stage || person.stage === "met" || person.stage === "known");
   const carded = new Set(circle.people.map((person) => person.name.toLowerCase()));
@@ -25,6 +26,8 @@ const groupsOf = (circle, household) => {
     ["People", rest.filter((person) => person.group === "people")],
     ["Exes", at("ex")],
     ["Others", [...household.brides, ...household.girlfriends, ...household.contacts].filter((person) => !carded.has(person.name.toLowerCase())).map((person) => ({ name: person.name, title: person.job || person.met || "" }))],
+    // (His robots with a voice: runtime/workers.js.)
+    ["Robots", talkersOf(character).map((robot) => ({ name: robot.name, title: jobText(robot.job), role: "a robot he built" }))],
   ].filter(([, people]) => people.length);
 };
 const PersonRow = ({ person, right = null, onOpen }) => (
@@ -94,7 +97,7 @@ export const ContactsApp = ({ world, household, circle, today, start = "", fullP
   const person = open ? findPerson(circle, open, { loose: false }) : null;
   if (person) return <ContactCard person={person} world={world} today={today} fullPage={fullPage} onBack={() => setOpen("")} onMessage={onMessage} onCall={onCall} onGift={onGift} onMemories={onMemories} />;
   const wanted = find.trim().toLocaleLowerCase();
-  const shown = groupsOf(circle, household).map(([title, people]) => [title, people.filter((entry) => !wanted || entry.name.toLocaleLowerCase().includes(wanted))]).filter(([, people]) => people.length);
+  const shown = groupsOf(circle, household, world?.character).map(([title, people]) => [title, people.filter((entry) => !wanted || entry.name.toLocaleLowerCase().includes(wanted))]).filter(([, people]) => people.length);
   return (
     <>
       <AppBar title="Contacts" onHome={onHome} />

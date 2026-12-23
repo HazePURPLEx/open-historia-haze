@@ -119,6 +119,8 @@ test("a robot is where its job is: by a thing of his, a town, a province, a coun
   assert.equal(where({ what: "cleans", place: "Normandy" }).id, "France|Normandy");
   assert.match(where({ what: "digs", place: "Libya" }).id, /^Libya\|/);
   assert.equal(where({ what: "drives her", with: "Imogen Thursfield" }).id, L);
+  const docks = (home) => robotsWhere({ person: { home }, character: { builds: [robot("Atlas", { job: { what: "unloads", place: "the Leeds canal docks" } })] } }, { ...ground, life })[0].id;
+  assert.deepEqual([docks(UK), docks("France")], [Y, ""], "a town of his own country, named in it");
   assert.equal(where(null).id, L, "one with no job is with him");
   assert.deepEqual([where({ what: "digs", place: "the old Blackmoor pit" }).id, where({ what: "digs", place: "the old Blackmoor pit" }).lost], ["", "the old Blackmoor pit"]);
   assert.equal(where(null, { status: "broken" }), undefined);

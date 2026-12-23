@@ -95,6 +95,8 @@ const normalizeThread = (raw, most = ROSTRA_MESSAGES_MOST) => {
     author,
     role: clip(raw?.role, 90),
     country: clip(raw?.country, 80),
+    // (A robot he built, and no person: workers.js. It never gets a card of its own from being texted.)
+    ...(raw?.robot === true ? { robot: true } : {}),
     messages,
     readTo: Math.max(0, Math.min(messages.length, Math.trunc(Number(raw?.readTo)) || 0)),
   };
@@ -187,6 +189,7 @@ export const withDirectMessage = (rostra, person = {}, message = {}, options = {
     author: old?.author || author,
     role: clip(person.role, 90) || old?.role || "",
     country: clip(person.country, 80) || old?.country || "",
+    ...(person.robot === true || old?.robot === true ? { robot: true } : {}),
     messages,
     readTo: kept.from === "player" ? messages.length : Math.min(old?.readTo ?? 0, messages.length),
   };

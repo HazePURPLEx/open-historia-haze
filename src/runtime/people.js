@@ -25,6 +25,7 @@
 // rather than replacing it. Nothing anyone wrote is dropped: the first sync of an old save joins what each list said.
 // A card he removed is not made again from her contact (circle.synced marks it gone) until a card of that name is
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
+import { withRobotTexts } from "./workers.js";
 import { foldName, normalizeHousehold, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
 import { ageNumber, ageOn, bornFromAge } from "./ages.js";
@@ -156,14 +157,20 @@ export const kinCardIndex = (people, name) => {
 // `date`: the game's day, where the caller knows it, for a stage reached with no day of its own.
 // A card whose title is just who they are in his family ("His mother") is family, with nothing to fill in.
 const KIN_TITLES = new Set(["mother", "father", "mum", "mom", "dad", "sister", "brother", "son", "daughter", "grandmother", "grandfather", "aunt", "uncle", "cousin"].flatMap((word) => [word, `his ${word}`]));
-export const syncPeople = (world, { date = "" } = {}) => {
-  if (!world || typeof world !== "object") return world;
+const withRobotsBack = (threads, all) => {
+  const robots = list(all).filter((thread) => thread?.robot), at = (thread) => list(all).findIndex((one) => one?.id === thread?.id);
+  return robots.length ? [...threads, ...robots].sort((a, b) => at(a) - at(b)) : threads;
+};
+export const syncPeople = (given, { date = "" } = {}) => {
+  if (!given || typeof given !== "object") return given;
+  const world = withRobotTexts(given);
   const circle = world.circle && typeof world.circle === "object" ? world.circle : { people: [] };
   const household = world.household && typeof world.household === "object" ? world.household : null;
   const phone = world.phone && typeof world.phone === "object" ? world.phone : null;
   const contacts = list(household?.contacts);
   const profiles = list(household?.profiles);
-  const threads = list(phone?.threads);
+  // (A conversation with a robot of his is with no person, and goes by the name the robot has now: workers.js.)
+  const threads = list(phone?.threads).filter((thread) => !thread?.robot);
   const recordAt = new Map([...list(household?.girlfriends).map((record) => [foldName(record?.name), { stage: "girlfriend", record }]), ...list(household?.brides).map((record) => [foldName(record?.name), { stage: "wife", record }])]);
   if (!list(circle.people).length && !recordAt.size && !contacts.length && !profiles.length && !threads.length && !circle.synced) return world;
 
@@ -342,7 +349,7 @@ export const syncPeople = (world, { date = "" } = {}) => {
     // A new card gets its id, and every field a card has, as the circle gives them.
     ...(cardsChanged || syncedChanged ? { circle: cardsChanged ? normalizeCircle({ ...circle, people, synced: nextSynced }) : { ...circle, synced: nextSynced } } : {}),
     ...(householdChanged ? { household: home } : {}),
-    ...(phoneChanged ? { phone: { ...phone, threads: nextThreads } } : {}),
+    ...(phoneChanged ? { phone: { ...phone, threads: withRobotsBack(nextThreads, phone?.threads) } } : {}),
   };
 };
 

@@ -24,17 +24,18 @@ export const squadsAt = (model, view, { robots, land = null, pick = null, lift =
   if (him && (land || view.k > PROVINCE_LINES)) full.push({ x: X(him.x), y: Y(him.y), w: 16, h: 16 });
   const clear = (x, y, w) => full.every((one) => Math.abs(one.x - x) >= (one.w + w) / 2 || Math.abs(one.y - y) >= (one.h + h) / 2);
   const whose = (x, y) => provinceAt(model, (x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y)?.holder || "";
-  const add = (badges, x, y, at, { of, down = 21, beside = 0 }) => {
+  // (Under its name as it is written now, and on the spot itself where it is too small to have one.)
+  const written = (spot) => (view.named || []).find((one) => one.x === spot[0] && one.y === spot[1]), room = (spot) => { const name = written(spot); return { down: name ? (name.size + h) / 2 + 2 : 3, beside: name?.half || 0 }; };
+  const add = (badges, x, y, at, { of, down, beside = 0 }) => {
     const wide = badges.reduce((sum, one) => sum + wideOf(one, s), 0) + GAP * (badges.length - 1), side = beside + wide / 2 + 6;
     // (On its own land first, then off whatever else is there, then the nearest.)
-    const cost = ([a, b], n) => (whose(x + a, y + b) === of ? 0 : 60) + (clear(x + a, y + b, wide) ? 0 : 50) + n, all = [[0, down], [0, down + 9], [side, 0], [-side, 0], [wide / 2, down], [-wide / 2, down], [0, -down], [0, down * 2], [-side, down / 2], [side, down / 2]];
+    const cost = ([a, b], n) => (whose(x + a, y + b) === of ? 0 : 60) + (clear(x + a, y + b, wide) ? 0 : 50) + n, off = Math.max(down, 18), all = [[0, down], [0, off + 9], [side, 0], [-side, 0], [wide / 2, off], [-wide / 2, off], [0, -off], [0, off * 2], [-side, off / 2], [side, off / 2]];
     const [dx, dy] = all.map((one, n) => [cost(one, n), one]).sort((a, b) => a[0] - b[0])[0][1];
     let left = x + dx - wide / 2;
     for (const one of badges) { const w = wideOf(one, s); out.push({ ...one, at, s, w, h, x: left + w / 2, y: y + dy }); left += w + GAP; }
     full.push({ x: x + dx, y: y + dy, w: wide, h });
   };
   const mine = [...(robots || [])].flatMap(([id, rows]) => { const province = model.province.get(id); return province && rows.length ? [{ province, rows: [...rows].sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : 1)) }] : []; });
-  const own = (text, size) => Math.min(60, text.length * size * 0.27);
   if (!land && view.k < PROVINCE_LINES) {
     const by = new Map();
     for (const { province, rows } of mine) by.set(province.holder, [...(by.get(province.holder) || []), ...rows]);
@@ -43,13 +44,13 @@ export const squadsAt = (model, view, { robots, land = null, pick = null, lift =
       if (!country) continue;
       const [x, y] = country.shape.name, box = view.homeAt && holder === view.homeName ? view.homeAt : null, badge = badgeOf(rows.sort((a, b) => b.count - a.count));
       if (!box && (country.main[2] - country.main[0]) * view.k < wideOf(badge, s) + 12) badge.label = "";
-      if (box) add([badge], (box[0] + box[2]) / 2, box[3], holder, { of: "", down: h / 2 + 2 }); else add([badge], X(x), Y(y), holder, { of: holder, down: badge.label ? 21 : 17, beside: own(holder, 9) });
+      if (box) add([badge], (box[0] + box[2]) / 2, box[3], holder, { of: "", down: h / 2 + 2 }); else add([badge], X(x), Y(y), holder, { of: holder, ...room(country.shape.name) });
     }
   } else for (const { province, rows } of mine) {
     if (land && province.holder !== land) continue;
-    const [x, y, half] = province.shape.name, room = Math.max(60, 2 * half * view.k * 1.15);
+    const [x, y, half] = province.shape.name, wideEnough = Math.max(60, 2 * half * view.k * 1.15);
     const each = rows.map((one) => badgeOf([one])), wide = each.reduce((sum, one) => sum + wideOf(one, s) + GAP, -GAP);
-    add(each.length === 1 || wide <= room ? each : [badgeOf(rows)], X(x), Y(y) - (province.id === pick ? lift * 4 : 0), province.id, { of: province.holder, beside: own(province.name, 12) });
+    add(each.length === 1 || wide <= wideEnough ? each : [badgeOf(rows)], X(x), Y(y) - (province.id === pick ? lift * 4 : 0), province.id, { of: province.holder, ...room(province.shape.name) });
   }
   return out.filter((one) => one.x > -80 && one.x < view.width + 80 && one.y > -30 && one.y < view.height + 30);
 };

@@ -332,6 +332,7 @@ const characterNotes = (beforeRaw, afterRaw) => {
     if (was.status !== now.status) notes.push(`${name}: ${now.status === "ready" ? (was.status === "broken" ? "mended" : "finished") : `Mark ${now.mark} begun`}`);
     if ((was.count || 1) !== (now.count || 1)) notes.push(`${name}: ${was.count || 1} → ${now.count || 1}`);
     if (!same(was.job, now.job)) notes.push(`${name}: ${now.job ? jobText(now.job) : "no job now"}`);
+    if ((was.voice || "") !== (now.voice || "")) notes.push(now.voice ? `${name} can talk: ${text(now.voice, 80)}` : `${name}: no voice now`);
     if (now.coming && !same(was.coming, now.coming)) notes.push(`${name}: ${now.coming.count} more on the bench`);
     const did = list(now.history).at(-1);
     if (was.name === now.name && was.status === now.status && did && !same(did, list(was.history).at(-1))) notes.push(`${name}: ${text(did.text, 120)}`);

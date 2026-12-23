@@ -3,7 +3,7 @@
 // know leaves it off the map until he places it" (docs/integration/robots/plan.md, which HazePURPLEx said yes to, 2026-12-22 19:54).
 //
 // Worked out each time from its job (workers.js), never kept. Its place is read by name and by name alone, in this order: something of
-// his or somebody he knows (lifeOnMap.js), a town or a building the map has, a province, a country. One with no place goes by who it is
+// his or somebody he knows (lifeOnMap.js), a town or a building the map has, a province, a country, a town of his country named in it. One with no place goes by who it is
 // with, and else is with him. Those away at a war are the war's (hisPart.js). Pure.
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { applyWorkerOp, jobText, workersOf } from "../../workers.js";
@@ -32,10 +32,20 @@ const atWar = (world) => { const away = new Map(); for (const one of partsOf(wor
 export const robotsWhere = (world, { find = () => null, provinceAt = () => "", life = {} } = {}) => {
   const { him = null, things = [], towns = [] } = life, all = [...things, ...towns], away = atWar(world);
   const spot = (at) => (at && Number.isFinite(at.lng) && Number.isFinite(at.lat) ? provinceAt(at.lng, at.lat) : "");
+  // ("Liverpool docks", "the Royal London Hospital": a place of his own country whose name is part of it, the longest there is.)
+  const home = clean(world?.person?.home);
+  const within = (text) => {
+    const words = text.split(/[\s,]+/).filter(Boolean), named = (word) => /^\p{Lu}/u.test(word);
+    for (let long = Math.min(4, words.length - 1); long > 0 && home; long -= 1) for (let from = 0; from + long <= words.length; from += 1) {
+      const part = words.slice(from, from + long), id = part.every(named) ? spot(find(part.join(" "))) : "";
+      if (id && id.split("|")[0] === home) return id;
+    }
+    return "";
+  };
   const placed = (said) => {
     const text = clean(said), where = whereSaid(text), sure = where?.place && text.includes(",") && countryNamed(text.split(",").at(-1)) === where.country;
     // ("Normandy, France" is that and nothing else.)
-    return spot(oneNamed(all, text)) || (sure ? provinceOfBranch(where) : "") || spot(find(text)) || (where ? provinceOfBranch(where) : "");
+    return spot(oneNamed(all, text)) || (sure ? provinceOfBranch(where) : "") || spot(find(text)) || (where ? provinceOfBranch(where) : "") || within(text);
   };
   return workersOf(world?.character).flatMap((robot) => {
     const count = countOf(robot) - (away.get(robot.name) || 0);

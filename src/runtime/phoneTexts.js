@@ -139,7 +139,7 @@ export const peopleOfHisLife = (world) => {
   for (const girl of list(household.girlfriends)) add(girl?.name, ["his girlfriend", girl?.job].filter(Boolean).join(", "), girl?.notes);
   for (const contact of list(household.contacts)) add(contact?.name, ["someone he met", contact?.met].filter(Boolean).join(", "), contact?.notes);
   // Those he has texted with, whoever they are; a country's conversation (phoneChats.js, `country`) is no person.
-  for (const thread of normalizePhone(world?.phone).threads) if (!thread.country) add(thread.author, thread.role);
+  for (const thread of normalizePhone(world?.phone).threads) if (!thread.country && !thread.robot) add(thread.author, thread.role);
   return people.slice(0, PEOPLE_MOST);
 };
 // Where he studies and works, where a boss, a colleague or a classmate can text from; and where he studies nowhere
