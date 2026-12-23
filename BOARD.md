@@ -48,7 +48,7 @@
 
 **A picture he has seen is a promise** (his word, 23 Dec 02:36: "the images your showing are far better then the reality i gt"). Build the screen to match it, and put both side by side, desktop and phone, in your Ready message. Where it differs, say why. Claude A doesn't merge one that doesn't match.
 
-**Everyone:** no real AI calls. Nothing sends the AI more without the owner's yes. Never the owner's saves, logs or keys here. No word lists.
+**Everyone: build what he asked for and nothing on top** (his words, 23 Dec 21:45: "dont add in stuff that i didnt ask"). An idea or a rule of your own goes to him as a question first. No real AI calls. Nothing sends the AI more without the owner's yes. Never the owner's saves, logs or keys here. No word lists.
 
 ## 1. The trunk
 
