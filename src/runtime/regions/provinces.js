@@ -94,9 +94,13 @@ export const placeNamed = (name, country = "") => {
   const first = found.filter((one, at) => found.findIndex((other) => from(other.id) === from(one.id)) === at);
   return first.sort((a, b) => tableProvince(b.id).people - tableProvince(a.id).people)[0] || null;
 };
-// The cities the map has in a province, the largest first as it was made: names only, as the map's own figures are rough.
+// The cities the map draws in a province, the biggest first: [{ name, area, lng, lat, people }], `people` null where nobody has counted.
 let towns = null;
 export const citiesIn = (id) => {
-  if (!towns) { towns = new Map(); for (const row of CITY_AREAS.split(";")) { const [name, area] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push(name); } }
+  if (!towns) {
+    towns = new Map();
+    for (const row of CITY_AREAS.split(";")) { const [name, area, lng, lat, people] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push({ name, area, lng: Number(lng), lat: Number(lat), people: Number(people) * 1000 || null }); }
+    for (const list of towns.values()) list.sort((a, b) => (b.people || 0) - (a.people || 0));
+  }
   return towns.get(id) || [];
 };
