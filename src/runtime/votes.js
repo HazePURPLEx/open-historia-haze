@@ -8,7 +8,7 @@
 // game does the sum. A skip that would pass the day ends on it, the game settles the vote (countryDays.js), and whoever is
 // ahead has won. No dice. What the scenario had written for the other way does not happen.
 //
-// Saved: world.votes [{ id, pushes: [{ date, side, size, points, what, as, secret }], result: { date, side, shares } }], begun
+// Saved: world.votes [{ id, pushes: [{ date, side, size, points, what, as, secret, chat }], result: { date, side, shares } }], begun
 // when a vote is first touched. The vote itself is the calendar's (VOTES below for 6.6; the scenario's own to write from 6.7),
 // known by the scenario's own event for it, so a game without that event has no such vote. Pure.
 import { compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
@@ -78,7 +78,7 @@ export const homeNow = (world) => countryNow(world, world?.person?.home);
 const normalizePush = (vote, raw) => {
   const side = sideOf(vote, raw?.side), size = fold(raw?.size), points = num(raw?.points);
   if (!side || !(size === "wins" || Object.hasOwn(VOTE_SIZES, size)) || points === null) return null;
-  return { date: isGameDate(raw.date) ? raw.date : "", side, size, points, what: clean(raw.what), ...(clean(raw.as, 80) ? { as: clean(raw.as, 80) } : {}), ...(raw.secret === true ? { secret: true } : {}) };
+  return { date: isGameDate(raw.date) ? raw.date : "", side, size, points, what: clean(raw.what), ...(clean(raw.as, 80) ? { as: clean(raw.as, 80) } : {}), ...(raw.secret === true ? { secret: true } : {}), ...(raw.chat === true ? { chat: true } : {}) };
 };
 export const normalizeVotes = (raw) => list(raw).map((entry) => {
   const vote = defOf(entry?.id);
@@ -158,7 +158,7 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   if (!side) return { world, problem: `${vote.name} has no side called "${clean(row.side) || "?"}", so nothing moved.` };
   const wins = row.size === "wins" && mayWin;
   if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${side} (${vote.name}) couldn't be read, so nothing moved.` };
-  const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, points: wins ? 0 : num(row.points) ?? pointsOf(world, row) });
+  const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points: wins ? 0 : num(row.points) ?? pointsOf(world, row) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };
   return { world: saved(world, { ...vote, pushes: [...vote.pushes, push] }), note: wins ? `${vote.name}: ${side} is to win` : `${vote.name}: ${side} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
@@ -178,7 +178,7 @@ export const fileVoteReply = (world, reply, { date = "", beats = [] } = {}) => {
   for (const line of lines) {
     if (!isMine(line)) { kept.push(line); continue; }
     const row = readPowerLine(line);
-    const done = row.kind === "push" ? withPush(next, row, { date, open: openVotes(next, { date, beats }) })
+    const done = row.kind === "push" ? withPush(next, { ...row, chat: true }, { date, open: openVotes(next, { date, beats }) })
       : statPushOf(row, { date, home, chat: true, law, places: [...new Set(votesOf(next, beats).map((vote) => vote.country).filter(Boolean))] });
     if (done.push) stats.push(done.push);
     if (done.world) next = done.world;
@@ -377,7 +377,7 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
     lines.push(`${vote.name}, ${when}${when === day(vote.date) ? `, ${diffGameDays(date, vote.date)} days off` : ""}: ${sharesText(vote, world)}.${moved ? ` He moved it: ${moved}.` : ""}`);
   }
   if (open.length) {
-    lines.push(`When he does something for a side in this chat: [PUSH] vote: ${open.length > 1 ? "<its name>" : open[0].name} | side: ${sidesText(open)} | size: small, medium, large or huge | what: <a few words> | secret: yes if nobody knows it was him. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
+    lines.push(`When he does something for a side in this chat: [PUSH] vote: ${open.length > 1 ? "<its name>" : open[0].name} | side: ${sidesText(open)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
   }
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };

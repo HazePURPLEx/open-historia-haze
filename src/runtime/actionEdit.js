@@ -127,6 +127,24 @@ export const happenedOrder = (input) => {
   return { text, title: headline.length > 160 ? `${headline.slice(0, 157)}...` : headline, happened: true };
 };
 
+// Every [EVENT SUMMARY] an Advisor's reply holds, by its form alone: the tag on a line of its own, a headline, and one paragraph.
+// [{ title, text, happened }], as happenedOrder gives one that he pastes.
+export const summariesIn = (reply) => {
+  const lines = String(reply ?? "").split("\n"), found = [];
+  for (let at = 0; at < lines.length; at += 1) {
+    if (!EVENT_SUMMARY_TAG.test(lines[at])) continue;
+    const parts = [lines[at].replace(EVENT_SUMMARY_TAG, "").trim()].filter(Boolean);
+    let next = at + 1;
+    for (; next < lines.length && parts.length < 2 && !/^\s*\**\[/.test(lines[next]); next += 1) if (lines[next].trim()) parts.push(lines[next].trim());
+    // (The rest of the paragraph, where it was broken over lines.)
+    for (; parts.length === 2 && next < lines.length && lines[next].trim() && !/^\s*\**\[/.test(lines[next]); next += 1) parts[1] += ` ${lines[next].trim()}`;
+    const order = happenedOrder(`[EVENT SUMMARY]\n${parts.map((part) => part.replace(/^\*\*(.+)\*\*$/, "$1")).join("\n")}`);
+    if (order) found.push(order);
+    at = next - 1;
+  }
+  return found;
+};
+
 export const queueOrderIn = (stored, order) => {
   const list = Array.isArray(stored) ? stored : [];
   const id = idOf(order);

@@ -9,7 +9,7 @@
 // the same. The country's own record (politicalActors, government.approval and .stability) stays the one place Support and
 // Stability are read from: it is written from here.
 //
-//   countrySums  [{ country, on, start, now: { growth, jobs, … }, lasting, scar, yours: { <part>: n }, trends, log: [{ date, stat, by, what }], led: { date, support }, healed }]
+//   countrySums  [{ country, on, start, now: { growth, jobs, … }, lasting, scar, yours: { <part>: n }, trends, log: [{ date, stat, by, what, chat }], led: { date, support }, healed }]
 //
 // `led`: when whoever leads it now took over in the game, and what Support began again at. `healed`: what was only told in the chat
 // has been taken off what lasts (withChatHealed). `real`: { now, lasting, scar }, what the calendar's own events alone have done,
@@ -62,7 +62,7 @@ export const normalizeSums = (raw) => list(raw).map((entry) => {
   return {
     country, on: entry.on, ...sums, ...(isGameDate(entry.led?.date) && num(entry.led.support) !== null ? { led: { date: entry.led.date, support: bounded(entry.led.support) } } : {}), ...(entry.healed === true ? { healed: true } : {}),
     ...(whole15(entry.real?.now) ? { real: { now: whole15(entry.real.now), lasting: some(entry.real.lasting), scar: some(entry.real.scar) } } : {}),
-    log: list(entry.log).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST),
+    log: list(entry.log).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what), ...(row?.chat === true ? { chat: true } : {}) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST),
   };
 }).filter(Boolean);
 
@@ -134,7 +134,7 @@ const pushed = (entry, push) => {
   const head = Object.hasOwn(HEADS, push.stat), by = (push.way === "down" ? -1 : 1) * (head ? HEAD_SIZES : PART_SIZES)[push.size];
   const kind = KINDS.includes(push.kind) ? push.kind : push.lasts ? "lasts" : "fades";
   const moved = (sums) => partsOf(push.stat).reduce((next, part) => withPartMoved(next, part, by, kind), sums);
-  return noted({ ...moved(entry), ...(push.real ? { real: moved(entry.real || { now: { ...FIFTY }, lasting: {}, scar: {} }) } : {}) }, [{ date: push.date, stat: push.stat, by, what: push.what }]);
+  return noted({ ...moved(entry), ...(push.real ? { real: moved(entry.real || { now: { ...FIFTY }, lasting: {}, scar: {} }) } : {}) }, [{ date: push.date, stat: push.stat, by, what: push.what, ...(push.chat ? { chat: true } : {}) }]);
 };
 export const isStatPush = (push) => known(push?.stat) && (num(push.to) !== null || (Object.hasOwn(PART_SIZES, push?.size ?? "") && ["up", "down"].includes(push?.way)));
 
@@ -198,7 +198,7 @@ export const statPushOf = (row, { places = [], home = "", date = "", his = false
   const to = his && /^\d{1,3}(?:\.\d+)?%?$/.test(clean(row.to)) ? Number.parseFloat(row.to) : null;
   if (to !== null && to <= 100) return { push: { country, stat: row.part, to, what, date } };
   if (!["up", "down"].includes(row.way) || !SIZES.includes(row.size)) return { problem: `How much ${country}'s ${row.part} moved couldn't be read, so it didn't.` };
-  return { push: { country, stat: row.part, way: row.way, size: row.size, kind: kindOf(row, { his, chat, law }), what, date } };
+  return { push: { country, stat: row.part, way: row.way, size: row.size, kind: kindOf(row, { his, chat, law }), what, date, ...(chat ? { chat: true } : {}) } };
 };
 // The news a skip tells of a country, the two largest on any one part: six "huge" crimes in one answer took Safety from 80 to
 // nothing. { stats, dropped }, each push where it was. What his Actions did is not news (`his`), and counts whatever its size.

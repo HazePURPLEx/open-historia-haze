@@ -557,7 +557,10 @@ test("panel reopens a pending opening and a charged purchase without duplicating
   const {startFormMessage,normalizeStartForm}=await import("../../runtime/startForm.js");
   const {advisorMessagesFor,replaceAdvisorThread}=await import("../../runtime/advisorThreads.js");
   const {parseAdvisorReply}=await import("../GameUI/advisorReply.js");
-  const {reviewAdvisorActionProposals}=await import("../GameUI/advisorActionReview.js");
+  const {reviewAdvisorActionProposals,happenedProposals}=await import("../GameUI/advisorActionReview.js");
+  const {summariesIn}=await import("../../runtime/actionEdit.js");
+  const {marksAsked}=await import("../../runtime/advisorProposals.js");
+  const queued=[];
   const {extractProjectBlocks}=await import("../GameUI/advisorBlocks.js");
   const {completeAdvisorActionReply}=await import("../GameUI/advisorActionCompleteness.js");
   const {stripAdvisorMemory}=await import("./advisorMemory.js");
@@ -568,6 +571,7 @@ test("panel reopens a pending opening and a charged purchase without duplicating
   const deps={
     ...setup, actorStamp,assertActorStamp,advisorIntent,executeAdvisorCommand,parseAdvisorReply,awaitingPoliticalReview:()=>false,
     reviewAdvisorActionProposals,extractProjectBlocks,completeAdvisorActionReply,stripAdvisorMemory,
+    happenedProposals,summariesIn,marksAsked,lifeFocusOn:()=>true,readActionsState:async()=>[],queueHappened:(id,rows)=>{queued.push([id,rows])},
     storySoFar,splitAdvisorMemory,messagesRef,sendMessage:x.send,actorGame:x.game,
     activeThreadIdRef:{current:"chief"},groups:[],CHIEF_ADVISOR_THREAD:"chief",
     getLibraryState:()=>({activeGameId:x.id}),campaignEpoch:{current:1},campaignChanged:(a,b)=>a!==b,
@@ -617,6 +621,18 @@ test("panel reopens a pending opening and a charged purchase without duplicating
   const back=undoRecordChange(x.world,receipt.recordChangeId).world;
   assert.equal(fortuneOf(back,"P1")+back.character.cash,3000);
   assert.ok(back.character.possessions.some(i=>i.id==="london-coat" && i.wearing));
+  // What the reply says has happened goes on his Actions (BUGS.md B-58), and what he only asked about does not.
+  loseAnswer=false;
+  assert.equal(queued.length,0);
+  x.answer="It is out.\n[EVENT SUMMARY]\nThe tapes leak\nThe Mail prints them.";
+  await ask("I leak the tapes to the Mail.",{});
+  const [[id,rows]]=queued;
+  assert.equal(id,advisorMessagesFor(disk,"chief").at(-1).id);
+  assert.deepEqual(rows.map(({title,happened})=>[title,happened]),[["The tapes leak",true]]);
+  x.answer="They would run it.\n[ONLY ASKED]\n[EVENT SUMMARY]\nThe tapes leak again\nThe Mail prints them.";
+  await ask("What if I leaked the tapes?",{});
+  assert.equal(queued.length,1);
+  assert.equal(advisorMessagesFor(disk,"chief").at(-1).actionProposals.length,1,"offered, for his Proceed");
 });
 
 // An ordinary chat where his records are kept files what the Advisor wrote down, as before the order executor

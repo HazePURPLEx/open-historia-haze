@@ -34,12 +34,14 @@ import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
 import AdvisorMic from "./AdvisorMic.jsx";
 import { describeReplyProblems, extractProjectBlocks, looksLikeProjectOps } from "./advisorBlocks.js";
-import { reviewAdvisorActionProposals, advisorActionCardState, mergeAdvisorActionReceiptIntoView } from "./advisorActionReview.js";
+import { happenedProposals, reviewAdvisorActionProposals, advisorActionCardState, mergeAdvisorActionReceiptIntoView } from "./advisorActionReview.js";
 import { approveAdvisorAction, cancelApprovedAdvisorAction } from "./advisorActionApproval.js";
 import { loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { draftIdOf, sentLetterDate, splitAtBlockquotes } from "./advisorDrafts.js";
 import { repeatedOrder } from "../AI/playerFocus.js";
 import { lifeFocusOn } from "../AI/lifeFocus.js";
+import { summariesIn } from "../../runtime/actionEdit.js";
+import { marksAsked } from "../../runtime/advisorProposals.js";
 import { institutionDraftButtonLabel } from "./advisorInstitutionDrafts.js";
 import { parseAdvisorReply } from "./advisorReply.js";
 import { permitsPublicDraft } from "../../runtime/publicCommunications.js";
@@ -70,7 +72,7 @@ import { commitInstitutionLifecycleCommand } from "../../runtime/institutionLife
 import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
-import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
+import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -360,13 +362,13 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
     const [error, setError] = useState("");
     const currency=useSyncExternalStore(subscribeEconomicDisplayCurrency,getActiveEconomicDisplayCurrency);
     const name = proposal.title || proposal.text || (proposal.operation === "remove" ? "Remove queued Action" : "Change queued Action");
-    const label = proposal.operation === "remove" ? "Remove proposed Action"
+    const label = proposal.happened ? "It happened" : proposal.operation === "remove" ? "Remove proposed Action"
         : proposal.operation === "edit" ? "Proposed Action change" : "Proposed Action";
     const state = advisorActionCardState(proposal, receipt, queueAction, targetAction);
     const queued = state === "queued";
     const staleTarget = state === "target-unavailable" || state === "target-resolved";
     const canProceed = state === "proposed" || (state === "cancelled" && proposal.operation === "create");
-    const canDiscuss = !["updated", "removed"].includes(state);
+    const canDiscuss = !proposal.happened && !["updated", "removed"].includes(state);
     const statusLabel = {
         queued: "Queued", cancelled: "Cancelled", resolved: "Resolved",
         updated: "Updated", removed: "Removed", conflict: "Review Actions",
@@ -415,7 +417,7 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
             </span>
         </div>
         <div style={{ fontSize: "0.78rem", fontWeight: 700, marginTop: "0.4rem" }} data-no-translate>{name}</div>
-        {proposal.text && proposal.text !== name && (
+        {proposal.text && proposal.text !== name && !proposal.happened && (
             <div data-no-translate style={{ fontSize: "0.73rem", opacity: 0.77, marginTop: "0.3rem" }}>{proposal.text}</div>
         )}
         {proposal.fiscalIntent&&<div style={{fontSize:"0.73rem",marginTop:"0.4rem"}}>
@@ -438,16 +440,16 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
                 <button type="button" disabled={busy || disabled} onClick={discuss} style={{ border: "1px solid rgba(255,255,255,0.25)", borderRadius: "7px", background: "transparent", color: "#e4e4e7", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>Discuss</button>
             )}
             {queued && (
-                <button type="button" disabled={busy || disabled} onClick={() => doAction(onCancel, "The Action could not be removed from the queue.")} style={{ border: "1px solid rgba(251,191,36,0.4)", borderRadius: "7px", background: "rgba(251,191,36,0.08)", color: "#fde68a", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Cancelling…" : "Cancel"}</button>
+                <button type="button" disabled={busy || disabled} onClick={() => doAction(onCancel, "The Action could not be removed from the queue.")} style={{ border: "1px solid rgba(251,191,36,0.4)", borderRadius: "7px", background: "rgba(251,191,36,0.08)", color: "#fde68a", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Cancelling…" : proposal.happened ? "Undo" : "Cancel"}</button>
             )}
             {canProceed && (
-                <button type="button" disabled={busy || disabled} onClick={() => doAction(onProceed, "The Action was not queued.")} style={{ border: "1px solid rgba(147,197,253,0.6)", borderRadius: "7px", background: "rgba(59,130,246,0.22)", color: "#dbeafe", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Processing…" : proposal.operation === "remove" ? "Proceed / Remove" : proposal.operation === "edit" ? "Proceed / Update" : "Proceed / Queue"}</button>
+                <button type="button" disabled={busy || disabled} onClick={() => doAction(onProceed, "The Action was not queued.")} style={{ border: "1px solid rgba(147,197,253,0.6)", borderRadius: "7px", background: "rgba(59,130,246,0.22)", color: "#dbeafe", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Processing…" : proposal.operation === "remove" ? "Proceed / Remove" : proposal.operation === "edit" ? "Proceed / Update" : proposal.happened ? "Put it on my Actions" : "Proceed / Queue"}</button>
             )}
             {["resolved", "updated", "removed", "conflict", "no-longer-queued", "target-unavailable", "target-resolved"].includes(state) && onOpenActions && (
                 <button type="button" onClick={onOpenActions} style={{ border: "1px solid rgba(255,255,255,0.22)", borderRadius: "7px", background: "transparent", color: "#e4e4e7", padding: "0.3rem 0.55rem", cursor: "pointer" }}>Open Actions</button>
             )}
         </div>
-        {queued && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "rgba(255,255,255,0.65)" }}>Queued on the Actions board. It will resolve when game time advances.</div>}
+        {queued && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "rgba(255,255,255,0.65)" }}>{proposal.happened ? "On your Actions. The next time skip writes it as done, and what follows from it." : "Queued on the Actions board. It will resolve when game time advances."}</div>}
         {state === "conflict" && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "#fde68a" }}>This Action ID now refers to different contents. Review the Actions board before proceeding.</div>}
         {staleTarget && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "#fde68a" }}>The referenced Action is no longer queued. Discuss a new Action if further work is needed.</div>}
         {error && <div role="alert" style={{ fontSize: "0.72rem", color: "#fca5a5", marginTop: "0.4rem" }}>{error}</div>}
@@ -1945,9 +1947,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 if (!alreadySaved && saved?.advisorSetup?.initial!==turn.turnId) return null;
                 return {results:[{id:step.id,status:"saved",text:uiString("Starting belongings saved.")}]};
             };
+            let onlyAsked = false;
             const raw = await sendMessage(text, { threadId, recipient, requestMode, monthlyCeilingMinor, retryTypedRequest: replaceTrailingError && typedRequest,
                 messageId, shouldAbort, ...(pending?.opening ? {startup:true,fileAdvisorStartup} : {}),
-                onChunk: (_delta, full) => showStreaming(full), catchUp: catchUp.text, recordChangeId });
+                onChunk: (_delta, full) => showStreaming(full), onRaw: (full) => { onlyAsked = marksAsked(full); }, catchUp: catchUp.text, recordChangeId });
             if (leftCampaign()) {
                 logDebugEvent("advisor", "Advisor reply dropped: the campaign was switched while it was being written, so none of its orders or projects were applied.");
                 return;
@@ -1992,11 +1995,15 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 allowedUnitTypes: Array.isArray(moment.world?.allowedUnitTypes) ? moment.world.allowedUnitTypes : null,
                 canPlaceDeployments: threadId === CHIEF_ADVISOR_THREAD,
             });
-            const { proposals: actionProposals, problems: invalidProposals, repeatProblems } =
+            const { proposals: offered, problems: invalidProposals, repeatProblems } =
                 canProposeActions
                     ? reviewAdvisorActionProposals(actionsProposal, replyId,
                         await readJson(JSON_URLS.actions, { force: true }), { round: gameRound })
                     : { proposals: [], problems: [], repeatProblems: [] };
+            // What it says has already happened goes on his Actions by itself, in a one-person game: he pasted it there by hand.
+            const happened = chiefChat && lifeFocusOn(moment.world, actorGame?.country || "")
+                ? happenedProposals(summariesIn(rawReply), replyId, await readActionsState({ force: true }), { round: gameRound, from: Array.isArray(actionsProposal) ? actionsProposal.length : 0 }) : [];
+            const actionProposals = [...offered, ...happened];
             const actionsProblems = [
                 ...(completion.problem ? [completion.problem] : []),
                 ...actionBlockProblems, ...invalidProposals, ...repeatProblems,
@@ -2044,6 +2051,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 return next;
             });
             await saveAdvisorMessages(next, threadId, {}, capturedOptions);
+            // (One he only asked about waits for his Proceed, as any proposal does.)
+            if (happened.length && !onlyAsked) void queueHappened(replyId, happened, threadId, campaignId, gameRound, capturedOptions);
         } catch (err) {
             if (leftCampaign() || threadId !== activeThreadIdRef.current) return;
             if (localOrder && request) {
@@ -2449,6 +2458,25 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         setInput((current) => current.trim() ? `${current.replace(/\s+$/, "")}\n\n${prompt}` : prompt);
         inputRef.current?.focus();
     }, []);
+
+    // Puts what a reply says has already happened on his Actions, once no time skip is running. Its card has the Undo.
+    const queueHappened = async (messageId, proposals, threadId, campaignId, round, options) => {
+        try {
+            while (isSimulationBusy()) await new Promise((resolve) => { const off = onSimulationsIdle(() => { off(); resolve(); }); if (!isSimulationBusy()) { off(); resolve(); } });
+            for (const proposal of proposals) {
+                if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) return;
+                const receipt = await approveAdvisorAction({
+                    threadId, messageId, proposalId: proposal.id, readAdvisorMessages,
+                    mutateActionsState: (fn) => mutatePlayerActionsState(fn, options), mutateAdvisorState: (fn) => mutatePlayerAdvisorState(fn, options),
+                    normalizeAction: normalizeActionEntry, repeatOf: (queue, title) => repeatedOrder(queue, title, { round: Number(round) || 0 }),
+                    assertReady: assertNoTurnRunning,
+                });
+                updateMessages((previous) => mergeAdvisorActionReceiptIntoView(previous, threadId, messageId, proposal.id, receipt));
+            }
+        } catch (error) {
+            logDebugEvent("advisor", "What a reply says has happened could not be put on his Actions; its card still offers it.", String(error?.message || error));
+        }
+    };
 
     // Cancel is a native queue mutation, not a cosmetic toggle. The original
     // proposal, recipient authority and the exact still-planned order are all

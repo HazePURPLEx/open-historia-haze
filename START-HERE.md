@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **23 Dec · What his real game showed (B-51 to B-53, B-55, B-56, B-58).** What he does in the chat is told to the next skip (`src/runtime/sinceLastSkip.js`) and an `[EVENT SUMMARY]` goes on his Actions by itself; the calendar's real events move countries by id (`src/runtime/calendarNews.js`); shocks told in the chat heal; undoing a push puts back only that. [Report](docs/integration/his-real-game/README.md).
 - **23 Dec · What people want (piece 3).** Everyone he knows is after one thing of their own, kept on their card, and can owe him (`src/runtime/wants.js`). A skip gives a want only to someone with none; his word changes any. JAX wants nothing. [Report](docs/integration/what-people-want-built/README.md).
 - **23 Dec · How Britain is doing (piece 3).** Fifteen numbers under five headlines, moved by the news, by him and by each other (`src/runtime/countryParts.js`, `countrySums.js`), with a page under Politics. New shared pieces: the "what changed" card (`src/runtime/whatChanged.js`, a row in `SYSTEMS`) and the count of what waits for him (`src/runtime/waiting.js`). [Report](docs/integration/the-country/README.md).
 - **22 Dec · Businesses by the month (piece 2, B-49).** Every business does its books on the 1st, 8th, 15th and 22nd (`src/runtime/businessDays.js`), so it comes to the same however he skips. [Report](docs/integration/business-by-the-month/README.md).

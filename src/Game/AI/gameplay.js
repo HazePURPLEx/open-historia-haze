@@ -541,6 +541,7 @@ import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
 import { withWhatChanged } from "../../runtime/whatChanged.js";
 import { runDays } from "../../runtime/countryDays.js";
+import { sinceLastSkipBlock } from "../../runtime/sinceLastSkip.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../../runtime/countrySums.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
@@ -3548,6 +3549,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (variables.votesContext) blocks.push(variables.votesContext);
     // How his country is doing (runtime/countryTold.js).
     if (variables.countryContext) blocks.push(variables.countryContext);
+    // And what he did in the chat since the last skip, for its news (runtime/sinceLastSkip.js).
+    if (variables.sinceContext) blocks.push(variables.sinceContext);
     // An office of his (runtime/hisOffice.js), and his country where nobody leads it.
     if (variables.officeContext) blocks.push(variables.officeContext);
   }
@@ -20905,6 +20908,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         countryContext: votesWorld && !context.amend ? skipCountryBlock(runDays(ledgerWorld, { from: skipFrom, to: state.segmentOrigin, beats: calendarBeats() }).world, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
         }) : "",
+        sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: state.segmentOrigin }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)

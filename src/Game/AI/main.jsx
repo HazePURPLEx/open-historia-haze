@@ -5205,6 +5205,8 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         // was asked in, after a running turn. With what he asked (`asked`): nothing lasting is filed for a message that is all
         // questions ("Could I afford an £80 coat?", the politics QA, 2026-12-20, P0), nor what the Advisor marks as only
         // asked about; what he says he does is filed as his doing.
+        // (Whether it marks anything as only asked about, before those marks are taken off: GameUI/advisor.jsx.)
+        opts.onRaw?.(answered);
         // A slow ordinary reply can arrive after undo, a skip or a campaign
         // switch. Recheck inside the queued write, including after the read.
         // Time that only went on refuses nothing: he told it, and it is so (B-51).
