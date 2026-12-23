@@ -174,7 +174,7 @@ const InstitutionCard = ({ entry, locked, onEdit, onRemove, onTalk }) => {
   );
 };
 
-const GovernmentPanel = ({ onClose }) => {
+export const GovernmentPanel = ({ onClose = null, inPage = false }) => {
   const game = useRuntimeState("game", selectGame);
   const stored = useRuntimeState("world", selectGovernment);
   const government = useMemo(() => normalizeGovernment(stored), [stored]);
@@ -220,6 +220,31 @@ const GovernmentPanel = ({ onClose }) => {
     }
   };
 
+  const page = (
+      <>
+        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>{personal ? "A personal instruction cannot change state institutions." : "In a shared game the host keeps the government."}</div> : null}
+        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+        {tab === "changes" ? <RecordChangesList sections={["government"]} /> : (
+          <>
+            {editing && !editing.id && <div style={{ marginBottom: "0.8rem" }}><InstitutionForm initial={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => { if (await write((g) => withInstitution(g, values))) setEditing(null); }} /></div>}
+            {!locked && !editing && <button type="button" onClick={() => setEditing({})} style={{ ...pill(false), marginBottom: "0.8rem" }}>Set up an institution</button>}
+            {government.institutions.length === 0 && !editing && <div style={soft}>{locked ? "No institutions yet." : "No institutions yet. Set one up here, or tell the Advisor what you want built."}</div>}
+            <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+              {government.institutions.map((entry) => (editing?.id === entry.id
+                ? <InstitutionForm key={entry.id} initial={entry} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => {
+                  // A rename onto another card's name is refused, never written over that card (review, 2026-12-10).
+                  const taken = institutionNameTaken(government, { ...values, id: entry.id });
+                  if (taken) { setError(`Institution ${taken.name} already exists.`); return; }
+                  if (await write((g) => withInstitution(g, { ...values, id: entry.id }))) setEditing(null);
+                }} />
+                : <InstitutionCard key={entry.id} entry={entry} locked={locked} onEdit={() => setEditing(entry)} onRemove={() => write((g) => withoutInstitution(g, entry.id))} onTalk={() => talk(entry)} />))}
+            </div>
+          </>
+        )}
+      </>
+  );
+  // (On the Power screen it is a part of a page: power/PowerScreen.jsx.)
+  if (inPage) return page;
   return (
     <div
       role="dialog"
@@ -252,27 +277,7 @@ const GovernmentPanel = ({ onClose }) => {
         <button type="button" onClick={() => setTab("changes")} aria-pressed={tab === "changes"} style={pill(tab === "changes")}>Changes</button>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
-      <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
-        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>{personal ? "A personal instruction cannot change state institutions." : "In a shared game the host keeps the government."}</div> : null}
-        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-        {tab === "changes" ? <RecordChangesList sections={["government"]} /> : (
-          <>
-            {editing && !editing.id && <div style={{ marginBottom: "0.8rem" }}><InstitutionForm initial={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => { if (await write((g) => withInstitution(g, values))) setEditing(null); }} /></div>}
-            {!locked && !editing && <button type="button" onClick={() => setEditing({})} style={{ ...pill(false), marginBottom: "0.8rem" }}>Set up an institution</button>}
-            {government.institutions.length === 0 && !editing && <div style={soft}>{locked ? "No institutions yet." : "No institutions yet. Set one up here, or tell the Advisor what you want built."}</div>}
-            <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
-              {government.institutions.map((entry) => (editing?.id === entry.id
-                ? <InstitutionForm key={entry.id} initial={entry} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => {
-                  // A rename onto another card's name is refused, never written over that card (review, 2026-12-10).
-                  const taken = institutionNameTaken(government, { ...values, id: entry.id });
-                  if (taken) { setError(`Institution ${taken.name} already exists.`); return; }
-                  if (await write((g) => withInstitution(g, { ...values, id: entry.id }))) setEditing(null);
-                }} />
-                : <InstitutionCard key={entry.id} entry={entry} locked={locked} onEdit={() => setEditing(entry)} onRemove={() => write((g) => withoutInstitution(g, entry.id))} onTalk={() => talk(entry)} />))}
-            </div>
-          </>
-        )}
-      </div>
+      <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>{page}</div>
     </div>
   );
 };

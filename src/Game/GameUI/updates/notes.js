@@ -68,6 +68,8 @@ const NEW_UPDATES = [
         { heading: "Click a province", icon: "map", items: ["It lifts out of the map with its people, its work, its economy and what you have there."] },
         { heading: "It moves", icon: "calendar", items: ["Every time skip changes it. Build a factory or a city, and watch the place grow. The card keeps the line since January 2016."] },
         { heading: "Wars you can watch", icon: "swords", items: ["The front moves, soldiers march and land changes colour. Bombed places burn, and take years to rebuild."] },
+        { heading: "Power", icon: "chess", items: ["Open it from the bar or from a country's card: how you stand there, and a page for everyone who matters, with what they want, what they've been up to and what you could ask of them."] },
+        { heading: "Look back", icon: "calendar", items: ["Slide to any day since the game began to see who held what, or watch a vote come in region by region."] },
         { heading: "Only you can see", icon: "eye", items: ["Yours lights up everything you own. Faith shows who follows you. History changed shows where the future you remember no longer holds."] },
         { heading: "Your old map", icon: "palette", items: ["It's on the World button, with the streets, the Moon and Mars where they were."] },
       ],

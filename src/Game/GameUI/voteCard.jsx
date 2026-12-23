@@ -10,7 +10,7 @@ const SIDE_COLOURS = ["#38bdf8", "#fbbf24", "#4ade80", "#f87171"];
 const FEW = 3;
 const quiet = { color: "rgba(255,255,255,0.62)", fontSize: "0.7rem", lineHeight: 1.45 };
 
-const VoteCard = ({ vote, country }) => {
+export const VoteCard = ({ vote, country }) => {
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const moved = all ? vote.moved : vote.moved.slice(0, FEW);

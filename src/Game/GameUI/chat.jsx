@@ -41,6 +41,8 @@ import { Phone } from "./phone.jsx";
 import { Circle, CirclePanel } from "./circle.jsx";
 import { WeekPlanner } from "./weekPlanner.jsx";
 import { Government } from "./government.jsx";
+import { PowerScreen } from "./power/PowerScreen.jsx";
+import { PowerLauncher } from "./power/PowerLauncher.jsx";
 import { Science } from "./science.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
 import { documentsReadableBy, isDocumentExchange } from "../../runtime/reportDelivery.js";
@@ -5888,6 +5890,9 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.launchers.includes("laws") && <Laws hovered={canHover && hoveredLaws} setHovered={setHoveredLaws} isOpen={activePanel === "laws"} onToggle={() => onTogglePanel("laws")} />}
         {/* His government's institutions (government.jsx). */}
         {dock.launchers.includes("government") && <Government hovered={canHover && hoveredGovernment} setHovered={setHoveredGovernment} isOpen={activePanel === "government"} onToggle={() => onTogglePanel("government")} />}
+        {/* How he stands, who is in power, votes and laws (power/): on a phone it opens from the map. */}
+        {dock.launchers.includes("power") && <PowerLauncher isOpen={activePanel === "power"} onToggle={() => onTogglePanel("power")} />}
+        {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
         {/* The household's private records (household.jsx), in a game that keeps them. */}
         {dock.launchers.includes("household") && <Household hovered={canHover && hoveredHousehold} setHovered={setHoveredHousehold} isOpen={activePanel === "household"} onToggle={() => onTogglePanel("household")} />}
         {/* The player's character sheet (character.jsx), in a game that keeps one. */}
