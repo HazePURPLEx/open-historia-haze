@@ -13,7 +13,7 @@ const { zip, pack } = await read("6.7"), old = await read("6.6"), { world } = pa
 
 test("it says 6.7 and nothing of it says 6.6", async () => {
   assert.match(JSON.stringify(pack.scenario), /Roboticist 6\.7/);
-  assert.doesNotMatch(JSON.stringify(pack.scenario), /Roboticist 6\.6/);
+  assert.doesNotMatch(JSON.stringify(pack.scenario), /6\.6|6-6/);
   for (const name of Object.keys(old.zip.files)) assert.ok(zip.file(name) || zip.files[name], name);
 });
 test("every country's system is one the game knows, and who runs it is who runs it", () => {

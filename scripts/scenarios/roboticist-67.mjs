@@ -11,7 +11,7 @@ const zip = await JSZip.loadAsync(fs.readFileSync(FROM));
 const pack = JSON.parse(await zip.file("scenario.json").async("string"));
 const regions = JSON.parse(await zip.file("assets/regions.geojson").async("string")).features;
 // Its name and number, wherever 6.6 says its own.
-const renumber = (value) => JSON.parse(JSON.stringify(value).replaceAll("Roboticist 6.6", "Roboticist 6.7").replaceAll("roboticist-6-6", "roboticist-6-7"));
+const renumber = (value) => JSON.parse(JSON.stringify(value).replaceAll("Roboticist 6.6", "Roboticist 6.7").replaceAll("version 6.6", "version 6.7").replaceAll("roboticist-6-6", "roboticist-6-7"));
 pack.scenario = renumber(pack.scenario);
 const world = pack.data.world;
 
