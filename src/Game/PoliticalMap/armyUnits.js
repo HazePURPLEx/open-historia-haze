@@ -5,7 +5,8 @@
 // its row (regions/film.js), each as it is. Pure.
 //
 //   unitsOf(armies, attacks)   [{ id, side, who, icon, name, count, condition, does, back, his }]
-//     armies    a day's, of warFilm: [{ who, side, lead, thousands, quality, condition, units? }]
+//     armies    a day's, of warFilm: [{ who, side, lead, thousands, quality, condition, own?, units? }]. A row with `units` is those
+//               alone; one that is his `own` with none is all of one kind, for he has no tanks or aircraft but what he has made
 //     attacks   [whether each side has ground it is taking]
 //   folded(units, most)        the same soldiers on fewer counters, where there is no room for all
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -25,14 +26,14 @@ const shared = (count, n) => Array.from({ length: n }, (_, at) => Math.floor(cou
 
 export const unitsOf = (armies, attacks = [true, false]) => {
   const rows = list(armies).map((army) => ({ ...army, count: Math.round((army.thousands || 0) * 1000) })), leads = rows.filter((army) => army.lead && !army.units);
-  const each = EACH.find((size) => Math.max(0, ...leads.map((army) => (army.count * mixOf(army.quality)[0][1]) / size)) <= MOST) || EACH.at(-1);
+  const each = EACH.find((size) => Math.max(0, ...leads.map((army) => (army.count * (army.own ? 1 : mixOf(army.quality)[0][1])) / size)) <= MOST) || EACH.at(-1);
   return [0, 1].flatMap((side) => {
     const mine = rows.filter((army) => army.side === side), about = (army, icon) => ({ side, who: army.who, icon, condition: army.condition ?? 100, does: doing(icon, army.condition ?? 100, attacks[side]), back: BEHIND.has(icon), his: false });
     const his = mine.flatMap((army) => list(army.units).map((unit) => ({ ...about(army, unit.badge || "infantry"), id: `${side}:${army.who}:${unit.id}`, name: unit.name, count: unit.count, condition: unit.condition ?? army.condition ?? 100, does: unit.does || doing("", unit.condition ?? 100, attacks[side]), back: unit.back === true, his: true })));
     const own = mine.filter((army) => army.lead && !army.units).flatMap((army) => {
-      const mix = mixOf(army.quality), parts = mix.map(([icon, share]) => [icon, Math.round(army.count * share)]);
+      const mix = army.own ? [["infantry", 1]] : mixOf(army.quality), parts = mix.map(([icon, share]) => [icon, Math.round(army.count * share)]);
       parts[0][1] += army.count - parts.reduce((sum, [, count]) => sum + count, 0);
-      return parts.flatMap(([icon, count]) => (count < LEAST ? [] : shared(count, icon === "infantry" ? Math.max(1, Math.round(count / each)) : icon === "armour" && count > each * 1.5 ? 2 : 1).map((some, at) => ({ ...about(army, icon), id: `${side}:${army.who}:${icon}:${at}`, name: NAMES[icon], count: some }))));
+      return parts.flatMap(([icon, count]) => (count < LEAST ? [] : shared(count, icon === "infantry" ? Math.max(1, Math.round(count / each)) : icon === "armour" && count > each * 1.5 ? 2 : 1).map((some, at) => ({ ...about(army, icon), id: `${side}:${army.who}:${icon}:${at}`, name: army.own ? army.who : NAMES[icon], his: army.own === true, count: some }))));
     });
     // Whoever came to help, each by its own name; past the biggest few, together.
     const came = mine.filter((army) => !army.lead && !army.units && army.count >= LEAST).sort((a, b) => b.count - a.count), shown = came.slice(0, FRIENDS), rest = came.slice(FRIENDS);
@@ -44,12 +45,13 @@ export const unitsOf = (armies, attacks = [true, false]) => {
   });
 };
 
-// Two in one, the smallest first: two of a kind, two who came to help, two of one army, then any two. His are never joined to anybody's.
+// Two in one, the smallest first: two of a kind, two who came to help, two of one army, then any two. His are never joined to anybody's,
+// nor two of his with different names.
 export const folded = (units, most) => {
   let left = [...units];
   while (left.length > Math.max(1, most)) {
-    const free = left.filter((one) => !one.his).sort((a, b) => a.count - b.count), pairOf = (alike) => { for (let a = 0; a < free.length; a += 1) for (let b = a + 1; b < free.length; b += 1) if (alike(free[a], free[b])) return [free[a], free[b]]; return null; };
-    const pair = pairOf((a, b) => a.who === b.who && a.icon === b.icon) || pairOf((a, b) => a.came && b.came) || pairOf((a, b) => a.who === b.who) || pairOf(() => true);
+    const all = [...left].sort((a, b) => a.count - b.count), free = all.filter((one) => !one.his), pairOf = (alike, from = free) => { for (let a = 0; a < from.length; a += 1) for (let b = a + 1; b < from.length; b += 1) if (alike(from[a], from[b])) return [from[a], from[b]]; return null; };
+    const pair = pairOf((a, b) => a.who === b.who && a.icon === b.icon && a.his === b.his && (!a.his || a.name === b.name), all) || pairOf((a, b) => a.came && b.came) || pairOf((a, b) => a.who === b.who) || pairOf(() => true);
     if (!pair) break;
     const [small, big] = pair;
     // (What it is made of can't be said any more: it goes by the bigger part.)

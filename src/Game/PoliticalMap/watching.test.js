@@ -134,6 +134,10 @@ test("units of his own are each as they are, and never joined to anybody's", () 
   assert.deepEqual(units.filter((one) => one.his).map(({ name, icon, count, does, back }) => [name, icon, count, does, back]), [["Titans", "enhanced", 4000, "attacking", false], ["Echo Legion", "clone", 20000, "in reserve", true]]);
   assert.equal(total(units.filter((one) => !one.his)), 40000);
   assert.deepEqual(folded(units, 1).filter((one) => one.his).map((one) => one.name), ["Titans", "Echo Legion"]);
+  // An army of his own with nothing said of it has no tanks he never made, and from far off is one.
+  const own = unitsOf([{ who: "The Vanguard", side: 0, lead: true, own: true, thousands: 39, quality: 60, condition: 90 }]);
+  assert.ok(own.length > 1 && own.every((one) => one.his && one.icon === "infantry" && one.name === "The Vanguard")); assert.equal(total(own), 39000);
+  assert.deepEqual(folded(own, 1).map((one) => one.count), [39000]);
 });
 test("every counter stands on its own side's ground, on no other, and off a place's name", () => {
   // A front down the middle, ours on the left; somebody else's land along the top.

@@ -8,7 +8,7 @@
 //
 //     holders   { "<area id>": who }: the areas that change hands that day. Before the first frame each is as worldOn has it (days.js)
 //     going     [{ area, province, side, who, share }]: the ground being fought over, `share` how far across it whoever attacks is, 0 to 1
-//     armies    [{ who, side, lead, thousands, quality, condition }]: who is in it that day, and how many each has sent
+//     armies    [{ who, side, lead, thousands, quality, condition, own }]: who is in it that day, and how many each has sent. `own`: his
 //     strikes   [{ weapon, count, down, owner, from, to, drawn }]: provinces. `drawn`: the fighting as it is drawn, no strike of the
 //               record's; the damage of a war is counted by its days
 //     said      what happened, in a line; "" for a day with nothing to tell
@@ -74,7 +74,7 @@ export const warFilm = (world, warId, { from = "", to = "" } = {}) => {
     // How each army stood: fresh when it began, and as it is now on its last day.
     const tired = (side) => Math.round(100 - (100 - now[side]) * Math.min(1, day / all));
     const armies = [...leads.map((who, side) => ({ who, side, lead: true, size: fight.aims[side].size })), ...fight.came.filter((one) => before(one.from) && !leads.includes(one.who)).map((one) => ({ who: one.who, side: one.side, lead: false, size: one.size }))]
-      .map(({ who, side, lead, size }) => { if (lead && isOwn(war, side)) { const his = ownArmy(fight, date); return { who, side, lead, thousands: Math.round(his.size * 10) / 10, quality: his.quality, condition: Math.round(his.condition) }; } const force = armyOf(world, who); return { who, side, lead, thousands: Math.round(force.size * (lead && side === 1 ? Math.max(EFFORT[size], EFFORT.large) : EFFORT[size]) * 10) / 10, quality: Math.round(force.quality), condition: lead ? tired(side) : Math.round(force.condition) }; });
+      .map(({ who, side, lead, size }) => { if (lead && isOwn(war, side)) { const his = ownArmy(fight, date); return { who, side, lead, own: true, thousands: Math.round(his.size * 10) / 10, quality: his.quality, condition: Math.round(his.condition) }; } const force = armyOf(world, who); return { who, side, lead, thousands: Math.round(force.size * (lead && side === 1 ? Math.max(EFFORT[size], EFFORT.large) : EFFORT[size]) * 10) / 10, quality: Math.round(force.quality), condition: lead ? tired(side) : Math.round(force.condition) }; });
     frames.push({ date, day, holders, going, armies, strikes: strikesOn(world, war, date, day, { going, parties, armies, leads }), said: lines(war, fight, takes, date, leads) });
   }
   return frames;
