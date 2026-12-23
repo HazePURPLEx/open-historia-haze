@@ -127,6 +127,13 @@ const settleStage = ({ card, record, was, relationship, talks, met, kin }) => {
   return { stage, talked };
 };
 
+// Their ambition as he typed it on their private page (personalRecords.js `goal`) and what their card says they want are one
+// answer (wants.js): one typed before the cards had any goes on the card, once, and goes from there when the card's changes.
+const settleGoal = (card, goal, was) => {
+  const typed = line(goal, 160);
+  if (!typed || typed === card.wants) return { goal: typed, wants: card.wants };
+  return !card.wants && !card.noWants && was?.goal !== typed ? { goal: typed, wants: typed } : { goal: "", wants: card.wants };
+};
 const sameRecord = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
 
 // The world with its people's lists brought into line. The same object where nothing changed. `circle` and
@@ -198,6 +205,13 @@ export const syncPeople = (world, { date = "" } = {}) => {
   for (const key of recordAt.keys()) note(key);
   for (const key of textedOn.keys()) note(key);
 
+  // What he typed on their private pages, and the one who keeps his records and runs his businesses both (his Advisor's own
+  // intelligence, JAX in "Fate"): it is after nothing of its own, unless he gave it something (HazePURPLEx, 2026-12-22).
+  const privately = list(household?.personal);
+  const typedAt = new Map(privately.map((record, index) => [foldName(record?.name), index]));
+  const nextPrivately = [...privately];
+  const keeper = foldName(household?.settings?.recordsKeeper);
+  const loyal = keeper && keeper === foldName(world.ventures?.settings?.manager) ? keeper : "";
   const nextContacts = [...contacts];
   const nextProfiles = [...profiles];
   const nextSynced = {};
@@ -268,7 +282,11 @@ export const syncPeople = (world, { date = "" } = {}) => {
     const hush = at.stage === "girlfriend" && listed?.record?.secret === true;
     const fresh = normalizePerson({ ...staged, hush });
     const ofStage = { stage: fresh.stage, stages: JSON.stringify(fresh.stages) === JSON.stringify(list(card.stages)) ? card.stages : fresh.stages, group: fresh.group, hush: fresh.hush };
-    const cardWants = { ...ofStage, notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen, ...(where !== card.where ? { where } : {}) };
+    const typedIndex = typedAt.get(key);
+    const typed = typedIndex === undefined ? null : settleGoal(card, nextPrivately[typedIndex].goal, was);
+    if (typed && typed.goal !== (nextPrivately[typedIndex].goal || "")) { nextPrivately[typedIndex] = { ...nextPrivately[typedIndex], goal: typed.goal }; householdChanged = true; }
+    const cardWants = { ...ofStage, notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen, ...(where !== card.where ? { where } : {}),
+      ...(typed?.wants ? { wants: typed.wants } : {}), ...(loyal === key && !card.wants && !typed?.wants ? { noWants: true } : {}) };
     if (!sameRecord(card, cardWants)) { people[cardIndex] = { ...card, ...cardWants }; cardsChanged = true; }
     if (contact) {
       const wants = { notes: settled.notes, status: settled.relationship, met: settled.met, since: since || contact.since };
@@ -278,7 +296,7 @@ export const syncPeople = (world, { date = "" } = {}) => {
       nextProfiles[profileIndex] = { ...nextProfiles[profileIndex], notes: settled.notes };
       householdChanged = true;
     }
-    nextSynced[key] = { ...settled, in: here.map(({ source }) => LETTER[source]).join(""), stage: at.stage, ...(wanted ? { record: wanted } : {}), ...(at.talked ? { talked: true } : {}) };
+    nextSynced[key] = { ...settled, in: here.map(({ source }) => LETTER[source]).join(""), stage: at.stage, ...(wanted ? { record: wanted } : {}), ...(at.talked ? { talked: true } : {}), ...(typed?.goal ? { goal: typed.goal } : {}) };
   }
 
   // A conversation under a family word ("Mum") is that card's: one conversation under her name, the texts of both
@@ -313,7 +331,7 @@ export const syncPeople = (world, { date = "" } = {}) => {
     return { ...thread, role };
   });
 
-  let home = householdChanged ? { ...household, contacts: nextContacts, profiles: nextProfiles } : household;
+  let home = householdChanged ? { ...household, contacts: nextContacts, profiles: nextProfiles, ...(privately.length ? { personal: nextPrivately } : {}) } : household;
   for (const [name, stage, day] of moved) home = withStageRecord(home, name, stage, { date: day });
   if (moved.length) householdChanged = true;
 

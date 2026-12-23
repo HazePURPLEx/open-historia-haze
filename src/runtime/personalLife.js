@@ -7,6 +7,7 @@ import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeCircle, withPerson } from "./circle.js";
+import { withWantTyped } from "./wants.js";
 import { normalizeHousehold } from "./household.js";
 import { dayPlan, normalizeSchedule, withPlan } from "./schedule.js";
 import { personalRecords, words, noticeMark } from "./personalRecords.js";
@@ -93,7 +94,13 @@ export const personalAction = (world, id, action, date, player = "") => {
     remember(r,date,"Reserved " + seats + " funded workshop places",p.key);
     world = paid.world;
   } else if (action.type === "facts") {
-    for (const k of ["goal","interest","boundary"]) r[k] = words(action[k]);
+    for (const k of ["interest","boundary"]) r[k] = words(action[k]);
+    // Their ambition is what their card says they want (runtime/wants.js): typed here, it is written there.
+    const goal = words(action.goal);
+    if (goal !== words(c.wants || r.goal)) {
+      r.goal = goal;
+      world = {...world,circle:withPerson(world.circle,withWantTyped(c,{...c,wants:goal,soFar:"",noWants:false}))};
+    }
     r.busyUntil = isGameDate(action.busyUntil) ? action.busyUntil : "";
     propose(r,c,m,date);
   } else if (action.type === "invite") {

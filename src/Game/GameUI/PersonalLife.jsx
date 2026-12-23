@@ -63,7 +63,7 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
       </form>
       <details><summary>What you know about them</summary>
         <form style={stack} onSubmit={submit("facts")}>
-          <label style={stack}>Their ambition<input name="goal" style={field} defaultValue={r.goal}/></label>
+          <label style={stack}>Their ambition<input name="goal" style={field} maxLength={160} defaultValue={person.wants || r.goal}/></label>
           <label style={stack}>Your interest they remember<input name="interest" style={field} defaultValue={r.interest}/></label>
           <label style={stack}>Activity they decline<input name="boundary" style={field} defaultValue={r.boundary}/></label>
           <label style={stack}>Busy through<input name="busyUntil" type="date" style={field} defaultValue={r.busyUntil}/></label>

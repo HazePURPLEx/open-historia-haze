@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // runtime/wants.js (the one plan, piece 3; HazePURPLEx said yes on 2026-12-22).
+    id: "2026-12-what-people-want",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Everyone wants something",
+      items: [
+        "The people you know are after something of their own now: a seat in Parliament, a shop, a way out. Their page in your Inner Circle shows what they want and how far they've got.",
+        "They get on with it as time passes, with you or without you. Back them, bargain, stand in their way or leave them to it. Leaving them to it costs you nothing.",
+        "Help someone and they can owe you. It stays on their page until you call it in: \"Tell Imogen it's time she paid me back.\"",
+        "At most two of them ask for your help in a month. Your own people come to you first and never go behind your back.",
+        "Change what anyone wants by telling your Advisor, writing an Action, or using Edit on their page. JAX wants nothing for himself.",
+      ],
+    }],
+  },
+  {
     // runtime/businessDays.js (BUGS.md B-49; the one plan, piece 2; HazePURPLEx, 2026-12-22).
     id: "2026-12-business-by-the-month",
     kind: "minor",

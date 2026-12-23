@@ -10,6 +10,7 @@ import React, { useState } from "react";
 import { ageOn, normalizeBorn } from "../../runtime/ages.js";
 import { CIRCLE_STATUSES, ROMANTIC_STAGES, STAGES, STANDINGS, doesOf } from "../../runtime/circle.js";
 import { canRateLooks } from "../../runtime/household.js";
+import { WANT_MOST } from "../../runtime/wants.js";
 import { DateInput } from "./dateInput.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, field, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
 
@@ -92,6 +93,14 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
           <Box label="Found out on"><DateInput value={draft.foundOut} onChange={(foundOut) => setDraft((was) => ({ ...was, foundOut }))} style={field} /></Box>
           <Box label="Found out by (who, how)" wide>{text("foundBy", 200)}</Box>
         </>}
+      </Part>
+      <Part title="What they want">
+        {draft.noWants !== true && <>
+          <Box label="What they're after, for themselves" wide>{text("wants", WANT_MOST.wants)}</Box>
+          {draft.wants && <Box label="How it stands so far" wide>{text("soFar", WANT_MOST.soFar)}</Box>}
+        </>}
+        <Box label="What they owe you" wide>{text("owes", WANT_MOST.owes)}</Box>
+        {tick("noWants", "They want nothing for themselves")}
       </Part>
       <Part title="What they're like">
         {!young && <Box label="Appearance (the AI reads this and never changes it)" wide>{area("appearance", 900, 3, "Face, hair, eyes, height, build, how they dress")}</Box>}

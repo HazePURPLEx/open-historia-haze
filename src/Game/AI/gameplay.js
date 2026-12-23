@@ -326,6 +326,7 @@ import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpendi
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
+import { ownWantText } from "../../runtime/wants.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
@@ -3524,7 +3525,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
   // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "";
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions) });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
@@ -11282,7 +11285,7 @@ const applySimulationResult = async ({
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
-    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate) });
+    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate) });
     recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
@@ -14970,7 +14973,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const keeps = author ? keeperBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate) }) : "";
   const kept = keeps ? `${keeps}\n\nHere those lines go in "records", one to a line, and never in "text"; leave it empty when nothing changes.` : "";
   const own = author ? [
-    worksForHim(findPerson(world.circle, author, { loose: false }) || {}) ? speakerCircleBlock(world.circle, author, { date: normalizeString(bundle.game?.gameDate) }) : "",
+    // (What they are after for themselves is on an agent's card; everyone else is told it here: runtime/wants.js.)
+    worksForHim(findPerson(world.circle, author, { loose: false }) || {}) ? speakerCircleBlock(world.circle, author, { date: normalizeString(bundle.game?.gameDate) }) : ownWantText(findPerson(world.circle, author, { loose: false })),
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     speakerParagonBlock(world.character, author, world, { leader: him }),
