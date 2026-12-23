@@ -6,6 +6,7 @@
 // A row: { kind, name, say, open }, `open` the page it belongs to. `provinceAt(lng, lat)` gives a province's id, "" at sea. Pure.
 import { neverMet } from "../../circle.js";
 import { lifeOnMap } from "../../lifeOnMap.js";
+import { provinceOfBranch } from "../../ventureAbroad.js";
 import { countOf } from "../../workshopRecords.js";
 import { jobText, workersOf } from "../../workers.js";
 import { followingsOf } from "./faith.js";
@@ -32,6 +33,13 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     if (robot.status === "broken") continue;
     const place = clean(robot.job?.place);
     put((place && find(place)) || him, { kind: "robot", name: robot.name, say: jobText(robot.job) || "No job yet", count: countOf(robot) });
+  }
+  // A company of his in another country, in the province it opened in.
+  for (const venture of world?.ventures?.ventures || []) {
+    const id = venture?.country && venture.stage !== "closed" ? provinceOfBranch(venture) : "";
+    if (!id) continue;
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push({ kind: "business", name: clean(venture.name), say: `${(Number(venture.staff) || 0).toLocaleString("en-GB")} work here`, open: OPEN.business, count: 1 });
   }
   for (const { cult, followers } of followingsOf(world)) for (const [id, n] of Object.entries(followers.by)) {
     if (!by.has(id)) by.set(id, []);

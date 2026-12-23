@@ -12,6 +12,7 @@ import { peopleInPower } from "./inPower/known.js";
 import { hisOffices } from "./leadersChanged.js";
 import { personStatValue } from "./person.js";
 import { placeNamed } from "./regions/provinces.js";
+import { staffIn } from "./ventureAbroad.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -35,7 +36,7 @@ const FAMOUS = 50; // of 100: another name of his that people know
 const FACE = 6; // known by this much of it, he is a face people know, whoever listens to him
 const MOVEMENT = Object.freeze({ seeded: 0, rising: 3, mainstream: 6, party: 10, "in government": 15 });
 
-const staffIn = (world, country) => (same(country, world?.person?.home) ? list(world?.ventures?.ventures).filter((venture) => venture?.stage !== "closed" && !venture?.aiRun).reduce((sum, venture) => sum + Math.max(0, Number(venture?.staff) || 0), 0) : 0);
+const staffOf = (world, country) => staffIn(world?.ventures, country, world?.person?.home);
 // (Turf keeps its place in words: a place the map knows says whose it is, and one it doesn't is at home.)
 const turfIn = (character, country, home) => character.turf.filter((one) => { const at = placeNamed(one.where); return same(at ? at.id.split("|")[0] : home, country); });
 
@@ -49,7 +50,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   const gifts = character.gifts.filter((gift) => list(gift.adoptedBy).some((name) => same(name, country))), moves = character.movements.flatMap((move) => list(move.countries).filter((at) => same(at.name, country)).map((at) => ({ name: move.name, worth: MOVEMENT[at.strength] || 0 })));
   const given = bounded(gifts.length * GIFT, GIFT_MOST), moved = moves.reduce((sum, one) => sum + one.worth, 0);
   // --- Business: by how much of the country works for him.
-  const staff = staffIn(world, country), jobs = bounded(jobsFrom(country, staff) / 2, 10);
+  const staff = staffOf(world, country), jobs = bounded(jobsFrom(country, staff) / 2, 10);
   // --- His people in power, and what he holds over anybody there.
   const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0);
   const rows = [

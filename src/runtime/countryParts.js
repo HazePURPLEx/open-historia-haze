@@ -101,10 +101,23 @@ export const whyOf = (sums, part) => [
 // --- Where a country starts ------------------------------------------------------------------------------------------------
 // Real figures for 2015: growth, out of work, prices, the budget's balance and debt (% of GDP), income a head (2011 dollars), years of
 // life, years at school, killed per 100,000, the corruption index (cpi), the peace index (gpi), soft power. `gap`, `trade`, `friends`:
-// judgement, which no figure gives. `workers`: people in work, in millions (the ONS, start of 2016).
+// judgement, which no figure gives. `workers`: people in work, about, in millions (each country's own office, 2015). The six places in full and
+// their sources: docs/integration/stats/starting-figures.md on plan/rise-to-power. `trends`: what was already on its way.
 const REAL = Object.freeze({
   "United Kingdom": { growth: 2.2, out: 5.4, inflation: 0.1, balance: -4.4, debt: 89, income: 37931, life: 80.8, school: 13.3, killed: 1.2, cpi: 81, gpi: 1.83, soft: 75.97, gap: 24, trade: 70, friends: 80, workers: 31.6,
     trends: [{ part: "services", month: -0.3, until: 8 }, { part: "unity", month: -0.2, until: 6 }] },
+  France: { growth: 1, out: 10.4, inflation: 0, balance: -3.5, debt: 95.6, income: 38085, life: 82.4, school: 11.6, killed: 1.35, cpi: 70, gpi: 1.829, soft: 72.14, gap: 18, trade: 70, friends: 80, workers: 26.4,
+    trends: [{ part: "trust", month: -0.4, until: 8 }] },
+  Germany: { growth: 1.5, out: 4.6, inflation: 0.2, balance: 0.7, debt: 71.2, income: 45000, life: 81.1, school: 13.2, killed: 1.18, cpi: 81, gpi: 1.486, soft: 72.6, gap: 8, trade: 85, friends: 80, workers: 43.1,
+    trends: [{ part: "trust", month: -0.3, until: 6 }] },
+  "United States": { growth: 2.6, out: 5.3, inflation: 0.1, balance: -3.5, debt: 105.2, income: 53245, life: 79.2, school: 13.2, killed: 5.35, cpi: 76, gpi: 2.154, soft: 77.96, gap: 16, trade: 80, friends: 85, workers: 148.8,
+    trends: [{ part: "growth", month: -0.6, until: 7 }, { part: "trust", month: -0.4, until: 8 }] },
+  China: { growth: 6.9, out: 4.05, inflation: 1.4, balance: -2.8, debt: 46, income: 13345, life: 76, school: 7.6, killed: 0.62, cpi: 37, gpi: 2.288, soft: 45.04, gap: 2, trade: 88, friends: 45, workers: 774.5,
+    trends: [{ part: "growth", month: -0.3, until: 8 }] },
+  Russia: { growth: -2.8, out: 5.6, inflation: 12.9, balance: -3.4, debt: 9.1, income: 23286, life: 70.3, school: 12, killed: 10.82, cpi: 29, gpi: 3.079, soft: 46.58, gap: 12, trade: 45, friends: 35, workers: 72.3,
+    trends: [{ part: "growth", month: 1.5, until: 18 }, { part: "prices", month: 2.3, until: 28 }] },
+  "Saudi Arabia": { growth: 4.1, out: 11.4, inflation: 2.2, balance: -15.8, debt: 14.8, income: 51320, life: 74.4, school: 9.6, killed: 1.27, cpi: 52, gpi: 2.338, soft: 40, gap: 9, trade: 62, friends: 60, workers: 11.5,
+    trends: [{ part: "growth", month: -1.6, until: 19 }, { part: "money", month: -0.8, until: 14 }] },
 });
 // Whether its numbers begin from real figures of its own, not from its Support and Stability alone.
 export const hasFigures = (country) => Object.hasOwn(REAL, country);

@@ -14,6 +14,7 @@
 import { normalizeSums } from "../countrySums.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
 import { kindFamily, markerFamilyOf } from "../markerFamily.js";
+import { landOf, provinceOfBranch } from "../ventureAbroad.js";
 import { normalizeFight } from "../warFight.js";
 import { liveWars } from "../wars.js";
 import { countryNowOf, figuresOf, madeAfter, madeBy, provincesFrom } from "./figures.js";
@@ -214,7 +215,8 @@ export const staffBy = (world, country) => {
   if (!real) return by;
   for (const venture of list(world?.ventures?.ventures)) {
     const staff = venture?.stage === "closed" || venture?.aiRun ? 0 : Math.max(0, Number(venture?.staff) || 0);
-    if (!staff) continue;
+    if (!staff || fold(landOf(venture, world?.person?.home)) !== fold(country)) continue;
+    if (venture.country) { const at = provinceOfBranch(venture); if (at) { by[at] = (by[at] || 0) + staff; continue; } }
     const place = placeIn(based.get(fold(venture.name)) || based.get(fold(venture.owner)), from), id = place?.id || `${from}|${real.capital}`;
     by[id] = (by[id] || 0) + staff;
   }

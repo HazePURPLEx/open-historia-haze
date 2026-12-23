@@ -15,7 +15,8 @@ import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
 import { leaderOf } from "./socialFeed.js";
 import { settleBuiltOn } from "./ventureReach.js";
-import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, unitOf, venturesOwners, VENTURES_MOST } from "./ventures.js";
+import { settleAbroad, staffAbroad, staffIn } from "./ventureAbroad.js";
+import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, shareOf, unitOf, venturesOwners, VENTURES_MOST } from "./ventures.js";
 
 export const BOOKS_DAYS = Object.freeze([1, 8, 15, 22]);
 // The longest there is between two of them (the 22nd to the 1st), and the most steps one skip takes (over five years of them).
@@ -137,7 +138,8 @@ const asOneLine = (rows, posted) => {
 // changed }.
 // `staffDays`: who works for him after each count, [{ date, staff }], from the day the skip began, for the country's jobs
 // (countrySums.js counts the same people: not a closed business's, nor one run by his AIs).
-const staffOn = (record) => (record?.ventures || []).filter((venture) => venture?.stage !== "closed" && !venture?.aiRun).reduce((sum, venture) => sum + Math.max(0, Number(venture?.staff) || 0), 0);
+// `staff` is those at home, `abroad` those in each other country, where he has any (ventureAbroad.js).
+const staffOn = (record, home) => { const abroad = staffAbroad(record, home); return { staff: staffIn(record, home, home), ...(Object.keys(abroad).length ? { abroad } : {}) }; };
 export const settleBusiness = (world, player, { from = "", to = "", lines = [], orders = [] } = {}) => {
   const began = normalizeVentures(world?.ventures);
   const steps = booksSteps(began, from, to);
@@ -148,7 +150,8 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
   const managed = [];
   const paid = [];
   const posted = [];
-  const staffDays = [{ date: from, staff: staffOn(began) }];
+  const home = world?.person?.home || "";
+  const staffDays = [{ date: from, ...staffOn(began, home) }];
   let next = world;
   let changed = false;
   if (!steps.length) {
@@ -175,7 +178,6 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     const over = settleBuiltOn(settled.ventures, start, end);
     notes.push(...settled.notes, ...over.notes);
     next = { ...next, ventures: over.ventures };
-    staffDays.push({ date: end, staff: staffOn(over.ventures) });
     for (const [id, turn] of settled.turns) {
       const all = turns.get(id) || { updates: 0, hired: 0, let: 0 };
       turns.set(id, { updates: all.updates + turn.updates, hired: all.hired + turn.hired, let: all.let + turn.let, marketing: turn.marketing });
@@ -202,6 +204,19 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
         next = { ...next, ventures: withVentureArrears(next.ventures, entry, short) };
       }
     }
+    // Then those he asked to open in another country, with the money that is left.
+    if (next.ventures.ventures.some((venture) => venture.openIn?.length)) {
+      const payers = venturePayers(next, player);
+      const abroad = settleAbroad(next.ventures, end, { home, most: VENTURES_MOST.ventures, share: (venture) => shareOf(venture, payers.owners), payer: (venture) => { const { company = "", identity = "" } = payerOf(venture, payers.owners), held = payers.funds(venture); return { held: Number.isFinite(Number(held)) && held !== null && held !== undefined ? Number(held) : null, key: `${company}:${identity}:${venture.cash ? "cash" : ""}` }; } });
+      next = { ...next, ventures: abroad.ventures };
+      notes.push(...abroad.notes);
+      for (const { venture, name, amount } of abroad.costs) {
+        const { company = "", identity = "" } = payerOf(venture, payers.owners), done = withMoneyOut(next, player, { amount, text: `${name}: opening`, date: end, from: identity, cash: Boolean(venture.cash), company, taxable: !venture.cash });
+        next = done.world;
+        if (done.paid) paid.push(`${name}: -${done.paid}`);
+      }
+    }
+    staffDays.push({ date: end, ...staffOn(next.ventures, home) });
     for (const venture of next.ventures.ventures) {
       const row = venture.history.at(-1);
       if (row?.date !== end || !(row.days > 0)) continue;

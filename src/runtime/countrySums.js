@@ -15,10 +15,11 @@
 // has been taken off what lasts (withChatHealed). `real`: { now, lasting, scar }, what the calendar's own events alone have done,
 // counted from fifty: a vote's real result had them in it already, so they are not counted for a side again (supportMoved).
 // `stat` in a log or a push is a part, or a headline: all its parts. Pure.
-import { HEADS, HEAD_KEYS, HEAD_SIZES, KINDS, PARTS, PART_KEYS, PART_SIZES, bounded, headOf, headingOf, inCrisis, jobsFrom, oneDay, partsForHead, startOf, trendsOf, withPartMoved, withPartsSet } from "./countryParts.js";
+import { HEADS, HEAD_KEYS, HEAD_SIZES, KINDS, PARTS, PART_KEYS, PART_SIZES, bounded, hasFigures, headOf, headingOf, inCrisis, jobsFrom, oneDay, partsForHead, startOf, trendsOf, withPartMoved, withPartsSet } from "./countryParts.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { SIZES } from "./powerLines.js";
+import { staffIn } from "./ventureAbroad.js";
 
 export const STATS = Object.freeze(["support", "stability"]);
 const LOG_MOST = 24;
@@ -108,13 +109,9 @@ export const crisesOf = (world, country) => { const kept = sumsOf(world, country
 
 const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world?.countrySums).filter((one) => fold(one.country) !== fold(entry.country)), entry] });
 // What his companies give a country in work: the people who work for him there, by how many of all in work they are. Worked out
-// from his staff each time, never added up skip by skip. (A company is in the country he lives in until it can open in others:
-// THE-PLAN.md piece 5. One his AIs run, and robots, count for no jobs: his yes, 21:59.)
-const yoursIn = (world, country, counted = null) => {
-  if (fold(world?.person?.home) !== fold(country)) return {};
-  const staff = counted ?? list(world?.ventures?.ventures).filter((venture) => venture?.stage !== "closed" && !venture?.aiRun).reduce((sum, venture) => sum + Math.max(0, Number(venture?.staff) || 0), 0);
-  return some({ jobs: jobsFrom(country, staff) });
-};
+// from his staff each time, never added up skip by skip. (A company is in the country he lives in, or in the one it was opened in:
+// ventureAbroad.js. One his AIs run, and robots, count for no jobs: his yes, 21:59.)
+const yoursIn = (world, country, counted = null) => some({ jobs: jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)) });
 // A country's sums begun from its record on `date`, where it has none yet.
 export const withSumsBegun = (world, country, date) => {
   if (sumsOf(world, country) || !isGameDate(date)) return world;
@@ -241,7 +238,9 @@ export const statsDay = (state, { date, given }) => {
   let next = state.world;
   const counted = given.staff?.at(-1);
   for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => fold(push.country) === fold(country)));
-  if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, Math.max(0, Number(counted.staff) || 0));
+  // (Where enough people work for him that a country would notice, its numbers are followed from then on.)
+  if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
+  if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0));
   return next === state.world ? state : { ...state, world: next };
 };
 // The numbers gone back to a moment kept earlier that day (rewind.js): the country's record with them, which the moment does

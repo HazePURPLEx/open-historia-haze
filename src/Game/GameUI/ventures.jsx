@@ -23,6 +23,9 @@ import { nextBooks } from "../../runtime/businessDays.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { BasedAt, selectPremises } from "./companyAccount.jsx";
+import { VentureAbroad } from "./ventureAbroad.jsx";
+import { polityDisplayName } from "../../runtime/polityNames.js";
+import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
 
 const selectVentures = (world) => world?.ventures ?? null;
 // Who can own a business (ventures.js venturesOwners): his companies and his identities, as one string so the panel
@@ -419,7 +422,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const ownerNames = useRuntimeState("world", selectOwnerNames);
   const owners = useMemo(() => ({ ...JSON.parse(ownerNames || "{}"), him: [String(game?.country || ""), ...(JSON.parse(ownerNames || "{}").him || [])] }), [ownerNames, game?.country]);
   const record = useMemo(() => normalizeVentures(stored), [stored]);
-  const ventures = record.ventures;
+  const ventures = record.ventures, home = useRuntimeState("world", (world) => world?.person?.home || "");
   // Who runs one he hands over: the scenario's (JAX in Fate), else "Auto-manage".
   const manager = record.settings.manager || "Auto-manage";
   const routinesSaid = useRuntimeState("world", selectRoutines);
@@ -429,6 +432,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const [releasing, setReleasing] = useState("");
   const [sure, setSure] = useState("");
   const [showClosed, setShowClosed] = useState(false);
+  const [abroad, setAbroad] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -463,7 +467,9 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
     const payer = payerOf(venture, owners);
     return payer.company || payer.identity ? sum : sum + (monthlyIncome(venture) - venture.costs) * shareOf(venture, owners);
   }, 0);
-  const shown = showClosed ? ventures : going;
+  // One of his companies abroad is a row on the card of the one it came from, and its own card under it when he opens it.
+  const all = showClosed ? ventures : going, from = (venture) => (venture.branchOf ? going.find((one) => one.id === venture.branchOf) : null);
+  const shown = all.filter((venture) => !from(venture)).flatMap((venture) => [venture, ...all.filter((one) => one.id === abroad && from(one) === venture)]);
 
   return (
     <>
@@ -485,13 +491,14 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold })} onCancel={() => setEditing(null)} />
+        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold, country: venture.country, place: venture.place, branchOf: venture.branchOf, openIn: venture.openIn })} onCancel={() => setEditing(null)} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
             <span data-no-translate style={{ fontSize: "0.92rem", fontWeight: 700 }}>{venture.name}</span>
             <span style={soft}>{VENTURE_KINDS[venture.kind].label}{venture.platform ? <> · <span data-no-translate>{venture.platform}</span></> : null}</span>
             <span style={chip(STAGE_TONE[venture.stage])}>{capital(venture.stage)}</span>
+            {venture.country && <span style={chip("#fcd34d")} data-no-translate>{polityDisplayName(venture.country)}</span>}
             {venture.auto && <span style={chip("#93c5fd")}>{`Run by ${manager}`}</span>}
             <span style={{ flex: 1 }} />
             {!locked && (sure === venture.id ? (
@@ -513,6 +520,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           <Tiers venture={venture} fmt={fmt} />
           <PeriodBreakdown venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
+          <VentureAbroad record={record} venture={venture} home={home} owners={owners} fmt={fmt} locked={locked} busy={busy} open={abroad} onOpen={setAbroad} onAsk={(country) => void write((v) => withOpenIn(v, venture.id, country))} onCancel={(country) => void write((v) => withoutOpenIn(v, venture.id, country))} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}
           {venture.builtOn && <div style={soft}>Built on <span data-no-translate>{venture.builtOn}</span>{venture.cameOver > 0 ? `. ${count(venture.cameOver)} came over from it so far.` : beforeLaunch(venture) ? ". Some of its people will come over once this is out." : ""}</div>}

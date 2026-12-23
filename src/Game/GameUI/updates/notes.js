@@ -76,6 +76,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // His companies in other countries (runtime/ventureAbroad.js, GameUI/ventureAbroad.jsx; business-rework/plan.md, step 1).
+  {
+    id: "2026-12-companies-abroad",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Your companies can go abroad",
+      items: [
+        "On a company's card, press Open in another country. Or tell your Advisor: \"open in Germany\", or \"open in Munich\".",
+        "A manager is sent and it grows by itself. Each country has only so many customers, by how many people it has and what they earn.",
+        "The card says where you stand: \"a giant in the United Kingdom, known in France, new in Germany\".",
+        "The people it takes on count as jobs there. Employ enough and that country does better, and you have a say in it. It lights up on the map under Yours.",
+        "America, France, Germany, China, Russia and Saudi Arabia have all five of their headlines now, as Britain does.",
+      ],
+    }],
+  },
   {
     // runtime/wars.js, warsTold.js (the one plan, piece 4; HazePURPLEx said yes on 2026-12-22).
     id: "2026-12-wars-that-play-out",

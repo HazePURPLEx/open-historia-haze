@@ -16,6 +16,7 @@ import { aiDirectorsFor, aiRoutines } from "./ais.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { homeOf } from "./homeRise.js";
 import { marketOf } from "./countryLife.js";
+import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { occasionsOf } from "./household.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
@@ -95,7 +96,7 @@ export const VENTURE_STAGES = Object.freeze(["idea", "building", "launched", "gr
 // The stages that earn: out in the world.
 export const EARNING_STAGES = Object.freeze(["launched", "growing", "big", "fading"]);
 export const MOMENTUMS = Object.freeze(["rising", "steady", "falling"]);
-export const VENTURES_MOST = Object.freeze({ ventures: 30, releases: 40, history: 24 });
+export const VENTURES_MOST = Object.freeze({ ventures: 60, releases: 40, history: 24, openIn: 12 });
 // How a venture grows by itself every time skip ("Why do we have to work on stuff to even to work", HazePURPLEx,
 // 2026-12-14): growthOf. Nothing fades for want of his work; one the story or he sets fading loses FADE_A_MONTH.
 export const GROWTH = Object.freeze({
@@ -352,6 +353,10 @@ const normalizeVenture = (raw) => {
     name,
     kind,
     platform: oneLine(raw.platform, 60),
+    // In another country than his (ventureAbroad.js): which, where in it, and the company of his it came from. And, on one at home, where it
+    // is to open at the next count.
+    ...(oneLine(raw.country, 60) ? { country: oneLine(raw.country, 60), place: oneLine(raw.place, 60), branchOf: oneLine(raw.branchOf, 60) } : {}),
+    ...(list(raw.openIn).length ? { openIn: [...new Set(list(raw.openIn).map((one) => oneLine(one, 60)).filter(Boolean))].slice(0, VENTURES_MOST.openIn) } : {}),
     stage: stageOf(raw.stage) || "idea",
     audience: whole(raw.audience),
     quality: Math.min(100, whole(raw.quality ?? 50)),
@@ -696,7 +701,8 @@ export const boostOf = (venture, owners = null) => {
   const company = payerOf(venture, owners).company;
   const boost = (company && owners?.boosts?.[company]) || NO_BOOST;
   // (A bigger country finds what is online more people; a café has its street, a firm its clients.)
-  const market = owners?.market > 1 && !VENTURE_KINDS[venture?.kind]?.type ? owners.market : 1;
+  const size = venture?.country ? marketOf(venture.country) : owners?.market;
+  const market = size > 1 && !VENTURE_KINDS[venture?.kind]?.type ? size : 1;
   return (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
@@ -889,6 +895,13 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       if (next.tiers && !next.tiers.length) { next.subscription = 0; next.paying = 0; }
     }
     if (!skip && fields.owner !== undefined) next.owner = fields.owner;
+    // Begun in another country than his ("country: France"), or to open there as well ("open in: Munich, Germany"; ventureAbroad.js).
+    const land = !skip && !found && fields.country !== undefined ? whereSaid(fields.country) : null;
+    if (land) Object.assign(next, land);
+    if (!skip && fields.openin !== undefined) {
+      const wanted = String(fields.openin).split(/;| and /i).map((one) => oneLine(one, 60)).filter((one) => whereSaid(one));
+      if (wanted.length) { next.openIn = [...list(base.openIn), ...wanted]; notes.push(`${base.name}: to open in ${wanted.join(" and ")} at the next count`); }
+    }
     if (!skip && fields.builton !== undefined) next.builtOn = /^(none|no|nothing|-)$/i.test(fields.builton.trim()) ? "" : fields.builton;
     // Handed to its manager ("auto: yes", "run by JAX: yes") or taken back ("no"); "run by: JAX" hands it over too.
     if (!skip && fields.auto !== undefined) {
@@ -1535,7 +1548,15 @@ const releaseSaid = (venture, rel) => `"${rel.what}"${rel.size ? ` (${sizeLabels
 // One venture as the AI is told it, by its numbers: what the story says it makes, loses or owes comes from these.
 // `days`: the period a skip is about, to say what the game grows it by in it on its own.
 const FEATURES_MOST = 1500;
-const ventureLine = (saved, { plans = [], routines = null, owners = null, days = 0, manager = "" } = {}) => {
+// Those a company of his has in other countries are told on its own line, a few words each: a manager runs them, and a dozen facts apiece
+// would only make the request longer. (One whose company is gone is told like any other.)
+const isBranch = (venture, all) => Boolean(venture.branchOf) && all.some((one) => one.id === venture.branchOf && one.stage !== "closed");
+const abroadSaid = (venture, all, owners) => {
+  const there = all.filter((one) => one.branchOf === venture.id && one.stage !== "closed"), waiting = list(venture.openIn);
+  const said = [...there.map((one) => `${one.country} (${one.name}): ${one.audience.toLocaleString("en-GB")} ${unitOf(one)}${isPlace(one) ? `, ${one.sites} location${one.sites === 1 ? "" : "s"}` : ""}, ${Number(one.staff) || 0} staff, about ${money(monthlyIncome(one, boostOf(one, owners)) - one.costs)} a month`), ...waiting.map((one) => `${one}: opens at the next count`)];
+  return said.length ? `ABROAD, each run by a manager there: ${said.join("; ")}` : "";
+};
+const ventureLine = (saved, { plans = [], routines = null, owners = null, days = 0, manager = "", all = [] } = {}) => {
   const venture = withAiStaff(saved, routines);
   const out = venture.releases.filter((rel) => rel.status === "out" && !isLaunch(rel));
   const latest = out.slice(-2).map((rel) => `"${rel.what}"${rel.test ? " (a private test build)" : ""}${rel.result ? ` (${rel.result})` : ""}`);
@@ -1566,6 +1587,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
   const typed = VENTURE_KINDS[venture.kind];
   const place = isPlace(venture);
   const parts = [
+    venture.country ? `in ${venture.place && venture.place !== venture.country ? `${venture.place}, ` : ""}${venture.country}` : "",
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
     venture.builtOn ? `built on ${venture.builtOn}: it starts from all that one can do, and some of its people come over to this one once it is out, which the game counts` : "",
     beforeLaunch(venture) ? `${venture.stage}: NOT OUT YET, ${launchText(venture)}. Nobody but him and those he shows it to has it` : `${venture.stage}`,
@@ -1601,6 +1623,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
     venture.auto ? `run by ${manager || "its manager"}: the game ships its updates, staffs it and markets it every skip` : "",
     // (By how much is told once, exactly, at the end: skipVenturesReminder. Two figures let the story take its pick.)
     days && Math.round(grows) ? `the game ${grows > 0 ? "grows" : "shrinks"} it by itself this period, to the figure under Ventures' Numbers` : "",
+    abroadSaid(venture, all, owners),
   ].filter(Boolean);
   return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? `, ${venture.platform}` : ""}; ${whose}): ${parts.join("; ")}`;
 };
@@ -1615,6 +1638,7 @@ const ADVISOR_GRAMMAR = [
   "What it is (about), where given, is settled and his: whatever is told, built or said of it fits it. Write about: only for one that has none, from what he has said of it, never as a log of changes: a line never writes over it, and he changes it himself on its card in Ventures.",
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | tiers: <every price tier it has, cheapest first, each with its price a month: Free 0, Premium 5, Pro 12> (an app or online business; the game works out how many are on each and moves them, so never give numbers of people) | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
+  "Abroad: open in: <a country, or a city in it>, on one that is out: it opens there too, paid for at the next count, with a manager of its own. One begun abroad from the first day: country: <that country>, on its add line.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "A new one built on another of his (its technology, its customers): built on: <that one's exact name>. It starts nearly as good, and some of that one's people come over to it.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
@@ -1641,7 +1665,7 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
   if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until it is out (idea only while he is just talking of it) | launch: <YYYY-MM-DD, now, or hold, as he says; left out where he has not said> | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Only launch puts it out, on the day he gives, or now. The game grows it from then and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
-    v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date && venture.history.at(-1).date === (v.books?.on === date ? v.books.to : date) && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
+    v.ventures.filter((venture) => !isBranch(venture, v.ventures)).map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager, all: v.ventures })}${date && venture.history.at(-1)?.date && venture.history.at(-1).date === (v.books?.on === date ? v.books.to : date) && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
     summary + ADVISOR_GRAMMAR,
   ].join("\n");
 };
@@ -1664,7 +1688,8 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
   const after = new Map((worked !== undefined ? worked?.ventures ?? [] : from ? settleVentures(v, from, to, { plans, routines, owners, controls, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
   const still = worked === null;
   const count = (value) => value.toLocaleString("en-GB");
-  const lines = counted.map((venture) => {
+  const abroad = counted.filter((venture) => isBranch(venture, v.ventures)), opened = [...after.values()].filter((venture) => venture.branchOf && !v.ventures.some((one) => one.id === venture.id));
+  const lines = counted.filter((venture) => !abroad.includes(venture)).map((venture) => {
     const then = after.get(venture.id);
     const full = isPlace(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until another location opens" : isClientWork(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until it hires" : venture.market > 0 && venture.audience >= venture.market ? "full: it takes no more until the story opens it" : "";
     const due = venture.releases.filter((rel) => rel.due || (rel.status === "planned" && (!isGameDate(rel.date) || !to || diffGameDays(rel.date, to) >= 0))).map((rel) => {
@@ -1685,6 +1710,8 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
     ].filter(Boolean);
     return `- ${venture.name}: ${parts.join("; ")}.`;
   });
+  if (abroad.length) lines.push(`- Abroad: ${abroad.map((venture) => `${venture.name}, ${count(venture.audience)} ${unitOf(venture)}${after.has(venture.id) && after.get(venture.id).audience !== venture.audience ? `, ${count(after.get(venture.id).audience)} on ${to}` : ""}`).join("; ")}.`);
+  if (opened.length) lines.push(`- OPENS in this period: ${opened.map((venture) => `${venture.name}, in ${venture.country}${venture.started ? `, on ${venture.started}` : ""}`).join("; ")}.`);
   return [
     `[${player ? `${player}'s` : "The Player's"} Ventures' Numbers: the Story Reads Them, Never Makes Them]`,
     ...lines,
@@ -1703,7 +1730,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
   const who = player || "the player";
   return [
     `[${who}'s Ventures This Period]`,
-    ...going.map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager })),
+    ...going.filter((venture) => !isBranch(venture, going)).map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager, all: going })),
     `The game grows each one by itself this period (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for an event that is itself about something else moving it: a scandal, a ban, a rival, a night on television, a release that flops; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree. Where the story caps it (a room that is full, a list sold out, new people only on a waitlist), add market: <the number it stops at>, and it grows no further until the story opens it again with a higher one.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better than an ordinary founder's, written as its quality, which the game grows it by. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     ...(going.some((venture) => venture.about) ? ["WHAT IT IS, where a venture gives it, is settled: every event, customer, review and headline about it fits it, and none gives it another purpose or features that go against it."] : []),
