@@ -136,7 +136,9 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - Money he spends on a province comes from the country's public money, never his. (Claude B)
 
 ![The general election, won](10-election.webp)
-- A country never fights back by itself when he demands it: it gives in or holds out, and he loses nothing by asking. The war is his to start, with his own army. (Claude B)
+- A country he demands hits back when he worries it and nothing holds it off (his word, 23 Dec 14:58). It takes robots, breaks up marches and tears up contracts. It never arrests him, and an army of his only goes in when he sends it. (Claude B)
+- The robots they seized are his again if he takes the country or calls it off. If they hold out, they keep them till he does take it. (Claude B)
+- A threat not carried out within thirty days of a refusal, or called off, is taken for a bluff the next time. (Claude B)
 - A movement never shrinks by itself. One he does nothing for has about 3 million behind it after four years; what he does for it is worth far more. (Claude B)
 - A country he takes can have somebody of his in front, and he can change who. Everybody else sees them; every decision is his. (Claude B)
 - A country his own army took is his to run too: its laws and its money. (Claude B)
