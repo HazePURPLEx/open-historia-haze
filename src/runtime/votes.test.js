@@ -6,6 +6,7 @@ import { runDays } from "./countryDays.js";
 import { backTo, withMoment } from "./rewind.js";
 import { renamePolityInWorld } from "../../server/polityRename.js";
 import { feelingOf } from "./countrySums.js";
+import { politicsChanged } from "./politicsTold.js";
 import { voteNight } from "./regions/index.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { truncateTurn } from "../Game/AI/intervene.js";
@@ -297,7 +298,9 @@ test("left alone, America goes as it did: fewer votes, more states, 306 electors
   assert.equal(events[0].title, "Donald Trump wins the US election");
   assert.match(events[0].description, /^Donald Trump has won the presidential election in the United States, with 306 electors to 232 for Hillary Clinton, though Hillary Clinton had more votes, 48\.2% to 46\.1%\. He takes office on 20 January 2017\.$/);
   assert.equal(events[0].life, "world", "it isn't his country's");
+  assert.deepEqual(politicsChanged(usWorld(), after), ["US presidential election: Donald Trump won, 306 electors to 232."]);
   assert.deepEqual(beatsAfterVotes(usBeats, after), [], "and the calendar's own event of it isn't told as well");
+  assert.deepEqual(beatsAfterVotes(usBeats, usWorld()), [], "nor by a skip that ends on the day, before it is counted");
   assert.equal(usOver(usWorld(US)).events[0].life, "country");
   assert.equal(after.politicalActors.byPolity[US].government.nextElection.earliestDate, "2020-11-03", "the next one is four years off");
   assert.equal(votedHere(usWorld(), US, { earliestDate: "2016-11-08", latestDate: "2016-11-08" }, usBeats), true, "nobody else is asked how it went");

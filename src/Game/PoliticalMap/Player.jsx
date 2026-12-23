@@ -23,7 +23,7 @@ export function Player({ watch: { kind, at, last, playing }, date = "", count = 
     {count?.row && <div className="oh-flat-count" aria-live="polite" data-electors={count.row.electors ? "" : undefined}>
       <span className="oh-flat-count-bar" aria-hidden="true">{count.row.soFar.slice(0, 2).map((side, n) => <i key={side.name} style={{ background: sidesOf(count)[n], width: `${count.row.electors ? (100 * count.row.electors[side.name]) / count.electors : side.share}%` }} />)}</span>
       <span className="oh-flat-count-sides" data-no-translate>{count.row.soFar.slice(0, 2).map((side) => <span key={side.name}>{side.name} <b>{count.row.electors ? count.row.electors[side.name] : percent(side.share)}</b></span>)}</span>
-      <span>{count.row.electors ? <><span data-no-translate>{Math.floor(count.electors / 2) + 1}</span> <span>electors win</span></> : <><span data-no-translate>{count.row.counted}%</span> <span>counted</span></>}{count.latest && <>. <span data-no-translate>{count.latest}</span></>}{count.won && <>. <b data-no-translate>{count.won}</b> <span>wins</span></>}</span>
+      <span>{count.row.electors ? <><span data-no-translate>{Math.floor(count.electors / 2) + 1}</span> <span>electors needed</span></> : <><span data-no-translate>{count.row.counted}%</span> <span>counted</span></>}{count.latest && <>. <span data-no-translate>{count.latest}</span></>}{count.won && <>. <b data-no-translate>{count.won}</b> <span>wins</span></>}</span>
     </div>}
   </div>;
 }

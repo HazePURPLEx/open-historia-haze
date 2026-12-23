@@ -4,16 +4,16 @@
 import { officeText, withThe } from "./hisOffice.js";
 import { hisOffices, leadersChanged } from "./leadersChanged.js";
 import { normalizeLaws } from "./laws.js";
-import { homeNow, votesTold, VOTES } from "./votes.js";
+import { homeNow, votesTold, VOTES, wonByText } from "./votes.js";
 
 export const politicsChanged = (before, after, { player = "" } = {}) => {
   const lines = [], home = homeNow(after);
   const had = hisOffices(before, player), has = hisOffices(after, player);
   for (const one of has) if (!had.some((old) => old.country === one.country && old.office === one.office)) lines.push(`You are ${officeText(one)}.`);
   for (const old of had) if (!has.some((one) => one.country === old.country)) lines.push(`You are no longer ${officeText(old)}.`);
-  for (const { id, side, shares } of votesTold(after, before)) {
-    const vote = VOTES.find((one) => one.id === id);
-    if (vote) lines.push(`${vote.name}: ${side} won, ${Object.entries(shares).sort(([a], [b]) => (b === side) - (a === side)).map(([, share]) => share.toFixed(1)).join(" to ")}.`);
+  for (const result of votesTold(after, before)) {
+    const vote = VOTES.find((one) => one.id === result.id);
+    if (vote) lines.push(`${vote.name}: ${result.side} won, ${wonByText(after, result)}.`);
   }
   for (const { country, to } of leadersChanged(before, after)) if (country === home && !has.some((one) => one.country === country && one.leads)) lines.push(`${to} now leads ${withThe(country)}.`);
   const places = new Set([home, ...has.filter((one) => one.leads).map((one) => one.country)]);

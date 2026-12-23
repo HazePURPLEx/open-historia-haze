@@ -33,7 +33,7 @@ import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
 import { hisSide } from "./his/layers.js";
 import { keptOf, regionsOf } from "./kept.js";
 import { citiesIn, mapKnown, peopleAt, provinceAt, provincesOf, tableProvince } from "./provinces.js";
-import { realCountries, realCountry, realProvince } from "./real.js";
+import { realCountries, realCountry, realProvince, realVote } from "./real.js";
 import { REGION_STATS, cardStats, damageWord, statOf } from "./stats.js";
 import { aheadIn, electorsOf, votesHere } from "./votesHere.js";
 import { capital, clean, list } from "./words.js";
@@ -101,7 +101,7 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
   for (const from of realCountries()) for (const { vote, here } of votesHere(world, countryNowOf(world, from), from, { date: on, beats })) {
     const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length;
     layers.push({
-      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => name), ...(vote.colours ? { colours: vote.colours } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
+      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => name), ...(vote.colours ? { colours: vote.colours } : {}), ...(realVote(from, vote.id)?.electors ? { whole: true } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
       value: (id) => { const shares = here.at.get(id); if (!shares) return null; const of = (name) => shares.find((side) => side.name === name)?.share ?? 0; return two ? of(second) - of(first) : of(aheadIn(shares).name); },
       // (With others in it, a lead is only a lead: nobody's share can be read from it.)
       say: (lead) => (two && !only ? `${lead >= 0 ? second : first} by ${percent(Math.abs(lead))}` : two ? `${lead >= 0 ? second : first} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two && only ? percent(50 + Math.abs(lead) / 2) : percent(Math.abs(lead))),

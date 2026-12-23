@@ -289,6 +289,11 @@ export const votesTold = (world, before) => {
   const had = new Set(normalizeVotes(before?.votes).filter((vote) => vote.result).map((vote) => vote.id));
   return normalizeVotes(world?.votes).filter((vote) => vote.result && !had.has(vote.id)).map((vote) => ({ id: vote.id, side: vote.result.side, shares: vote.result.shares }));
 };
+// What a side won by, the winner first: "51.9 to 48.1", or "290 electors to 248".
+export const wonByText = (world, { id, side, shares }) => {
+  const vote = defOf(id), electors = electorsNow(votesOf(world).find((one) => one.id === id) || { ...vote, pushes: [] }, world, vote.sides.map(({ name }) => ({ name, share: shares[name] ?? 0 })));
+  return standing(vote).map(({ name }) => name).sort((a, b) => (b === side) - (a === side)).map((name, at) => (electors ? `${electors[name]}${at ? "" : " electors"}` : shown(shares[name] ?? 0))).join(" to ");
+};
 // A loop's start (countryDays.js): the numbers of the countries that vote, begun from their records.
 export const votesBegun = (state, { from, beats }) => {
   const world = [...new Set(votesOf(state.world, beats).map((vote) => vote.country).filter(Boolean))].reduce((next, country) => withSumsBegun(next, country, from), state.world);
@@ -342,9 +347,11 @@ const resultEvent = (vote, world) => {
 // event tells already, and one that belongs to the way it went is told with the real numbers. Those of a vote still to come are
 // left for its day; those of a vote in a country that is no more are out.
 export const beatsAfterVotes = (beats, world) => {
-  const votes = votesOf(world, beats).filter((vote) => vote.result || !vote.country);
+  const every = votesOf(world, beats), votes = every.filter((vote) => vote.result || !vote.country);
   return list(beats).flatMap((beat) => {
-    const vote = votes.find((one) => Object.hasOwn(one.beats, clean(beat?.id, 200)));
+    const id = clean(beat?.id, 200), vote = votes.find((one) => Object.hasOwn(one.beats, id));
+    // (One that only tells the result, on the very day of the vote: the count that evening tells it.)
+    if (!vote && every.some((one) => one.beats[id]?.told && one.date === beat.date)) return [];
     if (!vote) return [beat];
     const mine = vote.beats[beat.id];
     if (!vote.result || mine.side !== vote.result.side) return [];
