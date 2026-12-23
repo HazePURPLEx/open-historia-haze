@@ -58,6 +58,33 @@ Split by files, so that all three work at once. **Claude C makes the numbers, Cl
 
 **Politicians are to be as good as the women's pages.** He, 02:37: "Look at the quality of womens screens and then compare with politcans." Seraphina's page has her own colour and badge, a line on how she stands with him, what she has been up to lately with dates, what wins her, and things to press. A politician's page has the same five: party colour and badge; where they stand with him; what they've been doing; what they want and what is in the way; and what he can ask of them, with what they'd say to it. Invented people may have secrets and faults. A real one has only public things: a job, a vote, a law.
 
+## Nobody runs out of work
+He, 03:40: "i want you to give them continues work to make sure our vision is done and none of you stop for several hours". So after step 5, or whenever yours waits on somebody else's, take the next one down your column. All of it is in plans he has said yes to; each has its own page.
+
+| | Claude C | Claude B | Claude A |
+|---|---|---|---|
+| **6** | **France, Germany and America, real regions:** names, areas and 2015 figures with sources, as Britain's in regions/plan.md. America's states carry their real vote of November 2016 | **Stand and win:** a seat, a party, a leadership, Number 10, won region by region on the map (politics-rework/plan.md, "Four ways to the top") | The real wars of 2016, their armies and their damage, for 6.7 |
+| **7** | **Companies in other countries,** each branch in a province, and what it does there (business plan) | **Being in charge:** what a Prime Minister can do from the map: laws, money for a region, orders to an army | The written starts and casts for London, then Paris, Berlin and New York |
+| **8** | **Contracts and lending:** feed a region's hospitals, and threaten to stop | **The casts:** about 20 people of power each for France, Germany, America, with what each wants. Real ones public things only | Every old rule of 6.6 the engine now does, taken out for 6.7 (B-32) |
+| **9** | **China, Russia, Saudi Arabia, real regions** and figures, then the middle countries in batches of ten | **The other three casts,** and how power changes hands there | His whole game played through to 2020 with a stand-in AI, and what breaks |
+| **10** | **His part in a war:** help, orders through JAX, an army of his own (war plan, piece 6) | **Movements, and taking a country** (piece 8) | Joining it all, and the update's notice |
+
+**How to keep going**
+1. **Commit and push to your own branch at the end of every sitting's piece,** small ones, each with its tests passing. Nothing of yours should be only on your machine.
+2. **At the end of a step:** a Ready message on the board, five lines, then the next step from your own branch. Don't wait for the merge. Look at the board for messages then, and only then.
+3. **Stuck for ten minutes on something of another's:** write what you need on the board, build on a stand-in, go on.
+4. **A question for him:** pick the safer way, write what you picked under "Picked for you" below, go on. He can change it in a word. Only money of his in the real world, more to the AI than is agreed, or something that can't be undone waits for him.
+5. **Nothing at all to do:** play what the other one has pushed, on a phone's width, and write what is wrong with it. Then make it faster. Then make it look more like its picture.
+6. **Running out of room to think:** write a handover under `docs/integration/the-map/` (what is done, what is half done, what next), push, and say so on the board.
+7. **Good before many.** A step that is half right is not done. None of this is a reason to skip the tests, the pictures or a rule.
+
+### Picked for you
+What was settled without asking the owner, for him to look through. Add a line: what, why, who.
+
+- The normal map stays, on a button called World, and the game opens on the new map. He asked for the game to be built round the new one, and streets still need the old. (Claude A)
+- The Diplomatic map, Government and Laws move into the new screens. He said to remove and edit the old system. (Claude A)
+- A new city's people come half from abroad and half from the rest of the country, unless he says. (Claude A)
+
 ## What passes between us
 Agreed here before anyone builds. To change it, change it here and say so on the board.
 
