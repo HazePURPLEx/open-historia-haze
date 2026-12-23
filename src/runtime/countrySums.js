@@ -131,7 +131,7 @@ const pushed = (entry, push) => {
     const was = Object.hasOwn(HEADS, push.stat) ? headOf(entry.now, push.stat) : entry.now[push.stat];
     return noted(withPartsSet(entry, Object.hasOwn(HEADS, push.stat) ? partsForHead(entry.now, push.stat, push.to) : { [push.stat]: push.to }), [{ date: push.date, stat: push.stat, by: bounded(push.to) - was, what: push.what || "your Action" }]);
   }
-  const head = Object.hasOwn(HEADS, push.stat), by = (push.way === "down" ? -1 : 1) * (head ? HEAD_SIZES : PART_SIZES)[push.size];
+  const head = Object.hasOwn(HEADS, push.stat), by = (push.way === "down" ? -1 : 1) * (head ? HEAD_SIZES : PART_SIZES)[push.size] * (num(push.share) ?? 1);
   const kind = KINDS.includes(push.kind) ? push.kind : push.lasts ? "lasts" : "fades";
   const moved = (sums) => partsOf(push.stat).reduce((next, part) => withPartMoved(next, part, by, kind), sums);
   return noted({ ...moved(entry), ...(push.real ? { real: moved(entry.real || { now: { ...FIFTY }, lasting: {}, scar: {} }) } : {}) }, [{ date: push.date, stat: push.stat, by, what: push.what, ...(push.chat ? { chat: true } : {}) }]);

@@ -7,7 +7,7 @@
 //   leave, remain  votes counted on 23 June 2016, the Electoral Commission
 // `towns`: what its card says it is. Another country with figures of its own is a file like this one and a line in real.js.
 export const BRITAIN = Object.freeze({
-  country: "United Kingdom",
+  country: "United Kingdom", capital: "London",
   // How the parties stood in all of it as 2016 began: what they have now, beside this, is how each has done since.
   parties: { Conservatives: 37, Labour: 30, UKIP: 13, "Lib Dems": 8, SNP: 5 },
   provinces: {

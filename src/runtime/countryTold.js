@@ -5,6 +5,8 @@
 import { HEADS, HEAD_KEYS, PARTS, PART_KEYS, figureOf, headOf, inCrisis, whyOf } from "./countryParts.js";
 import { sumsOf } from "./countrySums.js";
 import { compareGameDates, diffGameDays } from "./gameDates.js";
+import { mapKnown } from "./regions/provinces.js";
+import { realCountry } from "./regions/real.js";
 
 export const HEAD_NAMES = Object.freeze({ economy: "Economy", living: "Living", support: "Support", stability: "Stability", influence: "Influence" });
 export const PART_NAMES = Object.freeze({
@@ -115,13 +117,15 @@ const stateText = (world, country, date) => {
 };
 const LIST = "growth, jobs, prices, money (public), pay, services, safety, leader, trust, order, unity, loyalty (army), trade, friends (abroad), name (its good name)";
 const LINE = "part: … | way: up or down | size: small, medium, large or huge | lasts: fades (news), heals (a shock) or lasts (a law)";
+// Whether its regions have figures of their own (regions/).
+const places = (world, country) => mapKnown(world) && Boolean(realCountry(country));
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
 export const skipCountryBlock = (world, country, { date = "", orders = false } = {}) => {
   const state = stateText(world, country, date);
-  return state ? `[Country] ${state} Let it show in the news and in people; give no other figures for it. Every event people there would feel (a budget, a strike, a scandal) gets a characterUpdates line: country | ${LINE} | on: <its date> | why: …. Two an event at most, none for a scripted event, a vote or his companies: the game counts those. Parts: ${LIST}.${orders ? " One an Action of his makes: | action: <id>, and to: <0 to 100> for way and size if it names a figure." : ""}` : "";
+  return state ? `[Country] ${state} Let it show in the news and in people; give no other figures for it. Every event people there would feel (a budget, a strike, a scandal) gets a characterUpdates line: country | ${LINE} | on: <its date> | why: …${places(world, country) ? " | in: <region>, where one region alone feels it" : ""}. Two an event at most, none for a scripted event, a vote or his companies: the game counts those. Parts: ${LIST}.${orders ? " One an Action of his makes: | action: <id>, and to: <0 to 100> for way and size if it names a figure." : ""}${orders && places(world, country) ? " For one region it may also set part: people, out of work, made (a head), happy (with the government) or damage, to: that figure." : ""}` : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
 export const advisorCountryBlock = (world, country, { date = "" } = {}) => {
   const state = stateText(world, country, date);
-  return state ? `[Country] ${state} Give no other figures for it. What he does in this chat that changes a part there and then: [COUNTRY] ${LINE} | why: …. Never for his companies, a vote or what he queues as an Action. Parts: ${LIST}.` : "";
+  return state ? `[Country] ${state} Give no other figures for it. What he does in this chat that changes a part there and then: [COUNTRY] ${LINE} | why: …${places(world, country) ? " | in: <region>, where one region alone feels it" : ""}. Never for his companies, a vote or what he queues as an Action. Parts: ${LIST}.` : "";
 };

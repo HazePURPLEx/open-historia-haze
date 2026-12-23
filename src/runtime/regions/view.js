@@ -116,7 +116,7 @@ const rowsOf = (world, id, figures, { date, beats }) => {
     const value = stat.of(here);
     if (value === null || value === undefined) return [];
     const then = Number.isFinite(was[stat.key]) ? was[stat.key] : value, moved = rounded(stat, value) - rounded(stat, then), by = Math.abs(moved) < stat.step / 2 ? 0 : moved, line = kept.line[stat.key];
-    return [{ key: stat.key, name: stat.name, say: stat.say(value), change: way(by), ...(by ? { by, better: stat.worse ? by < 0 : by > 0 } : {}), ...(line?.length > 1 ? { line: [...line.map(([, n]) => n), value] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
+    return [{ key: stat.key, name: stat.name, say: stat.say(value), change: way(by), ...(by ? { by, better: stat.worse ? by < 0 : by > 0 } : {}), ...(line?.length > 1 ? { line: [...line.filter(Number.isFinite), value] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
   });
   if (here.backs.length) rows.push({ key: "backs", name: "Who they back", say: `${here.backs[0].name}, ${Math.round(here.backs[0].share)}%`, change: "", all: here.backs.slice(0, 6).map(({ name, share }) => ({ name, say: `${Math.round(share)}%` })) });
   for (const { vote, here: votes } of votesHere(world, figures.country, from, { date, beats })) {
