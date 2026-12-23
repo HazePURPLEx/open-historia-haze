@@ -136,6 +136,10 @@ What was settled without asking the owner, for him to look through. Add a line: 
 - Money he spends on a province comes from the country's public money, never his. (Claude B)
 
 ![The general election, won](10-election.webp)
+- A country never fights back by itself when he demands it: it gives in or holds out, and he loses nothing by asking. The war is his to start, with his own army. (Claude B)
+- A movement never shrinks by itself. One he does nothing for has about 3 million behind it after four years; what he does for it is worth far more. (Claude B)
+- A country he takes can have somebody of his in front, and he can change who. Everybody else sees them; every decision is his. (Claude B)
+- A country his own army took is his to run too: its laws and its money. (Claude B)
 
 ## What passes between us
 Agreed here before anyone builds. To change it, change it here and say so on the board.
