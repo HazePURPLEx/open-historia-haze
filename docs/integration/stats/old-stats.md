@@ -1,10 +1,33 @@
 # The old stats: what stays, what joins, what goes
 
-**23 December 2026 · Claude A. A proposal: the owner has not said yes yet.** The same list is in his document.
+**23 December 2026 · Claude A. The owner's yes, 02:15: 'yes but can we make sure these stats ectually move'.** The same list is in his document.
 
 **The rule:** a stat changes something he would notice, or it goes. None of them ever works against him.
 
 His own 25: 10 stay, 7 join, 7 become facts, 1 goes. The country's 52: 22 join, 7 become facts, 23 go.
+
+## They have to move
+
+In his first seven months with the real AI, 5 of his 25 moved, and Britain's Support and Stability by 1 each. Two smears told in the chat left Architect at 20. So:
+
+1. **Every stat has a mover the game counts itself,** by a record that is there already. The AI's lines come on top. No word lists.
+2. **The test before it is merged:** his own January to July 2016, replayed with a stand-in AI that writes what his real one wrote. Every stat he did something for has moved by 2 or more. Of Britain's fifteen, at least eight have, with no line from the AI.
+3. **They only go up by what he does.** Doing nothing leaves them, but for Public profile, which fades to what he has built and no lower.
+
+| His | What moves it |
+|---|---|
+| Fortune | Wages, bills and sales, as now. |
+| Public profile | Votes you swing in the open, press, followers. What you've built holds it up, so it stops sinking under a known company or an office. |
+| Intellect | Every discovery, course passed and week of study. |
+| Fitness | Every training routine you keep, and every Body discovery. |
+| Charm | Each person who warms to you, and each one you win over. |
+| Business | Each deal you sign, and each month your companies grow. |
+| Reputation | Loans paid back, contracts delivered, people you helped to get what they wanted. |
+| Warlord | Ground you take and people you arm. |
+| Architect | Anything you do in secret, like the Farage tapes, and each person you have on the inside. |
+| Paragon | Gifts, inventions given away, people helped, movements. |
+
+Sources by record: a push marked `secret` and `paths.access` for Architect; `turf` and armed squads for Warlord; `gifts`, `movements` and a want of somebody's he helped to `got it` for Paragon; a card's `standing` going up for Charm; `deals` signed and `businessDays` for Business.
 
 ## His own
 
