@@ -30,6 +30,12 @@ It has not been tried with your real AI.
 - `jumpAnswerShelves.js` `liftHisShelves`: `characterUpdates`, `scienceUpdates` and `lawUpdates` written on an event, or in its impacts, go to the answer's own. One already there isn't written twice.
 - `scripts/prompt-size.mjs`: plays the save on its own scenario (without it, his life was measured as a country's game), and `--ask` measures an Advisor message.
 
+## Since then, from playing a new 6.7 game and an older one in the built game
+- **What he has won stays his.** 6.6's top rules say "while he is a person, he has no government, parties or factions", above everything. The game now says beside them that what its records give him is his (`worldDirection.js` `HIS_BY_RECORD`), in every game already begun too.
+- **Power, his Character page and the unit designer stand beside the Advisor,** not over him, and close on Escape (`useEscape.js`).
+- **Nobody stands on anybody in a formation's small picture:** it stands them by the map's own rule (`power/placesIn.js`).
+- On a touch screen the notice's page dots are small again.
+
 ## Measure yours
 ```bash
 node scripts/prompt-size.mjs <the unpacked save> --days 7

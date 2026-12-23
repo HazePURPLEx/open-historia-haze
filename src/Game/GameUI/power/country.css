@@ -14,6 +14,7 @@
 .oh-politics .oh-country .pol-track > * { background: #a8a296; border-radius: inherit; display: block; height: 100%; }
 .oh-politics .oh-country .country-head[data-tone=middle] > button .pol-track > * { background: #e1b35d; }
 .oh-politics .oh-country .country-head[data-tone=low] > button .pol-track > * { background: #f28b82; }
+.oh-politics .oh-country .country-good { color: #86efac; margin: .3rem 0 .1rem; }
 .oh-country .country-parts { border-left: 2px solid var(--rule); display: grid; gap: .8rem; margin: .35rem 0 .7rem .2rem; padding-left: .8rem; }
 .oh-country .country-part p { font-size: .8rem; margin-top: .25rem; }
 .oh-country .country-part .pol-event { font-size: .8rem; margin-top: .35rem; }

@@ -19,6 +19,7 @@ import { homeOf } from "./homeRise.js";
 import { marketOf } from "./countryLife.js";
 import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { goodTimesOf, moreFor } from "./goodTimes.js";
 import { occasionsOf } from "./household.js";
 import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
@@ -621,14 +622,16 @@ export const capacityOf = (venture, boost = NO_BOOST) => {
 // What its staff cost for `days` (their wage a year each).
 export const wagePaid = (venture) => (venture?.wage || 0) * wageBy(venture, VENTURE_KINDS[venture?.kind]?.wage);
 export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * wagePaid(venture) * Math.max(0, days)) / 365);
-// Its trade for a stretch of days at `customers` (its audience): every way it makes money ("Regring apps, shoudn't it
+// Its trade for a stretch of days at `regulars` (its audience): every way it makes money ("Regring apps, shoudn't it
 // have more options", HazePURPLEx, 2026-12-14). `gained`: new customers over those days, each of whom buys it once at
 // its price to buy. Sales are served before repeat orders where it can serve only so many; each sale or order costs its
 // cost to make; the store's cut comes off sales, subscriptions and orders, never the ads.
 // { orders, sales, lost, ads, sold, subs, ordered, revenue, promo, making, wages }.
-export const businessTrade = (venture, days, customers = venture.audience, { gained = 0, boost = NO_BOOST, post = (_, value) => cents(value) } = {}) => {
+export const businessTrade = (venture, days, regulars = venture.audience, { gained = 0, boost = NO_BOOST, post = (_, value) => cents(value) } = {}) => {
   const weeks = Math.max(0, days) / 7;
   const months = Math.max(0, days) / 30;
+  // (Good times at a place, which has only so much room for regulars: so many more than those come. goodTimes.js.)
+  const customers = regulars * (isPlace(venture) ? boost?.times || 1 : 1);
   const capacity = capacityOf(venture, boost);
   const limit = capacity === Infinity ? Infinity : capacity * weeks;
   const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
@@ -708,8 +711,10 @@ export const venturesOwners = (world, player = "") => {
   // (With his specialist AIs that run it, as directors at their tier's rating: ais.js aiDirectorsFor.)
   const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost([...list(entry.directors), ...aiDirectorsFor(character, entry.name)])]).filter(([, boost]) => Object.keys(boost.roles).length));
   // And what the place he lives in does for the people of all that is his (homeRise.js).
+  // (And which countries are doing well, for those that trade there: goodTimes.js.)
+  const times = goodTimesOf(world);
   const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
-  return { ...known, accounts, boosts, ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}) };
+  return { ...known, accounts, boosts, ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -719,8 +724,10 @@ export const boostOf = (venture, owners = null) => {
   const size = venture?.country ? marketOf(venture.country) : owners?.market;
   const market = size > 1 && !VENTURE_KINDS[venture?.kind]?.type ? size : 1;
   const helped = (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
-  const supplied = owners?.supplied?.[venture?.id] || 0;
-  return supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
+  const supplied = owners?.supplied?.[venture?.id] || 0, more = moreFor(venture, owners);
+  const cheaper = supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
+  // (Good times where it trades: so many more customers.)
+  return more ? { ...cheaper, times: 1 + more } : cheaper;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {
@@ -1147,7 +1154,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const typed = isPlace(venture) || isClientWork(venture);
   const room = typed ? 1 - taken ** 4 : 1 - taken;
   const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
-  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
+  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed * (isPlace(venture) ? 1 : boost?.times || 1);
   // Those who leave, out of what it finds; one full to a limit the story set (a full room, a waitlist) fills each place
   // that frees, and stays full.
   // (A place or a client firm full to its room the same.)
@@ -1645,7 +1652,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
         ? `owned by his company ${payer.company}, in public the company's: its money goes into and out of the company's own business account, never his Fortune${share < 100 ? `; his share ${share}%` : ""}`
         : `${venture.owner ? `owned by ${venture.owner}` : "his"}${share < 100 ? `; his share ${share}%` : ""}`;
   const capacity = capacityOf(venture);
-  const month = monthlyIncome(venture) - venture.costs;
+  const boost = boostOf(venture, owners), month = monthlyIncome(venture, boost) - venture.costs * boost.costs;
   const grows = days ? growthOf(venture, days, { work: assignedWork(venture, days, plans, routines).work }).change : 0;
   const typed = VENTURE_KINDS[venture.kind];
   const place = isPlace(venture);

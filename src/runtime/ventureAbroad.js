@@ -27,6 +27,8 @@ export const provinceOfBranch = (venture) => { const country = clean(venture?.co
 // The country a company trades in: its own, or his home.
 export const landOf = (venture, home) => clean(venture?.country) || clean(home);
 export const staffIn = (record, country, home) => list(record?.ventures).filter((venture) => venture?.stage !== "closed" && !venture?.aiRun && fold(landOf(venture, home)) === fold(country)).reduce((sum, venture) => sum + Math.max(0, Number(venture?.staff) || 0), 0);
+// Whether a business of his is out and finding people in a country.
+export const tradesIn = (record, country, home) => list(record?.ventures).some((venture) => GROWING_STAGES.includes(venture?.stage) && fold(landOf(venture, home)) === fold(country));
 // Who works for him in each country but his home: { "<country>": how many }.
 export const staffAbroad = (record, home) => Object.fromEntries([...new Set(list(record?.ventures).map((venture) => clean(venture?.country)).filter((country) => country && fold(country) !== fold(home)))].map((country) => [country, staffIn(record, country, home)]).filter(([, n]) => n > 0));
 

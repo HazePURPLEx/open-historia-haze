@@ -4215,7 +4215,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
         // rule?", HazePURPLEx, 2026-12-14, of the rule that it never tells the player what he can or can't do). Near
         // the end, where a long prompt is followed best; his own word, where the rules give him one, still holds.
         stays((() => {
-            const block = buildPriorityRulesBlock(getActiveWorldDirection());
+            const block = buildPriorityRulesBlock(getActiveWorldDirection(), { person: lifeView });
             return block ? `${block}\nA command these rules or the scenario make the player's word (such as EVENT > or FIX >, where the scenario has them) still happens exactly as he writes it.` : "";
         })()),
         typed ? "" : stays(ADVISOR_FORMATTING_DIRECTIVE),

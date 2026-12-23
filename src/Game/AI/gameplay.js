@@ -546,7 +546,7 @@ import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
 import { withWhatChanged } from "../../runtime/whatChanged.js";
-import { runDays } from "../../runtime/countryDays.js";
+import { daysBeside, runDays } from "../../runtime/countryDays.js";
 import { landOf } from "../../runtime/warLand.js";
 import { readPowerLine } from "../../runtime/powerLines.js";
 import { liveWars, warOpsOf } from "../../runtime/wars.js";
@@ -733,7 +733,7 @@ import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaign
 import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { subscribeToLibraryState, getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
-import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
+import { getActiveFeatures, getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
 // The player's own screens in every game (the Personal screens feature, server/gameFeatures.js).
 const personalScreensOn = () => isActiveFeatureEnabled("personalScreens");
 import { scenarioRulesExcerpt } from "./rulesExcerpt.js";
@@ -3941,6 +3941,7 @@ ${briefs[0]}`);
     {
       playerPolity: normalizeString(variables?.playerPolity),
       spanDays: computeSimulatedDays(variables) || 30,
+      person: Boolean(variables?.lifeMix),
     },
   );
   if (directionDirective) blocks.push(directionDirective);
@@ -4579,7 +4580,7 @@ This live instruction supersedes older frozen country-stat prompts and all earli
   // explicit command, and a block saying the rules outrank everything would
   // defeat it. Nothing while the author set none.
   if (reminders && GM_REMINDER_TASKS.has(taskKey) && !jumpTask && taskKey !== "gameMaster") {
-    const block = buildPriorityRulesBlock(getActiveWorldDirection());
+    const block = buildPriorityRulesBlock(getActiveWorldDirection(), { person: oneLife() });
     if (block) systemPrompt = `${systemPrompt}\n\n${block}`;
   }
 
@@ -11463,8 +11464,13 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const stop = normalizeString(nextGame.gameDate);
     if (hasVentures) {
-      // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same.
-      const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders });
+      const wars = !result.loop ? [] : [...warOpsOf(baseWorld, worldWithImpacts, { events: freshEvents, to: stop }).ops, ...normalizeArray(result.loop.given.wars)];
+      // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same: each in
+      // its place among the country's own days, whose good times bring them customers (runtime/goodTimes.js).
+      // (A war the story began is in the world by now, and its days are the country's too.)
+      const days = !result.loop ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
+        given: { ...result.loop.given, wars, leaders: leadersInEvents(baseWorld, recordEvents) } }, worldWithImpacts);
+      const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;
       staffDays = done.staffDays;
@@ -15322,8 +15328,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
 };
 // Worked out as the settlement will work it out, on a copy (runtime/businessDays.js): the preview never writes approvals,
 // payroll, site plans or books to the live world.
-const ventureForecast = (world, player, from, to) => {
-  const forecast = settleBusiness(world, player, { from, to });
+const ventureForecast = (world, player, from, to, days = null) => {
+  const forecast = settleBusiness(world, player, { from, to, days });
   return skipVenturesReminder(world.ventures, {
     player: leaderOf(world, player) || player, owners: venturesOwners(world, leaderOf(world, player) || player), to,
     after: forecast.steps.length ? forecast.world.ventures : null, next: nextBooks(to),
@@ -21169,7 +21175,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget) : "",
+          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, beats: calendarBeats(), land: warLand }) : null) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
@@ -22256,6 +22262,8 @@ const runSceneReview = async ({ context, merged, signal, state, agentKind = "", 
   });
 };
 
+// (A game of one person's life, for the tasks that are not told whose.)
+const oneLife = () => getActiveFeatures()?.personalScreens?.lifeFocus === true;
 // The review's jobs asked in one request, each part read by its own job's schema into review.parts. Shared by a
 // Scene's map check and the structure check after a time skip (askSkipStructures).
 const askReviewJobs = async (review, { jobs, sharedBlocks, reasons = [], signal, state, agentKind = "", failedNote }) => {
@@ -22267,7 +22275,7 @@ const askReviewJobs = async (review, { jobs, sharedBlocks, reasons = [], signal,
   // whole request, not once per job.
   const systemPrompt = [
     buildTurnReviewPrompt(shared),
-    buildPriorityRulesBlock(getActiveWorldDirection()),
+    buildPriorityRulesBlock(getActiveWorldDirection(), { person: oneLife() }),
     await gmRemindersBlock(),
   ].filter(Boolean).join("\n\n");
   const tool = buildTurnReviewTool(shared);

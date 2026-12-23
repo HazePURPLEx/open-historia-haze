@@ -363,11 +363,16 @@ export const buildScriptedEventsInstruction = (beats, { language = "" } = {}) =>
     if (!list.length) return "";
     const inLanguage = translated(language);
     const hasExact = list.some((beat) => scriptedTextMode(beat?.textMode) === "exact");
-    const rows = list.map((beat) => {
+    // A calendar ends each of its entries with the same bracketed note. Where every entry here has it, it is said once, under them.
+    const [note = ""] = /\s*\[[^[\]]+\]$/.exec(asText(list[0]?.text)) || [];
+    const said = note && !hasExact && list.length > 1 && list.every((beat) => asText(beat?.text).endsWith(note)) ? note : "";
+    const rows = list.map((entry) => {
+        const beat = said ? { ...entry, text: asText(entry.text).slice(0, -said.length) } : entry;
         const exact = scriptedTextMode(beat?.textMode) === "exact";
         const parentText = asText(beat?.parentText);
         const id = asText(beat?.id) ? `[${asText(beat.id)}] ` : "";
-        if (!parentText) return `- ${id}${beat.date} — ${exact ? "[EXACT WORDING] " : ""}${beat.text}`;
+        // (An id that ends in its own day has said it.)
+        if (!parentText) return `- ${id}${asText(beat?.id).endsWith(String(beat.date)) ? "" : `${beat.date} — `}${exact ? "[EXACT WORDING] " : ""}${beat.text}`;
         return [
             `- ${id}${beat.date} — Parent event: ${parentText}`,
             `  Selected outcome: ${exact ? "[EXACT WORDING] " : ""}${beat.text}`,
@@ -377,7 +382,8 @@ export const buildScriptedEventsInstruction = (beats, { language = "" } = {}) =>
     return "[Scripted events this period — set by this scenario's author, checked by the engine]\n"
         + "Each eligible ID is one engine-owned event slot. Write its single telling, dated as given, with implied impacts; let other events show only distinct setup or downstream consequences. "
         + "Set that event's scriptedBeat to the id in square brackets at the start of the entry's line exactly once. Use an empty string for other events; never repeat an authored outcome or its effects in them. "
-        + "Ordinary entries are instructions: write their final event in your own words. For a branched event, the selected outcome refines the parent event rather than replacing its context. "
+        + "Ordinary entries are instructions: write their final event in your own words. "
+        + (list.some((beat) => asText(beat?.parentText)) ? "For a branched event, the selected outcome refines the parent event rather than replacing its context. " : "")
         + (hasExact
             ? (inLanguage
                 ? `An entry marked [EXACT WORDING] is different: its title is the text up to its first full stop; write that title and the supplied text into the event as a faithful translation into ${language}, adding nothing, and do not add a quotation or extra prose to that event; still supply every canonical impact it implies. When an exact selected outcome has a parent event, use the parent only as context for those consequences, not as extra visible prose. `
@@ -387,7 +393,7 @@ export const buildScriptedEventsInstruction = (beats, { language = "" } = {}) =>
             ? `Write each of them in ${language}, on the date given, keeping the names of its people and places as the entry gives them. `
             : "")
         + "They are history in this world: nothing you write may contradict or pre-empt them. Use exact eligible IDs; the engine restores missing authored beats and applies each beat only once.\n"
-        + rows.join("\n");
+        + rows.join("\n") + (said ? `\n[Each of them: ${said.trim().slice(1)}` : "");
 };
 
 // --- The territory tempo ---
@@ -448,16 +454,21 @@ export const PRIORITY_RULES_HEADING = "[PRIORITY RULES — set by this scenario'
 // only a time skip is counted against). Every other task that writes the world
 // or speaks for a polity carries them too: a rule broken by a Projects entry, an
 // interactive event or a leader's reply is a world every later skip inherits.
-export const buildPriorityRulesBlock = (direction) => {
+//
+// `person`: the player is one person. A scenario written before he could win an office, found a party, lead a movement or
+// raise an army says, as Roboticist 6.6 does, that "while he is a person, he has no government, parties or factions": above
+// everything, it would take away what the game's own records give him (a game already begun keeps its scenario's rules).
+export const HIS_BY_RECORD = "What the game's own records give him by now (an office, a party, a movement, an army, a country he leads) is real and his: a rule that a person has none means none but those.";
+export const buildPriorityRulesBlock = (direction, { person = false } = {}) => {
     const rules = asText(direction?.priorityRules);
     if (!rules) return "";
     return `${PRIORITY_RULES_HEADING}\n`
         + "These rules outrank everything else you have been told: the default guidance above, the simulation rules, and anything a field description of the output function suggests is possible. "
         + "Where a rule and a default disagree, the rule wins, without exception and without comment in the events.\n"
-        + rules;
+        + rules + (person ? `\n${HIS_BY_RECORD}` : "");
 };
 
-export const buildWorldDirectionDirective = (direction, { playerPolity = "", spanDays = 30 } = {}) => {
+export const buildWorldDirectionDirective = (direction, { playerPolity = "", spanDays = 30, person = false } = {}) => {
     if (!direction) return "";
     const player = asText(playerPolity) || "the player's polity";
     const parts = [];
@@ -479,7 +490,7 @@ export const buildWorldDirectionDirective = (direction, { playerPolity = "", spa
             + "Beyond that the engine withholds the entry and tells you. Write fronts that grind — a river line held, a siege that drags — rather than sweeps.",
         );
     }
-    const rules = buildPriorityRulesBlock(direction);
+    const rules = buildPriorityRulesBlock(direction, { person });
     if (rules) parts.push(rules);
     return parts.join("\n\n");
 };

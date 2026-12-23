@@ -14,6 +14,7 @@ import { countryView } from "../../../runtime/countryTold.js";
 import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { ADVISOR_PROMPT_EVENT } from "../../../runtime/quickCommands.js";
 import { ensureScreenStyles } from "../characterScreen.jsx";
+import { useEscape } from "../useEscape.js";
 import { useUnseenEventIds } from "../useUnseenEvents.js";
 import { GovernmentPanel } from "../government.jsx";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
@@ -53,6 +54,7 @@ export function PowerScreen({ onClose }) {
   const home = String(world?.person?.home || "").trim();
   const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
   useEffect(() => { ensureScreenStyles(); }, []);
+  useEscape(onClose);
   useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
   useEffect(() => { kept = at; }, [at]);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)

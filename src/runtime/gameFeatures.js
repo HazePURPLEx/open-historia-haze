@@ -1,5 +1,6 @@
 /*! Open Historia — the running game's gameplay features © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { useSyncExternalStore } from "react";
+import { withLaterYears } from "./laterYears.js";
 import {
   idleDiplomacyChancePerMinute as chancePerMinute,
   isFeatureEnabled,
@@ -94,7 +95,7 @@ export const idleDiplomacyChancePerMinute = () => chancePerMinute(current());
 
 // The scenario author's settings for how the world is run, or null when world
 // direction is off for this game (src/Game/AI/worldDirection.js).
-export const getActiveWorldDirection = () => worldDirectionOf(current());
+export const getActiveWorldDirection = () => withLaterYears(worldDirectionOf(current()), { life: current()?.personalScreens?.lifeFocus === true });
 
 // How much of a time skip belongs to the player (src/Game/AI/playerFocus.js):
 // the scenario's default under this game's own choice. Always a level.
