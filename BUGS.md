@@ -337,6 +337,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** a skip carries about 20,500 of rules and 15,400 of powers; an Advisor message about 65,000 of rules. The chat rules are 61,730 in the file and the simulation rules 20,748.
 - **For 6.7's list:** "A minor event runs to two or three full paragraphs" ([How to Write an Event]): one for a small event is less for the AI to write (Claude B, 22 Dec, told to the owner at 16:29).
 - **For 6.7's list:** 1.6 Life Around Him ("Named people pursue ambitions whether he is there or away") says part of what the game now tells a skip itself with each person's want (Claude C, 23 Dec, `wants.js`).
+- **For 6.7's list, what the game now does by itself (Claude A, 23 Dec, read through all of 6.6; nothing cut, he sees each first):**
+  1. *1.2, "The ladder: Person, then Group … His own records carry on unchanged."* He said on 22 Dec that he is only ever a citizen. Keep one half: he can come to lead a country as a person.
+  2. *1.2, spies: "As a Group, corporate espionage … Full state espionage applies only to a country, never to a person."* The same reason. The rest of that rule stays.
+  3. *1.6, "Named people pursue ambitions whether he is there or away …"* Everyone he knows has a want of their own now, kept and told to each skip (`wants.js`).
+  4. *1.7 rule 2, "Heads of State and Government change when events say so … a new leader always has a name."* The country's own record does this (`leadersChanged.js`, `officeChanges`).
+  5. *2.5, "Update existing regular costs … Never charge rent or bills twice. Staff paid by ventures are not personal expenses."* The books do this (`businessDays.js`). Two sentences.
+  6. *2.4, "Summarise important changes briefly without advancing time yourself."* Said twice; 2.2's Length has it.
+  Together about 2,100 characters of a skip's 20,700 and 900 of a message's 61,700. **The big ones are not here:** 3.1 His Voices (9,500) and 3.3 Secret Identities (26,600) are his story, and nothing in the game replaces them.
 - **Suggested:** look for what is said twice in different words, what contradicts, and what the engine now does by itself.
 - **Watch out:** Claude B told the owner he would see every cut first; `roboticist66.test.js` holds 6.6 to 6.5 but for named changes.
 
