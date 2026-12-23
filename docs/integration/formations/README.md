@@ -25,6 +25,13 @@ of it changes as he presses. He was shown no picture of this screen beforehand, 
 
 ![On a phone](phone.webp)
 
+**On the map, in shape (Claude A, `feature/formations-map`).** From afar all of it is one stacked counter with its own name. Closer, they stand in the
+shape he chose, on a pale band that ties them together, with an arrow or a wall for how it fights and a broken ring round whoever waits. It goes to the
+part of the front that has ground for it; where none has, it stays one counter, and opens out as it takes some. A reserve that has gone in stands in
+front with the rest. `src/Game/PoliticalMap/inShape.js` (the shapes and what is drawn), `counters.js` (where each stands), tested in `inShape.test.js`.
+
+![In shape](in-shape.webp)
+
 ## What each way does
 
 | | In the war |

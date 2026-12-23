@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "Choose who's in front, at the sides, behind or in reserve. Those in front wear out first, and a reserve waits, fresh, until it's needed.",
         "Choose how it fights: a line, a spearhead, a pincer, a wall or a reserve. Each really changes the war, and you see it before you send it.",
         "Change how it fights whenever you like, even at war. It counts from the next day.",
+        "On the map it's one counter with its own name. Come closer and they stand in the shape you chose, and open out as they take ground.",
       ],
     }],
   },
