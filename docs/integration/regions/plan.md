@@ -112,7 +112,7 @@ He, 03:02: "could we make it so wars or conflict zones have some sort of marker 
 | He sees | Read from |
 |---|---|
 | **Warzone:** red stripes, a red edge, crossed swords. From afar, one marker a country | a region in some war's `fight.going` (Claude C's wars). A war with a side that has no land: the regions its record names |
-| **Damage:** the ground darkens and cracks, a burst marker, a bar on the card (Hit, Badly damaged, In ruins) | a new row of `REGION_STATS`, `damage`, 0 to 100. Up by each strike that got through (`world.strikes`: where, weapon, `count` less `down`) and by each month fought over |
+| **Damage:** the ground is burnt in patches that grow, a marker with a ring that fills, a bar on the card (Hit, Badly damaged, In ruins) | a new row of `REGION_STATS`, `damage`, 0 to 100. Up by each strike that got through (`world.strikes`: where, weapon, `count` less `down`) and by each month fought over |
 | **A Wars button** beside Plain: everything else goes dark | the same two |
 
 - **It is all worked out by `runDays`,** the same in one skip as in four. Every skip moves it: people grow, leave a war for the regions next door and come back; damage builds, then is rebuilt over years; a front moves on. In the example a clock does it; in the game his skips do. No timer runs while he looks.
@@ -133,9 +133,14 @@ He, 03:10: "How do we implent the warfronts system wehre we can see actual armie
 |---|---|
 | **The front line**, moving across a province from the border it was attacked over | `fight.going[region]`: `by`, `km`, against the region's own width in `warLand.js`. Drawn as the shared border made thicker and thicker, cut to the province: no new shapes |
 | **Land taken** turns the holder's colour, its old name and figures kept | `regionOwnershipOverrides`, `regionSovereigntyOverrides` |
-| **Soldiers and tanks**, more for a bigger army, in the country's colour, with their number under them | `world.forces` (size, quality, condition), shared between its fronts, and allies in `came` in colours of their own |
+| **Soldiers and armour seen from above**, one mark for every 1,000, in ranks behind the line, in the country's colour, with their number | `world.forces` (size, quality, condition), shared between its fronts, and allies in `came` in colours of their own |
 | **A landing** from the sea starts at the nearest beach | the same rule as the war's own |
 | **Two sides too alike in colour** | the attacker takes another of the eight while the war lasts |
+
+**It looks like the rest of the game.** He, 03:19, of the first one: "the only flaw is the animations look very cartoony compared to the animtions we have ingame". So nothing is drawn afresh that the game has already:
+- **Missiles, bombers, drones, paratroopers and every blast** are the game's own (`strikeScene.js`, `strikeCustomLayer.js`), given the flat map's view as a plain matrix. The example runs those very files, packed. In the game they play what `world.strikes` holds.
+- **The arrows** are the battlefields' (`arrowRing`, `frontArrowRgb` in `frontGeometry.js`): one for each army's last move, and only for the side going forward.
+- **New, and kept plain:** the line burns, gunfire and smoke along it, soft burnt ground for damage in place of cracks, and a ring on the marker that fills with how bad it is. No little men, no stars.
 
 **When he sees it move**
 - **After a skip.** The skip works the war out as now. The next time he opens Political, a button on it says "Watch the war: 12 March to 3 June" and it plays: about ten days a second, Pause, and straight to the end.
