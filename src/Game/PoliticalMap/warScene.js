@@ -10,7 +10,7 @@ import { frontOf } from "./front.js";
 import { inside } from "./geometry.js";
 import { areaShape } from "./model.js";
 import { fire, flash, smoke } from "./marks.js";
-import { landPath, mix, PALETTE } from "./paint.js";
+import { landPath, mix, nameOver, PALETTE } from "./paint.js";
 
 const ARMOURED = 42, FRESH = 60, BANGS = 110, SHELL_S = 0.9, ROWS = 3;
 // How wide the country it is in must be on the screen before its soldiers show, and how wide it is when they are full size.
@@ -152,7 +152,9 @@ export const createWarScene = ({ still = () => false } = {}) => {
       // (The way they have come, for the two that have come furthest. Not while days fly by.)
       const ways = playing ? [] : fronts.flatMap((front, at) => { const line = war.lines[at], tip = line[Math.floor(line.length / 2)], long = tip ? Math.hypot(tip.x - front.from[0], tip.y - front.from[1]) * view.k : 0; return long > 60 ? [{ front, tip, long }] : []; }).sort((a, b) => b.long - a.long).slice(0, 2);
       for (const { front, tip } of ways) arrow(g, wayTo(front, tip).map(([x, y]) => [X(x), Y(y), 0]), mix(war.colours[front.side], "#ffffff", 0.16), (phone ? 4 : 7) * sizeOf(war, view));
-      for (const side of [1, 0]) company(g, soldiersOf(war.companies[side], view, still() ? 0 : now, (x, y) => sideAt(war, war.near, x, y) === side), { size: war.companies[side].size, X, Y, view, parts: war.armies.filter((army) => army.side === side), colourOf: (army) => (army.lead ? war.colours[side] : war.colourOf(army.who)) });
+      const there = [0, 1].map((side) => soldiersOf(war.companies[side], view, still() ? 0 : now, (x, y) => sideAt(war, war.near, x, y) === side));
+      for (const side of [1, 0]) company(g, there[side], { size: war.companies[side].size, X, Y, view, parts: war.armies.filter((army) => army.side === side), colourOf: (army) => (army.lead ? war.colours[side] : war.colourOf(army.who)) });
+      nameOver(g, view, there.flat().map(({ x, y }) => [X(x), Y(y)]));
       if (!still()) shoot(war, view, now, dt);
       for (const side of [1, 0]) plate(g, war.companies[side], { X, Y, view, phone, colour: war.colours[side] });
     }
@@ -262,7 +264,9 @@ const plate = (g, companies, { X, Y, view, phone, colour }) => {
   const deepest = Math.max(...stood.filter((one) => Math.abs((one.x - by.x) * -sin + (one.y - by.y) * cos) * view.k < 60).map((one) => (by.x - one.x) * cos + (by.y - one.y) * sin)) * view.k, behind = deepest + (phone ? 24 : 32);
   const text = numberOf(companies.thousands), high = phone ? 16 : 20;
   g.font = `700 ${phone ? 10.5 : 12.5}px Figtree, system-ui, sans-serif`;
-  const long = g.measureText(text).width + 24, lx = between(long / 2 + 6, X(by.x) - cos * (behind + Math.abs(cos) * long * 0.3), view.width - long / 2 - 6), ly = Y(by.y) - sin * behind;
+  const long = g.measureText(text).width + 24, lx = between(long / 2 + 6, X(by.x) - cos * (behind + Math.abs(cos) * long * 0.3), view.width - long / 2 - 6), straight = Y(by.y) - sin * behind;
+  // (Above or below a name it would cover.)
+  const covers = (view.named || []).find((name) => Math.abs(name.x - lx) < name.half + long / 2 + 2 && Math.abs(name.y - straight) < (name.size + high) / 2 + 2), ly = covers ? covers.y + (straight < covers.y ? -1 : 1) * ((covers.size + high) / 2 + 3) : straight;
   if (X(by.x) < -60 || X(by.x) > view.width + 60 || ly < -20 || ly > view.height + 20) return;
   g.textAlign = "center"; g.textBaseline = "middle";
   g.fillStyle = "rgba(10,13,16,.9)"; g.beginPath(); g.roundRect(lx - long / 2, ly - high / 2, long, high, 5); g.fill();

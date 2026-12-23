@@ -72,6 +72,7 @@ const nameSize = (text, half, most, least) => {
   }
   return size < least ? null : { size, lines };
 };
+const NONE_NAMED = [];
 // `taken`: where names stand already, [left, top, right, bottom] each. One that would run into another is left out, and told so.
 const drawName = (g, view, text, [x, y, half], { most, least, weight, shade = 1, lift = 0, taken = null, edge = false }) => {
   const fits = nameSize(text, half * view.k, most, least);
@@ -89,9 +90,19 @@ const drawName = (g, view, text, [x, y, half], { most, least, weight, shade = 1,
     const down = py + (at - (fits.lines.length - 1) / 2) * fits.size * 1.12;
     if (edge) { g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.8)"; g.strokeText(line, px, down); }
     g.fillText(line, px, down);
+    if (view.named && shade > 0.5) view.named.push({ line, x: px, y: down, half: line.length * fits.size * 0.27, size: fits.size, weight });
   });
   g.globalAlpha = 1;
   return true;
+};
+// The names an army is standing on (`view.named`, as they were drawn; `at`, where its soldiers are), again, above it.
+export const nameOver = (g, view, at) => {
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = "rgba(16,22,27,.85)"; g.fillStyle = "#fff";
+  for (const { line, x, y, half, size, weight } of view.named || NONE_NAMED) {
+    if (!at.some(([ax, ay]) => Math.abs(ax - x) < half + 4 && Math.abs(ay - y) < size * 0.6 + 4)) continue;
+    g.font = `${weight} ${size.toFixed(1)}px ${FONT}`;
+    g.strokeText(line, x, y); g.fillText(line, x, y);
+  }
 };
 // The name of something too small to carry it, on a label over it: under the pointer, or picked.
 const drawTag = (g, view, text, { box }, lift = 0) => {
@@ -191,6 +202,7 @@ export const paint = (g, model, view, state) => {
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
   const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
   const unnamed = new Set(), spaces = [];
+  view.named = scene ? [] : null;
   for (const country of model.countries) if (country.name && country !== open && !drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: Boolean(shade) && !open, taken: spaces })) unnamed.add(country);
   // His own country always has its name, beside it where it is too small to carry it, and a press on that name opens it (flatMap.js).
   const his = !open && state.home ? model.country.get(state.home) : null;
