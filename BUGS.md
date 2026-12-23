@@ -589,13 +589,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** "${PLAYER_POLITY} is one private person" goes to the AI as it is written, six times a message.
 
 ### B-61 · P1 · A game opens on the old map, not the new one
-- **State:** a future fix (the owner, 23 Dec 19:36: "put them as future fixes so far"). Not to be started yet.
+- **State:** Claude C, step 1 of [one look for every screen](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/one-look/plan.md) (the redesign he gave Claude C at 21:28).
 - **Found by:** the owner, 23 Dec 19:35: "when you first load in, it shows the old stupid diplomatic map and then u gotta switch to atlas and then diplomacy seems weird". **Confirmed by:** Claude A, by filming the load.
 - **What happens:** the last map is kept for each game (`diplomaticMapSettings.js`), and pressing Atlas on the new map sets it to World (`MapModeSelector.jsx`, `onAway`). So after Atlas or World, the next load opens on the old map. A game left on the old Diplomatic one does open on the new.
 - **What it should do:** where a game has the new map, always open on it. Never bring World back by itself. Atlas is part of the redesign: it should be something on the one map, not another map.
 
 ### B-62 · P1 · The new map keeps zooming out by itself
-- **State:** a future fix, as B-61.
+- **State:** Claude C, with B-61.
 - **Found by:** the owner, 23 Dec 19:36: "you keep getting zoomed out each time on new diplomacy screen which is annoying". **Confirmed by:** Claude A, by reading `PoliticalMap.jsx` and `flatMap.js`; not run.
 - **What happens:** (1) closing a country's card flies to the whole world (`goHome`); (2) coming back from World, the Moon or Mars, or from the main menu, starts at the whole world; (3) opening a country from closer in flies back out to fit all of it; (4) a drawer opening, or the window changing size, fits the country again.
 - **What it should do:** stay where he left it. Only "Whole world" goes to the whole world. Opening a country never zooms out, and moves only what it must to be clear of the card. Kept for each game, so a load opens where he was.
