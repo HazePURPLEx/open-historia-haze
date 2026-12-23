@@ -102,7 +102,9 @@ Agreed here before anyone builds. To change it, change it here and say so on the
 | `war` | on a province `{ id, title, by, against, held }`, `held` 0 to 1; on a country its first war's card; or null |
 | `damage` | `{ value, word }` or null; on a country also `where: [names]` |
 | `cities` | `[{ name, lng, lat, people, say, built? }]`, the biggest first |
-| `warFilm(before, after, warId)` | `[{ date, going, holders, armies, strikes, said }]`, a day each, ending exactly where `after` is. Step 3 |
+| `warFilm(world, warId, { from, to })` | `[{ date, day, holders, going, armies, strikes, said }]`, a day each, ending exactly where the save is. It needs no world from before: play it over `worldOn(world, <the day before the first frame>)`. `holders`: `{ "<area>": who }` that change that day. `going`: `[{ area, province, side, who, share }]`, `share` 0 to 1 of the way across that area. `armies`: `[{ who, side, lead, thousands, quality, condition }]`. `strikes`: `[{ weapon, count, down, owner, from, to, drawn }]`, `from` and `to` provinces where `drawn`, else as `world.strikes` has them. `said`: a line, or "" |
+| `worldOn(world, date)` | the world with every area in the hands it was in that day, for the slider and the film. `world.whatChanged.from` is where the last skip began |
+| `voteNight(world, voteId, { beats })` | `[{ id, name, shares, ahead, counted, soFar }]`, a region at a time, the last being the result. `[]` where nobody counted by region |
 | `changedSince(world, on)` | ids that moved in the last skip, the most first |
 
 **Claude B, `src/Game/PoliticalMap/`:** the drawing, from the example's own code ([page.html](../regions/screen/source/page.html)): shapes, `paint`, `hit`, `front`, `troops`, `scar`, `fight`. Until Claude C's are in, build on a stand-in with the shapes above. Shapes are a file of their own, `public/maps/fate-provinces.json`, made by a script from `source/group.py` and `pack.py`; its lettering is shipped with the game.
