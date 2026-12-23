@@ -1082,11 +1082,21 @@ const bandUpAfterNight = (h, names) => {
 };
 
 // The records with `ops` applied: { household, changed (how many ops changed something), notes }.
+// `options.robot`: whether a name is a robot's he built and nobody else's (robotPeople.js robotNamed). A record of a person that names
+// one is not filed, and a night with others is theirs alone. The name is read first as the records know people, so "Sara" is still Sara
+// Lindgren where a robot is called Sara. A child or a cult may have the name.
+const OF_A_PERSON = new Set(["bride", "girlfriend", "lover", "contact", "profile", "sister", "member", "spoke", "night", "suspicion", "arrangement", "pregnancy"]);
+const withoutRobots = (h, op, robot) => {
+  if (!robot || !op || op.op === "remove" || !OF_A_PERSON.has(op.kind) || !op.fields) return op;
+  const known = peopleIn(h), one = (name) => Boolean(oneLine(name)) && robot(nameIn(known, name)), others = nightWith(op.fields.with), kept = others.filter((name) => !one(name));
+  if ([op.fields.name, op.fields.mother].some(one) || (op.kind === "arrangement" && others.some(one))) return null;
+  return kept.length === others.length ? op : { ...op, fields: { ...op.fields, with: kept } };
+};
 export const applyOps = (household, ops, options = {}) => {
   let h = normalizeHousehold(household);
   let changed = 0;
   const notes = [];
-  for (const op of list(ops)) {
+  for (const op of list(ops).map((one) => withoutRobots(h, one, options.robot))) {
     if (!op || !RECORD_KINDS.has(op.kind)) continue;
     const before = JSON.stringify(h);
     const done = applyOne(h, op, options);
@@ -1452,7 +1462,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 
 // The records with a reply's [HOUSEHOLD] lines (and, with `reports`, its night and household reports) filed:
 // { household, changed, notes, reply (without the lines) }.
-export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [] } = {}) => {
+export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], robot = null } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
   const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...(reports ? readProfileCards(reply) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
@@ -1463,7 +1473,7 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
         (fields.date && fields.date !== date)) return [];
     return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
   });
-  const done = applyOps(h, trustedOps, { date, cult });
+  const done = applyOps(h, trustedOps, { date, cult, robot });
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 

@@ -83,11 +83,11 @@ export const findPolityNamed = (world, name) => {
 export const withContact = (world, { name, who = "", player = "", kind = "person" } = {}) => {
   const named = clean(name, CONTACT_NAME_MOST);
   if (!named) return { world, name: "", made: false };
+  const found = findPolityNamed(world, named);
+  if (found) return { world, name: clean(found.polity.name, 120) || found.key, made: false };
   // (A robot of his is no person to be made: he texts it from his phone. robotPeople.js.)
   const robot = kind === "person" ? robotNamed(world, named) : null;
   if (robot) return { world, name: "", made: false, robot: robot.name };
-  const found = findPolityNamed(world, named);
-  if (found) return { world, name: clean(found.polity.name, 120) || found.key, made: false };
   const polityOverrides = { ...(world?.polityOverrides ?? {}) };
   polityOverrides[named] = {
     aliases: [named],

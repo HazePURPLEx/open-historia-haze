@@ -9,7 +9,8 @@ import { partsOf } from "../../runtime/hisPart.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { AI_TIERS, aisOf } from "../../runtime/ais.js";
-import { brainOf, COMPANION, companionOf, couldWork, doesOf, headsOf, jobText, talks, tierName, withCompanionFound, workersOf } from "../../runtime/workers.js";
+import { brainOf, COMPANION, companionOf, couldWork, doesOf, headsOf, jobText, talkersOf, talks, tierName, withCompanionFound, workersOf } from "../../runtime/workers.js";
+import { roleOfRobot, robotTexting } from "../../runtime/robotPeople.js";
 import { buildTitle, countOf } from "../../runtime/workshopRecords.js";
 import { robotsLost } from "../../runtime/regions/his/robots.js";
 import { getPlaceFinder } from "../Map/whereHeIs.js";
@@ -24,7 +25,6 @@ const card = { display: "block", marginBottom: "0.6rem" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 // i18n-ignore: who it is to him, for the AI.
-const roleOf = (build) => (countOf(build) > 1 ? "robots he built" : "a robot he built");
 const upper = (text) => (text ? text[0].toUpperCase() + text.slice(1) : "");
 const day = (date) => (date ? formatGameDateReadable(date, "D MMM") || date : "");
 
@@ -41,8 +41,10 @@ const voiceLine = (build, how) => `[CHARACTER] worker voice | name: ${said(build
 // i18n-ignore: a record line, read by the game.
 const mindLine = (build, { tier = "", ai = "" }) => `[CHARACTER] worker brain | name: ${said(build.name)} | ${ai ? `ai: ${said(ai)}` : `tier: ${tier}`}`;
 
+// Those with a voice whose name is somebody's he knows, so a text by it goes to that person (robotPeople.js).
+const selectNamesakes = (world) => JSON.stringify(talkersOf(world?.character).filter((build) => !robotTexting(world, build.name)).map((build) => build.name));
 // Which of them are away at a war (hisPart.js), as one string so the page draws again only when that changes.
-const selectAway = (world) => JSON.stringify(partsOf(world).filter((one) => one.force).map((one) => ({ name: one.force.name, count: one.force.count, war: (world?.wars || []).find((war) => war.id === one.war)?.title || "" })));
+const selectAway = (world) => JSON.stringify(partsOf(world).filter((one) => one.force).map((one) => ({ name: (one.force.kind === "robots" && workersOf(world.character).find((build) => build.id === one.force.id)?.name) || one.force.name, count: one.force.count, war: (world?.wars || []).find((war) => war.id === one.war)?.title || "" })));
 const JobForm = ({ build, off, onSave, onCancel }) => {
   const [job, setJob] = useState({ what: build.job?.what || "", place: build.job?.place || "", with: build.job?.with || "" });
   const set = (key) => (event) => { const { value } = event.target; setJob((now) => ({ ...now, [key]: value })); };
@@ -101,8 +103,8 @@ const MindForm = ({ mind, ais, off, onSave, onCancel }) => (
   </div>
 );
 
-const Robot = ({ build, taken, off, line, away, lost, sheet, onClose }) => {
-  const mind = brainOf(sheet, build), could = talks(build);
+const Robot = ({ build, taken, off, line, away, lost, namesakes, sheet, onClose }) => {
+  const mind = brainOf(sheet, build), namesake = namesakes.includes(build.name), could = talks(build) && !namesake;
   const [open, setOpen] = useState(false);
   const [doing, setDoing] = useState("");
   const count = countOf(build), history = [...(build.history || [])].reverse(), last = history[0];
@@ -117,6 +119,7 @@ const Robot = ({ build, taken, off, line, away, lost, sheet, onClose }) => {
         <span data-no-translate style={{ display: "block", fontSize: "0.8rem", marginTop: "0.2rem" }}>{upper(jobText(build.job))}</span>
         {away.filter((one) => one.name === build.name).map((one, at) => <span key={at} style={{ color: "#fbbf24", display: "block", fontSize: "0.78rem" }}><span data-no-translate>{count > 1 ? one.count.toLocaleString("en-GB") : ""}</span> <span>At war:</span> <span data-no-translate>{one.war}</span></span>)}
         {lost.includes(build.name) && <span style={{ ...soft, display: "block" }}>The map doesn't know where that is</span>}
+        {namesake && <span style={{ ...soft, display: "block" }}>Somebody you know has that name. Rename it to text it</span>}
         {!build.job && !build.companion && <span style={{ ...soft, display: "block" }}>No job</span>}
         {last && <span data-no-translate style={{ ...soft, display: "block", marginTop: "0.15rem" }}>{last.date ? `${day(last.date)}: ` : ""}{upper(last.text)}</span>}
       </button>
@@ -136,7 +139,7 @@ const Robot = ({ build, taken, off, line, away, lost, sheet, onClose }) => {
             : doing === "voice" ? <VoiceForm build={build} off={off} onCancel={() => setDoing("")} onSave={(how) => void done(voiceLine(build, how))} />
               : doing === "mind" ? <MindForm mind={mind} ais={aisOf(sheet).filter((ai) => ai.id !== mind?.id && !ai.on)} off={off} onCancel={() => setDoing("")} onSave={(to) => void done(mindLine(build, to))} />
             : <div style={row}>
-              {could && <button type="button" style={main} onClick={() => { onClose(); openTextsWith({ name: build.name, role: roleOf(build) }); }}>{count > 1 ? "Text them" : "Text it"}</button>}
+              {could && <button type="button" style={main} onClick={() => { onClose(); openTextsWith({ name: build.name, role: roleOfRobot(build) }); }}>{count > 1 ? "Text them" : "Text it"}</button>}
               <button type="button" disabled={off} style={button} onClick={() => setDoing("job")}>{build.job ? "Change its job" : "Give it a job"}</button>
               {build.status === "ready" && <button type="button" disabled={off} style={button} onClick={() => setDoing("voice")}>{build.voice ? "Change its voice" : "Give it a voice"}</button>}
               {build.status === "ready" && <button type="button" disabled={off} style={button} onClick={() => setDoing("mind")}>{mind ? "Its mind" : "Give it a mind"}</button>}
@@ -165,7 +168,7 @@ const Little = ({ found, taken, off, line, onFind }) => (
 export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorkshop, onClose }) => {
   const [showIdle, setShowIdle] = useState(false);
   const [showOther, setShowOther] = useState(false);
-  const off = locked || busy, away = JSON.parse(useRuntimeState("world", selectAway) || "[]");
+  const off = locked || busy, away = JSON.parse(useRuntimeState("world", selectAway) || "[]"), namesakes = JSON.parse(useRuntimeState("world", selectNamesakes) || "[]");
   // Those told to work somewhere the map can't find, as one string.
   const selectLost = useMemo(() => (world) => JSON.stringify(world ? robotsLost(world, { date, find: getPlaceFinder() }) : []), [date]), lost = JSON.parse(useRuntimeState("world", selectLost) || "[]");
   const all = workersOf(sheet), little = companionOf(sheet), other = couldWork(sheet);
@@ -174,7 +177,7 @@ export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorksh
   // The little one first, then those at work, the last sent first; those with no job fold into a line.
   const working = shown.filter((build) => build.companion || build.job || build.status === "building" || away.some((one) => one.name === build.name)).sort((a, b) => Number(Boolean(b.companion)) - Number(Boolean(a.companion)) || String(b.job?.since || "").localeCompare(String(a.job?.since || "")));
   const idle = shown.filter((build) => !working.includes(build)), heads = headsOf(sheet);
-  const props = { taken, off, line: fileLine, away, lost, sheet, onClose };
+  const props = { taken, off, line: fileLine, away, lost, namesakes, sheet, onClose };
   return (
     <div data-oh-robots="">
       {(!little || little.status === "broken") && <Little found={little} taken={taken} off={off} line={fileLine} onFind={() => void write((c) => withCompanionFound(c, date))} />}

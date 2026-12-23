@@ -333,7 +333,8 @@ const skipMayStage = (person, stage) => (HIS_WORD_STAGES.includes(person?.stage)
 const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "partner"]);
 const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels", "partner"]);
 // `room`: how many more of them may bring him something that waits for his answer (waiting.js roomIn).
-export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0 } = {}) => {
+// `robot`: whether a name is a robot's he built and nobody else's (robotPeople.js); no card is made of one.
+export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0, robot = null } = {}) => {
   let c = normalizeCircle(circle);
   const notes = [];
   let added = 0;
@@ -341,6 +342,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0 
   for (const { op, fields } of list(ops)) {
     // An add finds only the same person (exactly, or but for a title): "Storm Junior" is no Storm.
     const found = findPerson(c, fields.name, { loose: op !== "add" });
+    if (!found && robot?.(fields.name)) continue;
     if (op === "remove") {
       if (skip || !found) continue;
       c = withoutPerson(c, found.id);
@@ -407,17 +409,17 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0 
 };
 
 // The Advisor's reply: its [CIRCLE] lines filed and taken out. { world, changed, notes, reply }
-export const fileCircleReply = (world, reply, { date = "" } = {}) => {
+export const fileCircleReply = (world, reply, { date = "", robot = null } = {}) => {
   const ops = readCircleLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  const applied = applyCircleOps(world?.circle, ops, { date });
+  const applied = applyCircleOps(world?.circle, ops, { date, robot });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, reply: withoutCircleLines(reply) };
 };
 // A time skip's lines (its characterUpdates). { world, changed, notes }
-export const fileCircleSkipLines = (world, lines, { date = "", room = 0 } = {}) => {
+export const fileCircleSkipLines = (world, lines, { date = "", room = 0, robot = null } = {}) => {
   const ops = readCircleLines(list(lines).map(String).join("\n"), { tagged: false });
   if (!ops.length) return { world, changed: false, notes: [] };
-  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room });
+  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room, robot });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes };
 };
 

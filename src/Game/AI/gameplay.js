@@ -326,7 +326,7 @@ import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statB
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { canBuild, talkerText, talks, withTalkerJob, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
-import { personNamed, robotNamed, robotTexting, withoutRobotPeople } from "../../runtime/robotPeople.js";
+import { isRobotRole, personNamed, robotNamed, robotTexting } from "../../runtime/robotPeople.js";
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
@@ -11325,7 +11325,7 @@ const applySimulationResult = async ({
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
-    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
+    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { robot: (name) => Boolean(robotNamed(worldWithImpacts, name)), date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
     recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
@@ -11587,8 +11587,6 @@ const applySimulationResult = async ({
     }
     // The period's texts count as word from the contacts they were with, so none of them is "gone quiet".
     if (worldWithImpacts.household && worldWithImpacts.phone) worldWithImpacts = { ...worldWithImpacts, household: withContactsTexted(worldWithImpacts.household, normalizePhone(worldWithImpacts.phone).threads) };
-    // Nobody in his life is a robot he built, whatever a line called it (runtime/robotPeople.js).
-    worldWithImpacts = withoutRobotPeople(baseWorld, worldWithImpacts);
     // How devoted his cults' members are after it (runtime/threeForms.js settleCults), by his nights, gifts and words.
     if (keepsPerson(worldWithImpacts)) {
       const cults = settleCults(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
@@ -15133,8 +15131,8 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const round = Number(bundle.game?.round) || 0;
   // (A robot of his answers while it has a voice, and is never asked as a person is: runtime/robotPeople.js.)
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
-  if (built && !talks(built)) throw new Error(`${built.name} has no voice now. Give it one on the Robots page.`);
-  if (!built && textThreadWith(bundle.world?.phone, author)?.robot && !personNamed(bundle.world, author)) throw new Error(`${author} isn't there any more.`);
+  if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
+  if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
   if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   bundle = await readGameStateBundle({ force: true });
   // Someone who has died never answers: his text stays unread.

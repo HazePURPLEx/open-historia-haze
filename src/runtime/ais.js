@@ -6,6 +6,7 @@
 // as the most work can do: it grows up to twice as fast. Every story request is told the rest. Pure.
 import { lineBody, taggedLine } from "./recordLine.js";
 import { futureKnowledgeOf } from "./foresight.js";
+import { countOf } from "./workshopRecords.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -81,17 +82,19 @@ export const normalizeAi = (raw, at = 0) => {
     specialty: SPECIALTY_KEYS.includes(raw?.specialty) ? raw.specialty : "general",
     permissions: Object.fromEntries(AI_PERMISSIONS.map((key) => [key, given[key] !== false])),
     ...(raw?.paused === true ? { paused: true } : {}),
+    // (Made to be one robot's mind, and nothing else: workers.js.)
+    ...(raw?.made === true ? { made: true } : {}),
     ...(list(raw?.memory).length ? { memory: list(raw.memory).map((row) => ({ date: oneLine(row?.date, 12), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-MEMORY_MOST) } : {}),
   };
 };
 // May it do this now? Not while paused, nor once that permission is taken back.
 export const aiMay = (ai, permission) => Boolean(ai) && !ai.paused && ai.permissions?.[permission] !== false;
 export const withAiMemory = (character, id, entry) => ({ ...character, ais: aisOf(character).map((ai) => (ai.id === id ? { ...ai, memory: [...list(ai.memory), { date: oneLine(entry?.date, 12), text: oneLine(entry?.text, 200) }].slice(-MEMORY_MOST) } : ai)) });
-// Those whose robot is gone, or is no robot now: one of his own goes back among his AIs, and a mind that was made for it (its name, and
-// nothing of its own to do) goes with it.
+// Those whose robot is gone, or is no robot now: an AI of his goes back among his AIs, and only a mind that was made for that robot
+// (`made`), and never given anything of its own, goes with it.
 export const mindsSettled = (ais, builds) => {
   const low = (value) => oneLine(value).toLowerCase(), body = (ai) => list(builds).find((build) => low(build?.name) === low(ai.on));
-  return list(ais).flatMap((ai) => (!ai.on || (body(ai) && body(ai).worker !== false) ? [ai] : low(ai.name) === low(ai.on) && !ai.job?.kind && !ai.good && !list(ai.memory).length ? [] : [{ ...ai, on: "" }]));
+  return list(ais).flatMap((ai) => (!ai.on || (body(ai) && body(ai).worker !== false) ? [ai] : ai.made && !ai.job?.kind && !ai.good && !list(ai.memory).length && !(ai.count > 1) ? [] : [{ ...ai, on: "" }]));
 };
 export const aisOf = (character) => list(character?.ais).map(normalizeAi).filter(Boolean).slice(0, AIS_MOST);
 const newId = (ais) => { let n = ais.length + 1; while (ais.some((ai) => ai.id === `ai-${n}`)) n += 1; return `ai-${n}`; };
@@ -109,15 +112,16 @@ export const withoutAi = (character, id) => ({ ...character, ais: aisOf(characte
 // the order the lines were built. { [id]: working }.
 // (One that is a robot's mind works by itself, whatever its tier: it has a body of its own, and nobody has to run it. One for each body,
 // and the rest of its line as any other is. workers.js.)
-export const inRobot = (character, ai) => Boolean(ai?.on) && list(character?.builds).some((build) => build?.worker === true && build.status !== "broken" && oneLine(build.name).toLowerCase() === oneLine(ai.on).toLowerCase());
+const bodiesOf = (character, ai) => { const body = ai?.on ? list(character?.builds).find((build) => build?.worker === true && build.status !== "broken" && oneLine(build.name).toLowerCase() === oneLine(ai.on).toLowerCase()) : null; return body ? countOf(body) : 0; };
+export const inRobot = (character, ai) => bodiesOf(character, ai) > 0;
 export const aisAtWork = (character) => {
   const ais = aisOf(character);
   const total = (tier) => ais.filter((ai) => ai.tier === tier).reduce((sum, ai) => sum + ai.count, 0);
   const room = { core: Infinity, advanced: Infinity, medium: RUNS.advanced * (total("advanced") + RUNS.core * total("core")) };
   const working = {};
-  for (const tier of ["core", "advanced", "medium"]) for (const ai of ais.filter((one) => one.tier === tier)) { const own = inRobot(character, ai) ? 1 : 0; working[ai.id] = ai.paused ? 0 : Math.min(ai.count, own + room[tier]); room[tier] -= Math.max(0, working[ai.id] - own); }
+  for (const tier of ["core", "advanced", "medium"]) for (const ai of ais.filter((one) => one.tier === tier)) { const own = Math.min(ai.count, bodiesOf(character, ai)); working[ai.id] = ai.paused ? 0 : Math.min(ai.count, own + room[tier]); room[tier] -= Math.max(0, working[ai.id] - own); }
   let minors = RUNS.medium * ais.filter((ai) => ai.tier === "medium").reduce((sum, ai) => sum + working[ai.id], 0);
-  for (const ai of ais.filter((one) => one.tier === "minor")) { const own = inRobot(character, ai) ? 1 : 0; working[ai.id] = ai.paused ? 0 : Math.min(ai.count, own + minors); minors -= Math.max(0, working[ai.id] - own); }
+  for (const ai of ais.filter((one) => one.tier === "minor")) { const own = Math.min(ai.count, bodiesOf(character, ai)); working[ai.id] = ai.paused ? 0 : Math.min(ai.count, own + minors); minors -= Math.max(0, working[ai.id] - own); }
   return working;
 };
 export const powerAtWork = (character, ai) => (aisAtWork(character)[ai.id] || 0) * AI_POWER[ai.tier];

@@ -473,9 +473,10 @@ const normalizeLedgerLine = (raw) => {
     ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
 };
 
-const withIds = (records, prefix) => {
+// (`from`: how far the numbers have gone already, for what is still known by its id once it is gone.)
+const withIds = (records, prefix, from = 0) => {
   const taken = new Set();
-  let index = 0;
+  let index = from;
   return records.map((record) => {
     if (record.id && !taken.has(record.id)) {
       taken.add(record.id);
@@ -588,6 +589,13 @@ const normalizePlace = (raw) => {
   const lng = coordinate(raw.lng ?? atLng, 180);
   return { id: oneLine(raw.id, 60), name, near: oneLine(raw.near, 120), lat: lat !== null && lng !== null ? lat : null, lng: lat !== null && lng !== null ? lng : null };
 };
+// What he built, and how many there have ever been (`buildsMade`): a robot's conversation and its part in a war go by its id
+// (robotPeople.js, hisPart.js), so the next one built never gets the id of one that is gone.
+const buildsKept = (source) => {
+  const kept = keepBuilds(list(source.builds).map(normalizeBuild).filter(Boolean)), far = Math.max(0, Math.trunc(Number(source.buildsMade)) || 0, ...kept.map((build) => Number(/^build-(\d+)$/.exec(build.id)?.[1]) || 0)), builds = withIds(kept, "build", far);
+  const made = Math.max(far, ...builds.map((build) => Number(/^build-(\d+)$/.exec(build.id)?.[1]) || 0));
+  return { ...(builds.length ? { builds } : {}), ...(made ? { buildsMade: made } : {}) };
+};
 export const normalizeCharacter = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
@@ -603,7 +611,7 @@ export const normalizeCharacter = (raw) => {
     ...(looksRating(source.looks) ? { looks: looksRating(source.looks) } : {}),
     born: bornDate(source.born),
     // What he has built in his workshop (workshopRecords.js), in a game where he builds.
-    ...(list(source.builds).length ? { builds: withIds(keepBuilds(list(source.builds).map(normalizeBuild).filter(Boolean)), "build") } : {}),
+    ...buildsKept(source),
     // His suits, a Workshop build in each slot, and the one he wears (suits.js).
     ...(suitsOf(source).length ? { suits: suitsOf(source), suitOn: suitWorn(source)?.id || "" } : {}),
     // The AIs he built and the job each does (ais.js).

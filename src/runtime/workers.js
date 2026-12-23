@@ -77,7 +77,7 @@ const withNote = (build, date, text) => {
 };
 
 // A mind made for one of them, by its name.
-const withMind = (character, name, tier) => { const more = withNewAi(character, { name, on: name }); return more === character ? character : withAi(more, aisOf(more).at(-1).id, { tier }); };
+const withMind = (character, name, tier) => { const more = withNewAi(character, { name, on: name }); return more === character ? character : withAi(more, aisOf(more).at(-1).id, { tier, made: true }); };
 const put = (character, was, next) => ({ ...character, builds: list(character.builds).flatMap((build) => (build !== was ? [build] : next ? [normalizeBuild(next)] : [])) });
 // His belongings hold what a robot is worth: as many of it as there are, under its name, or none.
 const withItemMatched = (character, name, build, called = name) => {
@@ -98,7 +98,7 @@ const renamed = (character, build, to) => {
   return {
     ...next,
     // (A mind made for it has its name, and goes by the new one too.)
-    ...(next.ais ? { ais: list(next.ais).map((ai) => ({ ...ai, ...(ai.on ? { on: swap(ai.on), ...(same(ai.on, build.name) && same(ai.name, build.name) ? { name: to } : {}) } : {}) })) } : {}),
+    ...(next.ais ? { ais: list(next.ais).map((ai) => ({ ...ai, ...(ai.on ? { on: swap(ai.on), ...(ai.made && same(ai.on, build.name) && same(ai.name, build.name) ? { name: to } : {}) } : {}) })) } : {}),
     ...(next.suits ? { suits: list(next.suits).map((suit) => ({ ...suit, slots: Object.fromEntries(Object.entries(suit.slots || {}).map(([slot, name]) => [slot, swap(name)])) })) } : {}),
   };
 };
@@ -173,8 +173,11 @@ export const applyWorkerOp = (character, op, fields = {}, { date = "", fromWorld
     }
     if (!tier || tier === "none") return had ? { character: free, note: `${title}: no mind of its own now` } : no(`${build.name} has no mind of its own.`);
     if (!tierName(tier)) return no(`${build.name}'s mind can be minor, medium, advanced or core.`);
-    const done = had ? withAi(character, had.id, { tier }) : withMind(body, build.name, tier);
-    return brainOf(done, build)?.tier === tier ? { character: done, note: `${title}: a ${tier} mind` } : no("You have as many AIs as you can keep. Take one apart first.");
+    // (An AI of his that is its mind is never made a lesser one: it goes back among his AIs, and this one is made for the robot.)
+    const his = had && !had.made ? had.name : "";
+    if (his && had.tier === tier) return no(`${his}, ${tier}, is ${build.name}'s mind already.`);
+    const done = had?.made ? withAi(character, had.id, { tier }) : withMind(body, build.name, tier);
+    return brainOf(done, build)?.tier === tier ? { character: done, note: `${title}: a ${tier} mind${his ? `, and ${his} is back among your AIs` : ""}` } : no("You have as many AIs as you can keep. Take one apart first.");
   }
   if (op === "join") {
     const into = findBuild(builds, fields.into || fields.to || fields.with);

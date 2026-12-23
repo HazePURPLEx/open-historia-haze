@@ -153,7 +153,6 @@ import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
 import { syncPeople } from "./people.js";
-import { withoutRobotPeople } from "./robotPeople.js";
 import { changeSubject } from "./worldChanges.js";
 import { normalizeThread } from "./lifeThreads.js";
 import { normalizeKnownBy, normalizeLifeKind } from "./lifeEvents.js";
@@ -5587,8 +5586,7 @@ export const mutateRuntimeDocument = (key, mutator, {
 export const mutateWorldState = (mutator, { asItWas = false, ...options } = {}) => mutateRuntimeDocument("world", asItWas || typeof mutator !== "function" ? mutator
   : async (world) => {
     const next = await mutator(world);
-    // (And nobody in it who is a robot he built: robotPeople.js.)
-    return next && next !== world ? withNewLeaders(world, withoutRobotPeople(world, next)) : next;
+    return next && next !== world ? withNewLeaders(world, next) : next;
   }, options);
 export const mutateChatsState = (mutator, options) => mutateRuntimeDocument("chats", mutator, options);
 export const mutateEventsState = (mutator, options) => mutateRuntimeDocument("events", mutator, options);

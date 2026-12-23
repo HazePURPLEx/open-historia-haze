@@ -4,8 +4,9 @@
 //
 // Worked out each time from its job (workers.js), never kept. A place is read by its name alone, and one that could be somewhere else is
 // left off: a wrong place is worse than none. In this order: something of his; a town, a province or a building where he lives or is; a
-// country; anywhere in the world known by that name; something of his whose name has every word of it; a town named in it. One with no
-// place goes by who it is with, and else is with him. Those away at a war are the war's (hisPart.js). Pure.
+// country; a big city or a province anywhere; something of his whose name has every word of it; a place that is the one name in it
+// ("the docks at Hull"). "Paris, Texas" is in Texas. One with no place goes by who it is with, where the map has them, and else is with
+// him. Those away at a war are the war's (hisPart.js). Pure.
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { applyWorkerOp, jobText, workersOf } from "../../workers.js";
 import { countOf } from "../../workshopRecords.js";
@@ -43,15 +44,13 @@ const readerOf = (world, { find, provinceAt, him, things, towns }) => {
   // (What the map has that no list of places does: a town he founded.)
   const other = (name) => (isPlaceName(name) ? "" : spot(find(name)));
   const one = (name) => near(name) || renamed(name) || country(name) || placeAbroad(name)?.id || other(name);
-  // Names in it, each word with a capital and nothing beside it with one: "Liverpool docks" is in Liverpool, and "Oxford Street" isn't in Oxford.
+  // The one name in it, where there is one: "Liverpool docks" and "the port of Rotterdam" have a town for theirs, and "Oxford Street",
+  // "the Duke of Wellington" and "Marks and Spencer" don't.
   const inside = (text) => {
-    const words = text.split(/(,)|\s+/).filter(Boolean), capital = (word) => /^\p{Lu}/u.test(word || "");
-    for (let long = 4; long > 0; long -= 1) for (let from = 0; from + long <= words.length; from += 1) {
-      if (!words.slice(from, from + long).every(capital) || (from > 1 && capital(words[from - 1])) || capital(words[from + long])) continue;
-      const name = words.slice(from, from + long).join(" "), id = near(name) || placeAbroad(name)?.id;
-      if (id) return id;
-    }
-    return "";
+    const runs = [""];
+    for (const word of text.replace(/^(the|his|my|your|a|an) /i, "").split(" ")) if (/^\p{Lu}/u.test(word)) runs[runs.length - 1] = `${runs.at(-1)} ${word}`.trim(); else if (runs.at(-1)) runs.push("");
+    const said = runs.filter(Boolean);
+    return said.length === 1 ? near(said[0]) || placeAbroad(said[0])?.id || "" : "";
   };
   return (said) => {
     const text = clean(said), key = fold(text);
@@ -64,8 +63,13 @@ const readerOf = (world, { find, provinceAt, him, things, towns }) => {
     // "Newcastle, Australia": there, or nowhere he can be shown.
     const parts = text.split(",").map(clean).filter(Boolean), land = parts.length > 1 ? countryNamed(parts.at(-1)) : "";
     if (land) { for (const part of parts.slice(0, -1)) { const place = placeWithin(part, land); if (place) return place.id; } const where = whereSaid(text); return where?.place && where.country === land ? provinceOfBranch(where) : ""; }
-    for (const part of parts) { const id = one(part); if (id) return id; }
-    return spot(onlyWith(own, text)) || inside(text);
+    if (parts.length > 1) {
+      // "Paris, Texas", "St James's Park, Newcastle": something of his, or in the last place said. A name there that nobody knows says it
+      // is somewhere else than the first name alone would.
+      const id = parts.map((part) => spot(exactly(own, part))).find(Boolean) || one(parts.join(" ")) || one(parts.at(-1));
+      if (id || /^\p{Lu}/u.test(parts.at(-1))) return id || "";
+    }
+    return one(parts[0] || "") || spot(onlyWith(own, text)) || inside(parts[0] || "");
   };
 };
 
@@ -77,7 +81,7 @@ export const robotsWhere = (world, { find = () => null, provinceAt = () => "", l
   return workersOf(world?.character).flatMap((robot) => {
     const count = homeCount(robot, away);
     if (robot.status === "broken" || robot.status === "building" || count <= 0) return [];
-    const said = clean(robot.job?.place), beside = clean(robot.job?.with), id = said ? placed(said) : (beside && (spot(exactly(things, beside)) || spot(onlyWith(people, beside)) || placed(beside))) || spot(him);
+    const said = clean(robot.job?.place), beside = clean(robot.job?.with), id = said ? placed(said) : (beside && (spot(exactly(things, beside)) || spot(onlyWith(people, beside)))) || spot(him);
     return [{ name: robot.name, count, say: clean(jobText(robot.job)), little: Boolean(robot.companion), big: robot.size === "giant" || robot.size === "colossus", id, lost: said && !id ? said : "" }];
   });
 };
@@ -89,8 +93,8 @@ export const robotsLost = (world, { date = "", find = null } = {}) => (find ? ro
 const WAITS = "Waiting there";
 // A province as a job's place: its name, and its country where that isn't his own or the name alone says somewhere else.
 export const placeOfProvince = (id, home = "") => { const [country, name] = clean(id).split("|"), alone = whereSaid(name); return country === home && alone?.place === name && alone.country === country ? name : `${name}, ${country}`; };
-// Those he can send: ready, and not all of them at a war.
-export const canSend = (world) => { const away = atWar(world, true); return workersOf(world?.character).filter((robot) => robot.status === "ready" && homeCount(robot, away) > 0); };
+// Those he can send: ready, and not all of them at a war or on their way. [{ id, name, count }], `count` how many are free.
+export const canSend = (world) => { const away = atWar(world, true); return workersOf(world?.character).filter((robot) => robot.status === "ready").map((robot) => ({ id: robot.id, name: robot.name, job: robot.job, count: homeCount(robot, away) })).filter((robot) => robot.count > 0); };
 // A squad sent to a province, its job kept: { world, note } or { world, problem }.
 export const withRobotsSent = (world, { id, name }, { date = "" } = {}) => {
   const robot = canSend(world).find((one) => one.name === name);

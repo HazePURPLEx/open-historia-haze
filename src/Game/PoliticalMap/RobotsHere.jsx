@@ -6,7 +6,6 @@ import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { canSend, withRobotsSent } from "../../runtime/regions/his/robots.js";
-import { countOf } from "../../runtime/workshopRecords.js";
 
 // `here`: the names of those who are there already.
 export function RobotsHere({ world, id, here = [], date, player, round }) {
@@ -28,7 +27,7 @@ export function RobotsHere({ world, id, here = [], date, player, round }) {
   };
   return <div className="oh-flat-spend">
     {could.length > 0 && <button type="button" className="oh-flat-more" aria-expanded={open} onClick={() => { setOpen(!open); setSaid(""); }}>Send robots here</button>}
-    {open && <div role="group" aria-label="Which of them">{could.map((robot) => <button type="button" key={robot.id || robot.name} disabled={busy} onClick={() => void send(robot.name)} data-no-translate>{robot.name}{countOf(robot) > 1 ? ` ×${countOf(robot).toLocaleString("en-GB")}` : ""}</button>)}</div>}
+    {open && <div role="group" aria-label="Which of them">{could.map((robot) => <button type="button" key={robot.id || robot.name} disabled={busy} onClick={() => void send(robot.name)} data-no-translate>{robot.name}{robot.count > 1 ? ` ×${robot.count.toLocaleString("en-GB")}` : ""}</button>)}</div>}
     {said && <p role="status">{said}</p>}
   </div>;
 }

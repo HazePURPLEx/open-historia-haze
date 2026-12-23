@@ -161,8 +161,10 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
     return { world: { ...next, warOrders: [...kept, { ...twin, id: newId(orders, date) }] }, note };
   };
   if (who === "home") {
-    const everybody = !clean(row.name) || EVERYBODY.test(clean(row.name)), whole = !everybody && !partsOf(world).some((one) => same(one.force?.name, row.name));
-    const parts = partsOf(world).filter((one) => one.force && (everybody || same(one.force.name, row.name) || same(one.force.id, row.name) || same(one.force.form?.name, row.name)));
+    // (Robots go by their id, so ones he has renamed since they left come home by the name they have now.)
+    const now = workersOf(world?.character).find((build) => same(build.name, row.name))?.id || "";
+    const everybody = !clean(row.name) || EVERYBODY.test(clean(row.name)), whole = !everybody && !now && !partsOf(world).some((one) => same(one.force?.name, row.name));
+    const parts = partsOf(world).filter((one) => one.force && (everybody || same(one.force.name, row.name) || same(one.force.id, row.name) || same(one.force.form?.name, row.name) || (now && one.force.kind === "robots" && one.force.id === now)));
     if (!parts.length) return no(clean(row.name) ? `${clean(row.name)} isn't in any war.` : "Nothing of yours is in any war.");
     const left = orders.filter((one) => !(["send", "march"].includes(one.do) && parts.some((part) => part.coming && part.id === one.id)));
     // (A formation called home brings its own, and not another's of the same unit.)
