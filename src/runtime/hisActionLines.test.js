@@ -110,7 +110,8 @@ test("the story is told of the mark only where he queued an Action", () => {
   const told = hisRecordsBlock([{ status: "planned", kind: "action" }], { ventures: true });
   assert.match(told, /end each record line one of his Actions makes with \| action: <its id>/i);
   assert.match(told, /cult add \| name \| head/, "the field the Household reads");
-  assert.ok(told.length < 790, `${told.length}`);
+  // (Eighty more from 23 December, for a firm he buys: within what the business plan may add to a skip.)
+  assert.ok(told.length < 875, `${told.length}`);
 });
 
 test("an Action no event carried out keeps its lines for the skip that does, and one line written twice is one change (B-23)", () => {

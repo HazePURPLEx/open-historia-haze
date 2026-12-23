@@ -22,7 +22,7 @@ import { pendingSiteCost, planCompany, siteBudget, withinTerm } from "./companyM
 //                   recommendation with its reason.
 // Decisions above a manager's authority wait for him; routine ones are taken and listed in one summary per period.
 // Stored in world.advisorOrders.companyPolicies (undoable with the rest of an order). Pure, and runs in bare node.
-import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, directorRoleOf, isPlace, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf } from "./ventures.js";
+import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, directorRoleOf, isPlace, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf, roomIn } from "./ventures.js";
 import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
 import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
@@ -386,7 +386,7 @@ export const settleCompanyPolicies = (world, player, from, to) => {
       for (const v of ventures) {
         if (!GROWING_STAGES.includes(v.stage) || !isPlace(v) || v.opening) continue;
         const kind = VENTURE_KINDS[v.kind];
-        if (v.audience < SITE_FULL * v.sites * kind.holds) continue;
+        if (v.audience < SITE_FULL * roomIn(v)) continue;
         const wanted = Math.min(kind.most - v.sites, SITE_PLAN_MOST, 1 + Math.floor(diffGameDays(from, to) / SITE_PLAN_DAYS));
         for (let k = 1; k <= wanted; k++) {
           const site = v.sites + k;
@@ -449,7 +449,7 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
   const committed = committedOf(world, player, firm.name);
   const policy = policyOf(world, player, firm.name);
   const short = ventures.find((venture) => staffNeeded(venture, boostOf(venture, owners)) > (Number(venture.staff) || 0));
-  const full = ventures.find((venture) => isPlace(venture) && venture.audience >= SITE_FULL * (venture.sites || 1) * VENTURE_KINDS[venture.kind].holds);
+  const full = ventures.find((venture) => isPlace(venture) && venture.audience >= SITE_FULL * roomIn(venture));
   const idle = ventures.find((venture) => GROWING_STAGES.includes(venture.stage) && venture.momentum === "falling");
   // Cash holds it back where what is free is less than a week of its bills. (It was held against its last profit: a
   // company that made £155,642 in a week was told to conserve for having only £127,066 free, BUGS.md B-22.)

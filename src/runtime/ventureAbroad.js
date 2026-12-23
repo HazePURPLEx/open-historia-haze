@@ -41,14 +41,22 @@ export const tradeOf = (kindName, country) => {
   return Math.max(1, Math.round((most * rich * people) / peopleOf(BRITAIN)));
 };
 export const STANDINGS = Object.freeze([[0, "new"], [0.005, "known"], [0.05, "big"], [0.2, "a leader"], [0.5, "a giant"]]);
-export const standingOf = (venture, home) => { const all = tradeOf(venture?.kind, countryNamed(landOf(venture, home))), part = all ? (Number(venture?.audience) || 0) / all : 0; return STANDINGS.findLastIndex(([from]) => part >= from); };
+// Two of his in the one trade there count together. (What one of no kind of its own is in, a maker or a supplier, is said by where it lives.)
+const tradeKey = (venture) => `${venture?.kind}|${venture?.kind === "business" ? fold(venture.platform) : ""}`;
+export const shareIn = (record, venture, home) => {
+  const land = countryNamed(landOf(venture, home)) || landOf(venture, home), all = tradeOf(venture?.kind, land), key = tradeKey(venture);
+  if (!all) return 0;
+  const his = list(record?.ventures).filter((one) => one?.id !== venture?.id && GROWING_STAGES.includes(one?.stage) && tradeKey(one) === key && fold(countryNamed(landOf(one, home)) || landOf(one, home)) === fold(land));
+  return [venture, ...his].reduce((sum, one) => sum + (Number(one?.audience) || 0), 0) / all;
+};
+export const standingOf = (record, venture, home) => { const part = shareIn(record, venture, home); return STANDINGS.findLastIndex(([from]) => part >= from); };
 
 // Those of a company: itself, and what came from it, the one with most customers first.
 export const branchesOf = (record, venture) => list(record?.ventures).filter((one) => one.branchOf === venture?.id && one.stage !== "closed").sort((a, b) => b.audience - a.audience);
 // "A giant in Britain, known in France, new in Germany": [{ word, country }], for the card to say.
 export const whereItIs = (record, venture, home) => {
   const all = [venture, ...branchesOf(record, venture)].filter((one) => GROWING_STAGES.includes(one.stage));
-  return all.length > 1 ? all.map((one) => ({ word: STANDINGS[standingOf(one, home)][1], at: standingOf(one, home), country: countryNamed(landOf(one, home)) || landOf(one, home) })).sort((a, b) => b.at - a.at) : [];
+  return all.map((one) => { const at = standingOf(record, one, home); return { word: STANDINGS[at][1], at, country: countryNamed(landOf(one, home)) || landOf(one, home) }; }).filter((one) => one.country && peopleOf(one.country)).sort((a, b) => b.at - a.at);
 };
 
 // --- Opening there --------------------------------------------------------------------------------------------------------------
@@ -63,17 +71,19 @@ export const withOpenIn = (record, id, said) => edited(record, id, (one) => ({ o
 export const withoutOpenIn = (record, id, said) => edited(record, id, (one) => ({ openIn: list(one.openIn).filter((other) => fold(other) !== fold(said)) }));
 
 // What goes with it from the one at home: what it is, whose it is, what it charges and what it pays.
-const TAKES = ["kind", "platform", "about", "owner", "stake", "cash", "price", "cut", "orders", "sale", "unitCost", "subscription", "paying", "tiers", "rate", "wage", "siteRent", "marketing"];
+const TAKES = ["kind", "platform", "about", "owner", "stake", "cash", "price", "cut", "orders", "sale", "unitCost", "subscription", "paying", "tiers", "rate", "wage", "siteRent", "marketing", "known"];
 const LESS = 5, LEAST = 40; // a little less good than home as it opens, never poor
 const branch = (record, parent, { country, place }, date) => {
-  const kind = VENTURE_KINDS[parent.kind], id = `abroad-${slug(country)}-${parent.id}`.slice(0, 60), known = 1 + STANDINGS.findLastIndex(([from]) => (Number(parent.audience) || 0) / Math.max(1, tradeOf(parent.kind, BRITAIN)) >= from);
+  const kind = VENTURE_KINDS[parent.kind], best = parent.known === "best", id = `abroad-${slug(country)}-${parent.id}`.slice(0, 60), known = 1 + STANDINGS.findLastIndex(([from]) => (Number(parent.audience) || 0) / Math.max(1, tradeOf(parent.kind, BRITAIN)) >= from) + (best ? 1 : 0);
   const names = new Set(record.ventures.map((one) => fold(one.name))), wanted = clean(`${parent.name} ${country}`).slice(0, 78), name = names.has(fold(wanted)) ? `${wanted} 2` : wanted;
-  // (A name people know already draws more on the first day.)
-  const first = Math.round((kind.seed || 1) * known), room = isPlace(parent) ? kind.holds : tradeOf(parent.kind, country);
+  // (A name people know already draws more on the first day, and one known as the best more again: it opens as good as home.)
+  // (One he bought that has its part of its trade at home, a maker or a carrier, can have as large a part of it there, not all of it.)
+  const part = parent.bought && parent.market > 0 && !kind.type ? Math.min(1, parent.market / Math.max(1, tradeOf(parent.kind, countryNamed(parent.country) || BRITAIN))) : 1;
+  const first = Math.round((kind.seed || 1) * known), room = isPlace(parent) ? kind.holds : tradeOf(parent.kind, country) * part;
   return {
     ...Object.fromEntries(TAKES.filter((key) => parent[key] !== undefined).map((key) => [key, parent[key]])),
-    id, name, country, place: place || firstPlace(country), branchOf: parent.id, started: date, stage: "launched", momentum: "rising", quality: Math.max(LEAST, (Number(parent.quality) || 50) - LESS),
-    auto: true, audience: Math.max(1, Math.min(room, first)), market: tradeOf(parent.kind, country), costs: 0, ...(isPlace(parent) || isClientWork(parent) ? { crowd: true } : {}), releases: [], history: [],
+    id, name, country, place: place || firstPlace(country), branchOf: parent.id, started: date, stage: "launched", momentum: "rising", quality: Math.max(LEAST, (Number(parent.quality) || 50) - (best ? 0 : LESS)),
+    auto: true, audience: Math.max(1, Math.min(room, first)), market: Math.max(1, Math.round(tradeOf(parent.kind, country) * part)), costs: 0, ...(isPlace(parent) || isClientWork(parent) ? { crowd: true } : {}), releases: [], history: [],
     ...(isPlace(parent) ? { sites: 1, staff: kind.siteStaff, openedOn: date } : isClientWork(parent) ? { staff: 1 } : parent.staff ? { staff: 1 } : {}),
   };
 };

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { BOARD_SEAT, businessCommand, ensureMarket, enterpriseOf, mandateReturn, portfolioReport, quoteOf, settleEnterprise, stakeOf } from "./enterprise.js";
 import { registryOf } from "./marketRegistry.js";
 import { fortuneOf } from "./character.js";
+import { settleBusiness } from "./businessDays.js";
 
 const date = "2016-01-06";
 const world = (fortune = 5e10, extra = {}) => ensureMarket({ countryStats: { P1: { customStats: { fortune } } }, character: { businesses: [] }, ventures: { settings: { manager: "JAX" } }, ...extra }, "P1", date);
@@ -42,8 +43,12 @@ test("a takeover: refused below what the board wants at no cost; won, it is his 
   assert.equal(firm.stake, 100);
   assert.equal(quoteOf(w, issuer.id, date).tradable, false);
   const cash = firm.bank;
-  const later = settleEnterprise(w, date, "2016-02-06");
-  assert.ok(later.character.businesses.find((row) => row.name === issuer.name).bank > cash);
+  // It comes with its people, and earns by them what it earned (firmsForSale.js), on the days his businesses do their books.
+  const shops = w.ventures.ventures.find((row) => row.name === issuer.name);
+  assert.ok(shops.staff > 100 && shops.sites > 10 && shops.owner === issuer.name);
+  const later = settleBusiness(settleEnterprise(w, date, "2016-02-06"), "P1", { from: date, to: "2016-02-06" }).world, bank = later.character.businesses.find((row) => row.name === issuer.name).bank;
+  const due = ((issuer.revenue * issuer.margin) / 12) * (26 / 30.4), opened = later.ventures.ventures[0].last.opened || 0, made = bank - cash + opened;
+  assert.ok(made > due * 0.9 && made < due * 1.35, `${made} against ${due} (${opened} of it spent on more shops)`);
   // Its earnings went to the company, not to him.
   assert.equal(fortuneOf(later, "P1"), fortuneOf(w, "P1") + (fortuneOf(later, "P1") - fortuneOf(w, "P1")));
   assert.ok(portfolioReport(later).find((row) => row.id === issuer.id).acquired);
