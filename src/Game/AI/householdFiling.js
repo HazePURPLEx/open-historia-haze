@@ -28,6 +28,7 @@ import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
+import { fileFirmLines } from "../../runtime/firmsForSale.js";
 import { fileDealReply } from "../../runtime/deals.js";
 import { fileThreadReply } from "../../runtime/lifeThreads.js";
 import { fileVoteReply, homeNow } from "../../runtime/votes.js";
@@ -165,7 +166,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       // And where he lives and his own stats (runtime/person.js), the Advisor's too.
       const own = advisor && keepsPerson(state.world) ? readPersonLines(state.world, state.reply, { date, player }) : { world: state.world, changed: false, notes: [], reply: state.reply };
       // And his ventures (runtime/ventures.js), the Advisor's too.
-      const made = advisor ? fileVentureReply(own.world, own.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      // (A firm he buys first, with the money for it, so that a line after it can name it: firmsForSale.js. Never one read back off a story.)
+      const bought = advisor && mayLaunch && !fromSkip ? fileFirmLines(own.world, own.reply, { date, player }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      const lined = advisor ? fileVentureReply(bought.world, bought.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      const made = { ...lined, changed: lined.changed || bought.changed, notes: [...bought.notes, ...lined.notes] };
       if (made.changed && mayLaunch && !fromSkip && vetted) {
         made.world = keepEditedCompanyDecisions(own.world, made.world, player);
       }

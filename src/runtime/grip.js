@@ -14,6 +14,7 @@ import { personStatValue } from "./person.js";
 import { placeNamed } from "./regions/provinces.js";
 import { neededFor } from "./stateContracts.js";
 import { helpGiven } from "./wars.js";
+import { industryHold, lovedIn } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -54,12 +55,12 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   const gifts = character.gifts.filter((gift) => list(gift.adoptedBy).some((name) => same(name, country))), moves = character.movements.flatMap((move) => list(move.countries).filter((at) => same(at.name, country)).map((at) => ({ name: move.name, worth: MOVEMENT[at.strength] || 0 })));
   const given = bounded(gifts.length * GIFT, GIFT_MOST), sent = helpGiven(world, country, player || clean(world?.person?.name)), stood = sent > 0 ? HELPED.find(([from]) => sent >= from)[1] : 0, moved = moves.reduce((sum, one) => sum + one.worth, 0);
   // --- Business: by how much of the country works for him.
-  const staff = staffOf(world, country), jobs = bounded(jobsFrom(country, staff) / 2, 10);
+  const staff = staffOf(world, country), loved = lovedIn(world?.ventures, country, home), jobs = bounded(jobsFrom(country, staff) / 2, 10) * loved;
   // --- His people in power, and what he holds over anybody there.
-  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), needed = neededFor(world?.deals, country, date);
+  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), needed = [...neededFor(world?.deals, country, date), ...industryHold(world?.ventures, country, home)];
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved + stood, GRIP_MOST.known), why: [...(stood ? ["You sent help when it was at war"] : []), ...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
-    { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`] : [] },
+    { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },
     { key: "people", name: "Your people in power", got: bounded(his.reduce((sum, one) => sum + (SEAT[one.weight] || 0), 0), GRIP_MOST.people), why: his.map((one) => one.name) },
     { key: "hold", name: "What you hold over them", got: bounded(needed.reduce((sum, one) => sum + one.worth, 0) + owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...needed.map((one) => one.what), ...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
   ].map((row) => ({ ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));

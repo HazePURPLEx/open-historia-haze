@@ -19,6 +19,7 @@ import { marketOf } from "./countryLife.js";
 import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { occasionsOf } from "./household.js";
+import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
 
 // Each kind: its audience as counted; what one of it brings a month in ads, streams and in-app money (its "ads" line,
@@ -82,7 +83,7 @@ export const fairPrice = (venture) => {
 };
 export const priceOver = (venture) => (VENTURE_KINDS[venture?.kind]?.usual ? Math.max(1, askedPrice(venture) / fairPrice(venture)) : 1);
 // How many clients its people can handle, him among them: one at the least.
-export const clientRoom = (venture) => (venture?.aiRun ? Infinity : Math.max(1, Math.floor(((Number(venture?.staff) || 0) + 1) * (VENTURE_KINDS[venture?.kind]?.perStaff || 0))));
+export const clientRoom = (venture) => (venture?.aiRun ? Infinity : Math.max(1, Math.floor(((Number(venture?.staff) || 0) + 1) * (VENTURE_KINDS[venture?.kind]?.perStaff || 0) * crowdBy(venture) * workBy(venture))));
 // A place opens another by its manager when it is this full, this many days after the last, where it makes money, with no more
 // than this much of what its payer holds; and the most at once, a part of those it has.
 export const SITE_FULL = 0.85;
@@ -119,11 +120,15 @@ export const FADE_A_MONTH = 0.05;
 export const LAUNCH_CROWD_FROM = 90;
 export const launchCrowd = (venture) => (Number(venture?.quality) >= LAUNCH_CROWD_FROM && !isPlace(venture) && !isClientWork(venture)
   ? Math.min(reachOf(venture) > 0 ? reachOf(venture) : Infinity, Math.round(1000 * 1.25 ** (Number(venture.quality) - 70))) : 0);
+// How many a place's locations hold in all.
+export const roomIn = (venture) => Math.round(Math.max(1, Number(venture?.sites) || 1) * (VENTURE_KINDS[venture?.kind]?.holds || 0) * crowdBy(venture));
 export const reachOf = (venture) => {
-  const kind = VENTURE_KINDS[venture?.kind];
-  const room = isPlace(venture) ? Math.max(1, Number(venture.sites) || 1) * kind.holds : isClientWork(venture) ? Math.min(kind.reach, clientRoom(venture)) : 0;
-  if (room) return venture.market > 0 ? Math.min(room, venture.market) : room;
-  return venture?.market > 0 ? venture.market : kind?.reach || 0;
+  const kind = VENTURE_KINDS[venture?.kind], crowd = crowdBy(venture);
+  const room = isPlace(venture) ? roomIn(venture) : isClientWork(venture) ? Math.min(Math.round(kind.reach * crowd), clientRoom(venture)) : 0;
+  // (The limit of one abroad, or of one he bought, is the game's own count; any other is the story's or his, and stands.)
+  const market = venture?.market > 0 ? (venture.branchOf || venture.bought ? Math.round(venture.market * crowd) : venture.market) : 0;
+  if (room) return market ? Math.min(room, market) : room;
+  return market || Math.round((kind?.reach || 0) * crowd);
 };
 // The part of its audience that leaves a month ("Nobody ever leaves", review, 2026-12-16): its kind's `churn` at quality
 // 50, a half of it at 100 and half as much again at 0; more as its price to join rises past PRICE_FREE (by the square
@@ -135,7 +140,7 @@ export const churnOf = (venture) => {
   const quality = 1.5 - Math.min(100, Math.max(0, Number(venture.quality) || 0)) / 100;
   const cost = joinCostOf(venture);
   const price = cost > PRICE_FREE ? Math.min(CHURN_PRICE_MOST, Math.sqrt(cost / PRICE_FREE)) : 1;
-  return base * quality * price * Math.min(3, priceOver(venture)) * (venture.momentum === "falling" ? 1.5 : 1);
+  return base * quality * price * Math.min(3, priceOver(venture)) * (venture.momentum === "falling" ? 1.5 : 1) * stayBy(venture);
 };
 // How hard it is marketed ("Can we change the marketing to be a drop down and each one increases how much you can
 // grow?", HazePURPLEx, 2026-12-16): each level multiplies its growth (`boost`), lifts the most its audience can grow
@@ -182,12 +187,12 @@ export const QUALITY_SLIP_A_MONTH = 3;
 // work its staff would. Never a place people visit.
 export const staffNeeded = (venture, boost = NO_BOOST) => {
   if (venture?.aiRun && !isPlace(venture)) return 0;
-  const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0;
+  const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0, able = (boost?.capacity || 1) * workBy(venture);
   // A place's locations each need their own; a client firm's clients, all it has but what he does himself.
-  if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff) / (boost?.capacity || 1)) : 0;
-  if (isClientWork(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.max(0, Math.ceil((Number(venture.audience) || 0) / (per * (boost?.capacity || 1))) - 1) : 0;
+  if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff) / able) : 0;
+  if (isClientWork(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.max(0, Math.ceil((Number(venture.audience) || 0) / (per * able * crowdBy(venture))) - 1) : 0;
   if (!per || venture?.orders > 0 || !GROWING_STAGES.includes(venture?.stage)) return 0;
-  return Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * (boost?.capacity || 1)));
+  return Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * able));
 };
 // The share of its need its staff meet, 0 to 1 (1 where it needs nobody).
 export const staffCover = (venture, boost = NO_BOOST) => {
@@ -200,6 +205,8 @@ export const SOLO_ORDERS = 50;
 // Run by JAX (or whoever the scenario names: settings.manager): an update every this many days.
 export const AUTO_UPDATE_DAYS = 14;
 
+// How many of his companies may supply one.
+const SUPPLIERS_MOST = 6;
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 120).toLowerCase();
@@ -444,6 +451,11 @@ const tradeOf = (raw, kind = "business") => {
     carry: Math.min(0.999, Math.max(VENTURE_KINDS[kind]?.type === "client" ? -0.5 : 0, Number(raw.carry) || 0)),
     // Its launch crowd has come (launchCrowd, once).
     ...(raw.crowd === true ? { crowd: true } : {}),
+    // The day he bought it, one that was there before him (firmsForSale.js).
+    ...(dateOf(raw.bought) ? { bought: dateOf(raw.bought) } : {}),
+    // What it is known for, where he has said (firmKnown.js), and those of his that supply it, by id (suppliersOf).
+    ...(knownSaid(raw.known) ? { known: knownSaid(raw.known) } : {}),
+    ...(list(raw.suppliedBy).length ? { suppliedBy: [...new Set(list(raw.suppliedBy).map((id) => oneLine(id, 60)).filter((id) => id && id !== raw.id))].slice(0, SUPPLIERS_MOST) } : {}),
     // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
     // paid first at the next skip, and until then its staff walk and its quality and momentum fall (settleVentures).
     ...(Number(raw.owed) > 0 ? { owed: cents(Number(raw.owed)) } : {}),
@@ -603,10 +615,11 @@ export const capacityOf = (venture, boost = NO_BOOST) => {
   if (venture.capacity > 0) return venture.capacity;
   if (isPlace(venture) || venture.aiRun) return Infinity;
   if (venture.staff === null || venture.staff === undefined || !(venture.orders > 0)) return Infinity;
-  return Math.floor((venture.staff > 0 ? venture.staff * ORDERS_PER_STAFF : SOLO_ORDERS) * (boost?.capacity || 1));
+  return Math.floor((venture.staff > 0 ? venture.staff * ORDERS_PER_STAFF : SOLO_ORDERS) * (boost?.capacity || 1) * workBy(venture));
 };
 // What its staff cost for `days` (their wage a year each).
-export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * (venture.wage || 0) * Math.max(0, days)) / 365);
+export const wagePaid = (venture) => (venture?.wage || 0) * wageBy(venture, VENTURE_KINDS[venture?.kind]?.wage);
+export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * wagePaid(venture) * Math.max(0, days)) / 365);
 // Its trade for a stretch of days at `customers` (its audience): every way it makes money ("Regring apps, shoudn't it
 // have more options", HazePURPLEx, 2026-12-14). `gained`: new customers over those days, each of whom buys it once at
 // its price to buy. Sales are served before repeat orders where it can serve only so many; each sale or order costs its
@@ -621,8 +634,8 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
   const sales = Math.min(wantedSales, limit);
   const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks;
   const served = Math.min(wanted, Math.max(0, limit - sales));
-  const keep = (venture.cut ?? 100) / 100;
-  const ads = post("ads", Math.max(0, customers) * rateOf(venture) * months);
+  const usual = VENTURE_KINDS[venture.kind]?.usual, keep = ((venture.cut ?? 100) / 100) * takesBy(venture, usual?.price || usual?.subscription, askedPrice(venture)), supply = supplyBy(venture);
+  const ads = post("ads", Math.max(0, customers) * rateOf(venture) * months * takesBy(venture));
   const sold = post("sold", sales * (venture.sale || 0) * keep);
   const subs = post("subs", (venture.tiers?.length ? tierTakings(venture.tiers, customers, months) : Math.max(0, customers) * ((venture.paying || 0) / 100) * (venture.subscription || 0) * months) * keep);
   const ordered = post("ordered", served * (venture.price || 0) * keep);
@@ -633,10 +646,10 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
     ads, sold, subs, ordered,
     revenue: cents(ads + sold + subs + ordered),
     promo: post("promo", marketingWeekly(venture, weeks > 0 ? (ads + sold + subs + ordered) / weeks : 0) * weeks),
-    making: post("making", (served + sales) * (venture.unitCost || 0)),
+    making: post("making", (served + sales) * (venture.unitCost || 0) * supply),
     wages: wagesOf(venture, days),
     // A place's rent and bills, all its locations'; a client firm's desks.
-    rent: post("rent", (isPlace(venture) ? venture.sites * venture.siteRent : isClientWork(venture) ? (Number(venture.staff) || 0) * VENTURE_KINDS[venture.kind].desk : 0) * months),
+    rent: post("rent", (isPlace(venture) ? venture.sites * venture.siteRent : isClientWork(venture) ? (Number(venture.staff) || 0) * VENTURE_KINDS[venture.kind].desk : 0) * months * supply),
   };
 };
 // Who owns a business ("if the player's partner / wife owns a business; can it be run under other identities",
@@ -694,7 +707,8 @@ export const venturesOwners = (world, player = "") => {
   // (With his specialist AIs that run it, as directors at their tier's rating: ais.js aiDirectorsFor.)
   const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost([...list(entry.directors), ...aiDirectorsFor(character, entry.name)])]).filter(([, boost]) => Object.keys(boost.roles).length));
   // And what the place he lives in does for the people of all that is his (homeRise.js).
-  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts, ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}) };
+  const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
+  return { ...known, accounts, boosts, ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -703,7 +717,9 @@ export const boostOf = (venture, owners = null) => {
   // (A bigger country finds what is online more people; a café has its street, a firm its clients.)
   const size = venture?.country ? marketOf(venture.country) : owners?.market;
   const market = size > 1 && !VENTURE_KINDS[venture?.kind]?.type ? size : 1;
-  return (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
+  const helped = (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
+  const supplied = owners?.supplied?.[venture?.id] || 0;
+  return supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {
@@ -718,6 +734,39 @@ export const monthlyIncome = (venture, boost = NO_BOOST) => {
   return cents(month.revenue - (month.promo + month.making + month.wages + month.rent) * (boost?.costs || 1));
 };
 export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audience";
+// --- Owning the chain ------------------------------------------------------------------------------------------------------------
+// "One of your companies can supply another: the farm, the roastery, the lorries, the cafés. Each link makes the next one cheaper to
+// run, up to a quarter off" (business-rework/plan.md, step 3; his yes). Each that is out and earning takes SUPPLY_EACH off what the one it
+// supplies costs to run, never more than it takes in itself: a farm of one field doesn't feed two thousand cafés. The supplier keeps its
+// own customers. What a company has abroad is supplied with it.
+export const SUPPLY_EACH = 0.1;
+export const SUPPLY_MOST = 0.25;
+const costsToRun = (venture) => { const month = businessTrade(venture, 30, venture.audience); return month.promo + month.making + month.wages + month.rent + (venture.costs || 0); };
+// { "<venture id>": { part, saved, by: [{ id, name, saved }] } }: what each is saved a month by those that supply it.
+export const suppliedIn = (record, owners = null) => {
+  const all = list(record?.ventures), byId = new Map(all.map((venture) => [venture?.id, venture])), given = {};
+  for (const head of all) {
+    const from = list(head?.suppliedBy).map((id) => byId.get(id)).filter((one) => one && one.id !== head.id && EARNING_STAGES.includes(one.stage) && ownerOf(one, owners) !== "other");
+    if (!from.length || !EARNING_STAGES.includes(head.stage)) continue;
+    const whole = [head, ...all.filter((one) => one.branchOf === head.id && EARNING_STAGES.includes(one.stage))], cost = whole.reduce((sum, one) => sum + costsToRun(one), 0);
+    if (!(cost > 0)) continue;
+    const by = from.map((one) => ({ id: one.id, name: one.name, saved: Math.min(cost * SUPPLY_EACH, businessTrade(one, 30, one.audience).revenue) }));
+    const part = Math.min(SUPPLY_MOST, by.reduce((sum, one) => sum + one.saved, 0) / cost);
+    if (part > 0) for (const one of whole) given[one.id] = { part, saved: cents(cost * part), by };
+  }
+  return given;
+};
+export const suppliersOf = (record, venture) => { const all = list(record?.ventures); return list(venture?.suppliedBy).map((id) => all.find((one) => one.id === id && one.stage !== "closed")).filter(Boolean); };
+// One it supplies, or no longer: his word on the card, or the Advisor's line.
+export const withSupplier = (record, id, supplier, on = true) => {
+  const v = normalizeVentures(record);
+  return normalizeVentures({ ...v, ventures: v.ventures.map((venture) => (venture.id !== id ? venture : { ...venture, suppliedBy: [...list(venture.suppliedBy).filter((one) => one !== supplier), ...(on ? [supplier] : [])] })) });
+};
+// What it is known for, and with it what it has abroad.
+export const withKnown = (record, id, known) => {
+  const v = normalizeVentures(record);
+  return normalizeVentures({ ...v, ventures: v.ventures.map((venture) => (venture.id === id || venture.branchOf === id ? { ...venture, known } : venture)) });
+};
 
 // --- The panel's own edits ------------------------------------------------------------------------------
 
@@ -769,8 +818,8 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
-const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { actionid: "action", basedon: "builton", builtfrom: "builton", builtontop: "builton", launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const OPS = new Set(["add", "update", "remove", "release", "set", "buy"]);
+const KEY_OF = { actionid: "action", known: "knownfor", reputation: "knownfor", supplier: "suppliedby", suppliers: "suppliedby", in: "country", basedon: "builton", builtfrom: "builton", builtontop: "builton", launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -794,7 +843,8 @@ export const readVentureLines = (text, { tagged = true } = {}) => {
       if (key) fields[key] = part.slice(colon + 1).trim();
     }
     if (!fields.name && words.length) fields.name = words.join(" ").replace(/^:\s*/, "");
-    if (fields.name) ops.push({ op, fields });
+    // (A firm he buys is named by the game: firmsForSale.js.)
+    if (fields.name || op === "buy") ops.push({ op, fields });
   }
   return ops;
 };
@@ -826,6 +876,7 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
   const notes = [];
   const touched = new Set();
   for (const { op, fields } of list(ops)) {
+    if (op === "buy") continue;
     // (His own Action's line is filed as his Advisor's would be: a new venture, its price, its wage.)
     const own = fromSkip && isHisOrder(fields.action, orders);
     const skip = fromSkip && !own;
@@ -902,6 +953,9 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       const wanted = String(fields.openin).split(/;| and /i).map((one) => oneLine(one, 60)).filter((one) => whereSaid(one));
       if (wanted.length) { next.openIn = [...list(base.openIn), ...wanted]; notes.push(`${base.name}: to open in ${wanted.join(" and ")} at the next count`); }
     }
+    // What it is known for (firmKnown.js), and those of his that supply it, by their exact names: "Zed's Farm, Aldwych Freight", or none.
+    if (!skip && fields.knownfor !== undefined && knownSaid(fields.knownfor) !== null) next.known = knownSaid(fields.knownfor);
+    if (!skip && fields.suppliedby !== undefined) next.suppliedBy = /^(none|no|nobody|-)$/i.test(fields.suppliedby.trim()) ? [] : [...new Set([...list(next.suppliedBy), ...fields.suppliedby.split(/[,;]/).map((name) => findVenture(v, name)?.id).filter(Boolean)])];
     if (!skip && fields.builton !== undefined) next.builtOn = /^(none|no|nothing|-)$/i.test(fields.builton.trim()) ? "" : fields.builton;
     // Handed to its manager ("auto: yes", "run by JAX: yes") or taken back ("no"); "run by: JAX" hands it over too.
     if (!skip && fields.auto !== undefined) {
@@ -985,6 +1039,7 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
     const made = startedOn(v, given, found);
     const before = JSON.stringify(found ? normalizeVenture(found) : null);
     v = found ? normalizeVentures({ ...v, ventures: renamedBase(v.ventures, found.name, made.name).map((venture) => (venture.id === found.id ? { ...made, id: found.id } : venture)) }) : withVenture(v, made);
+    if (found && fields.knownfor !== undefined && made.known !== found.known) v = withKnown(v, found.id, made.known || "");
     if (JSON.stringify(findVenture(v, made.name)) === before) continue;
     touched.add(found ? found.id : findVenture(v, made.name)?.id);
     notes.push(found
@@ -1084,7 +1139,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   if (!GROWING_STAGES.includes(venture.stage)) return { monthly: 0, change: 0 };
   const level = MARKETING_LEVELS[marketingOf(venture)];
   const promo = level.boost > 1 ? level.boost * (boost?.promo || 1) : 1;
-  const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * buzzGrowth(venture.buzz) * (release ? GROWTH.release * (boost?.release || 1) : 1);
+  const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * growthBy(venture) * buzzGrowth(venture.buzz) * (release ? GROWTH.release * (boost?.release || 1) : 1);
   const reach = reachOf(venture);
   // (A place or a client firm fills at its pace until it is nearly full, where an app's market thins as it goes.)
   const taken = reach > 0 ? Math.min(1, venture.audience / reach) : 0;
@@ -1157,11 +1212,11 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
   const least = Number(next.staffOrder) || 0;
   if (staffs && next.orders > 0 && !isPlace(next)) {
     const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: assignedWork(next, 7, plans, routines).work }).change : 0);
-    const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
+    const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1) * workBy(next)));
     // What a month takes with the staff it needs: what they would earn pays for them.
     const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
     const has = Number(next.staff) || 0;
-    const monthWage = (next.wage || 0) / 12;
+    const monthWage = wagePaid(next) / 12;
     const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
     const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
     const staff = Math.max(least, Math.min(needed, affordable));
@@ -1183,7 +1238,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     const needed = isClientWork(next) ? Math.max(staffNeeded(next, boost), Math.min(ahead, Math.floor(pace))) : staffNeeded(next, boost);
     if (needed > 0 || has > 0) {
       const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
-      const monthWage = (next.wage || 0) / 12;
+      const monthWage = wagePaid(next) / 12;
       const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
       const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
       const staff = Math.max(least, Math.min(needed, affordable));
@@ -1327,7 +1382,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       const last = next.openedOn || next.started || "";
       const due = !isGameDate(last) || diffGameDays(last, to) >= SITE_EVERY_DAYS;
       const asked = next.opening || 0;
-      const wants = asked || (next.auto && !control.staff && due && monthlyIncome(next, boost) > next.costs && next.audience >= next.sites * kind.holds * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
+      const wants = asked || (next.auto && !control.staff && due && monthlyIncome(next, boost) > next.costs && next.audience >= roomIn(next) * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
       const opens = Math.min(wants, kind.most - next.sites, has === Infinity ? wants : Math.floor((has * (asked ? 1 : SITE_FUNDS)) / kind.siteCost));
       if (opens > 0) {
         next.sites += opens;
@@ -1451,7 +1506,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const trade = live ? businessTrade(next, liveDays, average, { gained, boost, post: cappedPost }) : null;
     const gross = trade ? trade.revenue : 0;
     // Existing development staff and fixed costs still apply before launch; new manager staffing applies from launch.
-    const wageDue = (v, n) => (Number(v.staff) || 0) * (v.wage || 0) * n / 365;
+    const wageDue = (v, n) => (Number(v.staff) || 0) * wagePaid(v) * n / 365;
     const wages = post("payroll", launchedNow && run && !(ai && !isPlace(next)) && beforeManager.staff !== next.staff
       ? wageDue(beforeManager, days - liveDays) + wageDue(next, liveDays) : wageDue(next, days));
     const fixed = venture.stage === "closed" ? 0 : post("fixed", next.costs * months);
@@ -1558,6 +1613,11 @@ const abroadSaid = (venture, all, owners) => {
   const said = [...there.map((one) => `${one.country} (${one.name}): ${one.audience.toLocaleString("en-GB")} ${unitOf(one)}${isPlace(one) ? `, ${one.sites} location${one.sites === 1 ? "" : "s"}` : ""}, ${Number(one.staff) || 0} staff, about ${money(monthlyIncome(one, boostOf(one, owners)) - one.costs)} a month`), ...waiting.map((one) => `${one}: opens at the next count`)];
   return said.length ? `ABROAD, each run by a manager there: ${said.join("; ")}` : "";
 };
+// What it is known for, who supplies it, in a few words.
+const knownSaidOf = (venture, all, owners) => {
+  const from = suppliersOf({ ventures: all }, venture), saved = from.length ? suppliedIn({ ventures: all }, owners)[venture.id]?.saved || 0 : 0;
+  return [KNOWN[venture.known] ? `known for: ${KNOWN[venture.known].label.toLowerCase()}` : "", from.length ? `supplied by ${from.map((one) => one.name).join(" and ")}, his too${saved ? `, saving it ${money(saved)} a month` : ""}` : ""].filter(Boolean).join("; ");
+};
 const ventureLine = (saved, { plans = [], routines = null, owners = null, days = 0, manager = "", all = [] } = {}) => {
   const venture = withAiStaff(saved, routines);
   const out = venture.releases.filter((rel) => rel.status === "out" && !isLaunch(rel));
@@ -1591,11 +1651,12 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
   const parts = [
     venture.country ? `in ${venture.place && venture.place !== venture.country ? `${venture.place}, ` : ""}${venture.country}` : "",
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
+    knownSaidOf(venture, all, owners),
     venture.builtOn ? `built on ${venture.builtOn}: it starts from all that one can do, and some of its people come over to this one once it is out, which the game counts` : "",
     beforeLaunch(venture) ? `${venture.stage}: NOT OUT YET, ${launchText(venture)}. Nobody but him and those he shows it to has it` : `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${place ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its locations hold` : isClientWork(venture) ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its people can handle` : venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
-    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${typed.holds.toLocaleString("en-GB")}, ${typed.siteStaff} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
+    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${Math.round(roomIn(venture) / venture.sites).toLocaleString("en-GB")}, ${typed.siteStaff} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
     isClientWork(venture) && venture.audience >= reachOf(venture) ? "its people are full: it takes on no more clients until it hires" : "",
     priceOver(venture) > 1.05 ? "charges more than people think it worth: it wins fewer and loses more" : "",
     `quality ${venture.quality}/100; momentum ${venture.momentum}`,
@@ -1641,6 +1702,8 @@ const ADVISOR_GRAMMAR = [
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | tiers: <every price tier it has, cheapest first, each with its price a month: Free 0, Premium 5, Pro 12> (an app or online business; the game works out how many are on each and moves them, so never give numbers of people) | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Abroad: open in: <a country, or a city in it>, on one that is out: it opens there too, paid for at the next count, with a manager of its own. One begun abroad from the first day: country: <that country>, on its add line.",
+  "known for: <cheap, the best, good to work for, not to be crossed or none, his word> | supplied by: <companies of his that supply it, for lower costs>.",
+  "BUYING a firm, with its people, places and customers: [VENTURE] buy | kind: <a place, client work, shop, or a supplier: food, logistics, energy, pharma, robotics, semiconductors, telecoms, aerospace, media, banking, property> | in: <country or city> | size: <small, medium or large> | owner: <his company that pays, or him>. The game names it, prices it and takes the money: say neither.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "A new one built on another of his (its technology, its customers): built on: <that one's exact name>. It starts nearly as good, and some of that one's people come over to it.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
