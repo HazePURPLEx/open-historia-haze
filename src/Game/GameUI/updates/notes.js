@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/movements.js, takeover.js; GameUI/power/MovementPart.jsx, TakePart.jsx (the-map, step 10; politics-rework/plan.md, "Four ways to the top").
+  {
+    id: "2026-12-movements-and-taking-it",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Start a movement, or just take it",
+      items: [
+        "Start a movement: a name, what it stands for and the town it begins in. It's in Power, under My standing. It grows from there by itself, town to town, and the map shows where it's strong.",
+        "Rallies, speeches and good deeds win it more. It can come out for a side in a vote, and once it's a party its people vote for it.",
+        "Take a country without a vote: make a demand, with whatever you have behind you. People in the streets, robots, your people inside, what they need, what they owe, a name they fear.",
+        "You see what you've got against how steady they are before you ask. They give in within days, or play for time. If they hold out, you can ask again.",
+        "Lead it yourself, or put somebody of yours in front and run it from behind. You can change who it is.",
+        "A country your own army takes is yours to run as well: its laws and its money.",
+      ],
+    }],
+  },
   // runtime/wars.js (ownArmy), hisPart.js; GameUI/power/OwnArmy.jsx (docs/integration/his-own-army/README.md).
   {
     id: "2026-12-an-army-of-your-own",

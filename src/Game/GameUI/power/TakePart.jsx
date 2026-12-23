@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { canMarchOn } from "../../../runtime/hisPart.js";
 import { takenByArmy } from "../../../runtime/leadersChanged.js";
 import { raceFor, withStand } from "../../../runtime/races.js";
 import { behindHim } from "../../../runtime/takeover.js";
@@ -34,7 +35,7 @@ export function TakePart({ world, place, when, player, round, leads, front, mine
   </article> : null;
   const made = openVotes(world, when).find((vote) => vote.race?.kind === "rule" && vote.country === place), row = { for: "rule", country: place, front: who, as };
   const { behind, answer, problem } = made ? { behind: behindHim(world, place, { date, player, as: made.race.as }) } : open ? raceFor(world, row, when) : {};
-  const armed = behind?.rows.some((one) => one.key === "guns" && one.got > 0);
+  const armed = Boolean(made) && behind.rows.some((one) => one.key === "guns" && one.got > 0) && canMarchOn(world).includes(place);
   const identities = (world?.character?.identities || []).map((one) => one.name).filter(Boolean);
   return <article className="ohc-card oh-stand">
     <small>Take it</small>
