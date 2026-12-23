@@ -527,7 +527,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What should happen:** compare with the end of the last skip. A new leader is a line of its own ("A new leader: Support starts again at 42"), not a rise.
 
 ### B-57 · P3 · The same event is told as new twice
-- **State:** open, for Claude C
+- **State:** Ready, `fix/told-as-new` `f0e6ff19` (Claude C). The causes are the game's own; which of them it was in that game is not known: `docs/integration/told-as-new/README.md`
 - **Found by:** Claude A, 23 Dec 02:15, the same game. **Confirmed by:** nobody else yet
 - **What happens:** Clemency's long profile of him runs on 25 June, travels on 2 and 11 July, and runs for the first time again on 16 July.
 - **Not known:** whether it is a storyline still open, her card, or only the model. Look at what the skip was told of her.
