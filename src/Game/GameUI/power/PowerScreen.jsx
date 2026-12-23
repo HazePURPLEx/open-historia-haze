@@ -12,6 +12,7 @@ import { countryView2, mapKnown } from "../../../runtime/regions/index.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { countryView } from "../../../runtime/countryTold.js";
 import { withSumsBegun } from "../../../runtime/countrySums.js";
+import { ADVISOR_PROMPT_EVENT } from "../../../runtime/quickCommands.js";
 import { ensureScreenStyles } from "../characterScreen.jsx";
 import { useUnseenEventIds } from "../useUnseenEvents.js";
 import { GovernmentPanel } from "../government.jsx";
@@ -46,6 +47,8 @@ export function PowerScreen({ onClose }) {
   useEffect(() => { ensureScreenStyles(); }, []);
   useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
   useEffect(() => { kept = at; }, [at]);
+  // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
+  useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
   const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], player }), [date, player]);
   // (Kept from one drawing to the next by the compiler: worked out again only for another world, country or day.)
   const place = `${at.place || home || FIRST}`, view = world ? powerView(world, place, when) : null;
