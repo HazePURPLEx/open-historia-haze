@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Candlelight</title>
+<meta name="claude:search" content="A moving room for a game's evening scene: two shadows on a candlelit wall, then silk sheets that move with the rhythm you set by dragging or with a slider. The candle grows as it builds, time can slow or run backwards, and it ends in morning light. No people are shown.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,500&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff4e4;--soft:#e6cfb4;--gold:#e0ad55}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#140807;color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;inset:0 0 auto;display:flex;gap:10px;align-items:flex-start;padding:16px 18px;pointer-events:none}.top>*{pointer-events:auto}
+.who{margin-right:auto;text-shadow:0 1px 10px rgba(0,0,0,.7)}.who b{display:block;font-size:20px;font-weight:700;line-height:1.2}.who span{color:var(--soft);font-weight:600;font-size:14.5px}
+.pill{background:rgba(20,8,7,.62);border:1px solid rgba(255,244,228,.24);border-radius:999px;min-height:44px;padding:6px 16px;font-weight:600;font-size:15px;white-space:nowrap}
+.pill[aria-pressed=true]{border-color:var(--gold);color:#ffdb9c}select.pill option{background:#1c0d0b}
+#snd{flex:none}#who{flex:0 1 auto}
+#words{position:fixed;left:0;right:0;bottom:176px;padding:0 24px;text-align:center;text-shadow:0 2px 16px rgba(10,2,2,.85),0 0 3px rgba(10,2,2,.6);pointer-events:none}
+#words p{margin:0 auto;max-width:34rem;font-size:17px;font-weight:500;color:#ffeeda}
+#words q{display:block;margin:8px auto 0;max-width:22em;quotes:none;font:italic 500 clamp(30px,6.4vw,52px)/1.12 Newsreader,Georgia,serif}
+#words i{font-style:inherit;opacity:0;animation:say .6s forwards}#words.gone{opacity:0;transition:opacity 1.1s}
+@keyframes say{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}#words i{display:inline-block;white-space:pre}
+.bar{position:fixed;inset:auto 0 0;padding:14px 18px 20px;display:grid;gap:12px;justify-items:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.row .pill{min-height:50px;padding:6px 20px;font-size:16px}
+.row .gold{background:var(--gold);border-color:var(--gold);color:#22100a;font-weight:700}
+.pace{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:min(520px,100%);background:rgba(20,8,7,.62);border-radius:999px;padding:4px 20px;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,244,228,.34)}input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,244,228,.34)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-12px;border-radius:50%;background:var(--gold);border:0}input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--gold);border:0}
+.note{margin:0;font-size:13.5px;color:var(--soft);text-align:center;text-shadow:0 1px 6px #000;max-width:36rem}
+#none{position:fixed;inset:30% 24px auto;text-align:center;font-size:18px}
+@media(max-width:600px){#words{bottom:190px}.top{padding:12px}.pill{padding:6px 11px;font-size:14px}.top{gap:7px}.row .pill{padding:6px 16px}}
+@media (prefers-reduced-motion:reduce){#words i{animation:none;opacity:1}}
+</style></head><body>
+<canvas id="c" aria-label="Silk sheets by candlelight"></canvas>
+<p id="none" hidden>This browser can't draw the room. Try it in Chrome or on your computer.</p>
+<div class="top"><div class="who"><b id="name"></b><span id="mood"></span></div>
+<select class="pill" id="who" aria-label="Who you're with"></select><button class="pill" id="snd" aria-pressed="false">Sound off</button></div>
+<div id="words" aria-live="polite"></div>
+<div class="bar"><div class="row" id="row"></div>
+<label class="pace" id="pace" hidden><span>Slow</span><input type="range" id="sl" min="0" max="1" step="0.01" value="0" aria-label="Pace, slow to hard"><span>Hard</span></label>
+<p class="note" id="note"></p></div>
+<script type="module">
+import { createRoom } from "./room.js"; import { newNight, tap, flow, movesOf, labelOf, moodOf, endOf } from "./scene.js";
+const $ = (id) => document.getElementById(id), still = matchMedia("(prefers-reduced-motion:reduce)");
+// Made-up people and stand-in words. In the game she is his own, and his AI writes what she says.
+const PEOPLE = [{ name: "Nadia", tab: "New to you", ease: 8, hair: "long", tall: .97, way: "shy", loves: ["lap", "hands"], nopes: ["behind"] }, { name: "Isla", tab: "A few nights in", ease: 45, hair: "curly", tall: .95, way: "playful", loves: ["behind", "neck"], nopes: ["wall"] }, { name: "Claire", tab: "Knows you well", ease: 90, hair: "up", tall: 1, way: "bossy", loves: ["top", "tease"], nopes: ["side"] }];
+let room = null; try { room = createRoom($("c")); } catch { room = null; } if (!room) { $("none").hidden = false; }
+let at = 0, s, past = [], saidAt = 0, due = 0, dragged = false, back = 0, morning = false, sound = null, kissed = 0;
+const clean = () => ({ together: 0, close: 0, pace: 0, heat: 0, sore: 0, dawn: 0, lit: 1, hold: 1, still: 0 });
+const start = () => { s = newNight(PEOPLE[at], (Date.now() % 1e6) + 3); past = []; morning = false; $("sl").value = 0; room?.set(clean()); kissed = 0; room?.stand("apart", { hair: PEOPLE[at].hair, tall: PEOPLE[at].tall }); say("", ""); draw(); };
+const say = (does, says) => { const w = $("words"); w.className = ""; w.replaceChildren(); if (does) { const p = document.createElement("p"); p.textContent = does; w.append(p); } if (says) { const q = document.createElement("q"); says.split(" ").forEach((word, i) => { const x = document.createElement("i"); x.textContent = word + " "; x.style.animationDelay = `${i * (s.pace > 2 ? 70 : 120)}ms`; q.append(x); }); w.append(q); } saidAt = performance.now(); };
+const hear = (before) => { const f = s.feed.at(-1); if (s.feed.length === before.feed.length || !f) return; const l = f.lines.at(-1) || {}; say([f.did && !dragged ? f.did : "", l.does].filter(Boolean).join(" "), l.says); };
+const act = (move) => { const before = s; if (s.phase === "start") { kissed = performance.now(); room?.stand({ kiss: "kiss", dance: "dance", closer: "down", quick: "down" }[move] || "hold"); } if (s.phase === "close") past.push(s); s = tap(s, move); after(before); hear(before); draw(); };
+const after = (before) => { if (s.hers > before.hers || s.his > before.his) { room?.burst(); sound?.swell(); } if (past.length > 40) past.shift(); due = performance.now() + 2600; };
+const chip = (label, run, gold) => { const b = document.createElement("button"); b.className = "pill" + (gold ? " gold" : ""); b.textContent = label; b.onclick = run; return b; };
+function draw() {
+  const close = s.phase === "close"; $("name").textContent = PEOPLE[at].name; $("mood").textContent = morning ? "The next morning" : s.over ? "Asleep" : moodOf(s); $("pace").hidden = !close || s.hurt; const row = [];
+  if (morning) row.push(chip("Another night", () => { PEOPLE[at] = { ...PEOPLE[at], ease: endOf(s).ease, learned: s.learned }; start(); }, true));
+  else if (s.over) { /* the candle goes out */ }
+  else if (s.phase === "start") { const m = movesOf(s); row.push(chip(labelOf(s, m.now), () => act(m.now), true)); for (const x of ["dance", "quick"]) if (x !== m.now) row.push(chip(labelOf(s, x), () => act(x))); }
+  else if (close) { const m = movesOf(s); if (m.now !== "keep") row.push(chip(m.now.includes(":") ? `${labelOf(s, m.now)} (she asked)` : labelOf(s, m.now), () => act(m.now), true)); if (!s.hurt) row.push(chip("Slow Time", () => act("slowtime"))); if (past.length > 1) row.push(chip("Rewind", rewind)); }
+  else { const m = movesOf(s); row.push(chip(labelOf(s, m.now), () => act(m.now), true)); for (const x of ["again", "sleep"]) if (m.main.includes(x)) row.push(chip(labelOf(s, x), () => (x === "sleep" ? sleep() : act(x)))); }
+  requestAnimationFrame(() => { $("words").style.bottom = `${document.querySelector(".bar").offsetHeight + 10}px`; });
+  $("row").replaceChildren(...row); $("note").textContent = s.phase === "start" && !s.feed.length ? "She's made up, and so are her words here. In the game your AI writes them." : close && !dragged && !s.hurt ? "Drag the sheets, or use the slider, to set the rhythm. Leave it and it carries on." : "";
+}
+const rewind = () => { s = structuredClone(past[Math.max(0, past.length - 5)]); past = past.slice(0, -5); back = performance.now() + 1900; room?.set({ hold: -2.2 }); say("You take it back. She won't remember. You will.", "Have we... done this before?"); due = performance.now() + 4200; draw(); };
+const sleep = () => { act("sleep"); room?.set({ lit: 0, still: 1, heat: 0 }); say("You blow out the candle.", ""); draw(); setTimeout(() => { if (!s.over) return; morning = true; room?.set({ dawn: 1 }); say("Her side of the bed is still warm. Your phone lights up.", endOf(s).text); draw(); }, still.matches ? 900 : 4200); };
+// His hand on the sheets: they go where it goes, and how fast it goes back and forth is the pace.
+{
+  let down = null, way = 0, turn = 0, far = 0; const c = $("c");
+  c.onpointerdown = (e) => { if (s.phase !== "close" || s.hurt) return; down = [e.clientX, e.clientY]; far = 0; way = 0; turn = performance.now(); try { c.setPointerCapture(e.pointerId); } catch { /* a pen or an old browser */ } };
+  c.onpointermove = (e) => { if (!down) return; const h = c.clientHeight, x = (e.clientX - down[0]) / h, y = -(e.clientY - down[1]) / h, cap = (v) => Math.max(-.30, Math.min(.30, v * 1.15)); room?.pull([cap(x), cap(y)]); const along = Math.abs(x) > Math.abs(y) ? x : y, d = along - far; if (Math.abs(d) < .012) return; const now = Math.sign(d); if (way && now !== way) { const t = performance.now(), half = (t - turn) / 1000; turn = t; if (half < 2.2) { dragged = true; setPace(Math.max(0, Math.min(1, (1 / (2 * half) - .35) / 1.35))); } } way = now; far = along; };
+  c.onpointerup = c.onpointercancel = () => { if (!down) return; down = null; room?.pull(null); draw(); };
+}
+let want = 0; const setPace = (v) => { want = want + (v - want) * .5; $("sl").value = want; notch(); };
+const notch = () => { if (s.phase !== "close" || s.hurt) return; const to = 1 + Math.round(want * 2); if (to === s.pace) return; const before = s; past.push(s); while (s.pace !== to && s.phase === "close" && !s.hurt) { const was = s.pace; s = tap(s, to > s.pace ? "harder" : "slower"); if (s.pace === was) break; } after(before); hear(before); draw(); };
+$("sl").oninput = () => { want = Number($("sl").value); }; $("sl").onchange = () => { dragged = true; notch(); };
+PEOPLE.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.tab; $("who").append(o); }); $("who").onchange = () => { at = Number($("who").value); start(); };
+// Rain, cloth, a heart and a low chord, made here: no sound files.
+const makeSound = () => {
+  const a = new (window.AudioContext || window.webkitAudioContext)(), out = a.createGain(); out.gain.value = 0; out.connect(a.destination); out.gain.linearRampToValueAtTime(.9, a.currentTime + 1.5);
+  const n = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const hiss = (type, f, q, g) => { const b = a.createBufferSource(); b.buffer = n; b.loop = true; const k = a.createBiquadFilter(); k.type = type; k.frequency.value = f; k.Q.value = q; const v = a.createGain(); v.gain.value = g; b.connect(k).connect(v).connect(out); b.start(0, Math.random() * 2); return v; };
+  hiss("lowpass", 750, .3, .055); const cloth = hiss("bandpass", 2100, .6, 0), low = hiss("lowpass", 160, .6, 0); const pad = a.createGain(); pad.gain.value = 0; const lp = a.createBiquadFilter(); lp.frequency.value = 420; lp.connect(pad).connect(out); for (const [f, g] of [[73.4, .5], [110, .4], [146.8, .28], [174.6, .24], [220.6, .12]]) { const o = a.createOscillator(); o.type = "triangle"; o.frequency.value = f; const v = a.createGain(); v.gain.value = g; o.connect(v).connect(lp); o.start(); }
+  const thump = (t, g) => { const o = a.createOscillator(), v = a.createGain(); o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(40, t + .12); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0008, t + .2); o.connect(v).connect(out); o.start(t); o.stop(t + .24); }; let next = a.currentTime + .3;
+  return { close: () => a.close(), swell: () => { pad.gain.cancelScheduledValues(a.currentTime); pad.gain.setTargetAtTime(.30, a.currentTime, .25); pad.gain.setTargetAtTime(.05, a.currentTime + 1.2, 1.4); }, tick: (speed, heat, slow) => { const t = a.currentTime; cloth.gain.setTargetAtTime(Math.min(.20, speed * .16), t, .05); low.gain.setTargetAtTime(Math.min(.5, speed * .34), t, .06); pad.gain.setTargetAtTime(.035 + heat * .10, t, 1.2); lp.frequency.setTargetAtTime(380 + heat * 900, t, 1.5); if (next < t + .1) { const gap = 60 / (66 + heat * 78) * (slow ? 2.6 : 1), g = .22 + heat * .5; thump(next, g); thump(next + gap * .3, g * .6); next = Math.max(next, t) + gap; } } };
+};
+$("snd").onclick = () => { if (sound) { sound.close(); sound = null; } else { try { sound = makeSound(); } catch { sound = null; } } $("snd").setAttribute("aria-pressed", Boolean(sound)); $("snd").textContent = sound ? "Sound on" : "Sound off"; };
+const frame = (t) => {
+  requestAnimationFrame(frame); if (!s) return; const close = s.phase === "close";
+  if (close && !s.hurt && t > due && !document.hidden) { const before = s; past.push(s); s = flow(s); if (s === before) past.pop(); after(before); due = t + (s.quick ? 1900 : 3100 - s.pace * 300) * (s.slow ? 1.7 : 1); hear(before); if (Math.round(want * 2) + 1 !== s.pace && s.phase === "close") { want = (s.pace - 1) / 2; $("sl").value = want; } draw(); }
+  if (back && t > back) back = 0;
+  if (kissed && s.phase === "start" && s.last === "kiss" && t - kissed > 5200) { kissed = 0; room?.stand("hold"); }
+  if (s.phase === "start" && s.feed.length && room && s.asked === "kiss") room.stand("hold");
+  const heat = close ? Math.max(s.her, s.him) / 100 : 0; if (!s.over) room?.set({ together: s.phase === "start" ? 0 : 1, close: s.phase === "start" ? Math.min(1, s.warm / 3) : 1, pace: close ? want : 0, heat, sore: s.hurt ? 1 : 0, still: close ? 0 : s.phase === "start" ? 0 : 1, lit: 1, dawn: 0, ...(back ? {} : { hold: s.hurt ? .04 : s.slow ? .22 : 1 }) });
+  if (saidAt && t - saidAt > 5200 && close && !s.hurt) { $("words").className = "gone"; saidAt = 0; }
+  room?.frame(t, { quiet: still.matches }); sound?.tick(room?.speed || 0, heat, s.slow);
+};
+start(); requestAnimationFrame(frame);
+</script></body></html>
