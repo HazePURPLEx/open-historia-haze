@@ -1,0 +1,54 @@
+/*! Open Historia — a vote, province by province © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Where a vote (votes.js) has provinces with real results of their own, each has its own shares: as it really voted, by how far the
+// whole country stands from how it really went. They add up to the country's by the votes cast there. Pure.
+import { getPoliticalProfile } from "../politicalActors.js";
+import { sharesOf, votesOf } from "../votes.js";
+import { compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
+import { regionsOf } from "./kept.js";
+import { realCountry, realProvince, realVote } from "./real.js";
+import { list } from "./words.js";
+
+const SHOWN = 30; // days a result stays on the map
+// The country's own shares: its result's, or where it stands.
+const nationalShares = (vote, world) => (vote.result ? vote.sides.map(({ name }) => ({ name, share: vote.result.shares[name] })) : sharesOf(vote, world));
+// { cast, at: Map(id → [{ name, share }]) } for a vote with results by province, or one held in some of them; null for any other.
+export const voteByProvince = (world, vote, from) => {
+  const real = realVote(from, vote.id), country = realCountry(from);
+  if (!real || !country) return null;
+  const all = nationalShares(vote, world), at = new Map(), cast = new Map();
+  if (real.only) { for (const name of real.only) at.set(`${from}|${name}`, all); return { at, cast, only: true }; }
+  const rows = Object.entries(country.provinces).map(([name, one]) => ({ id: `${from}|${name}`, votes: Object.fromEntries(Object.entries(real.sides).map(([side, key]) => [side, one[key]])) }))
+    .map((one) => ({ ...one, cast: Object.values(one.votes).reduce((sum, n) => sum + n, 0) }));
+  const everybody = rows.reduce((sum, one) => sum + one.cast, 0), then = Object.fromEntries(vote.sides.map(({ name }) => [name, (100 * rows.reduce((sum, one) => sum + one.votes[name], 0)) / everybody]));
+  // What was done in one place moves that place, and comes off the rest: the country's own number has it already.
+  const pushed = localPushes(vote, from), pull = Object.fromEntries(vote.sides.map(({ name }) => [name, rows.reduce((sum, one) => sum + (pushed.get(one.id)?.[name] || 0) * one.cast, 0) / everybody]));
+  const kept = regionsOf(world).votes[vote.id];
+  for (const one of rows) {
+    cast.set(one.id, one.cast);
+    const said = kept?.[one.id];
+    const now = said ? vote.sides.map(({ name }) => ({ name, share: said[name] ?? 0 }))
+      : all.map(({ name, share }) => ({ name, share: Math.max(0.5, (100 * one.votes[name]) / one.cast + share - then[name] + (pushed.get(one.id)?.[name] || 0) - pull[name]) }));
+    const sum = now.reduce((total, side) => total + side.share, 0) || 1;
+    at.set(one.id, now.map((side) => ({ name: side.name, share: (100 * side.share) / sum })));
+  }
+  return { at, cast, only: false };
+};
+// Pushes that were for one place alone, in points of that place's own vote: { "<id>": { "<side>": points } }.
+const localPushes = (vote, from) => {
+  const at = new Map();
+  for (const push of list(vote.pushes)) if (push.in && realProvince(`${from}|${push.in}`)) {
+    const id = `${from}|${push.in}`, mine = at.get(id) || {}, others = vote.sides.filter(({ name }) => name !== push.side);
+    mine[push.side] = (mine[push.side] || 0) + push.local;
+    for (const { name } of others) mine[name] = (mine[name] || 0) - push.local / others.length;
+    at.set(id, mine);
+  }
+  return at;
+};
+// The votes of a country with something to show on the map on a day: open, or not long over. The next one first.
+export const votesHere = (world, country, from, { date = "", beats = [] } = {}) => (isGameDate(date) ? votesOf(world, beats) : [])
+  .filter((vote) => vote.country === country && (vote.result ? (diffGameDays(vote.result.date, date) ?? 0) <= SHOWN : compareGameDates(vote.date, date) > 0))
+  .sort((a, b) => Boolean(a.result) - Boolean(b.result) || compareGameDates(a.date, b.date))
+  .map((vote) => ({ vote, here: voteByProvince(world, vote, from) })).filter(({ here }) => here);
+export const aheadIn = (shares) => [...shares].sort((a, b) => b.share - a.share)[0];
+// The colour a side is drawn in: its party's, where one of its name has one.
+export const colourOf = (world, country, name) => list(getPoliticalProfile(world, country)?.parties).find((party) => party.name === name)?.color || "";
