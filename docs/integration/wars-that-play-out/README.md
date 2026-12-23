@@ -13,6 +13,7 @@ A war is worked out by the game, day by day, inside a time skip. Every country h
 | What the story, the Advisor, the pages and the cards are told; the `army` lines the story writes | new `src/runtime/warsTold.js` |
 | Politics, Wars | new `src/Game/GameUI/power/WarsTab.jsx` |
 | Stripes on land being fought over | `useWorldState.js` |
+| What its army is like, on The country (the old sheet's military numbers, by `stats/old-stats.md`) | `CountryTab.jsx` |
 | A country renamed or gone keeps its war and its army | new `server/warsPolity.js` |
 | The old war engine and the War Room, off in a game played as one person | `warsPlayOut()` in `gameFeatures.js` |
 
@@ -66,4 +67,4 @@ No new requests. No change to money. New in the save: `world.forces`, and `fight
 - His part in a war (orders through JAX, sending help, an army of his own) is piece 6. When it's built, `wars` and `forces` must join `MOMENT_SECTIONS` in `rewind.js`.
 - Whether the story tells a war well only shows with the real AI, which hasn't been used.
 
-![The Wars page](page-desktop.webp) ![On a phone](page-phone.webp) ![Taken and fought over](map-desktop.webp) ![On a phone](map-phone.webp) ![What changed](what-changed-desktop.webp) ![On a phone](what-changed-phone.webp) ![The notice](notice-desktop.webp) ![On a phone](notice-phone.webp)
+![The Wars page](page-desktop.webp) ![On a phone](page-phone.webp) ![Taken and fought over](map-desktop.webp) ![On a phone](map-phone.webp) ![What changed](what-changed-desktop.webp) ![On a phone](what-changed-phone.webp) ![The country](country-desktop.webp) ![On a phone](country-phone.webp) ![The notice](notice-desktop.webp) ![On a phone](notice-phone.webp)

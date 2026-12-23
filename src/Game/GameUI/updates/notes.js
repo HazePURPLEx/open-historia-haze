@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Wars play out by themselves",
       items: [
-        "Every country has a real army now, by its true size in 2016. When a war starts, the game works it out day by day: who's stronger, who comes to help, and who has had enough.",
+        "Every country has a real army now, by its true size in 2016. The country page says what yours is like. When a war starts, the game works it out day by day: who's stronger, who comes to help, and who has had enough.",
         "It's the same war however you skip, and there's no luck in it.",
         "Your Actions beat all of it. Write that a city falls or that a war ends, and it does. The war goes on from there.",
         "Allies bound by treaty come in by themselves, each when their army can get there. Nobody enters a country with nuclear weapons unless you write it.",

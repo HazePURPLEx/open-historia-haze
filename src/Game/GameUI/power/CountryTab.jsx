@@ -9,6 +9,7 @@ import { electionObligationOf, electionScheduleLabel } from "../../../runtime/el
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { leaderOf } from "../../../runtime/leadersChanged.js";
+import { armyOf, armyText } from "../../../runtime/warForces.js";
 import "../politics/politics.css";
 import "./country.css";
 
@@ -61,5 +62,6 @@ export function CountryTab({ world, place }) {
       {inPower && <div className="pol-line">In power<b data-no-translate>{inPower}</b></div>}
       {electionDay(government) && <div className="pol-line">Next election<b data-no-translate>{electionDay(government)}</b></div>}
     </article>
+    <article className="ohc-card"><small>Armed forces</small><p data-no-translate>{armyText(armyOf(world, place))}</p></article>
   </div>;
 }
