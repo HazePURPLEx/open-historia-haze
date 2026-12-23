@@ -20,7 +20,7 @@
 | **Science** | Research, inventions, AIs, robots, projects |
 | **Plan** | The week, Actions, what you've promised, what's coming |
 
-## The pictures (with him from 21:50, 23 December; no yes yet)
+## The pictures (with him from 21:35, 23 December; no yes yet)
 A page he can press, every link on it working: [page/](page/) (open `index.html` through any small web server). Names and figures are made up.
 
 ![People](1-people.png)
