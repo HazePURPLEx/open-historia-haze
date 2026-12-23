@@ -10,6 +10,7 @@
 //
 // By a line's named parts alone: his words are never read. Pure.
 import { fortuneOf, withMoneyOut } from "./character.js";
+import { withFormation } from "./formations.js";
 import { isGameDate } from "./gameDates.js";
 import { CAN, comingOf, COUNT_MOST, GOOD, normalizeUnit, normalizeUnits, readyOf, readyOn, slugOf, UNIT_KINDS, unitNamed, UNITS_MOST, unitTerms, WAYS } from "./units.js";
 
@@ -74,6 +75,6 @@ export const withUnitsGone = (world, name, many = "", { away = 0 } = {}) => {
 };
 // What his Actions made and let go in a skip (warsTold.js splitArmyLines), on the world the turn leaves: { world, problems }.
 export const settleUnits = (world, player, rows) => (Array.isArray(rows) ? rows : []).reduce((state, row) => {
-  const done = row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
+  const done = row.do === "form" ? withFormation(state.world, row.formation, []) : row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
   return { world: done.world, problems: done.problem ? [...state.problems, done.problem] : state.problems };
 }, { world, problems: [] });

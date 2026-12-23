@@ -27,7 +27,8 @@
 //
 // Fighters he designed (units.js) bring what they are good at with them, on their row of `help`: how much they count for going forward
 // and standing (`go`, `stay` in strengthOf), how far the front goes in a day and how fast a town falls, each by how much of their side
-// they are, and how fast they themselves wear. A side with none of them fights as it always did.
+// they are, and how fast they themselves wear. A side with none of them fights as it always did. So does the way a formation of his fights
+// (formations.js): more places at once, one place faster, round the back, dug in, or kept back till it is needed.
 //
 // Who holds a region stays where it is for the whole game (regionOwnershipOverrides, regionSovereigntyOverrides). A war reads its
 // two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
@@ -38,6 +39,7 @@ import { defendersOf } from "./alliances.js";
 import { crisesOf, sumsOf, withSumsAt, withSumsBegun } from "./countrySums.js";
 import { armyOf, weightOf, withArmies, worthOf } from "./warForces.js";
 import { contractsOf } from "./stateContracts.js";
+import { CUT_OFF, goesIn, PLACES, ROUND, shapeOn, standsIn, THROUGH, waits, wearsIn } from "./formations.js";
 import { cityOf, doesIt, HEALS, hiddenOf, holdsOf, paceOf, wearsOf } from "./units.js";
 import { kmApart } from "./warLand.js";
 import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
@@ -59,6 +61,7 @@ export const QUIET = 180;  // days with no ground taken: it costs nobody anythin
 const TALKS = 30;          // days from asking for peace to having it
 const HIS_WEAR = 2;        // a few of his in the thick of it wear faster than an army that takes turns: about four months
 const OWN_WEAR = 1;        // and a whole army of his takes turns, as any other
+const WINNING = 1.2, TIRED = 60; // ahead by this much, nobody waiting is needed; nor while those in front are fresher than that
 const SENT_HOME = 30;      // what is his comes home by itself when it is this worn
 const STRAIT = 400;        // km of sea a country's own islands are still part of it across
 // How much of its own land a country has lost, and what that does to its leader each month.
@@ -164,26 +167,28 @@ const armedOf = (world, who, date) => {
 // His own army, as a country's is: what he has sent that is there, in ordinary soldiers, and how worn they are.
 export const isOwn = (war, side) => war?.own === true && side === 0;
 const isHisForce = (one) => one.side === 0 && Boolean(one.force);
-const goesOf = (row) => row.thousands;
-export const ownArmy = (fight, date, countsFor = goesOf) => {
+// (As many as there are, for telling it; and what they count for in the fight, in whatever formation they are.)
+const sentOf = (row) => row.thousands, goesOf = (row) => row.thousands * goesIn(row), staysOf = (row) => holdsOf(row) * standsIn(row);
+export const ownArmy = (fight, date, countsFor = sentOf) => {
   const there = list(fight?.help).filter((one) => isHisForce(one) && isThere(one, date)), size = there.reduce((sum, one) => sum + countsFor(one), 0);
   return { size, quality: 50, reach: 100, condition: size ? there.reduce((sum, one) => sum + countsFor(one) * one.condition, 0) / size : 100, called: 0, people: 0, nuclear: false };
 };
 // What of a side's strength going forward has something of its own to it, by how much of it that is: 1 where nothing has.
-const mixed = (fight, side, date, all, of) => 1 + list(fight.help).filter((one) => one.force?.good && one.side === side && isThere(one, date)).reduce((sum, one) => sum + ((one.thousands * one.condition) / 100) * (of(one) - 1), 0) / Math.max(0.001, all);
+const mixed = (fight, side, date, all, of) => 1 + list(fight.help).filter((one) => one.force?.good && one.side === side && isThere(one, date)).reduce((sum, one) => sum + ((goesOf(one) * one.condition) / 100) * (of(one) - 1), 0) / Math.max(0.001, all);
+const inShape = (fight, side, date, all, shape) => Math.max(0, Math.min(1, list(fight.help).filter((one) => one.side === side && shapeOn(one) === shape && isThere(one, date)).reduce((sum, one) => sum + (goesOf(one) * one.condition) / 100, 0) / Math.max(0.001, all)));
 const partThat = (fight, side, date, all, what) => Math.max(0, Math.min(1, mixed(fight, side, date, all, (one) => (doesIt(one, what) ? 2 : 1)) - 1));
 // What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.
 export const strengthOf = (world, land, war, date, { lost = landLost(world, land, war), touches = true } = {}) => {
   const fight = normalizeFight(war.fight), leads = leadsOf(war);
   return [0, 1].map((side) => {
-    const his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? holdsOf : goesOf) : armedOf(world, leads[side], date);
+    const his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : armedOf(world, leads[side], date);
     // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
     const share = his ? 1 : Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0);
     const friends = fight.came.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0)
       .map((one) => ({ who: one.who, weight: weightOf(armedOf(world, one.who, date), EFFORT[one.size], !leads.some((who) => meet(world, land, one.who, who))) }));
     const helpers = fight.help.filter((one) => one.side === side && isThere(one, date) && !(his && isHisForce(one))), helped = (countsFor) => helpers.reduce((sum, one) => sum + countsFor(one) * ((one.condition ?? 100) / 100), 0);
     const ownAs = (countsFor) => weightOf(his ? ownArmy(fight, date, countsFor) : lead, share, !touches && !holding), beside = friends.reduce((sum, one) => sum + one.weight, 0);
-    const own = ownAs(holding ? holdsOf : goesOf), help = helped(holding ? holdsOf : goesOf), go = ownAs(goesOf) + beside + helped(goesOf), stay = ownAs(holdsOf) + beside + helped(holdsOf);
+    const own = ownAs(holding ? staysOf : goesOf), help = helped(holding ? staysOf : goesOf), go = ownAs(goesOf) + beside + helped(goesOf), stay = ownAs(staysOf) + beside + helped(staysOf);
     return { lead, share, own, friends, help, go, stay, all: holding ? stay : go };
   });
 };
@@ -242,7 +247,7 @@ const worn = (fight, date, hurt = [0, 0], own = false) => {
   const home = [], help = fight.help.map((one) => {
     if (!one.force || !isThere(one, date)) return one;
     // (Nobody hits back at those nobody has found yet.)
-    const found = diffGameDays(one.from, date) >= hiddenOf(one), hit = found ? (own && isHisForce(one) ? OWN_WEAR : HIS_WEAR) * hurt[one.side] * wearsOf(one) : 0;
+    const found = diffGameDays(one.from, date) >= hiddenOf(one), hit = found ? (own && isHisForce(one) ? OWN_WEAR : HIS_WEAR) * hurt[one.side] * wearsOf(one) * wearsIn(one, fight.help, fight.aims[one.side].do !== "attack") : 0;
     const condition = Math.max(0, Math.min(100, one.condition - hit + MEND + (doesIt(one, "heal") ? HEALS : 0)));
     if (condition >= SENT_HOME) return { ...one, condition };
     home.push({ date, side: one.side, did: "home", who: one.what });
@@ -310,6 +315,15 @@ export const warDay = (world, land, war, date) => {
     const { chooses: _done, ...rest } = fight, w = strengthOf(world, land, { ...war, fight }, date, { lost, touches });
     fight = { ...rest, aims: fight.aims.map((aim, side) => (aim.do === "hold" && (side === 0 || lost[side].lost > 0) && w[side].go > w[1 - side].stay * HOME * 1.1 ? { ...aim, do: "attack" } : aim)) };
   }
+  // Those of his told to wait go in the day their side isn't winning without them, or those in front of them are worn.
+  const waiting = fight.help.filter((one) => isThere(one, date) && waits(one));
+  if (waiting.length) {
+    const without = strengthOf(world, land, { ...war, fight }, date, { lost, touches }), needs = [0, 1].map((side) => {
+      const front = fight.help.filter((one) => one.side === side && one.force?.form && !one.to && !waits(one)), sent = front.reduce((sum, one) => sum + one.thousands, 0);
+      return (fight.aims[side].do === "attack" && without[side].go <= without[1 - side].stay * HOME * WINNING) || (fight.aims[1 - side].do === "attack" && without[1 - side].go * WINNING >= without[side].stay * HOME) || (sent > 0 && front.reduce((sum, one) => sum + one.thousands * one.condition, 0) / sent < TIRED);
+    });
+    fight = { ...fight, help: fight.help.map((one) => (needs[one.side] && waiting.includes(one) ? { ...one, called: date } : one)) };
+  }
   // Its own land is being taken: a country calls people up.
   let armies = {};
   const army = (name) => armies[name] || armyOf(world, name);
@@ -330,6 +344,9 @@ export const warDay = (world, land, war, date) => {
     const back = lost[side].lost > 0 && go > stay * HOME; // one that only defends takes back its own, when it can
     if ((aim.do !== "attack" && !back) || force.condition < WORN_OUT || crisesOf(world, leads[side]).includes("loyalty")) continue;
     const ahead = go / Math.max(0.001, stay * HOME) - 1, pace = mixed(fight, side, date, go, paceOf), towns = mixed(fight, side, date, go, cityOf), crossing = touches ? 0 : partThat(fight, side, date, go, "water"), flying = partThat(fight, side, date, go, "fly");
+    const [line, spear, pincer] = ["line", "spearhead", "pincer"].map((shape) => inShape(fight, side, date, go, shape));
+    // (How much of a place's own neighbours this side has: two of them and it is being gone round, all of them and it is cut off.)
+    const round = (id) => { const beside = homes[1 - side].ids.has(id) ? homes[1 - side].near(id) : nearOf(side)(id), ours = beside.filter((other) => holder(other) === side).length; return !beside.some((other) => holder(other) === 1 - side) && ours ? CUT_OFF : ours > 1 ? ROUND : 0; };
     let places = next[side];
     // No ground beside the enemy: a landing on a coast, or over the border of a neighbour that has come in.
     if (!touches) {
@@ -344,7 +361,10 @@ export const warDay = (world, land, war, date) => {
     const goal = land.at(aim.place) ? aim.place : homes[1 - side].capital, seat = land.at(goal) || land.at(places[0]);
     const ranked = places.map((id) => ({ id, first: id === goal ? 0 : 1, begun: going[id]?.by === side ? 0 : 1, km: kmApart(land.at(id), seat) }))
       .sort((a, b) => a.first - b.first || a.begun - b.begun || a.km - b.km || (a.id < b.id ? -1 : 1));
-    const thrusts = ranked.slice(0, touches ? THRUSTS : 1 + Math.round((THRUSTS - 1) * crossing)).map(({ id }) => ({ id, by: 1 + crossing }));
+    const many = touches ? THRUSTS + Math.round(PLACES * line) : 1 + Math.round((THRUSTS - 1) * crossing);
+    // (Going round, what is nearly shut in comes first.)
+    if (pincer > 0.5) ranked.sort((a, b) => round(b.id) - round(a.id));
+    const thrusts = ranked.slice(0, Math.max(1, Math.round(many * (1 - spear)))).map(({ id }, at) => ({ id, by: (1 + crossing) * (at ? 1 : 1 + THROUGH * spear) * (pincer ? 1 + round(id) * pincer : 1) }));
     // (Those that fly go for what it is after wherever that is, as fast as there are many of them.)
     if (flying && aim.do === "attack" && !barred && holder(goal) === 1 - side && !thrusts.some((one) => one.id === goal)) thrusts.push({ id: goal, by: flying });
     for (const { id, by } of thrusts) {
@@ -406,7 +426,7 @@ const withOrder = (world, land, op, date) => {
   const war = world.wars?.[at];
   if (war && isTold(war)) return withPartTold(world, war, op, date);
   if (!war?.fight) return world;
-  if (["join", "talk", "home"].includes(op.do)) return withHisWord(world, war, op, date);
+  if (["join", "talk", "home", "shape"].includes(op.do)) return withHisWord(world, war, op, date);
   const fight = op.do === "help" ? { ...woken(war, war.fight, date), help: [...war.fight.help, { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date, ...(op.his ? { his: true } : {}), ...(op.force ? { force: op.force, condition: op.condition ?? 100 } : {}) }] }
     : { ...war.fight, aims: war.fight.aims.map((aim, side) => (side === op.side ? { ...aim, ...op.aim } : aim)), woke: date, ...(op.aim.do === "attack" && war.fight.asked ? { asked: undefined } : {}) };
   return { ...world, wars: world.wars.map((one, index) => (index === at ? { ...war, fight: normalizeFight(fight) } : one)) };
@@ -459,6 +479,7 @@ const withPartTold = (world, war, op, date) => {
 const withHisWord = (world, war, op, date) => {
   const { fight } = war, kept = (next) => ({ ...world, wars: world.wars.map((one) => (one === war ? next : one)) });
   if (op.do === "home") return kept({ ...war, fight: { ...fight, help: fight.help.map((one) => (one.force?.id === op.force.id && !one.to ? { ...one, to: date } : one)) } });
+  if (op.do === "shape") return kept({ ...war, fight: { ...fight, help: fight.help.map((one) => { if (one.force?.form?.id !== op.force.form.id || one.to) return one; const { called: _was, ...rest } = one; return { ...rest, force: { ...one.force, form: { ...one.force.form, shape: op.force.form.shape, led: op.force.form.led } } }; }) } });
   if (op.do === "talk") return fight.asked ? world : kept({ ...war, fight: noted({ ...fight, asked: { side: op.side, date } }, { date, side: op.side, did: "asked", who: leadsOf(war)[op.side] }) });
   const force = armyOf(world, op.country);
   return kept({ ...war, fight: { ...woken(war, fight, date), came: [...fight.came.filter((one) => !same(one.who, op.country)), { who: op.country, side: op.side, from: addGameDays(date, 3 + Math.round((100 - force.reach) / 10)), size: op.size || "large" }] } });
@@ -484,7 +505,7 @@ const withHisOrders = (world, land, date) => {
     const war = list(next.wars).find((one) => one.id === order.war);
     if (!war || !LIVE.has(war.status)) continue;
     const who = order.do === "join" ? order.beside : order.country, there = sideIn(war, who), side = there >= 0 ? there : list(war.fight?.came).find((one) => same(one.who, who))?.side ?? -1, leads = same(leadsOf(war)[side], order.country);
-    if (side < 0 && order.do !== "home") continue;
+    if (side < 0 && !["home", "shape"].includes(order.do)) continue;
     if (["help", "send"].includes(order.do)) next = withOrder(next, land, { do: "help", war: war.id, side, by: order.by || "", what: order.what || "", thousands: order.thousands || 0, his: true, force: order.force, condition: order.condition }, date);
     else if (["attack", "hold", "leave"].includes(order.do)) next = leads ? withOrder(next, land, { do: "order", war: war.id, side, aim: { do: order.do, ...(order.size ? { size: order.size } : {}), ...(order.place && land.ids.find((id) => same(land.at(id).name, order.place)) ? { place: land.ids.find((id) => same(land.at(id).name, order.place)) } : {}) } }, date) : withFriendTold(next, war, { ...order, side }, date);
     else next = withOrder(next, land, { ...order, side }, date);

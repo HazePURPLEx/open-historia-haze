@@ -2,6 +2,7 @@
 // The shape of world.wars[].fight (wars.js says what each part is), apart from the sums, so that the war record (warRecord.js) can
 // keep it without knowing anything of alliances or armies. Pure.
 import { isGameDate } from "./gameDates.js";
+import { formOf } from "./formations.js";
 import { makeOf } from "./units.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -19,7 +20,7 @@ export const sideOf = (value) => (value === 1 ? 1 : 0);
 // What came from outside, and what of it is his. (A war the story tells keeps his part in it alone, in the same rows: warRecord.js `part`.)
 export const helpRows = (raw) => list(raw).filter((one) => dayOf(one?.from) && num(one.thousands) !== null).map((one) => ({ side: sideOf(one.side), by: clean(one.by), what: clean(one.what), thousands: one.thousands, from: one.from,
   // His own (hisPart.js): who they are, what they were made to be good at (units.js), how worn, and the day they came home.
-  ...(one.his === true ? { his: true } : {}), ...(clean(one.force?.id) ? { force: { kind: clean(one.force.kind), id: clean(one.force.id), name: clean(one.force.name), count: num(one.force.count) ?? 0, ...makeOf(one.force) }, condition: num(one.condition) ?? 100, ...(dayOf(one.to) ? { to: one.to } : {}) } : {}) }));
+  ...(one.his === true ? { his: true } : {}), ...(clean(one.force?.id) ? { force: { kind: clean(one.force.kind), id: clean(one.force.id), name: clean(one.force.name), count: num(one.force.count) ?? 0, ...makeOf(one.force), ...formOf(one.force) }, condition: num(one.condition) ?? 100, ...(dayOf(one.called) ? { called: one.called } : {}), ...(dayOf(one.to) ? { to: one.to } : {}) } : {}) }));
 export const normalizeFight = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || !dayOf(raw.on)) return null;
   const asked = dayOf(raw.asked?.date) ? { side: sideOf(raw.asked.side), date: raw.asked.date } : null;

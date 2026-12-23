@@ -10,9 +10,10 @@
 //     going     [{ area, province, side, who, share }]: the ground being fought over, `share` how far across it whoever attacks is, 0 to 1
 //     armies    [{ who, side, lead, thousands, quality, condition, own, units }]: who is in it that day, and how many each has sent. `own`:
 //               an army of his own
-//       units   [{ id, name, badge, count, condition, does, his }], on the row of an army of his own, and on a row of his name beside a country
+//       units   [{ id, name, badge, count, condition, does, his, back?, spot?, formation? }], on the row of an army of his own, and on a row of his name beside a country
 //               he helps: his robots, his guards and the units he designed (runtime/units.js), as many as they are and not what they are
-//               worth. does: attacking | holding | coming ashore | worn
+//               worth. does: attacking | holding | coming ashore | in reserve | worn. Of a formation of his (runtime/formations.js), `formation`
+//               is { id, name, shape }, `spot` where one stands in it (front, side, back, reserve), and `back` those behind the front
 //     strikes   [{ weapon, count, down, owner, from, to, drawn }]: provinces. `drawn`: the fighting as it is drawn, no strike of the
 //               record's; the damage of a war is counted by its days
 //     said      what happened, in a line; "" for a day with nothing to tell
@@ -21,6 +22,7 @@
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
 import { EFFORT, normalizeFight } from "../warFight.js";
 import { armyOf } from "../warForces.js";
+import { waits } from "../formations.js";
 import { badgeOf } from "../hisPart.js";
 import { isOwn, isThere, leadsOf, ownArmy } from "../wars.js";
 import { regionsOf } from "./kept.js";
@@ -89,7 +91,8 @@ export const warFilm = (world, warId, { from = "", to = "" } = {}) => {
     const his = (side) => sameOnes(fight.help.filter((one) => one.force && one.side === side && isThere(one, date)).map((one) => {
       // (Fresh when they came, or as they were, and as they are now on the last day.)
       const all = Math.max(1, diffGameDays(one.from, one.to || fight.on) || 1), condition = Math.round(100 - (100 - one.condition) * Math.min(1, (diffGameDays(one.from, date) || 0) / all));
-      return { id: one.force.id, name: one.force.name, badge: badgeOf(world, one.force), count: one.force.count, condition, does: condition < WORN ? "worn" : isOwn(war, side) && !landed ? "coming ashore" : fight.aims[side].do === "attack" || crossed.has(side) ? "attacking" : "holding", his: true };
+      const { form } = one.force, waiting = waits({ ...one, called: one.called && compareGameDates(one.called, date) <= 0 });
+      return { id: one.force.id, name: one.force.name, badge: badgeOf(world, one.force), count: one.force.count, condition, does: waiting ? "in reserve" : condition < WORN ? "worn" : isOwn(war, side) && !landed ? "coming ashore" : fight.aims[side].do === "attack" || crossed.has(side) ? "attacking" : "holding", his: true, ...(form ? { spot: form.spot, formation: { id: form.id, name: form.name, shape: form.shape }, ...(waiting || form.spot === "back" ? { back: true } : {}) } : {}) };
     }));
     const armies = [...leads.map((who, side) => ({ who, side, lead: true, size: fight.aims[side].size })), ...fight.came.filter((one) => before(one.from) && !leads.includes(one.who)).map((one) => ({ who: one.who, side: one.side, lead: false, size: one.size }))]
       .map(({ who, side, lead, size }) => { if (lead && isOwn(war, side)) { const mine = ownArmy(fight, date); return { who, side, lead, own: true, thousands: Math.round(mine.size * 10) / 10, quality: mine.quality, condition: Math.round(mine.condition) }; } const force = armyOf(world, who); return { who, side, lead, thousands: Math.round(force.size * (lead && side === 1 ? Math.max(EFFORT[size], EFFORT.large) : EFFORT[size]) * 10) / 10, quality: Math.round(force.quality), condition: lead ? tired(side) : Math.round(force.condition) }; })

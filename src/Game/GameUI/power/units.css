@@ -1,5 +1,5 @@
 /*! Open Historia — designing a unit, to the picture he was shown (docs/integration/units/designer.webp). AGPL-3.0-or-later. */
-.oh-unit { --teal: #39ab98; --card: #12181e; --amber: #ffc04a; }
+.oh-power { --teal: #39ab98; --card: #12181e; --amber: #ffc04a; }
 .oh-power.oh-unit .ohc-header { border-bottom: none; padding: 1.5rem 4.6rem .4rem 1.8rem; }
 .oh-power.oh-unit h2 { font-size: 1.7rem; }
 .oh-power.oh-unit .oh-power-close { right: 1.6rem; top: 1.3rem; }
@@ -31,7 +31,7 @@
 .oh-unit-card b { font-size: 1.3rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oh-power .oh-unit-card em { color: #b9c1c8; font-size: 1rem; font-weight: 600; }
 .oh-unit-card u { background: #eef0f2; border-radius: 4px; display: block; height: .45rem; margin-top: .4rem; }
-:is(.oh-unit-map, .oh-unit-badges, .oh-army-badge) svg path { fill: currentColor; }
+:is(.oh-unit-badges, .oh-army-badge, .oh-unit-counter, .oh-unit-card) svg path { fill: currentColor; }
 :is(.oh-unit-counter, .oh-unit-card) i { color: #fff; }
 
 /* What they come to. */
@@ -76,7 +76,39 @@
 .oh-power .pol-line.oh-army-line > b { align-items: center; display: flex; flex-wrap: wrap; gap: .1rem .9rem; justify-content: flex-end; }
 .oh-power .oh-army-line .oh-power-badge { margin-left: 0; }
 
+/* A formation. */
+.oh-formations { border-top: 1px solid var(--line); margin-top: .7rem; padding-top: .8rem; }
+.oh-form-badges { display: flex; flex: none; }
+.oh-form-badges > * + * { margin-left: -1.15rem; }
+.oh-form-badges .oh-army-badge { border: 2px solid #171b20; }
+.oh-power .oh-form { gap: .9rem; }
+.oh-power .oh-form label > span { color: var(--soft); display: block; font-size: .92rem; font-weight: 600; margin-bottom: .4rem; }
+.oh-power .oh-form :is(label > input, label > select) { box-sizing: border-box; max-width: 26rem; width: 100%; }
+.oh-form .oh-unit-title { color: var(--soft); display: block; font-size: .92rem; font-weight: 600; margin-bottom: .4rem; }
+.oh-power .oh-form p { margin-top: .6rem; }
+.oh-form-map { background: #418a80; border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; height: 14.5rem; max-width: 40rem; overflow: hidden; position: relative; }
+.oh-power .oh-form-map > svg { height: 100%; left: 0; max-width: none; position: absolute; top: 0; width: 100%; }
+.oh-form-map .theirs { fill: #b88c4e; }
+.oh-form-map :is(.glow, .front) { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.oh-form-map .glow { stroke: rgba(224, 148, 66, .55); stroke-width: 16; }
+.oh-form-map .front { stroke: #f7e2b0; stroke-width: 3; }
+.oh-form-map[data-shape=wall] .front { stroke-width: 9; }
+.oh-form-map .oh-unit-counter { border-radius: 9px; border-width: 1.5px; font-size: .84rem; gap: .5rem; height: 2rem; margin: 0; max-width: 42%; padding-right: .7rem; position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+.oh-form-map .oh-unit-counter i { width: 1.9rem; }
+.oh-form-map .oh-unit-counter svg { height: 1.35rem; width: 1.35rem; }
+.oh-form-part { align-items: center; display: grid; gap: .3rem .75rem; grid-template-columns: auto minmax(6rem, 1fr) minmax(8rem, 11rem) minmax(6rem, 9rem); padding: .3rem 0; }
+.oh-form-part > b { overflow-wrap: anywhere; }
+.oh-power .oh-form-part :is(select, input) { flex: none; margin: 0; width: 100%; }
+.oh-form-war { margin-top: .8rem; }
+.oh-power .oh-form-war p { margin: 0 0 .5rem; }
+.oh-power .oh-form-war p b { color: var(--ink); }
+
 @media (max-width: 860px) {
+  .oh-form-part { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
+  .oh-form-part > b { grid-column: 2 / -1; }
+  .oh-form-part > select { grid-column: 2; }
+  .oh-form-map { height: 12.5rem; }
+  .oh-form-map .oh-unit-counter { font-size: .74rem; height: 1.75rem; }
   .oh-power.oh-unit .ohc-header { padding: .9rem 4rem .3rem 1rem; }
   .oh-power.oh-unit h2 { font-size: 1.35rem; }
   .oh-power.oh-unit .oh-power-close { right: .8rem; top: .7rem; }

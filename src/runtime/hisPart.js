@@ -22,6 +22,7 @@ import { isPowerLine, readPowerLine, SIZES } from "./powerLines.js";
 import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { armyOf, conditionWord } from "./warForces.js";
 import { normalizeWarOrders } from "./warOrders.js";
+import { formationNamed, goesIn, membersOf, normalizeFormations, waits, withFormation, withoutFormation } from "./formations.js";
 import { defenceOf, hiddenDays, hisArmies, isOwn, isThere, isTold, leadsOf, liveWars, normalizeFight, sideIn, wouldCome } from "./wars.js";
 import { HEALS_HOME, normalizeUnits, readyOf, worthGoing } from "./units.js";
 import { designOf, unitsGrammar, withUnitsGone, withUnitsMade } from "./unitsMade.js";
@@ -81,6 +82,14 @@ export const saysIn = (world, country, { date = "", beats = [], player = "" } = 
 };
 const spent = (world, id) => ({ ...world, circle: { ...world.circle, people: list(world.circle?.people).map((card) => { if (card.id !== id) return card; const { owes: _owed, ...rest } = card; return rest; }) } });
 
+// A formation he changes while it is at war fights the new way from the next day; one on its way goes in it.
+const withFormAtWar = (world, formation, date) => {
+  const orders = normalizeWarOrders(world?.warOrders), form = { ...membersOf(world, formation, formation.parts.map((part) => ({ id: part.id, free: 1 })))[0]?.form, spot: "front" }, now = (force) => ({ ...force, form: { ...force.form, name: formation.name, shape: formation.shape, led: form.led } });
+  const there = [...new Set(partsOf(world).filter((one) => !one.coming && one.force?.form?.id === formation.id && (one.force.form.shape !== formation.shape || one.force.form.led !== form.led)).map((one) => one.war))];
+  const kept = orders.filter((one) => !(one.do === "shape" && one.force?.form?.id === formation.id)).map((one) => (["send", "march"].includes(one.do) && one.force?.form?.id === formation.id ? { ...one, force: now(one.force) } : one));
+  const next = [...kept, ...there.map((war, at) => ({ id: `${newId(kept, date)}${at ? `-${at}` : ""}`, date, war, do: "shape", force: { id: formation.id, kind: "units", name: formation.name, count: 0, form } }))];
+  return next.length || orders.length ? { ...world, warOrders: normalizeWarOrders(next) } : world;
+};
 // How many of a unit of his are in a war or on their way.
 export const awayOf = (world, name) => partsOf(world).filter((one) => one.force?.kind === "units" && same(one.force.name, name)).reduce((sum, one) => sum + one.force.count, 0);
 
@@ -103,12 +112,16 @@ const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-
 // soldiers. `all`: with everybody who would come to its help; `later`: how many days
 // longer they take, where nobody finds his at first.
 export const marchOdds = (world, country, forces = []) => {
-  const yours = Math.round(forces.reduce((sum, one) => sum + one.count * one.each * (one.condition / 100), 0)), theirs = Math.round(defenceOf(world, country) * 1000), friends = wouldCome(world, country), all = Math.round(defenceOf(world, country, friends) * 1000);
+  const yours = Math.round(forces.reduce((sum, one) => sum + one.count * one.each * (one.condition / 100) * goesIn({ called: true, force: one }), 0)), theirs = Math.round(defenceOf(world, country) * 1000), friends = wouldCome(world, country), all = Math.round(defenceOf(world, country, friends) * 1000);
   return { country, yours, theirs, enough: yours > theirs, friends, all, enoughForAll: yours > all, later: hiddenDays(forces.map((one) => ({ thousands: one.count * one.each, force: one }))), nuclear: armyOf(world, country).nuclear };
 };
-export const toSend = (force, count) => ({ thousands: (count * force.each) / 1000, condition: force.condition, force: { kind: force.kind, id: force.id, name: force.name, count, ...(force.good ? { good: force.good, can: force.can } : {}) }, what: force.count === 1 ? force.name : `${count.toLocaleString("en-GB")} ${force.kind === "guards" ? `guards of ${force.name}` : force.name}` });
-// Who goes, by a line's name and count: one of them by its name, or all of what is free. [] where there is nobody.
-export const whoGoes = (world, row, date) => forcesOf(world, { date }).filter((one) => one.free > 0 && (/^(all|every|everything|everyone|the lot)?$/i.test(clean(row.name)) || same(one.name, row.name) || same(one.id, row.name))).map((one, _, all) => ({ ...one, goes: all.length > 1 ? one.free : Math.min(one.free, wholeOf(row.count, one.free)) })).filter((one) => one.goes > 0);
+export const toSend = (force, count) => ({ thousands: (count * force.each) / 1000, condition: force.condition, force: { kind: force.kind, id: force.id, name: force.name, count, ...(force.good ? { good: force.good, can: force.can } : {}), ...(force.form ? { form: force.form } : {}) }, what: force.count === 1 ? force.name : `${count.toLocaleString("en-GB")} ${force.kind === "guards" ? `guards of ${force.name}` : force.name}` });
+// Who goes, by a line's name and count: a formation, one of them by its name, or all of what is free. [] where there is nobody.
+export const whoGoes = (world, row, date) => {
+  const formation = formationNamed(world, row.name), forces = forcesOf(world, { date });
+  return formation && !forces.some((one) => same(one.name, row.name)) ? membersOf(world, formation, forces) : freeOnes(forces, row);
+};
+const freeOnes = (forces, row) => forces.filter((one) => one.free > 0 && (/^(all|every|everything|everyone|the lot)?$/i.test(clean(row.name)) || same(one.name, row.name) || same(one.id, row.name))).map((one, _, all) => ({ ...one, goes: all.length > 1 ? one.free : Math.min(one.free, wholeOf(row.count, one.free)) })).filter((one) => one.goes > 0);
 // What he has told to go in and hasn't yet: [{ war, as, country, what: [text] }].
 export const marchesOf = (world) => { const by = new Map(); for (const one of normalizeWarOrders(world?.warOrders).filter((order) => order.do === "march")) { if (!by.has(one.war)) by.set(one.war, { war: one.war, as: one.as, country: one.country, what: [] }); by.get(one.war).what.push(one.what); } return [...by.values()]; };
 export const withoutMarch = (world, war) => ({ ...world, warOrders: normalizeWarOrders(world?.warOrders).filter((one) => !(one.do === "march" && one.war === war)) });
@@ -132,7 +145,7 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
     return { world: { ...next, warOrders: [...kept, { ...twin, id: newId(orders, date) }] }, note };
   };
   if (who === "home") {
-    const parts = partsOf(world).filter((one) => one.force && (!clean(row.name) || same(one.force.name, row.name) || same(one.force.id, row.name)));
+    const parts = partsOf(world).filter((one) => one.force && (!clean(row.name) || same(one.force.name, row.name) || same(one.force.id, row.name) || same(one.force.form?.name, row.name)));
     if (!parts.length) return no(clean(row.name) ? `${clean(row.name)} isn't in any war.` : "Nothing of yours is in any war.");
     const left = orders.filter((one) => !(["send", "march"].includes(one.do) && parts.some((part) => part.coming && part.id === one.id)));
     const back = parts.filter((one) => !one.coming).map((one, at) => ({ id: `${newId(left, date)}-${at}`, date, war: one.war, do: "home", force: one.force }));
@@ -140,6 +153,11 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
   }
   // Fighters of his own made, or let go (unitsMade.js).
   if (who === "make") return withUnitsMade(world, player, designOf(row), row.count, { date });
+  if (who === "form") {
+    const done = withFormation(world, row, forcesOf(world, { date }));
+    return done.problem ? done : { ...done, world: withFormAtWar(done.world, done.formation, date) };
+  }
+  if (who === "disband") return withoutFormation(world, row.name);
   if (who === "lose") return withUnitsGone(world, row.name, row.count, { away: awayOf(world, row.name) });
   if (who === "march") {
     const target = countryOn(world, row.country), going = whoGoes(world, row, date), mine = target ? ownWar(world, target, { date, player, as: row.as }) : null;
@@ -163,6 +181,12 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
     if (who === "help") {
       const what = clean(row.what) || clean(row.why) || "Help", size = SIZES.includes(row.size) ? row.size : "small";
       return put(world, { war: war.id, do: "help", country, by, what, thousands: HELP[size] }, `${war.title}: ${what} for ${withThe(country)}`);
+    }
+    // A formation goes together, each with its place in it.
+    const together = formationNamed(world, row.name) ? whoGoes(world, row, date) : [];
+    if (together.some((one) => one.form)) {
+      const made = together.map((one, at) => ({ id: `${newId(orders, date)}${at ? `-${at}` : ""}`, date, war: war.id, do: "send", country, by, ...toSend(one, one.goes) }));
+      return { world: { ...world, warOrders: normalizeWarOrders([...orders, ...made]) }, note: `${together[0].form.name}: off to ${war.title}, ${isOwn(war, side) ? "with the rest of yours" : `beside ${withThe(country)}`}` };
     }
     const force = forcesOf(world, { date }).find((one) => same(one.name, row.name) || same(one.id, row.name));
     if (!force) return no(`You have nobody called "${clean(row.name) || "?"}" to send: robots that work, the guards of a security firm, or a unit you made.`);
@@ -205,11 +229,11 @@ export const fileArmyReply = (world, reply, options = {}) => {
 const ORDERED = { attack: "told to attack", hold: "told to hold", leave: "told to come home", join: "told to come in", talk: "told to ask for peace" };
 // His part in one war, for its page, the map and the story: [{ id, text, side, since, word, coming, force }].
 export const partIn = (world, war, { date = "" } = {}) => [
-  ...partsOf(world, { war: war.id, date }).map((one) => ({ text: one.what, country: one.country, since: one.from, word: one.coming ? "on the way" : one.force ? conditionWord(one.condition) : "", coming: Boolean(one.coming), force: one.force || null })),
+  ...partsOf(world, { war: war.id, date }).map((one) => ({ text: one.what, country: one.country, since: one.from, word: one.coming ? "on the way" : waits(one) ? "in reserve" : one.force ? conditionWord(one.condition) : "", coming: Boolean(one.coming), force: one.force || null, form: one.force?.form || null })),
   ...normalizeWarOrders(world?.warOrders).filter((one) => one.war === war.id && ORDERED[one.do]).map((one) => ({ text: ORDERED[one.do], country: one.country, since: one.date, word: "", coming: true, force: null, order: one.do })),
 ];
 // i18n-ignore: the model's own data, never shown.
-export const partText = (world, war, { date = "" } = {}) => partIn(world, war, { date }).map((one) => (one.order ? `${one.country}'s army ${one.text} on his word` : `${one.text} beside ${one.country} since ${formatGameDateReadable(one.since, "D MMMM") || one.since}${one.word ? `, ${one.word}` : ""}`)).join("; ");
+export const partText = (world, war, { date = "" } = {}) => partIn(world, war, { date }).map((one) => (one.order ? `${one.country}'s army ${one.text} on his word` : `${one.text}${one.form ? ` (${one.form.name}, ${one.form.shape})` : ""} beside ${one.country} since ${formatGameDateReadable(one.since, "D MMMM") || one.since}${one.word ? `, ${one.word}` : ""}`)).join("; ");
 // What the Advisor may write for him, where a war is on that the game works out: what he can do in one today, and how it is said.
 // i18n-ignore: the model's instructions, never shown.
 // `room`: how many characters are left for it of what he agreed the wars may take (war-rework/plan.md: 1,770 in an Advisor message).
@@ -220,20 +244,23 @@ export const armyGrammar = (world, { date = "", player = "", beats = [], home = 
   // (With no war anywhere, all there is to say is what an army of his own could begin.)
   const march = own.length ? `An army of his own takes a country on, as a side of its own: [ARMY] do: march | country: <whose land> | name: <which of his, or all> | as: <what it is called, his word>${on.length || told.length ? "" : `. His to send: ${own.map((one) => `${one.name} (${one.free})`).join(", ")}`}.` : "";
   const make = unitsGrammar(world, date), has = normalizeUnits(world?.hisUnits).length > 0;
-  if (!on.length && !told.length) return march || has ? [march, make].filter(Boolean).join("\n") : "";
+  // (A formation is said once he has one: its name goes wherever one of his does.)
+  const formed = normalizeFormations(world?.hisFormations), group = formed.length ? `Formations: ${formed.slice(-4).map((one) => `${one.name} (${one.shape})`).join(", ")}, sent by name. [ARMY] do: form | name: … | as: line, spearhead, pincer, wall or reserve | who: <Titans front, Ghosts sides, behind or reserve> | by: <who leads>. Made, or changed even at war.` : "";
+  if (!on.length && !told.length) return march || has ? [march, make, group].filter(Boolean).join("\n") : "";
   const lines = [
     "Help he sends in this chat: [ARMY] do: help | war: <its name> | country: <whose side> | what: <money, arms, food or people> | size: <small, a thousand men's worth; medium, 5; large, 20; huge, 60>. What it costs him is a line of its own.",
     own.length ? `His own he can send: ${own.map((one) => `${one.name} (${one.free})`).join(", ")}. [ARMY] do: send | war: … | country: <whose side> | name: … | count: …${gone ? "" : ". They come home worn, never lost."}` : "",
     march,
     ...(has ? [] : [make]),
+    group,
     gone ? "[ARMY] do: home | name: <which of his>" : "",
     asked.length ? `Armies that do as he says: ${asked.join(", ")}. [ARMY] do: <attack, hold, leave, join or talk (asks for peace)> | war: … | country: <whose army> | beside: <joining: whose side> | size: <how much of its army>.` : "",
     told.length ? `Told by the story, and open to help and what is his alone: ${told.map((war) => war.title).join(", ")}.` : "",
     "Only on his own word, and it is what they try: the next time skip tells how it goes. A war begun or ended, or a place taken, is an Action of his.",
   ].filter(Boolean);
-  // (Short of room, how a first unit is made goes first, then the wars the story tells, as he can name one himself; then where else his army
-  // could go, as it is busy. Once he has units, how more are made is besides: units/plan.md, "at most 400 characters more".)
-  const drops = [(line) => line === make, (line) => line.startsWith("Told by the story"), (line) => gone && line === march];
+  // (Short of room, how a first unit is made goes first, then where else his army could go, as it is busy; then the wars the story tells, as
+  // he can name one himself; then his formations. Once he has units, how more are made is besides: units/plan.md, "at most 400 characters more".)
+  const drops = [(line) => line === make, (line) => gone && line === march, (line) => line.startsWith("Told by the story"), (line) => line === group];
   let kept = lines;
   for (const drop of drops) if (kept.join("\n").length > room) kept = kept.filter((line) => !drop(line));
   return [...kept, ...(has ? [make] : [])].join("\n");
