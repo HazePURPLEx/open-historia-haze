@@ -579,11 +579,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 | Actions that do reach the records | buying and selling, gifts, money into a company, a stake sold, monthly income, moving abroad, a death, his own stats | Claude C |
 
 ### B-59 · P1 · What the AI writes on his records in the wrong place is thrown away
-- **State:** fixed on `fix/told-once` (Claude A), being tested
+- **State:** fixed, tested and in the trunk (`6c16fce4`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 16:50, in his own save: his skip to 21 July 2016. **Confirmed by:** the save's own receipt
 - **What happens:** the AI put `characterUpdates` on an event, not at the answer's end. The field was cut out, so nothing that event changed about him or his people was kept.
 
 ### B-60 · P3 · His scenario's rules have a gap where his name goes
-- **State:** fixed on `fix/told-once` (Claude A), being tested
+- **State:** fixed, tested and in the trunk (`6c16fce4`), 23 Dec.
 - **Found by:** Claude A, 23 Dec 16:50. **Confirmed by:** the requests the built game sends
 - **What happens:** "${PLAYER_POLITY} is one private person" goes to the AI as it is written, six times a message.
