@@ -19,10 +19,10 @@
 // Pure.
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
-import { feelingOf } from "../countrySums.js";
-import { electionObligationOf, electionScheduleLabel } from "../electionSchedule.js";
-import { compareGameDates, formatGameDateReadable } from "../gameDates.js";
-import { leaderOf } from "../leadersChanged.js";
+import { feelingOf, withSumsBegun } from "../countrySums.js";
+import { electionWhen } from "../electionSchedule.js";
+import { compareGameDates } from "../gameDates.js";
+import { leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
@@ -162,7 +162,7 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   const all = provincesOf(world), mine = all.filter((one) => one.country === country), held = all.filter((one) => one.holder === country && one.country !== country);
   if (!mine.length && !held.length) return null;
   const on = dayOf(world, date), figures = reader(world, on), government = getPoliticalProfile(world, country)?.government || {}, leader = leaderOf(world, country);
-  const parties = list(getPoliticalProfile(world, country)?.parties), sums = countryView(world, country, { before: world?.whatChanged?.was?.[country] ? { now: world.whatChanged.was[country] } : null });
+  const parties = list(getPoliticalProfile(world, country)?.parties), sums = countryView(hasFigures(country) ? withSumsBegun(world, country, on) : world, country, { before: world?.whatChanged?.was?.[country] ? { now: world.whatChanged.was[country] } : null });
   // Its headlines: all five where its numbers are its own, else the two that its record has of it.
   const feeling = feelingOf(world, country), headRow = (head) => ({ ...head, say: capital(head.word), bar: head.value, change: way(head.change), by: head.change });
   const heads = sums && hasFigures(country) ? sums.heads : ["support", "stability"].flatMap((key) => {
@@ -175,10 +175,10 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
   const rows = [
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
-    { key: "headOfState", name: "Head of state", say: nameOf(government.headOfState) === leader.name ? "" : nameOf(government.headOfState) },
+    { key: "headOfState", name: "Head of state", say: samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
     { key: "leader", name: "Runs the government", say: leader.name },
     { key: "inPower", name: "In power", say: parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
-    { key: "election", name: "Next election", say: (() => { const due = electionObligationOf(government); return due?.precision === "day" ? formatGameDateReadable(due.earliestDate) : due ? electionScheduleLabel(government.nextElection) : ""; })() },
+    { key: "election", name: "Next election", say: electionWhen(government) },
     ...(() => {
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
       return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];

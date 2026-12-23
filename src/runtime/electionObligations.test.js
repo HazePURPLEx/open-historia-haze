@@ -54,7 +54,7 @@ test("A3 fresh segment state and actual dates replace the stale persisted-date e
   assert.doesNotMatch(source,/describeElectionsDue\(world\.politicalActors/);
 });
 
-import { normalizeElectionSchedule, electionScheduleLabel } from "./electionSchedule.js";
+import { normalizeElectionSchedule, electionScheduleLabel, electionWhen } from "./electionSchedule.js";
 import { applyPoliticalActorOperation, validatePoliticalActorOperationShape } from "./politicalActorOps.js";
 import { normalizePoliticalActors } from "./politicalActors.js";
 import { applyEventImpactsToWorld, normalizeWorldState } from "./gameState.js";
@@ -244,4 +244,12 @@ test("A3c applied explicit election resolutions require exact surviving source o
   const tampered=structuredClone(source);tampered.impacts.politicalActorOps[0].argsJson=JSON.stringify({...JSON.parse(source.impacts.politicalActorOps[0].argsJson),electionResolution:{...JSON.parse(source.impacts.politicalActorOps[0].argsJson).electionResolution,reason:"Different"}});
   assert.throws(()=>verifyElectionResolutionSources([source],[tampered]),/lost its canonical source event/);
   assert.doesNotThrow(()=>verifyElectionResolutionSources([],[]));
+});
+
+test("the next election in words, as a reader says it",()=>{
+  const when=(earliestDate,latestDate=earliestDate)=>electionWhen({nextElection:{status:"scheduled",kind:"legislative",earliestDate,latestDate}});
+  assert.deepEqual([when("2020-05-07"),when("2020-05-01","2020-05-31"),when("2017-04-01","2017-05-31"),when("2017-08-27","2017-10-22"),when("2020-01-01","2020-12-31"),when("2016-11-01","2017-02-28")],
+    ["7 May 2020","May 2020","April or May 2017","August to October 2017","2020","November 2016 to February 2017"]);
+  assert.match(electionWhen({nextElection:{status:"none",kind:"legislative",reason:"An absolute monarchy"}}),/absolute monarchy/);
+  assert.equal(electionWhen({}),"");
 });

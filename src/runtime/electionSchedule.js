@@ -1,5 +1,5 @@
 /*! Open Historia - canonical election schedule and transition validation. */
-import { compareGameDates, gameDateDaysInMonth, formatGameDate, isCanonicalGameDate } from "./gameDates.js";
+import { compareGameDates, gameDateDaysInMonth, formatGameDate, formatGameDateReadable, isCanonicalGameDate, parseGameDate } from "./gameDates.js";
 const clean=value=>typeof value==="string"?value.trim():"";
 const cleanReason=value=>clean(value).replace(/\s+/g," ");
 export const ELECTION_KINDS=Object.freeze(["legislative","head-of-state","head-of-government","unspecified"]);
@@ -75,6 +75,18 @@ export const electionScheduleLabel=value=>{
   if(!s)return "";
   if(s.status==="scheduled")return s.earliestDate===s.latestDate?s.earliestDate:`${s.earliestDate}..${s.latestDate}`;
   return `${{suspended:"Suspended",none:"No election scheduled by the constitution",unknown:"Next election date unknown"}[s.status]}: ${s.reason}`;
+};
+// The same for a reader: "7 May 2020", "May 2020", "April or May 2017", "August to October 2017", "2020"; the record's own words where
+// it has no date.
+export const electionWhen=government=>{
+  const due=electionObligationOf(government);
+  if(!due)return electionScheduleLabel(government?.nextElection);
+  const a=parseGameDate(due.earliestDate),b=parseGameDate(due.latestDate),say=(date,pattern)=>formatGameDateReadable(date,pattern);
+  if(due.earliestDate===due.latestDate)return say(due.earliestDate);
+  if(a.year!==b.year)return `${say(due.earliestDate,"MMMM YYYY")} to ${say(due.latestDate,"MMMM YYYY")}`;
+  if(a.month===1&&b.month===12)return say(due.earliestDate,"YYYY");
+  if(a.month===b.month)return say(due.earliestDate,"MMMM YYYY");
+  return `${say(due.earliestDate,"MMMM")} ${b.month-a.month===1?"or":"to"} ${say(due.latestDate,"MMMM YYYY")}`;
 };
 
 // At the generated-wire boundary only: a non-held resolution has one

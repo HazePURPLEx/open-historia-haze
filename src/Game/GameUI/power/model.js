@@ -1,8 +1,8 @@
 /*! Open Historia — what the Power screen shows © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The world as each tab wants it (docs/integration/politics-rework/plan.md, "The Power screen, as code"). Nothing here is sent to the
 // AI or saved, and a tab with nothing behind it is not there. Pure.
-import { electionObligationOf, electionScheduleLabel } from "../../../runtime/electionSchedule.js";
-import { compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
+import { electionObligationOf, electionWhen } from "../../../runtime/electionSchedule.js";
+import { compareGameDates, diffGameDays, isGameDate } from "../../../runtime/gameDates.js";
 import { gripOf, listens } from "../../../runtime/grip.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
 import { peopleInPower } from "../../../runtime/inPower/known.js";
@@ -20,7 +20,7 @@ const electionOf = (world, place, date) => {
   const government = getPoliticalProfile(world, place)?.government || {}, due = electionObligationOf(government);
   if (!due) return null;
   const day = due.precision === "day" && isGameDate(due.earliestDate) ? due.earliestDate : "", days = day && isGameDate(date) ? diffGameDays(date, day) : null;
-  return days !== null && days <= 0 ? null : { days: days > FAR ? null : days, when: day ? formatGameDateReadable(day) : electionScheduleLabel(government.nextElection) };
+  return days !== null && days <= 0 ? null : { days: days > FAR ? null : days, when: electionWhen(government) };
 };
 
 export const powerView = (world, place, { date = "", beats = [], player = "" } = {}) => {

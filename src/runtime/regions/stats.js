@@ -15,7 +15,7 @@
 import { list } from "./words.js";
 
 const whole = (value) => Math.round(value).toLocaleString("en-GB");
-export const millions = (value) => (value >= 1e6 ? `${(value / 1e6).toFixed(2)} million` : value >= 1e4 ? `${Math.round(value / 1000)},000` : whole(Math.round(value / 100) * 100));
+export const millions = (value) => (value >= 1e9 ? `${(value / 1e9).toFixed(2)} billion` : value >= 1e6 ? `${(value / 1e6).toFixed(2)} million` : value >= 1e4 ? `${Math.round(value / 1000)},000` : whole(Math.round(value / 100) * 100));
 export const damageWord = (value) => (value < 0.5 ? "" : value < 25 ? "Hit" : value < 60 ? "Badly damaged" : "In ruins");
 
 export const REGION_STATS = Object.freeze([
