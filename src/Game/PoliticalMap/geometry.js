@@ -132,10 +132,13 @@ export const inside = (rings, x, y) => {
 };
 // The box a country is shown by: its largest piece, whatever else of it is big and not an ocean away, and the small islands close in.
 // Borneo counts for Malaysia, and Alaska, Réunion and Shetland are found by moving the map.
+// `at`: a place where most of its people are, which is on the piece it is shown by: Denmark opens on Denmark, not on Greenland.
 const BIG_REACH_KM = 900, SMALL_REACH = 0.07;
-export const mainBox = (rings) => {
-  const pieces = rings.map((ring) => ({ box: boxOf([ring]), size: Math.abs(areaOf(ring)) })).sort((a, b) => b.size - a.size);
+export const mainBox = (rings, at = null) => {
+  const pieces = rings.map((ring) => ({ ring, box: boxOf([ring]), size: Math.abs(areaOf(ring)) })).sort((a, b) => b.size - a.size);
   if (!pieces.length) return null;
+  const home = at ? pieces.findIndex(({ ring }) => inside([ring], at[0], at[1])) : -1;
+  if (home > 0) pieces.unshift(...pieces.splice(home, 1));
   const box = [...pieces[0].box], small = Math.max(box[2] - box[0], box[3] - box[1]) * SMALL_REACH;
   for (const { box: other, size } of pieces.slice(1)) {
     const apart = Math.max(other[0] - box[2], box[0] - other[2], other[1] - box[3], box[1] - other[3]);
