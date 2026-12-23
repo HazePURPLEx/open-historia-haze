@@ -1,0 +1,31 @@
+// The scenario Fate: London, Roboticist 6.7, as roboticist-67.mjs makes it out of 6.6.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import JSZip from "jszip";
+import { leaderOf } from "../../src/runtime/leadersChanged.js";
+import { politicalSystemTypeOf } from "../../src/runtime/politicalActors.js";
+import { liveWars } from "../../src/runtime/wars.js";
+
+const read = async (version) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/Fate-London-Roboticist-${version}-Scenario.zip`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
+const { zip, pack } = await read("6.7"), old = await read("6.6"), { world } = pack.data;
+
+test("it says 6.7 and nothing of it says 6.6", async () => {
+  assert.match(JSON.stringify(pack.scenario), /Roboticist 6\.7/);
+  assert.doesNotMatch(JSON.stringify(pack.scenario), /Roboticist 6\.6/);
+  for (const name of Object.keys(old.zip.files)) assert.ok(zip.file(name) || zip.files[name], name);
+});
+test("every country's system is one the game knows, and who runs it is who runs it", () => {
+  const actors = world.politicalActors.byPolity, unknown = Object.keys(actors).filter((name) => name !== "JAX" && !politicalSystemTypeOf(actors[name].politicalSystem));
+  assert.deepEqual(unknown, []);
+  const runs = (name) => leaderOf(world, name).name;
+  assert.deepEqual(["Norway", "New Zealand", "Grenada", "Sweden", "United Kingdom", "France", "Germany", "South Africa", "Russia", "China"].map(runs), ["Erna Solberg", "John Key", "Keith Mitchell", "Stefan Löfven", "David Cameron", "François Hollande", "Angela Merkel", "Jacob Zuma", "Vladimir Putin", "Xi Jinping"]);
+  // (And nobody else's changed by it.)
+  const was = old.pack.data.world, changed = Object.keys(actors).filter((name) => leaderOf(was, name).name !== runs(name));
+  assert.deepEqual(changed.sort(), ["Grenada", "New Zealand", "Norway"]);
+});
+test("the wars of January 2016 are on, each with its ground", () => {
+  const wars = liveWars(world), areas = new Set(Object.keys(world.regionOwnershipOverrides));
+  assert.equal(wars.length, 9);
+  for (const war of wars) { assert.ok(war.zones.length, war.title); for (const id of war.zones) assert.ok(areas.has(String(id)), `${war.title}: ${id}`); }
+});
