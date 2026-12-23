@@ -14,6 +14,7 @@
 
 import { normalizeCharacter, parseAmount } from "./character.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
+import { behindIt, movementsNow } from "./movements.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { giftPeriodOf, giftStatusOf, movementStatusOf, withCountries, withParagonStage } from "./paragonsLedgerRecords.js";
@@ -38,6 +39,7 @@ const KEY_OF = {
   "adopted by": "adoptedBy", adopted: "adoptedBy", "taken up by": "adoptedBy", adopters: "adoptedBy", reception: "reception", received: "reception", notes: "notes", note: "notes",
   creed: "creed", principles: "creed", face: "face", fronted: "face", "fronted by": "face", in: "in", countries: "in", "active in": "in", spreads: "in", "spread to": "in",
   leaves: "leaves", left: "leaves", "gone from": "leaves", party: "party", leader: "leader", "led by": "leader",
+  place: "place", town: "place", "begins in": "place", grew: "grew", size: "grew",
 };
 const readLine = (body) => {
   const [head, ...parts] = lineBody(body).split("|");
@@ -94,6 +96,12 @@ const applyParagonLines = (character, entries, { date = "", skip = false } = {})
       if (fields.adoptedBy !== undefined) next.adoptedBy = merged(base.adoptedBy || [], fields.adoptedBy);
     } else {
       if (fields.in !== undefined) next = withCountries(normalizeCharacter({ movements: [next] }).movements[0] || next, fields.in);
+      // (Where it begins, and how much something he did won it: movements.js. The story's own lines have neither.)
+      const size = oneLine(fields.grew, 20).toLowerCase(), place = oneLine(fields.place, 80);
+      if (!skip && (size || place)) {
+        const kept = { by: {}, ...next.backers, began: next.backers?.began || date }, gained = ["small", "medium", "large", "huge"].includes(size);
+        next.backers = { ...kept, ...(gained ? { gains: [...(kept.gains || []), { size, place, date }] } : { starts: [...(kept.starts || []), { place, date }] }) };
+      }
       if (fields.leaves !== undefined) next.countries = (next.countries || []).filter((country) => !String(fields.leaves).split(/[,;]/).some((name) => same(name, country.name)));
     }
     const statusOf = kind === "gift" ? giftStatusOf : movementStatusOf;
@@ -129,7 +137,7 @@ export const fileParagonReply = (world, reply, { date = "" } = {}) => {
   }
   if (!entries.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const done = applyParagonLines(world?.character, entries, { date });
-  return { world: done.changed ? { ...world, character: done.character } : world, changed: done.changed, notes: done.notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
+  return { world: done.changed ? movementsNow({ ...world, character: done.character }, date) : world, changed: done.changed, notes: done.notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 };
 
 // A time skip's characterUpdates lines ("gift update | …", "movement update | …") that move one already on the
@@ -210,17 +218,18 @@ const movementText = (movement, c, world, { skip = false } = {}) => [
   movement.leader ? `; led by ${movement.leader}` : "",
   movement.countries.length ? `; active in ${movement.countries.map((country) => {
     const standing = partyStanding(world, country.name, movement);
-    return `${country.name} (${country.strength}${standing.found ? `: party ${standing.name}, ${standingText(standing)}` : ""})`;
+    const { n } = behindIt(world, movement, country.name, world?.regions?.on || "");
+    return `${country.name} (${country.strength}${n >= 1000 ? `, ${n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : `${Math.round(n / 1000)} thousand`} behind it` : ""}${standing.found ? `: party ${standing.name}, ${standingText(standing)}` : ""})`;
   }).join(", ")}` : "",
   lastWhy(movement) ? `; last: ${lastWhy(movement)}` : "",
 ].join("");
 
 // The grammar for its lines.
 // i18n-ignore: the model's instructions, never shown.
-export const PARAGON_GRAMMAR = "The Paragon's Ledger has two halves, filed with [LEDGER] lines. What he brings to the world: [LEDGER] gift add | name: <it> | kind: invention, paper, cure, book, software or art | does: <what it does> | credit: <one of his identities, someone fronting for him, anonymous, or leave it out for his own name> | release: free, patented, government or licensed | royalty: <an amount, for a patent or licence> | per: week, month or year | tier: <1-10, how far ahead of its time, as his Science tiers> | from: <the technology of his Science tab, if it came from one> | status: made, released, spreading, changed the world, buried, stolen or failed | adopted by: <countries> | reception: <how the world took it>. His movements: [LEDGER] movement add | name: <it> | creed: <up to five principles, split by ;> | face: <one of his identities, one of his people, or leave it out for himself> | status: founded, growing, national, party, in government, banned, split or faded | in: <countries, each with its strength in brackets: seeded, rising, mainstream, party or in government> | party: <the party's name, if not the movement's> | leader: <who leads it> | why: <what happened>. Use update with the name to change one (a status line dates the change), remove to strike one off. The game pays royalties every time skip, into his Fortune or the identity credited: never pay them yourself.";
+export const PARAGON_GRAMMAR = "The Paragon's Ledger has two halves, filed with [LEDGER] lines. What he brings to the world: [LEDGER] gift add | name: <it> | kind: invention, paper, cure, book, software or art | does: <what it does> | credit: <one of his identities, someone fronting for him, anonymous, or leave it out for his own name> | release: free, patented, government or licensed | royalty: <an amount, for a patent or licence> | per: week, month or year | tier: <1-10, how far ahead of its time, as his Science tiers> | from: <the technology of his Science tab, if it came from one> | status: made, released, spreading, changed the world, buried, stolen or failed | adopted by: <countries> | reception: <how the world took it>. His movements: [LEDGER] movement add | name: <it> | creed: <up to five principles, split by ;> | face: <one of his identities, one of his people, or leave it out for himself> | status: founded, growing, national, party, in government, banned, split or faded | in: <countries, each with its strength in brackets: seeded, rising, mainstream, party or in government> | party: <the party's name, if not the movement's> | leader: <who leads it> | place: <a town it begins in> | grew: small, medium, large or huge, when what he did won it people (the game counts them) | why: <what happened>. Use update with the name to change one (a status line dates the change), remove to strike one off. The game pays royalties every time skip, into his Fortune or the identity credited: never pay them yourself.";
 
 // i18n-ignore: the model's instructions, never shown.
-const SKIP_RULE = (names) => `Carry each on as it stands: a gift is taken up, copied, praised, fought or buried; a movement grows, reaches new countries, splits or is banned. When one changes, write a characterUpdates line: gift update | name: <it> | status: <made, released, spreading, changed the world, buried, stolen or failed> | adopted by: <a country that took it up> | reception: <how it was taken> | why: <what happened>; or movement update | name: <it> | status: <founded, growing, national, party, in government, banned, split or faded> | in: <country (seeded, rising, mainstream, party or in government)> | leader: <who leads it> | why: <what happened>. Only for those listed; the game dates the change and pays the royalties. Where an event makes a movement a party in a country, also found that party in the country's politics as any new party, by the exact name ${names}, with the support it has won; from then its support, seats and place in government are that country's politics, moved by events like any party's. A gift far ahead of its time makes people ask how its maker knew.`;
+const SKIP_RULE = (names) => `Carry each on as it stands: a gift is taken up, copied, praised, fought or buried; a movement grows, reaches new countries, splits or is banned. When one changes, write a characterUpdates line: gift update | name: <it> | status: <made, released, spreading, changed the world, buried, stolen or failed> | adopted by: <a country that took it up> | reception: <how it was taken> | why: <what happened>; or movement update | name: <it> | status: <founded, growing, national, party, in government, banned, split or faded> | in: <country (seeded, rising, mainstream, party or in government)> | leader: <who leads it> | why: <what happened>. Where an Action of his won it people, add grew: small, medium, large or huge | action: <id>: the game counts them. Only for those listed; the game dates the change and pays the royalties. Where an event makes a movement a party in a country, also found that party in the country's politics as any new party, by the exact name ${names}, with the support it has won; from then its support, seats and place in government are that country's politics, moved by events like any party's. A gift far ahead of its time makes people ask how its maker knew.`;
 
 // What the Advisor (`skip` false) and the time skip (`skip` true) are told of the ledger, or "". `world` for the
 // parties' standing in each country's politics.

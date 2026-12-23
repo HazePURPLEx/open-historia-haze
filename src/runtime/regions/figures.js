@@ -13,6 +13,7 @@ import { feelingOf, sumsOf } from "../countrySums.js";
 import { diffGameDays, isGameDate } from "../gameDates.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { COUNTRY_FACTS } from "./countryFacts.js";
+import { partyBackers } from "../movements.js";
 import { keptOf, regionsOf } from "./kept.js";
 import { peopleAt, provinceTable, provincesOf } from "./provinces.js";
 import { realCountry, realProvince } from "./real.js";
@@ -56,14 +57,14 @@ export const countryNowOf = (world, from) => {
 
 const partyNamed = (parties, name) => parties.find((party) => [party.shortName, party.name].some((text) => fold(text) === fold(name)));
 // Who the people of a province back, the most first: [{ name, share }]. As they voted there, by how each party has done since.
-const backsOf = (one, parties, national, counted) => {
+const backsOf = (one, parties, national, counted, behind, people) => {
   if (!one.real?.parties || !parties.length) return [];
   const rows = Object.entries(one.real.parties).map(([name, share]) => {
     const party = partyNamed(parties, name), now = party?.support?.percent;
     return { name: party?.name || name, share: Number.isFinite(now) && national[name] ? share * (now / national[name]) : share };
   });
-  // (One the last election did not know, a new party or his own, has the same hold everywhere until somebody works at it.)
-  for (const party of parties) if (!Object.keys(one.real.parties).some((name) => partyNamed([party], name)) && !counted.some((other) => Object.keys(other.real.parties || {}).some((name) => partyNamed([party], name))) && party.support?.percent > 0) rows.push({ name: party.name, share: party.support.percent });
+  // (One the last election did not know has the same hold everywhere, but for a movement of his: that has whoever is behind it here.)
+  for (const party of parties) if (!Object.keys(one.real.parties).some((name) => partyNamed([party], name)) && !counted.some((other) => Object.keys(other.real.parties || {}).some((name) => partyNamed([party], name))) && party.support?.percent > 0) rows.push({ name: party.name, share: behind?.of(party.name) ? behind.share(party.name, one.id, people) : party.support.percent });
   const all = Math.max(100, rows.reduce((sum, row) => sum + row.share, 0));
   return rows.map((row) => ({ ...row, share: (row.share / all) * 100 })).sort((a, b) => b.share - a.share);
 };
@@ -89,7 +90,7 @@ export const figuresOf = (world, from, on = "") => {
   const growth = sums?.now.growth ?? (feeling ? startOf(country, feeling).growth : 50);
   const rate = Math.max(-0.2, ((growth - 40) / 7 - (facts.growth || 0)) / 100), index = state?.made ?? (1 + rate) ** Math.max(0, years);
   const worked = sums ? (sums.start.jobs - sums.now.jobs) / 6 : 0, support = feeling?.support ?? null;
-  const parties = list(getPoliticalProfile(world, country)?.parties), national = real?.parties || {};
+  const parties = list(getPoliticalProfile(world, country)?.parties), national = real?.parties || {}, behind = partyBackers(world, country);
   const ruled = (one) => Object.entries(one.real?.parties || {}).reduce((sum, [name, share]) => { const party = partyNamed(parties, name); return sum + (party && (party.ruling || party.coalition) ? share : 0); }, 0);
   const ruledAll = mean(counted, ruled, crowd);
   const moved = { out: mean(counted, (one) => one.kept.out - (one.kept.alone.out || 0) - jobs.get(one.id).points, crowd), made: mean(counted, (one) => one.kept.made - (one.kept.alone.made || 0), crowd), happy: mean(counted, (one) => one.kept.happy - (one.kept.alone.happy || 0), crowd) };
@@ -100,7 +101,7 @@ export const figuresOf = (world, from, on = "") => {
       out: one.real ? between(one.real.out + worked + one.kept.out - jobs.get(one.id).points - moved.out + (hurt / 100) * DAMAGE_OUT, 0.3, 90) : null,
       made: one.real ? Math.max(0, one.real.made * index * ((100 + one.kept.made) / (100 + moved.made)) * (1 - (hurt / 100) * DAMAGE_MADE)) : null,
       happy: one.real && support !== null ? between(support + (ruled(one) - ruledAll) * GOVERNED + one.kept.happy - moved.happy, 0, 100) : null,
-      backs: backsOf(one, parties, national, counted),
+      backs: backsOf(one, parties, national, counted, behind, people.get(one.id)),
     }];
   }));
   const all = [...people.values()].reduce((sum, n) => sum + n, 0);

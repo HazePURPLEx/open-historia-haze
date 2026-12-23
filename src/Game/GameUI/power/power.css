@@ -91,6 +91,13 @@
 .oh-stand-ask label { color: var(--soft); display: grid; font-size: .82rem; font-weight: 600; gap: .25rem; }
 .oh-stand-ask input, .oh-stand-ask select { min-width: 0; width: 100%; }
 .oh-power .oh-stand form p b { color: var(--ink); }
+.oh-stand form > label { color: var(--soft); display: grid; font-size: .82rem; font-weight: 600; gap: .25rem; }
+.oh-power .oh-stand form textarea { margin: 0; }
+.oh-movement { border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
+.oh-movement-side { color: var(--soft); font-size: .92rem; margin-top: .8rem; }
+.oh-movement-side .oh-person-press { margin-top: .4rem; }
+.oh-take { margin-top: .6rem; }
+.oh-power .oh-take p b { color: var(--ink); }
 
 @media (max-width: 760px) {
   .oh-power .ohc-header { padding: .8rem 4rem .8rem 1rem; }

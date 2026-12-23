@@ -8,15 +8,16 @@ import { neverMet } from "../../circle.js";
 import { partsOf } from "../../hisPart.js";
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { provinceOfBranch } from "../../ventureAbroad.js";
+import { movementsOf } from "../../movements.js";
 import { seatsOf } from "../../races.js";
 import { countOf } from "../../workshopRecords.js";
 import { jobText, workersOf } from "../../workers.js";
 import { provincesOf, tableProvince } from "../provinces.js";
 import { followingsOf } from "./faith.js";
 
-const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power" });
+const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power" });
 // What counts most first: how the rows stand on a card.
-const ORDER = Object.freeze(["seat", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
+const ORDER = Object.freeze(["seat", "movement", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 
 export const hisPlaces = (world, { date = "", find = () => null, provinceAt = () => "" } = {}) => {
@@ -58,6 +59,10 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     if (!by.has(seat.place)) by.set(seat.place, []);
     by.get(seat.place).push({ kind: "seat", name: clean(seat.title), say: seat.him ? "Your seat" : clean(seat.who), open: OPEN.seat, count: 1 });
   }
+  for (const one of movementsOf(world)) for (const [id, n] of Object.entries(one.backers?.by || {})) {
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push({ kind: "movement", name: clean(one.name), say: `${n.toLocaleString("en-GB")} behind it`, open: OPEN.movement, count: n });
+  }
   for (const { cult, followers } of followingsOf(world)) for (const [id, n] of Object.entries(followers.by)) {
     if (!by.has(id)) by.set(id, []);
     by.get(id).push({ kind: "faith", name: cult, say: `${n.toLocaleString("en-GB")} followers`, open: OPEN.faith, count: n });
@@ -67,9 +72,9 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
 };
 
 // How much of him is in a place, 0 to 100, for the colour of it: a home and a business weigh most, and more of a kind weighs less.
-const WEIGHS = Object.freeze({ seat: 20, home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
+const WEIGHS = Object.freeze({ seat: 20, movement: 15, home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
 export const holdOf = (rows) => {
   const kinds = {};
-  for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (row.kind === "robot" || row.kind === "faith" ? Math.log10(1 + row.count) : 1);
+  for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (["robot", "faith", "movement"].includes(row.kind) ? Math.log10(1 + row.count) : 1);
   return Math.min(100, Math.round(Object.entries(kinds).reduce((sum, [kind, n]) => sum + (WEIGHS[kind] || 3) * Math.sqrt(n), 0)));
 };

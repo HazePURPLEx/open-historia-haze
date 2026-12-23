@@ -133,4 +133,6 @@ export const officesMoved = (before, after) => {
   return Object.fromEntries(Object.entries(officesKept(before, of)).filter(([country, one]) => JSON.stringify(one) !== JSON.stringify(held[country])));
 };
 // The countries he leads, whose laws and government are his to order.
-export const countriesHeLeads = (world, player) => hisOffices(world, player).filter((one) => one.leads).map((one) => one.country);
+export const countriesHeLeads = (world, player) => [...new Set([...hisOffices(world, player).filter((one) => one.leads).map((one) => one.country), ...frontedFor(world).map((one) => one.country)])];
+// The countries he took and has somebody else in front of (races.js, kind "rule"), for as long as they are there: [{ country, front }].
+export const frontedFor = (world) => list(world?.votes).flatMap(({ race, result } = {}) => (race?.kind === "rule" && race.him === true && race.front && !race.left && result?.side === race.who && samePerson(leaderOf(world, race.country).name, race.front) ? [{ country: race.country, front: race.front }] : []));

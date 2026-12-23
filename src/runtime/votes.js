@@ -25,7 +25,7 @@ import { isPowerLine, readPowerLine } from "./powerLines.js";
 import { placeNamed } from "./regions/provinces.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
-import { afterRace, normalizeRace, elects, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
+import { afterRace, governed, normalizeRace, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
 // Of its government's Support, how much moves its side by one point.
@@ -372,7 +372,7 @@ const resultEvent = (vote, world) => {
   // (By seats, whether that is more than half of them.)
   const all = tally?.unit === "seats" ? [...tally.each.values()].flatMap((row) => Object.values(row)).reduce((sum, n) => sum + n, 0) : 0, half = !all ? "" : electors[side] > all / 2 ? ` It has more than half of the ${all}.` : ` Nobody has more than half of the ${all}.`, then = thenText(vote, world);
   return {
-    date: vote.date, title: told.title, description: `${say(side)} ${vote.race && side !== vote.race.who ? "have" : "has"} won ${vote.held}, ${how}.${half}${then ? ` ${then}.` : ""}`,
+    date: vote.date, title: told.title, description: told.says ? `${told.says}${then ? ` ${then}.` : ""}` : `${say(side)} ${vote.race && side !== vote.race.who ? "have" : "has"} won ${vote.held}, ${how}.${half}${then ? ` ${then}.` : ""}`,
     importance: "major", kind: "world", tags: [], playerRelated: vote.race?.him === true, knownBy: [], life: vote.country === homeNow(world) ? "country" : "world", concerns: [vote.country], impacts: {}, vote: vote.id,
   };
 };
@@ -470,13 +470,13 @@ const sidesText = (open) => (open.length > 1 ? "<its name>" : standing(open[0]).
 const abroadText = (votes) => (votes.length ? [`Abroad, only for something of his that is about it: ${votes.map((vote) => `${vote.name}, ${day(vote.date)}, ${standing(vote).map(({ name }) => name).join(" or ")}`).join("; ")}.`] : []);
 
 // Whose race it is, where it is one of his.
-const hisText = ({ race, mine }) => (!race || !mine ? "" : race.who ? ` ${race.him ? "He" : race.who} stands in it${race.party ? ` for ${partyText(race.party)}` : " on his own"}.` : ` He leads ${partyText(race.party)} into it.`);
+const hisText = ({ race, mine }) => (!race || !mine ? "" : race.kind === "rule" ? ` ${race.as || "He"} demands it hand itself over${race.front ? `, to ${race.front} in front` : ""}. Behind him: ${race.behind || "nothing yet"}.` : race.who ? ` ${race.him ? "He" : race.who} stands in it${race.party ? ` for ${partyText(race.party)}` : " on his own"}.` : ` He leads ${partyText(race.party)} into it.`);
 // An election years off that he has had no hand in is no news yet.
 const ELECTION_TOLD_DAYS = 120;
 export const yearsOff = (vote, date) => vote.race?.kind === "country" && !vote.pushes.length && (diffGameDays(date, vote.date) ?? 0) > ELECTION_TOLD_DAYS;
 const tooFar = (vote, date) => !vote.mine && yearsOff(vote, date);
 // How he, or somebody he puts up, comes to stand for something (races.js).
-const STAND_PARTS = "for: council, parliament, party (to lead it) or country (to lead it) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up>";
+const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule>";
 
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
 export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {
@@ -491,7 +491,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
   const abroad = orders ? openVotes(world, { date: from, beats }).filter((vote) => !his(home, vote)) : [], all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
-  if (orders && elects(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call | for: … | action: <id>`);
+  if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call | for: … | action: <id>`);
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
@@ -509,7 +509,7 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
   if (all.length) {
     lines.push(`When he does something for a side in this chat: [PUSH] vote: ${all.length > 1 ? "<its name>" : all[0].name} | side: ${sidesText(all)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him | in: <region>, only if it was done in one alone. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
   }
-  if (elects(world, home)) lines.push(`When he decides to stand for office, or puts somebody up: [STAND] ${STAND_PARTS}. The game sets the day and counts the votes. When he steps down, gives up what he holds, or, leading the country, calls its election early: [STAND] do: withdraw, resign or call | for: … Only what he has decided, never what he queues as an Action.`);
+  if (governed(world, home)) lines.push(`When he decides to stand for office, or puts somebody up: [STAND] ${STAND_PARTS}. The game sets the day and counts the votes. When he steps down, gives up what he holds, or, leading the country, calls its election early: [STAND] do: withdraw, resign or call | for: … Only what he has decided, never what he queues as an Action.`);
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
 
