@@ -10,7 +10,8 @@ import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
 import { armyGrammar, forcesOf, HELP, ownWar, partIn, partText, toSend, whoGoes } from "./hisPart.js";
 import { formationNamed, ledBy, normalizeFormations, withFormation } from "./formations.js";
-import { designOf, settleUnits, unitsSaid } from "./unitsMade.js";
+import { normalizeUnits } from "./units.js";
+import { designOf, settleUnits, unitsGrammar, unitsSaid } from "./unitsMade.js";
 import { hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -79,8 +80,8 @@ const happened = (war, { from = "", to = "" } = {}, { most = NEWS, world = {} } 
 
 // --- To the story ---------------------------------------------------------------------------------------------------------
 // i18n-ignore: the model's instructions, never shown.
-const inFull = (war, world, { from, to, orders = false }) => {
-  const { fight } = war, leads = leadsOf(war), { lines, more } = happened(war, { from, to }, { world });
+const inFull = (war, world, { from, to, orders = false, news = NEWS }) => {
+  const { fight } = war, leads = leadsOf(war), { lines, more } = happened(war, { from, to }, { most: news, world });
   const doing = (side) => `${leads[side]} ${fight.aims[side].do === "attack" ? "attacks" : fight.aims[side].do === "leave" ? "is leaving" : "holds"}, putting in ${isOwn(war, side) ? "all of it that is there" : EFFORT_SAID[fight.aims[side].size]}`;
   const friends = [0, 1].map((side) => friendsOf(war, side, to)).map((names, side) => (names.length ? `Beside ${leads[side]}: ${some(names, world)}.` : ""));
   const side = [0, 1].find((one) => standingOf(fight, one, to) === "winning");
@@ -98,6 +99,7 @@ const SEND_RULE = (own) => `His own robots or guards, only where his Action send
 const MARCH_RULE = "His own army going into a country, only by his Action: army | do: march | country: <whose land> | name: <which of his, or all> | as: <what it is called> | action: <its id>.";
 const FORM_RULE = (formed) => `His formations, sent by name (${formed.map((one) => `${one.name}: ${one.shape}`).join(", ")}): army | do: form | name | as: line, spearhead, pincer, wall or reserve | action.`;
 const START_RULE = "A government goes to war only for a reason already in this story, and seldom: army | do: start | by: <attacker> | against: <defender> | on: <the day> | why: <a few words>. Tell how it began; the game plays out the rest.";
+const SKIP_MOST = 1990;
 // `before`, `after`: the world as the period finds it and as the game has worked it out to `to` with nothing more done to it.
 export const skipWarsBlock = (before, after, { from = "", to = "", home = "", about = "", orders = false } = {}) => {
   const was = new Set(liveWars(before).map((war) => war.id));
@@ -107,29 +109,38 @@ export const skipWarsBlock = (before, after, { from = "", to = "", home = "", ab
   const formed = orders ? normalizeFormations(before?.hisFormations).slice(-3) : [], form = formed.length ? FORM_RULE(formed) : "";
   const own = orders ? forcesOf(before, { date: from }).filter((one) => one.free > 0).slice(0, 6) : [];
   // (And what the units he made are, in his words: 150 characters of a skip at most, with how an Action makes some, hisActionLines.js.)
-  const his = [hisArmiesSaid(before), unitsSaid(before, orders ? 74 : 150)].filter(Boolean).join("\n");
+  const units = unitsSaid(before, orders ? 74 : 150), his = [hisArmiesSaid(before), units].filter(Boolean).join("\n");
+  // (No more than he agreed the wars may take of a skip, war-rework/plan.md, and the 150 for his units besides: the wars furthest from him go
+  // first, then how a government may begin one, as one of his own is on.)
+  const within = (rows) => { let kept = rows.filter(([text]) => text); for (const drop of ["far", "start"]) while (kept.reduce((sum, [text]) => sum + text.length + 1, -1) > SKIP_MOST + (units ? units.length : 0) && kept.some(([, kind]) => kind === drop)) kept = kept.filter((row, at) => at !== kept.findLastIndex(([, kind]) => kind === drop)); return kept.map(([text]) => text).join("\n"); };
   if (!all.length) return [`[Wars]`, START_RULE, untold.length && own.length ? SEND_RULE(own) : "", own.length ? MARCH_RULE : "", form, his, ...untold].filter(Boolean).join("\n");
   const ranked = [...all].sort((a, b) => Number(near(b, { home, about })) - Number(near(a, { home, about })) || happened(b, { from, to }).rows.length - happened(a, { from, to }).rows.length || (a.id < b.id ? -1 : 1));
   const full = ranked.filter((war) => near(war, { home, about })).slice(0, FULL), far = ranked.filter((war) => !full.includes(war)).slice(0, LINES);
   const rule = full.length || orders
     ? `The game settles these wars. What stands here happened, on these dates: tell it, and give no battle, capture, retreat or ending of your own. His Action comes first: from its day on, tell the war as his Action leaves it, and give nothing listed here after that day. ${LINES_RULE}${own.length ? ` ${SEND_RULE(own)}` : ""}`
     : "The game settles these. Say how one stands only as it stands here, and only where it fits.";
-  return [`[Wars]`, rule, START_RULE, ...(own.length ? [MARCH_RULE] : []), ...(form ? [form] : []), ...(his ? [his] : []), ...full.map((war) => `- ${inFull(war, after, { from, to, orders })}`), ...far.map((war) => `- ${inALine(war, after, { from, to, orders })}`), ...untold].join("\n");
+  return within([["[Wars]"], [rule], [START_RULE, "start"], [own.length ? MARCH_RULE : ""], [form], [his], ...full.map((war) => [`- ${inFull(war, after, { from, to, orders })}`]), ...far.map((war) => [`- ${inALine(war, after, { from, to, orders })}`, "far"]), ...untold.map((text) => [text, "far"])]);
 };
 // The Advisor's: how each stands today. Nothing where there is none.
-export const advisorWarsBlock = (world, { date = "", home = "", about = "" } = {}) => {
+export const advisorWarsBlock = (world, { date = "", home = "", about = "", others = LINES, news = NEWS } = {}) => {
   const all = wars(world);
   if (!all.length) return "";
-  const from = addGameDays(date, -45), full = all.filter((war) => near(war, { home, about })).slice(0, FULL), far = all.filter((war) => !full.includes(war)).slice(0, LINES);
+  const from = addGameDays(date, -45), full = all.filter((war) => near(war, { home, about })).slice(0, FULL), far = all.filter((war) => !full.includes(war)).slice(0, others);
   return ["[Wars, as the game has them]", "They play out by themselves, day by day, in a time skip. Say how one stands only as it stands here; what comes next is the skip's to tell.",
-    ...full.map((war) => `- ${inFull(war, world, { from, to: date })}`), ...far.map((war) => `- ${inALine(war, world, { from, to: date })}`)].join("\n");
+    ...full.map((war) => `- ${inFull(war, world, { from, to: date, news })}`), ...far.map((war) => `- ${inALine(war, world, { from, to: date })}`)].join("\n");
 };
 // And what he can do in one (hisPart.js), in the room the two of them have together.
 const ADVISOR_MOST = 1770;
 export const warsForAdvisor = (world, { about = "", ...when } = {}) => {
-  const told = advisorWarsBlock(world, { date: when.date, home: when.home, about });
-  const his = hisArmiesSaid(world);
-  return [told, his, armyGrammar(world, { ...when, room: Math.max(400, ADVISOR_MOST - told.length - his.length - 2) })].filter(Boolean).join("\n");
+  const his = hisArmiesSaid(world), more = normalizeUnits(world?.hisUnits).length ? unitsGrammar(world, when.date).length + 1 : 0;
+  let said = "";
+  // (Wars that have nothing to do with him are left out, one after another, till it fits; then some of what happened in his.)
+  for (const [others, news] of [[LINES, NEWS], [2, NEWS], [1, NEWS], [0, NEWS], [0, 4], [0, 2]]) {
+    const told = advisorWarsBlock(world, { date: when.date, home: when.home, about, others, news });
+    said = [told, his, armyGrammar(world, { ...when, room: Math.max(400, ADVISOR_MOST - told.length - his.length - 2) })].filter(Boolean).join("\n");
+    if (said.length <= ADVISOR_MOST + more) break;
+  }
+  return said;
 };
 
 // --- From the story -------------------------------------------------------------------------------------------------------

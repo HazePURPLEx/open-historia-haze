@@ -233,7 +233,20 @@ export const partIn = (world, war, { date = "" } = {}) => [
   ...normalizeWarOrders(world?.warOrders).filter((one) => one.war === war.id && ORDERED[one.do]).map((one) => ({ text: ORDERED[one.do], country: one.country, since: one.date, word: "", coming: true, force: null, order: one.do })),
 ];
 // i18n-ignore: the model's own data, never shown.
-export const partText = (world, war, { date = "" } = {}) => partIn(world, war, { date }).map((one) => (one.order ? `${one.country}'s army ${one.text} on his word` : `${one.text}${one.form ? ` (${one.form.name}, ${one.form.shape})` : ""} beside ${one.country} since ${formatGameDateReadable(one.since, "D MMMM") || one.since}${one.word ? `, ${one.word}` : ""}`)).join("; ");
+// (Those that went together are said together: three units of his took a third of what he agreed the wars may be told in.)
+export const partText = (world, war, { date = "" } = {}) => {
+  const own = isOwn(war, 0) ? leadsOf(war)[0] : "", by = new Map(), told = [];
+  for (const one of partIn(world, war, { date })) {
+    if (one.order) { told.push(`${one.country}'s army ${one.text} on his word`); continue; }
+    const key = [one.form?.name, one.country, one.since, Boolean(one.force)].join("|");
+    if (!by.has(key)) by.set(key, { ...one, who: [] });
+    by.get(key).who.push([one.text, one.word]);
+  }
+  return [...[...by.values()].map((one) => {
+    const words = new Set(one.who.map(([, word]) => word)), same = words.size === 1 ? [...words][0] : "";
+    return `${one.form ? `${one.form.name} (${one.form.shape}): ` : ""}${one.who.map(([text, word]) => `${text}${same || !word ? "" : ` (${word})`}`).join(", ")}${one.country === own ? "" : ` beside ${one.country}`} since ${formatGameDateReadable(one.since, "D MMMM") || one.since}${same ? `, ${same}` : ""}`;
+  }), ...told].join("; ");
+};
 // What the Advisor may write for him, where a war is on that the game works out: what he can do in one today, and how it is said.
 // i18n-ignore: the model's instructions, never shown.
 // `room`: how many characters are left for it of what he agreed the wars may take (war-rework/plan.md: 1,770 in an Advisor message).
@@ -247,8 +260,10 @@ export const armyGrammar = (world, { date = "", player = "", beats = [], home = 
   // (A formation is said once he has one: its name goes wherever one of his does.)
   const formed = normalizeFormations(world?.hisFormations), group = formed.length ? `Formations: ${formed.slice(-4).map((one) => `${one.name} (${one.shape})`).join(", ")}, sent by name. [ARMY] do: form | name: … | as: line, spearhead, pincer, wall or reserve | who: <Titans front, Ghosts sides, behind or reserve> | by: <who leads>. Made, or changed even at war.` : "";
   if (!on.length && !told.length) return march || has ? [march, make, group].filter(Boolean).join("\n") : "";
+  const help = "Help he sends in this chat: [ARMY] do: help | war: <its name> | country: <whose side> | what: <money, arms, food or people> | size: <small, a thousand men's worth; medium, 5; large, 20; huge, 60>. What it costs him is a line of its own.";
+  const fighting = formed.filter((one) => partsOf(world).some((part) => part.force?.form?.id === one.id)).map((one) => one.name).join(" or ");
   const lines = [
-    "Help he sends in this chat: [ARMY] do: help | war: <its name> | country: <whose side> | what: <money, arms, food or people> | size: <small, a thousand men's worth; medium, 5; large, 20; huge, 60>. What it costs him is a line of its own.",
+    help,
     own.length ? `His own he can send: ${own.map((one) => `${one.name} (${one.free})`).join(", ")}. [ARMY] do: send | war: … | country: <whose side> | name: … | count: …${gone ? "" : ". They come home worn, never lost."}` : "",
     march,
     ...(has ? [] : [make]),
@@ -258,10 +273,12 @@ export const armyGrammar = (world, { date = "", player = "", beats = [], home = 
     told.length ? `Told by the story, and open to help and what is his alone: ${told.map((war) => war.title).join(", ")}.` : "",
     "Only on his own word, and it is what they try: the next time skip tells how it goes. A war begun or ended, or a place taken, is an Action of his.",
   ].filter(Boolean);
-  // (Short of room, how a first unit is made goes first, then where else his army could go, as it is busy; then the wars the story tells, as
-  // he can name one himself; then his formations. Once he has units, how more are made is besides: units/plan.md, "at most 400 characters more".)
-  const drops = [(line) => line === make, (line) => gone && line === march, (line) => line.startsWith("Told by the story"), (line) => line === group];
+  // (Short of room, how a first unit is made goes first, then where else his army could go, as it is busy; then all that can be done with a
+  // formation, but how one that is at war is changed; then the longer words; then the wars the story tells, as he can name one himself. Once
+  // he has units, how more are made is besides: units/plan.md, "at most 400 characters more".)
+  const shorter = [(line) => (line === make ? "" : line), (line) => (gone && line === march ? "" : line), (line) => (line !== group ? line : fighting ? `${fighting} fights another way, from the next day: [ARMY] do: form | name | as: line, spearhead, pincer, wall or reserve.` : ""),
+    (line) => (line === help ? "Help he sends: [ARMY] do: help | war | country: <whose side> | what: <money, arms, food or people> | size: small, medium, large or huge. Its cost is a line of its own." : line), (line) => (line.startsWith("Told by the story") ? "" : line)];
   let kept = lines;
-  for (const drop of drops) if (kept.join("\n").length > room) kept = kept.filter((line) => !drop(line));
+  for (const change of shorter) if (kept.join("\n").length > room) kept = kept.map(change).filter(Boolean);
   return [...kept, ...(has ? [make] : [])].join("\n");
 };

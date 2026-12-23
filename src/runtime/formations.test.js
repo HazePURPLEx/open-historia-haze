@@ -123,6 +123,11 @@ test("his Advisor makes and sends one, and the AI is told of them only once he h
   assert.ok(more > 0 && more <= 160, `${more}`);
   assert.equal(skipWarsBlock(formed("line"), formed("line"), { ...skip, orders: false }).length, skipWarsBlock(world(), world(), { ...skip, orders: false }).length);
   // At war with everything he has, no more than he agreed the wars may take of an Advisor message, and the 400 for his units.
-  assert.ok(warsForAdvisor(play(sent("line"), [20]), { ...when, date: AFTER(20) }).length <= 1770 + 400);
+  const long = { hisUnits: ["The First Enhanced Volunteers", "The Echo Legion of Hackney", "The Iron Guard of Nova Robotics"].map((name) => ({ ...unit(name, 20000), what: "Volunteers changed in my lab, twice as strong as anyone alive. ".repeat(4) })) };
+  const at = play(say(say(world(long), { do: "form", name: "The Hammer of the North", as: "pincer", who: "The First Enhanced Volunteers front, The Echo Legion of Hackney sides, The Iron Guard of Nova Robotics reserve", by: "Kane" }), { do: "march", country: "Small", name: "The Hammer of the North", as: "The Vanguard of the People" }), [40]);
+  const told = warsForAdvisor(at, { ...when, date: AFTER(40) });
+  assert.ok(told.length <= 1770 + 400, `${told.length}`);
+  assert.match(told, /The Hammer of the North.*\[ARMY\] do: form \| name/, "how it is changed is never what is left out");
+  for (const orders of [true, false]) { const block = skipWarsBlock(at, at, { from: AFTER(40), to: AFTER(70), home: "Far", orders }); assert.ok(block.length <= 1990 + 150, `${block.length}`); }
   assert.ok(forcesOf(world(), { date: START }).length === 3);
 });
