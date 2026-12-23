@@ -1,18 +1,22 @@
 /*! Open Historia — armies on the flat Political map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "How do we implent the warfronts system wehre we can see actual armies soldiers actually taking over the map when therres a war?"
 // (HazePURPLEx, 2026-12-23 03:10; docs/integration/regions/plan.md, "Watching a war"). It draws the days it is told
-// (runtime/regions/film.js), and decides nothing: the line where it stands, soldiers and armour seen from above behind it, one mark
-// for every 1,000, with the way they came as the battlefields' own arrow, and while it plays gunfire and smoke along it.
-// Carried over from the example he saw (docs/integration/regions/screen/source/page.html: tick, troops).
+// (runtime/regions/film.js), and decides nothing: the line where it stands, and each side's soldiers and armour seen from above, by
+// companies, the whole length of it (battle.js). Only on ground their own side has; smaller from further off, and from far off none:
+// then a war is one mark. While there is fighting there is gunfire, shells and smoke along the line, whether or not days go by.
 import { arrowRing, frontArrowRgb } from "../Map/frontGeometry.js";
+import { along, companiesOn, eachOf, FILES, groundOf, longOf, RANKS } from "./battle.js";
 import { frontOf } from "./front.js";
+import { inside } from "./geometry.js";
 import { areaShape } from "./model.js";
 import { fire, flash, smoke } from "./marks.js";
-import { landPath, mix, PALETTE } from "./paint.js";
+import { landPath, mix, nameOver, PALETTE } from "./paint.js";
 
-const THRUSTS = 3, ARMOURED = 42, BANGS = 90, FRESH = 60, STEP_KM = 90;
-// How big the country it is in must be on the screen before its soldiers show: from further off a war is one mark.
-export const SEEN_FROM = 110;
+const ARMOURED = 42, FRESH = 60, BANGS = 110, SHELL_S = 0.9, ROWS = 3;
+// How wide the country it is in must be on the screen before its soldiers show, and how wide it is when they are full size.
+export const SEEN_FROM = 190;
+const FULL_FROM = 620;
+const between = (low, value, high) => Math.max(low, Math.min(high, value));
 const rgbOf = (hex) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
 const apart = (a, b) => { const x = rgbOf(a), y = rgbOf(b); return Math.hypot(...x.map((value, at) => value - y[at])); };
 // Two sides too alike in colour: the one that attacks takes another of the eight for as long as he is watching.
@@ -22,67 +26,103 @@ const steady = (seed) => { let at = seed | 0; return () => { at = (Math.imul(at 
 const numberOf = (thousands) => (thousands >= 1 ? `${Math.round(thousands).toLocaleString("en-GB")},000` : Math.max(100, Math.round(thousands * 10) * 100).toLocaleString("en-GB"));
 
 export const createWarScene = ({ still = () => false } = {}) => {
-  let wars = [], walking = false, turn = 0, bangs = [], scale = 0;
+  let wars = [], playing = false, bangs = [], shells = [], scale = 0, since = 0;
 
-  // `next`: [{ id, going, armies, ours: [Set, Set] (the names on each side), colours: [hex, hex], holderAt, model, colourOf }], a day of
-  // each war he is looking at. `play`: whether days are going by.
+  // `next`: [{ id, about, leads, going, armies, ours: [Set, Set] (the names on each side), colours: [hex, hex], holderAt, model,
+  // colourOf }], a day of each war there is. `play`: whether days are going by.
   const show = (next, { play = false } = {}) => {
-    turn += 1; walking = play && !still();
+    playing = play && !still();
     wars = next.map((war) => {
       const was = wars.find((one) => one.id === war.id), fronts = new Map();
       for (const { area, side, share, province } of war.going) {
-        const key = `${area}:${side}`, had = was?.fronts.get(key), made = had && had.model === war.model ? had : frontOf(war.model, area, war.ours[side], war.holderAt);
-        if (made) fronts.set(key, Object.assign(had && made !== had ? { ...made, shown: had.shown } : made, { side, share, province, model: war.model, shown: had?.shown ?? (play && was ? 0 : share) }));
+        const key = `${area}:${side}`, had = was?.fronts.get(key), same = had?.model === war.model, made = same ? had : frontOf(war.model, area, war.ours[side], war.holderAt);
+        if (made) fronts.set(key, Object.assign(made, { side, share, province, model: war.model, shown: had?.shown ?? (play && was ? 0 : share), ground: made.ground || groundOf(war.model.shapes, made) }));
       }
-      // Up to three armies of each side: one to a province where there is fighting, the first ones kept.
-      const places = [...new Set([...fronts.values()].map(({ province }) => province))], kept = (was?.places || []).filter((place) => places.includes(place)), at = [...kept, ...places.filter((place) => !kept.includes(place))].slice(0, THRUSTS);
-      return { ...war, fronts, places: at, slots: slotsOf(was, at), groups: was?.groups || [new Map(), new Map()], fresh: !was };
+      return { ...war, fronts, each: eachOf(war.armies), companies: was?.companies || [[], []], fresh: !was, stood: "" };
     });
-    if (!wars.length) bangs = [];
-  };
-  // An army that has taken its ground goes on to the next: whoever is free takes the new place, so that nobody jumps about.
-  const slotsOf = (was, places) => {
-    const slots = new Map(places.flatMap((place) => (was?.slots.has(place) ? [[place, was.slots.get(place)]] : []))), used = new Set(slots.values());
-    for (const place of places) if (!slots.has(place)) { const free = [0, 1, 2].find((slot) => !used.has(slot)) ?? 0; slots.set(place, free); used.add(free); }
-    return slots;
-  };
-  // Where the two armies at a place stand: either side of the line.
-  const standsAt = (war, place, side, view, phone) => {
-    const all = [...war.fronts.values()].filter((front) => front.province === place), main = all.filter((front) => front.side === all[0].side);
-    let x = 0, y = 0, dx = 0, dy = 0;
-    for (const front of main) { const along = Math.min(front.size, front.shown * front.far); x += front.from[0] + front.dx * along; y += front.from[1] + front.dy * along; dx += front.dx; dy += front.dy; }
-    const long = Math.hypot(dx, dy) || 1, ahead = main[0].side === side, off = ((phone ? 15 : 23) / view.k) * (ahead ? -1 : 1);
-    return { x: x / main.length + (dx / long) * off, y: y / main.length + (dy / long) * off, dx: (dx / long) * (ahead ? 1 : -1), dy: (dy / long) * (ahead ? 1 : -1), ahead };
+    if (!wars.length) { bangs = []; shells = []; }
   };
 
-  // Everything moved on by `dt` seconds. True while there is more to move.
-  const tick = (dt, view, phone) => {
-    let moving = walking && wars.some((war) => war.fronts.size);
-    // (While he zooms or is taken somewhere, they stand where they belong at that size: only a day going by moves an army.)
+  // Whose a place on the ground is: 0, 1, or -1 for neither (somebody else's land, or the sea).
+  const sideAt = (war, near, x, y) => {
+    for (const front of war.fronts.values()) if (inside(front.ground.rings, x, y)) return front.ground.away(x, y) <= front.shown * front.far ? front.side : 1 - front.side;
+    for (const { box, rings, side } of near) if (x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && inside(rings, x, y)) return side;
+    return -1;
+  };
+  // The areas round the fighting, two deep, with whose each is.
+  const around = (war) => {
+    const next = areasNextTo(war.model), ids = new Set(), fought = new Set([...war.fronts.values()].map(({ area }) => area));
+    for (const area of fought) for (const one of next.get(area) || []) { ids.add(one); for (const two of next.get(one) || []) ids.add(two); }
+    return [...ids].filter((id) => !fought.has(id)).flatMap((id) => { const shape = areaShape(war.model.shapes, id), holder = war.holderAt(id), side = war.ours.findIndex((names) => names.has(holder)); return shape && side >= 0 ? [{ box: shape.box, rings: shape.near, side }] : []; });
+  };
+
+  // Where every company belongs along the line, and its soldiers in it. Worked out again when a day, the line or the zoom has moved.
+  const muster = (war, view, phone) => {
+    const key = `${view.k.toFixed(4)}:${phone}:${[...war.fronts.values()].map((front) => `${front.area}${front.side}${front.shown.toFixed(3)}`).join()}`;
+    if (war.stood === key) return;
+    war.stood = key;
+    const fronts = [...war.fronts.values()], near = war.near = around(war), lines = fronts.map((front) => front.ground.line(front.shown * front.far));
+    war.lines = lines;
+    const size = sizeOf(war, view) * (phone ? 0.8 : 1), space = 7.4 * size, wide = FILES * space + 7 * size, deep = RANKS * space * 1.2 + 9 * size;
+    // (Both sides drawn to one size, the smaller of what each has room for.)
+    const longs = lines.map((line) => longOf(line) * view.k), strength = [0, 1].map((side) => war.armies.filter((army) => army.side === side).reduce((sum, army) => sum + army.thousands, 0)), marksOf = strength.map((thousands) => Math.max(FILES * 2, Math.round(thousands / war.each)));
+    const most = Math.min(...marksOf.map((marks) => companiesOn(longs, marks, { wide, rows: ROWS }).size));
+    for (const side of [0, 1]) {
+      const thousands = strength[side], marks = marksOf[side], { size: tight, places } = companiesOn(longs, marks, { wide, rows: ROWS, most });
+      const per = Math.min(FILES * RANKS, Math.max(4, Math.round(marks / Math.max(1, places.length)))), spots = [];
+      lines.forEach((line, at) => {
+        const rows = new Map();
+        for (const place of places) if (place.line === at) rows.set(place.row, (rows.get(place.row) || 0) + 1);
+        const ahead = fronts[at].side === side ? 1 : -1;
+        for (const [row, count] of rows) for (const { x, y, dx, dy } of along(line, count)) {
+          const back = (11 * size + row * deep) * tight + 3 + ((RANKS - 1) / 2) * space * 1.2 * tight;
+          const spot = { x: x - (dx * ahead * back) / view.k, y: y - (dy * ahead * back) / view.k, angle: Math.atan2(dy * ahead, dx * ahead), row };
+          // (Not on top of another, where one part of the front is close behind the next.)
+          if (!spots.some((one) => Math.hypot(one.x - spot.x, one.y - spot.y) * view.k < deep * tight * 0.86)) spots.push(spot);
+        }
+      });
+      // Each company goes on to the nearest place not yet taken, so that a day later the same ones stand beside each other.
+      const free = [...spots], stay = war.companies[side].slice(0, spots.length).map((one) => { let best = 0; for (let n = 1; n < free.length; n += 1) if ((free[n].x - one.x) ** 2 + (free[n].y - one.y) ** 2 < (free[best].x - one.x) ** 2 + (free[best].y - one.y) ** 2) best = n; return [one, free.splice(best, 1)[0]]; });
+      war.companies[side] = [...stay, ...free.map((spot) => [{ x: spot.x, y: spot.y, angle: spot.angle }, spot])].map(([one, to], n) => {
+        const next = steady(n * 131 + side * 5501 + 7), cos = Math.cos(to.angle), sin = Math.sin(to.angle), men = [];
+        for (let m = 0; m < per; m += 1) {
+          const file = (m % FILES) - (Math.min(FILES, per) - 1) / 2, rank = Math.floor(m / FILES), on = ((RANKS - 1) / 2 - rank) * space * 1.2 * tight + (next() - 0.5) * space * 0.26, aside = file * space * tight + (next() - 0.5) * space * 0.26;
+          men.push({ on, aside, sway: next() * 9, tank: rank === 0 && m === Math.floor(FILES / 2) && to.row === 0 && n % 2 === 0, stands: sideAt(war, near, to.x + (cos * on - sin * aside) / view.k, to.y + (sin * on + cos * aside) / view.k) === side });
+        }
+        return { x: one.x, y: one.y, angle: one.angle, tx: to.x, ty: to.y, turn: to.angle, men };
+      });
+      Object.assign(war.companies[side], { size: size * tight, thousands });
+    }
+  };
+
+  // Everything moved on by `dt` seconds: { ground, men }, whether the map under them, and they themselves, have more to move.
+  const tick = (dt, view, { land = null, phone = false } = {}) => {
+    let ground = false, men = false;
+    // (While he zooms, or is taken somewhere, they stand where they belong at that size: only a day going by moves an army.)
     const quick = still() || (scale > 0 && Math.abs(view.k / scale - 1) > 0.002);
     scale = view.k;
     for (const war of wars) {
-      for (const front of war.fronts.values()) { const by = front.share - front.shown; front.shown += quick || !walking && war.fresh ? by : by * Math.min(1, dt * 9); if (Math.abs(by) > 0.004) moving = true; }
-      for (const side of [0, 1]) for (const place of war.places) {
-        const slot = war.slots.get(place), to = standsAt(war, place, side, view, phone);
-        let group = war.groups[side].get(slot);
-        if (!group) { const back = war.fresh && !walking ? 0 : Math.min(60 / view.k, STEP_KM); group = { x: to.x - to.dx * back, y: to.y - to.dy * back, angle: Math.atan2(to.dy, to.dx), trail: [] }; war.groups[side].set(slot, group); }
-        if (group.place !== place) { group.place = place; group.trail = [[group.x, group.y, turn]]; }
-        const dx = to.x - group.x, dy = to.y - group.y, ease = quick ? 1 : Math.min(1, dt * 4.5), want = Math.atan2(to.dy, to.dx), round = Math.atan2(Math.sin(want - group.angle), Math.cos(want - group.angle));
-        if (quick) group.trail = [[to.x, to.y, turn]];
-        group.x += dx * ease; group.y += dy * ease; group.angle += round * (quick ? 1 : Math.min(1, dt * 3)); group.ahead = to.ahead;
-        const [lx, ly] = group.trail[group.trail.length - 1];
-        if (Math.hypot(group.x - lx, group.y - ly) * view.k > 3) { group.trail.push([group.x, group.y, turn]); if (group.trail.length > 160) group.trail.shift(); }
-        if (Math.hypot(dx, dy) * view.k > 0.6 || Math.abs(round) > 0.02) moving = true;
+      for (const front of war.fronts.values()) { const by = front.share - front.shown; if (Math.abs(by) < 0.0005) continue; front.shown += quick || (!playing && war.fresh) || Math.abs(by) < 0.004 ? by : by * Math.min(1, dt * 9); ground = true; }
+      if (!near(war, view, land)) { war.fresh = false; continue; }
+      muster(war, view, phone);
+      for (const side of [0, 1]) for (const one of war.companies[side]) {
+        const dx = one.tx - one.x, dy = one.ty - one.y, round = Math.atan2(Math.sin(one.turn - one.angle), Math.cos(one.turn - one.angle)), ease = quick || war.fresh ? 1 : Math.min(1, dt * 3.4);
+        one.x += dx * ease; one.y += dy * ease; one.angle += round * ease; one.goes = ease < 1 && Math.hypot(dx, dy) * view.k > 6;
+        if (Math.hypot(dx, dy) * view.k > 0.4 || Math.abs(round) > 0.01) men = true;
       }
       war.fresh = false;
     }
-    return moving || bangs.length > 0;
+    return { ground, men: men || playing };
   };
 
-  const near = (war, view, open) => { const box = war.model.country.get(war.about)?.main; return open || (box ? (box[2] - box[0]) * view.k > SEEN_FROM : false); };
+  const wideOf = (war, view) => { const box = war.model.country.get(war.about)?.main; return box ? Math.max(box[2] - box[0], box[3] - box[1]) * view.k : 0; };
+  const sizeOf = (war, view) => between(0.55, Math.sqrt(wideOf(war, view) / FULL_FROM), 1.35);
+  // (With a country opened, only the wars it is in.)
+  const near = (war, view, land) => !war.over && war.fronts.size > 0 && wideOf(war, view) > SEEN_FROM && (!land || war.about === land || war.ours.some((names) => names.has(land)));
   // The provinces whose soldiers are on show, which then need no stripes and no mark.
-  const staged = (view, open) => new Set(wars.flatMap((war) => (near(war, view, open) ? [...war.fronts.values()].map(({ province }) => province) : [])));
+  const staged = (view, land) => new Set(wars.flatMap((war) => (near(war, view, land) ? [...war.fronts.values()].map(({ province }) => province) : [])));
+  // Whether there is fighting to be seen, which goes on by itself.
+  const alive = (view, land) => !still() && (bangs.length > 0 || shells.length > 0 || wars.some((war) => near(war, view, land) && war.lines?.some((line) => line.some(({ x, y }) => Math.abs((x - view.x) * view.k) < view.width / 2 + 40 && Math.abs((y - view.y) * view.k) < view.height / 2 + 40))));
 
   // The ground being crossed, in the attackers' colour up to a burning line. On the map's own scale, under its names.
   const ground = (g, px) => {
@@ -100,47 +140,71 @@ export const createWarScene = ({ still = () => false } = {}) => {
     }
   };
 
-  // The armies, over everything, in the page's own pixels.
-  const troops = (g, view, { open = false, phone = false } = {}) => {
-    const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2, now = performance.now() / 1000;
+  // The armies and the fighting, over everything, in the page's own pixels.
+  const troops = (g, view, { land = null, phone = false } = {}) => {
+    const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2, now = performance.now() / 1000, dt = Math.min(0.1, since ? now - since : 0);
+    since = now;
     for (const war of wars) {
-      if (!near(war, view, open) || war.over) continue;
-      const standing = [1, 0].flatMap((side) => war.places.map((place) => ({ side, place, group: war.groups[side].get(war.slots.get(place)) })).filter(({ group }) => group));
-      for (const { side, group } of standing) if (group.ahead && group.trail.length > 1) arrow(g, group.trail.map(([x, y, day]) => [X(x), Y(y), day]), war.colours[side], phone ? 4.5 : 7.5);
-      for (const { side, place, group } of standing) {
-        const x = X(group.x), y = Y(group.y);
-        if (x < -120 || x > view.width + 120 || y < -90 || y > view.height + 90) continue;
-        const mine = war.armies.filter((army) => army.side === side), parts = Math.max(1, war.places.length);
-        rank(g, x, y, group.angle, mine.map((army) => ({ thousands: (army.thousands * army.condition) / 100 / parts, colour: army.lead ? war.colours[side] : war.colourOf(army.who), quality: army.quality })), { seed: war.slots.get(place) * 977 + side * 5501, phone, walk: walking ? now : 0 });
-      }
-      if (walking) shoot(war, view, phone, X, Y, now);
+      if (!near(war, view, land)) continue;
+      // (A day just shown has nobody placed yet.)
+      muster(war, view, phone);
+      const fronts = [...war.fronts.values()];
+      // (The way they have come, for the two that have come furthest. Not while days fly by.)
+      const ways = playing ? [] : fronts.flatMap((front, at) => { const line = war.lines[at], tip = line[Math.floor(line.length / 2)], long = tip ? Math.hypot(tip.x - front.from[0], tip.y - front.from[1]) * view.k : 0; return long > 60 ? [{ front, tip, long }] : []; }).sort((a, b) => b.long - a.long).slice(0, 2);
+      for (const { front, tip } of ways) arrow(g, wayTo(front, tip).map(([x, y]) => [X(x), Y(y), 0]), mix(war.colours[front.side], "#ffffff", 0.16), (phone ? 4 : 7) * sizeOf(war, view));
+      const there = [0, 1].map((side) => soldiersOf(war.companies[side], view, still() ? 0 : now, (x, y) => sideAt(war, war.near, x, y) === side));
+      for (const side of [1, 0]) company(g, there[side], { size: war.companies[side].size, X, Y, view, parts: war.armies.filter((army) => army.side === side), colourOf: (army) => (army.lead ? war.colours[side] : war.colourOf(army.who)) });
+      nameOver(g, view, there.flat().map(({ x, y }) => [X(x), Y(y)]));
+      if (!still()) shoot(war, view, now, dt);
+      for (const side of [1, 0]) plate(g, war.companies[side], { X, Y, view, phone, colour: war.colours[side] });
     }
-    burn(g, X, Y, now, phone);
+    if (wars.some((war) => near(war, view, land))) burn(g, X, Y, now, phone); else { bangs = []; shells = []; }
   };
 
-  const shoot = (war, view, phone, X, Y, now) => {
-    for (const front of war.fronts.values()) {
-      if (Math.random() >= 0.55 || bangs.length >= BANGS) continue;
-      const along = Math.min(front.size, front.shown * front.far), across = (Math.random() - 0.5) * (phone ? 46 : 86), ahead = (Math.random() - 0.5) * (phone ? 14 : 24);
-      const x = X(front.from[0] + front.dx * along) - front.dy * across + front.dx * ahead, y = Y(front.from[1] + front.dy * along) + front.dx * across + front.dy * ahead;
-      bangs.push({ x: (x - view.width / 2) / view.k + view.x, y: (y - view.height / 2) / view.k + view.y, at: now, size: 0.5 + Math.random(), way: Math.random() < 0.5 ? 1 : -1, dx: front.dx, dy: front.dy });
+  // Gunfire anywhere on the line, thicker while days go by, and now and then a shell from behind one side to the other.
+  const shoot = (war, view, now, dt) => {
+    const lines = war.lines.filter((line) => line.length), size = sizeOf(war, view);
+    if (!lines.length) return;
+    const long = lines.reduce((sum, line) => sum + longOf(line) * view.k, 0), chance = dt * between(2, long / 45, 9) * (playing ? 3 : 1);
+    if (Math.random() < chance && bangs.length < BANGS) {
+      const line = lines[Math.floor(Math.random() * lines.length)], at = line[Math.floor(Math.random() * line.length)], off = ((Math.random() - 0.5) * 22 * size) / view.k;
+      bangs.push({ x: at.x + at.dx * off, y: at.y + at.dy * off, at: now, size: (0.45 + Math.random() * 0.8) * size, way: Math.random() < 0.5 ? 1 : -1, dx: at.dx, dy: at.dy });
+    }
+    if (Math.random() < chance * 0.16 && shells.length < 12) {
+      const side = Math.random() < 0.6 ? 0 : 1, any = (list) => list[Math.floor(Math.random() * list.length)], from = any(war.companies[side]), to = from && any(war.companies[1 - side].filter((foe) => Math.hypot(foe.x - from.x, foe.y - from.y) * view.k < 190));
+      if (from && to) shells.push({ x: from.x, y: from.y, tx: to.x, ty: to.y, at: now, size });
     }
   };
   const burn = (g, X, Y, now, phone) => {
-    if (!bangs.length) return;
+    if (!bangs.length && !shells.length) return;
     g.save();
-    bangs = bangs.filter((bang) => now - bang.at < 1.5);
+    shells = shells.filter((shell) => { if (now - shell.at < SHELL_S) return true; bangs.push({ x: shell.tx, y: shell.ty, at: now, size: 1.5 * shell.size, way: 0, dx: 0, dy: 0 }); return false; });
+    for (const { x, y, tx, ty, at, size } of shells) {
+      const x0 = X(x), y0 = Y(y), x1 = X(tx), y1 = Y(ty), high = Math.min(46, Math.hypot(x1 - x0, y1 - y0) * 0.35), spot = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - 4 * high * t * (1 - t)], t = (now - at) / SHELL_S;
+      g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.strokeStyle = "#ffcf87";
+      for (let n = 0; n < 6; n += 1) { const a = Math.max(0, t - n * 0.028), b = Math.max(0, t - (n + 1) * 0.028); g.globalAlpha = 0.75 * (1 - n / 6); g.lineWidth = 1.7 * size; g.beginPath(); g.moveTo(...spot(a)); g.lineTo(...spot(b)); g.stroke(); }
+    }
+    bangs = bangs.filter((bang) => now - bang.at < 1.6);
     for (const bang of bangs) {
       const age = now - bang.at, x = X(bang.x), y = Y(bang.y), size = (phone ? 6 : 9) * bang.size, puff = size * (0.7 + age * 1.5);
-      g.globalCompositeOperation = "source-over"; g.globalAlpha = 0.42 * (1 - age / 1.5);
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 0.42 * (1 - age / 1.6);
       g.drawImage(smoke(), x - puff + age * 5, y - puff - age * 8, puff * 2, puff * 2);
       if (age < 0.26) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 1 - age / 0.26; const lit = size * (0.8 + age * 3); g.drawImage(fire(), x - lit * 1.5, y - lit * 1.5, lit * 3, lit * 3); g.drawImage(flash(), x - lit * 0.7, y - lit * 0.7, lit * 1.4, lit * 1.4); }
-      if (age < 0.14) { const long = (phone ? 12 : 22) * bang.way, out = (age / 0.14) * long; g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.8; g.strokeStyle = "#ffdf9a"; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x + bang.dx * (out - long * 0.4), y + bang.dy * (out - long * 0.4)); g.lineTo(x + bang.dx * out, y + bang.dy * out); g.stroke(); }
+      if (age < 0.14 && bang.way) { const long = (phone ? 12 : 20) * bang.size * bang.way, out = (age / 0.14) * long; g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.8; g.strokeStyle = "#ffdf9a"; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x + bang.dx * (out - long * 0.4), y + bang.dy * (out - long * 0.4)); g.lineTo(x + bang.dx * out, y + bang.dy * out); g.stroke(); }
     }
     g.restore();
   };
-  return { show, tick, ground, troops, staged, get wars() { return wars; } };
+  return { show, tick, ground, troops, staged, alive, get wars() { return wars; } };
 };
+
+// Which areas touch which, worked out once for a map as it stands.
+const NEXT = new WeakMap();
+const areasNextTo = (model) => {
+  if (!NEXT.has(model.shapes)) { const map = new Map(), meet = (a, b) => { if (!map.has(a)) map.set(a, new Set()); map.get(a).add(b); }; for (const ids of model.sides.values()) if (ids[1]) { meet(ids[0], ids[1]); meet(ids[1], ids[0]); } NEXT.set(model.shapes, map); }
+  return NEXT.get(model.shapes);
+};
+// The way from the border to the line, a little bowed, as an arrow is drawn.
+const wayTo = (front, tip) => { const [x, y] = front.from, dx = (tip.x - x) * 0.82, dy = (tip.y - y) * 0.82; return Array.from({ length: 9 }, (_, n) => { const t = n / 8, bow = Math.sin(Math.PI * t) * 0.1; return [x + dx * t - dy * bow, y + dy * t + dx * bow]; }); };
 
 const lineOf = (arcs) => { const path = new Path2D(); for (const arc of arcs) { path.moveTo(arc[0], arc[1]); for (let at = 2; at < arc.length; at += 2) path.lineTo(arc[at], arc[at + 1]); } return path; };
 // The way an army came, as the battlefields draw it: raised a little off the map.
@@ -151,42 +215,60 @@ const arrow = (g, way, colour, half) => {
   lay(4, 6, "#05080a", 0.35); lay(0, 2.6, mix(colour, "#05080a", 0.5), 0.95); lay(0, 0, `rgb(${frontArrowRgb(rgbOf(colour)).map(Math.round)})`, 0.9);
   g.globalAlpha = 1;
 };
-// One army in its ranks, seen from above: a mark for every 1,000, whoever came to help behind in their own colour, armour in front
-// for a good one, and its number on a plate behind.
-const rank = (g, x, y, angle, parts, { seed, phone, walk }) => {
-  const thousands = parts.reduce((sum, part) => sum + part.thousands, 0), count = Math.max(4, Math.min(phone ? 80 : 150, Math.round(thousands)));
-  const space = phone ? 4.2 : 6, rows = Math.max(2, Math.min(9, Math.round(Math.sqrt(count) / 1.45))), cols = Math.ceil(count / rows), cos = Math.cos(angle), sin = Math.sin(angle), wide = phone ? 2.6 : 3.7, thick = phone ? 1.5 : 2.1;
-  const ends = []; let so = 0; for (const part of parts) { so += part.thousands / (thousands || 1); ends.push({ until: so * count, colour: mix(part.colour, "#ffffff", 0.5) }); }
-  const men = new Map(), all = [];
-  // (Filled rank by rank, so that whoever came to help stands behind.)
-  const order = Array.from({ length: count }, (_, at) => at).sort((a, b) => (a % rows) - (b % rows) || a - b);
-  order.forEach((n, at) => {
-    const next = steady(n * 31 + seed + 3), one = next(), two = next(), three = next(), row = n % rows, col = Math.floor(n / rows) - (cols - 1) / 2;
-    const back = -(row * space * 1.15) - col * col * 0.012 * space + (one - 0.5) * space * 0.7 + (walk ? Math.sin(walk * 2.2 + three * 9) * 0.9 : 0), side = col * space + (two - 0.5) * space * 0.7, man = [x + cos * back - sin * side, y + sin * back + cos * side];
-    const { colour } = ends.find(({ until }) => at < until) || ends[ends.length - 1];
-    all.push(man);
-    if (men.has(colour)) men.get(colour).push(man); else men.set(colour, [man]);
+// Every soldier of a side where he is, swaying a little; and only those on their own side's ground.
+const soldiersOf = (companies, view, now, ours) => companies.flatMap(({ x, y, angle, men, goes }) => {
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  return men.flatMap((man) => {
+    if (!man.stands && !goes) return [];
+    const on = man.on + Math.sin(now * (goes ? 9 : 1.7) + man.sway) * (goes ? 1.1 : 0.6), aside = man.aside + Math.cos(now * 1.3 + man.sway * 2) * 0.6;
+    const one = { x: x + (cos * on - sin * aside) / view.k, y: y + (sin * on + cos * aside) / view.k, angle, tank: man.tank };
+    return goes && !ours(one.x, one.y) ? [] : [one];
   });
-  const shoulders = (list) => { g.beginPath(); for (const [px, py] of list) { g.moveTo(px + sin * wide * 0.42, py - cos * wide * 0.42); g.lineTo(px - sin * wide * 0.42, py + cos * wide * 0.42); } };
+});
+// One side's soldiers seen from above, a mark for so many thousand (battle.js, eachOf): whoever came to help in their own colour, and
+// armour in front of a good army.
+const company = (g, men, { X, Y, view, size, parts, colourOf }) => {
+  const whole = parts.reduce((sum, part) => sum + part.thousands, 0) || 1, by = new Map(), all = [], tanks = [];
+  let so = 0;
+  const ends = parts.map((part) => { so += part.thousands / whole; return { until: so * men.length, colour: mix(colourOf(part), "#ffffff", 0.5) }; });
+  // (Those who came to help are together, not one here and one there.)
+  men.forEach((man, at) => {
+    const x = X(man.x), y = Y(man.y);
+    if (x < -20 || x > view.width + 20 || y < -20 || y > view.height + 20) return;
+    const { colour } = ends.find(({ until }) => at < until) || ends[ends.length - 1] || { colour: "#ffffff" }, one = [x, y, Math.cos(man.angle), Math.sin(man.angle)];
+    if (man.tank && parts[0]?.quality >= ARMOURED) { tanks.push([...one, man.angle, colour]); return; }
+    all.push(one);
+    if (by.has(colour)) by.get(colour).push(one); else by.set(colour, [one]);
+  });
+  // A soldier from above: shoulders, a helmet, and a rifle held out in front.
+  const wide = 4.6 * size, bodies = (list, grow) => { g.beginPath(); for (const [x, y, cos, sin] of list) { g.moveTo(x + sin * wide * 0.36, y - cos * wide * 0.36); g.lineTo(x - sin * wide * 0.36, y + cos * wide * 0.36); } g.lineWidth = 2.1 * size + grow; g.stroke(); };
+  const rifles = (grow) => { g.beginPath(); for (const [x, y, cos, sin] of all) { const ax = x - sin * wide * 0.3, ay = y + cos * wide * 0.3; g.moveTo(ax, ay); g.lineTo(ax + cos * wide * 0.95, ay + sin * wide * 0.95); } g.lineWidth = 0.75 * size + grow; g.stroke(); };
   g.lineCap = "round";
-  g.strokeStyle = "#07090b"; g.lineWidth = thick + 2; shoulders(all); for (const [px, py] of all) { g.moveTo(px, py); g.lineTo(px + cos * wide * 0.95, py + sin * wide * 0.95); } g.stroke();
-  g.strokeStyle = "#c9ced2"; g.lineWidth = phone ? 0.7 : 1; g.beginPath(); for (const [px, py] of all) { g.moveTo(px - sin * wide * 0.2, py + cos * wide * 0.2); g.lineTo(px - sin * wide * 0.2 + cos * wide * 1.05, py + cos * wide * 0.2 + sin * wide * 1.05); } g.stroke();
-  g.lineWidth = thick; for (const [colour, list] of men) { g.strokeStyle = colour; shoulders(list); g.stroke(); }
-  const lead = parts[0], light = mix(lead?.colour || "#7d8b96", "#ffffff", 0.5);
-  if (lead?.quality >= ARMOURED) {
-    const tanks = Math.min(phone ? 5 : 9, Math.round(count / 16));
-    for (let n = 0; n < tanks; n += 1) {
-      const side = (n - (tanks - 1) / 2) * space * (cols / Math.max(1, tanks)), on = space * 1.7 - side * side * 0.0024 * (space / 2) + (walk ? Math.sin(walk * 1.6 + n * 2) * 1.1 : 0), size = phone ? 0.72 : 1;
-      g.save(); g.translate(x + cos * on - sin * side, y + sin * on + cos * side); g.rotate(angle); g.scale(size, size);
-      g.fillStyle = "#07090b"; g.fillRect(-5.6, -4.4, 11.2, 8.8); g.fillStyle = mix(lead.colour, "#ffffff", 0.22); g.fillRect(-4.4, -3.2, 8.8, 6.4);
-      g.strokeStyle = "#07090b"; g.lineWidth = 2.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.stroke(); g.strokeStyle = light; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); g.lineTo(8.6, 0); g.stroke();
-      g.fillStyle = light; g.beginPath(); g.arc(-0.4, 0, 2.1, 0, 6.3); g.fill(); g.restore();
-    }
+  g.strokeStyle = "rgba(6,8,10,.3)"; g.save(); g.translate(1.3 * size, 1.9 * size); bodies(all, 1.2 * size); g.restore();
+  g.strokeStyle = "#0a0d10"; bodies(all, 1.3 * size); rifles(0.9 * size);
+  if (size > 0.62) { g.strokeStyle = "#c3c9ce"; rifles(0); }
+  for (const [colour, list] of by) { g.strokeStyle = colour; bodies(list, 0); }
+  if (size > 0.62) for (const [colour, list] of by) { g.fillStyle = mix(colour, "#0a0d10", 0.42); g.beginPath(); for (const [x, y] of list) { g.moveTo(x + 1.15 * size, y); g.arc(x, y, 1.15 * size, 0, 6.3); } g.fill(); }
+  for (const [x, y, cos, sin, angle, colour] of tanks) {
+    g.save(); g.translate(x + cos * 2 * size, y + sin * 2 * size); g.rotate(angle); g.scale(size, size);
+    g.fillStyle = "#07090b"; g.fillRect(-6.2, -4.8, 12.4, 9.6); g.fillStyle = mix(colour, "#07090b", 0.3); g.fillRect(-5, -3.6, 10, 7.2);
+    g.strokeStyle = "#07090b"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(10, 0); g.stroke(); g.strokeStyle = colour; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(9.6, 0); g.stroke();
+    g.fillStyle = colour; g.beginPath(); g.arc(-0.4, 0, 2.3, 0, 6.3); g.fill(); g.restore();
   }
-  const text = numberOf(thousands), behind = rows * space * 1.15 + (phone ? 13 : 17), lx = x - cos * behind, ly = y - sin * behind, high = phone ? 16 : 19;
-  g.font = `700 ${phone ? 10.5 : 12}px Figtree, system-ui, sans-serif`;
-  const long = g.measureText(text).width + 22;
+};
+// How many a side has there, on a plate behind the thick of them.
+const plate = (g, companies, { X, Y, view, phone, colour }) => {
+  const stood = companies.filter(({ men }) => men.some(({ stands }) => stands));
+  if (!stood.length) return;
+  const x = stood.reduce((sum, one) => sum + one.x, 0) / stood.length, y = stood.reduce((sum, one) => sum + one.y, 0) / stood.length, by = stood.reduce((a, b) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b)), cos = Math.cos(by.angle), sin = Math.sin(by.angle);
+  const deepest = Math.max(...stood.filter((one) => Math.abs((one.x - by.x) * -sin + (one.y - by.y) * cos) * view.k < 60).map((one) => (by.x - one.x) * cos + (by.y - one.y) * sin)) * view.k, behind = deepest + (phone ? 24 : 32);
+  const text = numberOf(companies.thousands), high = phone ? 16 : 20;
+  g.font = `700 ${phone ? 10.5 : 12.5}px Figtree, system-ui, sans-serif`;
+  const long = g.measureText(text).width + 24, lx = between(long / 2 + 6, X(by.x) - cos * (behind + Math.abs(cos) * long * 0.3), view.width - long / 2 - 6), straight = Y(by.y) - sin * behind;
+  // (Above or below a name it would cover.)
+  const covers = (view.named || []).find((name) => Math.abs(name.x - lx) < name.half + long / 2 + 2 && Math.abs(name.y - straight) < (name.size + high) / 2 + 2), ly = covers ? covers.y + (straight < covers.y ? -1 : 1) * ((covers.size + high) / 2 + 3) : straight;
+  if (X(by.x) < -60 || X(by.x) > view.width + 60 || ly < -20 || ly > view.height + 20) return;
   g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillStyle = "rgba(10,13,16,.88)"; g.beginPath(); g.roundRect(lx - long / 2, ly - high / 2, long, high, 4); g.fill();
-  g.fillStyle = light; g.fillRect(lx - long / 2 + 6, ly - 3, 6, 6); g.fillStyle = "#f3f1ea"; g.fillText(text, lx + 6, ly + 0.5);
+  g.fillStyle = "rgba(10,13,16,.9)"; g.beginPath(); g.roundRect(lx - long / 2, ly - high / 2, long, high, 5); g.fill();
+  g.fillStyle = mix(colour, "#ffffff", 0.25); g.fillRect(lx - long / 2 + 7, ly - 3.5, 7, 7); g.fillStyle = "#f3f1ea"; g.fillText(text, lx + 7, ly + 0.5);
 };
