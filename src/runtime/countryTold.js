@@ -127,5 +127,5 @@ export const skipCountryBlock = (world, country, { date = "", orders = false } =
 // i18n-ignore: model instructions, for the chief Advisor.
 export const advisorCountryBlock = (world, country, { date = "" } = {}) => {
   const state = stateText(world, country, date);
-  return state ? `[Country] ${state} Give no other figures for it. What he does in this chat that changes a part there and then: [COUNTRY] ${LINE} | why: …${places(world, country) ? " | in: <region>, where one region alone feels it" : ""}. Never for his companies, a vote or what he queues as an Action. Parts: ${LIST}.` : "";
+  return state ? `[Country] ${state} Give no other figures for it. What he does in this chat that changes a part now: [COUNTRY] ${LINE} | why: …${places(world, country) ? " | in: <region>, where one region alone feels it" : ""}. Never for his companies, a vote or what he queues as an Action. Parts: ${LIST}.` : "";
 };

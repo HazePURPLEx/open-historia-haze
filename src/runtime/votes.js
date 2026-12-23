@@ -556,7 +556,7 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
   const abroad = openVotes(world, { date, beats }).filter((vote) => !his(home, vote)), all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (all.length) {
-    lines.push(`When he does something for a side in this chat: [PUSH] vote: ${all.length > 1 ? "<its name>" : all[0].name} | side: ${sidesText(all)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him | in: <region>, only if it was done in one alone. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
+    lines.push(`When he does something for a side in this chat: [PUSH] vote: ${all.length > 1 ? "<its name>" : all[0].name} | side: ${sidesText(all)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him | in: <region>, only if it was done in one alone. Never for what he queues as an Action. The game does the sum; time stops on the day.`);
   }
   if (governed(world, home)) lines.push(`When he decides to stand for office, or puts somebody up: [STAND] ${STAND_PARTS}. The game sets the day and counts the votes. When he steps down, gives up what he holds, or, leading the country, calls its election early: [STAND] do: withdraw, resign or call | for: … Only what he has decided, never what he queues as an Action.`);
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
