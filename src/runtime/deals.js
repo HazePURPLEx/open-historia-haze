@@ -24,8 +24,8 @@ import { scheduleOf as readSchedule } from "./paySchedule.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { applyInvestorOps, isInvestorLine, normalizeInvestors, readInvestorLines } from "./investors.js";
 import { applyPressOps, isPressLine, normalizePress, normalizeOfficerLeft, normalizePressOfficer, readPressLines } from "./press.js";
-import { withStatPushes } from "./countrySums.js";
-import { contractSaid, stoppedBetween } from "./stateContracts.js";
+import { sumsOf, withStatPushes, withSumsYours } from "./countrySums.js";
+import { contractCountries, contractSaid, stoppedBetween } from "./stateContracts.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -533,7 +533,9 @@ const applyDecisionOps = (record, ops, { date = "" } = {}) => {
 // The world with its deals changed: where that ended a contract with a state before its day, what it does to that country as well.
 export const withDealsChanged = (world, deals, date) => {
   const next = { ...world, deals }, pushes = stoppedBetween(normalizeDeals(world?.deals), normalizeDeals(deals), date);
-  return pushes.length ? withStatPushes(next, pushes, date) : next;
+  // (What he does for a country is on its page from the day he signs it, and off it from the day he stops.)
+  return [...new Set([...contractCountries(world?.deals, date), ...contractCountries(deals, date)])].filter((country) => sumsOf(next, country))
+    .reduce((done, country) => withSumsYours(done, country, done, null, date), pushes.length ? withStatPushes(next, pushes, date) : next);
 };
 // The Advisor's reply: its [DEAL] and [DECISION] lines filed and taken out. { world, changed, notes, reply }
 // `skip`: lines read back off a time skip's story, which speak for the other side alone and settle nothing.

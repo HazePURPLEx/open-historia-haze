@@ -42,12 +42,14 @@ test("they need him, and it is in his standing there", () => {
   assert.equal(row(offered()).got, 0);
   assert.deepEqual([row(signed()).got, row(signed()).why], [14, ["They need you for their hospitals"]]);
   assert.equal(row(signed(), "France").got, 0);
+  assert.equal(gripOf(signed(), UK, { date: DAY }).says, "Hardly anybody there has heard of you. The people running it have.");
 });
 
 test("if he stops, they go short for a while and the leader is blamed; one that runs its course ends quietly", () => {
   const w = run(signed(), DAY, "2017-02-01"), before = sumsOf(w, UK).now;
   const stopped = withDealsChanged(w, walkAway(w.deals, w.deals.deals[0].id, { date: "2017-02-01" }), "2017-02-01"), now = sumsOf(stopped, UK).now;
   assert.ok(now.services < before.services - 5 && now.leader < before.leader - 2, `${before.services} to ${now.services}, ${before.leader} to ${now.leader}`);
+  assert.equal(sumsOf(stopped, UK).yours.services, undefined);
   const month = run(stopped, "2017-02-01", "2017-03-01");
   assert.equal(sumsOf(month, UK).yours.services, undefined);
   assert.ok(feelingOf(month, UK).support < feelingOf(w, UK).support);

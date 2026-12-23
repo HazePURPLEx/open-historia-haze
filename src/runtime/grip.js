@@ -61,8 +61,8 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
     { key: "hold", name: "What you hold over them", got: bounded(needed.reduce((sum, one) => sum + one.worth, 0) + owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...needed.map((one) => one.what), ...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
   ].map((row) => ({ ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));
   const sum = rows.reduce((total, row) => total + row.got, 0), value = office?.leads ? 100 : bounded(sum + (office ? OFFICE : 0), 99);
-  const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE;
-  return { country, value, step, title: face ? "A known face" : STEPS[step].title, says: face ? "People know who you are. Nobody in power does what you say yet." : STEPS[step].says, famous: rows[0].got >= FACE,
+  const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE, unseen = step === 0 && !face && needed.length > 0;
+  return { country, value, step, title: face ? "A known face" : STEPS[step].title, says: face ? "People know who you are. Nobody in power does what you say yet." : unseen ? "Hardly anybody there has heard of you. The people running it have." : STEPS[step].says, famous: rows[0].got >= FACE,
     foothold: Boolean(office) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", leads: Boolean(office?.leads) };
 };
 // Would they do what he asks? One answer for a vote, a law or a war: yes if they're his, if he is that far up, or if they owe him.
