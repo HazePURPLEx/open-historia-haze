@@ -69,6 +69,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The armies on the Political map (PoliticalMap/battle.js, warScene.js; HazePURPLEx, 2026-12-23, with a film of it: "war doesnt look great").
+  {
+    id: "2026-12-armies-on-the-map",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Armies look like armies",
+      items: [
+        "Soldiers stand along the whole of the front now, in companies with their armour, and only on ground their own side holds.",
+        "Zoom out and they get smaller, then fold into one war marker. Zoom in and you see each company.",
+        "There's gunfire, shells and smoke along the line while a war goes on, not only while you watch it.",
+        "Watching a war is slower, so you can follow it, and each company marches to its next place together.",
+      ],
+    }],
+  },
   {
     // The Political map as the game's home (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23 03:33: "i want the game to be
     // built around this"). src/Game/PoliticalMap/, src/runtime/regions/.

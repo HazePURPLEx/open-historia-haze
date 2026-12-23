@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { voteNight } from "../../runtime/regions/index.js";
 import { beganOn, timelineOf, warsIn, warsStanding } from "./timeline.js";
 
-// Ten days a second, and faster where there are so many that it would take over half a minute.
-const DAY_MS = 100, LONGEST = 350, COUNT_MS = 1150, NIGHT_MS = 32000;
+// Ten days a second, and faster where there are so many that it would take over half a minute; a short war slower, to be followed.
+const DAY_MS = 100, SLOW_MS = 300, WAR_MS = 26000, LONGEST = 350, COUNT_MS = 1150, NIGHT_MS = 32000;
 const useClock = ({ playing, at, last, vote, go }) => {
   const step = useRef(go);
   useEffect(() => { step.current = go; });
   useEffect(() => {
     if (!playing || at >= last) return undefined;
-    const by = vote ? 1 : Math.max(1, Math.ceil(last / LONGEST)), timer = setTimeout(() => step.current(Math.min(last, at + by)), vote ? Math.min(COUNT_MS, NIGHT_MS / last) : DAY_MS);
+    const by = vote ? 1 : Math.max(1, Math.ceil(last / LONGEST)), timer = setTimeout(() => step.current(Math.min(last, at + by)), vote ? Math.min(COUNT_MS, NIGHT_MS / last) : Math.max(DAY_MS, Math.min(SLOW_MS, WAR_MS / last)));
     return () => clearTimeout(timer);
   }, [playing, at, last, vote]);
 };

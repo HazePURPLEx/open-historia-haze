@@ -12,11 +12,11 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 
 // `room()`: [top, right, bottom, left], how much of each side something else covers. `onClick(province or null, view)`. `still()`:
 // whether things should jump and not glide (Reduce motion). `onDraw(ms)`: how long a picture took, for whoever measures it.
-export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
-  const g = canvas.getContext("2d", { alpha: false });
+export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], onClick = () => {}, still = () => false, names, onView = () => {}, onDraw = null } = {}) => {
+  const g = canvas.getContext("2d", { alpha: false }), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
-  let looping = 0, last = 0, watched = {};
+  let looping = 0, last = 0, watched = {}, dressed = false;
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, raise = 0, glide = 0, gone = false;
   const phone = () => view.width <= 760;
 
@@ -25,18 +25,28 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
     if (!model || gone) return;
     const from = onDraw ? performance.now() : 0;
     paint(g, model, view, { ...shown, ...watched, hover, lift, pulse, phone: phone(), names, scene: scene.wars.length ? scene : null });
+    drawMen();
     onDraw?.(performance.now() - from);
   };
+  // The armies have a picture of their own above the map's, so that a fight can go on without the whole map being drawn for it.
+  const drawMen = () => {
+    if (!over || (!dressed && !scene.wars.length)) return;
+    over.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
+    over.clearRect(0, 0, view.width, view.height);
+    dressed = scene.wars.length > 0 && !shown.coloured?.shade;
+    if (dressed) scene.troops(over, view, { land: shown.land, phone: phone() });
+  };
   const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); if (scene.wars.length) live(); };
-  // While an army is on the move: a picture for every step of it, and none once they all stand.
+  // While an army is on the move, or there is fighting to be seen: a picture for every step of it, thirty a second, and none once it
+  // is out of sight. The map under it is drawn again only when the line has moved.
   const live = () => { if (looping || gone) return; last = performance.now(); looping = requestAnimationFrame(march); };
   const march = (now) => {
     looping = 0;
-    const more = scene.tick(Math.min(0.05, Math.max(0.001, (now - last) / 1000)), view, phone());
+    if (now - last < 30) { looping = requestAnimationFrame(march); return; }
+    const moving = scene.tick(Math.min(0.05, Math.max(0.001, (now - last) / 1000)), view, { land: shown.land, phone: phone() });
     last = now;
-    cancelAnimationFrame(waiting);
-    drawNow();
-    if (more && !gone) looping = requestAnimationFrame(march);
+    if (moving.ground) { cancelAnimationFrame(waiting); drawNow(); } else drawMen();
+    if (!gone && (moving.ground || moving.men || (dressed && scene.alive(view, shown.land)))) looping = requestAnimationFrame(march);
   };
   const least = () => fit(WORLD, 1).k * 0.75;
   const settle = () => {
@@ -175,6 +185,7 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
       const first = view.width === 1;
       Object.assign(view, { width, height, ratio });
       canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+      if (men) { men.width = canvas.width; men.height = canvas.height; }
       if (first || box) Object.assign(view, box ? fit(box) : home());
       settle();
       // (At once, or the resized canvas is blank for a frame.)

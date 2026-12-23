@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
 import { inside, readShapes } from "./geometry.js";
+import { along, companiesOn, eachOf, groundOf, longOf } from "./battle.js";
 import { frontOf } from "./front.js";
 import { areaShape, buildModel } from "./model.js";
 import { beganOn, timelineOf, warsIn, warsStanding } from "./timeline.js";
@@ -83,4 +84,34 @@ test("the player says what it is doing", () => {
   const row = { counted: 100, soFar: [{ name: "Remain", share: 48.1 }, { name: "Leave", share: 51.9 }] };
   const vote = show({ watch: { kind: "vote", at: 12, last: 12, playing: true }, count: { name: "EU referendum", row, latest: "", won: "Leave" } });
   assert.ok(vote.includes("Again") && vote.includes("51.9%") && vote.includes("wins") && !vote.includes("type=\"range\""));
+});
+
+test("the line is as far in as they have got, in order, and points the way they are going", () => {
+  const front = frontOf(model, FIRST, new Set(["France"]), holderAt), ground = groundOf(shapes, front), rings = areaShape(shapes, FIRST).near, half = front.far * 0.4, line = ground.line(half);
+  assert.ok(line.length > 5 && longOf(line) > 0);
+  for (const { x, y, dx, dy } of line) {
+    assert.ok(inside(rings, x, y) && Math.abs(ground.away(x, y) - half) < ground.step, "on the line, inside the area");
+    assert.ok(Math.abs(Math.hypot(dx, dy) - 1) < 1e-6 && ground.away(x + dx, y + dy) >= ground.away(x - dx, y - dy), "away from the border they came over");
+  }
+  const spots = along(line, 6);
+  assert.equal(spots.length, 6);
+  assert.ok(spots.every(({ x, y, dx, dy }) => [x, y, dx, dy].every(Number.isFinite)));
+  assert.deepEqual(along([], 4), []);
+});
+
+test("there is somebody wherever there is fighting, most where the line is longest, and never more than there is room for", () => {
+  const { size, places } = companiesOn([400, 100, 30], 150, { wide: 40 });
+  const at = (n) => places.filter(({ line }) => line === n).length;
+  assert.ok(at(0) > at(1) && at(1) >= at(2) && at(2) >= 1 && size <= 1);
+  assert.ok(companiesOn([60], 5000, { wide: 40 }).places.length <= 6, "three deep at the most");
+  assert.deepEqual(companiesOn([0, 0], 100, { wide: 40 }), { size: 1, places: [] });
+  assert.equal(eachOf([{ side: 0, thousands: 727 }, { side: 1, thousands: 204 }]), 3);
+  assert.equal(eachOf([{ side: 0, thousands: 6 }]), 1);
+});
+
+test("a war is about whose land it lawfully is, however much of it has been taken by the time he watches", () => {
+  const taken = beside.slice(0, 3), all = { ...world, regionOwnershipOverrides: { ...OWNERS, ...Object.fromEntries(taken.map((area) => [area, "France"])) }, regionSovereigntyOverrides: Object.fromEntries(taken.map((area) => [area, "Spain"])) };
+  all.wars = [{ ...world.wars[0], fight: fight({ going: { [taken[1]]: { by: 1, km: 5 } }, news: [{ date: START, side: 0, did: "began", who: "France" }, ...taken.map((id) => ({ date: "2016-03-20", side: 0, did: "takes", place: id, id }))] }) }];
+  assert.equal(warsStanding(all)[0].about, "Spain");
+  assert.ok(timelineOf(all, { from: START, to: "2016-04-10" }).days.every((day) => day.wars.every((war) => war.about === "Spain")));
 });

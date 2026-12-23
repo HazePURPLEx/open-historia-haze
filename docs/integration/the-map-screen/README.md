@@ -47,6 +47,16 @@ The world map, its streets, the Moon, Mars and the Diplomatic map. A game that i
 - "World" at the bottom left is "Whole world", as the other map has that name now.
 - Denmark opens on Denmark. The example opened it on Greenland.
 
+## Armies, after he saw them (23 December)
+
+He sent a film of a war: the armies covered half of Europe from far off, one stood in a country not in the war, the end of the front was one square, and nothing moved. Now:
+
+- They stand along the front itself, in companies, each only on its own side's ground, and shrink as he moves away. From far off there is only the war's marker.
+- A company marches as one to the next place on the line. There is gunfire, smoke and a shell now and then for as long as he looks. A short war plays slower.
+- A place's name is drawn above soldiers standing on it, and the number beside an army is the one on the card.
+
+![](8-armies.webp) ![](8-armies-playing.webp) ![](8-armies-phone.webp)
+
 ## Good to know
 
 - How damaged a place was on a day gone by isn't kept, so a film shows the fighting and not the ruins, until its last day.

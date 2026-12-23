@@ -59,7 +59,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 // `events`: the Events panel is open, on the left.
 export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, events = false }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile();
-  const canvas = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null);
+  const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null);
   const [open, setOpen] = useState(() => (kept.game === game ? kept : NOTHING));
   const [, renamed] = useState(0);
   const names = polityDisplayName;
@@ -118,7 +118,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
 
   const click = useRef(null), opened = useRef(null);
   useLayoutEffect(() => {
-    const own = createFlatMap(canvas.current, { room, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onDraw: window.__OH_FLAT_DRAWN__ || null });
+    const own = createFlatMap(canvas.current, { men: men.current, room, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1), opened.current?.());
@@ -226,6 +226,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   });
   const showCard = Boolean(view) && !(phone && covered);
   return <div className="oh-flat" data-card={showCard ? "" : undefined} data-events={events ? "" : undefined}>
+    <canvas ref={men} className="oh-flat-sky" aria-hidden="true" />
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>
