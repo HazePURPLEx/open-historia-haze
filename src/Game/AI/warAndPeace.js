@@ -668,11 +668,15 @@ export const endConqueredWars = (world, { held = null, date = "", round = 0 } = 
   // that holds all it ever did.)
   if (holdings.complete !== true) return world;
   const groups = new Set(Object.keys(world?.groups && typeof world.groups === "object" ? world.groups : {}).map(fold));
-  const countries = (side) => side.filter((name) => !groups.has(fold(name)));
+  // (Nor is a movement the war's own record names and no country of this world is: the Taliban had no land to lose.)
+  const known = Object.keys(world?.politicalActors?.byPolity || {});
+  const states = known.length ? new Set(known.map(fold)) : null;
+  const countries = (side) => side.filter((name) => !groups.has(fold(name)) && (!states || states.has(fold(name))));
   const landless = (side) => countries(side).length > 0 && countries(side).every((name) => !((holdings.get(fold(name)) ?? 0) > 0));
   const holdsLand = (side) => side.some((name) => (holdings.get(fold(name)) ?? 0) > 0);
   const ended = [];
   for (const war of list(world?.wars).filter(active)) {
+    if (list(war.zones).length) continue; // fought on ground of its own naming (warRecord.js), whoever holds it
     const [sideA, sideB] = sidesOf(war);
     const beaten = landless(sideB) && holdsLand(sideA) ? sideB : landless(sideA) && holdsLand(sideB) ? sideA : null;
     if (!beaten) continue;
