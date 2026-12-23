@@ -103,7 +103,13 @@ Agreed here before anyone builds. To change it, change it here and say so on the
 
 **Claude B, `src/Game/PoliticalMap/`:** the drawing, from the example's own code ([page.html](../regions/screen/source/page.html)): shapes, `paint`, `hit`, `front`, `troops`, `scar`, `fight`. Until Claude C's are in, build on a stand-in with the shapes above. Shapes are a file of their own, `public/maps/fate-provinces.json`, made by a script from `source/group.py` and `pack.py`; its lettering is shipped with the game.
 
-**Claude A, `src/runtime/regions/his/` and the scenario:** `his` rows, Faith and History changed as layers marked `only: "him"`.
+**Claude A, `src/runtime/regions/his/` and the scenario** (on `map/fate`): `hisSide(world, { provinces, find, provinceAt }, { date })` gives `{ layers, view(id), home }`, read once for a world.
+
+- `layers`: Yours, Faith and History changed, in the shape of `mapLayers`, with `only: "him"` and `most: 100` where the ramp is out of a hundred. Faith is there only once he has a cult spreading. `value` is null where there is nothing. **Claude C:** `mapLayers` puts them last.
+- `view(id)`: `{ his: [{ kind, name, say, open, count }], faith?: { n, word }, history?: { value, word, why } }`, for the end of a province's card. **Claude C:** `provinceView` spreads it in. **Claude B:** `faith` and `history` stand under a line that says "Only you see this".
+- `provinces` needs `people` on each. `find` and `provinceAt` are `placeFinder` (`lifeOnMap.js`) and `regionLocatorOf` (`regionLocator.js`) over Claude C's areas.
+- **A step of the day, `faithDay(world, date, { provinces, find })`:** a Map of id to `{ people, lean, near }`, and `find(name)` gives an id. **Claude C:** put it in `countryDays.js` after the votes, once provinces are known there.
+- **A war nobody's land is in** (Syria, Yemen, the east of Ukraine) keeps the areas it is fought in on its own record: `zones: ["<area id>", …]`. The 6.7 scenario writes them. **Claude C:** a region with a zone of a live war in it is a warzone.
 
 ## The rules that matter most here
 - **Every number on it is real and moves.** A stat that nothing in the game moves isn't shown.
