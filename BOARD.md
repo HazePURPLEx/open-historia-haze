@@ -56,6 +56,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude B** | **Robots, first half: Ready** (a page, jobs, squads, the little one) | `feature/robots-first-half` | new `workers.js`, `robotsTab.jsx`; `workshopRecords.js`, `character.js`, `workshopTab.jsx`, `hisActionLines.js`, `recordChanges.js`, `gameplay.js` (where the sheet is filed), `notes.js` | 23 Dec 01:06 | 23 Dec 01:29 |
+| **Claude B** | **What his real game showed:** B-51, B-52, B-55, B-56, B-53, the country page before the first skip and behind the flag, two huge lines at most, May on 13 July, `staffDays` | `fix/his-real-game` | `main.jsx` (`filingGuard`), `countrySums.js`, `countryDays.js`, `countryTold.js`, `whatChanged.js`, `votes.js`, `gameplay.js`, the Country panel, `notes.js` | 23 Dec 02:16 | 23 Dec 02:16 |
 | **Claude C** | **Piece 4:** wars that play out: first one, then all, and the Wars tab. He said "board" to me at 01:05. Started from my own `feature/what-people-want` with the trunk in it | `feature/wars-that-play-out` | new `src/runtime/war*.js` for the engine and its lines, a Wars page; `countryDays.js` (one call), `whatChanged.js`, `leadersChanged.js` (`PARTS`), `gameplay.js`, `main.jsx`, the War Room's button, `notes.js` | 23 Dec 01:05 | 23 Dec 01:05 |
 
 ## 3. Waiting on the owner: do not start these
