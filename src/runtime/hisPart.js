@@ -21,7 +21,7 @@ import { isPowerLine, readPowerLine, SIZES } from "./powerLines.js";
 import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { conditionWord } from "./warForces.js";
 import { normalizeWarOrders } from "./warOrders.js";
-import { isThere, leadsOf, liveWars, normalizeFight, sideIn } from "./wars.js";
+import { isThere, isTold, leadsOf, liveWars, normalizeFight, sideIn } from "./wars.js";
 import { workersOf } from "./workers.js";
 import { buildTitle, countOf } from "./workshopRecords.js";
 
@@ -41,14 +41,15 @@ const REST = 0.5; // what is his mends by, a day at home
 
 // --- What he has to send ------------------------------------------------------------------------------------------------------
 const wars = (world) => liveWars(world).map((war) => ({ ...war, fight: normalizeFight(war.fight) }));
+const rowsOf = (war) => list(war.fight?.help || war.part);
 // What of his is in a war or on its way: [{ war, side, by, what, thousands, from, force, condition, coming }].
 export const partsOf = (world, { war: only = "", date = "" } = {}) => [
-  ...wars(world).filter((war) => war.fight && (!only || war.id === only)).flatMap((war) => war.fight.help.filter((one) => one.his && !one.to && (!date || isThere(one, date))).map((one) => ({ ...one, war: war.id, country: leadsOf(war)[one.side] }))),
+  ...wars(world).filter((war) => !only || war.id === only).flatMap((war) => rowsOf(war).filter((one) => one.his && !one.to && (!date || isThere(one, date))).map((one) => ({ ...one, war: war.id, country: leadsOf(war)[one.side] }))),
   ...normalizeWarOrders(world?.warOrders).filter((one) => ["help", "send"].includes(one.do) && (!only || one.war === only)).map((one) => ({ ...one, from: one.date, coming: true })),
 ];
 // How worn they are: as they were when they came home, and a little better each day since.
 const conditionOf = (world, id, date) => {
-  const last = list(world?.wars).flatMap((war) => list(normalizeFight(war.fight)?.help).filter((one) => one.force?.id === id).map((one) => ({ condition: one.condition, home: one.to || (war.status === "ended" ? clean(war.endedDate) : "") })))
+  const last = list(world?.wars).flatMap((war) => rowsOf({ ...war, fight: normalizeFight(war.fight) }).filter((one) => one.force?.id === id).map((one) => ({ condition: one.condition, home: one.to || (war.status === "ended" ? clean(war.endedDate) : "") })))
     .filter((one) => one.home).sort((a, b) => compareGameDates(a.home, b.home)).at(-1);
   return last ? Math.min(100, Math.round(last.condition + REST * Math.max(0, diffGameDays(last.home, date) || 0))) : 100;
 };
@@ -103,10 +104,13 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
   }
   const war = warNamed(world, row);
   if (!war) return no(`There's no war called "${clean(row.war) || clean(row.country) || "?"}".`);
-  if (!war.fight && list(war.zones).length) return no(`The game doesn't work ${war.title} out day by day: write what you do in it as an Action.`);
+  const told = isTold(war);
+  if (told && !["help", "send"].includes(who)) return no(`${upper(war.title)} is the story's to tell, so no army in it takes an order: write what happens as an Action.`);
   const country = countryOn(world, row.country) || clean(row.country), side = sideIn(war, country);
   if (["help", "send"].includes(who)) {
     if (side < 0) return no(`${country || "Nobody"} is on neither side of ${war.title}.`);
+    // (A side with no country on the map is no government to send anything to.)
+    if (!countryOn(world, country)) return no(`${country} isn't a country on the map: write what you do for them as an Action.`);
     const by = clean(row.as) || player;
     if (who === "help") {
       const what = clean(row.what) || clean(row.why) || "Help", size = SIZES.includes(row.size) ? row.size : "small";
@@ -129,8 +133,8 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
   const says = saysIn(world, country, { date, beats, player });
   if (!says.how) return no(`${says.leader} doesn't do what you ask yet: your say in ${withThe(country)} is ${says.value} of 100, and it takes ${LISTENS_AT}, or their owing you one.`);
   const next = says.how === "owes" && says.card ? spent(world, says.card) : world;
-  const name = upper(withThe(country)), told = who === "join" ? `is coming in beside ${withThe(beside)}` : who === "talk" ? "will ask for peace" : SAID[who];
-  return put(next, { war: war.id, do: who, country, ...(beside ? { beside } : {}), ...(SIZES.includes(row.size) ? { size: row.size } : {}), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, `${war.title}: ${name} ${told}${says.how === "owes" ? `. ${says.leader} owed you one, and now doesn't` : ""}`);
+  const name = upper(withThe(country)), will = who === "join" ? `is coming in beside ${withThe(beside)}` : who === "talk" ? "will ask for peace" : SAID[who];
+  return put(next, { war: war.id, do: who, country, ...(beside ? { beside } : {}), ...(SIZES.includes(row.size) ? { size: row.size } : {}), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, `${war.title}: ${name} ${will}${says.how === "owes" ? `. ${says.leader} owed you one, and now doesn't` : ""}`);
 };
 
 // The chief Advisor's reply: its [ARMY] lines carried out and taken out, and what came to nothing said. { world, changed, notes, reply }
@@ -160,16 +164,21 @@ export const partIn = (world, war, { date = "" } = {}) => [
 export const partText = (world, war, { date = "" } = {}) => partIn(world, war, { date }).map((one) => (one.order ? `${one.country}'s army ${one.text} on his word` : `${one.text} beside ${one.country} since ${formatGameDateReadable(one.since, "D MMMM") || one.since}${one.word ? `, ${one.word}` : ""}`)).join("; ");
 // What the Advisor may write for him, where a war is on that the game works out: what he can do in one today, and how it is said.
 // i18n-ignore: the model's instructions, never shown.
-export const armyGrammar = (world, { date = "", player = "", beats = [], home = "" } = {}) => {
-  const on = wars(world).filter((war) => war.fight);
-  if (!on.length) return "";
+// `room`: how many characters are left for it of what he agreed the wars may take (war-rework/plan.md: 1,770 in an Advisor message).
+export const armyGrammar = (world, { date = "", player = "", beats = [], home = "", room = 900 } = {}) => {
+  const on = wars(world).filter((war) => war.fight), told = wars(world).filter(isTold);
+  if (!on.length && !told.length) return "";
   const own = forcesOf(world, { date }).filter((one) => one.free > 0).slice(0, 6), gone = partsOf(world).some((one) => one.force);
   const asked = [...new Set([home, ...on.flatMap(leadsOf)].filter(Boolean))].slice(0, 8).filter((country) => saysIn(world, country, { date, beats, player }).how);
-  return [
+  const lines = [
     "Help he sends in this chat: [ARMY] do: help | war: <its name> | country: <whose side> | what: <money, arms, food or people> | size: <small, a thousand men's worth; medium, 5; large, 20; huge, 60>. What it costs him is a line of its own.",
     own.length ? `His own he can send: ${own.map((one) => `${one.name} (${one.free})`).join(", ")}. [ARMY] do: send | war: … | country: <whose side> | name: … | count: …${gone ? "" : ". They come home worn, never lost."}` : "",
     gone ? "[ARMY] do: home | name: <which of his>" : "",
     asked.length ? `Armies that do as he says: ${asked.join(", ")}. [ARMY] do: <attack, hold, leave, join or talk (asks for peace)> | war: … | country: <whose army> | beside: <joining: whose side> | size: <how much of its army>.` : "",
+    told.length ? `Told by the story, and open to help and what is his alone: ${told.map((war) => war.title).join(", ")}.` : "",
     "Only on his own word, and it is what they try: the next time skip tells how it goes. A war begun or ended, or a place taken, is an Action of his.",
-  ].filter(Boolean).join("\n");
+  ].filter(Boolean);
+  // (Short of room, the wars the story tells go first: he can name one himself.)
+  const kept = lines.join("\n").length <= room ? lines : lines.filter((line) => !line.startsWith("Told by the story"));
+  return kept.join("\n");
 };

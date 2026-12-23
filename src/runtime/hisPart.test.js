@@ -125,9 +125,7 @@ test("an army he supplies on a contract fights better for as long as he does", (
   assert.ok(lost(helped) < lost(play(w, [60], DAY)));
 });
 
-test("a war begins and ends, and a place is taken, only by an Action; one the game doesn't work out says so", () => {
-  const w = world({ wars: [{ id: "y", title: "The Yemen War", status: "active", sideA: ["Big"], sideB: ["The Houthis"], startedDate: "2015-03-01", zones: ["5-1"] }] });
-  assert.match(said(w, "do: help | war: The Yemen War | country: Big | what: money | size: small").reply, /write what you do in it as an Action/);
+test("a war begins and ends, and a place is taken, only by an Action", () => {
   assert.match(said(begun(), "do: start | war: The Border War | country: Big").reply, /An army can attack, hold, leave, join or talk/);
 });
 
@@ -157,4 +155,25 @@ test("undone, it was never said; and a war's page opens where he has a part in i
   assert.equal(kept.recordChanges.at(-1).sections.includes("warOrders"), true);
   assert.deepEqual(normalizeWarOrders(undoRecordChange(kept, "m1", { player: ME }).world?.warOrders), []);
   assert.deepEqual(warCards(sent, { date: DAY })[0].yours.map(({ text, word }) => [text, word]), [["40 Sentinels", "on the way"]]);
+});
+
+test("a war the story tells takes help and what is his, wears nobody, and takes no orders", () => {
+  const w = world({ builds: [squad], wars: [{ id: "y", title: "The Yemen War", status: "active", sideA: ["Small"], sideB: ["The Houthis"], startedDate: "2015-03-01", zones: ["5-1"] }] });
+  assert.match(said(w, "do: attack | war: The Yemen War | country: Small").reply, /The Yemen War is the story's to tell, so no army in it takes an order/);
+  assert.match(said(w, "do: help | war: The Yemen War | country: The Houthis | what: money | size: small").reply, /The Houthis isn't a country on the map/);
+  const sent = said(said(w, "do: send | war: The Yemen War | country: Small | name: Sentinels | count: 10").world, "do: help | war: The Yemen War | country: Small | what: food | size: small").world;
+  // (With the map of its regions, and without.)
+  for (const map of [land, null]) {
+    const now = JSON.parse(JSON.stringify(runDays(sent, { from: DAY, to: addGameDays(DAY, 40), land: map, given: {} }).world));
+    now.wars = normalizeWarRecords(now.wars);
+    assert.equal(now.warOrders, undefined);
+    assert.deepEqual(partIn(now, now.wars[0], { date: addGameDays(DAY, 40) }).map(({ text, word }) => [text, word]), [["10 Sentinels", "fresh"], ["food", ""]]);
+    assert.equal(forcesOf(now, { date: DAY })[0].free, 30);
+    assert.match(skipWarsBlock(now, now, { from: DAY, to: addGameDays(DAY, 40) }), /His part: 10 Sentinels beside Small since 11 March, fresh; food beside Small since 11 March: say what comes of it\./);
+    const card = warCards(now, { date: addGameDays(DAY, 40) })[0];
+    assert.deepEqual([card.open, card.told, card.leads, card.yours.length], [true, true, ["Small"], 2]);
+    const home = runDays(said(now, "do: home", { date: addGameDays(DAY, 40) }).world, { from: addGameDays(DAY, 40), to: addGameDays(DAY, 45), land: map, given: {} }).world;
+    assert.equal(forcesOf(home, { date: addGameDays(DAY, 45) })[0].free, 40);
+  }
+  assert.match(armyGrammar(w, { date: DAY, player: ME, home: "Far" }), /Told by the story, and open to help and what is his alone: The Yemen War\./);
 });

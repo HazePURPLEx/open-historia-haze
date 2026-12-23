@@ -370,11 +370,20 @@ const withOrder = (world, land, op, date) => {
     return { ...world, wars: at < 0 ? [...list(world.wars), kept] : world.wars.map((war, index) => (index === at ? kept : war)) };
   }
   const war = world.wars?.[at];
+  if (war && isTold(war)) return withPartTold(world, war, op, date);
   if (!war?.fight) return world;
   if (["join", "talk", "home"].includes(op.do)) return withHisWord(world, war, op, date);
   const fight = op.do === "help" ? { ...woken(war, war.fight, date), help: [...war.fight.help, { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date, ...(op.his ? { his: true } : {}), ...(op.force ? { force: op.force, condition: op.condition ?? 100 } : {}) }] }
     : { ...war.fight, aims: war.fight.aims.map((aim, side) => (side === op.side ? { ...aim, ...op.aim } : aim)), woke: date, ...(op.aim.do === "attack" && war.fight.asked ? { asked: undefined } : {}) };
   return { ...world, wars: world.wars.map((one, index) => (index === at ? { ...war, fight: normalizeFight(fight) } : one)) };
+};
+// A war the story tells, as one side of it holds no country on the map: what he puts into it stands on its record, and the story says what
+// comes of it. Nothing of his wears there.
+export const isTold = (war) => !war.fight && list(war.zones).length > 0;
+const withPartTold = (world, war, op, date) => {
+  const part = op.do === "home" ? list(war.part).map((one) => (one.force?.id === op.force.id && !one.to ? { ...one, to: date } : one))
+    : op.do === "help" && op.his ? [...list(war.part), { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date, his: true, ...(op.force ? { force: op.force, condition: op.condition ?? 100 } : {}) }] : war.part;
+  return part === war.part ? world : { ...world, wars: world.wars.map((one) => (one === war ? { ...war, part } : one)) };
 };
 // What only he, or whoever listens to him, tells a war (hisPart.js): a country to come in or go home, a government to ask for peace, his
 // own to come back.
@@ -398,12 +407,13 @@ const withFriendTold = (world, war, op, date) => {
 const withHisOrders = (world, land, date) => {
   const orders = normalizeWarOrders(world.warOrders);
   if (!orders.length) return world;
-  const warOf = (order) => list(world.wars).find((war) => war.id === order.war), waits = (order) => { const war = warOf(order); return Boolean(war) && LIVE.has(war.status) && (!war.fight || compareGameDates(order.date, date) > 0); };
+  const warOf = (order) => list(world.wars).find((war) => war.id === order.war), waits = (order) => { const war = warOf(order); return Boolean(war) && LIVE.has(war.status) && ((!isTold(war) && (!war.fight || !land)) || compareGameDates(order.date, date) > 0); };
+  if (orders.every(waits)) return world;
   let next = { ...world, warOrders: orders.filter(waits) };
   for (const order of orders.filter((one) => !waits(one))) {
     const war = list(next.wars).find((one) => one.id === order.war);
     if (!war || !LIVE.has(war.status)) continue;
-    const who = order.do === "join" ? order.beside : order.country, there = sideIn(war, who), side = there >= 0 ? there : war.fight.came.find((one) => same(one.who, who))?.side ?? -1, leads = same(leadsOf(war)[side], order.country);
+    const who = order.do === "join" ? order.beside : order.country, there = sideIn(war, who), side = there >= 0 ? there : list(war.fight?.came).find((one) => same(one.who, who))?.side ?? -1, leads = same(leadsOf(war)[side], order.country);
     if (side < 0 && order.do !== "home") continue;
     if (["help", "send"].includes(order.do)) next = withOrder(next, land, { do: "help", war: war.id, side, by: order.by || "", what: order.what || "", thousands: order.thousands || 0, his: true, force: order.force, condition: order.condition }, date);
     else if (["attack", "hold", "leave"].includes(order.do)) next = leads ? withOrder(next, land, { do: "order", war: war.id, side, aim: { do: order.do, ...(order.size ? { size: order.size } : {}), ...(order.place && land.ids.find((id) => same(land.at(id).name, order.place)) ? { place: land.ids.find((id) => same(land.at(id).name, order.place)) } : {}) } }, date) : withFriendTold(next, war, { ...order, side }, date);
@@ -432,7 +442,8 @@ const withMembers = (fight, war, date) => {
 // One day of every war (countryDays.js). `land`: the map's own (warLand.js); without one no war moves.
 export const warsDay = (state, { date, from, land, given }) => {
   let world = state.world;
-  if (!land) return state;
+  // (With no map of the regions no war moves; what he sends to one the story tells is there all the same.)
+  if (!land) { const sent = withHisOrders(world, null, date); return sent === world ? state : { ...state, world: sent }; }
   for (const op of list(given?.wars)) world = withOrder(world, land, op, date);
   world = withHisOrders(world, land, date);
   for (const { id } of list(world.wars).filter((war) => war.status === "active" && (!isGameDate(war.startedDate) || compareGameDates(war.startedDate, date) <= 0))) {
@@ -500,4 +511,4 @@ export const withFoughtOver = (claimants, wars) => {
   return fought.length ? { ...claimants, ...Object.fromEntries(fought.map(([id, who]) => [id, [...new Set([...list(claimants?.[id]), who])]])) } : claimants;
 };
 // How much of a friend he has been to a country at war, under his own name, for his standing there (grip.js): in thousands of soldiers.
-export const helpGiven = (world, country, player = "") => list(world?.wars).flatMap((war) => { const side = sideIn(war, country); return side < 0 ? [] : list(normalizeFight(war.fight)?.help).filter((one) => one.his && one.side === side && (!player || !one.by || same(one.by, player))); }).reduce((sum, one) => sum + one.thousands, 0);
+export const helpGiven = (world, country, player = "") => list(world?.wars).flatMap((war) => { const side = sideIn(war, country); return side < 0 ? [] : [...list(normalizeFight(war.fight)?.help), ...list(war.part)].filter((one) => one.his && one.side === side && (!player || !one.by || same(one.by, player))); }).reduce((sum, one) => sum + one.thousands, 0);

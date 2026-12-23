@@ -17,7 +17,7 @@ const WHY = { leads: "You lead it.", his: "Its leader is yours.", grip: "They do
 export function WarPart({ world, war, date, player, beats, round, home, names, onAsk }) {
   const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const forces = useMemo(() => forcesOf(world, { date }).filter((one) => one.free > 0), [world, date]);
-  const [side, setSide] = useState(war.leads[1] || ""), [name, setName] = useState(""), [count, setCount] = useState("");
+  const [side, setSide] = useState(war.leads[1] || war.leads[0] || ""), [name, setName] = useState(""), [count, setCount] = useState("");
   const chosen = forces.find((one) => one.name === name) || forces[0];
   const [first, second] = war.leads;
   // Whose army would do as he says: the two that lead it, and his own country, in it or not.
@@ -42,10 +42,10 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
       <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`}`}</em></span>
       <b>{one.force ? <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-power-badge">{one.word}</span>}</b>
     </div>)}
-    {!war.yours.length && <p>Nothing yet. You give orders and send help; the war decides how it goes.</p>}
+    {!war.yours.length && <p>{war.told ? "Nothing yet. Send help, and the story says what comes of it." : "Nothing yet. You give orders and send help; the war decides how it goes."}</p>}
     <div className="oh-person-press">
       <button type="button" aria-expanded={open === "send"} onClick={() => setOpen(open === "send" ? "" : "send")}>Send help</button>
-      <button type="button" aria-expanded={open === "tell"} onClick={() => setOpen(open === "tell" ? "" : "tell")}>Tell an army</button>
+      {!war.told && <button type="button" aria-expanded={open === "tell"} onClick={() => setOpen(open === "tell" ? "" : "tell")}>Tell an army</button>}
     </div>
     {open === "send" && <div className="oh-war-form">
       <div className="oh-power-places" role="group" aria-label="Whose side">{war.leads.map((country) => <button type="button" key={country} aria-pressed={country === side} onClick={() => setSide(country)} data-no-translate>{names(country)}</button>)}</div>

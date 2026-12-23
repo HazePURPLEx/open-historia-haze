@@ -243,8 +243,7 @@ import { advisorThreadsBlock } from "../../runtime/lifeThreads.js";
 import { advisorVotesBlock, homeNow } from "../../runtime/votes.js";
 import { advisorCountryBlock } from "../../runtime/countryTold.js";
 import { advisorRegionsBlock } from "../../runtime/regions/told.js";
-import { advisorWarsBlock } from "../../runtime/warsTold.js";
-import { armyGrammar } from "../../runtime/hisPart.js";
+import { warsForAdvisor } from "../../runtime/warsTold.js";
 import { advisorHistoryBlock } from "../../runtime/regions/his/historyChanged.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { lifeFocusOn } from "./lifeFocus.js";
@@ -4306,7 +4305,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // And how his country is doing (runtime/countryTold.js).
     const countryDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? [advisorCountryBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" }), advisorRegionsBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" })].filter(Boolean).join("\n") : "";
     // And the wars going on (runtime/warsTold.js), only while there are any.
-    const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? [advisorWarsBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "" }), armyGrammar(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), player: gameData?.country || "", beats: getActiveWorldDirection()?.scriptedEvents })].filter(Boolean).join("\n") : "";
+    const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? warsForAdvisor(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "", player: gameData?.country || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // Where history has left the one they both remember (runtime/regions/his/historyChanged.js): odds there, not a promise.
     const historyDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorHistoryBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), remembers: futureKnowledgeOf(worldData).known }) : "";
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";

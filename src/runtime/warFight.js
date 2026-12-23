@@ -15,6 +15,10 @@ export const DOES = Object.freeze(["attack", "hold", "leave"]);
 // --- The record ------------------------------------------------------------------------------------------------------------
 const aimOf = (raw) => ({ do: DOES.includes(raw?.do) ? raw.do : "hold", size: Object.hasOwn(EFFORT, raw?.size ?? "") ? raw.size : "medium", ...(clean(raw?.place) ? { place: clean(raw.place) } : {}), ...(raw?.into === true ? { into: true } : {}) });
 export const sideOf = (value) => (value === 1 ? 1 : 0);
+// What came from outside, and what of it is his. (A war the story tells keeps his part in it alone, in the same rows: warRecord.js `part`.)
+export const helpRows = (raw) => list(raw).filter((one) => dayOf(one?.from) && num(one.thousands) !== null).map((one) => ({ side: sideOf(one.side), by: clean(one.by), what: clean(one.what), thousands: one.thousands, from: one.from,
+  // His own (hisPart.js): who they are, how worn, and the day they came home.
+  ...(one.his === true ? { his: true } : {}), ...(clean(one.force?.id) ? { force: { kind: clean(one.force.kind), id: clean(one.force.id), name: clean(one.force.name), count: num(one.force.count) ?? 0 }, condition: num(one.condition) ?? 100, ...(dayOf(one.to) ? { to: one.to } : {}) } : {}) }));
 export const normalizeFight = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || !dayOf(raw.on)) return null;
   const asked = dayOf(raw.asked?.date) ? { side: sideOf(raw.asked.side), date: raw.asked.date } : null;
@@ -24,9 +28,7 @@ export const normalizeFight = (raw) => {
     going: Object.fromEntries(Object.entries(raw.going && typeof raw.going === "object" ? raw.going : {}).filter(([, one]) => num(one?.km) !== null).map(([id, one]) => [id, { by: sideOf(one.by), km: one.km }])),
     gained: [dayOf(raw.gained?.[0]), dayOf(raw.gained?.[1])],
     ...(asked ? { asked } : {}),
-    help: list(raw.help).filter((one) => dayOf(one?.from) && num(one.thousands) !== null).map((one) => ({ side: sideOf(one.side), by: clean(one.by), what: clean(one.what), thousands: one.thousands, from: one.from,
-      // His own (hisPart.js): who they are, how worn, and the day they came home.
-      ...(one.his === true ? { his: true } : {}), ...(clean(one.force?.id) ? { force: { kind: clean(one.force.kind), id: clean(one.force.id), name: clean(one.force.name), count: num(one.force.count) ?? 0 }, condition: num(one.condition) ?? 100, ...(dayOf(one.to) ? { to: one.to } : {}) } : {}) })),
+    help: helpRows(raw.help),
     news: list(raw.news).filter((one) => dayOf(one?.date) && DID.has(one.did)).map((one) => ({ date: one.date, side: sideOf(one.side), did: one.did, who: clean(one.who), ...(clean(one.place) ? { place: clean(one.place) } : {}), ...(clean(one.id) ? { id: clean(one.id) } : {}), ...(one.capital === true ? { capital: true } : {}) })).slice(-NEWS_MOST),
     held: [0, 1].map((side) => ({ lost: num(raw.held?.[side]?.lost) ?? 0, of: num(raw.held?.[side]?.of) ?? 0 })),
     why: list(raw.why).filter((one) => WHY.includes(one?.what)).map((one) => ({ side: sideOf(one.side), what: one.what })),

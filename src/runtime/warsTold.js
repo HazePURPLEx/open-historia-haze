@@ -8,8 +8,8 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
-import { forcesOf, HELP, partIn, partText } from "./hisPart.js";
-import { isQuiet, leadsOf, liveWars, normalizeFight, sideIn, standingOf } from "./wars.js";
+import { armyGrammar, forcesOf, HELP, partIn, partText } from "./hisPart.js";
+import { isQuiet, isTold, leadsOf, liveWars, normalizeFight, sideIn, standingOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -87,11 +87,11 @@ export const skipWarsBlock = (before, after, { from = "", to = "", home = "", ab
   const was = new Set(liveWars(before).map((war) => war.id));
   const all = list(after?.wars).map((war) => ({ ...war, fight: normalizeFight(war.fight) })).filter((war) => war.fight && was.has(war.id));
   // (One with a side that holds no land on the map, a movement or a militia, can't be worked out: it is the story's own. The widest first.)
-  const untold = list(after?.wars).filter((war) => was.has(war.id) && !war.fight).sort((a, b) => list(b.zones).length - list(a.zones).length).slice(0, LINES).map((war) => `- ${war.title}${orders ? ` (${war.id})` : ""}, since ${String(war.startedDate).slice(0, 4)}: ${leadsOf(war).join(" against ")}. The game does not work this one out: it stands as the story has it.`);
-  if (!all.length) return [`[Wars]`, START_RULE, ...untold].join("\n");
+  const untold = list(after?.wars).filter((war) => was.has(war.id) && !war.fight).sort((a, b) => Number(Boolean(partText(after, b))) - Number(Boolean(partText(after, a))) || list(b.zones).length - list(a.zones).length).slice(0, LINES).map((war) => `- ${war.title}${orders ? ` (${war.id})` : ""}, since ${String(war.startedDate).slice(0, 4)}: ${leadsOf(war).join(" against ")}. The game does not work this one out: it stands as the story has it.${partText(after, war, { date: to }) ? ` His part: ${partText(after, war, { date: to })}: say what comes of it.` : ""}`);
+  const own = orders ? forcesOf(before, { date: from }).filter((one) => one.free > 0).slice(0, 6) : [];
+  if (!all.length) return [`[Wars]`, START_RULE, untold.length && own.length ? SEND_RULE(own) : "", ...untold].filter(Boolean).join("\n");
   const ranked = [...all].sort((a, b) => Number(near(b, { home, about })) - Number(near(a, { home, about })) || happened(b, { from, to }).rows.length - happened(a, { from, to }).rows.length || (a.id < b.id ? -1 : 1));
   const full = ranked.filter((war) => near(war, { home, about })).slice(0, FULL), far = ranked.filter((war) => !full.includes(war)).slice(0, LINES);
-  const own = orders ? forcesOf(before, { date: from }).filter((one) => one.free > 0).slice(0, 6) : [];
   const rule = full.length || orders
     ? `The game settles these wars. What stands here happened, on these dates: tell it, and give no battle, capture, retreat or ending of your own. His Action comes first: from its day on, tell the war as his Action leaves it, and give nothing listed here after that day. ${LINES_RULE}${own.length ? ` ${SEND_RULE(own)}` : ""}`
     : "The game settles these. Say how one stands only as it stands here, and only where it fits.";
@@ -104,6 +104,12 @@ export const advisorWarsBlock = (world, { date = "", home = "", about = "" } = {
   const from = addGameDays(date, -45), full = all.filter((war) => near(war, { home, about })).slice(0, FULL), far = all.filter((war) => !full.includes(war)).slice(0, LINES);
   return ["[Wars, as the game has them]", "They play out by themselves, day by day, in a time skip. Say how one stands only as it stands here; what comes next is the skip's to tell.",
     ...full.map((war) => `- ${inFull(war, world, { from, to: date })}`), ...far.map((war) => `- ${inALine(war, world, { from, to: date })}`)].join("\n");
+};
+// And what he can do in one (hisPart.js), in the room the two of them have together.
+const ADVISOR_MOST = 1770;
+export const warsForAdvisor = (world, { about = "", ...when } = {}) => {
+  const told = advisorWarsBlock(world, { date: when.date, home: when.home, about });
+  return [told, armyGrammar(world, { ...when, room: Math.max(400, ADVISOR_MOST - told.length - 1) })].filter(Boolean).join("\n");
 };
 
 // --- From the story -------------------------------------------------------------------------------------------------------
@@ -162,10 +168,10 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
 
 // A war one side of which holds no country on this map (Syria, Yemen, the east of Ukraine: `zones`, warRecord.js) is told by the
 // story, not worked out: its card says since when and over what.
-const storyCard = (war) => {
-  const over = war.status === "ended";
+const storyCard = (world, war, date) => {
+  const over = war.status === "ended", yours = over ? [] : partIn(world, war, { date });
   return {
-    id: war.id, title: war.title, since: war.startedDate, over, open: false, held: "", why: [], friends: [], armies: [], yours: [], leads: [], news: [], last: war.startedDate,
+    id: war.id, title: war.title, since: war.startedDate, over, open: yours.length > 0, held: "", why: [], friends: [], armies: [], yours, told: true, leads: leadsOf(war).filter((name) => countryOn(world, name)), news: [], last: war.startedDate,
     how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : [`Since ${dayYear(war.startedDate)}.`, war.cause ? `${clean(war.cause).replace(/[.]$/, "")}.` : "", war.status === "ceasefire" ? "There's a ceasefire, on paper." : ""].filter(Boolean).join(" "),
   };
 };
@@ -193,7 +199,7 @@ export const warsChanged = (before, after) => {
 export const warCards = (world, { date = list(world?.wars).map((war) => clean(war.fight?.on)).filter(isGameDate).sort(compareGameDates).at(-1) || "" } = {}) => {
   const home = clean(world?.person?.home), changed = clean(world?.whatChanged?.from);
   return list(world?.wars).map((war) => ({ ...war, fight: normalizeFight(war.fight) })).filter((war) => war.fight || list(war.zones).length).map((war) => {
-    if (!war.fight) return storyCard(war);
+    if (!war.fight) return storyCard(world, war, date);
     const leads = leadsOf(war), over = war.status === "ended", { lines, rows } = happened(war, { from: over ? "" : addGameDays(date, -120), to: date }, { most: 8, world });
     const lately = Boolean(changed) && rows.some((one) => compareGameDates(one.date, changed) > 0);
     return {

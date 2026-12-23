@@ -34,7 +34,7 @@ import { toCountryName } from "./ownerNames.js";
 import { compareGameDates, normalizeGameDate } from "./gameDates.js";
 import { nameId } from "../../server/nameId.js";
 import { normalizeWarOutcome } from "./warEndings.js";
-import { normalizeFight } from "./warFight.js";
+import { helpRows, normalizeFight } from "./warFight.js";
 
 export const WAR_STATUSES = Object.freeze(["active", "ceasefire", "ended"]);
 const STATUS_SET = new Set(WAR_STATUSES);
@@ -226,6 +226,9 @@ export const normalizeWarRecord = (entry, { fallbackId = "" } = {}) => {
   // Where a war is fought that no region's holder shows: one side has no country on the map (docs/integration/the-map/README.md).
   const zones = [...new Set(asArray(entry.zones).map(clean).filter(Boolean))].slice(0, MAX_WAR_ZONES);
   if (zones.length) war.zones = zones;
+  // And what he has put into such a one (hisPart.js).
+  const part = fight ? [] : helpRows(entry.part).filter((one) => one.his).slice(-40);
+  if (part.length) war.part = part;
   if (entry.his === true) war.his = true;
   return war;
 };
