@@ -30,10 +30,10 @@ of it changes as he presses. He was shown no picture of this screen beforehand, 
 | | In the war |
 |---|---|
 | **Line** | Goes forward in five places at once, where anybody else does in three |
-| **Spearhead** | One place at a time, two and a half times as fast |
+| **Spearhead** | One place at a time, three times as fast: all it would have had on the others |
 | **Pincer** | What it has nearly shut in comes first. A place it has on two sides falls twice as fast, and one with nobody of its own beside it five times |
 | **Wall** | Standing, worth 1.6 times as much, and wears half as fast. Going forward it is as anybody |
-| **Reserve** | Not in the fight, and not worn, till its side isn't winning without it. Then it goes in, worth a quarter more if it waited a week |
+| **Reserve** | Not in the fight, and not worn, for as long as the others go forward at full speed, or are safe where they hold. Then it goes in, worth a quarter more if it waited a week |
 
 **Where they stand:** those in front wear one and a half times as fast as those at the sides, those behind half as fast, and all of them together no
 more than they would have. Anybody can be put in reserve, whatever way the rest fight.
@@ -47,7 +47,7 @@ On the real map, 180,000 of his against Poland with no friends, day by day:
 |---|---|---|---|
 | No formation | 27 March | 12% | 31% |
 | Line | 24 March | 16% | 61% |
-| Spearhead | **11 March** | 12% | 29% |
+| Spearhead | **11 March** | 14% | 35% |
 | Pincer | 24 March | 16% | **65%** |
 | Wall, Reserve | 24 March | 12% | 37% |
 
@@ -61,3 +61,30 @@ On the real map, 180,000 of his against Poland with no friends, day by day:
 | **By his Advisor** | `[ARMY] do: form | name | as | who | by` makes one or changes it, even at war. By an Action the same, from the Action's day |
 | **For the map** | On each of `warFilm`'s `units`: `formation: { id, name, shape }`, `spot`, and `back` for those behind the front |
 
+## Tried by somebody who didn't write it
+
+His word, 23 December: "i want you to use a agent Claude D to assist you" (C2 since). She tried to break units and formations while I finished the page,
+and found real ones, some of them in units, which are in the trunk already. All put right here, each with a test:
+
+- An Action's lines could send the same units to two places. Two Actions into one country began two wars.
+- A reserve, or a spearhead, could leave him with less ground than no formation at all.
+- Undo didn't put back how a formation fought. Two names could share one record, and changing one lost the other.
+- If its leader died he couldn't change it. An Action didn't change one on its way. An Action's lines only counted in the right order.
+- Letting go "a few" let everybody go. The 41st lot he paid for lost him the first.
+- Calling one formation home brought another's units. A few worn ones wore all the rest.
+- **Older than either:** a country in two wars came out differently by how he skips. They are worked out oldest first now.
+
+## Checked
+
+15 tests of its own, and CHECKS. Wars with nobody of his in them come out exactly as they did.
+
+**AI:** no request more. Nothing till he has a formation. Then the Advisor at most 290 characters more and a skip with an Action 130, inside what he
+agreed for wars: 1,770 and 1,990, with units' own 400 and 150 besides. **Units alone had gone over it** with three of them at war (2,343 to the
+Advisor): what is his is told together now, and wars far from him are left out first. **Money:** none. **Saves:** `hisFormations`; `form`, `called` and
+`held` on a row of a war; `shape` in `warOrders`.
+
+## Unsure
+
+- **New places in a formation reach a war, new members don't:** they are sent as anybody is.
+- **He was shown no picture of this page.** If it isn't what he had in mind, that is the first thing to change.
+- **Every size is a first guess.**

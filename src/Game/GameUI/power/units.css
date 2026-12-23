@@ -93,7 +93,7 @@
 .oh-form-map .glow { stroke: rgba(224, 148, 66, .55); stroke-width: 16; }
 .oh-form-map .front { stroke: #f7e2b0; stroke-width: 3; }
 .oh-form-map[data-shape=wall] .front { stroke-width: 9; }
-.oh-power .oh-form-map .oh-unit-counter { min-height: 0; border-radius: 9px; border-width: 1.5px; font-size: .84rem; gap: .5rem; height: 2rem; margin: 0; max-width: 42%; padding-right: .7rem; position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+.oh-power .oh-form-map .oh-unit-counter { min-height: 0; min-width: 0; border-radius: 9px; border-width: 1.5px; font-size: .84rem; gap: .5rem; height: 2rem; margin: 0; max-width: 42%; padding-right: .7rem; position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
 .oh-form-map .oh-unit-counter i { width: 1.9rem; }
 .oh-form-map .oh-unit-counter svg { height: 1.35rem; width: 1.35rem; }
 .oh-form-part { align-items: center; display: grid; gap: .3rem .75rem; grid-template-columns: auto minmax(6rem, 1fr) minmax(8rem, 11rem) minmax(6rem, 9rem); padding: .3rem 0; }
