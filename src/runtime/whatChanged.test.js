@@ -61,6 +61,13 @@ test("the country's page: words, five headlines, fifteen parts, and what moved e
   assert.equal(countryView(w, "France"), null);
 });
 
+test("the first skip a country is counted in: its page says the change the card says", () => {
+  const w = world(), { countrySums: _none, ...bare } = w;
+  const after = withWhatChanged(bare, hit(w, [{ stat: "services", way: "up", size: "large", kind: "lasts", what: "a law" }], "2016-03-01"), span);
+  assert.match(countryChanged(bare, after, span)[0], /^Living up 3 /);
+  assert.equal(countryView(after, UK, { before: { now: after.whatChanged.was[UK] } }).heads.find((head) => head.key === "living").change, 3);
+});
+
 test("the AI is told the country in few words, by a line the reader reads, and only of one whose numbers are kept", () => {
   const w = hit(world(), [{ stat: "leader", way: "down", size: "large", what: "a scandal at Number 10 that went on for weeks" }, { stat: "order", way: "down", size: "medium", what: "a rail strike" }]);
   const skip = skipCountryBlock(w, UK, { date: "2016-03-20" });

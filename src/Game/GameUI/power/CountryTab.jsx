@@ -5,6 +5,7 @@
 // sent to the AI, and nothing here changes anything.
 import React, { useMemo, useState } from "react";
 import { countryView } from "../../../runtime/countryTold.js";
+import { electionObligationOf, electionScheduleLabel } from "../../../runtime/electionSchedule.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { leaderOf } from "../../../runtime/leadersChanged.js";
@@ -15,6 +16,12 @@ const signed = (value) => `${value > 0 ? "+" : "−"}${Math.abs(value)}`;
 const tone = (value) => (value < 45 ? "low" : value < 60 ? "middle" : "good");
 const change = (value) => (value ? `${value > 0 ? "up" : "down"} ${Math.abs(value)}` : "no change");
 const holder = (person) => person?.name || (typeof person === "string" ? person : "");
+
+// The record keeps a schedule, not always a date: a day as he reads one, else as the Politics pages say it.
+const electionDay = (government) => {
+  const due = electionObligationOf(government);
+  return (due?.precision === "day" && formatGameDateReadable(due.earliestDate)) || electionScheduleLabel(government.nextElection);
+};
 
 function Part({ part }) {
   return <div className="country-part">
@@ -52,7 +59,7 @@ export function CountryTab({ world, place }) {
       <div className="pol-line">{leader.title || "Leader"}<b data-no-translate>{leader.name || "Nobody"}</b></div>
       {holder(government.headOfState) && holder(government.headOfState) !== leader.name && <div className="pol-line">Head of state<b data-no-translate>{holder(government.headOfState)}</b></div>}
       {inPower && <div className="pol-line">In power<b data-no-translate>{inPower}</b></div>}
-      {government.nextElection && <div className="pol-line">Next election<b data-no-translate>{String(government.nextElection)}</b></div>}
+      {electionDay(government) && <div className="pol-line">Next election<b data-no-translate>{electionDay(government)}</b></div>}
     </article>
   </div>;
 }

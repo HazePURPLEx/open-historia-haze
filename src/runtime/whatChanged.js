@@ -30,7 +30,10 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0
 
 export const withWhatChanged = (before, after, { from = "", to = "", round = 0, player = "" } = {}) => {
   const parts = SYSTEMS.map(({ system, lines }) => ({ system, lines: [...new Set(list(lines(before, after, { from, to, player })).map(clean).filter(Boolean))].slice(0, LINES_MOST) })).filter((part) => part.lines.length);
-  const was = Object.fromEntries(normalizeSums(before?.countrySums).map((entry) => [entry.country, Object.fromEntries(PART_KEYS.map((part) => [part, Math.round(entry.now[part] * 10) / 10]))]));
+  // (A country first counted in this skip was at its start before it, as countryChanged reads it.)
+  const had = normalizeSums(before?.countrySums), first = normalizeSums(after?.countrySums).filter(({ country }) => !had.some((entry) => entry.country === country));
+  const was = Object.fromEntries([...had.map((entry) => [entry.country, entry.now]), ...first.map((entry) => [entry.country, entry.start])]
+    .map(([country, now]) => [country, Object.fromEntries(PART_KEYS.map((part) => [part, Math.round(now[part] * 10) / 10]))]));
   if (!parts.length && !Object.keys(was).length) {
     const { whatChanged: _old, ...rest } = after;
     return _old === undefined ? after : rest;
