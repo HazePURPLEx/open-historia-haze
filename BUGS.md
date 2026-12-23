@@ -509,6 +509,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** he tells his Advisor that the Prime Minister is shot, then that he dies. The two `[COUNTRY]` lines took 15 from Order, and all 15 went into `lasting`: Britain is 15 less orderly for good. The leader's 30 was lasting too, and only the new leader cleared it.
 - **Cause:** `statPushOf` gives `lasts` to anything of his where the line doesn't say (or the AI said `lasts`; the save can't tell which).
 - **What should happen:** from the chat, without a word on it, it heals. `lasts` is for a law, a vote, or an Action of his that sets it. Say in the AI's line what the three words mean, in a few words.
+- **His own save too:** the 15 already in `lasting` for Order there should heal from the day it is opened with the fix, not stay. Only what came from the chat with no law behind it.
 
 ### B-56 · P2 · What he does between two skips never reaches the What changed card
 - **State:** open, for Claude B
