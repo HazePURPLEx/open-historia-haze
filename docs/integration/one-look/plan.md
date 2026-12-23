@@ -20,7 +20,7 @@
 | **Science** | Research, inventions, AIs, robots, projects |
 | **Plan** | The week, Actions, what you've promised, what's coming |
 
-## The pictures (with him from 21:35, 23 December; no yes yet)
+## The pictures. He said yes: "thats perfect" (21:36, 23 December)
 A page he can press, every link on it working: [page/](page/) (open `index.html` through any small web server). Names and figures are made up.
 
 ![People](1-people.png)
@@ -28,16 +28,27 @@ A page he can press, every link on it working: [page/](page/) (open `index.html`
 ![A company](3-a-company.png)
 ![On a phone](4-on-a-phone.png)
 
+![People you know](5-people-you-know.png)
+![People you haven't met](6-havent-met.png)
+![Somebody you haven't met](7-somebody-new.png)
+
+**People has two more pages, his words, 21:36:** "we also need one for "random" people we haven't met, people we know etc".
+- **Your circle:** close, in power with you, at work, against you. **People you know:** anybody on his records who is none of those: a neighbour, somebody he met once, an old friend. **Haven't met:** people the world has and he hasn't: near him, in the news, in power, and whom his Talent Eye has noticed, where he has it.
+- **Nobody is made up to fill it, and the AI is not asked.** They come from what is kept already: the politicians and who is within reach (`inPower/known.js`), who posts on Rostra, the people named on the records of his companies, deals, laws and events. A list with nobody in it says so.
+- **A page of somebody he hasn't met says only what he could know,** and what he doesn't yet as a question mark; it fills in as he meets them. "Meet them" goes on his week or is an Action; what comes of it is the story's.
+- **"Somebody new, who fits this"** would be one request to his AI, when he presses it, and is **not to be built till he has said yes to that.**
+- Anybody new is an adult with a known age before anything romantic, as everywhere (`docs/agents/adult-content.md`). Moving somebody from one list to another loses nothing of theirs.
+
 - A page of one thing is the same everywhere: who or what it is with what he can do to it, what it wants or needs, how it stands, and **what it leads to**.
 - **Back** says where it goes ("Back to Tom Ashby"). A place closes the window, goes to it on the map and has the same Back.
 - On a phone the six are along the bottom, the window fills the rest, and the Advisor and the phone float over the map.
 
 ## Claude C, in this order. Go from one to the next without waiting
-**Steps 1 to 3 need no yes from him: nothing changes its look but the two things he asked for.**
+**Steps 1 to 3 change the look of nothing but the two things he asked for.**
 1. **B-61 and B-62** ([BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md)): a game opens on the new map where he left it, and only "Whole world" goes to the whole world. On a branch of their own, `fix/map-stays`, Ready by itself: he meets these every time he plays.
 2. **The list of everything**, `docs/integration/one-look/every-screen.md`: each screen, each part and button in it, what it reads and what it does, how he gets to it now, and which of the six it goes in. Mark what is shown in two places, what he can't get to on a phone, and what nobody could find. C2 walks the built game against it: what is on a screen and not on the list is a find. The Bedroom and the scene screen are listed and left alone.
 3. **The parts they all use**, `feature/one-window`: Power's window taken out so any screen can use it (Power itself on it, not a pixel different, pictures side by side), and one kind of link for a person, a company, a place, a law, a vote and an event, with Back. By the records' ids and names as they are kept, never by searching prose for names. No other screen on it yet.
-4. **After he has seen the pictures and said yes:** one screen at a time, each Ready by itself: **People first**, then You, Business, Science, Plan; then the events and What changed; the Advisor and the phone last. C2 checks each against the list.
+4. **He has said yes, so go on to it:** one screen at a time, each Ready by itself: **People first**, then You, Business, Science, Plan; then the events and What changed; the Advisor and the phone last. C2 checks each against the list.
 
 ## What holds
 - **A picture he has seen is a promise.** Both sizes, side by side with mine, in each Ready message.
