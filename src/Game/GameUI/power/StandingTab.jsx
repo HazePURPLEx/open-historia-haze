@@ -13,14 +13,14 @@ const width = (value, at) => { const from = STEPS[at].at, to = STEPS[at + 1].at;
 // How he stands, and why.
 function Standing({ grip, done, names }) {
   const [more, setMore] = useState(false), roles = [grip.office, grip.seat].filter(Boolean), said = grip.rows.filter((row) => row.why.length > 0);
-  return <article className="ohc-card oh-power-wide">
+  return <article className="ohc-card oh-power-wide oh-standing">
+    {(said.length > 0 || done.length > 0) && <button type="button" className="oh-power-quiet" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "What's in it"}</button>}
     <h3><span>{grip.leads ? "You lead" : grip.title}</span>{grip.leads ? " " : <> <span>in</span> </>}<span data-no-translate>{withThe(names(grip.country))}</span></h3>
     <p><span>{grip.says}</span>{roles.length > 0 && <> <b data-no-translate>{roles.join(", ")}.</b></>}</p>
     <ol className="oh-power-climb" aria-label="The climb">
       {CLIMB.map((step, at) => <li key={step.title} data-now={grip.step === at + 1 ? "" : undefined}><i><b style={{ width: `${width(grip.value, at)}%` }} /></i><span>{step.title}</span></li>)}
     </ol>
     <dl className="oh-power-why">{grip.rows.map((row) => <div key={row.key}><dt>{row.name}</dt><dd data-no-translate>{row.got}<em>/{row.most}</em></dd></div>)}</dl>
-    {(said.length > 0 || done.length > 0) && <button type="button" className="oh-power-quiet" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "What's in it"}</button>}
     {more && <div className="oh-power-more">
       {said.map((row) => <div key={row.key} className="pol-line"><span>{row.name}</span><b data-no-translate>{row.why.slice(0, 4).join(", ")}</b></div>)}
       <div className="pol-line oh-power-sum"><span>Your grip, of 100</span><b data-no-translate>{grip.value}</b></div>

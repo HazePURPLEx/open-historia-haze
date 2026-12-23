@@ -30,6 +30,7 @@
 .oh-power-climb li > i > b { background: var(--gold); display: block; height: 100%; }
 .oh-power .oh-power-climb li { border: none; color: var(--soft); display: block; font-size: .82rem; line-height: 1.25; margin: 0; padding: 0; }
 .oh-power .oh-power-climb li[data-now] { color: var(--gold); font-weight: 700; }
+.oh-power .oh-standing > .oh-power-quiet { float: right; margin: -.45rem 0 0 1rem; }
 .oh-power-why { display: grid; gap: .5rem .9rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 1rem 0 0; }
 .oh-power-why > div { border-left: 2px solid var(--line); padding-left: .75rem; }
 .oh-power-why dt { color: var(--soft); font-size: .84rem; line-height: 1.3; }
