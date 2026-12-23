@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runDays } from "./countryDays.js";
+import { gripOf } from "./grip.js";
 import { leaderOf } from "./leadersChanged.js";
 import { electionOf, hisSeats, ladderOf, partyLeader, raceFor, seatsText, withElectionCalled, withStand } from "./races.js";
 import { voteNight } from "./regions/index.js";
@@ -62,6 +63,9 @@ test("he stands by a line of his Advisor's, campaigns, and time stops on the day
   assert.equal(seatsText(passed.world), "He is MP for Leeds (Labour Party).");
   assert.match(advisorVotesBlock(passed.world, { date: "2016-07-05", beats }), /He is MP for Leeds/);
   assert.match(raceFor(passed.world, { for: "parliament", in: "Leeds" }, { ...at, date: "2016-07-06" }).problem, /is MP for Leeds already/);
+  // (An MP was told that nobody there had heard of him.)
+  const grip = gripOf(passed.world, GB, { ...at, date: "2016-07-06" });
+  assert.deepEqual([grip.title, grip.says], ["On the ladder", "The people you stand for know your name. The rest of the country doesn't, yet."]);
   const moved = runDays(passed.world, { from: "2016-07-05", to: "2016-07-20", beats, given: { stands: [{ for: "parliament", in: "Manchester", size: "wins", player, date: "2016-07-10" }] } });
   assert.deepEqual(hisSeats(moved.world).map((seat) => seat.title), ["MP for Manchester"], "one place at a time");
 });
