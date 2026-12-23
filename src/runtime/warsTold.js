@@ -150,6 +150,16 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
   return { ops, rest, refused };
 };
 
+// A war one side of which holds no country on this map (Syria, Yemen, the east of Ukraine: `zones`, warRecord.js) is told by the
+// story, not worked out: its card says since when and over what.
+const storyCard = (war) => {
+  const over = war.status === "ended";
+  return {
+    id: war.id, title: war.title, since: war.startedDate, over, open: false, held: "", why: [], friends: [], armies: [], news: [], last: war.startedDate,
+    how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : [`Since ${dayYear(war.startedDate)}.`, war.cause ? `${clean(war.cause).replace(/[.]$/, "")}.` : "", war.status === "ceasefire" ? "There's a ceasefire, on paper." : ""].filter(Boolean).join(" "),
+  };
+};
+
 // --- To him ---------------------------------------------------------------------------------------------------------------
 // The wars' part of the "what changed" page (whatChanged.js): those of his own country first.
 export const warsChanged = (before, after) => {
@@ -170,7 +180,8 @@ export const warsChanged = (before, after) => {
 // Open: what has to do with his country, or changed in the last skip. `date`: today, or the last day any war was worked out.
 export const warCards = (world, { date = list(world?.wars).map((war) => clean(war.fight?.on)).filter(isGameDate).sort(compareGameDates).at(-1) || "" } = {}) => {
   const home = clean(world?.person?.home), changed = clean(world?.whatChanged?.from);
-  return list(world?.wars).map((war) => ({ ...war, fight: normalizeFight(war.fight) })).filter((war) => war.fight).map((war) => {
+  return list(world?.wars).map((war) => ({ ...war, fight: normalizeFight(war.fight) })).filter((war) => war.fight || list(war.zones).length).map((war) => {
+    if (!war.fight) return storyCard(war);
     const leads = leadsOf(war), over = war.status === "ended", { lines, rows } = happened(war, { from: over ? "" : addGameDays(date, -120), to: date }, { most: 8, world });
     const lately = Boolean(changed) && rows.some((one) => compareGameDates(one.date, changed) > 0);
     return {

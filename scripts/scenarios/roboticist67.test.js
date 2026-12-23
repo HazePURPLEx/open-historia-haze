@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import JSZip from "jszip";
-import { leaderOf } from "../../src/runtime/leadersChanged.js";
+import { leaderOf, samePerson } from "../../src/runtime/leadersChanged.js";
 import { politicalSystemTypeOf } from "../../src/runtime/politicalActors.js";
-import { mapLayers, provinceView } from "../../src/runtime/regions/index.js";
+import { countryView2, mapLayers, provinceView } from "../../src/runtime/regions/index.js";
 import { liveWars } from "../../src/runtime/wars.js";
 
 const read = async (version) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/Fate-London-Roboticist-${version}-Scenario.zip`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
@@ -13,7 +13,7 @@ const { zip, pack } = await read("6.7"), old = await read("6.6"), { world } = pa
 
 test("it says 6.7 and nothing of it says 6.6", async () => {
   assert.match(JSON.stringify(pack.scenario), /Roboticist 6\.7/);
-  assert.doesNotMatch(JSON.stringify(pack.scenario), /Roboticist 6\.6/);
+  assert.doesNotMatch(JSON.stringify(pack.scenario), /6\.6|6-6/);
   for (const name of Object.keys(old.zip.files)) assert.ok(zip.file(name) || zip.files[name], name);
 });
 test("every country's system is one the game knows, and who runs it is who runs it", () => {
@@ -21,8 +21,8 @@ test("every country's system is one the game knows, and who runs it is who runs 
   assert.deepEqual(unknown, []);
   const runs = (name) => leaderOf(world, name).name;
   assert.deepEqual(["Norway", "New Zealand", "Grenada", "Sweden", "United Kingdom", "France", "Germany", "South Africa", "Russia", "China"].map(runs), ["Erna Solberg", "John Key", "Keith Mitchell", "Stefan Löfven", "David Cameron", "François Hollande", "Angela Merkel", "Jacob Zuma", "Vladimir Putin", "Xi Jinping"]);
-  // (And nobody else's changed by it.)
-  const was = old.pack.data.world, changed = Object.keys(actors).filter((name) => leaderOf(was, name).name !== runs(name));
+  // (And nobody else's changed by it, but for how a name is spelt.)
+  const was = old.pack.data.world, changed = Object.keys(actors).filter((name) => !samePerson(leaderOf(was, name).name, runs(name)));
   assert.deepEqual(changed.sort(), ["Grenada", "New Zealand", "Norway"]);
 });
 test("the wars of January 2016 are on, each with its ground", () => {
@@ -34,6 +34,8 @@ test("the map shows those wars, and what they have already done", () => {
   const at = { date: "2016-01-01" }, layer = mapLayers(world, at).find((one) => one.key === "wars"), on = Object.keys(world.regions.kept);
   assert.ok(on.length >= 20, String(on.length));
   for (const id of on) { const seen = provinceView(world, id, at); assert.ok(seen.damage?.value >= 5, id); assert.ok(seen.war, `${id} is a warzone`); assert.ok(layer.value(id), id); }
+  assert.match(countryView2(world, "Saudi Arabia", at).war.how, /^Since 26 March 2015\./);
+  assert.match(countryView2(world, "Ukraine", at).war.how, /ceasefire/);
   const worst = on.sort((a, b) => world.regions.kept[b].damage - world.regions.kept[a].damage)[0];
   assert.match(worst, /^Syria\|/);
   assert.equal(provinceView(world, "United Kingdom|Yorkshire", at).damage, null);

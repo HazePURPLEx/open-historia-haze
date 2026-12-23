@@ -2,6 +2,7 @@
 // node scripts/scenarios/roboticist-67.mjs
 import fs from "node:fs";
 import JSZip from "jszip";
+import { samePerson } from "../../src/runtime/leadersChanged.js";
 import { peopleAt, provinceAt, tableProvince } from "../../src/runtime/regions/provinces.js";
 import { SYSTEMS } from "./systems-of-2016.mjs";
 import { warsForWorld } from "./wars-of-2016.mjs";
@@ -11,7 +12,7 @@ const zip = await JSZip.loadAsync(fs.readFileSync(FROM));
 const pack = JSON.parse(await zip.file("scenario.json").async("string"));
 const regions = JSON.parse(await zip.file("assets/regions.geojson").async("string")).features;
 // Its name and number, wherever 6.6 says its own.
-const renumber = (value) => JSON.parse(JSON.stringify(value).replaceAll("Roboticist 6.6", "Roboticist 6.7").replaceAll("roboticist-6-6", "roboticist-6-7"));
+const renumber = (value) => JSON.parse(JSON.stringify(value).replaceAll("Roboticist 6.6", "Roboticist 6.7").replaceAll("version 6.6", "version 6.7").replaceAll("roboticist-6-6", "roboticist-6-7"));
 pack.scenario = renumber(pack.scenario);
 const world = pack.data.world;
 
@@ -35,6 +36,11 @@ for (const [type, countries] of Object.entries(SYSTEMS)) for (const country of c
   const actor = actors[country];
   if (!actor) throw new Error(`No such country: ${country}`);
   actor.politicalSystem = { ...actor.politicalSystem, type };
+}
+// (One man under two spellings, "King Salman" and "Salman", is written once.)
+for (const actor of Object.values(actors)) {
+  const state = actor.government?.headOfState, name = (one) => (typeof one === "string" ? one : one?.name || "");
+  if (name(state) && name(actor.leader) && name(state) !== name(actor.leader) && samePerson(name(state), name(actor.leader))) actor.leader = state;
 }
 for (const country of ["Norway", "New Zealand", "Grenada"]) actors[country].leader = actors[country].government.headOfGovernment;
 
