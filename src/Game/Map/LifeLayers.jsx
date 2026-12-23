@@ -113,7 +113,7 @@ const LifeLayers = () => {
     if (!map) return undefined;
     return onFlyToHim(() => {
       const at = himRef.current;
-      if (!at || flyFlat({ lng: at.lng, lat: at.lat, zoom: 6 })) return;
+      if (!at || flyFlat({ lng: at.lng, lat: at.lat, zoom: 6, open: true })) return;
       map.flyTo({ center: [at.lng, at.lat], zoom: Math.max(map.getZoom?.() ?? 0, 6), essential: true });
     });
   }, [map]);

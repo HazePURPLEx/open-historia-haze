@@ -49,7 +49,8 @@ const PULSE_MOST = 60, NEAR_KM = 25;
 const dateOf = (game) => String(game?.gameDate ?? "");
 
 // `covered`: a panel has the bottom of a phone's screen, where the card would be. `drawer`: how wide the one open on the right is.
-export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 }) {
+// `events`: the Events panel is open, on the left.
+export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, events = false }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile();
   const canvas = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null);
   const [open, setOpen] = useState(() => (kept.game === game ? kept : NOTHING));
@@ -100,7 +101,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     if (wide <= 760) return [above + 8, 14, box ? Math.min(high * 0.44, box.height || high * 0.44) + 12 : 90, 14];
     // (The buttons at the top stand over its left alone, so a country may reach up beside them.)
     const low = high - (bar.current?.getBoundingClientRect().top ?? high);
-    return box ? [100, wide - box.left + 20, Math.max(70, low + 14), 40] : [20, side + 10, Math.max(20, low), 10];
+    const left = Math.max(0, (top.current?.getBoundingClientRect().left || 0) - 14);
+    return box ? [100, wide - box.left + 20, Math.max(70, low + 14), 40 + left] : [20, side + 10, Math.max(20, low), 10 + left];
   }, []);
 
   const click = useRef(null), opened = useRef(null);
@@ -117,9 +119,9 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     return () => { window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
   }, [room, names]);
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
-  const where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
+  const home = world?.person?.home || "", where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
   const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
-  useLayoutEffect(() => { map.current?.show({ land, pick, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places }); }, [land, pick, on, hurt, him, places]);
+  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places }); }, [land, pick, home, on, hurt, him, places]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
   const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);
   const fought = useMemo(() => (land ? wars.filter((war) => war.about === land || war.leads.includes(land)) : NO_WARS), [wars, land]);
@@ -164,8 +166,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     if (land) map.current?.flyTo(model.country.get(land).main, wide.current ? 0.8 : undefined); else if (!first) map.current?.goHome();
   }, [land, model]);
   // A drawer that opens moves the card, so what he has open moves over with it.
-  const beside = useRef(drawer);
-  useEffect(() => { if (beside.current === drawer) return; beside.current = drawer; const box = opened.current?.(); if (box) map.current?.flyTo(box); }, [drawer]);
+  const aside = `${drawer}:${events}`, beside = useRef(aside);
+  useEffect(() => { if (beside.current === aside) return; beside.current = aside; const box = opened.current?.(); if (box) map.current?.flyTo(box); }, [aside]);
   const choose = useCallback((next) => {
     setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land ? now.layer : "" }));
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
@@ -211,7 +213,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     return { war: { ...war, home }, held: { who: war.leads[side], taken: areas.filter(([area, who]) => war.ours[side].has(taken.get(area) ?? who)).length, of: areas.length, colour: side ? own(war.leads[1]) : coloursOf(own(war.leads[0]), own(war.leads[1]))[0] } };
   });
   const showCard = Boolean(view) && !(phone && covered);
-  return <div className="oh-flat" data-card={showCard ? "" : undefined}>
+  return <div className="oh-flat" data-card={showCard ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>

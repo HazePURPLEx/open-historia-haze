@@ -929,7 +929,7 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && flat.shapes && (
         <Suspense fallback={null}>
-          <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} /></div>
+          <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>
         </Suspense>
       )}
       <div data-oh-hud="" style={hudStyle}>
