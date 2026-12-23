@@ -3919,7 +3919,7 @@ export const normalizeEventEntry = (entry, index = 0) => {
     // And whether he did it in front of the world: then it is everyone's news (lifeEvents.js isPrivateLifeEvent).
     ...(normalizeLifeKind(entry.life) === "life" && entry.public === true ? { public: true } : {}),
     // The storyline of his life it moves (runtime/lifeThreads.js).
-    ...(normalizeLifeKind(entry.life) === "life" && normalizeThread(entry.thread) ? { thread: normalizeThread(entry.thread) } : {}),
+    ...(normalizeThread(entry.thread) && (normalizeLifeKind(entry.life) === "life" || normalizeThread(entry.thread).step !== "new") ? { thread: normalizeThread(entry.thread) } : {}),
     // Whose doing it was, as the skip marked it (runtime/hisOwnDoing.js).
     ...(normalizeLifeKind(entry.life) === "life" && BECAUSE.includes(entry.because) ? { because: entry.because } : {}),
     ...(places.length ? { places } : {}),

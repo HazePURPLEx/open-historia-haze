@@ -36,6 +36,20 @@ test("a deal is kept as each side put it, and told back plainly", () => {
   assert.deepEqual(normalizeDeals(world.deals), world.deals, "kept as it is");
 });
 
+test("a next step whose day has been is not told as due again at every skip after (B-57)", () => {
+  const { world } = filed(), pay = (from, to, w = world) => withDealsPaid(w, "P1", from, to).world, due = /Due in it: 2016-02-25/;
+  assert.match(skipDealsBlock(world.deals, { player: "Zandar", from: T, to: "2016-03-02" }), due, "told in the skip that reaches it");
+  const later = pay(T, "2016-03-02"), deal = one(later.deals);
+  assert.equal(deal.next, undefined);
+  assert.ok(deal.history.some((row) => row.date === "2016-02-25" && /^Due: the call/.test(row.text)), JSON.stringify(deal.history));
+  assert.equal(deal.turn, "him", "and it's still his move");
+  assert.doesNotMatch(skipDealsBlock(later.deals, { player: "Zandar", from: "2016-03-02", to: "2016-04-02" }), due);
+  // One still to come stays, and what the skip itself said of it says enough.
+  assert.deepEqual(one(pay("2016-02-20", "2016-02-24").deals).next, one(world.deals).next);
+  const told = skip(world.deals, "deal update | with: Booking.com | did: held the call", "2016-02-25").deals;
+  assert.equal(one(pay(T, "2016-03-02", { ...world, deals: told }).deals).history.filter((row) => /^Due:/.test(row.text)).length, 0);
+});
+
 test("only he signs: never a time skip, nor lines read back off a story", () => {
   const { world } = filed();
   for (const line of ["deal update | with: Booking.com | status: accepted", "deal update | with: Booking.com | they accept: yes"]) {

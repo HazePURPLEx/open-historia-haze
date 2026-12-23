@@ -109,6 +109,7 @@ const NEW_UPDATES = [
         "When the story changed something about you or your people but wrote it down in the wrong place, the game threw it away. Now it's kept, on the right page.",
         "Your Advisor and the story are told the same facts in fewer words, so what's new costs you less to play: your seat, your army, your firms.",
         "The rules of your story now call you by your name. They used to have a blank where it goes.",
+        "Once something has happened, a deal or a storyline no longer says it's still to come, so it isn't told to you as new a second time.",
       ],
     }],
   },

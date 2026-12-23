@@ -44,11 +44,20 @@ test("what a thread line may be, and what is no thread", () => {
   assert.deepEqual(normalizeThread({ name: "Lease", step: "NEW", now: "x" }), { name: "Lease", step: "new", now: "x" });
   for (const none of ["", " | new | x", "—", null, 7, [], {}]) assert.equal(normalizeThread(none), null);
   assert.ok(normalizeThread(`${"long ".repeat(60)}| new | ${"word ".repeat(200)}`).now.length <= THREAD_MOST.now);
-  // Only an event of his own life carries one.
+  // Only an event of his own life starts one.
   const [news] = reload([event("2016-01-02", "A strike | new | x", { life: "country" })]);
   assert.equal(news.thread, undefined);
   // An ending of something nobody heard of starts nothing.
   assert.deepEqual(lifeThreads([event("2016-01-02", "Lease | ended | x")], { date: "2016-02-01" }), []);
+});
+
+test("the news can move or end one, and never start one (B-57)", () => {
+  const begun = event("2016-01-02", "The long profile | new | It runs on 5 January."), news = (step) => event("2016-01-05", `The long profile | ${step} | It ran.`, { life: "country" });
+  // Kept through a save: a piece in a paper is as easily marked the country's news, and the next skip was told it still lay ahead.
+  assert.deepEqual(states(reload([begun, news("ended")]), { date: "2016-01-09" }), { "The long profile": "ended" });
+  assert.doesNotMatch(skipThreadsBlock(reload([begun, news("ended")]), { player: "Rowan Marsh", date: "2016-01-09" }), /runs on 5 January/);
+  assert.equal(lifeThreads(reload([begun, news("moved")]), { date: "2016-01-09" })[0].now, "It ran.");
+  assert.deepEqual(lifeThreads(reload([news("new"), news("moved")]), { date: "2016-01-09" }), []);
 });
 
 test("one name however it is written, and only \"new\" starts one", () => {
