@@ -48,7 +48,7 @@ test("the 'not previous' helper renders the resolved history, and 'this round' t
 });
 
 test("a skip's orders this round carry their ids, which the focus names them by; other tasks' do not", async () => {
-  assert.match(buildActionHistoryText(actions, { ids: true }), /^- \[a3\] \(action, happens as written\) Raise the reserves: Raise the reserves$/m);
+  assert.match(buildActionHistoryText(actions, { ids: true }), /^- \[a3\] \(action, happens as written\) Raise the reserves$/m);
   assert.doesNotMatch(buildActionHistoryText(actions, { includeResolved: true, ids: true }), /\[a1\]/, "only a live order is cited by id");
   const bundle = { actions, game: { gameDate: "2016-01-01" }, world: {}, events: [], chats: [], advisor: [] };
   const skip = await buildPromptContext(bundle, { requiredKeys: ["plannedActions"], taskKey: "jumpForward" });
@@ -76,7 +76,7 @@ test("It happened: an [EVENT SUMMARY] pasted is one by itself, kept, and told to
   // (2026-12-21, the owner's call: his other Actions are no longer judged either, and come in a block of their own first.)
   const [ahead, done] = block.split("\n\n");
   assert.match(done, /^\[What Already Happened This Period — the player's records\]\nThese are not his orders or attempts\. Each already happened, exactly as written/);
-  assert.match(done, /- \[a-1\] Washington says it would welcome Zandar Zandarian: Washington says/);
+  assert.match(done, /- \[a-1\] Washington says it would welcome Zandar Zandarian\nOn 6 April/);
   assert.doesNotMatch(done, /Hackney/, "his own orders are not in it");
   assert.match(ahead, /^\[His Actions This Period — they happen exactly as written\]\n/);
   assert.match(ahead, /- \[a-2\] Buy a flat in Hackney$/m);

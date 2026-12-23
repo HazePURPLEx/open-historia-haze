@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/AI/jumpAnswerShelves.js; runtime/toldOnce.js (docs/integration/told-once/README.md).
+  {
+    id: "2026-12-nothing-lost",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Nothing it writes about you gets lost",
+      items: [
+        "When the story changed something about you or your people but wrote it down in the wrong place, the game threw it away. Now it's kept, on the right page.",
+        "Your Advisor and the story are sent the same facts in fewer words, so everything new costs you far less: your seat, your demand, your army, your firms.",
+        "The rules of your story now call you by your name. They used to have a blank where it goes.",
+      ],
+    }],
+  },
   // runtime/units.js, unitsMade.js; GameUI/power/UnitDesigner.jsx (docs/integration/units/README.md).
   {
     id: "2026-12-design-a-unit",
