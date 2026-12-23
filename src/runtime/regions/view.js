@@ -4,7 +4,7 @@
 // (for votes), and for what is his (his/layers.js) where a place named is (placeFinder, lifeOnMap.js) and which area a spot is in
 // (regionLocatorOf, regionLocator.js). Without those two, his homes and people are not on it.
 //
-//   mapLayers(world)              the buttons at the top: [{ key, name, kind, countries, value(id), say(value), sides?, only? }]
+//   mapLayers(world, { about })   the buttons at the top (`about`: whose friends and enemies, his own country's if nobody is picked): [{ key, name, kind, countries, value(id), say(value), sides?, only? }]
 //                                 kind "ramp": from less to more (`most`: out of what, where there is an end to it). "two sides": value is
 //                                 how far one side is ahead, below 0 for the first of `sides` and above it for the second. "wars": value is
 //                                 { war, damage }
@@ -29,6 +29,7 @@ import { armyOf, armyText } from "../warForces.js";
 import { leadsOf, liveWars, sideIn } from "../wars.js";
 import { warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
+import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
 import { hisSide } from "./his/layers.js";
 import { keptOf, regionsOf } from "./kept.js";
 import { citiesIn, mapKnown, peopleAt, provinceAt, provincesOf, tableProvince } from "./provinces.js";
@@ -85,7 +86,7 @@ const landOver = (id, war, world) => {
 };
 
 // --- The buttons at the top ---------------------------------------------------------------------------------------------------
-export const mapLayers = (world, { date = "", beats = [], find = null, locate = null } = {}) => {
+export const mapLayers = (world, { date = "", beats = [], find = null, locate = null, about = "" } = {}) => {
   const on = dayOf(world, date), figures = reader(world, on), wars = warsNow(world);
   const fromOf = (id) => tableProvince(id)?.from || "";
   const value = (stat) => (id) => {
@@ -104,6 +105,12 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
       value: (id) => { const shares = here.at.get(id); if (!shares) return null; const of = (name) => shares.find((side) => side.name === name)?.share ?? 0; return two ? of(second) - of(first) : of(aheadIn(shares).name); },
       say: (lead) => (two ? `${lead >= 0 ? second : first} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two ? percent(50 + Math.abs(lead) / 2) : percent(lead)),
     });
+  }
+  // Everybody as they stand with one country: the one picked, else his own.
+  const whose = clean(about) || clean(world?.person?.home), holds = new Map(provincesOf(world).map((one) => [one.id, one.country]));
+  if (whose && [...holds.values()].some((name) => sameCountry(name, whose))) {
+    const ties = tiesOf(world, whose);
+    layers.push({ key: "friends", name: "Friends and enemies", kind: "two sides", countries: null, sides: ["Enemies", "Friends"], about: whose, most: 100, value: (id) => ties.get(holds.get(id))?.lean ?? null, say: friendWord, short: friendWord });
   }
   layers.push({ key: "wars", name: "Wars", kind: "wars", countries: null, value: (id) => { const war = wars.get(id), { damage } = keptOf(world, id); return war || damage >= 0.5 ? { war: Boolean(war), damage } : null; }, say: ({ war, damage }) => [war ? "Warzone" : "", damageWord(damage)].filter(Boolean).join(", "), short: ({ damage }) => damageWord(damage) });
   return [...layers, ...(mapKnown(world) ? hisOf(world, on, { find, locate }).layers : [])];
@@ -172,6 +179,10 @@ export const countryView2 = (world, country, { date = "", beats = [] } = {}) => 
     { key: "leader", name: "Runs the government", say: leader.name },
     { key: "inPower", name: "In power", say: parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
     { key: "election", name: "Next election", say: (() => { const due = electionObligationOf(government); return due?.precision === "day" ? formatGameDateReadable(due.earliestDate) : due ? electionScheduleLabel(government.nextElection) : ""; })() },
+    ...(() => {
+      const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
+      return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];
+    })(),
     { key: "army", name: "Armed forces", say: armyText(armyOf(world, country)) },
     { key: "holds", name: "Holds abroad", say: held.map((one) => one.name).slice(0, 6).join(", ") },
     { key: "lost", name: "Held by others", say: mine.filter((one) => one.holder !== country).map((one) => `${one.name} (${one.holder})`).slice(0, 6).join(", ") },

@@ -1,0 +1,55 @@
+/*! Open Historia — people in power, as he stands with them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Who matters in a country (index.js), put together with what the game knows of them now: whether he has met them, how they get on, what
+// they owe him, whether they are his, and which of the things he could ask of them is open to him. Nothing is stored: once he has met
+// somebody they are a card of his own like anybody else (circle.js, wants.js), and only there. Whoever leads the country is whoever its
+// record says, whoever this file was written with (docs/integration/the-map/README.md, step 4). Pure.
+import { normalizeCircle, worksForHim } from "../circle.js";
+import { leaderOf, samePerson } from "../leadersChanged.js";
+import { getPoliticalProfile } from "../politicalActors.js";
+import { openVotes } from "../votes.js";
+import { wantOf } from "../wants.js";
+import { castOf, latelyOf } from "./index.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLowerCase();
+const nameOf = (person) => clean(person?.name || (typeof person === "string" ? person : ""));
+const GONE = new Set(["dead", "retired"]);
+const MEET = [{ say: "Ask for a meeting", needs: "" }];
+
+// Where a card of his stands with him, in a line; "" for one that says nothing yet.
+const STANDS = { hostile: "Works against you", cold: "Doesn't like you", neutral: "Knows who you are", warm: "Likes you", close: "On your side" };
+const standsText = (card, his, owes) => (his ? "Yours" : owes ? "Owes you" : STANDS[card.standing] || "Has met you");
+
+// [{ id, name, real, role, party, colour, province, weight, wants, soFar, stuck, opening, stands, met, his, owes, asks: [{ say, needs, open }],
+//    lately: [{ date, text }], leans: [{ vote, side }], card }], whoever counts for most first. `card`: the id of his own card of them.
+export const peopleInPower = (world, country, { date = "", beats = [] } = {}) => {
+  const profile = getPoliticalProfile(world, country), parties = list(profile?.parties), government = profile?.government || {}, leader = leaderOf(world, country);
+  const cards = normalizeCircle(world?.circle).people, cardOf = (name) => cards.find((card) => samePerson(card.name, name)) || null;
+  const votes = openVotes(world, { date, beats }), title = fold(leader.title) || "prime minister";
+  const cast = castOf(country).map((one) => {
+    // (Somebody else has the job now, or they have it: the record's word.)
+    const leads = samePerson(one.name, leader.name), led = one.weight === 5 && fold(one.role) === title;
+    return leads ? { ...one, role: leader.title || one.role, weight: 5 } : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : one;
+  });
+  const has = (name) => cast.some((one) => samePerson(one.name, name));
+  const ruling = parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id));
+  // Those the record names that nobody has written up: who leads it and who heads the state, with what the country itself is after.
+  const written = [[leader.name, leader.title || "Leader", ruling[0]?.name || "", list(profile?.goals)[0], list(profile?.domesticPressures)[0]], [nameOf(government.headOfState), "Head of state", "", "", ""]]
+    .filter(([name], at, all) => name && !has(name) && all.findIndex(([other]) => samePerson(other, name)) === at)
+    .map(([name, role, party, wants, stuck]) => ({ id: `record:${fold(name).replace(/[^\p{L}\p{N}]+/gu, "-")}`, name, real: true, role, party, province: "", weight: role === "Head of state" ? 2 : 5, wants: clean(wants), stuck: clean(stuck), opening: "", doings: [], asks: MEET, leans: {} }));
+  return [...written, ...cast].flatMap((one) => {
+    const card = cardOf(one.name), { wants, soFar, owes } = card ? wantOf(card) : {};
+    if (card && GONE.has(card.status)) return [];
+    const his = Boolean(card) && worksForHim(card), party = parties.find((each) => [each.name, each.shortName].some((name) => fold(name) && fold(name) === fold(one.party)));
+    return [{
+      id: one.id, name: one.name, real: one.real, role: one.role, party: party?.name || one.party, colour: party?.color || "", province: one.province, weight: one.weight,
+      wants: wants || one.wants, soFar: soFar || "", stuck: wants && wants !== one.wants ? "" : one.stuck, opening: card ? "" : one.opening, stands: card ? standsText(card, his, owes) : "",
+      met: Boolean(card), his, owes: owes || "", card: card?.id || "",
+      asks: list(one.asks).map(({ say, needs }) => ({ say, needs, open: !needs || his || (needs === "owes" && Boolean(owes)) })),
+      lately: latelyOf(one, date), leans: votes.filter((vote) => vote.country === country && one.leans?.[vote.id]).map((vote) => ({ vote: vote.name, side: one.leans[vote.id] })),
+    }];
+  }).sort((a, b) => b.weight - a.weight);
+};
+// How the ones who count lean on a vote: { "<side>": how much they weigh in all }. For who would win a fight inside a party or a cabinet.
+export const leaningsOf = (people, vote) => people.reduce((all, one) => { const side = one.leans.find((lean) => lean.vote === vote)?.side; return side ? { ...all, [side]: (all[side] || 0) + one.weight } : all; }, {});
