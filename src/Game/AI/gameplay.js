@@ -731,7 +731,7 @@ import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaign
 import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { subscribeToLibraryState, getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
-import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
+import { getActiveFeatures, getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
 // The player's own screens in every game (the Personal screens feature, server/gameFeatures.js).
 const personalScreensOn = () => isActiveFeatureEnabled("personalScreens");
 import { scenarioRulesExcerpt } from "./rulesExcerpt.js";
@@ -3939,6 +3939,7 @@ ${briefs[0]}`);
     {
       playerPolity: normalizeString(variables?.playerPolity),
       spanDays: computeSimulatedDays(variables) || 30,
+      person: Boolean(variables?.lifeMix),
     },
   );
   if (directionDirective) blocks.push(directionDirective);
@@ -4577,7 +4578,7 @@ This live instruction supersedes older frozen country-stat prompts and all earli
   // explicit command, and a block saying the rules outrank everything would
   // defeat it. Nothing while the author set none.
   if (reminders && GM_REMINDER_TASKS.has(taskKey) && !jumpTask && taskKey !== "gameMaster") {
-    const block = buildPriorityRulesBlock(getActiveWorldDirection());
+    const block = buildPriorityRulesBlock(getActiveWorldDirection(), { person: oneLife() });
     if (block) systemPrompt = `${systemPrompt}\n\n${block}`;
   }
 
@@ -22239,6 +22240,8 @@ const runSceneReview = async ({ context, merged, signal, state, agentKind = "", 
   });
 };
 
+// (A game of one person's life, for the tasks that are not told whose.)
+const oneLife = () => getActiveFeatures()?.personalScreens?.lifeFocus === true;
 // The review's jobs asked in one request, each part read by its own job's schema into review.parts. Shared by a
 // Scene's map check and the structure check after a time skip (askSkipStructures).
 const askReviewJobs = async (review, { jobs, sharedBlocks, reasons = [], signal, state, agentKind = "", failedNote }) => {
@@ -22250,7 +22253,7 @@ const askReviewJobs = async (review, { jobs, sharedBlocks, reasons = [], signal,
   // whole request, not once per job.
   const systemPrompt = [
     buildTurnReviewPrompt(shared),
-    buildPriorityRulesBlock(getActiveWorldDirection()),
+    buildPriorityRulesBlock(getActiveWorldDirection(), { person: oneLife() }),
     await gmRemindersBlock(),
   ].filter(Boolean).join("\n\n");
   const tool = buildTurnReviewTool(shared);

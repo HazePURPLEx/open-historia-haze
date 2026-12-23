@@ -448,16 +448,21 @@ export const PRIORITY_RULES_HEADING = "[PRIORITY RULES — set by this scenario'
 // only a time skip is counted against). Every other task that writes the world
 // or speaks for a polity carries them too: a rule broken by a Projects entry, an
 // interactive event or a leader's reply is a world every later skip inherits.
-export const buildPriorityRulesBlock = (direction) => {
+//
+// `person`: the player is one person. A scenario written before he could win an office, found a party, lead a movement or
+// raise an army says, as Roboticist 6.6 does, that "while he is a person, he has no government, parties or factions": above
+// everything, it would take away what the game's own records give him (a game already begun keeps its scenario's rules).
+export const HIS_BY_RECORD = "What the game's own records give him by now (an office, a party, a movement, an army, a country he leads) is real and his: a rule that a person has none means none but those.";
+export const buildPriorityRulesBlock = (direction, { person = false } = {}) => {
     const rules = asText(direction?.priorityRules);
     if (!rules) return "";
     return `${PRIORITY_RULES_HEADING}\n`
         + "These rules outrank everything else you have been told: the default guidance above, the simulation rules, and anything a field description of the output function suggests is possible. "
         + "Where a rule and a default disagree, the rule wins, without exception and without comment in the events.\n"
-        + rules;
+        + rules + (person ? `\n${HIS_BY_RECORD}` : "");
 };
 
-export const buildWorldDirectionDirective = (direction, { playerPolity = "", spanDays = 30 } = {}) => {
+export const buildWorldDirectionDirective = (direction, { playerPolity = "", spanDays = 30, person = false } = {}) => {
     if (!direction) return "";
     const player = asText(playerPolity) || "the player's polity";
     const parts = [];
@@ -479,7 +484,7 @@ export const buildWorldDirectionDirective = (direction, { playerPolity = "", spa
             + "Beyond that the engine withholds the entry and tells you. Write fronts that grind — a river line held, a siege that drags — rather than sweeps.",
         );
     }
-    const rules = buildPriorityRulesBlock(direction);
+    const rules = buildPriorityRulesBlock(direction, { person });
     if (rules) parts.push(rules);
     return parts.join("\n\n");
 };
