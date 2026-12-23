@@ -26,7 +26,7 @@ export const SIZES = Object.freeze(["small", "medium", "large", "huge"]);
 const FORMS = {
   push: { parts: ["vote", "side", "size", "in", "what", "as", "secret", "action"], about: "what" },
   country: { parts: ["place", "part", "in", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
-  army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "name", "count", "beside", "as", "type", "good", "can", "how", "who", "action"], about: "why" },
+  army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "name", "count", "beside", "as", "type", "good", "can", "how", "who", "action"], about: "why", most: 400 },
   stand: { parts: ["do", "for", "in", "party", "who", "country", "front", "as", "threat", "size", "action"], about: "for" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };

@@ -8,11 +8,12 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
-import { armyGrammar, forcesOf, HELP, ownWar, partIn, partText, toSend, whoGoes } from "./hisPart.js";
-import { formationNamed, ledBy, normalizeFormations, withFormation } from "./formations.js";
-import { normalizeUnits } from "./units.js";
+import { armyGrammar, awayOf, forcesOf, formNow, HELP, ownWar, partIn, partText, toSend, whoGoes } from "./hisPart.js";
+import { normalizeFormations, withFormation } from "./formations.js";
+import { normalizeUnits, readyOf, unitNamed } from "./units.js";
+import { normalizeWarOrders } from "./warOrders.js";
 import { designOf, settleUnits, unitsGrammar, unitsSaid } from "./unitsMade.js";
-import { hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf } from "./wars.js";
+import { hiddenDays, hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -158,7 +159,11 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
   const dates = new Map(list(events).flatMap((event) => list(event?.impacts?.actionIds).map((id) => [clean(id), clean(event.date)])));
   const ordered = new Set(list(orders).map(clean)), ops = [], rest = [], refused = [], units = [];
   let begun = 0, now = world;
-  for (const line of list(lines).map(String)) {
+  // (Who he makes is there for his formations, and those for where they go, in whatever order an Action's lines were written.)
+  const FIRST = { make: 0, form: 1 }, rank = (line) => { const row = readPowerLine(line); return row?.kind === "army" ? FIRST[row.do] ?? 2 : 2; };
+  // (And whoever an Action has sent somewhere is there, and free for nothing else.)
+  const goes = (op, as) => { ops.push(op); now = { ...now, warOrders: [...normalizeWarOrders(now?.warOrders), ...normalizeWarOrders([{ ...op, do: as, id: `said-${ops.length}` }])] }; };
+  for (const line of list(lines).map(String).sort((a, b) => rank(a) - rank(b))) {
     const row = readPowerLine(line);
     if (row?.kind !== "army") { rest.push(line); continue; }
     const his = Boolean(row.action) && ordered.has(row.action) && dates.has(row.action), no = (why) => refused.push({ line, why, his });
@@ -179,6 +184,8 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
       if (!his) { no("It names no Action of his that was carried out."); continue; }
       const one = { do: row.do, date, count: row.count || (row.do === "make" ? "1" : ""), ...(row.do === "make" ? { design: designOf(row) } : { name: row.name }) }, done = settleUnits(now, "", [one]);
       if (done.problems.length) { no(done.problems[0]); continue; }
+      // (Those he let go who were away at a war are gone from there too.)
+      if (row.do === "lose") { const unit = unitNamed(normalizeUnits(now?.hisUnits), row.name), all = readyOf(unit), away = awayOf(now, unit.name), gone = all - readyOf(unitNamed(normalizeUnits(done.world.hisUnits), row.name)), fewer = gone - Math.max(0, all - away); if (fewer > 0) ops.push({ do: "fewer", date, id: unit.id, count: fewer }); }
       units.push(one); now = done.world;
       continue;
     }
@@ -188,7 +195,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
       const done = withFormation(now, { name: row.name, as: row.as, who: row.who, by: row.by }, forcesOf(now, { date }));
       if (done.problem) { no(done.problem); continue; }
       units.push({ do: "form", date, formation: done.formation }); now = done.world;
-      for (const war of liveWars(world).filter((other) => list(normalizeFight(other.fight)?.help).some((help) => help.force?.form?.id === done.formation.id && !help.to))) ops.push({ do: "shape", date, war: war.id, force: { form: { id: done.formation.id, shape: done.formation.shape, led: ledBy(now, done.formation.leader) } } });
+      ops.push({ do: "shape", date, force: { id: done.formation.id, form: formNow(now, done.formation) } });
       continue;
     }
     // An army of his own takes a country on, by an Action of his: whatever weapons it has, and whoever stands by it.
@@ -197,8 +204,9 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
       if (!his) { no("It names no Action of his that was carried out."); continue; }
       if (!target) { no(`"${clean(row.country) || "?"}" isn't a country on the map.`); continue; }
       if (!going.length) { no("Nobody of his is free to go."); continue; }
-      const mine = ownWar(world, target, { date, player: clean(world?.person?.name), as: row.as });
-      for (const one of going) ops.push({ do: "march", date, war: mine.id, title: mine.title, as: mine.as, country: target, by: "", ...toSend(one, one.goes), ...(clean(row.place) ? { place: clean(row.place) } : {}) });
+      const mine = ownWar(now, target, { date, player: clean(world?.person?.name), as: row.as });
+      const hidden = hiddenDays(going.map((one) => ({ ...toSend(one, one.goes) })));
+      for (const one of going) goes({ do: "march", date, war: mine.id, title: mine.title, as: mine.as, country: target, by: "", hidden, ...toSend(one, one.goes), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, "march");
       continue;
     }
     const war = warNamed(world, row) || ops.find((op) => op.do === "record" && [op.war.title, ...leadsOf(op.war)].some((name) => fold(name) === fold(row.war)))?.war;
@@ -211,12 +219,10 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     }
     // (His own, sent by an Action of his: counted from what he has, as when he tells his Advisor.)
     if (row.do === "send") {
-      const together = his && formationNamed(now, row.name) ? whoGoes(now, row, date).filter((one) => one.form) : [];
-      if (side >= 0 && together.length) { for (const one of together) ops.push({ do: "help", date, war: war.id, side, by: "", his: true, ...toSend(one, one.goes) }); continue; }
-      const force = his ? forcesOf(now, { date }).find((one) => fold(one.name) === fold(row.name)) : null, count = force ? Math.min(force.free, /^\d/.test(clean(row.count)) ? Math.round(Number(clean(row.count).replace(/[,\s]/g, "")) || 0) : force.free) : 0;
+      const going = his && clean(row.name) ? whoGoes(now, row, date) : [];
       if (side < 0) { no(`${clean(row.country) || "Nobody"} is on neither side of ${war.title}.`); continue; }
-      if (!count) { no(his ? `You have no "${clean(row.name) || "?"}" free to send.` : "It names no Action of his that was carried out."); continue; }
-      ops.push({ do: "help", date, war: war.id, side, by: "", his: true, ...toSend(force, count) });
+      if (!going.length) { no(his ? `You have no "${clean(row.name) || "?"}" free to send.` : "It names no Action of his that was carried out."); continue; }
+      for (const one of going) goes({ do: "help", date, war: war.id, side, by: "", his: true, ...toSend(one, one.goes) }, "send");
       continue;
     }
     if (!["attack", "hold", "leave"].includes(row.do)) { no(`An army can attack, hold or leave, not "${clean(row.do) || "?"}".`); continue; }

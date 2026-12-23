@@ -98,8 +98,12 @@ const wholeList = (key, idOf) => (now, was) => {
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
-  // (One a time skip has carried out since is not told again.)
-  warOrders: (now, was) => { const had = new Set(normalizeWarOrders(was).map((one) => one.id)); return normalizeWarOrders(now).filter((one) => had.has(one.id)); },
+  // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
+  // out to a later day than it was given on, or which the story's war has on its record.)
+  warOrders: (now, was, world) => { const has = new Set(normalizeWarOrders(now).map((one) => one.id)), wars = new Map(list(world?.wars).map((war) => [war.id, war]));
+    const done = (one) => { const war = wars.get(one.war); return String(war?.fight?.on || "") > one.date || list(war?.part).some((row) => row.from >= one.date && row.what === one.what); };
+    return normalizeWarOrders(was).filter((one) => has.has(one.id) || !done(one));
+  },
   laws: (_now, was) => normalizeLaws(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
@@ -118,8 +122,8 @@ const keptOf = (key, before, after) => {
   const now = NORMALIZE[key](after);
   return { __parts: Object.fromEntries([...new Set([...Object.keys(was), ...Object.keys(now)])].filter((part) => !same(was[part], now[part])).map((part) => [part, was[part] ?? null])) };
 };
-const putBack = (key, now, kept) => {
-  if (RESTORE[key]) return RESTORE[key](now, kept);
+const putBack = (key, now, kept, world) => {
+  if (RESTORE[key]) return RESTORE[key](now, kept, world);
   if (!kept.__parts) return NORMALIZE[key](kept);
   const next = { ...NORMALIZE[key](now), ...kept.__parts };
   for (const [part, value] of Object.entries(kept.__parts)) if (value === null) delete next[part];
@@ -757,7 +761,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
   let next = { ...world };
   for (const entry of plan.entries.slice().reverse()) {
-    for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, next[key], entry.snapshot[key]) };
+    for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, next[key], entry.snapshot[key], next) };
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));

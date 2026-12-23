@@ -86,8 +86,8 @@ test("a wall is hard to push back, and wears slowly", async () => {
 test("those in front wear first, and those in reserve wait till they are needed", () => {
   const w = play(sent("line"), [30]);
   assert.ok(rowOf(w, "Titans").condition < rowOf(w, "Echo Legion").condition && rowOf(w, "Echo Legion").condition < rowOf(w, "Ghosts").condition);
-  // Strong enough without them, they stay back, fresh; and the day they aren't, they go in.
-  const strong = world({ hisUnits: [unit("Titans", 60000), unit("Ghosts", 20000)] }), waiting = play(sent("line", "Titans front, Ghosts reserve", undefined, strong), [6]);
+  // While the others go forward at full speed they stay back, fresh; and the day they don't, they go in.
+  const strong = world({ hisUnits: [unit("Titans", 250000), unit("Ghosts", 20000)] }), waiting = play(sent("line", "Titans front, Ghosts reserve", undefined, strong), [6]);
   assert.deepEqual([rowOf(waiting, "Ghosts").called, rowOf(waiting, "Ghosts").condition], [undefined, 100]);
   assert.equal(warCards(waiting, { date: AFTER(6) })[0].yours.find((one) => /Ghosts/.test(one.text)).word, "in reserve");
   const weak = world({ hisUnits: [unit("Titans", 25000), unit("Ghosts", 40000)] }), needed = play(sent("line", "Titans front, Ghosts reserve", undefined, weak), [6]);
@@ -108,7 +108,7 @@ test("changed at war, by a press or by an Action, it counts from the next day; a
 });
 
 test("the map is told where each stands in it", () => {
-  const strong = world({ hisUnits: [unit("Titans", 60000), unit("Ghosts", 20000)] }), w = play(sent("pincer", "Titans front, Ghosts reserve", undefined, strong), [6]), [titans, ghosts] = warFilm(w, own(w).id).at(-1).armies.find((one) => one.side === 0).units;
+  const strong = world({ hisUnits: [unit("Titans", 250000), unit("Ghosts", 20000)] }), w = play(sent("pincer", "Titans front, Ghosts reserve", undefined, strong), [6]), [titans, ghosts] = warFilm(w, own(w).id).at(-1).armies.find((one) => one.side === 0).units;
   assert.deepEqual([titans.spot, titans.back, titans.formation], ["front", undefined, { id: "form-the-hammer", name: "The Hammer", shape: "pincer" }]);
   assert.deepEqual([ghosts.spot, ghosts.back, ghosts.does], ["reserve", true, "in reserve"]);
   assert.deepEqual(Object.keys(SPOTS), ["front", "side", "back", "reserve"]);
@@ -130,4 +130,77 @@ test("his Advisor makes and sends one, and the AI is told of them only once he h
   assert.match(told, /The Hammer of the North.*\[ARMY\] do: form \| name/, "how it is changed is never what is left out");
   for (const orders of [true, false]) { const block = skipWarsBlock(at, at, { from: AFTER(40), to: AFTER(70), home: "Far", orders }); assert.ok(block.length <= 1990 + 150, `${block.length}`); }
   assert.ok(forcesOf(world(), { date: START }).length === 3);
+});
+
+// --- What C2 found when she tried to break it (23 December 2026) ------------------------------------------------------------------------------
+const events = [{ date: AFTER(1), impacts: { actionIds: ["a-1"] } }], by = (w, lines) => splitArmyLines(w, lines.map((line) => `army | ${line} | action: a-1`), { events, orders: ["a-1"], from: START, to: AFTER(20), land });
+const WAR = { id: "w", title: "The War", status: "active", sideA: ["Big"], sideB: ["Friend"], startedDate: START }, sum = (ops, name) => ops.filter((op) => op.force?.name === name).reduce((all, op) => all + op.force.count, 0);
+
+test("nobody is ever in two places, by an Action's lines either", () => {
+  const w = world({ wars: [WAR] });
+  assert.equal(sum(by(w, ["do: march | country: Small | name: Titans", "do: send | war: The War | country: Big | name: Titans"]).ops, "Titans"), 20000);
+  const two = say(formed("line"), { do: "form", name: "The Anvil", as: "wall", who: "Titans front" });
+  assert.equal(sum(by(two, ["do: march | country: Small | name: The Hammer", "do: march | country: Friend | name: The Anvil"]).ops, "Titans"), 20000);
+  // Two Actions into one country are one war; and more than one row can hold is never sent as more.
+  assert.equal(new Set(by(w, ["do: march | country: Small | name: Titans", "do: march | country: Small | name: Ghosts"]).ops.map((op) => op.war)).size, 1);
+  const many = world({ hisUnits: [unit("Titans", 1e7), unit("Ghosts", 5)] });
+  many.hisUnits[0].made.push({ count: 1e7, ready: "2016-01-02" });
+  assert.equal(forcesOf(say(many, { do: "march", country: "Small", name: "Titans" }), { date: START })[0].free, 1e7);
+});
+
+test("no way of fighting ever takes less ground than none, whoever is in it and wherever they stand", () => {
+  const places = (w, days) => took(play(w, [days])).length, sides = [world(), world({ hisUnits: [unit("Titans", 40000), unit("Echo Legion", 25000), unit("Ghosts", 9000)] })];
+  for (const w of sides) for (const as of Object.keys(SHAPES)) for (const who of [WHO, "Titans front, Echo Legion front, Ghosts reserve", "Titans front, Echo Legion reserve, Ghosts reserve"]) for (const days of [30, 60, 120]) {
+    const none = places(say(w, { do: "march", country: "Small", name: "all" }), days), has = places(sent(as, who, undefined, w), days);
+    // (A place falls whole, on a day: two or three either way is that, and no more.)
+    assert.ok(has >= none - 3, `${as}, ${who}, ${days} days: ${has} places, ${none} with none`);
+  }
+});
+
+test("an undo puts back how it fought: on its way, at war, and changed twice in a day", () => {
+  const undo = (before, row, date) => { const done = withWarOrder(before, row, { date, player: ME }).world, kept = withRecordChange(before, done, { id: "m1", source: "You (Wars)", date, player: ME }); return undoRecordChange(kept, "m1", { player: ME }).world; };
+  const shapes = (w) => normalizeWarOrders(w.warOrders).map((one) => one.force.form.shape), coming = sent("line");
+  assert.deepEqual(shapes(undo(coming, { do: "form", name: "The Hammer", as: "wall" }, START)), ["line", "line", "line"]);
+  const at = play(coming, [5]), wall = say(at, { do: "form", name: "The Hammer", as: "wall" }, AFTER(5));
+  assert.deepEqual(shapes(undo(wall, { do: "form", name: "The Hammer", as: "pincer" }, AFTER(5))), ["wall"]);
+  assert.deepEqual(shapes(undo(wall, { do: "form", name: "The Hammer", as: "line" }, AFTER(5))), ["wall"]);
+  // And what a time skip has carried out since is not told again.
+  const kept = withRecordChange(at, wall, { id: "m2", source: "You (Wars)", date: AFTER(5), player: ME }), later = play(say(kept, { do: "home", name: "Ghosts" }, AFTER(5)), [5], AFTER(5));
+  assert.deepEqual(normalizeWarOrders(undoRecordChange(later, "m2", { player: ME }).world.warOrders), []);
+});
+
+test("two names are two formations; one whose leader is gone is his to change; and one can't be called everybody", () => {
+  const two = say(formed("line"), { do: "form", name: "The Hammer!", as: "wall", who: "Ghosts front" });
+  assert.deepEqual(normalizeFormations(two.hisFormations).map((one) => one.id), ["form-the-hammer", "form-the-hammer-2"]);
+  const gone = { ...formed("line", WHO, "Kane"), circle: { people: [{ ...kane, status: "dead" }] } }, wall = formationNamed(say(gone, { do: "form", name: "The Hammer", as: "wall" }), "The Hammer");
+  assert.deepEqual([wall.shape, wall.leader], ["wall", ""]);
+  assert.match(withWarOrder(world(), { do: "form", name: "Everyone", as: "line", who: "Titans" }, { date: START, player: ME }).problem, /means everybody/);
+  assert.match(withWarOrder(world(), { do: "form", name: "X", as: "line", who: "Titans front, Titens behind" }, { date: START, player: ME }).note, /nobody called Titens behind/);
+});
+
+test("an Action changes one that is on its way, and its lines count in any order", () => {
+  const lines = ["do: march | country: Small | name: The Club", "do: form | name: The Club | as: pincer | who: Wolves front", "do: make | name: Wolves | type: other | count: 9000"], done = by(world(), lines);
+  assert.deepEqual([done.refused, done.units.map((one) => one.do), done.ops.filter((op) => op.do === "march").map((op) => [op.force.name, op.force.count, op.force.form.shape])], [[], ["make", "form"], [["Wolves", 9000, "pincer"]]]);
+  const { ops, units } = by(sent("line"), ["do: form | name: The Hammer | as: wall"]), after = settleUnits(runDays(sent("line"), { from: START, to: AFTER(10), land, given: { wars: ops } }).world, ME, units).world;
+  assert.ok(own(after).fight.help.every((one) => one.force.form.shape === "wall"));
+});
+
+test("a formation called home leaves another's; those he lets go are gone from the war; and worn ones don't wear the fresh", () => {
+  let w = say(world(), { do: "form", name: "The Hammer", as: "line", parts: [{ id: "unit-titans", count: 8000, spot: "front" }] });
+  w = say(w, { do: "form", name: "The Anvil", as: "wall", parts: [{ id: "unit-titans", count: 5000, spot: "front" }, { id: "unit-ghosts", count: 0, spot: "back" }] });
+  for (const name of ["The Hammer", "The Anvil"]) w = say(w, { do: "march", country: "Small", name, as: "The Vanguard" });
+  w = play(w, [5]);
+  const home = play(say(w, { do: "home", name: "The Hammer" }, AFTER(5)), [2], AFTER(5));
+  assert.deepEqual(own(home).fight.help.map((one) => [one.force.form.name, Boolean(one.to)]), [["The Hammer", true], ["The Anvil", false], ["The Anvil", false]]);
+  // 20,000 Titans, 13,000 of them away: he lets 15,000 go, so 8,000 of those away go too.
+  const { ops, units } = by(w, ["do: lose | name: Titans | count: 15000"]), fewer = runDays(w, { from: AFTER(5), to: AFTER(6), land, given: { wars: ops } }).world, after = settleUnits(fewer, ME, units).world;
+  assert.deepEqual([own(after).fight.help.filter((one) => one.force.name === "Titans" && !one.to).reduce((all, one) => all + one.force.count, 0), forcesOf(after, { date: AFTER(6) }).find((one) => one.name === "Titans").count], [5000, 5000]);
+  const back = { ...world(), wars: [{ ...WAR, status: "ended", endedDate: AFTER(1), fight: { on: AFTER(1), help: [{ side: 0, by: ME, what: "1,000 Titans", thousands: 1, from: START, his: true, force: { kind: "units", id: "unit-titans", name: "Titans", count: 1000 }, condition: 30, to: AFTER(1) }] } }] };
+  assert.equal(forcesOf(back, { date: AFTER(1) })[0].condition, 97);
+});
+
+test("a country in two wars comes out the same however he skips, whichever of them had the later news", () => {
+  const w = say(world({ wars: [{ ...WAR, id: "b", sideB: ["Small"] }, { ...WAR, id: "a", title: "The Other War", sideA: ["Friend"], sideB: ["Small"] }], forces: { ...world().forces, Small: army(90), Big: army(160) } }), { do: "march", country: "Small", name: "all" }), plain = (now) => JSON.stringify([...now.wars].sort((a, b) => (a.id < b.id ? -1 : 1)).map(({ id, status, fight }) => [id, status, fight])) + JSON.stringify([now.forces, now.regionOwnershipOverrides]);
+  const whole = plain(play(w, [80]));
+  for (const cuts of [[7, 23, 50], Array(16).fill(5), Array(80).fill(1)]) assert.equal(plain(play(w, cuts)), whole, `${cuts.length}`);
 });

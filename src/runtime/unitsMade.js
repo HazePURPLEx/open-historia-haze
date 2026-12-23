@@ -10,7 +10,7 @@
 //
 // By a line's named parts alone: his words are never read. Pure.
 import { fortuneOf, withMoneyOut } from "./character.js";
-import { withFormation } from "./formations.js";
+import { EVERYBODY, withFormation } from "./formations.js";
 import { isGameDate } from "./gameDates.js";
 import { CAN, comingOf, COUNT_MOST, GOOD, normalizeUnit, normalizeUnits, readyOf, readyOn, slugOf, UNIT_KINDS, unitNamed, UNITS_MOST, unitTerms, WAYS } from "./units.js";
 
@@ -68,7 +68,8 @@ export const withUnitsMade = (world, player, design, many, { date = "", his = fa
 };
 // Fewer of one, or none, by his word: the newest go first. `away`: how many are in a war, who stay there.
 export const withUnitsGone = (world, name, many = "", { away = 0 } = {}) => {
-  const units = normalizeUnits(world?.hisUnits), unit = unitNamed(units, name), all = readyOf(unit), said = manyOf(many), number = Math.min(all - away, /\d/.test(clean(many)) ? said : all);
+  const units = normalizeUnits(world?.hisUnits), unit = unitNamed(units, name), all = readyOf(unit), whole = !clean(many) || EVERYBODY.test(clean(many)), number = Math.min(all - away, whole ? all : manyOf(many));
+  if (unit && !whole && !manyOf(many)) return { world, problem: `Say how many ${unit.name}, in figures.` };
   if (!unit) return { world, problem: `You have no unit called "${clean(name) || "?"}".` };
   if (number <= 0) return { world, problem: `${unit.name} are away at a war. Bring them home first.` };
   let left = number;

@@ -26,9 +26,9 @@ export function FormationPicture({ shape, parts, forces }) {
 }
 
 function Edit({ world, forces, had, busy, write, onDone }) {
-  const [form, setForm] = useState(() => (had ? { ...had } : { name: "", shape: "line", leader: "", parts: forces.map((one) => ({ id: one.id, count: 0, spot: "front" })) }));
+  const leaders = leadersOf(world), [form, setForm] = useState(() => (had ? { ...had, leader: leaders.some((one) => one.name === had.leader) ? had.leader : "" } : { name: "", shape: "line", leader: "", parts: forces.map((one) => ({ id: one.id, count: 0, spot: "front" })) }));
   const set = (more) => setForm((was) => ({ ...was, ...more })), put = (id, more) => set({ parts: more ? [...form.parts.filter((part) => part.id !== id), { id, count: 0, spot: "front", ...form.parts.find((part) => part.id === id), ...more }] : form.parts.filter((part) => part.id !== id) });
-  const parts = forces.map((one) => form.parts.find((part) => part.id === one.id)).filter(Boolean), leaders = leadersOf(world);
+  const parts = forces.map((one) => form.parts.find((part) => part.id === one.id)).filter(Boolean);
   return <form className="oh-war-form oh-form" onSubmit={(event) => { event.preventDefault(); void write((now, options) => withWarOrder(now, { do: "form", name: form.name, shape: form.shape, leader: form.leader, parts }, options)).then((saved) => saved && onDone()); }}>
     {!had && <label><span>Name</span><input value={form.name} maxLength={80} placeholder="The Hammer" onChange={(event) => set({ name: event.target.value })} /></label>}
     <div><span className="oh-unit-title">How it fights</span><div className="oh-unit-chips" role="group" aria-label="How it fights">{Object.entries(SHAPES).map(([key, one]) => <button type="button" key={key} aria-pressed={form.shape === key} data-full="" onClick={() => set({ shape: key })}>{one.label}</button>)}</div><p>{SHAPES[form.shape].says}</p></div>
