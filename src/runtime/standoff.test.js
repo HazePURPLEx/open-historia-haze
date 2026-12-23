@@ -6,7 +6,8 @@ import { runDays } from "./countryDays.js";
 import { sumsOf } from "./countrySums.js";
 import { normalizeDeals } from "./deals.js";
 import { advisorOfficeText } from "./hisOffice.js";
-import { countriesHeLeads, leaderOf } from "./leadersChanged.js";
+import { gripOf } from "./grip.js";
+import { countriesHeLeads, frontedFor, leaderOf } from "./leadersChanged.js";
 import { behindIt, movementsOf, withMovementIn } from "./movements.js";
 import { fileParagonReply } from "./paragonsLedger.js";
 import { withStand } from "./races.js";
@@ -244,4 +245,34 @@ test("what a turn told of it is put right by the days as the turn leaves them", 
 test("broken rows in a save are left out", () => {
   const votes = JSON.parse(JSON.stringify(play(demand(strong()), "2016-05-12").world.votes)); votes.at(-1).race.hits[0].took = [null, { name: "" }, { name: "Sentinel", n: "600" }];
   assert.deepEqual(normalizeVotes(votes).at(-1).race.hits[0].took, [{ name: "Sentinel", n: 600 }]);
+});
+
+test("second round: his own name is no other name, a slip finds the one he means, and one found out is no secret", () => {
+  for (const as of ["Rowan Marsh", "himself", "none"]) assert.equal(race(demand(strong(), { as })).as, undefined);
+  assert.equal(race(demand(strong(), { as: "Emperor" })).as, "The Emperor"); assert.equal(race(demand(strong(), { as: "The Phantom" })).as, "The Phantom");
+  const won = runDays(strong(), { from: date, to: "2016-05-08", beats: [], given: { stands: [{ for: "rule", country: GB, as: "The Emperor", size: "wins", player, date: "2016-05-07" }] } }).world, out = { ...won, character: { ...won.character, identities: [{ name: "The Emperor", fame: 60, status: "burned" }] } };
+  assert.equal(gripOf(won, GB, { date: "2016-05-08", player, people: [] }).masked, true); assert.deepEqual(frontedFor(out), []);
+  assert.doesNotMatch(advisorOfficeText(out, player), /nobody there knows/); assert.deepEqual(countriesHeLeads(out, player), [GB]);
+});
+
+test("second round: he is where he lived that day, whatever the turn leaves; and a refusal doesn't call off a warrant", () => {
+  const abroad = strong(); abroad.person = { ...abroad.person, at: "France", home: "France" };
+  const wanted = play(demand(abroad), "2016-06-04").world, moved = { ...wanted, person: { ...wanted.person, at: GB, home: GB, moves: [{ date: "2016-06-20", from: "France", to: GB, note: "" }] } };
+  assert.ok(race(wanted).hits.some((one) => one.warrant));
+  const back = play(moved, "2016-06-25", "2016-06-04");
+  assert.deepEqual(back.events.map((event) => [event.date, event.title]).slice(0, 1), [["2016-06-20", "Rowan Marsh is arrested"]]);
+  assert.equal(voteThatStops({ ...moved, person: { ...moved.person, moves: [] } }, { from: "2016-06-04", beats: [] }).date, "2016-06-05");
+});
+
+test("second round: a demand made in the middle of a skip is answered after it, however long the skip was", () => {
+  const made = (after) => { let world = withStand(strong(), { for: "rule", country: GB }, day("2016-05-08", { after })).world; for (let i = 0; i < 8; i += 1) world = push(world, `deed ${i}`, "2016-05-08"); return play(world, after, "2016-05-08"); };
+  assert.equal(made("2016-05-20").events.length, 0); assert.equal(made("2016-06-14").events.length, 0);
+});
+
+test("second round: what his army holds of a country steadies nobody, and new events stand in their place by the day", () => {
+  const world = strong(), areas = provinceTable().filter((one) => one.from === GB).flatMap((one) => one.areas), half = areas.slice(0, Math.floor(areas.length / 2)), own = { id: "own-1", title: "War", status: "active", own: true, his: true, sideA: ["Marsh's army"], sideB: [GB], startedDate: date };
+  const taken = { ...world, wars: [own], regionOwnershipOverrides: { ...world.regionOwnershipOverrides, ...Object.fromEntries(half.map((id) => [id, "Marsh's army"])) }, regionSovereigntyOverrides: Object.fromEntries(half.map((id) => [id, GB])) };
+  assert.ok(Math.abs(behindHim(taken, GB, { date, player }).steady - 40) <= 2);
+  const events = ["2016-05-01", "2016-05-10", "2016-05-20"].map((on, n) => ({ id: `e${n}`, date: on, title: `t${n}`, description: "" }));
+  assert.deepEqual(standoffsPutRight(events, [], [{ date: "2016-05-12", title: "new", description: "" }]).map((event) => event.title), ["t0", "t1", "new", "t2"]);
 });

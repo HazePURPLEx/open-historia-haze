@@ -71,7 +71,7 @@ On a phone, with the notice:
 
 ## Tested
 
-- 30 new tests (`movements.test.js`, `takeover.test.js`, `standoff.test.js`, one more in `races.test.js`), and the 245 files that name anything touched: 2,897 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
+- 34 new tests (`movements.test.js`, `takeover.test.js`, `standoff.test.js`, one more in `races.test.js`), and the 245 files that name anything touched: 2,897 pass. The one that fails, `projection.test.js`, fails the same on the trunk.
 - **Whole time skips with a stand-in AI.** An Action founded a movement in Leeds and another demanded Britain: a 120-day skip stopped on 5 February, and they held out. The same with "it's mine" in the Action: Denise Okafor was Prime Minister that day. A movement the AI made up by itself was not entered. The Advisor's path too: one call. **And fighting back:** a 120-day skip stopped on 11 January when the police broke up the marches, the next on the 19th when they arrested him; an Action walked him out that day; the next stopped on the last day, and they held out.
 - On the screen, in a test game, desktop and phone.
 
@@ -94,7 +94,7 @@ On a phone, with the notice:
 
 ## What B2 found, and what was done
 
-She played it against itself for 25 minutes, 242 ways of cutting the same time among them, and broke it in 14 ways. All are put right, each with a test. The ones that mattered most:
+She played it against itself twice, 242 ways of cutting the same time among them. She broke it in 14 ways, and then broke the mending in eight more. All but one are put right, with a test for each kind. The ones that mattered most:
 
 - Calling off a demand with a threat in it locked that country for good.
 - Winning as The Emperor named him in the news. So did a slip in the name.
@@ -103,5 +103,9 @@ She played it against itself for 25 minutes, 242 ways of cutting the same time a
 - **An army of his own never set off if no war was on anywhere.** That was in the trunk before this.
 - A torn-up contract with a last day went on counting. Seized robots were lost if he renamed or sold the rest.
 - Time didn't stop on the day they gave in, nor when he came home to a warrant.
+- What his army holds of a country now counts: half of it taken, and it's half as steady. Before, Ireland "held out" with Dublin gone.
+- The AI was never told that a demand can be made in another name of his (`as:`, 50 characters).
+
+**Not put right:** a loan they stop in the middle of a skip is still paid to that skip's end, because the money is counted before the days are run. It's in his favour, by a few days.
 
 **Left for him to say:** with nothing at all behind him, ten "huge" things in one chat still win Britain in three days. There's no limit on how much one chat can do, and none was put in without asking him.

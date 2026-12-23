@@ -92,7 +92,7 @@ export function PowerScreen({ onClose }) {
           ways={ways} way={way} onWay={(key) => go({ way: key, stand: "" })}>
           {way === "stand" ? <StandPart key={`${place}:${at.stand || ""}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} mine={view.mine} wanted={at.stand || ""} />
             : way === "movement" ? <MovementPart key={`movement:${place}`} world={world} place={place} when={when} player={player} round={round} />
-            : way === "take" ? <TakePart key={`take:${place}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} front={view.grip.front} mine={view.mine} names={polityDisplayName} />
+            : way === "take" ? <TakePart key={`take:${place}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} front={view.grip.front} masked={view.grip.masked} mine={view.mine} names={polityDisplayName} />
             : way === "army" ? <OwnArmy onDesign={() => go({ tab: "wars", design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} /> : null}
         </StandingTab>}
         {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}

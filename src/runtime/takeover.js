@@ -23,7 +23,7 @@ import { behindIt, movementsOf } from "./movements.js";
 import { contractsOf, neededFor } from "./stateContracts.js";
 import { armyOf } from "./warForces.js";
 import { wantOf } from "./wants.js";
-import { leadsOf } from "./wars.js";
+import { heldByHim, leadsOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => clean(value).toLowerCase();
@@ -98,7 +98,7 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   const can = Object.keys(THREATS).filter((key) => rests[THREATS[key].on] > 0), word = wordOf(world, { player, as, date });
   // (Once he has done it, it is no longer hanging over them: they feel it instead, in how steady they are.)
   if (can.includes(threat) && !done) rows.push({ key: "threat", name: "Your threat", got: Math.round(bounded(rests[THREATS[threat].on] * THREATENS * word.value, BEHIND_MOST.threat)), why: [word.says], most: BEHIND_MOST.threat });
-  const sum = rows.reduce((all, one) => all + one.got, 0), steady = Math.max(10, Math.round(feelingOf(world, country)?.stability ?? STEADY));
+  const sum = rows.reduce((all, one) => all + one.got, 0), held = heldByHim(world, country), steady = Math.max(10, Math.round((feelingOf(world, country)?.stability ?? STEADY) * (1 - held))); // (what his army holds of it steadies nobody)
   const takes = Math.round(steady * DIGS_IN), hangs = rows.find((one) => one.key === "threat")?.got || 0;
   // (`ahead`: what he has done since he made it, in the same coin.)
   const all = sum + ahead, how = all >= takes ? "gives" : all < takes * WORRIED ? "laughs" : hangs >= takes * AFRAID ? "stalls" : hangs >= takes * UNEASY ? "wavers" : "fights";

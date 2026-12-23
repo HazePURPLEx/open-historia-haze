@@ -37,14 +37,14 @@ function Behind({ behind }) {
   </>;
 }
 
-export function TakePart({ world, place, when, player, round, leads, front, mine, names }) {
+export function TakePart({ world, place, when, player, round, leads, front, masked, mine, names }) {
   const { date } = when, { busy, error, write } = useSaid({ player, date, round });
   const [who, setWho] = useState(""), [as, setAs] = useState(""), [threat, setThreat] = useState("");
   const change = (name) => void write((now) => withStand(now, { for: "rule", country: place, front: name }, when));
   if (leads) return front || taken(world, place) ? <article className="ohc-card oh-stand">
     <small>Who fronts it</small>
-    <p>{front ? <><span data-no-translate>{front}</span> <span>leads it in name. Every decision is yours.</span></> : "You do. Put somebody else in front, and every decision is still yours."}</p>
-    <div className="oh-person-press">{front && <button type="button" disabled={busy} onClick={() => change(player)}>Lead it yourself</button>}{mine.filter((name) => name !== front).slice(0, FRONTS).map((name) => <button type="button" key={name} disabled={busy} data-no-translate onClick={() => change(name)}>{name}</button>)}</div>
+    <p>{masked ? <><span>You do, as</span> <span data-no-translate>{front}</span><span>, and nobody there knows it&apos;s you.</span></> : front ? <><span data-no-translate>{front}</span> <span>leads it in name. Every decision is yours.</span></> : "You do. Put somebody else in front, and every decision is still yours."}</p>
+    <div className="oh-person-press">{front && <button type="button" disabled={busy} onClick={() => change(player)}>{masked ? "Show them who you are" : "Lead it yourself"}</button>}{mine.filter((name) => name !== front).slice(0, FRONTS).map((name) => <button type="button" key={name} disabled={busy} data-no-translate onClick={() => change(name)}>{name}</button>)}</div>
     {error && <p className="oh-war-error" role="alert">{error}</p>}
   </article> : <article className="ohc-card"><small>Take it</small><p>It&apos;s yours already.</p></article>;
   const made = openVotes(world, when).find((vote) => vote.race?.kind === "rule" && vote.country === place), row = { for: "rule", country: place, front: who, as, threat };

@@ -39,7 +39,7 @@ test("each says where he is with it", () => {
 
 test("a demand, the police, a refusal to answer and a country that is his are all told under Take it", () => {
   const builds = [{ name: "Sentinel", does: "Guards", size: "robot", mark: 3, status: "ready", count: 400, worker: true }], strong = game({ character: { builds } }), asked = withStand(strong, { for: "rule", country: GB }, at).world;
-  assert.match(ways(asked).take.say, /^Demanded: \d+ behind you of 52, by 4 Jun$/);
+  assert.match(ways(asked).take.say, /^Demanded: \d+ to \d+, by 4 Jun$/);
   const entry = asked.votes.at(-1), held = { ...asked, votes: [{ ...entry, race: { ...entry.race, held: { from: date, until: "2016-05-08" } } }] };
   assert.equal(ways(held).take.say, "The police have you till 8 May"); assert.ok(ways(held).take.alert);
   const threatened = withStand(strong, { for: "rule", country: GB, threat: "army" }, at).world, refused = runDays(threatened, { from: date, to: "2016-06-05", beats: [] }).world, then = { ...at, date: "2016-06-05" };

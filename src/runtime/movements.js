@@ -88,7 +88,7 @@ const spread = (by, n, land) => {
 const settled = (world, movement, date) => {
   const was = movement.backers, due = (one) => !isGameDate(one.date) || compareGameDates(one.date, date) <= 0;
   let by = { ...was?.by }, starts = list(was?.starts), gains = list(was?.gains);
-  const given = { ...was?.given }, lands = new Map(), land = (country) => { if (!lands.has(country)) lands.set(country, landOf(world, country, date)); return lands.get(country); };
+  const given = was && !was.given && total(was.by) ? Object.fromEntries(movement.countries.map((one) => [one.name, one.strength])) : { ...was?.given }, lands = new Map(), land = (country) => { if (!lands.has(country)) lands.set(country, landOf(world, country, date)); return lands.get(country); };
   const come = BEGINS + FAME_BRINGS * famed(world), joined = [];
   for (const one of starts.filter(due)) {
     const id = placeNamed(one.place, one.country || "")?.id;

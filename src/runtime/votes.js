@@ -26,7 +26,7 @@ import { mapKnown, placeNamed } from "./regions/provinces.js";
 import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
-import { heldText, nextStop, soonIfAhead, standoffText } from "./standoff.js";
+import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, normalizeRace, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
@@ -180,7 +180,7 @@ export const reachOf = (world, as = "") => {
 export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote) => {
   const old = normalizeVotes(before).find((one) => one.id === vote.id), was = old?.pushes.length || 0, race = vote.race;
   if (race?.who && !old) return [race.own ? `${race.who} founded ${partyText(race.party)}` : race.kind === "rule" ? `${race.as || race.who} demands ${withThe(race.country)}` : `${race.who} stands to be ${race.title}`];
-  if (race?.off && !old?.race?.off) return [`${race.as || race.who} called off the demand for ${withThe(race.country)}`];
+  if (race?.off && !old?.race?.off) return race.moot ? [] : [`${race.as || race.who} called off the demand for ${withThe(race.country)}`];
   if (race?.done && !old?.race?.done) return [`${race.as || race.who} did it: ${race.did}`];
   if (race?.threat && !old?.race?.threat) return [`${race.as || race.who} threatens ${withThe(race.country)}`];
   if (race?.left && !old.race.left) return [`${race.who} resigned as ${race.title}`];
@@ -305,6 +305,8 @@ export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) =>
   const home = homeNow(world);
   // (Time stops too on the day a country first hits back at him, and the day its police come for him, so that he can answer it: standoff.js.)
   const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote)).map((vote) => { const stop = vote.race?.kind === "rule" ? nextStop(world, vote, from) : null; return stop ? { ...vote, date: stop.day, name: stop.on === "him" ? "The police come for you" : stop.on === "gives" ? vote.name : `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
+  const wanted = wantedOn(world, from);
+  if (wanted) open.push({ id: "wanted", name: "The police come for you", date: wanted, country: home, sides: [], pushes: [] });
   return open.sort((a, b) => compareGameDates(a.date, b.date)).find((vote) => !to || compareGameDates(vote.date, to) <= 0) || null;
 };
 // How many days a skip of `days` runs, where `vote` is the next to stop for: to its day, where it would reach it. The time panel
@@ -485,7 +487,7 @@ const ELECTION_TOLD_DAYS = 120;
 export const yearsOff = (vote, date) => vote.race?.kind === "country" && !vote.pushes.length && (diffGameDays(date, vote.date) ?? 0) > ELECTION_TOLD_DAYS;
 const tooFar = (vote, date) => !vote.mine && yearsOff(vote, date);
 // How he, or somebody he puts up, comes to stand for something (races.js).
-const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule> | threat: <for rule, only what he says follows if they refuse: strike, army, cut (what he supplies) or debt>";
+const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule> | as: <for rule, another name of his he does it in> | threat: <for rule, only what he says follows if they refuse: strike, army, cut (what he supplies) or debt>";
 
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
 export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {

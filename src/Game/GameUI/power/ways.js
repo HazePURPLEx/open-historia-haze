@@ -9,7 +9,7 @@ import { forcesOf, marchesOf } from "../../../runtime/hisPart.js";
 import { behindIt, movementsOf } from "../../../runtime/movements.js";
 import { ladderOf, seatsOf } from "../../../runtime/races.js";
 import { mapKnown } from "../../../runtime/regions/provinces.js";
-import { behindRace, heldNow, threatOpen } from "../../../runtime/standoff.js";
+import { heldNow, threatOpen } from "../../../runtime/standoff.js";
 import { behindHim } from "../../../runtime/takeover.js";
 import { openVotes, sharesOf } from "../../../runtime/votes.js";
 import { leadsOf, liveWars } from "../../../runtime/wars.js";
@@ -23,8 +23,8 @@ const day = (date) => formatGameDateReadable(date, "D MMM");
 export const waysOf = (world, place, { date = "", beats = [], player = "" } = {}, grip = {}) => {
   const votes = openVotes(world, { date, beats, player }).filter((vote) => vote.country === place), way = (key, name, say, more = {}) => ({ key, name, say, on: false, alert: false, ...more });
   const stand = () => {
-    const seats = seatsOf(world).filter((seat) => seat.country === place && seat.him), running = votes.find((vote) => vote.race?.him && vote.race.kind !== "rule");
-    if (running) return way("stand", "Stand for something", `${running.race.title}: ${sharesOf(running, world).find((side) => side.name === running.mine)?.share.toFixed(0) ?? 0}%, ${day(running.date)}`, { on: true });
+    const seats = seatsOf(world).filter((seat) => seat.country === place && seat.him), running = votes.filter((vote) => vote.race?.him && vote.race.kind !== "rule");
+    if (running.length) return way("stand", "Stand for something", running.map((vote) => `${vote.race.title}: ${sharesOf(vote, world).find((side) => side.name === vote.mine)?.share.toFixed(0) ?? 0}%, ${day(vote.date)}`).join("; "), { on: true });
     if (seats.length) return way("stand", "Stand for something", seats.map((seat) => seat.title).join(", "), { on: true });
     return ladderOf(world, place, { date }).length ? way("stand", "Stand for something", "A council, Parliament, a party or the country") : null;
   };
@@ -35,9 +35,9 @@ export const waysOf = (world, place, { date = "", beats = [], player = "" } = {}
   };
   const take = () => {
     const held = heldNow(world, date), made = votes.find((vote) => vote.race?.kind === "rule");
-    if (grip.leads) return way("take", "Take it", grip.front ? `Yours, with ${grip.front} in front` : "It's yours", { on: true });
+    if (grip.leads) return way("take", "Take it", grip.masked ? `Yours, as ${grip.front}` : grip.front ? `Yours, with ${grip.front} in front` : "It's yours", { on: true });
     if (held?.country === place) return way("take", "Take it", `The police have you till ${day(held.until)}`, { on: true, alert: true });
-    if (made) { const behind = behindRace(world, made.race, date); return way("take", "Take it", `Demanded: ${behind.sum} behind you of ${behind.takes}, by ${day(made.date)}`, { on: true }); }
+    if (made) { const [yours, theirs] = sharesOf(made, world).map((side) => Math.round(side.share)); return way("take", "Take it", `Demanded: ${yours} to ${theirs}, by ${day(made.date)}`, { on: true }); }
     if (threatOpen(world, place, date)) return way("take", "Take it", "They refused. Will you do what you said?", { on: true, alert: true });
     const behind = behindHim(world, place, { date, player });
     return way("take", "Take it", `${behind.sum} behind you. It takes ${behind.takes}`);
