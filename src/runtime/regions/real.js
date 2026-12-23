@@ -1,8 +1,11 @@
 /*! Open Historia — countries whose provinces have figures of their own © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// One line for each: the engine names no country. America, France, Germany, China, Russia and Saudi Arabia are to come.
+// One line for each: the engine names no country. America, France and Germany are to come.
 import { BRITAIN } from "./britain.js";
+import { CHINA } from "./china.js";
+import { RUSSIA } from "./russia.js";
+import { SAUDI_ARABIA } from "./saudi.js";
 
-const LIST = [BRITAIN];
+const LIST = [BRITAIN, CHINA, RUSSIA, SAUDI_ARABIA];
 const byCountry = new Map(LIST.map((one) => [one.country, one]));
 // The figures of the country a province began in, and the province's own; null for one that goes by the rule.
 export const realCountry = (from) => byCountry.get(from) || null;
