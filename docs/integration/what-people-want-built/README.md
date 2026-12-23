@@ -36,7 +36,7 @@ No new requests.
 | | Measured | The most |
 |---|---|---|
 | A skip | 267 with no wants yet, 1,087 to 1,314 after | 1,520 (the plan said 1,640) |
-| An Advisor message | 469 with none, 894 with four people | 1,010 (as the plan said) |
+| An Advisor message | 469 with none, 894 with four people | 1,018 (the plan said 1,010) |
 | A chat or text with one person | about 240 (the plan said 280) | 634, if everything on the card is as long as it can be |
 
 The most is kept by the game: long ones are left out after 700 characters in a skip and 530 to the Advisor. Whoever his Action or his message names comes first, then whoever he saw last.
