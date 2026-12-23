@@ -64,7 +64,6 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude C** | **The big votes after 2016 are Ready** (below). On nothing else | `feature/votes-after-2016` | `votesLater.js` (new), `votes.js`, `races.js`, `countryDays.js`, `electionObligations.js`, `regions/america.js`, `france.js`, `votesHere.js`, `view.js`, `his/historyChanged.js`, `inPower/known.js`, Power's `model.js`, `CountryTab.jsx` | 23 Dec 18:50 | 23 Dec 20:38 |
 
 ## 3. Waiting on the owner: do not start these
 
