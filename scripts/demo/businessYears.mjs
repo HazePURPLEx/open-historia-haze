@@ -3,7 +3,8 @@
 // Only operating receipts and costs are posted. No director pay, tax, deals,
 // story changes, discretionary marketing, or model calls in this fixture.
 import assert from "node:assert/strict";
-import { withPolicy, companyWindows, settleCompanyPolicies } from "../../src/runtime/companyDesk.js";
+import { withPolicy, settleCompanyPolicies } from "../../src/runtime/companyDesk.js";
+import { booksSteps } from "../../src/runtime/businessDays.js";
 import { withMoneyIn, withMoneyOut, companyAccountOf } from "../../src/runtime/character.js";
 import { venturesOwners, settleVentures } from "../../src/runtime/ventures.js";
 import { normalizeWorldState } from "../../src/runtime/gameState.js";
@@ -30,7 +31,8 @@ function run(reload, auto) {
   let world = structuredClone(before);
   let periods = 0, balance = pennies(opening);
   const ventureTotals = new Map();
-  for (const [start, end] of companyWindows(world, player, from, to)) {
+  const steps = booksSteps(world.ventures, from, to);
+  for (const [start, end] of steps) {
     const { world: managed, controls } = settleCompanyPolicies(world, player, start, end);
     const opts = { owners: venturesOwners(managed, player), controls, funds: () => bank(managed) };
     const settled = settleVentures(managed.ventures, start, end, opts);
@@ -50,12 +52,12 @@ function run(reload, auto) {
     }
     assert.equal(pennies(bank(world)), balance);
     periods++;
-    if (periods === 18 && reload) world = reopen(world);
+    if (periods === Math.floor(steps.length / 2) && reload) world = reopen(world);
   }
   const recap = buildRecap({ before, after: world, from, to, ventureTotals });
   const product = world.ventures.ventures[0];
   const operatingResult = recap.business.ventures[0].earned;
-  assert.equal(periods, 36);
+  assert.equal(periods, 3 * 12 * 4);
   assert.equal(pennies(operatingResult), balance - pennies(opening));
   return { auto, periods, bank: bank(world), staff: product.staff, users: product.audience,
     quality: product.quality, releasesKept: product.releases.length,
@@ -65,6 +67,6 @@ function run(reload, auto) {
 // Hold the CEO, opening product, subscription and marketing constant.
 for (const auto of [true, false]) {
   const uninterrupted = run(false, auto);
-  assert.deepEqual(run(true, auto), uninterrupted, "reopening at month 18 changed the closing figures");
+  assert.deepEqual(run(true, auto), uninterrupted, "reopening halfway changed the closing figures");
   console.log(uninterrupted);
 }

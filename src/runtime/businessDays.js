@@ -1,0 +1,217 @@
+/*! Open Historia — the days his businesses do their books © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// B-49 (HazePURPLEx said yes to the plan, 2026-12-22): the same café after 360 days had 6 staff in one skip and 108 in twelve,
+// because its manager hired, and its next place opened, once a skip. So a business no longer moves by the skip. It does its
+// books on the 1st, 8th, 15th and 22nd of each month, and on the day a launch or a release of its falls: each time all the days
+// since the last, its growth, its manager's turn and its money. However the time is cut, the same steps fall on the same days
+// and come to the same. What is left of a skip after its last books waits for the next (`ventures.books.to`), a week or so.
+//
+//   books: { to: <the day the last books were done to>, on: <the day of the skip that did them> }
+//
+// settleBusiness is the one way a period of his businesses is worked out: the skip runs it, and so does the forecast its story
+// is told the figures by (on a copy), so the two agree. Pure: a world in, a world out.
+import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
+import { settleCompanyPolicies } from "./companyDesk.js";
+import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
+import { leaderOf } from "./socialFeed.js";
+import { settleBuiltOn } from "./ventureReach.js";
+import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, venturesOwners, VENTURES_MOST } from "./ventures.js";
+
+export const BOOKS_DAYS = Object.freeze([1, 8, 15, 22]);
+// The longest there is between two of them (the 22nd to the 1st), and the most steps one skip takes (over five years of them).
+const BOOKS_APART = 10;
+const STEPS_MOST = 260;
+const list = (value) => (Array.isArray(value) ? value : []);
+const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
+const dayOfMonth = (date) => Number(String(date).split("-").at(-1));
+
+// Where the next books begin: the day the last were done to, where that is just behind; else the period's own first day (a save
+// from before this, one gone back to an earlier day).
+export const booksFrom = (record, from) => {
+  const to = record?.books?.to;
+  const gap = isGameDate(to) && isGameDate(from) ? diffGameDays(to, from) : -1;
+  return gap >= 0 && gap <= BOOKS_APART ? to : from;
+};
+// The steps of a period: [[from, to], ...], each ending on a day the books are done.
+export const booksSteps = (record, from, to) => {
+  if (!isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return [];
+  const start = booksFrom(record, from);
+  // Days of its own: a launch or a release planned in the period, and the day after one he put out by hand, which shows then.
+  const own = new Set();
+  for (const venture of normalizeVentures(record).ventures) {
+    if (venture.stage === "closed") continue;
+    if (isGameDate(venture.launch)) own.add(venture.launch);
+    for (const release of venture.releases) if (isGameDate(release.date)) {
+      if (release.status === "planned") own.add(release.date);
+      else if (release.due) own.add(addGameDays(release.date, 1));
+    }
+  }
+  const steps = [];
+  let at = start;
+  for (let date = addGameDays(start, 1); compareGameDates(date, to) <= 0; date = addGameDays(date, 1)) {
+    if (!BOOKS_DAYS.includes(dayOfMonth(date)) && !own.has(date)) continue;
+    if (steps.length >= STEPS_MOST) { steps.at(-1)[1] = date; at = date; continue; }
+    steps.push([at, date]);
+    at = date;
+  }
+  return steps;
+};
+// The first day after a date the books are done.
+export const nextBooks = (date) => {
+  if (!isGameDate(date)) return "";
+  let day = addGameDays(date, 1);
+  while (!BOOKS_DAYS.includes(dayOfMonth(day))) day = addGameDays(day, 1);
+  return day;
+};
+// How many days of business a period settles: what its story may say they grow by in it.
+export const booksDaysIn = (record, from, to) => {
+  const steps = booksSteps(record, from, to);
+  return steps.length ? diffGameDays(steps[0][0], steps.at(-1)[1]) : 0;
+};
+
+// Whose each venture is, and what the account paying for each holds now (a company's own, an identity's, his Fortune),
+// for a manager hiring only what it can pay: as a period is settled, and as its story is told the figures beforehand.
+export const venturePayers = (world, player) => {
+  const owners = venturesOwners(world, leaderOf(world, player) || player);
+  const sheet = normalizeCharacter(world.character);
+  const funds = (venture) => {
+    const payer = payerOf(venture, owners);
+    if (payer.company) return companyAccountOf(sheet, payer.company)?.bank ?? 0;
+    if (payer.identity) return sheet.identities.find((entry) => entry.name.toLowerCase() === String(payer.identity).toLowerCase())?.fortune ?? 0;
+    const has = fortuneOf(world, player);
+    return Number.isFinite(has) && has !== null ? has : null;
+  };
+  return { owners, funds };
+};
+
+const SUMMED = ["fixed", "promotion", "making", "orders", "sales", "lost", "revenue", "spent", "days", "gained", "ads", "sold", "subs", "ordered", "wages", "rent", "opened", "up", "down"];
+const FLOWED = ["organic", "campaign", "referrals", "release", "launch", "departures"];
+// What each venture came to over the whole skip, as one period: its card, its trend and its company's page go by the skip.
+const asOnePeriod = (record, had, periods, turns, manager) => ({
+  ...record,
+  ventures: record.ventures.map((venture) => {
+    const own = periods.get(venture.id);
+    if (!own?.length) return venture;
+    const rows = own.map((one) => one.row);
+    const lasts = own.map((one) => one.last).filter(Boolean);
+    const history = [...(had.get(venture.id) || []), {
+      ...rows.at(-1), audience: venture.audience, from: rows[0].from, days: rows.reduce((sum, row) => sum + row.days, 0),
+      earned: cents(rows.reduce((sum, row) => sum + row.earned, 0)), operatingResult: cents(rows.reduce((sum, row) => sum + row.operatingResult, 0)),
+    }].slice(-VENTURES_MOST.history);
+    const last = lasts.at(-1);
+    if (!last || lasts.length === 1) return { ...venture, history, earned: history.at(-1).earned };
+    const sum = (key) => cents(lasts.reduce((all, one) => all + (Number(one[key]) || 0), 0));
+    const flow = lasts.every((one) => one.flow) ? {
+      ...last.flow, opening: lasts[0].flow.opening, ...Object.fromEntries(FLOWED.map((key) => [key, lasts.reduce((all, one) => all + (one.flow[key] || 0), 0)])),
+    } : null;
+    const { flow: _flow, auto: _auto, tiers, ...rest } = last;
+    const said = managerSaid(manager, turns.get(venture.id));
+    return { ...venture, history, earned: history.at(-1).earned, last: {
+      ...rest, ...Object.fromEntries(SUMMED.filter((key) => lasts.some((one) => one[key] !== undefined)).map((key) => [key, sum(key)])), ...(flow ? { flow } : {}), ...(said ? { auto: said } : {}),
+      ...(tiers ? { tiers: tiers.map((tier) => ({ ...tier, change: lasts.reduce((all, one) => all + (one.tiers?.find((row) => row.name === tier.name)?.change || 0), 0) })) } : {}),
+    } };
+  }),
+});
+// A skip's takings and costs of one business as one line each in the account they went through, not one for every books day.
+const asOneLine = (rows, posted) => {
+  const kept = [...rows];
+  const at = new Map();
+  for (let index = kept.length - 1; index >= 0; index -= 1) {
+    const row = kept[index];
+    const own = row && posted.find((one) => !one.found && one.date === row.date && one.text === row.text);
+    if (!own) continue;
+    own.found = true;
+    const line = at.get(own.key);
+    if (!line) { at.set(own.key, { index, days: own.days, amount: Number(row.amount) || 0, cash: Number(row.cash) || 0, own }); continue; }
+    line.days += own.days;
+    line.amount = cents(line.amount + (Number(row.amount) || 0));
+    line.cash = cents(line.cash + (Number(row.cash) || 0));
+    kept[index] = null;
+  }
+  for (const { index, days, amount, cash, own } of at.values()) kept[index] = { ...kept[index], text: own.said(days), amount, ...(kept[index].cash !== undefined ? { cash } : {}) };
+  return kept.filter(Boolean);
+};
+
+// A period of his businesses. `lines`: the skip's own (filed in its last books, or by themselves where it has none); `orders`:
+// what his Actions set. { world, steps, totals (a Map: each venture's earnings over the skip, in pence), notes, paid, managed,
+// changed }.
+export const settleBusiness = (world, player, { from = "", to = "", lines = [], orders = [] } = {}) => {
+  const began = normalizeVentures(world?.ventures);
+  const steps = booksSteps(began, from, to);
+  const totals = new Map();
+  const periods = new Map();
+  const turns = new Map();
+  const notes = [];
+  const managed = [];
+  const paid = [];
+  const posted = [];
+  let next = world;
+  let changed = false;
+  if (!steps.length) {
+    const { owners, funds } = venturePayers(next, player);
+    const filed = settleVentures(next.ventures, to, to, { lines, routines: routinesOf(next), owners, funds, unmanaged: next.ventures, orders });
+    // (Where its next books begin is kept: the days of this skip are counted in them.)
+    const books = isGameDate(from) ? { ...began.books, to: booksFrom(began, from) } : began.books;
+    return { world: { ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, steps, totals, notes: filed.notes, paid, managed, changed: Boolean(filed.recordChanged) };
+  }
+  for (const [index, [start, end]] of steps.entries()) {
+    // Each company's manager under its standing policy (companyDesk.js): staff and marketing for the days set before the
+    // ventures settle them, and what is beyond its authority left waiting for him.
+    const unmanaged = next.ventures;
+    const plan = settleCompanyPolicies(next, player, start, end);
+    next = plan.world;
+    managed.push(...plan.notes);
+    // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
+    // share of it is paid, into an identity's account where one owns it.
+    const { owners, funds } = venturePayers(next, player);
+    const settled = settleVentures(next.ventures, start, end, { lines: index === steps.length - 1 ? lines : [], plans: plansOfPeriod(next, start, end), routines: routinesOf(next), owners, funds, controls: plan.controls, unmanaged, orders: index === steps.length - 1 ? orders : [] });
+    changed ||= Boolean(settled.recordChanged);
+    addWindowResults(totals, settled.ventures);
+    // Then the people who came over from the one it is built on (ventureReach.js).
+    const over = settleBuiltOn(settled.ventures, start, end);
+    notes.push(...settled.notes, ...over.notes);
+    next = { ...next, ventures: over.ventures };
+    for (const [id, turn] of settled.turns) {
+      const all = turns.get(id) || { updates: 0, hired: 0, let: 0 };
+      turns.set(id, { updates: all.updates + turn.updates, hired: all.hired + turn.hired, let: all.let + turn.let, marketing: turn.marketing });
+    }
+    for (const entry of settled.payments) {
+      const text = `${entry.name}, ${entry.days} days`;
+      const done = withMoneyIn(next, player, { amount: entry.amount, text, date: end, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
+      next = done.world;
+      if (done.paid) { paid.push(`${entry.name}: +${done.paid}`); posted.push({ key: `in:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}, ${days} days` }); }
+    }
+    for (const entry of settled.costs) {
+      const text = `${entry.name}: running costs, ${entry.days} days`;
+      const done = withMoneyOut(next, player, { amount: entry.amount, text, date: end, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
+      next = done.world;
+      if (done.paid) { paid.push(`${entry.name}: -${done.paid}`); posted.push({ key: `out:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}: running costs, ${days} days` }); }
+      // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next books
+      // know its riders or suppliers went unpaid.
+      const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
+      // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
+      if (short > 0 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(next, player)))) {
+        paid.push(`${entry.name}: ${short} unpaid`);
+        // It is owed by the business too, paid first at the next books (ventures.js settleVentures); its record's settings
+        // (its manager) kept.
+        next = { ...next, ventures: withVentureArrears(next.ventures, entry, short) };
+      }
+    }
+    for (const venture of next.ventures.ventures) {
+      const row = venture.history.at(-1);
+      if (row?.date !== end || !(row.days > 0)) continue;
+      if (!periods.has(venture.id)) periods.set(venture.id, []);
+      periods.get(venture.id).push({ row, last: venture.last?.days === row.days ? venture.last : null });
+    }
+  }
+  const had = new Map(began.ventures.map((venture) => [venture.id, venture.history]));
+  next = { ...next, ventures: { ...asOnePeriod(normalizeVentures(next.ventures), had, periods, turns, began.settings.manager), books: { to: steps.at(-1)[1], on: to } } };
+  if (steps.length > 1 && next.character) {
+    const sheet = next.character;
+    next = { ...next, character: { ...sheet,
+      ...(sheet.ledger ? { ledger: asOneLine(sheet.ledger, posted) } : {}),
+      ...(sheet.businesses ? { businesses: sheet.businesses.map((firm) => (firm.books?.length ? { ...firm, books: asOneLine(firm.books, posted) } : firm)) } : {}),
+    } };
+  }
+  return { world: next, steps, totals, notes, paid, managed, changed };
+};

@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildRecap } from "./recap.js";
-import { companyWindows } from "./companyDesk.js";
 
 const venture = { id: "v1", name: "Wave", stage: "growing", kind: "app", audience: 100, earned: 900 };
 const world = v => ({ ventures: { ventures: [v] } });
@@ -13,7 +12,6 @@ const after = world({ ...venture, earned: 140, history: [
 ] });
 
 test("the whole skip shows both monthly results and excludes the prior closing day", () => {
-  assert.equal(companyWindows({ advisorOrders: { companyPolicies: [{ player: "P" }] } }, "P", from, to).length, 2);
   const recap = buildRecap({ before, after, from, to });
   assert.equal(recap.business.ventures[0].earned, 210);
   assert.equal(buildRecap({ before, after: before, from, to }), null);
@@ -44,9 +42,11 @@ test("debt follows the venture ID after renaming, with an unambiguous legacy fal
 });
 
 test("the skip passes management controls to forecast and settlement and carries totals through to the recap", () => {
+  // (The forecast its story is told by and the settlement are one run: businessDays.js.)
   const code = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(code, /settleVentures\(worldWithImpacts\.ventures[^;]+controls: managed.controls/);
-  assert.match(code, /skipVenturesReminder\(projected\.ventures[^;]+controls: managed.controls/);
-  assert.match(code, /addWindowResults\(ventureTotals, settled\.ventures\)/);
+  const days = readFileSync(new URL("./businessDays.js", import.meta.url), "utf8");
+  assert.match(days, /settleVentures\(next\.ventures[^;]+controls: plan\.controls/);
+  assert.match(days, /addWindowResults\(totals, settled\.ventures\)/);
+  assert.equal(code.split("settleBusiness(").length, 3, "the forecast and the settlement");
   assert.match(code, /buildRecap\(\{[^}]+ventureTotals/);
 });

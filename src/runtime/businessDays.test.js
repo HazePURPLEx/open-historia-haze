@@ -1,0 +1,133 @@
+/*! Open Historia — the days his businesses do their books: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/businessDays.test.js
+//
+// B-49 (Claude C, 2026-12-22): a new café run by its manager had 6 staff after one skip of 360 days, 12 after two of 180 and 108
+// after twelve of 30. A business now does its books on fixed days, so the same time comes to the same however it is skipped.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { addGameDays } from "./gameDates.js";
+import { booksDaysIn, booksSteps, nextBooks, settleBusiness } from "./businessDays.js";
+import { withPolicy } from "./companyDesk.js";
+import { normalizeCharacter } from "./character.js";
+import { normalizeVentures, skipVenturesReminder, usualOf } from "./ventures.js";
+
+const player = "Rowan";
+const start = "2016-01-05";
+const venture = (kind, attrs = {}) => ({ id: kind, name: `The ${kind}`, kind, stage: "launched", owner: "Nova Ltd", audience: 0, quality: 80, auto: true, started: start, ...usualOf(kind), ...attrs });
+const worldOf = (ventures, { bank = 900000, policy = null, ...more } = {}) => {
+  const world = {
+    character: normalizeCharacter({ businesses: [{ name: "Nova Ltd", account: "yes", bank, stake: 100 }], settings: {} }),
+    ventures: normalizeVentures({ settings: { manager: "JAX" }, ventures }), ...more,
+  };
+  return policy ? withPolicy(world, player, "Nova Ltd", policy) : world;
+};
+const skips = (world, cut, from = start) => {
+  let date = from;
+  for (const days of cut) {
+    const to = addGameDays(date, days);
+    // (Saved and opened again between them.)
+    world = JSON.parse(JSON.stringify(settleBusiness(world, player, { from: date, to }).world));
+    date = to;
+  }
+  return world;
+};
+const CUTS = { months: [30, 30, 30, 30], weeks: [...Array(17).fill(7), 1], days: Array(120).fill(1), uneven: [1, 29, 2, 45, 7, 36] };
+// All that a skip leaves of his businesses, but for how it is told: one row of history a skip.
+const leaves = (world) => ({
+  bank: world.character.businesses[0].bank, books: world.ventures.books.to,
+  ventures: world.ventures.ventures.map(({ history: _history, last: _last, earned: _earned, ...kept }) => kept),
+});
+
+test("the books are done on the 1st, 8th, 15th and 22nd, each with all the days since the last", () => {
+  const record = worldOf([venture("cafe")]).ventures;
+  assert.deepEqual(booksSteps(record, "2016-01-05", "2016-02-03"), [["2016-01-05", "2016-01-08"], ["2016-01-08", "2016-01-15"], ["2016-01-15", "2016-01-22"], ["2016-01-22", "2016-02-01"]]);
+  assert.equal(booksDaysIn(record, "2016-01-05", "2016-02-03"), 27);
+  assert.deepEqual(booksSteps(record, "2016-01-09", "2016-01-14"), []);
+  assert.equal(nextBooks("2016-01-22"), "2016-02-01");
+  assert.equal(nextBooks("2016-02-29"), "2016-03-01");
+  // What was left of the skip before is in the next books; a record of long ago, or of a later day, is not gone back to.
+  assert.deepEqual(booksSteps({ ...record, books: { to: "2016-01-08" } }, "2016-01-14", "2016-01-15"), [["2016-01-08", "2016-01-15"]]);
+  assert.deepEqual(booksSteps({ ...record, books: { to: "2015-06-01" } }, "2016-01-14", "2016-01-15"), [["2016-01-14", "2016-01-15"]]);
+  assert.deepEqual(booksSteps({ ...record, books: { to: "2016-01-15" } }, "2016-01-14", "2016-01-15"), [["2016-01-14", "2016-01-15"]]);
+  // A launch, a release of its own and one just put out by hand have their day too.
+  const own = worldOf([venture("app", { stage: "building", launch: "2016-01-12", releases: [{ what: "Two", date: "2016-01-17", status: "planned" }, { what: "Now", date: "2016-01-09", status: "out", due: true }] })]).ventures;
+  assert.deepEqual(booksSteps(own, "2016-01-09", "2016-01-20").map(([, to]) => to), ["2016-01-10", "2016-01-12", "2016-01-15", "2016-01-17"]);
+});
+
+test("a hundred and twenty days come to the same however they are skipped: every kind, and a company under its CEO", () => {
+  const ceo = { mode: "delegate", manager: { kind: "ceo", name: "Lou", style: "ambitious" }, scope: { hire: true, market: true, expand: true }, ceiling: 100000 };
+  const all = [venture("cafe"), venture("store", { marketing: "heavy" }), venture("security"), venture("restaurant"),
+    venture("app", { audience: 5000, subscription: 5, paying: 5, releases: [{ what: "Version two", size: "big", date: "2016-02-10", status: "planned" }] }),
+    venture("shop", { price: 30, unitCost: 12 }), venture("podcast", { audience: 900, builtOn: "The app", auto: false })];
+  for (const [what, policy] of [["by JAX", null], ["by its CEO", ceo]]) {
+    const whole = leaves(skips(worldOf(all, { policy }), [120]));
+    assert.ok(whole.ventures[0].staff >= 6, `${what}: ${whole.ventures.map((one) => one.staff)}`);
+    assert.ok(whole.ventures.reduce((sum, one) => sum + one.audience, 0) > 20000, what);
+    for (const [name, cut] of Object.entries(CUTS)) assert.deepEqual(leaves(skips(worldOf(all, { policy }), cut)), whole, `${what}, ${name}`);
+  }
+});
+
+test("a year of one café: the same staff in one skip as in twelve or fifty-two", () => {
+  const cafe = [venture("cafe", { marketing: "heavy", started: "2016-01-01" })];
+  const [one, twelve, weeks] = [[360], Array(12).fill(30), [...Array(51).fill(7), 3]].map((cut) => leaves(skips(worldOf(cafe, { bank: 2000000 }), cut, "2016-01-01")));
+  assert.equal(one.ventures[0].staff, 108);
+  assert.deepEqual(twelve, one);
+  assert.deepEqual(weeks, one);
+});
+
+test("a firm of clients hires ahead once a month, and keeps those it hired", () => {
+  let world = worldOf([venture("security", { started: "2016-01-01" })]);
+  const staff = [];
+  for (let date = "2016-01-01"; staff.length < 9; date = addGameDays(date, 7)) {
+    world = settleBusiness(world, player, { from: date, to: addGameDays(date, 7) }).world;
+    staff.push(world.ventures.ventures[0].staff);
+  }
+  assert.deepEqual(staff, [...staff].sort((a, b) => a - b), staff.join());
+  assert.ok(new Set(staff).size <= 3, staff.join());
+});
+
+test("a skip is one period on its card, in its trend and in the company's books", () => {
+  const { world, totals } = settleBusiness(worldOf([venture("cafe", { audience: 400 })]), player, { from: "2016-01-05", to: "2016-02-03" });
+  const [cafe] = world.ventures.ventures;
+  assert.equal(cafe.history.length, 1);
+  assert.deepEqual([cafe.history[0].from, cafe.history[0].date, cafe.history[0].days], ["2016-01-05", "2016-02-01", 27]);
+  assert.equal(cafe.last.days, 27);
+  assert.equal(cafe.last.flow.closing, cafe.audience);
+  assert.equal(cafe.last.flow.opening, 400);
+  assert.equal(Math.round((cafe.last.revenue - cafe.last.spent) * 100), Math.round(cafe.history[0].operatingResult * 100));
+  assert.equal(totals.get("cafe"), Math.round(cafe.earned * 100));
+  const { bank, books } = world.character.businesses[0];
+  assert.deepEqual(books.map((row) => row.text), ["The cafe, 27 days", "The cafe: running costs, 27 days"]);
+  assert.equal(Math.round(books.reduce((sum, row) => sum + row.amount, 0) * 100), Math.round((bank - 900000) * 100));
+  assert.deepEqual(world.ventures.books, { to: "2016-02-01", on: "2016-02-03" });
+});
+
+test("between two books nothing is counted or paid, what the skip told of is still filed, and its days are in the next", () => {
+  const world = settleBusiness(worldOf([venture("cafe", { audience: 400, staff: 6 })]), player, { from: "2016-01-05", to: "2016-01-08" }).world;
+  const quiet = settleBusiness(world, player, { from: "2016-01-08", to: "2016-01-12" });
+  assert.deepEqual(quiet.steps, []);
+  assert.deepEqual(quiet.world, { ...world, ventures: { ...world.ventures } });
+  const told = settleBusiness(world, player, { from: "2016-01-08", to: "2016-01-12", lines: ["venture update | name: The cafe | audience: +50"] });
+  assert.equal(told.world.ventures.ventures[0].audience, world.ventures.ventures[0].audience + 50);
+  assert.equal(told.changed, true);
+  assert.equal(settleBusiness(quiet.world, player, { from: "2016-01-12", to: "2016-01-15" }).world.ventures.ventures[0].history.at(-1).days, 7);
+});
+
+test("one he opens part of the way through is counted from the day he opened it", () => {
+  const world = worldOf([venture("cafe", { audience: 400, staff: 6, started: "2016-01-05" })]);
+  const held = { ...world, ventures: { ...world.ventures, books: { to: "2016-01-01" } } };
+  const [cafe] = settleBusiness(held, player, { from: "2016-01-05", to: "2016-01-08" }).world.ventures.ventures;
+  assert.deepEqual([cafe.history[0].from, cafe.last.days], ["2016-01-05", 3]);
+});
+
+test("the story is told the figures the skip then comes to, or that there are none", () => {
+  const world = worldOf([venture("cafe", { audience: 400 })]);
+  const told = (to) => {
+    const forecast = settleBusiness(world, player, { from: "2016-01-05", to });
+    return skipVenturesReminder(world.ventures, { player, to, after: forecast.steps.length ? forecast.world.ventures : null, next: nextBooks(to) });
+  };
+  const [cafe] = settleBusiness(world, player, { from: "2016-01-05", to: "2016-02-03" }).world.ventures.ventures;
+  assert.match(told("2016-02-03"), new RegExp(`400 regulars at the start, ${cafe.audience.toLocaleString("en-GB")} on 2016-02-03`));
+  assert.match(told("2016-01-07"), /400 regulars at the start, and the same all period/);
+  assert.match(told("2016-01-07"), /the next is on 2016-01-08/);
+});

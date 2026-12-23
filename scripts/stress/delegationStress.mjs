@@ -6,11 +6,11 @@
 // Exits 1 when a check fails. Used by src/runtime/delegationStress.test.js on the shorter runs.
 import { executeAdvisorCommand } from "../../src/runtime/advisorCommands.js";
 import { settleCommitments, commitmentsOf } from "../../src/runtime/commitments.js";
-import { companyWindows, settleCompanyPolicies } from "../../src/runtime/companyDesk.js";
-import { normalizeVentures, payerOf, routinesOf, settleVentures, usualOf, venturesOwners } from "../../src/runtime/ventures.js";
-import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "../../src/runtime/character.js";
+import { settleBusiness } from "../../src/runtime/businessDays.js";
+import { normalizeVentures, usualOf } from "../../src/runtime/ventures.js";
+import { fortuneOf } from "../../src/runtime/character.js";
 import { settleResearch, normalizeScience } from "../../src/runtime/science.js";
-import { businessCommand, ensureMarket, enterpriseOf, mandateReturn, portfolioReport, settleEnterprise } from "../../src/runtime/enterprise.js";
+import { ensureMarket, enterpriseOf, mandateReturn, portfolioReport, settleEnterprise } from "../../src/runtime/enterprise.js";
 import { addGameMonths } from "../../src/runtime/gameDates.js";
 import { aisOf } from "../../src/runtime/ais.js";
 import { registryOf, addIssuer, SECTORS } from "../../src/runtime/marketRegistry.js";
@@ -61,20 +61,8 @@ export const skip = (world, from, to) => {
   const t = (key, fn) => { const s = now(); const out = fn(); times[key] = (times[key] || 0) + now() - s; return out; };
   let w = world;
   w = t("commitments", () => settleCommitments(w, from, to, { player: P }).world);
-  const periods = companyWindows(w,P,from,to);
-  for (const [from,to] of periods) {
-    w = t("managers", () => settleCompanyPolicies(w, P, from, to).world);
-    w = t("ventures", () => {
-      const owners = venturesOwners(w, P);
-      const sheet = normalizeCharacter(w.character);
-      const funds = (venture) => { const payer = payerOf(venture, owners); return payer.company ? companyAccountOf(sheet, payer.company)?.bank ?? 0 : fortuneOf(w, P); };
-      const settled = settleVentures(w.ventures, from, to, { plans: [], routines: routinesOf(w), owners, funds });
-      let next = { ...w, ventures: settled.ventures };
-      for (const entry of settled.payments) next = withMoneyIn(next, P, { amount: entry.amount, text: `${entry.name}`, date: to, company: entry.company || "" }).world;
-      for (const entry of settled.costs) next = withMoneyOut(next, P, { amount: entry.amount, text: `${entry.name}: costs`, date: to, company: entry.company || "" }).world;
-      return next;
-    });
-  }
+  // Its businesses and their managers, on their own books days, as a skip settles them (runtime/businessDays.js).
+  w = t("ventures", () => settleBusiness(w, P, { from, to }).world);
   w = t("research", () => settleResearch(w, P, from, to).world);
   w = t("market", () => settleEnterprise(w, from, to));
   return { world: w, times };

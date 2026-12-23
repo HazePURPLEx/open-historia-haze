@@ -36,8 +36,8 @@ test("bills left unpaid are owed: charged first next time, half the staff walk, 
   assert.ok(settled.costs[0].amount >= 500);
   assert.ok(settled.notes.some((note) => /500.* of its bills unpaid, 2 of its staff walked out/.test(note)));
   // The skip keeps what is still unpaid on it, and the record's settings with it.
-  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /withVentureArrears\(worldWithImpacts\.ventures, entry, short\)/);
+  const days = readFileSync(new URL("./businessDays.js", import.meta.url), "utf8");
+  assert.match(days, /withVentureArrears\(next\.ventures, entry, short\)/);
   const record = { ...settled.ventures, settings: { manager: "Alex" } };
   const unpaid = withVentureArrears(record, settled.costs[0], 40);
   assert.equal(unpaid.ventures[0].owed, 40);
