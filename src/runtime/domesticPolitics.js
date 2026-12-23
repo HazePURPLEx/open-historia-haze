@@ -11,6 +11,7 @@ import {isParliamentarySystem} from "./politicalActors.js";
 import {lawsOf,withProclaimedLaw,withRepealedLaw,withAmendedLaw} from "./laws.js";
 import {liveFact,withDomesticEvidence} from "./domesticFacts.js";
 import {findInstitution,normalizeGovernment,applyGovernmentOps} from "./government.js";
+import {withResigned} from "./hisOffice.js";
 
 function governmentPatch(w,c,patch){
   const next={...w,politicalActors:{...w.politicalActors,byPolity:{...w.politicalActors.byPolity}}};
@@ -401,6 +402,18 @@ function dispatch(world,c,a,internal){
     w=closePlans(w,k);
     k.stage="withdrawn";
     return done(p.name+" withdrew.");
+  }
+  if(a.kind==="resign" && a.country && own){
+    // An office his country's own record gives him (hisOffice.js).
+    w=withResigned(w,c.playerId,a.country);
+    if(w===world) return fail("The office could not be given up.");
+    // (Won through Parliament, it is his career's office too.)
+    if(k.stage==="serving" && a.country===c.polity && offices(c).some(o=>o.id===k.officeId&&o.route==="confidence")){
+      for(const t of r.terms.filter(t=>t.personId===p.id&&t.officeId===k.officeId&&current(t,c))) Object.assign(t,{departure:"resigned",left:c.date});
+      k.stage="resigned";
+      k.due=null;
+    }
+    return done(p.name+" resigned.");
   }
   if(a.kind==="resign" && k.stage==="serving"){
     for(const t of r.terms.filter(t=>t.personId===p.id&&current(t,c))) Object.assign(t,{departure:"resigned",left:c.date});

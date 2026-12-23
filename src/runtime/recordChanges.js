@@ -30,9 +30,10 @@ import { normalizeNights } from "./sceneNights.js";
 import { droppedThreads } from "./lifeThreads.js";
 import { normalizeVotes, votesMoved } from "./votes.js";
 import { normalizeSums } from "./countrySums.js";
+import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "offices"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -92,6 +93,7 @@ const RESTORE = {
 // plan is small and put back its own way, and kept whole; so is an entry from before.
 const keptOf = (key, before, after) => {
   if (key === "phone") return phoneContactSnapshot(before, after);
+  if (key === "offices") return officesMoved(before, after);
   const was = NORMALIZE[key](before);
   if (RESTORE[key]) return was;
   const now = NORMALIZE[key](after);
@@ -104,6 +106,9 @@ const putBack = (key, now, kept) => {
   for (const [part, value] of Object.entries(kept.__parts)) if (value === null) delete next[part];
   return NORMALIZE[key](next);
 };
+
+// A record of the world's by its name. (Who holds its offices is a part of its political records, read with the world.)
+const sectionOf = (world, key) => (key === "offices" ? world : world?.[key]);
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -509,6 +514,11 @@ const NOTES_OF = {
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"],
+  offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
+    const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
+    const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));
+    return office ? `${country}'s ${office === "headOfState" ? "head of state" : "head of government"}: ${name(was[office])} → ${name(now.government?.[office])}` : `Who leads ${country} changed`;
+  }),
   // The storylines of his life he let go of or took up again (lifeThreads.js).
   lifeThreads: (b, a) => {
     const [was, now] = [droppedThreads(b), droppedThreads(a)];
@@ -573,8 +583,9 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
   };
   const sections = RECORD_SECTIONS.filter((key) => key === "phone"
     ? phoneContactSnapshot(before?.phone, after?.phone).length > 0
+    : key === "offices" ? Object.keys(officesMoved(before, after)).length > 0
     : !same(compared(key, before?.[key]), compared(key, after?.[key])));
-  const notes = sections.flatMap((key) => NOTES_OF[key](before?.[key], after?.[key]));
+  const notes = sections.flatMap((key) => NOTES_OF[key](sectionOf(before, key), sectionOf(after, key)));
   const stats = sections.length ? statMoves(before, after, player) : {};
   const fortuneStat = normalizeCharacter(after?.character).settings.fortuneStat;
   const row = personStatRow(after?.person, fortuneStat);
@@ -652,7 +663,7 @@ export const withRecordChange = (before, after, { id = "", source = "", date = "
     sections,
     stats,
     undoable: undoable !== false,
-    ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, before?.[key], after?.[key])])) } : {}),
+    ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, sectionOf(before, key), sectionOf(after, key))])) } : {}),
   };
   const entries = normalizeRecordChanges(after.recordChanges).filter((row) => row.id !== entry.id);
   return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
@@ -699,7 +710,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
   let next = { ...world };
   for (const entry of plan.entries.slice().reverse()) {
-    for (const key of entry.sections) if (entry.snapshot?.[key]) next[key] = putBack(key, next[key], entry.snapshot[key]);
+    for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, next[key], entry.snapshot[key]) };
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));

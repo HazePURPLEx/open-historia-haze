@@ -5,9 +5,13 @@
 //
 //   business on the 1st (B-49, to join) · wars (to join) · the country's numbers (countrySums.js) · votes due (votes.js)
 //
-// `given`: what the skip's answer and his Actions did, each on its own day: { pushes, stats, told }. `told`: results the AI was
-// already given as facts, which stay as they were told unless a line of his Action names that very vote. One before the first
-// day counts from it, and one with no day, or past the last, on the last.
+// Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
+//
+// `given`: what the skip's answer and his Actions did, each on its own day: { pushes, stats, leaders, told, settled }. `leaders`:
+// who came to lead a country in the story. `told`: results the AI was already given as facts, which stay as they were told unless
+// a line of his Action names that very vote. `settled`: results this skip's own events have told, which stay whatever else.
+// One before the first day counts from it, and one with no day, or past the last, on the last. `fired`: the game's record of its
+// scenario's events, for those that put somebody in an office. `at`: the world as it stood on `from`, where `world` is a turn's end.
 //
 // It is run once before the story is asked for, to have the facts, and again with what the story did. Pure, and no chance in it:
 // the finish of a skip and its saving both run it and get the same.
@@ -15,29 +19,35 @@
 // A system joins with a step of its own, from its own file: (state, { date, from, to, beats, given }) → state, where state is
 // { world, events, settled, notes } and `given` is that day's.
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
-import { statsDay } from "./countrySums.js";
+import { normalizeSums, statsDay, withSumsYours } from "./countrySums.js";
+import { leadersChanged, withNewLeader } from "./leadersChanged.js";
 import { votesBegun, votesDay } from "./votes.js";
 
 const STEPS = [statsDay, votesDay];
-const BY_DAY = ["pushes", "stats"];
+const BY_DAY = ["pushes", "stats", "leaders"];
+const NONE = Object.freeze({ pushes: [], stats: [], leaders: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
 
-export const runDays = (world, { from = "", to = "", beats = [], given = {} } = {}) => {
+export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
   if (days === null || days < 0) return state;
   state = votesBegun(state, { from, beats });
+  // His companies as they stood when it began (`at`): what they became in it counts from its end (gameplay.js).
+  for (const { country } of normalizeSums(state.world?.countrySums)) state = { ...state, world: withSumsYours(state.world, country, at) };
   const dayOf = (row) => (!isGameDate(row?.date) || compareGameDates(row.date, to) > 0 ? to : compareGameDates(row.date, from) < 0 ? from : row.date);
   const due = new Map();
   for (const part of BY_DAY) for (const row of list(given[part])) {
     const date = dayOf(row);
-    if (!due.has(date)) due.set(date, { pushes: [], stats: [] });
+    if (!due.has(date)) due.set(date, { pushes: [], stats: [], leaders: [] });
     due.get(date)[part].push({ ...row, date });
   }
   for (let n = 0; n <= days; n += 1) {
     const date = n ? addGameDays(from, n) : from;
-    const today = { date, from, to, beats, given: { pushes: [], stats: [], ...due.get(date), told: list(given.told), named: list(given.pushes) } };
+    const today = { date, from, to, beats, fired, given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes) } };
+    const before = state.world;
     for (const step of STEPS) state = step(state, today);
+    for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };
   }
   return state;
 };

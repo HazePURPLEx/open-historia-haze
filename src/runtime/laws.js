@@ -246,9 +246,13 @@ const opOf = (value) => {
   return LAW_OPS.has(word) ? word : OP_WORDS[word] || "";
 };
 
+// A law from before the game, which is on no list here, changed by his own word: a law that changes it ("Actions happen exactly
+// as written": it was passed over, for want of a law of that name).
+export const ofOldLaw = (op, title, { text = "", summary = "" } = {}) => ({ title: `${op === "repeal" ? "Repeal" : "Amendment"} of ${title}`.slice(0, LAW_TITLE_MOST), text: line(text, 10) ? text : line(summary, 10) ? summary : op === "repeal" ? `${title} is repealed.` : `${title} is amended.` });
+
 // The answer's lawUpdates (text, or a list of lines or records), as the world's laws: { laws, changed } where
-// changed counts the laws it passed, amended or repealed.
-export const readLawUpdates = (raw, { laws = [], countries = [], date = "", round: current = 0, now = Date.now() } = {}) => {
+// changed counts the laws it passed, amended or repealed. `his`: from an Action of his own.
+export const readLawUpdates = (raw, { laws = [], countries = [], date = "", round: current = 0, his = false, now = Date.now() } = {}) => {
   const rows = (Array.isArray(raw) ? raw : String(raw ?? "").split("\n")).map((row) => {
     if (row && typeof row === "object") return row;
     const [op, country, title, area, summary, ...text] = String(row ?? "").split("~");
@@ -274,6 +278,9 @@ export const readLawUpdates = (raw, { laws = [], countries = [], date = "", roun
       const done = withAmendedLaw(list, same.id, { text: line(row.text, 10) ? row.text : same.text, summary: line(row.summary, 10) ? row.summary : same.summary, area: knownArea(row.area) || same.area, amended: date, amendedRound: current });
       // A law the story only restates is no change.
       if (done.laws && JSON.stringify(done.laws) !== JSON.stringify(list)) { list = done.laws; changed += 1; }
+    } else if (his && op !== "pass" && !same) {
+      const done = withProclaimedLaw(list, { ...ofOldLaw(op, title, row), country, area: row.area, summary: row.summary, source: "story", enacted: date, enactedRound: current, now: `${now}-${(index += 1)}` });
+      if (done.laws) { list = done.laws; changed += 1; }
     } else if (op === "repeal" && same) {
       const done = withRepealedLaw(list, same.id, { repealed: date, repealedRound: current });
       if (done.laws) { list = done.laws; changed += 1; }

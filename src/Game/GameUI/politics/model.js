@@ -3,9 +3,10 @@ import { buildPublicPoliticalView } from "../../../runtime/politicalKnowledge.js
 import { seatInteger } from "../../../runtime/politicalLegislature.js";
 import { personStatValue } from "../../../runtime/person.js";
 import { lawsOf } from "../../../runtime/laws.js";
+import { hisOffices } from "../../../runtime/leadersChanged.js";
 
 export const POLITICS_TABS = [
-  ["politics", "Political Overview"], ["career", "My Career"], ["network", "My Network"],
+  ["politics", "Political Overview"], ["country", "The country"], ["career", "My Career"], ["network", "My Network"],
   ["parties", "Political Parties"], ["elections", "Elections"], ["parliament", "Parliament"],
   ["government", "Government"], ["legislation", "Legislation"],
 ];
@@ -30,6 +31,8 @@ export function politicsView(world, context, domestic) {
     laws: lawsOf(world?.laws, home),
     institutions: list(world?.government?.institutions).filter(i => !i.polity || i.polity === home),
     influence: personStatValue(world, "Political influence"),
+    // The offices he holds by the countries' own records, in any country (leadersChanged.js).
+    held: hisOffices(world, context.player),
     approval: careers.find(c => c.personId === context.playerId)?.approval,
   };
 }

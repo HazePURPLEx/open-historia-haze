@@ -148,13 +148,17 @@ const LawsPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const all = useRuntimeState("world", selectLaws);
   const shared = inSharedGame();
-  const home = useRuntimeState("world", world =>
-    directLawCountries(world, [game.country], shared).length ? null : domesticHome(world, game.country),
+  // The countries whose laws are his to make: the one he plays, or, one person, those he leads (directLawCountries). Else his home's
+  // are here to read.
+  const [mine, home] = useRuntimeState("world", world =>
+    [directLawCountries(world, [game.country], shared), domesticHome(world, game.country)],
     JSON.stringify([game.country, shared]));
-  const personal = typeof home === "string";
-  const jurisdiction = personal ? home : game.country;
+  const personal = mine.length === 0;
+  const [picked, setPicked] = useState("");
+  const jurisdiction = personal ? home : mine.find((country) => country === picked) || mine[0];
+  const asLeader = !personal && jurisdiction !== game.country;
   const laws = useMemo(() => jurisdiction ? lawsOf(all, jurisdiction) : [], [all, jurisdiction]);
-  const legacy = useMemo(() => personal ? lawsOf(all, game.country) : [], [personal, all, game.country]);
+  const legacy = useMemo(() => personal || asLeader ? lawsOf(all, game.country) : [], [personal, asLeader, all, game.country]);
   const inForce = laws.filter((law) => law.status === "in force").reverse();
   const repealed = laws.filter((law) => law.status === "repealed").reverse();
   const [editing, setEditing] = useState(null);
@@ -170,7 +174,7 @@ const LawsPanel = ({ onClose }) => {
       assertNoTurnRunning();
       let refused = "";
       await mutateWorldState((world) => {
-        if (inSharedGame() || !directLawCountries(world, [game.country]).length) {
+        if (inSharedGame() || !directLawCountries(world, [game.country]).includes(jurisdiction)) {
           refused = "Only a government can change these laws.";
           return null;
         }
@@ -194,7 +198,7 @@ const LawsPanel = ({ onClose }) => {
   };
   const save = async ({ title, text, area, summary }) => {
     const done = editing === "new"
-      ? await write((list) => withProclaimedLaw(list, { country: game.country, title, text, area, summary, enacted: game.gameDate, enactedRound: game.round }))
+      ? await write((list) => withProclaimedLaw(list, { country: jurisdiction, title, text, area, summary, enacted: game.gameDate, enactedRound: game.round }))
       : await write((list) => withAmendedLaw(list, editing.id, { title, text, area, summary, amended: game.gameDate, amendedRound: game.round }));
     if (done) setEditing(null);
   };
@@ -233,6 +237,12 @@ const LawsPanel = ({ onClose }) => {
         <div style={{ ...soft, marginBottom: "0.75rem" }}>The laws your country has passed in play. Everyone in the world knows those in force, and the next time skip shows a new, amended or repealed law at work. Laws you agree in a chat, or that the story has your government pass, are filed here too.</div>
         {shared ? <div style={{ ...soft, marginBottom: "0.75rem" }}>In a shared game the host keeps the laws.</div> : null}
         {personal && <div style={{ ...soft, marginBottom: "0.75rem" }}>You can ask your Advisor about laws at home. Only a government can change them.</div>}
+        {asLeader && mine.length > 1 && !editing && (
+          <div role="group" aria-label="Country" style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.75rem" }}>
+            {mine.map((country) => <button key={country} type="button" aria-pressed={country === jurisdiction} onClick={() => setPicked(country)} style={pill(country === jurisdiction)}><span data-no-translate>{country}</span></button>)}
+          </div>
+        )}
+        {asLeader && !shared && <div style={{ ...soft, marginBottom: "0.75rem" }}>You lead this country, so its laws are yours to make. You can also tell your Advisor what law you want.</div>}
         {!locked && editing ? (
           <LawForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} busy={busy} error={error} onSave={save} onCancel={() => { setEditing(null); setError(""); }} />
         ) : !locked ? (

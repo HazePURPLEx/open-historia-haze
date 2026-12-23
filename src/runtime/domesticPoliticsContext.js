@@ -2,11 +2,16 @@
 import { buildPublicPoliticalView } from "./politicalKnowledge.js";
 import { lawsOf } from "./laws.js";
 import { playerIsPerson } from "./groups.js";
+import { advisorOfficeText } from "./hisOffice.js";
+import { countriesHeLeads } from "./leadersChanged.js";
 
-// The existing direct proclamation path belongs to national play. Future office actions
-// must settle through the office/legislature rules, never by granting the player a country.
+// Whose laws are the player's to make: a country he plays, and in a one-person life each country he leads by its own record
+// ("a Prime Minister with the powers of one", BUGS.md B-47, 2026-12-22), his home first.
 export function directLawCountries(world, players, shared = false) {
-  return shared ? players : players.filter(player => !playerIsPerson(world, player));
+  if (shared) return players;
+  const home = String(world?.person?.home || "").trim().toLowerCase();
+  return players.flatMap(player => !playerIsPerson(world, player) ? [player]
+    : countriesHeLeads(world, player).sort((a, b) => (b.toLowerCase() === home) - (a.toLowerCase() === home)));
 }
 
 // Keep the home separate from the character, travel destinations and business locations.
@@ -35,7 +40,7 @@ const names = values => (values || []).map(label).filter(Boolean).slice(0, 6);
 export function domesticAdvisorContext(world, { player, life, chief, shared, unseen }) {
   if (!life || !chief || shared || unseen) return "";
   const data = domesticPublicRecords(world, player);
-  const role = "A person's home gives no power to enact laws or appoint officials. Questions and drafts change nothing. Require a recorded mandate and the relevant approvals. Never claim a nomination, election or law succeeded without a saved outcome.";
+  const role = advisorOfficeText(world, player) || "A person's home gives no power to enact laws or appoint officials. Questions and drafts change nothing. Require a recorded mandate and the relevant approvals. Never claim a nomination, election or law succeeded without a saved outcome.";
   if (!data) return role + " Home country unknown. Ask only if needed for a political decision.";
   const { government = {}, parties = [] } = data.profile || {};
   const countries = world.domesticPolitics?.countries;

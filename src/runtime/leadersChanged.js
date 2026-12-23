@@ -1,0 +1,136 @@
+/*! Open Historia — who leads a country, and what follows when that changes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The country's own record says who holds its offices (politicalActors.js), and every way there is of changing them writes it: a
+// skip's officeChanges, an operation of an answer, a scenario's event, an election, a vote, a button. So nothing hangs on the
+// ways in: whatever writes the world compares who led before and after, and what follows a new leader follows from that
+// (docs/integration/THE-PLAN.md, "Shared pieces"; HazePURPLEx said yes to it, 2026-12-22).
+//
+//   leadersChanged(before, after)            [{ country, from, to }]: each country someone new now leads
+//   withNewLeaders(before, after, { date })  the world after, with what follows
+//   hisOffices(world, player)                the offices HE holds, by the same record: [{ country, office, title, as, leads }]
+//
+// A new leader starts afresh with his country (countrySums.js). A war that has gone quiet joins here (THE-PLAN.md): a part of its
+// own in PARTS. An office of his needs no part and no record of its own: it is his because the country's record says so ("an
+// Action makes him Prime Minister and he has no powers", BUGS.md B-47; the owner: Actions happen as written).
+//
+// One man under two spellings is one ("Putin", "Vladimir Putin"): by findPerson (circle.js), as everyone he knows is told apart.
+// Pure.
+import { findPerson } from "./circle.js";
+import { sumsOnNewLeader, withSumsOnRecord } from "./countrySums.js";
+import { compareGameDates } from "./gameDates.js";
+import { officeChangeOps } from "./officeChanges.js";
+import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
+
+const PARTS = [sumsOnNewLeader];
+const list = (value) => (Array.isArray(value) ? value : []);
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLowerCase();
+const nameOf = (holder) => clean(typeof holder === "string" ? holder : holder?.name);
+export const samePerson = (a, b) => Boolean(fold(a) && fold(b)) && (fold(a) === fold(b) || Boolean(findPerson({ people: [{ name: clean(a) }] }, clean(b))));
+
+// Who leads a country, of its record: where the government answers to a parliament, whoever heads it, so nobody while that is
+// empty; else the leader the record names, or its head of state. { name, office, title }, all "" for nobody.
+const leaderIn = (actor) => {
+  const government = actor?.government || {};
+  const state = nameOf(government.headOfState), head = nameOf(government.headOfGovernment), named = nameOf(actor?.leader);
+  const parliament = isParliamentarySystem(actor?.politicalSystem);
+  const name = parliament ? head : named || state || head;
+  if (!name) return { name: "", office: "", title: "" };
+  const office = parliament || (!samePerson(name, state) && samePerson(name, head)) ? "headOfGovernment" : "headOfState";
+  return { name, office, title: titleIn(actor, name, office) };
+};
+// i18n-ignore: an office's plain name, where the record has none.
+const PLAIN = { headOfGovernment: "Head of government", headOfState: "Head of state" };
+const titleIn = (actor, name, office) => clean(government(actor, office)?.title) || (samePerson(nameOf(actor?.leader), name) ? clean(actor.leader?.title) : "")
+  || (office === "headOfGovernment" && isParliamentarySystem(actor?.politicalSystem) ? "Prime Minister" : PLAIN[office]);
+const government = (actor, office) => (actor?.government?.[office] && typeof actor.government[office] === "object" ? actor.government[office] : null);
+export const leaderOf = (world, country) => leaderIn(getPoliticalProfile(world, country));
+
+// The same, told by a skip's events in their order: [{ country, from, to, date }], each on its event's day. What an event writes
+// is what the record is written from (officeChanges.js, politicalActorOps.js), tried here on a copy.
+export const leadersInEvents = (world, events) => {
+  let at = world?.politicalActors ? { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity } } } : world;
+  const found = [];
+  for (const event of [...list(events)].sort((a, b) => compareGameDates(a?.date, b?.date) || 0)) {
+    const impacts = event?.impacts || {};
+    const packed = [...officeChangeOps(at, impacts.officeChanges).ops, ...list(impacts.politicalActorOps)].filter((op) => ["replace-leader", "set-government"].includes(clean(op?.op)));
+    if (!packed.length) continue;
+    const next = { ...at, politicalActors: { ...at.politicalActors, byPolity: { ...at.politicalActors?.byPolity } } };
+    for (const op of packed) {
+      let args = {};
+      try { args = typeof op.argsJson === "string" ? JSON.parse(op.argsJson) : {}; } catch { continue; }
+      applyPoliticalActorOperation(next, { ...op, ...args });
+    }
+    found.push(...leadersChanged(at, next).map((change) => ({ ...change, date: clean(event.date) })));
+    at = next;
+  }
+  return found;
+};
+// The countries somebody new leads. One left with nobody has no new leader yet: whoever comes next is.
+export const leadersChanged = (before, after) => {
+  const was = before?.politicalActors?.byPolity || {}, now = after?.politicalActors?.byPolity || {};
+  if (was === now) return [];
+  return Object.keys(now).flatMap((country) => {
+    // (A country under a new name is no new leader: polityChanged.js.)
+    if (now[country] === was[country] || !was[country]) return [];
+    const from = leaderIn(was[country]).name, to = leaderIn(now[country]).name;
+    return to && !samePerson(from, to) ? [{ country, from, to }] : [];
+  });
+};
+// What follows somebody new leading `country` on `date`.
+export const withNewLeader = (world, change) => PARTS.reduce((next, part) => part(next, change), world);
+export const withNewLeaders = (before, after, { date = "" } = {}) => leadersChanged(before, after).reduce((next, change) => withNewLeader(next, { ...change, date, before }), after);
+
+// --- His own ---------------------------------------------------------------------------------------------------------------
+// The names he goes by: his own, and each of his identities'.
+const hisNames = (world, player) => [...new Set([player, world?.person?.name, ...list(world?.character?.identities).map((identity) => identity?.name)].map(clean).filter(Boolean))];
+// Whether a holder is him: a name of his exactly, or his whole name with a title before it or letters after. Never by a surname
+// or a first name alone: another man may share one.
+const isHim = (names, holder) => Boolean(holder) && names.find((name) => fold(name) === fold(holder) || (/\s/.test(name) && ` ${fold(holder)} `.includes(` ${fold(name)} `) && samePerson(holder, name)));
+export const hisOffices = (world, player) => {
+  const names = hisNames(world, player);
+  if (!names.length) return [];
+  return Object.entries(world?.politicalActors?.byPolity || {}).flatMap(([country, actor]) => {
+    const leads = leaderIn(actor);
+    const held = ["headOfGovernment", "headOfState"].map((office) => ({ office, name: nameOf(actor?.government?.[office]) }));
+    // (A leader with an office of his own, a party's general secretary, holds neither.)
+    const mine = [...held, { office: leads.office, name: leads.name }].filter((one, at, all) => isHim(names, one.name) && all.findIndex((other) => other.office === one.office && isHim(names, other.name)) === at);
+    const first = mine.find((one) => one.office === leads.office) || mine[0];
+    return first ? [{ country, office: first.office, title: titleIn(actor, first.name, first.office), as: isHim(names, first.name), leads: Boolean(isHim(names, leads.name)) }] : [];
+  });
+};
+// An office of his given up: nobody holds it, until his country chooses somebody (hisOffice.js skipOfficeBlock).
+export const withOfficeGivenUp = (world, player, country) => {
+  const actor = getPoliticalProfile(world, country), names = hisNames(world, player);
+  const patch = Object.fromEntries(["headOfGovernment", "headOfState"].filter((office) => isHim(names, nameOf(actor?.government?.[office]))).map((office) => [office, null]));
+  const next = { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors?.byPolity } } };
+  const done = applyPoliticalActorOperation(next, { op: "set-government", polityKey: country, patch }).applied;
+  const left = getPoliticalProfile(next, country);
+  // (Its named leader goes too, where that is still him.)
+  if (done && isHim(names, nameOf(left?.leader))) next.politicalActors.byPolity[getPoliticalProfileKey(next, country)] = { ...left, leader: null };
+  return done ? withSumsOnRecord(next, getPoliticalProfileKey(next, country)) : world;
+};
+
+// --- As the histories keep them (recordChanges.js, rewind.js) ----------------------------------------------------------------
+// Who holds a country's offices is a small part of a large record: kept, and put back, by itself. `of`: which countries.
+export const officesKept = (world, of = null) => Object.fromEntries((of || Object.keys(world?.politicalActors?.byPolity || {})).flatMap((country) => {
+  const actor = world?.politicalActors?.byPolity?.[country];
+  return actor ? [[country, { leader: actor.leader ?? null, headOfState: actor.government?.headOfState ?? null, headOfGovernment: actor.government?.headOfGovernment ?? null }]] : [];
+}));
+export const withOfficesKept = (world, kept) => {
+  const byPolity = { ...world?.politicalActors?.byPolity };
+  for (const [country, was] of Object.entries(kept || {})) if (byPolity[country] && was) {
+    byPolity[country] = { ...byPolity[country], leader: was.leader, government: { ...byPolity[country].government, headOfState: was.headOfState, headOfGovernment: was.headOfGovernment } };
+  }
+  return world?.politicalActors ? { ...world, politicalActors: { ...world.politicalActors, byPolity } } : world;
+};
+// Those whose offices are not as they were: { country: as it was }. {} for most changes, which touch none.
+export const officesMoved = (before, after) => {
+  const was = before?.politicalActors?.byPolity, now = after?.politicalActors?.byPolity;
+  if (!was || !now || was === now) return {};
+  const of = Object.keys(now).filter((country) => was[country] && was[country] !== now[country]);
+  const held = officesKept(after, of);
+  return Object.fromEntries(Object.entries(officesKept(before, of)).filter(([country, one]) => JSON.stringify(one) !== JSON.stringify(held[country])));
+};
+// The countries he leads, whose laws and government are his to order.
+export const countriesHeLeads = (world, player) => hisOffices(world, player).filter((one) => one.leads).map((one) => one.country);

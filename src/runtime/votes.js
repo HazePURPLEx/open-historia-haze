@@ -17,6 +17,7 @@ import { jumpTargetDate } from "./jumpDates.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { leaderOf, samePerson } from "./leadersChanged.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
 
@@ -30,7 +31,7 @@ const RESULT_SHOWN_DAYS = 30;
 
 // The 2016 calendar's votes, for 6.6. `held`: the vote in a sentence. `announced`: the day it was called, before which it has no
 // date. `beats`: the scenario's own events that go with it, by id: the side one belongs to, with words that fit whatever the
-// numbers were, or `told` where the result's own event already tells it.
+// numbers were, and who must still lead the country for it to happen (`otherwise`: what does where somebody else leads it), or `told` where the result's own event already tells it.
 export const VOTES = Object.freeze([{
   // The final round: Khan 1,310,143, Goldsmith 994,614 (London Elects, final results, 2016).
   id: "london-mayor-2016", beat: "cal-2016-05-07-sadiq-khan-elected-mayor-of-london",
@@ -46,17 +47,21 @@ export const VOTES = Object.freeze([{
   name: "EU referendum", held: "the EU referendum in the United Kingdom", country: "United Kingdom", date: "2016-06-23", announced: "2016-02-20",
   sides: [{ name: "Remain", start: 48.1 }, { name: "Leave", start: 51.9 }], government: "Remain", real: "Leave",
   told: {
-    Remain: { title: "Britain votes to stay in the European Union", then: "Britain stays in the European Union, and David Cameron stays Prime Minister" },
+    Remain: { title: "Britain votes to stay in the European Union", then: "Britain stays in the European Union", stays: "David Cameron" },
     Leave: { title: "Britain votes to leave the European Union", then: "Britain is to leave the European Union" },
   },
-  moves: { Leave: [{ stat: "stability", way: "down", size: "large", what: "Britain voted to leave the EU" }] },
+  // (Six points of Stability, and what it does to business and to the country's name. First guesses, as every size is.)
+  moves: { Leave: [
+    { stat: "stability", way: "down", size: "large", kind: "lasts" }, { stat: "growth", way: "down", size: "medium", kind: "heals" }, { stat: "friends", way: "down", size: "medium", kind: "lasts" },
+  ].map((move) => ({ ...move, what: "Britain voted to leave the EU" })) },
   beats: {
     "cal-2016-06-24-britain-votes-to-leave-the-eu": {
-      side: "Leave", title: "Cameron to Resign After the Leave Vote",
+      side: "Leave", leader: "David Cameron", title: "Cameron to Resign After the Leave Vote",
       text: "The morning after Leave won the EU referendum by {Leave}% to {Remain}%, David Cameron announces he will resign. The pound falls to its lowest level since 1985 and markets shake.",
+      otherwise: { title: "The Pound Falls After the Leave Vote", text: "The morning after Leave won the EU referendum by {Leave}% to {Remain}%, the pound falls to its lowest level since 1985 and markets shake." },
     },
     // (Who holds an office is the record's, and the calendar's own event only told it: after it the record still had Cameron.)
-    "cal-2016-07-13-theresa-may-becomes-prime-minister": { side: "Leave", office: { office: "headOfGovernment", from: "David Cameron", to: "Theresa May", title: "Prime Minister" } },
+    "cal-2016-07-13-theresa-may-becomes-prime-minister": { side: "Leave", leader: "David Cameron", office: { office: "headOfGovernment", from: "David Cameron", to: "Theresa May", title: "Prime Minister" } },
   },
 }]);
 
@@ -68,7 +73,7 @@ const defOf = (id) => VOTES.find((vote) => vote.id === id) || null;
 const sideOf = (vote, name) => vote?.sides.find((side) => fold(side.name) === fold(name))?.name || "";
 // A country by the name it goes by now, or "" where there is no such country any more.
 const countryNow = (world, name) => (clean(name) ? resolveScriptedPolityIdentity(world, clean(name)) : "");
-const homeNow = (world) => countryNow(world, world?.person?.home);
+export const homeNow = (world) => countryNow(world, world?.person?.home);
 
 const normalizePush = (vote, raw) => {
   const side = sideOf(vote, raw?.side), size = fold(raw?.size), points = num(raw?.points);
@@ -159,17 +164,19 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   return { world: saved(world, { ...vote, pushes: [...vote.pushes, push] }), note: wins ? `${vote.name}: ${side} is to win` : `${vote.name}: ${side} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
 };
 
+// (A law's line is hisOffice.js's.)
+const isMine = (line) => isPowerLine(line) && readPowerLine(line).kind !== "law";
 // The chief Advisor's reply: its [PUSH] and [COUNTRY] lines counted and taken out. One that counts for nothing says so in the
 // reply. { world, changed, notes, reply, stats: [a country's pushes, for the caller to count] }.
 export const fileVoteReply = (world, reply, { date = "", beats = [] } = {}) => {
   const text = String(reply ?? "");
   const lines = text.split("\n");
-  if (!lines.some(isPowerLine)) return { world, changed: false, notes: [], reply: text, stats: [] };
+  if (!lines.some(isMine)) return { world, changed: false, notes: [], reply: text, stats: [] };
   const kept = [], notes = [], missed = [], stats = [];
   const home = homeNow(world);
   let next = world;
   for (const line of lines) {
-    if (!isPowerLine(line)) { kept.push(line); continue; }
+    if (!isMine(line)) { kept.push(line); continue; }
     const row = readPowerLine(line);
     const done = row.kind === "push" ? withPush(next, row, { date, open: openVotes(next, { date, beats }) })
       : statPushOf(row, { date, home, places: [...new Set(votesOf(next, beats).map((vote) => vote.country).filter(Boolean))] });
@@ -192,16 +199,16 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
   const pushes = [], stats = [], rest = [], refused = [];
   for (const line of list(lines).map(String)) {
     const row = readPowerLine(line);
-    if (!row) { rest.push(line); continue; }
+    if (!row || row.kind === "law") { rest.push(line); continue; }
     const done = Boolean(row.action) && ordered.has(row.action) && dates.has(row.action);
-    const date = done ? dates.get(row.action) : "";
+    const date = done ? dates.get(row.action) : isGameDate(row.on) ? row.on : "";
     if (row.kind === "push") {
       const why = done ? withPush(world, row, { date, open, mayWin: true }).problem : "It names no Action of his that was carried out.";
       if (why) refused.push({ line, why, his: done }); else pushes.push({ ...row, date, vote: voteNamed(open, row.vote).name });
       continue;
     }
     // (The news a skip tells of is his home's: the one country it was told the numbers of.)
-    const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], lasts: done });
+    const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], his: done });
     if (push) stats.push(push); else refused.push({ line, why: problem, his: done });
   }
   return { pushes, stats, rest, refused };
@@ -248,11 +255,12 @@ export const votesBegun = (state, { from, beats }) => {
   const world = [...new Set(votesOf(state.world, beats).map((vote) => vote.country).filter(Boolean))].reduce((next, country) => withSumsBegun(next, country, from), state.world);
   return world === state.world ? state : { ...state, world };
 };
-// One day of it: what was done for a side that day, then every vote whose day it is.
-export const votesDay = (state, { date, from, beats, given }) => {
-  // (Most days have neither.)
-  if (!given.pushes.length && !VOTES.some((vote) => vote.date === date)) return state;
-  let world = state.world;
+// One day of it: who a vote before it put in an office, what was done for a side that day, then every vote whose day it is.
+export const votesDay = (state, { date, from, beats, fired, given }) => {
+  const arriving = withVoteOffices(state.world, fired, date);
+  // (Most days have none of it.)
+  if (!given.pushes.length && !VOTES.some((vote) => vote.date === date)) return arriving === state.world ? state : { ...state, world: arriving };
+  let world = arriving;
   const notes = [...state.notes], events = [...state.events], settled = [...state.settled];
   const open = () => openVotes(world, { date: from, beats }).filter((vote) => compareGameDates(vote.date, date) >= 0);
   for (const row of given.pushes) {
@@ -261,25 +269,30 @@ export const votesDay = (state, { date, from, beats, given }) => {
     if (done.note || done.problem) notes.push(done.note || done.problem);
   }
   for (const vote of open().filter((one) => one.date === date)) {
-    const told = given.told.find((one) => one?.id === vote.id && sideOf(vote, one.side) && !given.named.some((row) => fold(row.vote) === fold(vote.name)));
+    const told = given.settled.find((one) => one?.id === vote.id && sideOf(vote, one.side)) || given.told.find((one) => one?.id === vote.id && sideOf(vote, one.side) && !given.named.some((row) => fold(row.vote) === fold(vote.name)));
     const shares = sharesOf(vote, world);
     const result = told ? { date, side: sideOf(vote, told.side), shares: told.shares }
       : { date, side: aheadOf(vote, shares), shares: Object.fromEntries(shares.map((one) => [one.name, Math.round(one.share * 10) / 10])) };
     const done = { ...vote, result };
     world = saved(world, done);
-    for (const move of list(vote.moves?.[result.side])) world = withSumsAt(world, vote.country, date, [{ ...move, date, lasts: true }]);
+    for (const move of list(vote.moves?.[result.side])) world = withSumsAt(world, vote.country, date, [{ ...move, date }]);
     settled.push(done);
-    events.push(resultEvent(done));
+    events.push(resultEvent(done, world));
     notes.push(`${vote.name} settled: ${sharesText(done, world)}`);
   }
   return { world, notes, events, settled };
 };
+// What a result means, in a sentence. (Who stays on is said only of the one in office: he may have put himself there.)
+const thenText = (vote, world) => {
+  const { then, stays } = vote.told[vote.result.side];
+  return stays && samePerson(leaderOf(world, vote.country).name, stays) ? `${then}, and ${stays} stays Prime Minister` : then;
+};
 // The result in the game's own words, dated to the day. The numbers only: what he did for a side is never made public here.
-const resultEvent = (vote) => {
+const resultEvent = (vote, world) => {
   const { side, shares } = vote.result, told = vote.told[side];
   const others = vote.sides.filter(({ name }) => name !== side).map(({ name }) => `${shown(shares[name])}% for ${name}`).join(" and ");
   return {
-    date: vote.date, title: told.title, description: `${side} has won ${vote.held}, with ${shown(shares[side])}% to ${others}. ${told.then}.`,
+    date: vote.date, title: told.title, description: `${side} has won ${vote.held}, with ${shown(shares[side])}% to ${others}. ${thenText(vote, world)}.`,
     importance: "major", kind: "world", tags: [], playerRelated: false, knownBy: [], life: "country", concerns: [vote.country], impacts: {}, vote: vote.id,
   };
 };
@@ -294,16 +307,20 @@ export const beatsAfterVotes = (beats, world) => {
     if (!vote) return [beat];
     const mine = vote.beats[beat.id];
     if (!vote.result || mine.side !== vote.result.side) return [];
-    const text = mine.text?.replace(/\{([^}]+)\}/g, (_, name) => shown(vote.result.shares[name] ?? 0));
-    return [{ ...beat, ...(mine.title ? { title: mine.title } : {}), ...(text ? { text: `${text}${String(beat.text ?? "").match(/\s*\[[^[\]]*\]\s*$/)?.[0] || ""}` } : {}) }];
+    const said = !mine.leader || samePerson(leaderOf(world, vote.country).name, mine.leader) ? mine : mine.otherwise;
+    if (!said) return [];
+    const text = said.text?.replace(/\{([^}]+)\}/g, (_, name) => shown(vote.result.shares[name] ?? 0));
+    return [{ ...beat, ...(said.title ? { title: said.title } : {}), ...(text ? { text: `${text}${String(beat.text ?? "").match(/\s*\[[^[\]]*\]\s*$/)?.[0] || ""}` } : {}) }];
   });
 };
-// Who a vote's own events put in an office, once one has happened (`fired`: the game's record of its scenario's events). Only
-// from the one who held it: anyone he has seen into it since stays there.
-export const withVoteOffices = (world, fired) => {
+// Who a vote's own events put in an office on `date` (`fired`: the game's record of its scenario's events). Only from the one
+// who held it: anyone he has seen into it since stays there.
+const arrives = (id, beat, fired, date) => Boolean(beat.office) && fired?.[id]?.outcome === "fired" && fired[id].date === date;
+export const withVoteOffices = (world, fired, date) => {
+  if (!VOTES.some((vote) => Object.entries(vote.beats).some(([id, beat]) => arrives(id, beat, fired, date)))) return world;
   let next = world;
   for (const vote of votesOf(world).filter((one) => one.result && one.country)) for (const [id, beat] of Object.entries(vote.beats)) {
-    if (!beat.office || beat.side !== vote.result.side || fired?.[id]?.outcome !== "fired") continue;
+    if (!arrives(id, beat, fired, date) || beat.side !== vote.result.side) continue;
     const { office, from, to, title } = beat.office;
     const held = getPoliticalProfile(next, vote.country)?.government?.[office];
     if (fold(held?.name ?? held) !== fold(from)) continue;
@@ -324,23 +341,19 @@ const pushText = (push) => `${push.side}, ${push.size}: ${push.what || "no word 
 // and any that falls inside the period being told, which the game's own event tells.
 const resultsTold = (votes, world, date, home) => votes.filter((vote) => vote.result && (vote.result.side !== vote.real || compareGameDates(vote.result.date, date) > 0
   || (his(home, vote) && (diffGameDays(vote.result.date, date) ?? 0) <= RESULT_TOLD_DAYS)))
-  .map((vote) => `Settled on ${day(vote.result.date)}, ${vote.name}: ${sharesText(vote, world)}. ${vote.told[vote.result.side].then}.${vote.result.side !== vote.real ? " What followed the other way in real life does not happen." : ""}${compareGameDates(vote.result.date, date) > 0 ? " The game writes this event: write none for it." : ""}`);
-const numbersText = (world, country) => { const now = country && feelingOf(world, country); return now ? `${country}: support for its government ${Math.round(now.support)}, stability ${Math.round(now.stability)}` : ""; };
+  .map((vote) => `Settled on ${day(vote.result.date)}, ${vote.name}: ${sharesText(vote, world)}. ${thenText(vote, world)}.${vote.result.side !== vote.real ? " What followed the other way in real life does not happen." : ""}${compareGameDates(vote.result.date, date) > 0 ? " The game writes this event: write none for it." : ""}`);
 const sidesText = (open) => (open.length > 1 ? "<its name>" : open[0].sides.map(({ name }) => name).join(" or "));
 
-// i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it. `numbers`: the world at its start, where
-// `world` is already run to its end.
-export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true, numbers: at = world } = {}) => {
+// i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
+export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
   const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote));
   const lines = resultsTold(votes, world, from, home);
   for (const vote of open) {
     const last = isGameDate(to) && compareGameDates(vote.date, to) <= 0;
-    lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${last ? " The period ends that day, polls open: tell the run-up, never who won." : ""}`);
+    lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${last ? " It ends that day, polls open: tell the run-up, never who won." : ""}`);
   }
   if (orders && open.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${open.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(open)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>`);
-  const numbers = votes.some((vote) => vote.country && vote.country === home) ? numbersText(at, home) : "";
-  if (numbers) lines.push(`${numbers}. News that moves one: country | part: support | way: down | size: … | why: …`);
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
@@ -354,8 +367,6 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
   }
   if (open.length) {
     lines.push(`When he does something for a side in this chat: [PUSH] vote: ${open.length > 1 ? "<its name>" : open[0].name} | side: ${sidesText(open)} | size: small, medium, large or huge | what: <a few words> | secret: yes if nobody knows it was him. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
-    const numbers = numbersText(world, home || open[0].country);
-    if (numbers) lines.push(`${numbers}.`);
   }
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };

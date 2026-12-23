@@ -1,8 +1,10 @@
 /*! Open Historia — Politics in the character sheet. AGPL-3.0-or-later. */
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { officeText } from "../../../runtime/hisOffice.js";
 import { POLITICS_TABS, campaigning, colour, lawHistory } from "./model.js";
 import { Chamber } from "./Chamber.jsx";
+import { CountryTab } from "../power/CountryTab.jsx";
 import "./politics.css";
 
 const date = day => day && (formatGameDateReadable(day) || day);
@@ -33,13 +35,24 @@ function Choice({ items, value, change, label }) {
   </div>;
 }
 
+// An office of his by the country's own record: what it is, and what it lets him do.
+function Held({ offices }) {
+  return offices.map(one => <article className="ohc-card" key={one.country} style={{ "--tone": "#66d8bd" }}>
+    <small>In office</small><h3 data-no-translate>{officeText(one)}</h3>
+    <p>{one.leads ? "You lead this country. Its laws are yours to make on the Laws screen or through your Advisor, and what you order its government to do in an Action is done."
+      : "This office does not lead the government, so its laws are not yours to make."}</p>
+    <p>To give it up, tell your Advisor that you resign.</p>
+  </article>);
+}
+
 function Overview({ view: v, mine, network, go }) {
+  const held = v.held?.[0];
   const next = v.careers.filter(c => c.due && milestone(c)).sort((a, b) => a.due.localeCompare(b.due))[0];
   const leader = holder(v.government.headOfGovernment);
   return <>
     <article className="ohc-card pol-summary">
       <div><h3>{v.polity}</h3><p>{v.government.form || "Government type unknown"}</p>
-        <strong>{join(status(mine), mine && office(v, mine))}</strong>
+        <strong>{held ? join("In office", officeText(held)) : join(status(mine), mine && office(v, mine))}</strong>
         <p>{next ? join(date(next.due), milestone(next), next.name) : v.government.nextElection || "No upcoming deadlines recorded"}</p>
       </div>
       <div>
@@ -49,10 +62,10 @@ function Overview({ view: v, mine, network, go }) {
       </div>
     </article>
     <div className="pol-grid">
-      <article className="ohc-card"><small>My Career</small><h3>{mine && office(v, mine) || status(mine)}</h3>
-        <p>{mine ? join(status(mine), mine.jurisdiction, named(v.parties, mine.partyId)) : "Explore the offices open to you and their requirements."}</p>
+      <article className="ohc-card"><small>My Career</small><h3>{held ? held.title : mine && office(v, mine) || status(mine)}</h3>
+        <p>{held ? join("In office", held.country) : mine ? join(status(mine), mine.jurisdiction, named(v.parties, mine.partyId)) : "Explore the offices open to you and their requirements."}</p>
         {mine?.due && <strong>{join(milestone(mine), date(mine.due))}</strong>}
-        {go("career", mine ? "View career" : "Explore offices")}</article>
+        {go("career", mine || held ? "View career" : "Explore offices")}</article>
       <article className="ohc-card" style={{ "--tone": "#90c5ff" }}><small>Government</small>
         <h3>{leader || ruling(v) || "Officeholders unknown"}</h3>
         <p>{join(leader && ruling(v), v.government.legislature)}</p>
@@ -145,11 +158,12 @@ function Legislation({ view: v }) {
       {r.division && <p>{date(r.division.date)} · {r.division.yes} for · {r.division.no} against</p>}
       {r.summary && <p>{r.summary}</p>}{r.text && <details><summary>Read text</summary>{r.text}</details>}
     </article>)}
-    <p>Changing a law requires the right office and any required votes.</p>
+    <p>{v.held?.some(one => one.leads && one.country === v.polity) ? "You lead this country, so its laws are yours to make. You can also tell your Advisor what law you want." : "Changing a law requires the right office and any required votes."}</p>
   </>;
 }
 
 const questions = {
+  country: "How is my country doing, and what could I do about it?",
   politics: "What political opportunities do I have where I live?",
   career: "Which offices am I eligible for, and what would I need to do next?",
   network: "Which of my contacts might consider standing for public office?",
@@ -160,7 +174,7 @@ const questions = {
   legislation: "How could I propose a change to the law in my current position?",
 };
 
-export function PoliticsPage({ page, openTab, view, playerId, fmt = String, restoreAsk = false, onAsk }) {
+export function PoliticsPage({ page, openTab, view, world, playerId, fmt = String, restoreAsk = false, onAsk }) {
   const title = POLITICS_TABS.find(([id]) => id === page)?.[1];
   const heading = useRef(null);
   const ask = useRef(null);
@@ -185,8 +199,10 @@ export function PoliticsPage({ page, openTab, view, playerId, fmt = String, rest
       {onAsk && <button ref={ask} type="button" onClick={() => onAsk(questions[page])}>Ask Advisor</button>}</header>
     {!view ? <p>Confirm your home country with the Advisor to see domestic politics.</p> : <>
       {page === "politics" && <Overview view={view} mine={mine} network={network} go={go} />}
+      {page === "country" && <CountryTab world={world} place={view.polity} />}
       {page === "career" && <>
-        {mine ? <Career view={view} person={mine} fmt={fmt} /> : <p>Private citizen · No political career recorded.</p>}
+        <Held offices={view.held || []} />
+        {mine ? <Career view={view} person={mine} fmt={fmt} /> : !view.held?.length && <p>Private citizen · No political career recorded.</p>}
         <h3>Offices</h3>
         {!view.offices.length && <p>Office requirements are unknown for this country.</p>}
         <div className="pol-grid">{view.offices.map(o => <article className="ohc-card" key={o.id}>

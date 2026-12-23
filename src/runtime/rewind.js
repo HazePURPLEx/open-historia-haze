@@ -7,6 +7,7 @@
 
 import { normalizeCharacter } from "./character.js";
 import { withSumsWoundBack } from "./countrySums.js";
+import { hisOffices, officesKept, withOfficesKept } from "./leadersChanged.js";
 
 export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "person", "ventures", "deals", "phone", "government", "advisorOrders", "nativeEvents",
   // What a chat can move the same day: a side in a vote, his country's numbers, and the laws (HazePURPLEx said yes to THE-PLAN.md,
@@ -25,10 +26,13 @@ export const momentsToday = (world, date) => (world?.scene ? [] : list(world?.mo
 export const withMoment = (world, { id, text = "", date = "", actions = [] }) => {
   if (!canGoBack(world)) return world;
   const sections = Object.fromEntries(MOMENT_SECTIONS.map((key) => [key, world[key] ?? null]));
+  // An office of his, which a chat can end ("I resign").
+  const his = hisOffices(world, world.person?.name).map((one) => one.country);
+  const offices = his.length ? { offices: officesKept(world, his) } : {};
   const before = list(world.moments).filter((moment) => moment.date === date && moment.id !== id);
   const last = before.at(-1);
   const trimmed = last ? [...before.slice(0, -1), { ...last, sections: Object.fromEntries(Object.entries(last.sections).filter(([key, value]) => !alike(value, sections[key]))) }] : [];
-  return { ...world, moments: [...trimmed, { id, date, text: clean(text).slice(0, 160), actions: list(actions), sections }].slice(-MOMENTS_MOST) };
+  return { ...world, moments: [...trimmed, { id, date, text: clean(text).slice(0, 160), actions: list(actions), ...offices, sections }].slice(-MOMENTS_MOST) };
 };
 // The world as it stood at a moment: { world, moment }, or null for one that is not kept. The moments after it go.
 export const backTo = (world, id) => {
@@ -45,7 +49,7 @@ export const backTo = (world, id) => {
   const last = next.moments.at(-1);
   if (last) next.moments = [...next.moments.slice(0, -1), { ...last, sections: Object.fromEntries(MOMENT_SECTIONS.map((key) => [key, Object.hasOwn(last.sections, key) ? last.sections[key] : next[key] ?? null])) }];
   // (The country's own record holds the same numbers, and is not one of the records kept.)
-  Object.assign(next, withSumsWoundBack(next, world));
+  Object.assign(next, withSumsWoundBack(moments[at].offices ? withOfficesKept(next, moments[at].offices) : next, world));
   // The power's use is his to keep: he remembers.
   const sheet = normalizeCharacter(next.character);
   next.character = { ...sheet, powers: sheet.powers.map((power) => (power.act === "back" ? { ...power, uses: [...power.uses, { date: moments[at].date, note: `back to before "${moments[at].text.slice(0, 80)}"` }], lastUsed: "" } : power)) };
