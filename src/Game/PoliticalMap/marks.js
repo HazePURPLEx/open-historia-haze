@@ -26,8 +26,6 @@ const stampOf = (key, [red, green, blue], middle) => {
 };
 export const soot = () => stampOf("soot", [8, 10, 12], 0.45);
 export const fire = () => stampOf("fire", [255, 150, 50], 0.3);
-export const flash = () => stampOf("flash", [255, 238, 200], 0.25);
-export const smoke = () => stampOf("smoke", [70, 76, 82], 0.5);
 
 // Places inside a province where its marks go: { x, y, size, glow }, kept with its shape.
 const holes = new WeakMap();

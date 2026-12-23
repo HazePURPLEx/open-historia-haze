@@ -104,6 +104,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   };
   const readHover = () => {
     hoverWait = 0;
+    if (scene.point(hoverAt, view, { land: shown.land, phone: phone() })) drawMen();
     const next = hoverAt ? under(...hoverAt) : null;
     if (next === hover) return;
     hover = next;
@@ -140,7 +141,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = () => { hoverAt = null; if (hover) { hover = null; draw(); } };
+  const onLeave = () => { hoverAt = null; if (scene.point(null, view)) drawMen(); if (hover) { hover = null; draw(); } };
   const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
   const onKey = (event) => {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];

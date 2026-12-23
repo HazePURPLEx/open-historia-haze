@@ -16,6 +16,10 @@ The game says so on the screens a scenario leaves it from, and writes it into ev
 
 The game's music is by Scott Buckley ([www.scottbuckley.com.au](https://www.scottbuckley.com.au/)): "Passage Of Time", "Clear Skies", "Frankincense and Myrrh", "Discovery", "Honour Among Thieves", "A Kind Of Hope", "Legionnaire (2022 Remaster)" and "Vanguard", all released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The files are in [public/audio](public/audio), re-encoded at a lower bitrate to make the game smaller and otherwise unchanged (all but "A Kind Of Hope", which is the composer's own file), with their credits beside them; that licence, not the game's, covers them.
 
+## Badges
+
+The badges on the units of a war are from [game-icons.net](https://game-icons.net), by Lorc, Delapouite, Skoll and others, released under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They are in [src/Game/PoliticalMap/unitIcons.js](src/Game/PoliticalMap/unitIcons.js) as they were drawn; that licence, not the game's, covers them.
+
 ## Privacy
 
 What the game keeps on your device, what it sends and to whom, and what the project holds: see the [privacy policy](https://openhistoria.com/privacy/) (source: [public/privacy/index.html](public/privacy/index.html)).

@@ -1,7 +1,7 @@
 /*! Open Historia — the line a war is fought on, and where each side stands along it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "war doesnt look great" (HazePURPLEx, 2026-12-23 12:48, with a film of it): an army was one square at one point of its front, as big
-// from far off as close up, and Ukraine's stood in Belarus. A front is a line, so an army stands along the whole of it, by companies,
-// behind it if it attacks and before it if it holds; and only on ground its own side has. Pure.
+// from far off as close up, and Ukraine's stood in Belarus. A front is a line, so an army stands along the whole of it, behind
+// it if it attacks and before it if it holds; and only on ground its own side has (counters.js). Pure.
 import { inside } from "./geometry.js";
 import { areaShape } from "./model.js";
 
@@ -63,31 +63,4 @@ export const along = (line, n) => {
     const a = line[on - 1], b = line[on], t = b.breaks ? 1 : (to - sums[on - 1]) / (sums[on] - sums[on - 1] || 1), dx = a.dx + (b.dx - a.dx) * t, dy = a.dy + (b.dy - a.dy) * t, long = Math.hypot(dx, dy) || 1;
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dx: dx / long, dy: dy / long };
   });
-};
-
-// How many thousand soldiers one mark is, the same for both sides of a war, so that the bigger army looks it.
-const EACH = [1, 2, 3, 5, 10, 20, 50], MARKS = 260;
-export const eachOf = (armies) => { const most = Math.max(0, ...[0, 1].map((side) => (armies || []).filter((one) => one.side === side).reduce((sum, one) => sum + one.thousands, 0))); return EACH.find((each) => most / each <= MARKS) ?? EACH[EACH.length - 1]; };
-
-// Companies for `marks` of them, shared among lines `longs` px long: [{ line, at (0 to 1 along it), row (0 the nearest) }], and how
-// much smaller they are drawn where there is too little room for them all. Past `rows` deep the rest aren't drawn: its number says
-// how many it is.
-export const FILES = 5, RANKS = 3;
-export const companiesOn = (longs, marks, { wide, rows = 3, least = 0.7, most = 1 }) => {
-  const many = Math.max(1, Math.round(marks / (FILES * RANKS))), whole = longs.reduce((sum, one) => sum + one, 0);
-  if (!(whole > 0)) return { size: 1, places: [] };
-  // (Somebody everywhere there is fighting, and the rest where the line is longest.)
-  const counts = longs.map((one) => (one > 0 ? 1 : 0));
-  for (let left = many - counts.reduce((sum, one) => sum + one, 0); left > 0; left -= 1) { let to = 0; for (let at = 1; at < longs.length; at += 1) if (longs[at] / (counts[at] || Infinity) > longs[to] / (counts[to] || Infinity)) to = at; counts[to] += 1; }
-  const fits = (size) => longs.every((one, at) => counts[at] <= rows * Math.max(1, Math.floor(one / (wide * size))));
-  let size = most;
-  while (size > least && !fits(size)) size -= 0.06;
-  size = Math.max(least, size);
-  const places = counts.flatMap((count, line) => {
-    const abreast = Math.max(1, Math.floor(longs[line] / (wide * size))), out = [];
-    // (As many abreast as there is room for, the rest behind them.)
-    for (let left = Math.min(count, rows * abreast), row = 0; left > 0; row += 1) { const now = Math.min(left, abreast); for (let n = 0; n < now; n += 1) out.push({ line, at: (n + 0.5) / now, row }); left -= now; }
-    return out;
-  });
-  return { size, places };
 };
