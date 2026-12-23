@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileReply } from "../../household.js";
 import { faithDay, faithWord, followersBy, followersOf, followingsOf } from "./faith.js";
-import { historyLine, historyOfCountry, historyOfProvince, historyWord, leaderInHistory } from "./historyChanged.js";
+import { advisorHistoryBlock, historyLine, historyOfCountry, historyOfProvince, historyWord, leaderInHistory } from "./historyChanged.js";
 import { hisPlaces, holdOf } from "./hisPlaces.js";
+import { hisSide } from "./layers.js";
 
 const UK = "United Kingdom", Y = `${UK}|Yorkshire`, N = `${UK}|North East`, L = `${UK}|London`;
 const places = new Map([[Y, { people: 5.39e6, lean: 7.7, near: [N] }], [N, { people: 2.62e6, lean: 8, near: [Y] }], [L, { people: 8.67e6, lean: 0, near: [] }]]);
@@ -60,10 +61,11 @@ test("what has gone another way is read off the records", () => {
 });
 
 test("his Advisor gives odds only where it has changed, and only to someone who remembers", () => {
-  const changed = { name: "London", value: 30, why: [{ what: "EU referendum: Remain won", by: 10 }] };
-  assert.equal(historyLine([changed]), "");
-  assert.equal(historyLine([{ ...changed, value: 10 }], { remembers: true }), "");
-  assert.match(historyLine([changed], { remembers: true }), /London, changing \(EU referendum: Remain won\).*give odds, not a promise/);
+  const world = { ...led("David Cameron"), votes: [{ id: "eu-referendum-2016", result: { side: "Remain" } }] };
+  assert.equal(advisorHistoryBlock(world, { date: "2016-06-24", home: UK }), "");
+  assert.equal(advisorHistoryBlock({ ...world, votes: [] }, { date: "2016-06-24", home: UK, remembers: true }), "");
+  assert.match(advisorHistoryBlock(world, { date: "2016-06-24", home: UK, remembers: true }), /^\[History Changed\] United Kingdom: EU referendum: Remain won\..*give odds now, not a promise\.$/);
+  assert.equal(historyLine([{ name: "London", why: [] }], { remembers: true }), "");
 });
 
 test("everything of his stands in its province, once", () => {
@@ -76,4 +78,19 @@ test("everything of his stands in its province, once", () => {
   assert.ok(by.get(L).some((row) => row.name === "Bit"), "one with no place of its own is with him");
   assert.ok(holdOf(by.get(Y)) > holdOf(by.get(L)) && holdOf([]) === 0 && holdOf(by.get(Y)) <= 100);
   assert.deepEqual([...hisPlaces({}, {}).by], []);
+});
+
+test("the three buttons of his own: each there only when it has something behind it", () => {
+  const map = { provinces: [{ id: Y, country: UK, people: 5.39e6 }, { id: L, country: UK, people: 8.67e6 }], find: (name) => (name === "London" ? { lng: -0.1, lat: 51.5, name, spot: false } : null), provinceAt: () => L };
+  const plain = hisSide({ schedule: { settings: { home: "London" } } }, map, { date: "2016-07-21" });
+  assert.deepEqual(plain.layers.map((one) => one.key), ["yours"]);
+  assert.equal(plain.home, L);
+  assert.equal(plain.layers[0].value(Y), null, "nothing of his is nothing, never a nought");
+  assert.deepEqual(plain.view(Y), { his: [] });
+  const side = hisSide({ ...led("George Osborne"), votes: [{ id: "eu-referendum-2016", result: { side: "Remain" } }], schedule: { settings: { home: "London" } }, simulationRules: "His mind comes back from 2115.",
+    household: { cults: [{ name: "The Dawn", members: [], followers: { began: "2016-07-21", by: { [Y]: 20000 } } }] } }, map, { date: "2016-07-21" });
+  assert.deepEqual(side.layers.map((one) => [one.key, one.only]), [["yours", "him"], ["faith", "him"], ["history", "him"]]);
+  assert.equal(side.layers[1].say(side.layers[1].value(Y)), "20,000");
+  assert.deepEqual([side.view(Y).faith, side.view(Y).history.value], [{ n: 20000, word: "A hall in every town" }, 26]);
+  assert.equal(side.layers[2].say(20), "Changing, 20%");
 });

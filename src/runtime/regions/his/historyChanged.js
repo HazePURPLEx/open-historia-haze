@@ -54,10 +54,12 @@ export const historyOfProvince = (world, { country, robots = 0, followers = 0, p
   return { value: Math.min(100, why.reduce((sum, one) => sum + one.by, 0)), why };
 };
 
-// What his Advisor is told of the places being talked of, where any has changed: it always knows how things went the first time.
-// "" for a player who remembers nothing (foresight.js), or where all is as it was.
+// What his Advisor is told, where any of `places` ([{ name, why }]) has left the history it knows: it always knows how things went
+// the first time, and gives odds on what follows from what has changed. "" for a player who remembers nothing (foresight.js), and
+// where all has gone as it did. The Advisor's alone: a skip is never told that anybody remembers another way.
 export const historyLine = (places, { remembers = false } = {}) => {
-  const moved = remembers ? list(places).filter((place) => place.value >= HISTORY_WORDS[0][0]).slice(0, 3) : [];
+  const moved = remembers ? list(places).filter((place) => list(place?.why).length).slice(0, 3) : [];
   if (!moved.length) return "";
-  return `How far history still holds: ${moved.map((place) => `${place.name}, ${historyWord(place.value).toLowerCase()} (${place.why.slice(0, 2).map((one) => one.what).join("; ")})`).join(" · ")}. You always know how it went the first time. Of these places say so, and give odds, not a promise.`;
+  return `[History Changed] ${moved.map((place) => `${place.name}: ${place.why.slice(0, 3).map((one) => one.what).join("; ")}`).join(" · ")}. You both know how it went the first time, and that still holds for everything these don't touch. For what follows from them, say how it went then and give odds now, not a promise.`;
 };
+export const advisorHistoryBlock = (world, { date = "", home = "", remembers = false } = {}) => (remembers && home ? historyLine([{ name: home, why: historyOfCountry(world, home, date) }], { remembers }) : "");
