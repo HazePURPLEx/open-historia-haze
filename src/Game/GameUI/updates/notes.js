@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    // runtime/wars.js, warsTold.js (the one plan, piece 4; HazePURPLEx said yes on 2026-12-22).
+    id: "2026-12-wars-that-play-out",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Wars play out by themselves",
+      items: [
+        "Every country has a real army now, by its true size in 2016. When a war starts, the game works it out day by day: who's stronger, who comes to help, and who has had enough.",
+        "It's the same war however you skip, and there's no luck in it.",
+        "Your Actions beat all of it. Write that a city falls or that a war ends, and it does. The war goes on from there.",
+        "Allies bound by treaty come in by themselves, each when their army can get there. Nobody enters a country with nuclear weapons unless you write it.",
+        "Politics has a Wars page: who's winning, why, and what happened. Land being fought over is striped on the map. This takes the place of the War Room.",
+      ],
+    }],
+  },
   // The country's fifteen numbers (runtime/countryParts.js, countrySums.js), its page and the "what changed" card (HazePURPLEx,
   // 2026-12-22: "pretty much yes to all").
   {
