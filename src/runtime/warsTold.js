@@ -51,7 +51,7 @@ const some = (names, world, most = 3) => {
 const happened = (war, { from = "", to = "" } = {}, { most = NEWS, world = {} } = {}) => {
   const rows = war.fight.news.filter((one) => (!from || compareGameDates(one.date, from) > 0) && (!to || compareGameDates(one.date, to) <= 0));
   const came = rows.filter((one) => one.did === "joined"), ground = rows.filter((one) => ["took", "freed"].includes(one.did)), rest = rows.filter((one) => ["asked", "ended", "began", "left"].includes(one.did));
-  const first = came[0] ? [{ date: came[0].date, order: 1, text: `${some(came.map((one) => one.who), world)} came in on ${leadsOf(war)[came[0].side]}'s side${came.length > 1 ? `, the last on ${day(came.at(-1).date)}` : ""}` }] : [];
+  const first = came[0] ? [{ date: came[0].date, order: 1, text: `${some(came.map((one) => one.who), world)} came in on ${leadsOf(war)[came[0].side]}'s side`, last: came.at(-1).date === came[0].date ? "" : came.at(-1).date }] : [];
   const places = Math.max(1, most - rest.length - first.length);
   // A capital always, then the first and the newest.
   const kept = ground.length <= places ? ground : [...new Set([...ground.filter((one) => one.capital), ground[0], ...ground.slice(-places)])].slice(0, places);
@@ -59,7 +59,7 @@ const happened = (war, { from = "", to = "" } = {}, { most = NEWS, world = {} } 
   const lines = [...rest.map((one) => ({ date: one.date, order: one.did === "began" ? 0 : 3, text: said[one.did](one) })), ...first,
     ...kept.map((one) => ({ date: one.date, order: 2, text: `${one.who} ${one.did === "freed" ? "took back" : "took"} ${one.place}${one.capital ? ", the capital" : ""}` }))]
     .sort((a, b) => compareGameDates(a.date, b.date) || a.order - b.order);
-  return { lines: lines.map((one) => `${day(one.date)}: ${one.text}`), more: ground.length - kept.length, rows };
+  return { lines: lines.map((one) => `${day(one.date)}${one.last ? ` to ${day(one.last)}` : ""}: ${one.text}`), more: ground.length - kept.length, rows };
 };
 
 // --- To the story ---------------------------------------------------------------------------------------------------------

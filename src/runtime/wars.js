@@ -210,8 +210,10 @@ const monthOf = (world, war, side, { lost, of }, date) => {
   const how = standingOf(war.fight, side, date), other = leadsOf(war)[1 - side], months = Math.round(diffGameDays(war.startedDate, date) / 30);
   const down = (stat, size, what) => ({ stat, way: "down", size, kind: "heals", what, date });
   if (lost) return [down("leader", LAND.find(([most]) => lost / of <= most)[1], `${other} holds some of its land`), ...["order", "growth", "safety", "trade"].map((part) => down(part, "medium", "The war at home")), down("unity", "small", "The war at home")];
+  // (Every other month: seven months of losing far away bring down a leader who stands where Britain's does.)
+  if (months % 2) return [];
   if (how === "losing") return [down("leader", "medium", `Losing the war with ${other}`)];
-  return how === "even" && !isQuiet(war, date) && months % 2 === 0 ? [down("leader", "small", `The war with ${other} goes nowhere`)] : [];
+  return how === "even" && !isQuiet(war, date) ? [down("leader", "small", `The war with ${other} goes nowhere`)] : [];
 };
 const take = (world, id, holder, owner) => {
   const owners = { ...world.regionOwnershipOverrides, [id]: holder }, sovereigns = { ...world.regionSovereigntyOverrides };

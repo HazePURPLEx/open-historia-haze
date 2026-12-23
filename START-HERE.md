@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **23 Dec · Wars that play out (piece 4).** A war is worked out by the game day by day (`src/runtime/wars.js`, a step of `countryDays.js`), with 202 real armies and no luck; his Action beats all of it. The story tells what came of it and writes `army` lines. Politics has a Wars page. In a game played as one person the War Room and the old war engine are off. [Report](docs/integration/wars-that-play-out/README.md).
 - **23 Dec · What people want (piece 3).** Everyone he knows is after one thing of their own, kept on their card, and can owe him (`src/runtime/wants.js`). A skip gives a want only to someone with none; his word changes any. JAX wants nothing. [Report](docs/integration/what-people-want-built/README.md).
 - **23 Dec · How Britain is doing (piece 3).** Fifteen numbers under five headlines, moved by the news, by him and by each other (`src/runtime/countryParts.js`, `countrySums.js`), with a page under Politics. New shared pieces: the "what changed" card (`src/runtime/whatChanged.js`, a row in `SYSTEMS`) and the count of what waits for him (`src/runtime/waiting.js`). [Report](docs/integration/the-country/README.md).
 - **22 Dec · Businesses by the month (piece 2, B-49).** Every business does its books on the 1st, 8th, 15th and 22nd (`src/runtime/businessDays.js`), so it comes to the same however he skips. [Report](docs/integration/business-by-the-month/README.md).
