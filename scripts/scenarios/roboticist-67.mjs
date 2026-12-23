@@ -2,6 +2,7 @@
 // node scripts/scenarios/roboticist-67.mjs
 import fs from "node:fs";
 import JSZip from "jszip";
+import { samePerson } from "../../src/runtime/leadersChanged.js";
 import { peopleAt, provinceAt, tableProvince } from "../../src/runtime/regions/provinces.js";
 import { SYSTEMS } from "./systems-of-2016.mjs";
 import { warsForWorld } from "./wars-of-2016.mjs";
@@ -35,6 +36,11 @@ for (const [type, countries] of Object.entries(SYSTEMS)) for (const country of c
   const actor = actors[country];
   if (!actor) throw new Error(`No such country: ${country}`);
   actor.politicalSystem = { ...actor.politicalSystem, type };
+}
+// (One man under two spellings, "King Salman" and "Salman", is written once.)
+for (const actor of Object.values(actors)) {
+  const state = actor.government?.headOfState, name = (one) => (typeof one === "string" ? one : one?.name || "");
+  if (name(state) && name(actor.leader) && name(state) !== name(actor.leader) && samePerson(name(state), name(actor.leader))) actor.leader = state;
 }
 for (const country of ["Norway", "New Zealand", "Grenada"]) actors[country].leader = actors[country].government.headOfGovernment;
 
