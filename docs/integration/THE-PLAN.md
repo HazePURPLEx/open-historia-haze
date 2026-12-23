@@ -1,5 +1,7 @@
 # Rise to power: the one plan
 
+> **23 December, 03:33: the map comes first.** He wants the game built round it. The project, its pictures and who does what: [the-map/README.md](the-map/README.md). Where that page and this one differ, that one is right. The order of building below goes on after it, on top of the map.
+
 **22 December 2026. Written by Claude A from all six plans, after a review by all three.** Where a plan and this page differ, **this page is right**. Nothing here was built when it was written.
 
 | Part | Its plan, on this branch | Who keeps it |
