@@ -4,7 +4,7 @@
 //   from    [{ on: "2016-05-06", … }]: from that day, whatever happened. So it says nothing of how anything went
 //   after   { "<vote id>": { "<side that won>": { … } } }: once that vote is settled in THIS game; "*" for whoever won
 //
-// Each is what changes of the person: role, wants, stuck, weight. Who leads a country is never here: that is the country's own record
+// Each is what changes of the person: role, wants, stuck, weight, leadsParty. Who leads a country is never here: that is the country's own record
 // (known.js). Pure.
 const EU = "eu-referendum-2016", MAYOR = "london-mayor-2016", WHITE_HOUSE = "us-president-2016", MP = "MP", STILL = "He has just lost London";
 const heathrow = { wants: "No third runway at Heathrow", stuck: "His own government wants one" };
@@ -38,7 +38,7 @@ export const LATER = Object.freeze({
   "fr-hollande": { from: [{ on: "2017-05-20", role: "President until 2017", weight: 3, wants: "To be judged kindly", stuck: "It's early" }] },
   "fr-valls": { from: [{ on: "2016-04-15", wants: "Work rules that let firms hire and fire more freely", stuck: "The unions are in the streets" }] },
   "fr-lepen": { from: [{ on: "2017-05-20", wants: "France out of the euro", stuck: "Most of France isn't sure" }] },
-  "fr-sarkozy": { from: [{ on: "2016-12-01", role: "President until 2012", weight: 2, wants: "To be listened to", stuck: "He has said a great deal already" }] },
+  "fr-sarkozy": { from: [{ on: "2016-12-01", role: "President until 2012", leadsParty: false, weight: 2, wants: "To be listened to", stuck: "He has said a great deal already" }] },
   "fr-juppe": { from: [{ on: "2016-12-01", wants: "A right that sounds like him", stuck: "Louder ones are on offer" }] },
   "fr-martinet": { from: [{ on: "2017-05-20", role: "Once an adviser at the Élysée", weight: 2, wants: "A job where the telephone rings", stuck: "She knows too much to be hired and too much to be ignored" }] },
 

@@ -30,7 +30,11 @@ import { asOf } from "./later.js";
 import { RUSSIA } from "./russia.js";
 import { SAUDI_ARABIA } from "./saudi.js";
 
-const CASTS = Object.freeze({ "United Kingdom": BRITAIN, "United States": AMERICA, France: FRANCE, Germany: GERMANY, China: CHINA, Russia: RUSSIA, "Saudi Arabia": SAUDI_ARABIA });
+// Who leads a party there, as they did on the first day (`leadsParty`). Whoever leads the country leads its own; and once the record, or a
+// vote of his, says somebody else does, they do (races.js partyLeader).
+const LEAD = new Set(["gb-corbyn", "gb-farage", "gb-sturgeon", "gb-farron", "fr-lepen", "fr-melenchon", "fr-bayrou", "de-merkel", "de-gabriel", "de-petry", "de-wagenknecht", "fr-sarkozy", "ru-medvedev", "ru-zyuganov", "ru-zhirinovsky"]);
+const marked = (cast) => Object.freeze(cast.map((one) => (LEAD.has(one.id) ? { ...one, leadsParty: true } : one)));
+const CASTS = Object.freeze({ "United Kingdom": marked(BRITAIN), "United States": AMERICA, France: marked(FRANCE), Germany: marked(GERMANY), China: CHINA, Russia: marked(RUSSIA), "Saudi Arabia": SAUDI_ARABIA });
 export const COUNTRIES_WITH_A_CAST = Object.freeze(Object.keys(CASTS));
 // Everyone in a country as they are on a day; as they were on the first, for no day. `votes`: { "<vote id>": the side that won }.
 export const castOf = (country, date = "", votes = {}) => { const cast = CASTS[country] || []; return date ? cast.map((one) => asOf(one, date, votes)) : cast; };

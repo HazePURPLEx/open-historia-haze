@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runDays } from "./countryDays.js";
 import { leaderOf } from "./leadersChanged.js";
-import { electionOf, hisSeats, ladderOf, raceFor, seatsText, withElectionCalled, withStand } from "./races.js";
+import { electionOf, hisSeats, ladderOf, partyLeader, raceFor, seatsText, withElectionCalled, withStand } from "./races.js";
 import { voteNight } from "./regions/index.js";
 import { advisorVotesBlock, fileVoteReply, normalizeVotes, openVotes, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, weighed } from "./votes.js";
 
@@ -134,4 +134,31 @@ test("a law of the record moved the election: a vote he has a hand in moves with
   const byPolity = { ...pushed.politicalActors.byPolity, [GB]: { ...pushed.politicalActors.byPolity[GB], government: { ...pushed.politicalActors.byPolity[GB].government, nextElection: { status: "scheduled", kind: "legislative", earliestDate: "2017-06-08", latestDate: "2017-06-08" } } } };
   const open = openVotes({ ...pushed, politicalActors: { byPolity } }, at).filter((one) => one.race);
   assert.equal(open.length, 1); assert.equal(open[0].date, "2017-06-08"); assert.equal(open[0].pushes.length, 1);
+});
+
+test("whoever wins has somebody to lead it: a party another leads, and an office he left empty", () => {
+  // Labour win under somebody else: whoever leads Labour has the job, and not the one who lost.
+  const pushed = fileVoteReply(game(), Array.from({ length: 6 }, (_, n) => `[PUSH] vote: General election | side: Labour | size: huge | what: tour ${n}`).join("\n"), { ...at, date: "2020-05-01" }).world;
+  assert.equal(partyLeader(pushed, GB, "Labour Party", "2020-05-01"), "Jeremy Corbyn");
+  const won = runDays(pushed, { from: "2020-05-01", to: "2020-05-07", beats });
+  assert.equal(leaderOf(won.world, GB).name, "Jeremy Corbyn"); assert.match(won.events[0].description, /Jeremy Corbyn becomes Prime Minister/);
+  // The record's word goes before who led it when the game began; and nobody who has died comes in.
+  const record = (patch) => ({ ...pushed, politicalActors: { byPolity: { ...pushed.politicalActors.byPolity, [GB]: { ...pushed.politicalActors.byPolity[GB], ...patch } } } });
+  assert.equal(partyLeader(record({ parties: parties.map((party) => (party.id === "labour-party" ? { ...party, leader: { name: "Denise Okafor" } } : party)) }), GB, "Labour Party", "2020-05-01"), "Denise Okafor");
+  assert.equal(partyLeader(record({ died: ["Jeremy Corbyn"] }), GB, "Labour Party", "2020-05-01"), "");
+  // He led it, won, and gave both up: the next election fills the office, by its own title.
+  const led = withStand(game(), { for: "party", party: "Conservatives", size: "wins" }, { ...at, date: "2020-04-01", mayWin: true }).world;
+  const his = runDays(led, { from: "2020-03-31", to: "2020-04-02", beats }).world;
+  assert.equal(leaderOf(his, GB).name, player);
+  const left = withStand(withStand(his, { do: "resign", for: "party" }, { ...at, date: "2020-04-03" }).world, { do: "resign", for: "country" }, { ...at, date: "2020-04-03" }).world;
+  assert.equal(leaderOf(left, GB).name, "");
+  const after = runDays(left, { from: "2020-05-01", to: "2020-05-07", beats }).world;
+  assert.ok(leaderOf(after, GB).name && leaderOf(after, GB).name !== player); assert.equal(leaderOf(after, GB).title, "Prime Minister");
+});
+
+test("nobody stands in an election that has been", () => {
+  const byPolity = { ...game().politicalActors.byPolity, France: { politicalSystem: { type: "presidential_republic", representation: "electoral" }, parties: [{ id: "a", name: "Socialist Party", support: { percent: 40 } }, { id: "b", name: "The Republicans", support: { percent: 45 } }], leader: { name: "François Hollande", title: "President" }, government: { headOfState: "François Hollande", rulingPartyIds: ["a"], nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2017-05-07", latestDate: "2017-05-07" } } } };
+  const world = { ...game(), politicalActors: { byPolity } };
+  assert.ok(raceFor(world, { for: "country", country: "France" }, at).race);
+  assert.match(raceFor(world, { for: "country", country: "France" }, { ...at, date: "2020-10-18" }).problem, /No election has a day in France yet/);
 });
