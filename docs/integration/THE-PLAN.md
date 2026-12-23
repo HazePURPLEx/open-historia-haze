@@ -76,6 +76,7 @@ You play each piece before the next one of that Claude's starts.
 | **3** | **The country:** 15 stats for Britain, its tab, the "what changed" page | **What people want** | Open a company and watch Britain move. Help somebody, and be owed |
 | **4** | **Pull the strings in Britain:** politicians, laws that last, your standing | **Wars that play out:** first one, then all, and the Wars tab | Get a minister in your pocket. Watch a war you never touched |
 | **5** | **Stand, win, be in charge** | **Companies in other countries, contracts, lending** | Run Britain. Feed its hospitals, and threaten to stop |
+| **5b** | **Real regions:** Britain's 12 on the map, click one and it pops out. Then the simple rule for every country. Whoever is free first ([regions/plan.md](regions/plan.md)) | | Open a factory in Yorkshire and watch Yorkshire. Win a vote region by region |
 | **6** | **America, Brussels, France, Germany** | **Your part in a war:** help, orders, your own army | Pick a president. Send your people somewhere |
 | **7** | **China, Russia, Saudi Arabia,** then the light way everywhere else | **Owning an industry:** buying firms with their people, the chain | Rise through a royal court |
 | **8** | **Movements, and taking a country** | What the last pieces leave | Take one |
