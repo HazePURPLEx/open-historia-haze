@@ -42,13 +42,15 @@ as it stood that day, and the country has the people who work for him by then. 9
 - **Already in the trunk:** the Advisor was told what a business makes without what its directors, his home's people and its suppliers do for it. It's told what the card says now.
 
 ## Checks
-- 9 tests of its own; 3,220 in the 306 files that touch it, where the one that fails is `projection.test.js`, as in the trunk.
+- 9 tests of its own; 3,237 in the 307 files that touch it, where the one that fails is `projection.test.js`, as in the trunk.
 - Whole skips with a stand-in AI: 60 days in one and in two, and 90 with a war the story began, the same to the penny. A quiet country's skip is the trunk's to the letter.
-- C2: 360 made-up cases cut different ways, and 234 quiet ones the same as the trunk to the byte.
-- **The AI:** not one character more, by `prompt-size.mjs` on a real save (263,594 a skip, 245,404 an Advisor message, both as in the trunk). No request more.
+- C2's own runs, on the version with her finds put right: 120 made-up cases cut different ways, none differ; 135 quiet ones, the same as the trunk to the byte.
+- **The AI:** not one character more, by `prompt-size.mjs` on a real save (263,594 a skip, 245,404 an Advisor message, both as in the trunk). No request more. Only the
+  figure for what a business makes is the card's now.
 - **Money:** only his businesses' takings, by the rule above. **Saves:** nothing new is kept.
 
 ## Worth knowing
 - **Time:** the days are gone through twice more a skip. A month costs a fraction of a second. A year with four wars, one of them where he trades, costs about 9 seconds more.
 - The story is told the figures his businesses will come to before it writes. If the same skip brings a boom, they end a little higher than it said.
 - An app whose people cost more than they bring in loses more in good times, as it does whenever it grows. That is the app's price, not this.
+- Beside it, for the skip: what his units are is told in whole phrases of his own words ("Robots built from the plans I stole"), never half of one. No longer than before.
