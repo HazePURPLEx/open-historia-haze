@@ -1,17 +1,25 @@
 /*! Open Historia — taking a country, on the Power screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // He demands it, with something behind him (runtime/takeover.js, races.js kind "rule"): what that is today, how steady the country is, and
-// how they would answer, all before he presses. Nothing is lost by asking: if they hold out, he can ask again.
+// how they would answer, all before he presses. He may say what follows if they refuse: it is worth as much as what it rests on and as his word,
+// and it is what holds them off him (runtime/standoff.js).
 import React, { useState } from "react";
 import { withThe } from "../../../runtime/hisOffice.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { addGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { canMarchOn } from "../../../runtime/hisPart.js";
 import { takenByArmy } from "../../../runtime/leadersChanged.js";
 import { raceFor, withStand } from "../../../runtime/races.js";
-import { behindHim } from "../../../runtime/takeover.js";
+import { behindRace, howNow, threatOpen } from "../../../runtime/standoff.js";
+import { answerOf, THREATS, TO_DO_IT } from "../../../runtime/takeover.js";
 import { openVotes, sharesOf } from "../../../runtime/votes.js";
 import { useSaid } from "./useSaid.js";
 
 const FRONTS = 5; // names to put in front of it
+// What he says follows if they refuse, of what he has something for.
+function OrElse({ can, value, onChange }) {
+  return <label><span>Or else</span><select value={value} onChange={(event) => onChange(event.target.value)}><option value="">Nothing. Just the demand</option>{can.map((key) => <option key={key} value={key}>{THREATS[key].name}</option>)}</select></label>;
+}
+// What they have done to him for it so far.
+const Hits = ({ hits }) => (hits?.length ? <div className="oh-take-hits">{hits.map((one) => <p key={one.date}><b data-no-translate>{formatGameDateReadable(one.date, "D MMM")}</b> <span data-no-translate>{one.what}</span></p>)}</div> : null);
 const taken = (world, country) => takenByArmy(world).includes(country) || (world?.votes || []).some((entry) => entry?.race?.kind === "rule" && entry.race.him && entry.race.country === country && entry.result?.side === entry.race.who);
 
 // What is behind him, against how steady they are.
@@ -25,7 +33,7 @@ function Behind({ behind }) {
 
 export function TakePart({ world, place, when, player, round, leads, front, mine, names }) {
   const { date } = when, { busy, error, write } = useSaid({ player, date, round });
-  const [open, setOpen] = useState(false), [who, setWho] = useState(""), [as, setAs] = useState("");
+  const [open, setOpen] = useState(false), [who, setWho] = useState(""), [as, setAs] = useState(""), [threat, setThreat] = useState("");
   const change = (name) => void write((now) => withStand(now, { for: "rule", country: place, front: name }, when));
   if (leads) return front || taken(world, place) ? <article className="ohc-card oh-stand">
     <small>Who fronts it</small>
@@ -33,18 +41,25 @@ export function TakePart({ world, place, when, player, round, leads, front, mine
     <div className="oh-person-press">{front && <button type="button" disabled={busy} onClick={() => change(player)}>Lead it yourself</button>}{mine.filter((name) => name !== front).slice(0, FRONTS).map((name) => <button type="button" key={name} disabled={busy} data-no-translate onClick={() => change(name)}>{name}</button>)}</div>
     {error && <p className="oh-war-error" role="alert">{error}</p>}
   </article> : null;
-  const made = openVotes(world, when).find((vote) => vote.race?.kind === "rule" && vote.country === place), row = { for: "rule", country: place, front: who, as };
-  const { behind, answer, problem } = made ? { behind: behindHim(world, place, { date, player, as: made.race.as }) } : open ? raceFor(world, row, when) : {};
-  const armed = Boolean(made) && behind.rows.some((one) => one.key === "guns" && one.got > 0) && canMarchOn(world).includes(place);
+  const made = openVotes(world, when).find((vote) => vote.race?.kind === "rule" && vote.country === place), row = { for: "rule", country: place, front: who, as, threat };
+  const { behind, answer, problem } = made ? { behind: behindRace(world, made.race, date) } : open ? raceFor(world, row, when) : {};
+  const armed = Boolean(made) && behind.rows.some((one) => one.key === "guns" && one.got > 0) && canMarchOn(world).includes(place), how = made ? howNow(world, made.id, date, when.beats) : "", now = how && answerOf({ how }).now;
+  // (What he threatened, still to be done: of the one that stands, or of one they refused not long ago.)
+  const said = threatOpen(world, place, date), act = said && <div className="oh-person-press"><button type="button" data-strong="" disabled={busy} onClick={() => void write((then) => withStand(then, { do: "act", for: "rule", country: place }, when))}>{THREATS[said.race.threat].act}</button></div>;
   const identities = (world?.character?.identities || []).map((one) => one.name).filter(Boolean);
   return <article className="ohc-card oh-stand">
     <small>Take it</small>
     {made ? <>
       <div className="pol-line"><span><b><span>You&apos;ve demanded</span> <span data-no-translate>{withThe(names(place))}</span></b><em data-no-translate>{sharesOf(made, world).map((side) => `${side.name} ${side.share.toFixed(1)}`).join(", ")}</em></span>
-        <b><span data-no-translate>{formatGameDateReadable(made.date, "D MMM")}</span> <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule" }, when))}>Call it off</button></b></div>
+        <b><span data-no-translate>{formatGameDateReadable(made.date, "D MMM")}</span> <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule", country: place }, when))}>Call it off</button></b></div>
+      <p><b>{now}</b></p>
+      <Hits hits={made.race.hits} />
       <div className="oh-take"><Behind behind={behind} /></div>
-      <p>Ahead on the day and it&apos;s yours. Bring more before then, or make them more afraid.{armed ? " " : ""}{armed && <span>If they hold out, you can ask again, or send your army in under Wars.</span>}</p>
+      {made.race.done ? <p><span>You did what you said.</span> <span>{THREATS[made.race.threat].done}</span></p> : made.race.threat ? <><p><span>You said what follows if they refuse.</span> <span>{THREATS[made.race.threat].name}</span>. <span>Do it now and they feel it, but it won&apos;t hold them off you any more.</span></p>{act}</>
+        : behind.can.length > 0 && <div className="oh-stand-ask oh-take"><OrElse can={behind.can} value="" onChange={(key) => key && void write((then) => withStand(then, { for: "rule", country: place, threat: key }, when))} /></div>}
+      {how !== "gives" && <p>Ahead on the day and it&apos;s yours. Bring more before then, or make them more afraid.{armed ? " " : ""}{armed && <span>If they hold out, you can ask again, or send your army in under Wars.</span>}</p>}
     </> : <>
+      {said && <div className="oh-take-said"><p><b>They refused, and you said what would follow.</b> <span>{THREATS[said.race.threat].name}</span>. <span>Do it by</span> <span data-no-translate>{formatGameDateReadable(addGameDays(said.result.date, TO_DO_IT), "D MMM")}</span><span>, or next time they&apos;ll think you&apos;re bluffing.</span></p>{act}</div>}
       <p>Vote or no vote. You demand it, with something behind you: people in the streets, robots, money they owe, things they need.</p>
       <div className="oh-person-press"><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Not now" : "What have I got behind me?"}</button></div>
       {open && problem && <p>{problem}</p>}
@@ -52,6 +67,7 @@ export function TakePart({ world, place, when, player, round, leads, front, mine
         <Behind behind={behind} />
         <p><b>{answer.says}</b></p>
         <div className="oh-stand-ask">
+          {behind.can.length > 0 && <OrElse can={behind.can} value={threat} onChange={setThreat} />}
           {mine.length > 0 && <label><span>Who fronts it</span><select value={who} onChange={(event) => setWho(event.target.value)}><option value="">You</option>{mine.map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label>}
           {identities.length > 0 && <label><span>In whose name</span><select value={as} onChange={(event) => setAs(event.target.value)}><option value="">Your own</option>{identities.map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label>}
         </div>

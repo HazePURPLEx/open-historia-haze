@@ -103,6 +103,10 @@
 .oh-take { margin-top: .6rem; }
 .oh-power .oh-take > p { margin: .7rem 0; }
 .oh-power .oh-take p b { color: var(--ink); }
+.oh-power .oh-stand > p b, .oh-power .oh-take-said b, .oh-power .oh-take-hits b { color: var(--ink); }
+.oh-take-hits { border-left: 2px solid #f28b82; margin: .7rem 0; padding-left: .9rem; }
+.oh-power .oh-take-hits p { margin: .3rem 0; }
+.oh-take-said { border-bottom: 1px solid var(--line); margin-bottom: .9rem; padding-bottom: .9rem; }
 
 @media (max-width: 760px) {
   .oh-power .ohc-header { padding: .8rem 4rem .8rem 1rem; }
