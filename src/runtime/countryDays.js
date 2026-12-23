@@ -8,8 +8,8 @@
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
 //
-// `given`: what the skip's answer and his Actions did, each on its own day: { pushes, stats, leaders, staff, wars, told, settled }. `leaders`:
-// who came to lead a country in the story. `staff`: who works for him after each count of his companies' books (businessDays.js). `wars`: what it did to a war (wars.js); `regions`: to one place alone, and what it
+// `given`: what the skip's answer and his Actions did, each on its own day: { stands, pushes, stats, leaders, staff, wars, told, settled }. `leaders`:
+// who came to lead a country in the story. `stands`: what he stands for, or gives up (races.js). `staff`: who works for him after each count of his companies' books (businessDays.js). `wars`: what it did to a war (wars.js); `regions`: to one place alone, and what it
 // built, took away and bombed (regions/days.js); `land` is the map's own, for them. `told`: results the AI was already given as facts, which stay as they were told unless
 // a line of his Action names that very vote. `settled`: results this skip's own events have told, which stay whatever else.
 // One before the first day counts from it, and one with no day, or past the last, on the last. `fired`: the game's record of its
@@ -32,8 +32,8 @@ import { warsDay } from "./wars.js";
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
 const STEPS = [warsDay, statsDay, votesDay, regionsDay, followersDay];
-const BY_DAY = ["pushes", "stats", "leaders", "staff", "wars", "regions"];
-const NONE = Object.freeze({ pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
+const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
+const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
 
 export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null } = {}) => {
@@ -47,7 +47,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
   const due = new Map();
   for (const part of BY_DAY) for (const row of list(given[part])) {
     const date = dayOf(row);
-    if (!due.has(date)) due.set(date, { pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
+    if (!due.has(date)) due.set(date, { stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
     due.get(date)[part].push({ ...row, date });
   }
   for (let n = 0; n <= days; n += 1) {

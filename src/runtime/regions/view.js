@@ -27,6 +27,7 @@ import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
 import { leadsOf, liveWars, sideIn } from "../wars.js";
+import { coloursOf } from "../votes.js";
 import { warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
@@ -99,6 +100,14 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
     key: stat.key, name: stat.button || stat.name, kind: stat.kind, countries: null, worse: Boolean(stat.worse), value: value(stat), say: stat.say, short: stat.short,
   }));
   for (const from of realCountries()) for (const { vote, here } of votesHere(world, countryNowOf(world, from), from, { date: on, beats })) {
+    // More than two that could win: each province in the colour of whoever is ahead in it, by how far.
+    if (vote.sides.filter(({ rest }) => !rest).length > 2) {
+      const lead = (id) => { const shares = here.at.get(id); if (!shares) return null; const [one, two] = [...shares].sort((a, b) => b.share - a.share); return { name: one.name, by: one.share - (two?.share || 0) }; }, called = (name) => vote.sides.find((side) => side.name === name)?.short || name;
+      const main = vote.sides.filter(({ rest }) => !rest), ahead = new Set([...here.at.keys()].map((id) => lead(id).name));
+      layers.push({ key: `vote:${vote.id}`, name: vote.name, kind: "sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => called(name)), ahead: main.flatMap(({ name }, at) => (ahead.has(name) ? [at] : [])), ...coloursOf(vote, world), over: Boolean(vote.result), when: vote.result?.date || vote.date,
+        value: (id) => { const one = lead(id); return one && { side: main.findIndex(({ name }) => name === one.name), by: one.by }; }, say: ({ side, by }) => `${main[side] ? called(main[side].name) : "Others"} by ${percent(by)}`, short: ({ by }) => percent(by) });
+      continue;
+    }
     const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length;
     layers.push({
       key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => name), ...(vote.colours ? { colours: vote.colours } : {}), ...(realVote(from, vote.id)?.electors ? { whole: true } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
@@ -130,8 +139,8 @@ const rowsOf = (world, id, figures, { date, beats }) => {
   for (const { vote, here: votes } of votesHere(world, figures.country, from, { date, beats })) {
     const shares = votes.at.get(id);
     if (!shares) continue;
-    const { name, share } = aheadIn(shares), sent = electorsOf(world, vote, from)?.each.get(id);
-    rows.push({ key: `vote:${vote.id}`, name: vote.result ? vote.name : `The question now: ${vote.name}`, say: `${name} ${percent(share)}`, change: "", all: [...shares.map((side) => ({ name: side.name, say: percent(side.share) })), ...Object.entries(sent || {}).map(([side, n]) => ({ name: `Electors for ${side}`, say: String(n) }))] });
+    const { name: whoever, share } = aheadIn(shares), tally = electorsOf(world, vote, from), sent = tally?.each.get(id), called = (side) => vote.sides.find((one) => one.name === side)?.short || side, name = called(whoever);
+    rows.push({ key: `vote:${vote.id}`, name: vote.result ? vote.name : `The question now: ${vote.name}`, say: `${name} ${percent(share)}`, change: "", all: [...(vote.race ? [...shares].sort((a, b) => b.share - a.share) : shares).filter((side) => side.share > 0).map((side) => ({ name: called(side.name), say: percent(side.share) })), ...Object.entries(sent || {}).sort((a, b) => b[1] - a[1]).map(([side, n]) => ({ name: `${tally.unit === "seats" ? "Seats" : "Electors"} for ${called(side)}`, say: String(n) }))] });
   }
   return rows;
 };

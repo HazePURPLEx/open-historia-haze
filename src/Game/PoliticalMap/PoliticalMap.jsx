@@ -17,6 +17,8 @@ import { changedSince, countryView2, mapLayers, provincesOf, provinceView } from
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
+import { countriesHeLeads } from "../../runtime/leadersChanged.js";
+import { elects } from "../../runtime/races.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
@@ -32,6 +34,7 @@ import { Player } from "./Player.jsx";
 import { onFlyFlat, onStrikeFlat } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
+import { SpendHere } from "./SpendHere.jsx";
 import { WarBox } from "./WarBox.jsx";
 import { partsOf } from "../../runtime/hisPart.js";
 import { coloursOf } from "./warScene.js";
@@ -50,6 +53,7 @@ const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25;
 const dateOf = (game) => String(game?.gameDate ?? "");
+const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
 // `covered`: a panel has the bottom of a phone's screen, where the card would be. `drawer`: how wide the one open on the right is.
 // `events`: the Events panel is open, on the left.
@@ -63,6 +67,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
 
   const date = useRuntimeState("game", dateOf) || "", find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
   const provinces = useMemo(() => (world ? provincesOf(world) : []), [world]);
+  // The countries that are his to run.
+  const player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, led = useMemo(() => (world && player ? countriesHeLeads(world, player) : []), [world, player]);
   // Who holds what today; and, while he watches days gone by, who held it the day before the first of them.
   const today = useMemo(() => buildModel(shapes, provinces, BUILT), [shapes, provinces]);
   // What the numbers ask of the screen: the day, the calendar's events (for the votes), and where a place is (for what is his).
@@ -90,6 +96,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     });
   }, [every, model, land, hurt]);
   const night = watch?.kind === "vote" ? watching.night.slice(0, watch.at) : null, showing = night ? votes.find(({ id }) => id === watch.id)?.key : day ? "" : open.layer;
+  // (A party by its short name.)
+  const called = (name) => watching.night[0]?.soFar.find((side) => side.name === name)?.short || name;
   const chosen = spreads.find(({ layer }) => layer.key === showing) || null, seen = watch?.kind === "vote" ? watch.at : -1;
   // While a vote is counted, only the regions that are in have a colour.
   const on = useMemo(() => { if (!chosen?.spread || seen < 0) return chosen; const known = new Set(watching.night.slice(0, seen).map(({ id }) => id)); return { ...chosen, shade: (province) => (known.has(province.id) ? chosen.shade(province) : UNKNOWN) }; }, [chosen, seen, watching.night]);
@@ -228,7 +236,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => choose({ layer: key })}>{name}</button>)}
       </div>}
       {on && <MapKey on={on} />}
-      {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${night[night.length - 1].ahead}` : "", won: wonBy(night.at(-1), watching.night), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={() => { wide.current = false; watching.stop(); }} />
+      {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${called(night[night.length - 1].ahead)}` : "", won: called(wonBy(night.at(-1), watching.night)), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={() => { wide.current = false; watching.stop(); }} />
         : !land && <>
           {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
@@ -245,7 +253,10 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
+        {pick && !watch && <SpendHere key={pick} world={world} id={pick} date={date} player={player} round={round} />}
+        {pick && !watch && elects(world, land) && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: "standing", stand: view.name })}>Stand here</button>}
         {!pick && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: land === home ? "standing" : "politicians" })}>Power</button>}
+        {!pick && led.includes(land) && <button type="button" className="oh-flat-more" onClick={() => openPower({ place: land, tab: "votes" })}>Make a law</button>}
       </PlaceCard>
     </aside>}
   </div>;

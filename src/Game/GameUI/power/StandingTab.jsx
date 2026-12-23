@@ -9,7 +9,7 @@ import { withThe } from "../../../runtime/hisOffice.js";
 const CLIMB = STEPS.slice(1);
 const width = (value, at) => { const from = STEPS[at].at, to = STEPS[at + 1].at; return Math.max(0, Math.min(100, ((value - from) / (to - from)) * 100)); };
 
-export function StandingTab({ grip, coming, done, elsewhere, names, onPlace, onTab }) {
+export function StandingTab({ grip, coming, done, elsewhere, names, onPlace, onTab, children = null }) {
   const [why, setWhy] = useState(false);
   return <div className="oh-power-two">
     <article className="ohc-card oh-power-wide">
@@ -23,9 +23,11 @@ export function StandingTab({ grip, coming, done, elsewhere, names, onPlace, onT
       <small>Why</small>
       {grip.rows.map((row) => <div key={row.key} className="pol-line"><span>{row.name}{why && row.why.length > 0 && <em data-no-translate>{row.why.slice(0, 4).join(", ")}</em>}</span><b data-no-translate>{row.got} <span>of</span> {row.most}</b></div>)}
       {grip.office && <div className="pol-line"><span>Your office</span><b data-no-translate>{grip.office}</b></div>}
+      {grip.seat && <div className="pol-line"><span>Your seat</span><b data-no-translate>{grip.seat}</b></div>}
       <div className="pol-line oh-power-sum"><span>Your grip</span><b data-no-translate>{grip.value}</b></div>
       {grip.rows.some((row) => row.why.length > 0) && <button type="button" className="oh-power-quiet" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? "Less" : "What's in it"}</button>}
     </article>
+    {children}
     {coming.length > 0 && <article className="ohc-card">
       <small>Coming up</small>
       {coming.map((one) => <button type="button" key={one.id} className="oh-power-row" onClick={() => onTab("votes")}>

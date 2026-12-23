@@ -16,7 +16,7 @@ export const VoteCard = ({ vote, country }) => {
   const moved = all ? vote.moved : vote.moved.slice(0, FEW);
   const colours = vote.colours || SIDE_COLOURS, colourOf = (name) => colours[vote.sides.findIndex((side) => side.name === name) % colours.length];
   // (Won by electors: how many each would have is what decides it, and the votes come after.)
-  const electors = vote.sides.reduce((sum, side) => sum + (side.electors || 0), 0);
+  const electors = vote.seats || 0, seats = vote.sides[0]?.unit === "seats";
   // What the folded card leaves out: nothing, for a vote that is over and that he had no hand in.
   const numbers = country && vote.numbers;
   const more = electors > 0 || vote.moved.length > 0 || Boolean(numbers) || (!vote.won && vote.called);
@@ -71,7 +71,7 @@ export const VoteCard = ({ vote, country }) => {
               <span>Stability <b data-no-translate>{Math.round(vote.numbers.stability)}</b></span>
             </div>
           )}
-          {electors > 0 && <div style={quiet}>{`Won by electors, state by state: ${Math.floor(electors / 2) + 1} of ${electors} win it.`}</div>}
+          {electors > 0 && <div style={quiet}>{seats ? `Won by seats, region by region: ${Math.floor(electors / 2) + 1} of ${electors} is more than half.` : `Won by electors, state by state: ${Math.floor(electors / 2) + 1} of ${electors} win it.`}</div>}
           {!vote.won && vote.called && <div style={quiet}>{`Time stops on ${formatGameDateReadable(vote.date)}, when the votes are counted.`}</div>}
         </div>
       )}

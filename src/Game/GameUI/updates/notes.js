@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/races.js, inCharge.js; GameUI/power/StandPart.jsx (politics-rework/plan.md, "Four ways to the top"; the-map, steps 6 and 7).
+  {
+    id: "2026-12-stand-and-win",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Stand for something, and win it",
+      items: [
+        "Stand for a council, for Parliament, or to lead a party. Press it in Power, under My standing, or Stand here on a province. Or just tell your Advisor.",
+        "Everything you do before the day moves the vote, and time stops when it comes. Lose, and you can stand again.",
+        "Lead the party in power and the country is yours that day. Lead another one, and win the general election: 650 seats, counted region by region on the map.",
+        "Found a party of your own, or put somebody of yours up instead of you.",
+        "Once you lead a country, spend its money on any province from its card: jobs, hospitals, homes, police, or rebuilding what was hit. You can call the election early too.",
+      ],
+    }],
+  },
   // The armies on the Political map (PoliticalMap/battle.js, warScene.js; HazePURPLEx, 2026-12-23, with a film of it: "war doesnt look great").
   {
     id: "2026-12-armies-on-the-map",
