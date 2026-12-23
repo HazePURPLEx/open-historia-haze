@@ -1,9 +1,16 @@
 # Real regions
 
-**23 December 2026 · Claude A.** The owner, 02:23: "YES but also i want it to be cliable regions that 'pop' out when you clikc them to see there population / stats / economcy / etc?" He had asked for every country, the small ones simplified (02:21). **Piece 5b: after he can stand for office, before America.** A working picture of it is in his document ("Real regions: click one").
+**23 December 2026 · Claude A.** The owner, 02:23: "YES but also i want it to be cliable regions that 'pop' out when you clikc them to see there population / stats / economcy / etc?" He had asked for every country, the small ones simplified (02:21). **Moved up (02:36): Britain is next, before he can stand for office,** so that votes are built region by region once. A working picture of it is in his document ("Real regions: click one").
 
 ## For him
 Every country has real regions. Click one and it lifts out of the map with its people, its work, its economy, its mood and what you have there. What you build in Yorkshire changes Yorkshire. Votes can be won region by region.
+
+## It looks like the picture
+He, 02:36: "what i would like is for the provinance scereen to actually look like the images you should me, the images your showing are far better then the reality i gt".
+
+- **The picture is the target, not an idea of it:** [the working page](screen/click-one.html) (open it and click), [desktop](screen/desktop.png), [phone](screen/phone.png). Carry its drawing and its code over: the dark sea, the regions as one flat shape each, the lift with its shadow, the rest dimmed, the card beside it, the big round buttons. Its shapes come from the game's own map, so nothing need be drawn again.
+- **It is a screen of its own,** not squeezed into the Character screen and not painted over the busy world map. It opens from the Power screen, and from a click on the country. Lifting a region on the world map itself can come after, if he still wants it.
+- **What is real replaces what is made up,** and nothing else changes. A stat with no real figure yet is left out, never shown as a grey nought.
 
 ## What a region is
 - A name, and the areas of the map in it. Britain's 120 areas make its 12 real regions with none left over but the islands abroad. The list is at the end.
@@ -78,7 +85,7 @@ He asked (02:29): "what would be a good reperesntion of our senario, our timetra
 
 A country **sleeps** until he has something there, a war reaches it, or he opens one. Then it is worked out from its date, and it comes to the same as if it had been awake. Only one that is not as the rule would make it is saved.
 
-## On the map
+## On the screen
 - One click picks the region: it lifts, the rest dims, its own areas show inside, and a card opens beside it, or under it on a phone. A second click goes to the area's card, as now. Reduce motion: it lights up and doesn't move.
 - The map can be coloured by people, out of work, economy or a vote. One colour from dark to light; two, with grey between, for a vote.
 - London is small on a phone: a list to pick from as well.

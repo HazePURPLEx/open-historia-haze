@@ -42,6 +42,8 @@ Big things take years, so this is what a new game gives you straight away. At mo
 **Time stops** on the day of a vote at home, always. Abroad, only where you've taken a side. Never for a law.
 
 ## The Power screen
+**It looks like its pictures** (`politics-rework/screen/`): he, 02:36, "the images your showing are far better then the reality i gt". So it is a window of its own with its own button on the bottom bar, not nine lines inside the Character screen; the places along the top; cards side by side on a desktop; the pictures' lettering (Inter, shipped with the game). The country moves into it as its first tab.
+
 One screen takes the place of eleven. You pick a place at the top. A tab shows only once there's something behind it.
 
 | Tab | What's on it |
@@ -75,8 +77,8 @@ You play each piece before the next one of that Claude's starts.
 | **2** | **A Prime Minister with the powers of one** (B-47), and a new leader who starts fresh | **Businesses that grow by the month,** not by how you skip (B-49) | Make yourself Prime Minister. Skip a year and find a real chain |
 | **3** | **The country:** 15 stats for Britain, its tab, the "what changed" page | **What people want** | Open a company and watch Britain move. Help somebody, and be owed |
 | **4** | **Pull the strings in Britain:** politicians, laws that last, your standing | **Wars that play out:** first one, then all, and the Wars tab | Get a minister in your pocket. Watch a war you never touched |
-| **5** | **Stand, win, be in charge** | **Companies in other countries, contracts, lending** | Run Britain. Feed its hospitals, and threaten to stop |
-| **5b** | **Real regions:** Britain's 12 on the map, click one and it pops out. Then the simple rule for every country. Whoever is free first ([regions/plan.md](regions/plan.md)) | | Open a factory in Yorkshire and watch Yorkshire. Win a vote region by region |
+| **4b** | The simple rule for every country, once he likes Britain's | **Real regions, Britain first:** its 12, click one and it pops out ([regions/plan.md](regions/plan.md)) | Open a factory in Yorkshire and watch Yorkshire |
+| **5** | **Stand, win, be in charge,** with votes counted region by region | **Companies in other countries, contracts, lending** | Run Britain. Feed its hospitals, and threaten to stop |
 | **6** | **America, Brussels, France, Germany** | **Your part in a war:** help, orders, your own army | Pick a president. Send your people somewhere |
 | **7** | **China, Russia, Saudi Arabia,** then the light way everywhere else | **Owning an industry:** buying firms with their people, the chain | Rise through a royal court |
 | **8** | **Movements, and taking a country** | What the last pieces leave | Take one |
