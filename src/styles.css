@@ -659,6 +659,7 @@ button:active:not(:disabled) {
   .oh-tap-row {
     min-height: 2.75rem;
   }
+  :root { --oh-tap-least: 2.75rem; }
 }
 
 /* The smallest print of a card, on a phone. */

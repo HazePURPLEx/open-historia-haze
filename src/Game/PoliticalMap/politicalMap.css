@@ -94,7 +94,8 @@
   .oh-flat-top h1 { margin-left: 3.6rem; }
   .oh-flat-top > p:not(.oh-flat-key) { margin-left: calc(3.6rem - 8px); }
   .oh-flat-top h1 { font-size: 22px; }
-  .oh-flat-top h1 + .oh-flat-layers { margin-top: 14px; }
+  .oh-flat-top h1 + :is(.oh-flat-layers, .oh-flat-key, .oh-flat-player) { margin-top: 14px; }
+  .oh-flat-top .oh-flat-watch { border-radius: 22px; white-space: normal; }
   .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; width: 100%; }
   .oh-flat-layers button { flex: none; }
   .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
