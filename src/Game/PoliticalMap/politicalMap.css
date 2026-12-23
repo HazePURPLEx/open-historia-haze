@@ -45,7 +45,7 @@
 .oh-flat-card p { color: var(--soft); margin: 0 0 6px; }
 .oh-flat-card .oh-flat-close { border-color: transparent; font-size: 20px; padding: 0; position: absolute; right: 12px; top: 12px; width: 44px; }
 .oh-flat-card dl { margin: 12px 0 0; }
-.oh-flat-card dl > div { border-top: 1px solid var(--rule); display: grid; gap: 2px 16px; grid-template-columns: fit-content(64%) 1fr; padding: 10px 0; }
+.oh-flat-card dl > div { border-top: 1px solid var(--rule); display: grid; gap: 2px 16px; grid-template-columns: fit-content(64%) minmax(0, 1fr); padding: 10px 0; }
 .oh-flat-card dt { color: var(--soft); }
 .oh-flat-card dd { font-weight: 700; margin: 0; overflow-wrap: anywhere; text-align: right; }
 .oh-flat-card dl > div > p { color: var(--soft); font-size: 14.5px; grid-column: 1/-1; margin: 0; }
@@ -54,7 +54,6 @@
 .oh-flat-card dl li b { color: var(--ink); }
 .oh-flat-card .oh-flat-row { background: none; border: 0; border-radius: 6px; font: inherit; font-weight: 700; margin: -10px 0; min-height: 40px; padding: 0; text-align: right; }
 .oh-flat-fold { color: var(--soft); white-space: nowrap; }
-.oh-flat-card dl .oh-flat-row { white-space: nowrap; }
 .oh-flat-card .warn { color: #ff8d80; }
 .oh-flat-card svg { display: block; height: 44px; width: 100%; }
 .oh-flat-card [data-row=line] dt, .oh-flat-card [data-row=line] dd { grid-column: 1/-1; }

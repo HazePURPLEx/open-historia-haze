@@ -10,6 +10,9 @@ list of the map's areas and a name, so nothing else has to change with it.
                  read from the npm package all-the-cities 3.1.0
   named.json     {"<country>": {"<province>": "<area>,<area>", ...}}: a country whose provinces are given by name
 
+and beside it, read by themselves: english-names.json (the map's own spelling in English) and known-places.json (names a story uses that
+the map has not: "Catalonia", "Raqqa").
+
 THE RULE (Claude A's, source/group.py on plan/rise-to-power; the owner has seen its map). A country of 18 areas or fewer: each is a
 province. A larger one: its biggest cities, kept apart, each take the land nearest to them; named after the biggest city in it.
 
@@ -42,6 +45,11 @@ for c in cities["features"]:
     p = Point(c["geometry"]["coordinates"]); hit = [i for i in T.query(p) if S[i].contains(p)] or [int(T.nearest(p))]
     here[int(hit[0])].append((c["properties"]["population"] or 0, c["properties"]["city"]))
     spots[(c["properties"]["city"], int(hit[0]))] = c["geometry"]["coordinates"]
+# The map writes some names in their own language, or with a slip or a mark ("Áth Cliath", "Geona", "Vancouver CA"): in English here, as of
+# 2016, from english-names.json. The map's own spelling still finds the place (TOWN_AREAS).
+spelled = json.load(open(os.path.join(HERE, "english-names.json")))
+# (An area and a town keep their mark in the table, so that "Newcastle" is not "Newcastle AU"; citiesIn leaves it out.)
+def english(country, name): return spelled.get(country, {}).get(name) or re.sub(r" (\([^)]+\)|CA|AR|AU|UK|FR)$", "", name)
 part = {}
 for country, ids in owned.items():
     if country in named:
@@ -78,6 +86,8 @@ for country, ids in owned.items():
         if seen[n]: names[s] = props[s]["name"] if props[s]["name"] != n else n + " 2"
         seen[n] += 1
     for i in ids: part[i] = names[to[i]]
+for i in part:
+    if props[i]["owner"] not in named: part[i] = english(props[i]["owner"], part[i])
 
 # --- How many live in each area ---
 source = open(os.path.join(ROOT, "src/runtime/warForces.js")).read()
@@ -137,7 +147,7 @@ def living(name, lng, lat):
 towns_at = []
 for i in sorted(part):
     found = [(living(name, *spots[(name, i)]), name) for _, name in here[i]]
-    for p, name in sorted(found, reverse=True): towns_at.append((name, str(props[i]["id"]), spots[(name, i)], p))
+    for p, name in sorted(found, reverse=True): towns_at.append((spelled.get(props[i]["owner"], {}).get(name, name), str(props[i]["id"]), spots[(name, i)], p))
 # Other towns a story may name, that the map does not draw: of 150,000 people and over; of 30,000, and parts of cities, where the
 # provinces are given by name.
 drawn = {name.lower() for name, *_ in towns_at} | {props[i]["name"].lower() for i in part}
@@ -146,6 +156,15 @@ for a, b in zip(*T.query(np.array([Point(g[4], g[5]) for g in bare]), predicate=
     g, i = bare[int(a)], int(b)
     if i not in part or g[0].lower() in drawn or (g[3] < 150000 or g[2] == "PPLX") and props[i]["owner"] not in named: continue
     if g[3] > others.get(g[0], (0,))[0]: others[g[0]] = (g[3], str(props[i]["id"]))
+for i in part:
+    for name in {props[i]["name"], *(n for _, n in here[i])}:
+        if english(props[i]["owner"], name) != name: others[name] = (0, str(props[i]["id"]))
+# Names a story uses for a place that the map spells or cuts another way ("Raqqa", "Catalonia", "Kashmir"): a point in it, or its chief
+# city for one larger than a province.
+for name, at in json.load(open(os.path.join(HERE, "known-places.json"))).items():
+    p = Point(at); hit = [int(i) for i in T.query(p) if S[i].contains(p)] or [int(T.nearest(p))]
+    if hit[0] in part and S[hit[0]].distance(p) < .5: others[name] = (0, str(props[hit[0]]["id"]))
+    else: print("no such place on this map:", name)
 
 out = ["/*! Open Historia — the provinces of the world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */",
   "// MADE BY scripts/regions/make-provinces.py from the map of 6.6; not to be edited by hand. Areas are the map's own and never change: a",
@@ -158,7 +177,7 @@ out = ["/*! Open Historia — the provinces of the world © 2026 Nicholas Krol, 
 for country, list_ in rows.items(): out.append(f"  {json.dumps(country, ensure_ascii=False)}: {json.dumps(';'.join(list_), ensure_ascii=False)},")
 out.append("});")
 clean = lambda text: re.sub(r"[~;]", " ", text)
-out.append("export const AREA_NAMES = " + json.dumps(";".join(f"{props[i]['id']}~{clean(props[i]['name'])}" for i in sorted(part)), ensure_ascii=False) + ";")
+out.append("export const AREA_NAMES = " + json.dumps(";".join(f"{props[i]['id']}~{clean(spelled.get(props[i]['owner'], {}).get(props[i]['name'], props[i]['name']))}" for i in sorted(part)), ensure_ascii=False) + ";")
 out.append("export const CITY_AREAS = " + json.dumps(";".join(f"{clean(n)}~{i}~{x:.2f}~{y:.2f}~{round(p / 1000)}" for n, i, (x, y), p in towns_at), ensure_ascii=False) + ";")
 out.append("export const TOWN_AREAS = " + json.dumps(";".join(f"{clean(n)}~{i}" for n, (_, i) in sorted(others.items())), ensure_ascii=False) + ";")
 path = os.path.join(ROOT, "src/runtime/regions/provinceTable.js"); open(path, "w").write("\n".join(out) + "\n")

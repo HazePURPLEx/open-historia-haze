@@ -100,7 +100,7 @@ let towns = null;
 export const citiesIn = (id) => {
   if (!towns) {
     towns = new Map();
-    for (const row of CITY_AREAS.split(";")) { const [name, area, lng, lat, people] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push({ name, area, lng: Number(lng), lat: Number(lat), people: Number(people) * 1000 || null }); }
+    for (const row of CITY_AREAS.split(";")) { const [name, area, lng, lat, people] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push({ name: name.replace(/ (\([^)]+\)|CA|AR|AU|UK|FR)$/, ""), area, lng: Number(lng), lat: Number(lat), people: Number(people) * 1000 || null }); }
     for (const list of towns.values()) list.sort((a, b) => (b.people || 0) - (a.people || 0));
   }
   return towns.get(id) || [];
