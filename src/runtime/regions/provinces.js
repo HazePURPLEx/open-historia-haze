@@ -1,0 +1,106 @@
+/*! Open Historia — the world's provinces © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The map he plays on is made of provinces (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23: "i want the game to be built
+// around this"). A province is a name and a list of the map's own areas (provinceTable.js). Who holds it is never kept here: it is
+// read from the world, area by area, so whatever takes land, a war, an Action or a treaty, shows at once.
+//
+//   provincesOf(world)      [{ id, country, name, areas, holder, near, km2, parts? }], the same list, and the same province, until
+//                           something in it changes; [] on a map these provinces are not made for
+//   provinceAt(areaId)      the id of the province an area is in, or ""
+//   placeNamed(name, in)    { id, area } for a province, a city or an area by its own name; null for no such place
+//
+// `id` is "<country>|<name>" as the table has it and never changes. `country` is whose it lawfully is now, `holder` who holds it: the
+// one with most of its people. `parts` only where more than one holds some of it: [{ holder, areas }]. Pure.
+import { AREA_NAMES, CITY_AREAS, PROVINCE_TABLE, TOWN_AREAS } from "./provinceTable.js";
+import { realNames } from "./real.js";
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLowerCase();
+
+let made = null;
+const table = () => {
+  if (made) return made;
+  const all = [], byId = new Map(), byArea = new Map(), people = new Map();
+  for (const [country, rows] of Object.entries(PROVINCE_TABLE)) for (const row of rows.split(";")) {
+    const [name, areas, counted, near, km2] = row.split("~"), ids = areas.split(","), each = counted.split(",").map((n) => Number(n) * 1000);
+    const one = { id: `${country}|${name}`, from: country, name, areas: Object.freeze(ids), near, km2: Number(km2), people: each.reduce((sum, n) => sum + n, 0) };
+    all.push(one); byId.set(one.id, one);
+    ids.forEach((id, at) => { byArea.set(id, one.id); people.set(id, each[at]); });
+  }
+  for (const one of all) one.near = Object.freeze(one.near ? one.near.split(",").map((n) => all[Number(n)].id) : []);
+  return (made = { all: Object.freeze(all.map(Object.freeze)), byId, byArea, people });
+};
+// The table's own: { id, from, name, areas, near, km2, people } with `from` the country it began in and `people` its people in 2016.
+export const provinceTable = () => table().all;
+export const tableProvince = (id) => table().byId.get(id) || null;
+export const provinceAt = (area) => table().byArea.get(String(area)) || "";
+export const peopleAt = (area) => table().people.get(String(area)) || 0;
+
+// Another scenario may have a map of its own, whose areas are not these: told by nearly all of them being somebody's.
+const known = new WeakMap();
+export const mapKnown = (world) => {
+  const owners = world?.regionOwnershipOverrides;
+  if (!owners || typeof owners !== "object") return false;
+  if (!known.has(owners)) { let had = 0; for (const id of table().byArea.keys()) if (owners[id]) had += 1; known.set(owners, had >= table().byArea.size * 0.95); }
+  return known.get(owners);
+};
+
+// Who has most of a province's people, of what `of(area)` says.
+const mostOf = (areas, of) => {
+  const by = new Map();
+  for (const area of areas) { const who = of(area); if (who) by.set(who, (by.get(who) || 0) + peopleAt(area) + 1); }
+  let best = "", most = 0;
+  for (const [who, n] of by) if (n > most || (n === most && who < best)) { best = who; most = n; }
+  return { best, by };
+};
+let last = { owners: null, sovereigns: null, list: Object.freeze([]) };
+export const provincesOf = (world) => {
+  if (!mapKnown(world)) return Object.freeze([]);
+  const owners = world.regionOwnershipOverrides, sovereigns = world.regionSovereigntyOverrides || null;
+  if (last.owners === owners && last.sovereigns === sovereigns) return last.list;
+  const before = last.list;
+  let same = before.length > 0;
+  const list = table().all.map((one, at) => {
+    const held = mostOf(one.areas, (area) => owners[area]), lawful = sovereigns && one.areas.some((area) => sovereigns[area]) ? mostOf(one.areas, (area) => sovereigns[area] || owners[area]) : held;
+    const parts = held.by.size > 1 ? [...held.by.keys()].map((holder) => ({ holder, areas: one.areas.filter((area) => owners[area] === holder) })) : null;
+    const was = before[at];
+    if (was && was.holder === held.best && was.country === lawful.best && JSON.stringify(was.parts || null) === JSON.stringify(parts)) return was;
+    same = false;
+    return Object.freeze({ id: one.id, country: lawful.best, name: one.name, areas: one.areas, holder: held.best, near: one.near, km2: one.km2, ...(parts ? { parts } : {}) });
+  });
+  last = { owners, sovereigns, list: same ? before : Object.freeze(list) };
+  return last.list;
+};
+// (Tests alone.)
+export const forgetProvinces = () => { last = { owners: null, sovereigns: null, list: Object.freeze([]) }; };
+
+// --- A place by its name -----------------------------------------------------------------------------------------------------
+let names = null;
+const named = () => {
+  if (names) return names;
+  const said = new Map(), provinces = new Map(), cities = new Map(), areas = new Map(), towns = new Map(), put = (into, name, found) => { const key = fold(name); if (!into.has(key)) into.set(key, []); into.get(key).push(found); };
+  for (const [name, id] of realNames()) put(said, name, { id, area: "" });
+  for (const one of table().all) put(provinces, one.name, { id: one.id, area: "" });
+  for (const row of CITY_AREAS.split(";")) { const [name, area] = row.split("~"); if (provinceAt(area)) put(cities, name, { id: provinceAt(area), area }); }
+  for (const row of AREA_NAMES.split(";")) { const [area, name] = row.split("~"); put(areas, name, { id: provinceAt(area), area }); }
+  for (const row of TOWN_AREAS.split(";")) { const [name, area] = row.split("~"); put(towns, name, { id: provinceAt(area), area }); }
+  return (names = [provinces, said, cities, areas, towns]);
+};
+// The whole name, never a part of one. `country`: whose it is, where two go by the same name; else the one with more people.
+export const placeNamed = (name, country = "") => {
+  const key = fold(name), from = (id) => fold(id.split("|")[0]);
+  if (!key) return null;
+  const found = named().flatMap((kind) => kind.get(key) || []).filter((one) => !country || from(one.id) === fold(country));
+  // (In one country a province goes before a city, and a city before an area. Between countries, the one with more people.)
+  const first = found.filter((one, at) => found.findIndex((other) => from(other.id) === from(one.id)) === at);
+  return first.sort((a, b) => tableProvince(b.id).people - tableProvince(a.id).people)[0] || null;
+};
+// The cities the map draws in a province, the biggest first: [{ name, area, lng, lat, people }], `people` null where nobody has counted.
+let towns = null;
+export const citiesIn = (id) => {
+  if (!towns) {
+    towns = new Map();
+    for (const row of CITY_AREAS.split(";")) { const [name, area, lng, lat, people] = row.split("~"), at = provinceAt(area); if (!towns.has(at)) towns.set(at, []); towns.get(at).push({ name, area, lng: Number(lng), lat: Number(lat), people: Number(people) * 1000 || null }); }
+    for (const list of towns.values()) list.sort((a, b) => (b.people || 0) - (a.people || 0));
+  }
+  return towns.get(id) || [];
+};

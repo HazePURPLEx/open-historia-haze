@@ -1,5 +1,6 @@
 /*! Open Historia — portions (reasoning toggle + small-screen menu) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useFlatMap } from "../PoliticalMap/store.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { createPortal } from "react-dom";
@@ -3047,6 +3048,7 @@ const SettingsWorkspace = ({
     const cardRef = useRef(null);
     const [basemapsOpen, setBasemapsOpen] = useState(false);
     const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
+    const flatMap = useFlatMap();
     const updateMapMode = (value) => setMapSettingValue(MAP_SETTING_KEYS.mapMode, value);
     // The system asks for reduced motion: the motion switches are on whatever
     // is stored, so they show on and stay put (mapSettings.js).
@@ -3195,6 +3197,7 @@ const SettingsWorkspace = ({
                             onChange={(event) => updateMapMode(event.target.value)}
                         >
                             <option value="political">Political (Countries and borders)</option>
+                            {flatMap.can && <option value="world">World (The sea, the hills and the streets)</option>}
                             <option value="diplomatic">Diplomatic (Allies, enemies, trade partners)</option>
                         </select>
                         <div style={helperStyle}>Diplomatic mode colours each country by where it stands with you: your puppets, allies, friends, hostile countries and enemies at war.</div>

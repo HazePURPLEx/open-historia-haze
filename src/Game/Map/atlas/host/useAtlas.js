@@ -17,7 +17,8 @@ export function useAtlasChoice(options) {
   const { activeGame } = useLibraryState();
   const gameId = activeGame?.id;
   const builtInMap = useRuntimeState("world", earthId);
-  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
+  // (On the flat Political map the streets wait on World, one press away: GameUI/MapModeSelector.jsx.)
+  const kept = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), mode = kept === "world" ? "political" : kept;
   const allowed = gameId && atlasAvailable({ ...options, builtInMap, mode });
   const session = useAtlasSession();
   useEffect(() => allowed ? offerAtlas(gameId) : undefined, [allowed, gameId]);
