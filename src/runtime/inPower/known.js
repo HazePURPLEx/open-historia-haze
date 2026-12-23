@@ -4,6 +4,7 @@
 // somebody they are a card of his own like anybody else (circle.js, wants.js), and only there. Whoever leads the country is whoever its
 // record says, whoever this file was written with (docs/integration/the-map/README.md, step 4). Pure.
 import { normalizeCircle, worksForHim } from "../circle.js";
+import { formatGameDateReadable } from "../gameDates.js";
 import { leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { openVotes, votesOf } from "../votes.js";
@@ -30,10 +31,17 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
   const settled = votesOf(world, beats).filter((vote) => vote.country === country || vote.result), won = Object.fromEntries(settled.filter((vote) => vote.result).map((vote) => [vote.id, vote.result.side]));
   // (How somebody voted, once a vote is over: what the game itself has of them.)
   const votedOf = (one) => settled.filter((vote) => vote.result && one.leans?.[vote.id]).map((vote) => ({ date: vote.result.date, text: `Backed ${one.leans[vote.id]}, and ${vote.result.side === one.leans[vote.id] ? "won" : "lost"}` }));
+  // (Whom the great votes put in, and whom they took over from: { on, name, from }. By the short name of the office.)
+  const turns = settled.filter((vote) => vote.country === country && vote.result).flatMap((vote) => (vote.race?.takes ? [{ ...vote.race.takes, race: true }] : vote.takes ? [{ on: vote.takes.on, name: vote.result.side }] : [])), office = clean(leader.title).split(" of ")[0] || "Leader";
+  const turned = (one) => {
+    const next = turns.find((turn) => turn.race && turn.on > date && samePerson(turn.name, one.name));
+    if (next) return { ...one, role: `${office} from ${formatGameDateReadable(next.on)}`, weight: 5 };
+    return turns.some((turn) => turn.on <= date && (samePerson(turn.name, one.name) || samePerson(turn.from, one.name))) && !one.role.startsWith(`${office} until`) ? { ...one, role: `Was ${office}`, weight: 3 } : null;
+  };
   const cast = castOf(country, date, won).map((one) => {
     // (Somebody else has the job now, or they have it: the record's word.)
     const leads = samePerson(one.name, leader.name), led = one.weight === 5 && fold(one.role) === title;
-    return leads ? { ...one, role: leader.title || one.role, weight: 5 } : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : one;
+    return leads ? { ...one, role: leader.title || one.role, weight: 5 } : turned(one) ? turned(one) : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : one;
   });
   const died = list(profile?.died);
   const has = (name) => cast.some((one) => samePerson(one.name, name));

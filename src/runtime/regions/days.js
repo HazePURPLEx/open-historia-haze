@@ -294,7 +294,7 @@ const settledOn = (world, state, date, { before = false } = {}) => {
       next = { ...next, votes: { ...next.votes, [vote.id]: Object.fromEntries([...here.at].map(([id, shares]) => [id, Object.fromEntries(shares.map(({ name, share }) => [name, Math.round(share * 10) / 10]))])) } };
       for (const [id, shares] of here.at) {
         const won = shares.find((side) => side.name === vote.result.side)?.share ?? 0, best = Math.max(...shares.map((side) => side.share)), by = -Math.min(LOST_MOST, (best - won) * LOST) * heals;
-        if (by < -0.05) next = edit(next, id, (one) => ({ happy: one.happy + by, scar: { ...one.scar, happy: (one.scar.happy || 0) + by }, log: noted(one, { date, stat: "happy", by: Math.round(by * 10) / 10, what: `${vote.result.side} won, and most here voted the other way` }) }));
+        if (by < -0.05) next = edit(next, id, (one) => ({ happy: one.happy + by, scar: { ...one.scar, happy: (one.scar.happy || 0) + by }, log: noted(one, { date, stat: "happy", by: Math.round(by * 10) / 10, what: `${list(vote.race?.sides).find((side) => side.name === vote.result.side)?.short || vote.result.side} won, and most here voted the other way` }) }));
       }
     }
   }

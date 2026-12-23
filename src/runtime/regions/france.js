@@ -7,9 +7,7 @@
 //   made    each region's product in 2015 by its people (Insee, comptes régionaux, by prefectures-regions.gouv.fr); in pounds so that all of
 //           them come to what the World Bank has for France (countryFacts.js)
 // The few people of the French Pacific, Saint Pierre and the Kerguelens go by the rule.
-export const FRANCE = Object.freeze({
-  country: "France", capital: "Paris Region",
-  provinces: {
+const PROVINCES = {
     "Paris Region": { people: 12.12e6, out: 8.8, made: 45953, towns: "Paris, Versailles, Saint-Denis" },
     "Auvergne-Rhone-Alpes": { people: 7.92e6, out: 8.9, made: 26282, towns: "Lyon, Grenoble, Saint-Etienne, Clermont-Ferrand" },
     "Hauts-de-France": { people: 6.01e6, out: 12.5, made: 21753, towns: "Lille, Calais, Amiens" },
@@ -28,7 +26,23 @@ export const FRANCE = Object.freeze({
     Corsica: { people: 0.33e6, out: 10.7, made: 22699, towns: "Ajaccio, Bastia" },
     "French Guiana": { people: 0.27e6, out: 21.9, made: 12376, towns: "Cayenne, and the rockets at Kourou" },
     Mayotte: { people: 0.23e6, out: 23.6, made: 7083, towns: "In the Indian Ocean, by the Comoros" },
-  },
+};
+// Macron's share of the last round of 2017 in each region, in % (docs/integration/votes-after-2016/README.md); in 2022 so much less of it,
+// and the rest Le Pen's. Weighed by the people there. The regions overseas are not counted here.
+const MACRON_17 = Object.freeze({
+  "Paris Region": 78.7, Brittany: 75.4, "Pays de la Loire": 72.4, "Nouvelle-Aquitaine": 69, "Auvergne-Rhone-Alpes": 67, "Loire Valley": 63.3, Occitanie: 63, Normandy: 62,
+  Burgundy: 59.5, "Grand Est": 58, Provence: 55.5, "Hauts-de-France": 52.9, Corsica: 51.5,
+});
+const LESS_22 = 7.6, LESS_IN = Object.freeze({ Corsica: 9.5 });
+const voted = (provinces) => Object.fromEntries(Object.entries(provinces).map(([name, one]) => {
+  const then = MACRON_17[name], of = (share) => (one.people * share) / 100;
+  if (!then) return [name, one];
+  const since = then - (LESS_IN[name] ?? LESS_22);
+  return [name, { ...one, em17: of(then), fn17: of(100 - then), em22: of(since), fn22: of(100 - since) }];
+}));
+export const FRANCE = Object.freeze({
+  country: "France", capital: "Paris Region",
+  provinces: voted(PROVINCES),
   // Other names a place in it goes by: its own, the regions before 2016, and parts of it.
   names: {
     "Paris Region": ["Ile-de-France", "Île-de-France", "Greater Paris", "Seine-Saint-Denis", "Saint-Denis", "La Defense", "Versailles"],
@@ -46,5 +60,8 @@ export const FRANCE = Object.freeze({
     Reunion: ["La Réunion"],
     "French Guiana": ["Kourou", "Guyane"],
   },
-  votes: {},
+  votes: {
+    "fr-president-2017": { sides: { "En Marche!": "em17", "National Front": "fn17" }, whole: { "En Marche!": 66.1, "National Front": 33.9 } },
+    "fr-president-2022": { sides: { "En Marche!": "em22", "National Front": "fn22" }, whole: { "En Marche!": 58.5, "National Front": 41.5 } },
+  },
 });

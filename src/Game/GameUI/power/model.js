@@ -33,7 +33,7 @@ export const powerView = (world, place, { date = "", beats = [], player = "" } =
     ...(election ? [{ id: "election", name: "The next election", say: "", ...election }] : []),
   ].slice(0, SOON);
   // What he has done there: his pushes for a side, the last first.
-  const done = all.flatMap((vote) => vote.pushes.filter((push) => clean(push.what)).map((push) => ({ date: isGameDate(push.date) ? push.date : "", what: `${clean(push.what)} (${push.side})` }))).sort((a, b) => compareGameDates(b.date || "0001-01-01", a.date || "0001-01-01")).slice(0, DONE);
+  const done = all.flatMap((vote) => vote.pushes.filter((push) => clean(push.what)).map((push) => ({ date: isGameDate(push.date) ? push.date : "", what: `${clean(push.what)} (${vote.sides.find((side) => side.name === push.side)?.short || push.side})` }))).sort((a, b) => compareGameDates(b.date || "0001-01-01", a.date || "0001-01-01")).slice(0, DONE);
   const places = [...new Set([home, ...COUNTRIES_WITH_A_CAST])].filter((country) => country && country !== place);
   return {
     place, home, people, grip, cards, leaning, coming, done,

@@ -14,7 +14,8 @@ const SHOWN = 30; // days a result stays on the map
 // The country's own shares: its result's, or where it stands.
 const nationalShares = (vote, world) => (vote.result ? vote.sides.map(({ name }) => ({ name, share: vote.result.shares[name] })) : sharesOf(vote, world));
 // What a country's figures have of a vote: of one of the calendar's by its id, of a general election what its provinces voted last.
-const realOf = (vote, from) => (vote.race ? (vote.race.kind === "country" ? realVote(from, "election") : null) : realVote(from, vote.id));
+// (One of the big votes after 2016 has figures of its own there or none: never another year's, nor another country's.)
+const realOf = (vote, from) => (vote.race && !vote.race.later ? (vote.race.kind === "country" ? realVote(from, "election") : null) : realVote(from, vote.id));
 const isRest = (vote, side) => side.rest === true || Boolean(vote.race?.sides.some((one) => one.name === side.name && one.rest));
 // What a province gave each side of a general election, by its parties' own figures (`of`: "parties", in %, or "seats"), everybody else
 // together as whatever is left of `all`.
@@ -35,7 +36,7 @@ export const voteByProvince = (world, vote, from, shares = null) => {
   if (real.only) { for (const name of real.only) at.set(`${from}|${name}`, all); return { at, cast, only: true }; }
   const rows = Object.entries(country.provinces).map(([name, one]) => ({ id: `${from}|${name}`, votes: real.parties ? counted(one, partyIn(world, vote, from, one, "parties", 100), real) : Object.fromEntries((vote.race ? vote.sides.map(({ name }) => [name, real.sides[name]]) : Object.entries(real.sides)).map(([side, key]) => [side, one[key] || 0])) }))
     .map((one) => ({ ...one, cast: Object.values(one.votes).reduce((sum, n) => sum + (n || 0), 0) })).filter((one) => one.cast > 0);
-  const everybody = rows.reduce((sum, one) => sum + one.cast, 0), then = Object.fromEntries(vote.sides.map(({ name }) => [name, (100 * rows.reduce((sum, one) => sum + one.votes[name], 0)) / everybody])), stands = Object.fromEntries(vote.sides.map(({ name }) => [name, rows.reduce((sum, one) => sum + (one.votes[name] > 0 ? one.cast : 0), 0) / everybody]));
+  const everybody = rows.reduce((sum, one) => sum + one.cast, 0), then = Object.fromEntries(vote.sides.map(({ name }) => [name, real.whole?.[name] ?? (100 * rows.reduce((sum, one) => sum + one.votes[name], 0)) / everybody])), stands = Object.fromEntries(vote.sides.map(({ name }) => [name, rows.reduce((sum, one) => sum + (one.votes[name] > 0 ? one.cast : 0), 0) / everybody]));
   // What was done in one place moves that place, and comes off the rest: the country's own number has it already.
   const pushed = localPushes(vote, from), pull = Object.fromEntries(vote.sides.map(({ name }) => [name, rows.reduce((sum, one) => sum + (pushed.get(one.id)?.[name] || 0) * one.cast, 0) / everybody]));
   const kept = regionsOf(world).votes[vote.id];

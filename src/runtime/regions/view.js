@@ -108,12 +108,12 @@ export const mapLayers = (world, { date = "", beats = [], find = null, locate = 
         value: (id) => { const one = lead(id); return one && { side: main.findIndex(({ name }) => name === one.name), by: one.by }; }, say: ({ side, by }) => `${main[side] ? called(main[side].name) : "Others"} by ${percent(by)}`, short: ({ by }) => percent(by) });
       continue;
     }
-    const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length;
+    const main = vote.sides.filter(({ rest }) => !rest), [first, second] = main.map(({ name }) => name), two = main.length === 2, only = main.length === vote.sides.length, called = (name) => vote.sides.find((side) => side.name === name)?.short || name;
     layers.push({
-      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => name), ...(vote.colours ? { colours: vote.colours } : {}), ...(realVote(from, vote.id)?.electors ? { whole: true } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
+      key: `vote:${vote.id}`, name: vote.name, kind: "two sides", countries: [countryNowOf(world, from)], sides: main.map(({ name }) => called(name)), ...(vote.colours || vote.race?.later ? coloursOf(vote, world) : {}), ...(realVote(from, vote.id)?.electors ? { whole: true } : {}), over: Boolean(vote.result), when: vote.result?.date || vote.date,
       value: (id) => { const shares = here.at.get(id); if (!shares) return null; const of = (name) => shares.find((side) => side.name === name)?.share ?? 0; return two ? of(second) - of(first) : of(aheadIn(shares).name); },
       // (With others in it, a lead is only a lead: nobody's share can be read from it.)
-      say: (lead) => (two && !only ? `${lead >= 0 ? second : first} by ${percent(Math.abs(lead))}` : two ? `${lead >= 0 ? second : first} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two && only ? percent(50 + Math.abs(lead) / 2) : percent(Math.abs(lead))),
+      say: (lead) => (two && !only ? `${called(lead >= 0 ? second : first)} by ${percent(Math.abs(lead))}` : two ? `${called(lead >= 0 ? second : first)} ${percent(50 + Math.abs(lead) / 2)}` : percent(lead)), short: (lead) => (two && only ? percent(50 + Math.abs(lead) / 2) : percent(Math.abs(lead))),
     });
   }
   // Everybody as they stand with one country: the one picked, else his own.

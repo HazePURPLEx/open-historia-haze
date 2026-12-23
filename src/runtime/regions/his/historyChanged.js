@@ -13,6 +13,7 @@
 import { compareGameDates, isGameDate } from "../../gameDates.js";
 import { leaderOf, samePerson } from "../../leadersChanged.js";
 import { VOTES } from "../../votes.js";
+import { laterLeaders, laterVote, wentElse } from "../../votesLater.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const KNOWN_FAME = 50;
@@ -24,7 +25,7 @@ export const leaderInHistory = (country, date) => {
   const moves = VOTES.filter((vote) => vote.country === country).flatMap((vote) => Object.entries(vote.beats).flatMap(([id, beat]) => {
     const on = /^cal-(\d{4}-\d{2}-\d{2})-/.exec(id)?.[1];
     return beat.office?.office === "headOfGovernment" && isGameDate(on) ? [{ on, from: beat.office.from, to: beat.office.to }] : [];
-  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).sort((a, b) => compareGameDates(a.on, b.on));
+  }).concat(vote.takes ? [{ on: vote.takes.on, from: vote.takes.from, to: vote.real }] : [])).concat(laterLeaders(country)).sort((a, b) => compareGameDates(a.on, b.on));
   if (!moves.length || !isGameDate(date)) return "";
   return moves.reduce((who, move) => (compareGameDates(move.on, date) <= 0 ? move.to : who), moves[0].from);
 };
@@ -33,6 +34,8 @@ export const leaderInHistory = (country, date) => {
 export const historyOfCountry = (world, country, date) => {
   const why = [];
   for (const kept of list(world?.votes)) {
+    const later = laterVote(kept?.race?.later);
+    if (later?.country === country && wentElse(kept)) why.push({ what: `${later.name}: ${list(kept.race.sides).find((side) => side.name === kept.result.side)?.short || kept.result.side} won`, by: 10 });
     const vote = VOTES.find((one) => one.id === kept?.id);
     if (vote?.country === country && kept.result?.side && kept.result.side !== vote.real) why.push({ what: `${vote.name}: ${kept.result.side} won`, by: 10 });
   }
