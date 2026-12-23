@@ -34,7 +34,7 @@ export const REGION_STATS = Object.freeze([
     notice: "How much people there have to spend with him.", card: 3, colour: true, tell: (v) => `£${whole(v)} made a head`,
   },
   {
-    key: "happy", name: "Happy with the government", of: (p) => p.happy, all: (c) => c.happy, say: (v) => `${Math.round(v)}%`, short: (v) => `${Math.round(v)}%`, step: 1, big: 5, kind: "ramp",
+    key: "happy", name: "Happy with the government", button: "Mood", of: (p) => p.happy, all: (c) => c.happy, say: (v) => `${Math.round(v)}%`, short: (v) => `${Math.round(v)}%`, step: 1, big: 5, kind: "ramp",
     parts: ["leader", "trust", "services", "safety", "order", "unity"], sizes: { small: 2, medium: 5, large: 12, huge: 25 }, least: 0, most: 100,
     notice: "Where a push against those in power, or for them, lands hardest.", card: 4, colour: true, tell: (v) => `${Math.round(v)}% happy with the government`,
   },

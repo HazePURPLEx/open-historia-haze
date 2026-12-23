@@ -105,7 +105,7 @@ const drawTag = (g, view, text, { box }, lift = 0) => {
 //   land, pick, hover   the country opened, by name; a province's id; a province. Each may be null
 //   coloured            what a button colours: { layer, spread, shade }, or null
 //   hurt                Map(province id → { war, damage }), and `wars`: the button that puts them before everything else
-//   him, places         where he is, { x, y }, or null; cities built since the game began: [{ id, name }]
+//   him, places         where he is, { x, y }, or null; cities built since the game began: [{ id, name, at? }]
 //   pulse               { ids, light: 0 to 1 }, what has just changed, or null
 //   lift                0 to 1, how far the picked one is out; names(country), its name as it is shown; phone
 export const paint = (g, model, view, state) => {
@@ -179,9 +179,9 @@ export const paint = (g, model, view, state) => {
     const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? PICKED : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
     // (Where it is too small for its name and its mark both, the mark says more.)
     if (!mine && struck && half * view.k <= 17) { unnamed.add(province); continue; }
-    g.fillStyle = (shade || mine) && isBright(under) && !(struck && (struck.war || struck.damage > 45)) ? "#12171c" : "#fff";
     // (Where he is standing on a small one, its name goes above him.)
     const over = him && half * view.k < 26 && Math.hypot(him.x - x, him.y - y) * view.k < 14 ? 15 : 0;
+    g.fillStyle = !over && (shade || mine) && isBright(under) && !(struck && (struck.war || struck.damage > 45)) ? "#12171c" : "#fff";
     if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine ? lift * 4 : 0) + over })) unnamed.add(province);
   } else if (view.k > PROVINCE_NAMES) for (const province of model.provinces) if (seen(province.shape.box, view)) {
     const [x, y, half] = province.shape.name;
@@ -189,10 +189,10 @@ export const paint = (g, model, view, state) => {
   }
 
   if (view.k > PROVINCE_LINES || open) {
-    for (const { id, name } of places) {
+    for (const { id, name, at } of places) {
       const province = model.province.get(id);
       if (!province || (open && province.holder !== land)) continue;
-      const spot = holesOf(province)[1] || { x: province.shape.name[0], y: province.shape.name[1] }, x = X(spot.x), y = Y(spot.y);
+      const spot = at || (holesOf(province)[1] ? [holesOf(province)[1].x, holesOf(province)[1].y] : province.shape.name), x = X(spot[0]), y = Y(spot[1]);
       dot(g, x, y);
       g.font = `700 12px ${FONT}`; g.textAlign = "left"; g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.8)"; g.strokeText(name, x + 9, y); g.fillStyle = "#fff"; g.fillText(name, x + 9, y); g.textAlign = "center";
     }

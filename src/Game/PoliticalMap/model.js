@@ -93,11 +93,11 @@ export const provinceAt = (model, x, y, reach = 0) => {
 // --- Coloured by a stat --------------------------------------------------------------------------------------------------------
 // What a button colours: { of(province) → { value, share } or null, low, high }, `share` 0 to 1 between the lowest and the highest of
 // `provinces`, or, with two sides, -1 to 1 by which is ahead. Of the whole world the few furthest out don't set the ends: a city
-// state is so far above everybody that all the rest would look alike.
+// state is so far above everybody that all the rest would look alike. One that is out of something (`most`) is from nothing to all of it.
 const ENDS = 0.02, FEW = 60, AHEAD = 24;
 export const spreadOf = (layer, provinces) => {
   const two = layer.kind === "two sides", values = new Map(provinces.map(({ id }) => [id, layer.value(id)]).filter(([, value]) => Number.isFinite(value)));
-  const known = [...values.values()].sort((a, b) => a - b), cut = known.length > FEW ? Math.floor(known.length * ENDS) : 0, low = known[cut], high = known[known.length - 1 - cut];
+  const known = [...values.values()].sort((a, b) => a - b), cut = known.length > FEW ? Math.floor(known.length * ENDS) : 0, low = layer.most ? 0 : known[cut], high = layer.most || known[known.length - 1 - cut];
   const share = (value) => (two ? Math.max(-1, Math.min(1, value / AHEAD)) : high > low ? Math.sqrt(Math.max(0, Math.min(1, (value - low) / (high - low)))) : 0.5);
   return { of: ({ id }) => (values.has(id) ? { value: values.get(id), share: share(values.get(id)) } : null), low, high, known: known.length, alike: known.length > 0 && known[0] === known[known.length - 1] };
 };

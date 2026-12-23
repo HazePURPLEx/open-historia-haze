@@ -13,14 +13,15 @@ import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { changedSince, countryView2, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
-import { regionsOf } from "../../runtime/regions/kept.js";
+import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
-import { getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
+import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
 import { createFlatMap } from "./flatMap.js";
 import { placeOf, scaleOfZoom } from "./geometry.js";
 import { MapKey } from "./MapKey.jsx";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
+import { openHis } from "./openHis.js";
 import { shadeOf } from "./paint.js";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { onFlyFlat } from "./store.js";
@@ -32,7 +33,7 @@ let kept = { game: "", land: null, pick: null, layer: "" };
 // The last skip whose changes have been lit up, so that each is lit once.
 let lit = "";
 const NOTHING = Object.freeze({ land: null, pick: null, layer: "" });
-const PULSE_MOST = 60;
+const PULSE_MOST = 60, NEAR_KM = 25;
 const peopleIn = (id) => tableProvince(id)?.people || 0;
 const dateOf = (game) => String(game?.gameDate ?? "");
 
@@ -45,9 +46,11 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
   const names = polityDisplayName;
   useEffect(() => { ensurePolityNames(); return subscribePolityNames(() => { renamed((turn) => turn + 1); map.current?.draw(); }); }, []);
 
-  const date = useRuntimeState("game", dateOf) || "", when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [] }), [date]);
+  const date = useRuntimeState("game", dateOf) || "", find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
   const provinces = useMemo(() => (world ? provincesOf(world) : []), [world]);
   const model = useMemo(() => buildModel(shapes, provinces, { memory, colours: COLOURS_FIRST, people: peopleIn }), [shapes, provinces]);
+  // What the numbers ask of the screen: the day, the calendar's events (for the votes), and where a place is (for what is his).
+  const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(model, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, find, model]);
   // (A country that is gone, or a province with it, closes its card.)
   const land = open.land && model.country.has(open.land) ? open.land : null, pick = land && model.province.has(open.pick) && model.province.get(open.pick).holder === land ? open.pick : null;
   // The buttons at the top: those for the whole world, and those of the country he has open. One that says the same of every
@@ -89,7 +92,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
   }, [room, names]);
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
   const where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
-  const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name }) => ({ id, name }))), [world]);
+  const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
   useLayoutEffect(() => { map.current?.show({ land, pick, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places }); }, [land, pick, on, hurt, him, places]);
   // What a time skip moved lights up once, when he is back at the map.
   useEffect(() => {
@@ -155,7 +158,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>
       <h1>Political</h1>
-      {!pick && <p>{land ? "Now click a province" : "Click a country"}</p>}
+      {!pick && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
       {spreads.length > 0 && (!land || within.length > 1) && <div className="oh-flat-layers" role="group" aria-label="Colour the map by">
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => choose({ layer: key })}>{name}</button>)}
       </div>}
@@ -167,7 +170,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0 })
       <button type="button" onClick={() => { setOpen(NOTHING); if (!land) map.current?.goHome(); }}>Whole world</button>
     </div>
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
-      <PlaceCard view={view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back} />
+      <PlaceCard view={view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back} />
     </aside>}
   </div>;
 }

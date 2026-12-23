@@ -1,0 +1,166 @@
+/*! Open Historia — the flat Political map: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/Game/PoliticalMap/politicalMap.test.js
+// (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23.) On the shapes the game ships and the provinces it plays with.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
+import { boxOf, inside, latOf, lngOf, outlineOf, placeOf, pointsOf, readShapes } from "./geometry.js";
+import { buildModel, COLOURS, provinceAt, spreadOf } from "./model.js";
+
+const require = createRequire(import.meta.url);
+const shapes = readShapes(JSON.parse(readFileSync(new URL("../../../public/maps/fate-provinces.json", import.meta.url), "utf8")));
+const UK = "United Kingdom", YORKSHIRE = `${UK}|Yorkshire`;
+const start = provinceTable().map((one) => ({ id: one.id, country: one.from, name: one.name, areas: one.areas, holder: one.from }));
+const people = (id) => tableProvince(id).people;
+const model = buildModel(shapes, start, { people });
+const at = (lng, lat, reach) => provinceAt(model, ...placeOf(lng, lat), reach);
+
+test("a place on the globe and on the map are the same place", () => {
+  for (const [lng, lat] of [[0, 0], [-1.5, 53.8], [151.2, -33.9], [-179.9, 70]]) { const [x, y] = placeOf(lng, lat); assert.ok(Math.abs(lngOf(x) - lng) < 1e-9 && Math.abs(latOf(y) - lat) < 1e-9); }
+});
+
+test("every province has a shape, and every outline comes back to where it began", () => {
+  const missing = start.filter((one) => !model.province.has(one.id)).map((one) => one.id);
+  assert.ok(missing.length <= 1, missing.join(", "));
+  for (const one of model.provinces) {
+    assert.ok(one.shape.rings.length > 0, one.id);
+    for (const ring of outlineOf(shapes, one.areas)) { const points = pointsOf(shapes.near, ring); assert.ok(Math.hypot(points[0] - points.at(-2), points[1] - points.at(-1)) < 1, one.id); }
+  }
+});
+
+test("a click finds the province it is on, one a little out to sea from it, and nothing on the ocean", () => {
+  assert.equal(at(-1.55, 53.8).id, YORKSHIRE);
+  assert.equal(at(-0.1, 51.5).id, `${UK}|London`);
+  assert.equal(at(2.35, 48.85).holder, "France");
+  assert.equal(at(-30, 40, 30), null);
+  const [x, y] = placeOf(0.6, 53.6);
+  assert.equal(provinceAt(model, x, y), null);
+  assert.equal(provinceAt(model, x, y, 80)?.holder, UK);
+});
+
+test("a country opens on where its people are", () => {
+  const holds = (name, lng, lat) => { const box = model.country.get(name).main, [x, y] = placeOf(lng, lat); return x > box[0] && x < box[2] && y > box[1] && y < box[3]; };
+  assert.ok(holds("Denmark", 12.5, 55.6) && !holds("Denmark", -42, 70), "Denmark, not Greenland");
+  assert.ok(holds(UK, -0.1, 51.5) && holds(UK, -5.9, 54.6) && holds(UK, -4.2, 57.4));
+  assert.ok(holds("United States", -74, 40.7) && !holds("United States", -150, 64));
+  assert.ok(holds("Malaysia", 101.7, 3.1) && holds("Malaysia", 116, 5.9), "both halves of it");
+});
+
+test("a name stands on its own land", () => {
+  for (const name of [UK, "France", "Chile", "Vietnam", "Norway", "Croatia"]) { const { shape } = model.country.get(name); assert.ok(inside(shape.near, shape.name[0], shape.name[1]), name); }
+});
+
+test("no two neighbours have one colour, and nobody's changes when land does", () => {
+  const same = [...model.touching].flatMap(([name, others]) => [...others].filter((other) => name && other && model.colour(name) === model.colour(other)));
+  assert.deepEqual(same, []);
+  assert.ok(model.countries.every(({ name }) => !name || (model.colour(name) >= 0 && model.colour(name) < COLOURS)));
+  const memory = { outlines: new Map(model.memory.outlines), colours: new Map(model.memory.colours) }, before = new Map(memory.colours);
+  buildModel(shapes, start.map((one) => (one.id === YORKSHIRE ? { ...one, holder: "France" } : one)), { memory, people });
+  assert.deepEqual(memory.colours, before);
+});
+
+test("land taken joins whoever holds it, a part of a province too, and the border runs through it", () => {
+  const spain = start.filter((one) => one.country === "Spain"), hit = spain.find((one) => one.areas.length > 2), taken = hit.areas[0];
+  const now = buildModel(shapes, start.map((one) => (one === hit ? { ...one, parts: [{ holder: "France", areas: [taken] }, { holder: "Spain", areas: hit.areas.slice(1) }] } : one)), { people });
+  const [ring] = outlineOf(shapes, [taken]), box = boxOf([pointsOf(shapes.near, ring)]);
+  assert.equal(now.holderOf.get(taken), "France");
+  assert.equal(now.province.get(hit.id).holder, "Spain", "the province is still Spain's: it has the most of it");
+  const size = (one) => one.shape.rings.length + one.shape.near.reduce((sum, points) => sum + points.length, 0);
+  assert.notEqual(size(now.country.get("France")), size(model.country.get("France")));
+  assert.ok(now.between.length > model.between.length - 40 && box[0] < box[2]);
+  const inIt = new Set([...now.sides].filter(([, ids]) => ids.includes(taken) && ids.some((id) => id !== taken && hit.areas.includes(id))).map(([arc]) => arc));
+  assert.ok(inIt.size > 0 && [...inIt].every((arc) => now.between.includes(arc)), "the front is drawn as a border between two countries");
+});
+
+test("what did not change is not worked out again", () => {
+  const memory = model.memory, again = buildModel(shapes, start, { memory, people });
+  assert.equal(again.province.get(YORKSHIRE).shape, model.province.get(YORKSHIRE).shape);
+  assert.equal(again.country.get(UK).shape, model.country.get(UK).shape);
+});
+
+test("a button's colours: dark to light, or two sides, and what isn't known is not guessed", () => {
+  const row = (id) => ({ id }), values = { a: 1, b: 4, c: 9, d: null };
+  const ramp = spreadOf({ kind: "ramp", value: (id) => values[id] }, ["a", "b", "c", "d"].map(row));
+  assert.deepEqual([ramp.of(row("a")).share, ramp.of(row("c")).share, ramp.of(row("d")), ramp.low, ramp.high, ramp.alike], [0, 1, null, 1, 9, false]);
+  const sides = spreadOf({ kind: "two sides", value: (id) => ({ a: -40, b: 0, c: 12 })[id] }, ["a", "b", "c"].map(row));
+  assert.deepEqual(["a", "b", "c"].map((id) => sides.of(row(id)).share), [-1, 0, 0.5]);
+  assert.equal(spreadOf({ kind: "ramp", value: () => 5 }, ["a", "b"].map(row)).alike, true);
+  assert.equal(spreadOf({ kind: "ramp", most: 100, value: () => 25 }, ["a", "b"].map(row)).of(row("a")).share, 0.5);
+  // Over the whole world one far above everybody doesn't make the rest alike.
+  const many = Array.from({ length: 200 }, (_, n) => row(String(n))), world = spreadOf({ kind: "ramp", value: (id) => (id === "0" ? 1e6 : Number(id)) }, many);
+  assert.ok(world.high < 200 && world.of(row("0")).share === 1);
+});
+
+// --- The canvas ------------------------------------------------------------------------------------------------------------------
+test("it draws when something has changed, and does nothing at all while nothing does", async () => {
+  const frames = [], drawn = [], quiet = new Proxy({}, { get: (own, key) => (key in own ? own[key] : key === "measureText" ? () => ({ width: 50 }) : () => {}), set: (own, key, value) => { own[key] = value; return true; } });
+  const before = { requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, Path2D: globalThis.Path2D };
+  Object.assign(globalThis, { requestAnimationFrame: (frame) => frames.push(frame), cancelAnimationFrame: (at) => { if (at) frames[at - 1] = null; }, Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} } });
+  try {
+    const { createFlatMap } = await import("./flatMap.js"), heard = {};
+    const canvas = { style: {}, getContext: () => quiet, addEventListener: (name, listener) => { heard[name] = listener; }, removeEventListener: (name) => { delete heard[name]; }, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    const run = () => { let turns = 0; for (let n = 0; n < frames.length; n += 1) { const frame = frames[n]; frames[n] = null; if (frame) { turns += 1; frame(performance.now() + n * 16); } assert.ok(n < 2000, "it never stops"); } frames.length = 0; return turns; };
+    const clicks = [], map = createFlatMap(canvas, { onClick: (one) => clicks.push(one?.id ?? null), names: (name) => name, onDraw: () => drawn.push(1) });
+    map.setModel(model); map.resize(1366, 850, 1);
+    run();
+    const first = drawn.length;
+    assert.ok(first > 0);
+    assert.equal(run(), 0, "nothing is waiting once it is drawn");
+    map.show({ land: UK, pick: YORKSHIRE }); map.flyTo(model.country.get(UK).main); run();
+    assert.ok(drawn.length > first + 5, "it glides there");
+    map.pulse([YORKSHIRE]); run();
+    assert.equal(run(), 0, "what lit up goes out, and it is still again");
+    const [x, y] = placeOf(-1.55, 53.8), px = (x - map.view.x) * map.view.k + 683, py = (y - map.view.y) * map.view.k + 425;
+    heard.pointerdown({ pointerId: 1, pointerType: "mouse", button: 0, clientX: px, clientY: py }); heard.pointerup({ pointerId: 1, clientX: px, clientY: py });
+    assert.deepEqual(clicks, [YORKSHIRE]);
+    map.destroy();
+    assert.deepEqual(Object.keys(heard), []);
+  } finally { Object.assign(globalThis, before); }
+});
+
+// --- The card --------------------------------------------------------------------------------------------------------------------
+const cardOf = (() => {
+  const { buildSync } = require("esbuild"), { renderToStaticMarkup } = require("react-dom/server"), React = require("react");
+  const { text } = buildSync({ entryPoints: [new URL("./PlaceCard.jsx", import.meta.url).pathname], bundle: true, write: false, format: "cjs", platform: "node", loader: { ".js": "jsx" }, external: ["react"] }).outputFiles[0];
+  const module = { exports: {} };
+  new Function("require", "module", "exports", text)(require, module, module.exports);
+  return (props) => renderToStaticMarkup(React.createElement(module.exports.PlaceCard, { names: (name) => name, onPick() {}, onBack() {}, onClose() {}, ...props }));
+})();
+const row = (key, name, say, more = {}) => ({ key, name, say, change: "", ...more });
+const view = (more = {}) => ({ name: "Yorkshire", country: UK, holder: UK, note: "Leeds, Sheffield", rows: [], war: null, damage: null, log: [], cities: [], his: [], ...more });
+
+test("a card shows six rows and the rest on Show all, and names no stat of its own", () => {
+  const rows = Array.from({ length: 8 }, (_, n) => row(`r${n}`, `Row ${n}`, `${n}`)), html = cardOf({ view: view({ rows }), back: UK });
+  assert.ok(html.includes("Row 5") && !html.includes("Row 6") && html.includes("Show all"));
+  assert.ok(html.includes("All of <span"));
+  assert.ok(!cardOf({ view: view({ rows: rows.slice(0, 6) }) }).includes("Show all"));
+  const source = readFileSync(new URL("./PlaceCard.jsx", import.meta.url), "utf8");
+  for (const stat of ["Out of work", "Economy", "\"People\"", "Brexit"]) assert.ok(!source.includes(stat), stat);
+});
+
+test("a place taken, fought over and damaged says so first, and one at peace says none of it", () => {
+  const html = cardOf({ back: UK, by: "people", since: "2016-01-01", view: view({ holder: "France", war: { id: "w", title: "France into Britain", by: "France", against: UK, held: 0.4 }, damage: { value: 46, word: "Badly damaged" }, rows: [row("people", "People", "5.1 million", { change: "down", line: [5.4, 5.1] }), row("damage", "Damage", "x")], log: [{ date: "2016-03-12", what: "Hull is bombed", stat: "damage", by: 30 }] }) });
+  for (const said of ["Held by", "France into Britain", "40%", "Badly damaged, 46%", "5.1 million ↓", "January 2016", "<polyline", "Hull is bombed"]) assert.ok(html.includes(said), said);
+  assert.equal(html.match(/<dt>Damage/g).length, 1);
+  const calm = cardOf({ back: UK, view: view({ rows: [row("people", "People", "5.4 million")] }) });
+  for (const said of ["Held by", "At war", "Damage", "polyline", "What happened here", "Only you see this"]) assert.ok(!calm.includes(said), said);
+});
+
+test("a country's card has its headlines as bars, its wars in words, and its provinces to pick from", () => {
+  const html = cardOf({ within: [{ id: "a", name: "A" }, { id: "b", name: "B" }], view: view({ name: "Spain", country: "Spain", holder: "Spain", rows: [row("support", "Support", "Shaky", { bar: 38, change: "down" })], crises: [{ part: "order", name: "Order", what: "Riots." }], wars: [{ id: "w", title: "France into Spain", how: "France is winning.", held: "France holds 1 of 54 regions", open: true, over: false }], warzones: ["Bilbao"], damage: { value: 60, word: "In ruins", where: ["Bilbao"] } }) });
+  for (const said of ["Shaky ↓", "width:38%", "data-low", "Riots.", "France is winning. France holds 1 of 54 regions.", "Warzones", "Or pick a province", "<option value=\"b\""]) assert.ok(html.includes(said), said);
+});
+
+test("what only he sees stands under a line that says so", () => {
+  const html = cardOf({ back: UK, view: view({ faith: { n: 40, word: "A few follow you" }, history: { value: 30, word: "Drifting", why: [{ what: "Your robots", by: 8 }, { what: "Sadiq Khan leads", by: 10 }] } }) });
+  assert.ok(html.indexOf("Only you see this") < html.indexOf("A few follow you") && html.includes("Drifting") && html.includes("Your robots. Sadiq Khan leads"));
+});
+
+test("what is his in a place stands on its card, and opens the page that has it", () => {
+  assert.ok(cardOf({ back: UK, view: view() }).includes("Nothing yet"));
+  assert.ok(!cardOf({ view: view() }).includes("Nothing yet"), "a country's card doesn't say it");
+  const html = cardOf({ back: UK, onOpen() {}, view: view({ his: [{ kind: "home", name: "A flat in Leeds", say: "Rented", open: "properties", count: 1 }, { kind: "robot", name: "Porters", say: "Night shift", open: "robots", count: 12 }] }) });
+  for (const said of ["Yours here", "A flat in Leeds", "Porters ×12", "oh-flat-row"]) assert.ok(html.includes(said), said);
+});

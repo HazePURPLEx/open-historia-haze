@@ -4,15 +4,14 @@
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 
-const ROWS = 6, LOW = 45;
-const capital = (text) => { const said = String(text ?? ""); return said ? said[0].toUpperCase() + said.slice(1) : ""; };
-const arrow = (change) => (change > 0 ? " ↑" : change < 0 ? " ↓" : "");
+const ROWS = 6, HIS = 4, LOW = 45;
+const ARROW = { up: " ↑", down: " ↓" };
 
 const Bar = ({ value, hit = false }) => <span className="oh-flat-bar" data-low={!hit && value < LOW ? "" : undefined} data-hit={hit ? "" : undefined} aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></span>;
 // A row, and what is under it where it has more to say (`all`: [{ name, say }]).
 const Row = ({ row, warn = false }) => {
   const [open, setOpen] = useState(false), more = row.all?.length > 1;
-  const said = <><span data-no-translate className={warn ? "warn" : undefined}>{row.say}{arrow(row.change)}</span>{more && <span aria-hidden="true" className="oh-flat-fold">{open ? "\u00a0▴" : "\u00a0▾"}</span>}</>;
+  const said = <><span data-no-translate className={warn ? "warn" : undefined}>{row.say}{ARROW[row.change] || ""}</span>{more && <span aria-hidden="true" className="oh-flat-fold">{open ? "\u00a0▴" : "\u00a0▾"}</span>}</>;
   return <div data-row={row.key}>
     <dt>{row.name}</dt>
     <dd>{more ? <button type="button" className="oh-flat-row" aria-expanded={open} onClick={() => setOpen(!open)}>{said}</button> : said}</dd>
@@ -20,11 +19,11 @@ const Row = ({ row, warn = false }) => {
     {open && more && <ul>{row.all.map(({ name, say }) => <li key={name} data-no-translate><span>{name}</span><b>{say}</b></li>)}</ul>}
   </div>;
 };
-// Its past, month by month: [[date, value], …], oldest first.
-const Line = ({ name, line }) => {
-  const values = line.map(([, value]) => value), low = Math.min(...values), wide = Math.max(...values) - low || 1;
-  const from = formatGameDateReadable(line[0][0], "MMMM YYYY") || line[0][0];
-  return <div data-row="line"><dt><span>{name}</span> <span>since</span> <span data-no-translate>{from}</span></dt>
+// Its past, a value for each month since `since`, oldest first.
+const Line = ({ name, line: values, since }) => {
+  const low = Math.min(...values), wide = Math.max(...values) - low || 1;
+  const from = formatGameDateReadable(since, "MMMM YYYY");
+  return <div data-row="line"><dt><span>{name}</span>{from && <> <span>since</span> <span data-no-translate>{from}</span></>}</dt>
     <dd><svg viewBox="0 0 300 44" preserveAspectRatio="none" role="img" aria-label="Each month since then"><polyline points={values.map((value, at) => `${((at / (values.length - 1)) * 300).toFixed(1)},${(40 - ((value - low) / wide) * 36).toFixed(1)}`).join(" ")} fill="none" stroke="#ffc04a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" /></svg></dd>
   </div>;
 };
@@ -32,14 +31,13 @@ const Titled = ({ name, children }) => <><h3>{name}</h3>{children}</>;
 
 // `within`: the provinces of a country, to pick from by name; `back`: its country's name, on a province's card; `by`: the button that
 // colours the map now, whose past is the one drawn.
-export function PlaceCard({ view, within = [], back = "", by = "", names, onPick, onBack, onClose, onOpen = null, children = null }) {
+export function PlaceCard({ view, within = [], back = "", by = "", since = "", names, onPick, onBack, onClose, onOpen = null, children = null }) {
   const [all, setAll] = useState(false);
-  const heads = (view.heads || []).map((head) => ({ key: head.key, name: head.name, say: capital(head.word), change: head.change, bar: head.value }));
-  // (Damage has its own row, above the rest.)
-  const rest = view.rows.filter((row) => row.key !== "damage"), rows = all ? rest : rest.slice(0, ROWS);
-  const past = view.rows.find((row) => row.key === by && row.line) || view.rows.find((row) => row.line);
+  // Those with a bar first, all of them; damage has a row of its own, above the rest.
+  const own = view.rows.filter((row) => row.key !== "damage"), heads = own.filter((row) => Number.isFinite(row.bar)), rest = own.filter((row) => !Number.isFinite(row.bar)), rows = all ? rest : rest.slice(0, ROWS);
+  const past = view.rows.find((row) => row.key === by && row.line?.length > 1) || view.rows.find((row) => row.line?.length > 1);
   const wars = view.wars ? view.wars.filter((war) => all || war.open).slice(0, all ? undefined : 2) : [], taken = back && view.war;
-  const his = view.his || [], only = [view.faith && { key: "faith", name: "Faith", say: view.faith.word }, view.history && { key: "history", name: "History changed", say: view.history.word, note: view.history.why }].filter(Boolean);
+  const his = view.his || [], mine = all ? his : his.slice(0, HIS), only = [view.faith && { key: "faith", name: "Faith", say: view.faith.word }, view.history && { key: "history", name: "History changed", say: view.history.word, note: (view.history.why || []).map((one) => one.what).join(". ") }].filter(Boolean);
   return <>
     <button type="button" className="oh-flat-close" onClick={onClose} aria-label={back ? "Close province" : "Back to the world"}>✕</button>
     <h2 data-no-translate>{names(view.name)}</h2>
@@ -55,10 +53,11 @@ export function PlaceCard({ view, within = [], back = "", by = "", names, onPick
       {heads.map((row) => <Row key={row.key} row={row} />)}
       {(view.crises || []).map((crisis) => <Row key={crisis.part} warn row={{ key: crisis.part, name: crisis.name, say: crisis.what }} />)}
       {rows.map((row) => <Row key={row.key} row={row} />)}
-      {past && <Line name={past.name} line={past.line} />}
-      {his.map((one, at) => <div key={`${one.kind}:${one.name}:${at}`} data-row="his"><dt data-no-translate>{one.name}</dt><dd data-no-translate>{one.open && onOpen ? <button type="button" className="oh-flat-row" onClick={() => onOpen(one)}>{one.say}</button> : one.say}</dd></div>)}
+      {past && <Line name={past.name} line={past.line} since={since} />}
+      {back && !his.length && <Row row={{ key: "his", name: "Yours here", say: "Nothing yet" }} />}
     </dl>
-    {rest.length > ROWS && <button type="button" className="oh-flat-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}
+    {mine.length > 0 && <Titled name="Yours here"><dl>{mine.map((one, at) => <div key={`${one.kind}:${one.name}:${at}`} data-row="his"><dt data-no-translate>{one.name}{one.count > 1 ? ` ×${one.count}` : ""}</dt><dd data-no-translate>{one.open && onOpen ? <button type="button" className="oh-flat-row" onClick={() => onOpen(one)}>{one.say || "›"}</button> : one.say}</dd></div>)}</dl></Titled>}
+    {(rest.length > ROWS || his.length > HIS) && <button type="button" className="oh-flat-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}
     {only.length > 0 && <Titled name="Only you see this"><dl>{only.map((row) => <React.Fragment key={row.key}><Row row={row} />{row.note && <p data-no-translate>{row.note}</p>}</React.Fragment>)}</dl></Titled>}
     {view.log?.length > 0 && <Titled name="What happened here"><ul className="oh-flat-log">{view.log.map((row, at) => <li key={`${row.date}:${at}`} data-no-translate><time>{formatGameDateReadable(row.date, "D MMM") || row.date}</time> {row.what}</li>)}</ul></Titled>}
     {children}
