@@ -20,7 +20,7 @@ function War({ war, open, onToggle, part }) {
       {part && !war.over && war.leads.length > 0 && part(war)}
       {war.why.length > 0 && <div><small>What tips it</small>{war.why.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
       {war.friends.length > 0 && <div><small>Who came in</small>{war.friends.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
-      <div><small>Their armies</small>{war.armies.map((army) => <p key={army.who}><b data-no-translate>{army.who}</b> <span data-no-translate>{army.text}</span></p>)}</div>
+      {war.armies.length > 0 && <div><small>Their armies</small>{war.armies.map((army) => <p key={army.who}><b data-no-translate>{army.who}</b> <span data-no-translate>{army.text}</span></p>)}</div>}
       {war.news.length > 0 && <div><small>What happened</small>{war.news.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
     </>}
   </article>;
