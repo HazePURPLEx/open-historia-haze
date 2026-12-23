@@ -3,14 +3,12 @@
 // for, or put somebody of his up for. Each press is a line of his own, the same his Advisor would write for him (runtime/races.js
 // withStand), with its Undo in the history of changes. Nothing is sent to the AI by it.
 import React, { useState } from "react";
-import { mutateWorldState } from "../../../runtime/gameState.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { hisSeats, ladderOf, raceFor, seatsOf, withStand } from "../../../runtime/races.js";
-import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { citiesIn, mapKnown, provincesOf } from "../../../runtime/regions/provinces.js";
 import { openVotes, sharesOf } from "../../../runtime/votes.js";
-import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
+import { useSaid } from "./useSaid.js";
 
 const TOWNS = 6, NEW = "new";
 const weeks = (days) => (days > 120 ? "" : days <= 1 ? "Tomorrow" : days < 14 ? `In ${days} days` : `In ${Math.round(days / 7)} weeks`);
@@ -21,23 +19,11 @@ const ledBy = (world, place) => hisSeats(world, place).find((seat) => seat.kind 
 
 export function StandPart({ world, place, when, player, round, leads, mine, wanted }) {
   const { date } = when;
-  const [form, setForm] = useState(() => (wanted ? { kind: "parliament", in: wanted, party: ledBy(world, place) } : null)), [calling, setCalling] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const ladder = ladderOf(world, place, { date }), held = seatsOf(world).filter((seat) => seat.country === place), running = openVotes(world, when).filter((vote) => vote.country === place && vote.race?.who);
+  const [form, setForm] = useState(() => (wanted ? { kind: "parliament", in: wanted, party: ledBy(world, place) } : null)), [calling, setCalling] = useState(false), { busy, error, setError, write } = useSaid({ player, date, round });
+  const ladder = ladderOf(world, place, { date }), held = seatsOf(world).filter((seat) => seat.country === place), running = openVotes(world, when).filter((vote) => vote.country === place && vote.race?.who && vote.race.kind !== "rule");
   if (!ladder.length && !held.length) return null;
   const parties = (getPoliticalProfile(world, place)?.parties || []).filter((party) => party.support?.percent > 0), own = held.find((seat) => seat.him && seat.kind === "party");
-  const say = async (row) => {
-    setBusy(true); setError("");
-    try {
-      assertNoTurnRunning();
-      let problem = "";
-      await mutateWorldState((now) => {
-        const done = withStand(now, { country: place, ...row }, when);
-        problem = done.problem || "";
-        return done.world === now ? now : withRecordChange(now, done.world, { source: "You (Power)", date, round, player });
-      });
-      if (problem) setError(problem); else { setForm(null); setCalling(false); }
-    } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
-  };
+  const say = (row) => write((now) => withStand(now, { country: place, ...row }, when), () => { setForm(null); setCalling(false); });
   const row = form && { for: form.kind, country: place, in: form.in || "", party: form.party === NEW ? form.name || "" : form.party || "", who: form.who || "" };
   const ready = row && !(form.party === NEW && !row.party.trim()), tried = ready ? raceFor(world, row, when) : null, race = tried?.race, set = (change) => setForm({ ...form, ...change });
   const places = form && ["council", "parliament"].includes(form.kind) && mapKnown(world) ? provincesOf(world).filter((one) => one.country === place).flatMap((one) => [one.name, ...citiesIn(one.id).slice(0, TOWNS).map((city) => city.name)]) : [];

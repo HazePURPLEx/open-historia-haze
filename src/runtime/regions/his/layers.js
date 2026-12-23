@@ -5,10 +5,12 @@
 //
 // `map`: { provinces: [{ id, country, people }], find(name) a spot on the map, provinceAt(lng, lat) an id }. Pure.
 import { futureKnowledgeOf } from "../../foresight.js";
+import { movementsOf } from "../../movements.js";
 import { faithWord, followersBy } from "./faith.js";
 import { hisPlaces, holdOf } from "./hisPlaces.js";
 import { historyOfProvince, historyWord } from "./historyChanged.js";
 
+const MOVEMENTS = 2; // buttons on the map
 const list = (value) => (Array.isArray(value) ? value : []);
 const heads = (rows) => list(rows).reduce((sum, row) => sum + (row.kind === "robot" ? row.count : 0), 0);
 
@@ -26,6 +28,11 @@ export const hisSide = (world, map = {}, { date = "" } = {}) => {
   };
   const layers = [{ key: "yours", name: "Yours", only: "him", kind: "ramp", most: 100, value: (id) => (by.has(id) ? holdOf(by.get(id)) : null), say: (value) => (value === null ? "Nothing yet" : value < 20 ? "A foothold" : value < 50 ? "Known here" : "A stronghold") }];
   if (Object.keys(followers).length) layers.push({ key: "faith", name: "Faith", only: "him", kind: "ramp", value: (id) => followers[id] ?? null, say: (value) => (value === null ? "Nobody" : value.toLocaleString("en-GB")) });
+  // A movement of his: how many of a place's people are behind it.
+  for (const one of movementsOf(world).filter((each) => Object.keys(each.backers?.by || {}).length).slice(0, MOVEMENTS)) {
+    const share = (id) => { const n = one.backers.by[id], people = provinces.get(id)?.people || 0; return n && people ? Math.min(100, (100 * n) / people) : null; };
+    layers.push({ key: `movement:${one.id || one.name}`, name: one.name, only: "him", kind: "ramp", value: share, say: (value) => (value === null ? "Nobody" : `${value < 1 ? value.toFixed(2) : value.toFixed(1)}% behind it`), short: (value) => `${value < 1 ? value.toFixed(2) : value.toFixed(1)}%` });
+  }
   if (futureKnowledgeOf(world).known) layers.push({ key: "history", name: "History changed", only: "him", kind: "ramp", most: 100, value: (id) => historyAt(id).value, say: (value) => `${historyWord(value || 0)}, ${value || 0}%` });
   // The last rows of a province's card, and the two of the hidden side.
   const view = (id) => {

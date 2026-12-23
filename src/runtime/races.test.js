@@ -162,3 +162,19 @@ test("nobody stands in an election that has been", () => {
   assert.ok(raceFor(world, { for: "country", country: "France" }, at).race);
   assert.match(raceFor(world, { for: "country", country: "France" }, { ...at, date: "2020-10-18" }).problem, /No election has a day in France yet/);
 });
+
+test("the party he leads has his name behind it in a general election: more for somebody everybody knows, nothing for a nobody", () => {
+  const led = (fame) => { const world = game({ person: { home: GB, at: GB, stats: [{ key: "publicProfile", label: "Public profile", value: fame }], values: { publicProfile: fame } } }); return withStand(world, { for: "party", party: "Labour", size: "wins" }, { ...at, mayWin: true }).world; };
+  const labour = (fame) => { const world = runDays(led(fame), { from: "2016-05-09", to: "2016-05-10", beats }).world; return electionOf(world, GB).race.sides.find((side) => side.name === "Labour Party").start; };
+  assert.ok(Math.abs(labour(10) - labour(20)) < 0.01);
+  assert.ok(labour(100) - labour(10) > 5 && labour(100) - labour(10) < 8, `${labour(10)} ${labour(100)}`);
+  const sides = electionOf(led(100), GB).race.sides; assert.ok(Math.abs(sides.reduce((sum, side) => sum + side.start, 0) - 100) < 0.5);
+});
+
+test("he is himself, however a line says so", () => {
+  for (const who of ["himself", "Him", "me", "the player", player]) { const { race } = raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who }, at); assert.equal(race.who, player, who); assert.equal(race.him, true, who); }
+  assert.equal(raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who: "none" }, at).race.who, player);
+  assert.equal(raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who: "Denise Okafor" }, at).race.him, undefined);
+  assert.equal(raceFor(game(), { for: "rule", country: GB, front: "himself" }, at).race.front, undefined);
+  assert.equal(raceFor(game(), { for: "rule", country: GB, front: "Denise Okafor" }, at).race.front, "Denise Okafor");
+});

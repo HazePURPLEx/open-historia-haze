@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/formations.js; GameUI/power/Formations.jsx (docs/integration/formations/README.md).
+  {
+    id: "2026-12-formations",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Formations",
+      items: [
+        "Put your units, robots and guards together in a formation, with a name and somebody to lead it. It's under Wars in Power, or just tell your Advisor.",
+        "Choose who's in front, at the sides, behind or in reserve. Those in front wear out first, and a reserve waits, fresh, until it's needed.",
+        "Choose how it fights: a line, a spearhead, a pincer, a wall or a reserve. Each really changes the war, and you see it before you send it.",
+        "Change how it fights whenever you like, even at war. It counts from the next day.",
+      ],
+    }],
+  },
   // runtime/units.js, unitsMade.js; GameUI/power/UnitDesigner.jsx (docs/integration/units/README.md).
   {
     id: "2026-12-design-a-unit",
@@ -65,6 +80,23 @@ const NEW_UPDATES = [
         "Press what they're good at and see what each is worth, what they cost, and when they're ready. Everything can be five.",
         "Fast ones move the front further, tough ones last, some take cities, and hidden ones aren't found for weeks. They can heal, fly, cross water and more.",
         "Send them to help a side, or as an army of your own. Your Advisor can make them too, and an Action gives you them that day.",
+      ],
+    }],
+  },
+  // runtime/movements.js, takeover.js; GameUI/power/MovementPart.jsx, TakePart.jsx (the-map, step 10; politics-rework/plan.md, "Four ways to the top").
+  {
+    id: "2026-12-movements-and-taking-it",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "Start a movement, or just take it",
+      items: [
+        "Start a movement: a name, what it stands for and the town it begins in. It's in Power, under My standing. It grows from there by itself, town to town, and the map shows where it's strong.",
+        "Rallies, speeches and good deeds win it more. It can come out for a side in a vote, and once it's a party its people vote for it.",
+        "Take a country without a vote: make a demand, with whatever you have behind you. People in the streets, robots, your people inside, what they need, what they owe, a name they fear.",
+        "You see what you've got against how steady they are before you ask. Enough, and they give in within days. Too little, and they laugh. In between, they hit back: raids on your robots, arrests, contracts torn up.",
+        "Say what happens if they refuse. A threat they believe keeps them off you. Do it, and they feel it. Let it go, and next time they'll think you're bluffing.",
+        "Lead it yourself, or put somebody of yours in front and run it from behind. A country your own army takes is yours to run as well: its laws and its money.",
       ],
     }],
   },

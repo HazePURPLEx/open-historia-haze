@@ -99,11 +99,20 @@ const normalizeReach = (raw) => {
   return name ? { name, strength: strengthOf(source.strength, "seeded") } : null;
 };
 
+// Who is behind a movement, place by place (movements.js): { began, starts: [{ place, country, date }], gains: [{ size, place, date }], by }.
+const normalizeBackers = (raw) => {
+  if (!raw || typeof raw !== "object" || !isGameDate(raw.began)) return null;
+  const by = Object.fromEntries(Object.entries(raw.by && typeof raw.by === "object" ? raw.by : {}).flatMap(([id, n]) => (oneLine(id, 120) && Number(n) > 0 ? [[oneLine(id, 120), Math.round(Number(n))]] : [])));
+  const starts = list(raw.starts).filter((one) => oneLine(one?.place, 80)).slice(-12).map((one) => ({ place: oneLine(one.place, 80), ...(oneLine(one.country, 80) ? { country: oneLine(one.country, 80) } : {}), date: dateOf(one.date) }));
+  const gains = list(raw.gains).filter((one) => ["small", "medium", "large", "huge"].includes(one?.size)).slice(-30).map((one) => ({ size: one.size, ...(oneLine(one.place, 80) ? { place: oneLine(one.place, 80) } : {}), date: dateOf(one.date) }));
+  return { began: dateOf(raw.began), ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), by };
+};
+
 export const normalizeMovement = (raw) => {
   if (!raw || typeof raw !== "object") return null;
   const name = oneLine(raw.name, 120);
   if (!name) return null;
-  const countries = list(raw.countries).map(normalizeReach).filter(Boolean);
+  const countries = list(raw.countries).map(normalizeReach).filter(Boolean), backers = normalizeBackers(raw.backers);
   return {
     id: oneLine(raw.id, 60),
     name,
@@ -119,6 +128,7 @@ export const normalizeMovement = (raw) => {
     party: oneLine(raw.party, 120),
     leader: oneLine(raw.leader, 100),
     notes: oneLine(raw.notes, 400),
+    ...(backers ? { backers } : {}),
   };
 };
 

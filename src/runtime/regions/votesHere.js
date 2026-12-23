@@ -4,7 +4,9 @@
 import { getPoliticalProfile } from "../politicalActors.js";
 import { sharesOf, votesOf, yearsOff } from "../votes.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
+import { partyBackers } from "../movements.js";
 import { regionsOf } from "./kept.js";
+import { tableProvince } from "./provinces.js";
 import { realCountries, realCountry, realProvince, realVote } from "./real.js";
 import { list } from "./words.js";
 
@@ -37,11 +39,14 @@ export const voteByProvince = (world, vote, from, shares = null) => {
   // What was done in one place moves that place, and comes off the rest: the country's own number has it already.
   const pushed = localPushes(vote, from), pull = Object.fromEntries(vote.sides.map(({ name }) => [name, rows.reduce((sum, one) => sum + (pushed.get(one.id)?.[name] || 0) * one.cast, 0) / everybody]));
   const kept = regionsOf(world).votes[vote.id];
+  // (A movement of his that is a party has its votes where the people behind it are.)
+  const behind = vote.race?.kind === "country" ? partyBackers(world, vote.country || from) : null, live = (one) => tableProvince(one.id)?.people || 1;
+  const dense = Object.fromEntries(vote.sides.filter(({ name }) => behind?.of(name) && !then[name]).map(({ name }) => { const share = (one) => behind.share(name, one.id, live(one)), usual = rows.reduce((sum, one) => sum + share(one) * one.cast, 0) / everybody; return [name, (one) => (usual ? share(one) / usual : 1)]; }));
   for (const one of rows) {
     cast.set(one.id, one.cast);
     const said = kept?.[one.id];
     const now = said ? vote.sides.map(({ name }) => ({ name, share: said[name] ?? 0 }))
-      : all.map(({ name, share }) => ({ name, share: !one.votes[name] && then[name] ? 0 : Math.max(0.5, (100 * one.votes[name]) / one.cast + (share - then[name]) / (stands[name] || 1) + (pushed.get(one.id)?.[name] || 0) - pull[name]) }));
+      : all.map(({ name, share }) => ({ name, share: dense[name] ? share * dense[name](one) : !one.votes[name] && then[name] ? 0 : Math.max(0.5, (100 * one.votes[name]) / one.cast + (share - then[name]) / (stands[name] || 1) + (pushed.get(one.id)?.[name] || 0) - pull[name]) }));
     const sum = now.reduce((total, side) => total + side.share, 0) || 1;
     // (Seats go by the very numbers that are kept, so that they always come to the same.)
     at.set(one.id, now.map((side) => ({ name: side.name, share: real.parties ? Math.round((1000 * side.share) / sum) / 10 : (100 * side.share) / sum })));
