@@ -76,6 +76,13 @@
 .oh-flat-card select { border-radius: 10px; margin-top: 14px; width: 100%; }
 .oh-flat-card .oh-flat-more { margin-top: 14px; }
 
+/* Beside the Events panel (eventsWorkspace.css has its width). */
+.oh-flat[data-events] { --beside: calc(clamp(27rem, 34vw, 37.5rem) + .75rem); }
+.oh-flat[data-events] .oh-flat-top { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 28rem - var(--beside) - var(--oh-right-drawer-safe-offset, 0px)); }
+.oh-flat[data-events] .oh-flat-zoom { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); }
+.oh-flat[data-events] .oh-flat-player { bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 27rem - var(--beside)); }
+.oh-flat[data-events] .oh-flat-said { bottom: calc(16rem + env(safe-area-inset-bottom, 0px)); left: calc(15rem + var(--beside)); }
+
 @media (max-width: 760px) {
   /* (Its words stand beside the way out of the game, which is on the left there; the buttons have the row under both.) */
   .oh-flat-top { gap: 10px; left: 14px; max-width: none; right: 14px; top: calc(4.5rem + env(safe-area-inset-top, 0px)); }

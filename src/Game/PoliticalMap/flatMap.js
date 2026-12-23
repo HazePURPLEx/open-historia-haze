@@ -76,7 +76,10 @@ export const createFlatMap = (canvas, { room = () => [0, 0, 0, 0], onClick = () 
     settle(); onView(view); draw();
   };
   const moveBy = (dx, dy) => { view.x -= dx / view.k; view.y -= dy / view.k; settle(); onView(view); draw(); };
-  const under = (px, py, near = 12) => (model ? provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
+  // (From far off his own country is small: anywhere close by that is nobody else's land counts as it.)
+  const exact = (px, py) => provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y);
+  const his = (px, py) => { const at = view.homeAt; return at && px > at[0] && px < at[2] && py > at[1] && py < at[3] ? model.country.get(shown.home)?.provinces[0] || null : null; };
+  const under = (px, py, near = 12) => (model ? (view.homeAt && exact(px, py)) || his(px, py) || provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
 
   // --- His hand on it --------------------------------------------------------------------------------------------------------
   const fingers = new Map();
