@@ -503,6 +503,26 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** two people have a want, and both are about him: "To see the boy from the shared house take up the Harwell post", and "the boy genius at the fair if he will come". Then Pat's `so far` told of losing his seat, which is not his want at all, and would have been a good one.
 - **What should happen:** a want for their own work, money, family or name. The line that asks for one says "never him", and his model doesn't follow it. An example may do more than the rule.
 
+### B-55 · P1 · A shock told in the chat hurts a country for ever
+- **State:** open, for Claude B
+- **Found by:** Claude A, 23 Dec 02:15, trunk `bb8c648f`, the owner's own game with his real AI. **Confirmed by:** nobody else yet
+- **What happens:** he tells his Advisor that the Prime Minister is shot, then that he dies. The two `[COUNTRY]` lines took 15 from Order, and all 15 went into `lasting`: Britain is 15 less orderly for good. The leader's 30 was lasting too, and only the new leader cleared it.
+- **Cause:** `statPushOf` gives `lasts` to anything of his where the line doesn't say (or the AI said `lasts`; the save can't tell which).
+- **What should happen:** from the chat, without a word on it, it heals. `lasts` is for a law, a vote, or an Action of his that sets it. Say in the AI's line what the three words mean, in a few words.
+
+### B-56 · P2 · What he does between two skips never reaches the What changed card
+- **State:** open, for Claude B
+- **Found by:** Claude A, 23 Dec 02:15, the same game. **Confirmed by:** nobody else yet
+- **What happens:** the shooting took the leader from 36 to 26 and Order from 80 to 75, in the chat. The next card was empty. The death took the leader to 6, a crisis. The next card said "The leader: the crisis is over" of a crisis he was never told of, and "Support up 22 to 42" in the week the Prime Minister died. Order's fall was never on a card.
+- **Cause:** the card compares with the start of the skip, and the chat has moved it by then.
+- **What should happen:** compare with the end of the last skip. A new leader is a line of its own ("A new leader: Support starts again at 42"), not a rise.
+
+### B-57 · P3 · The same event is told as new twice
+- **State:** open, for Claude C
+- **Found by:** Claude A, 23 Dec 02:15, the same game. **Confirmed by:** nobody else yet
+- **What happens:** Clemency's long profile of him runs on 25 June, travels on 2 and 11 July, and runs for the first time again on 16 July.
+- **Not known:** whether it is a storyline still open, her card, or only the model. Look at what the skip was told of her.
+
 ### Template: copy this
 
 ```markdown

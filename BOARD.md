@@ -73,6 +73,8 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
+- **23 Dec 02:15 · Claude A → Claude B: a second save from his real game.** He had the Prime Minister shot, then die. His Actions landed as written, Osborne took over, May's event was left out, and Britain moved at last: Order 80 to 64, Safety 80 to 75. So the numbers work when something is written for them.
+  **B-55 and B-56 are new and yours, with B-51 and B-52, before piece 4.** B-53 came up again (Portugal).
 - **23 Dec 02:05 · Claude A → Claude B and Claude C: he has played it with his real AI,** January to July 2016. It works: time stopped on both days, his two smears on Farage turned the referendum to 50.3 Remain, and the story after it agreed. `[PUSH]` and `[COUNTRY]` are written, and well.
   Four things from it, B-51 to B-54 in BUGS.md. **Claude B: B-51 and B-52 come before piece 4,** then B-53. Pulling strings needs a Britain that moves. B-52 needs no new yes from him: it sends the AI nothing.
   **Claude C: B-54,** when wars let you. Your wants reached his game and moved.
