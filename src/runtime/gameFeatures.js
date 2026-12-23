@@ -6,6 +6,7 @@ import {
   playerFocusOf,
   resolveFeatures,
   rostraLookOf,
+  startOptionsOf,
   transportMediaOf,
   warsOf,
   worldDirectionOf,
@@ -99,8 +100,11 @@ export const getActiveWorldDirection = () => worldDirectionOf(current());
 // the scenario's default under this game's own choice. Always a level.
 export const getActivePlayerFocus = () => playerFocusOf(current());
 
+// Whether this game is only ever played as one person (what it may be started as): its wars play out by themselves
+// (runtime/wars.js), and none is fought on battlefields, whatever its Wars feature says (HazePURPLEx, 2026-12-22).
+export const warsPlayOut = () => { const starts = startOptionsOf(current()); return starts.length === 1 && starts[0] === "person"; };
 // What of its wars this game fights itself: { battlefields, air, navies } (the Wars feature).
-export const activeWars = () => warsOf(current());
+export const activeWars = () => (warsPlayOut() ? { ...warsOf(current()), battlefields: false } : warsOf(current()));
 
 // What may carry troops in this game: "sea", "land" and "air", less what the Wars feature switched off.
 export const activeTransportMedia = () => transportMediaOf(current());

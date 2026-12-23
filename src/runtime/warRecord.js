@@ -34,6 +34,7 @@ import { toCountryName } from "./ownerNames.js";
 import { compareGameDates, normalizeGameDate } from "./gameDates.js";
 import { nameId } from "../../server/nameId.js";
 import { normalizeWarOutcome } from "./warEndings.js";
+import { normalizeFight } from "./wars.js";
 
 export const WAR_STATUSES = Object.freeze(["active", "ceasefire", "ended"]);
 const STATUS_SET = new Set(WAR_STATUSES);
@@ -216,6 +217,10 @@ export const normalizeWarRecord = (entry, { fallbackId = "" } = {}) => {
   // How it ended (runtime/warEndings.js): kept only on an ended war that has one.
   const outcome = status === "ended" ? normalizeWarOutcome(entry.outcome) : null;
   if (outcome) war.outcome = outcome;
+  // How it is being fought, where it plays out by itself (runtime/wars.js), and whether his own word began it.
+  const fight = normalizeFight(entry.fight);
+  if (fight) war.fight = fight;
+  if (entry.his === true) war.his = true;
   return war;
 };
 

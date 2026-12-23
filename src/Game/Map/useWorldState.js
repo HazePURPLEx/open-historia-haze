@@ -6,6 +6,7 @@ import { buildOwnerAliasMap, createOwnerResolver } from "../../runtime/ownerName
 import { normalizeGroupAreas, normalizeGroups } from "../../runtime/groups.js";
 import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
 import { normalizeRegionTypes } from "../../runtime/regionTypes.js";
+import { withFoughtOver } from "../../runtime/wars.js";
 import { battlefieldHeldClaimants } from "../../runtime/fronts/heldRegions.js";
 import { mapViewOf, projectionIsDefault, sheetBounds } from "../../../server/mapProjection.js";
 import { noteMapMeasure } from "../../runtime/mapMeasure.js";
@@ -85,7 +86,8 @@ const areEqualStructured = (a, b) => {
 // actually changes, so the store's reference comparisons stay meaningful.
 export const foldOwnerTokens = (state) => {
   const overrides = state?.regionOwnershipOverrides;
-  const claimants = state?.regionClaimants;
+  // (Ground being fought over is striped in the colour of whoever is taking it: runtime/wars.js.)
+  const claimants = withFoughtOver(state?.regionClaimants, state?.wars);
   const polityOverrides = state?.polityOverrides;
   if (!polityOverrides || typeof polityOverrides !== "object") {
     return { overrides: overrides ?? EMPTY_OBJECT, claimants: claimants ?? EMPTY_OBJECT };

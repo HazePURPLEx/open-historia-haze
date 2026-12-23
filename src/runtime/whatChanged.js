@@ -16,14 +16,16 @@ import { normalizeSums } from "./countrySums.js";
 import { countryChanged } from "./countryTold.js";
 import { politicsChanged } from "./politicsTold.js";
 import { peopleChanged } from "./wants.js";
+import { warsChanged } from "./warsTold.js";
 
 const LINES_MOST = 3;
-// In the order he reads them: what touches him first. Wars take their place here as their piece comes in.
+// In the order he reads them: what touches him first.
 export const SYSTEMS = Object.freeze([
   { system: "business", title: "Your business", lines: businessChanged },
   { system: "people", title: "People", lines: peopleChanged },
   { system: "politics", title: "Politics", lines: politicsChanged },
   { system: "country", title: "The country", lines: countryChanged },
+  { system: "wars", title: "Wars", lines: warsChanged },
 ]);
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 240);

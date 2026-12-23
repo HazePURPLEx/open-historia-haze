@@ -15,3 +15,9 @@
 .oh-country .country-parts { border-left: 2px solid var(--rule); display: grid; gap: .8rem; margin: .35rem 0 .7rem .2rem; padding-left: .8rem; }
 .oh-country .country-part p { font-size: .8rem; margin-top: .25rem; }
 .oh-country .country-part .pol-event { font-size: .8rem; margin-top: .35rem; }
+.oh-politics .oh-country .war-name {
+  align-items: baseline; background: transparent; border: none; border-radius: 8px; display: flex; gap: .65rem; justify-content: space-between; padding: 0; text-align: left; width: 100%;
+}
+.oh-country .war-name > b { font-size: 1.08rem; }
+.oh-country .war-name > span { color: #bfc5cb; font-weight: 500; }
+.oh-country article > div > p { margin-top: .2rem; }

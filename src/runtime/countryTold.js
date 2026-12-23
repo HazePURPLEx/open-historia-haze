@@ -72,7 +72,9 @@ const passedOn = (was, now, head, by) => {
     .filter((one) => Math.sign(one.by) === Math.sign(by) && Math.abs(one.by) > 0.3).sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
   return same ? `, as ${CALLED[same.from]} ${by > 0 ? "rose" : "fell"}` : "";
 };
-export const countryChanged = (before, after, { from = "" } = {}) => (Array.isArray(after?.countrySums) ? after.countrySums : []).flatMap(({ country }) => {
+// (A country at war has numbers of its own, runtime/wars.js: only the one he lives in is told of here.)
+export const isHome = (world, country) => !world?.person?.home || String(world.person.home).trim().toLowerCase() === String(country).trim().toLowerCase();
+export const countryChanged = (before, after, { from = "" } = {}) => (Array.isArray(after?.countrySums) ? after.countrySums : []).filter(({ country }) => isHome(after, country)).flatMap(({ country }) => {
   const was = sumsOf(before, country), now = sumsOf(after, country);
   if (!now) return [];
   const start = was || { ...now, now: now.start, yours: {} };

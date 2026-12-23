@@ -1,0 +1,36 @@
+/*! Open Historia — the wars going on © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Wars that play out by themselves (docs/integration/THE-PLAN.md, piece 4; war-rework/plan.md, "What you see"): who is winning and
+// why, in words, with no units to move. A tab of the Power screen to come, and until then a page of the Character screen's
+// Politics. It takes the War Room's place in a one-person game. Only a war that has to do with where he lives, or that changed,
+// is open; the rest fold into a line. It only draws what the game keeps (runtime/warsTold.js warCards).
+import React, { useMemo, useState } from "react";
+import { warCards } from "../../../runtime/warsTold.js";
+import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import "../politics/politics.css";
+import "./country.css";
+
+function War({ war, open, onToggle }) {
+  return <article className="ohc-card" data-oh-war={war.id}>
+    <button type="button" className="war-name" aria-expanded={open} onClick={onToggle}>
+      <b data-no-translate>{war.title}</b><span data-no-translate>{formatGameDateReadable(war.since, "MMMM YYYY") || war.since}</span>
+    </button>
+    <p className="country-said" data-no-translate>{war.how}</p>
+    {open && <>
+      {war.held && <p data-no-translate>{war.held}.</p>}
+      {war.why.length > 0 && <div><small>What tips it</small>{war.why.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
+      {war.friends.length > 0 && <div><small>Who came in</small>{war.friends.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
+      <div><small>Their armies</small>{war.armies.map((army) => <p key={army.who}><b data-no-translate>{army.who}</b> <span data-no-translate>{army.text}</span></p>)}</div>
+      {war.news.length > 0 && <div><small>What happened</small>{war.news.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
+    </>}
+  </article>;
+}
+
+export function WarsTab({ world }) {
+  const cards = useMemo(() => warCards(world), [world]);
+  const [turned, setTurned] = useState({});
+  if (!cards.length) return <p>No war is being fought. When one is, you'll see here who is winning and why.</p>;
+  return <div className="oh-country">
+    {cards.map((war) => { const open = turned[war.id] ?? war.open; return <War key={war.id} war={war} open={open} onToggle={() => setTurned((was) => ({ ...was, [war.id]: !open }))} />; })}
+    <p>Wars play out by themselves as time passes. To change one, write an Action: what you write is what happens, and the war goes on from there.</p>
+  </div>;
+}

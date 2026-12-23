@@ -5,6 +5,7 @@ import { officeText } from "../../../runtime/hisOffice.js";
 import { POLITICS_TABS, campaigning, colour, lawHistory } from "./model.js";
 import { Chamber } from "./Chamber.jsx";
 import { CountryTab } from "../power/CountryTab.jsx";
+import { WarsTab } from "../power/WarsTab.jsx";
 import "./politics.css";
 
 const date = day => day && (formatGameDateReadable(day) || day);
@@ -200,6 +201,7 @@ export function PoliticsPage({ page, openTab, view, world, playerId, fmt = Strin
     {!view ? <p>Confirm your home country with the Advisor to see domestic politics.</p> : <>
       {page === "politics" && <Overview view={view} mine={mine} network={network} go={go} />}
       {page === "country" && <CountryTab world={world} place={view.polity} />}
+      {page === "wars" && <WarsTab world={world} />}
       {page === "career" && <>
         <Held offices={view.held || []} />
         {mine ? <Career view={view} person={mine} fmt={fmt} /> : !view.held?.length && <p>Private citizen · No political career recorded.</p>}

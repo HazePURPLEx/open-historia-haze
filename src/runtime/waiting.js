@@ -6,14 +6,14 @@
 // system brings him another it asks roomToAsk; one over is told as news that wants nothing of him. Never a limit on what HE does.
 //
 // Pure.
-import { PART_NAMES } from "./countryTold.js";
+import { PART_NAMES, isHome } from "./countryTold.js";
 import { crisesOf } from "./countrySums.js";
 import { diffGameDays } from "./gameDates.js";
 import { askedLately } from "./wants.js";
 
 export const ASKS_A_MONTH = 2;
 // (A crisis and all it brings are one thing, however many parts of a country are in it.)
-const crisis = (world) => (Array.isArray(world?.countrySums) ? world.countrySums : []).flatMap(({ country }) => {
+const crisis = (world) => (Array.isArray(world?.countrySums) ? world.countrySums : []).filter(({ country }) => isHome(world, country)).flatMap(({ country }) => {
   const parts = crisesOf(world, country);
   return parts.length ? [{ id: `crisis:${country}`, what: `${country}: ${parts.map((part) => PART_NAMES[part]).join(", ")}` }] : [];
 });
