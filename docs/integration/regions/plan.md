@@ -42,6 +42,26 @@ He asked (02:27): "create a way for us to add more option in future to add more 
 
 Next in line, none of them built with 5b: crime, housing, schools, hospitals, robots.
 
+## What only he sees
+He asked (02:29): "what would be a good reperesntion of our senario, our timetraveler stuff? perhaps secret stuff like spread of cult?" Offered five; he said "yes to both" (02:31) to the first two, and to JAX being less sure where history has changed. The map has a second face, one button, **for him alone**. These are rows of `REGION_STATS` that the **6.7 scenario** brings, marked `only: him`: the engine names no cult, no ring and no JAX.
+
+**Faith: who follows him.** Built first.
+- It belongs to a cult or a movement of his that is on his records already (`household.cults`, `movements`). **It never starts by itself,** and no one else starts one against him.
+- He starts it in a place. Each month it grows there, faster where people are on the losing side of a vote or he has helped them, and slower as it gets big. Past some 4,000 in a region it seeds the ones next to it. In his document: 500 in Yorkshire come to about 22,000 in a year, and 440,000 across Britain in two. First guesses.
+- **What he notices,** by its share of the people there: front rooms; a hall in every town (gifts of money, a place to hide); they fill the streets (an Action can call them out); they swing a vote (a push from there counts by their number).
+- Secret or in the open, by his word. In secret the story shows only what comes of it. Members with names stay on the cult's own page: this is the number behind them.
+- It feeds Paragon.
+
+**History changed: how far a place has left the history JAX remembers.** Built with it.
+- Counted from records, never written by the AI: a vote that went the other way, 10 wherever it counted; somebody else leading a country, 10; a real event he prevented, 5 where it was; the Emperor seen, 10; what he builds that never was, by its size, 30 at most; Faith, 30 at most. 0 to 100. It doesn't fade.
+- His own game on 21 July: Remain and Osborne make it 20 in all of Britain, 30 in London.
+- **JAX always knows what happened the first time.** Where a place has changed he says so and gives odds: under 15 he is certain, under 40 he gives odds, above it is unwritten. Nothing is taken from his knowledge of science or people. `foresight.js` says only that he knows the future: this says how far it still holds, in one line to the Advisor for the places being talked of.
+- (His "yes to both" can be read two ways. This keeps both: JAX knows it all, and is less sure where it no longer holds. He can say so if he meant otherwise.)
+
+**Later, if he wants them:** Hidden hand (his people and JAX inside a place, from `paths.access`: Architect), Fear (`turf`: Warlord), and what people believe about the Emperor.
+
+**The AI:** the Advisor is told of a place he asks about; a skip is told what shows in public and never that he is behind it. A test sends a skip with a secret following in it and looks for the number: it must not be there.
+
 ## What moves one
 - The country, through the distance above. Growth reaches places with work first.
 - What he builds there: jobs first go to people out of work, then to people who move in. They come from the other regions, so the total holds.
