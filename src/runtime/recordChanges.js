@@ -29,7 +29,7 @@ import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
 import { droppedThreads } from "./lifeThreads.js";
 import { normalizeVotes, votesMoved } from "./votes.js";
-import { normalizeSums } from "./countrySums.js";
+import { normalizeSums, withSumsWoundBack } from "./countrySums.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
@@ -749,6 +749,8 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
       next = { ...next, countryStats: { ...next.countryStats, [player]: stats } };
     }
   }
+  // (A country's own record says what its numbers do, and no entry holds it.)
+  if (plan.entries.some((entry) => entry.sections.includes("countrySums"))) next = withSumsWoundBack(next, world);
   const undone = new Set(plan.entries.map((entry) => entry.id));
   // A summary still in the world outbox belongs to its journal entry. Do
   // not replay an undelivered summary after the user has undone that entry.

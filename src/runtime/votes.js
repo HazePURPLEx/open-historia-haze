@@ -12,12 +12,12 @@
 // when a vote is first touched. The vote itself is the calendar's (VOTES below for 6.6; the scenario's own to write from 6.7),
 // known by the scenario's own event for it, so a game without that event has no such vote. Pure.
 import { compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
-import { feelingOf, statPushOf, supportMoved, withSumsAt, withSumsBegun } from "./countrySums.js";
+import { LEFT_THE_EU, feelingOf, statPushOf, supportMoved, withNewsCapped, withSumsAt, withSumsBegun } from "./countrySums.js";
 import { jumpTargetDate } from "./jumpDates.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
-import { leaderOf, samePerson } from "./leadersChanged.js";
+import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
 
@@ -53,7 +53,7 @@ export const VOTES = Object.freeze([{
   // (Six points of Stability, and what it does to business and to the country's name. First guesses, as every size is.)
   moves: { Leave: [
     { stat: "stability", way: "down", size: "large", kind: "lasts" }, { stat: "growth", way: "down", size: "medium", kind: "heals" }, { stat: "friends", way: "down", size: "medium", kind: "lasts" },
-  ].map((move) => ({ ...move, what: "Britain voted to leave the EU" })) },
+  ].map((move) => ({ ...move, what: LEFT_THE_EU })) },
   beats: {
     "cal-2016-06-24-britain-votes-to-leave-the-eu": {
       side: "Leave", leader: "David Cameron", title: "Cameron to Resign After the Leave Vote",
@@ -173,13 +173,13 @@ export const fileVoteReply = (world, reply, { date = "", beats = [] } = {}) => {
   const lines = text.split("\n");
   if (!lines.some(isMine)) return { world, changed: false, notes: [], reply: text, stats: [] };
   const kept = [], notes = [], missed = [], stats = [];
-  const home = homeNow(world);
+  const home = homeNow(world), law = lines.some((line) => isPowerLine(line) && readPowerLine(line).kind === "law");
   let next = world;
   for (const line of lines) {
     if (!isMine(line)) { kept.push(line); continue; }
     const row = readPowerLine(line);
     const done = row.kind === "push" ? withPush(next, row, { date, open: openVotes(next, { date, beats }) })
-      : statPushOf(row, { date, home, places: [...new Set(votesOf(next, beats).map((vote) => vote.country).filter(Boolean))] });
+      : statPushOf(row, { date, home, chat: true, law, places: [...new Set(votesOf(next, beats).map((vote) => vote.country).filter(Boolean))] });
     if (done.push) stats.push(done.push);
     if (done.world) next = done.world;
     if (done.note) notes.push(done.note);
@@ -209,9 +209,11 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
     }
     // (The news a skip tells of is his home's: the one country it was told the numbers of.)
     const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], his: done });
-    if (push) stats.push(push); else refused.push({ line, why: problem, his: done });
+    if (push) stats.push({ ...push, line, ...(done ? { his: true } : {}) }); else refused.push({ line, why: problem, his: done });
   }
-  return { pushes, stats, rest, refused };
+  const news = withNewsCapped(stats);
+  for (const { line } of news.dropped) refused.push({ line, why: "Two larger ones moved the same number.", his: false });
+  return { pushes, stats: news.stats.map(({ line: _line, ...push }) => push), rest, refused };
 };
 
 // What an event of the answer sets a country's numbers to outright, by the record's own operation: in his game only one that
@@ -313,6 +315,15 @@ export const beatsAfterVotes = (beats, world) => {
     return [{ ...beat, ...(said.title ? { title: said.title } : {}), ...(text ? { text: `${text}${String(beat.text ?? "").match(/\s*\[[^[\]]*\]\s*$/)?.[0] || ""}` } : {}) }];
   });
 };
+// The scenario's own events of a vote that the same answer made untrue: a new Prime Minister of the calendar's, where somebody else
+// had taken the office from the one who was to hand it over, by an event before it. Their ids.
+export const beatsUntrue = (world, events) => VOTES.flatMap((vote) => Object.entries(vote.beats).flatMap(([id, { office }]) => {
+  const told = office && list(events).find((event) => clean(event?.scriptedBeat, 200) === id), country = told && countryNow(world, vote.country);
+  if (!country) return [];
+  const before = list(events).filter((event) => event !== told && compareGameDates(event?.date, told.date) <= 0);
+  const leads = leadersInEvents(world, before).findLast((one) => one.country === country)?.to || leaderOf(world, country).name;
+  return leads && !samePerson(leads, office.from) && !samePerson(leads, office.to) ? [id] : [];
+}));
 // Who a vote's own events put in an office on `date` (`fired`: the game's record of its scenario's events). Only from the one
 // who held it: anyone he has seen into it since stays there.
 const arrives = (id, beat, fired, date) => Boolean(beat.office) && fired?.[id]?.outcome === "fired" && fired[id].date === date;

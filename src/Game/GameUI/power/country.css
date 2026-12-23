@@ -1,5 +1,7 @@
 /*! Open Historia — how a country is doing. AGPL-3.0-or-later. */
 .oh-country { display: grid; gap: .9rem; grid-template-columns: minmax(0,1fr); }
+/* (The Character screen draws its own cards; behind the flag button nothing else does.) */
+.oh-country .ohc-card { background: rgba(244,241,234,.035); border: 1px solid var(--rule); border-radius: 12px; }
 .oh-country .country-said { color: #f4f1ea; font-size: .95rem; font-weight: 600; }
 .oh-country .country-crisis { border-color: #f28b82; }
 .oh-country .country-crisis small { color: #f28b82; }

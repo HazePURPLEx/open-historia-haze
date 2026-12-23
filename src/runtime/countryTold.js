@@ -65,7 +65,8 @@ export const countryView = (world, country, { before = null } = {}) => {
 
 // --- The "what changed" lines (whatChanged.js) -----------------------------------------------------------------------------
 // The headlines that moved by two or more, the most first, each with what moved it most, and a crisis that has begun or ended.
-// Where nothing happened to a headline itself, what reached it from elsewhere: ", as jobs fell".
+// Where nothing happened to a headline itself, what reached it from elsewhere: ", as jobs fell". `before` is the end of the last
+// skip, so what he did in between is on it; somebody new who leads it is a line of its own, and Support is counted from theirs.
 const CALLED = { growth: "growth", jobs: "jobs", prices: "prices", money: "public money", pay: "pay", services: "services", safety: "safety", leader: "the leader's standing", trust: "trust in the system", order: "order", unity: "unity", loyalty: "the army's loyalty", trade: "trade", friends: "friendship abroad", name: "its good name" };
 const passedOn = (was, now, head, by) => {
   const same = Object.entries(HEADS[head]).flatMap(([part, weight]) => PARTS[part].feeds.filter(([from]) => PARTS[from].of !== head).map(([from, share]) => ({ from, by: weight * share * (now.now[from] - was.now[from]) })))
@@ -77,17 +78,21 @@ export const countryChanged = (before, after, { from = "" } = {}) => (Array.isAr
   if (!now) return [];
   const start = was || { ...now, now: now.start, yours: {} };
   const lines = [];
+  const led = now.led && JSON.stringify(now.led) !== JSON.stringify(was?.led) ? now.led : null;
+  if (led) lines.push({ rank: 95, text: `A new leader: Support starts again at ${Math.round(led.support)}.` });
+  // What has happened since: later than `from`, or on that day and not told by the skip that ended on it.
+  const fresh = (row) => compareGameDates(row.date, from) > 0 || (row.date === from && !(was?.log || []).some((old) => old.date === row.date && old.stat === row.stat && old.what === row.what && old.by === row.by));
   for (const part of PART_KEYS) {
-    const then = Boolean(was) && inCrisis(was, part), today = inCrisis(now, part);
+    const then = Boolean(was) && !(led && part === "leader") && inCrisis(was, part), today = inCrisis(now, part);
     if (then !== today) lines.push({ rank: 100, text: today ? `${PART_NAMES[part]}: a crisis. ${CRISES[part][0]}` : `${PART_NAMES[part]}: the crisis is over.` });
   }
   // What his people give it: it comes in over months, so he is told of it when it starts.
   const gave = Math.round(start.yours.jobs || 0), gives = Math.round(now.yours.jobs || 0);
   if (gives !== gave) lines.push({ rank: 90, text: gives > gave ? `The people who work for you will lift jobs by ${gives} in time.` : gives ? `Fewer people work for you: they lift jobs by ${gives} now, not ${gave}.` : "Nobody works for you in numbers any more, so jobs lose what you gave them." });
   for (const head of HEAD_KEYS) {
-    const old = Math.round(headOf(start.now, head)), value = Math.round(headOf(now.now, head)), by = value - old;
+    const old = Math.round(led && head === "support" ? led.support : headOf(start.now, head)), value = Math.round(headOf(now.now, head)), by = value - old;
     if (Math.abs(by) < 2) continue;
-    const mine = now.log.filter((row) => row.what && (row.stat === head || PARTS[row.stat]?.of === head) && compareGameDates(row.date, from) > 0 && Math.sign(row.by) === Math.sign(by)).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
+    const mine = now.log.filter((row) => row.what && (row.stat === head || PARTS[row.stat]?.of === head) && fresh(row) && !(led && head === "support" && (row.what === "a new leader" || compareGameDates(row.date, led.date) < 0)) && Math.sign(row.by) === Math.sign(by)).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
     lines.push({ rank: Math.abs(by), text: `${HEAD_NAMES[head]} ${by > 0 ? "up" : "down"} ${Math.abs(by)} to ${value}${mine.length ? `: ${mine[0].what}` : passedOn(start, now, head, by)}` });
   }
   return lines.sort((a, b) => b.rank - a.rank).map(({ text }) => text);
@@ -107,11 +112,11 @@ const stateText = (world, country, date) => {
   return `${country}: ${heads}.${lately.length ? ` Lately: ${lately.join(", ")}.` : ""}${crises.length ? ` Crisis: ${crises.join(", ")}.` : ""}`;
 };
 const LIST = "growth, jobs, prices, money (public), pay, services, safety, leader, trust, order, unity, loyalty (army), trade, friends (abroad), name (its good name)";
-const LINE = "part: … | way: up or down | size: small, medium, large or huge | lasts: fades, heals or lasts";
+const LINE = "part: … | way: up or down | size: small, medium, large or huge | lasts: fades (news), heals (a shock) or lasts (a law)";
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
 export const skipCountryBlock = (world, country, { date = "", orders = false } = {}) => {
   const state = stateText(world, country, date);
-  return state ? `[Country] ${state} Let it show in the news and in people; give no other figures for it. An event that changes a part: characterUpdates line country | ${LINE} | on: <its date> | why: …. Two an event at most, none for a vote or his companies: the game counts those. Parts: ${LIST}.${orders ? " One an Action of his makes: | action: <id>, and to: <0 to 100> for way and size if it names a figure." : ""}` : "";
+  return state ? `[Country] ${state} Let it show in the news and in people; give no other figures for it. Every event people there would feel (a budget, a strike, a scandal) gets a characterUpdates line: country | ${LINE} | on: <its date> | why: …. Two an event at most, none for a scripted event, a vote or his companies: the game counts those. Parts: ${LIST}.${orders ? " One an Action of his makes: | action: <id>, and to: <0 to 100> for way and size if it names a figure." : ""}` : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
 export const advisorCountryBlock = (world, country, { date = "" } = {}) => {

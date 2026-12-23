@@ -535,7 +535,7 @@ import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../.
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
-import { beatsAfterVotes, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
+import { beatsAfterVotes, beatsUntrue, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
 import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js";
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
@@ -806,6 +806,7 @@ import {
   dateKey,
   firstSkipIncludesScriptedOrigin,
   scriptedBeatsInSpan,
+  withoutBeatIds,
   validateScriptedEventBindings,
   reconcileScriptedEventBindings,
   beatIsWritten,
@@ -11429,6 +11430,8 @@ const applySimulationResult = async ({
   const tradingIncome = aiTakings(worldWithImpacts.character, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)));
   const ventureTotals = new Map();
   const hasVentures = keepsVentures(worldWithImpacts);
+  // Who works for him after each count of the books, for his country's jobs (runtime/countryDays.js).
+  let staffDays = [];
   if (hasVentures || tradingIncome.length) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const stop = normalizeString(nextGame.gameDate);
@@ -11437,6 +11440,7 @@ const applySimulationResult = async ({
       const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;
+      staffDays = done.staffDays;
       for (const [id, pence] of done.totals) ventureTotals.set(id, pence);
       if (done.managed.length) logDebugEvent("turn", `Company managers: ${done.managed.join("; ")}.`, undefined, { verbose: true });
       if (done.paid.length || done.notes.length) logDebugEvent("turn", `Ventures: ${[...done.notes, ...done.paid].join("; ")}.`, undefined, { verbose: true });
@@ -11948,7 +11952,7 @@ const applySimulationResult = async ({
     // Somebody new who leads a country, on the day the period's event told it, or on its last where the record alone says so.
     const told = leadersInEvents(baseWorld, [...freshEvents, ...timelineHiddenEvents]);
     const leaders = [...told, ...leadersChanged(baseWorld, nextWorld).filter(({ country }) => !told.some((one) => one.country === country))];
-    nextWorld = runDays(nextWorld, { ...result.loop, given: { ...result.loop.given, leaders }, beats, fired: nextGame.scriptedEventState, at: baseWorld }).world;
+    nextWorld = runDays(nextWorld, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays }, beats, fired: nextGame.scriptedEventState, at: baseWorld }).world;
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
       nextWorld = withSumsYours(withSumsOnRecord(nextWorld, country), country);
@@ -21218,6 +21222,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // Auto jumps owe only the eligible beats through their actual stop.
           let due=[];
           let requirements=fixedNativeRequirements;
+          withoutBeatIds(candidate?.events, calendarBeats());
           const hasScripted=scriptedBeats.length || normalizeArray(candidate?.events).some(event => normalizeString(event?.scriptedBeat));
           if (hasScripted) {
             const stopKey = mode === "auto" ? dateKey(candidate?.stopDate) : null;
@@ -22412,7 +22417,15 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     // The day-by-day loop (runtime/countryDays.js): what his Actions did for a side of a vote, and what the news did to his
     // country, is taken off the record lines, and a vote whose day this skip reaches is settled here by the game, its result
     // told by an event of the game's own.
+    withoutBeatIds(merged.events, calendarBeats());
     if (votesHere(context.bundle)) {
+      // (One of the calendar's own that this very answer made untrue: he is Prime Minister by the day May was to be.)
+      const untrue = beatsUntrue(context.bundle.world, merged.events);
+      if (untrue.length) {
+        merged.events = merged.events.filter((event) => !untrue.includes(event?.scriptedBeat));
+        state.scriptedEventState = { ...state.scriptedEventState, ...Object.fromEntries(untrue.filter((id) => state.scriptedEventState?.[id]).map((id) => [id, { ...state.scriptedEventState[id], outcome: "skipped" }])) };
+        logDebugEvent("turn", `Left out, as somebody else holds the office by then: ${untrue.join(", ")}.`);
+      }
       const world = context.bundle.world, from = normalizeString(context.bundle.game?.gameDate), beats = calendarBeats();
       const orders = normalizeActions(playerActionsFor(context.bundle.actions, context.bundle.game, world)).filter((action) => action.status === "planned").map((action) => action.id);
       const { pushes, stats, rest, refused } = splitVoteLines(world, merged.characterUpdates, { events: merged.events, orders, from, beats });
@@ -22420,7 +22433,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       if (refused.length) logDebugEvent("turn", "Lines about a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
       merged.loop = { from, to: normalizeString(merged.stopDate) || targetDate, given: { pushes: weighed(world, pushes), stats, leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
-      const passed = runDays(world, { ...merged.loop, beats });
+      const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
       merged.events = [...merged.events, ...passed.events];

@@ -1,7 +1,7 @@
 // Votes he can swing (votes.js). Run with: node --test src/runtime/votes.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { VOTES, advisorVotesBlock, beatsAfterVotes, daysToVote, fileVoteReply, normalizeVotes, numbersSaid, openVotes, reachOf, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votesOf, votesTold, weighed, withPush, withVoteOffices } from "./votes.js";
+import { VOTES, advisorVotesBlock, beatsAfterVotes, beatsUntrue, daysToVote, fileVoteReply, normalizeVotes, numbersSaid, openVotes, reachOf, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votesOf, votesTold, weighed, withPush, withVoteOffices } from "./votes.js";
 import { runDays } from "./countryDays.js";
 import { backTo, withMoment } from "./rewind.js";
 import { renamePolityInWorld } from "../../server/polityRename.js";
@@ -264,4 +264,16 @@ test("what the AI is told stays within what he agreed to", () => {
   const w = push(world(), "Remain", "large").world;
   assert.ok(skipVotesBlock(w, { from: "2016-05-24", to: "2016-06-23", beats }).length <= 450);
   assert.ok(skipVotesBlock(w, { from: "2016-05-24", to: "2016-06-01", beats, orders: false }).length <= 250);
+});
+
+test("he is Prime Minister by the day May was to be, in the same skip: her event is out; else it stays", () => {
+  const w = world();
+  w.politicalActors.byPolity[UK].government.headOfGovernment = { name: "David Cameron", title: "Prime Minister" };
+  w.politicalActors.byPolity[UK].politicalSystem = { type: "parliamentary_republic", representation: "electoral" };
+  const takes = (name, date) => ({ date, title: "In", impacts: { politicalActorOps: [{ op: "replace-leader", polityKey: UK, argsJson: JSON.stringify({ office: "headOfGovernment", leader: { name, title: "Prime Minister" } }) }] } });
+  const may = { ...takes("Theresa May", "2016-07-13"), scriptedBeat: MAY };
+  assert.deepEqual(beatsUntrue(w, [takes("Rowan Marsh", "2016-07-05"), may]), [MAY]);
+  assert.deepEqual(beatsUntrue(w, [may]), []);
+  assert.deepEqual(beatsUntrue(w, [may, takes("Rowan Marsh", "2016-07-20")]), [], "after her he takes it from her");
+  assert.deepEqual(beatsUntrue(w, [takes("Rowan Marsh", "2016-07-05")]), []);
 });

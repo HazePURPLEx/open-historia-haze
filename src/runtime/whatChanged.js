@@ -6,9 +6,11 @@
 // (before, after, { from, to, player }) => ["…", …], what matters most first. Written once, as the turn is saved, so it says what
 // the turn did and not what he has done since; undoing the turn takes it back with the rest.
 //
-//   whatChanged  { from, to, round, parts: [{ system, lines }], was: { <country>: { growth, … } } }
+//   whatChanged  { from, to, round, parts: [{ system, lines }], was: { <country>: { growth, … } }, end: [a country's sums] }
 //
-// `was`: a country's numbers as the skip found them, for the changes its page shows. Shown at the end of the skip's events
+// `was`: a country's numbers as the last skip left them, for the changes its page shows. `end`: how this one leaves them, for the
+// next to be compared with: what he does in a chat between two skips moves them there and then, and no card told him of a Prime
+// Minister shot (BUGS.md B-56, his own game, 2026-12-23). Shown at the end of the skip's events
 // (GameUI/whatChanged.jsx). The AI is sent none of it. Pure.
 import { businessChanged } from "./businessDays.js";
 import { PART_KEYS } from "./countryParts.js";
@@ -27,18 +29,32 @@ export const SYSTEMS = Object.freeze([
 ]);
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 240);
+const tenths = (values) => Object.fromEntries(PART_KEYS.map((part) => [part, Math.round(values[part] * 10) / 10]));
+// The countries as a skip leaves them. (Of what happened to one, only that day's: it is told from what comes after on it.)
+const endOf = (world) => normalizeSums(world?.countrySums).map(({ real: _real, ...entry }) => ({ ...entry, now: tenths(entry.now), log: entry.log.filter((row) => row.date === entry.on) }));
+// The world the last skip left, as far as countries go. One counted for the first time since, in a chat, stood at its start.
+const lastLeft = (before, from) => {
+  const last = before?.whatChanged, kept = last?.to === from ? last : null;
+  if (Array.isArray(kept?.end)) return { ...before, countrySums: kept.end };
+  const begun = (entry) => !kept?.was?.[entry?.country] && Boolean(entry?.led || entry?.healed);
+  return { ...before, countrySums: list(before?.countrySums).filter((entry) => !begun(entry)) };
+};
 
 export const withWhatChanged = (before, after, { from = "", to = "", round = 0, player = "" } = {}) => {
-  const parts = SYSTEMS.map(({ system, lines }) => ({ system, lines: [...new Set(list(lines(before, after, { from, to, player })).map(clean).filter(Boolean))].slice(0, LINES_MOST) })).filter((part) => part.lines.length);
+  const left = lastLeft(before, from);
+  const parts = SYSTEMS.map(({ system, lines }) => ({ system, lines: [...new Set(list(lines(system === "country" ? left : before, after, { from, to, player })).map(clean).filter(Boolean))].slice(0, LINES_MOST) })).filter((part) => part.lines.length);
   // (A country first counted in this skip was at its start before it, as countryChanged reads it.)
-  const had = normalizeSums(before?.countrySums), first = normalizeSums(after?.countrySums).filter(({ country }) => !had.some((entry) => entry.country === country));
+  const had = normalizeSums(left.countrySums), first = normalizeSums(after?.countrySums).filter(({ country }) => !had.some((entry) => entry.country === country));
+  // (Somebody new leads it: the leader's own is counted from where theirs began.)
+  const ledNow = (country) => { const then = had.find((entry) => entry.country === country), now = normalizeSums(after?.countrySums).find((entry) => entry.country === country); return now?.led && JSON.stringify(now.led) !== JSON.stringify(then?.led) ? { leader: now.start.leader } : {}; };
   const was = Object.fromEntries([...had.map((entry) => [entry.country, entry.now]), ...first.map((entry) => [entry.country, entry.start])]
-    .map(([country, now]) => [country, Object.fromEntries(PART_KEYS.map((part) => [part, Math.round(now[part] * 10) / 10]))]));
+    .map(([country, now]) => [country, tenths({ ...now, ...ledNow(country) })]));
+  const end = endOf(after);
   if (!parts.length && !Object.keys(was).length) {
     const { whatChanged: _old, ...rest } = after;
     return _old === undefined ? after : rest;
   }
-  return { ...after, whatChanged: { from, to, round, parts, was } };
+  return { ...after, whatChanged: { from, to, round, parts, was, ...(end.length ? { end } : {}) } };
 };
 // The page for the turn that ended on `date`: [{ system, title, lines }], empty for one with nothing to say.
 export const whatChangedOn = (world, date) => (world?.whatChanged?.to && world.whatChanged.to === date
