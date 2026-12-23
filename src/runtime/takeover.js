@@ -3,12 +3,18 @@
 // money, need, or whatever your scenario gives you. The country gives in, stalls or fights, by how steady it is and how much you've
 // brought." (docs/integration/politics-rework/plan.md, "Four ways to the top"; docs/integration/the-map/README.md, step 10.)
 //
+// "yes they should fight back but threats should amtter, try to make it seem realistic" (HazePURPLEx, 2026-12-23). So he may say what
+// follows if they refuse. It counts for as much as what it rests on, and as much as his word does: a threat he once made and let go is
+// taken for a bluff the next time, one he carried out is not. And it is what keeps them off him: a government he worries, and does not
+// frighten, goes for what he has (standoff.js). One he doesn't worry does nothing at all.
+//
 // The demand is a race like any other of his (races.js, kind "rule"): two sides, him and the government, what he does before the day moves
 // it, and time stops when the day comes. This is where each side starts, read afresh from his records each time, so that what he brings in
 // the meantime counts too. EVERY SIZE HERE IS A FIRST GUESS. Pure.
 import { normalizeCharacter } from "./character.js";
 import { normalizeCircle, worksForHim } from "./circle.js";
 import { feelingOf } from "./countrySums.js";
+import { diffGameDays, isGameDate } from "./gameDates.js";
 import { gripOf } from "./grip.js";
 import { forcesOf } from "./hisPart.js";
 import { castOf } from "./inPower/index.js";
@@ -19,10 +25,24 @@ import { armyOf } from "./warForces.js";
 import { wantOf } from "./wants.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
+const fold = (value) => clean(value).toLowerCase();
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const bounded = (value, most) => Math.max(0, Math.min(most, value));
 const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : Math.round(n).toLocaleString("en-GB"));
-export const BEHIND_MOST = Object.freeze({ people: 40, guns: 40, inside: 25, need: 25, money: 20, fear: 20 });
+export const BEHIND_MOST = Object.freeze({ people: 40, guns: 40, inside: 25, need: 25, money: 20, fear: 20, threat: 30 });
+// What he can say follows: `on` what it rests on, `act` the press that does it, `done` once he has, `said` for "He says that if they refuse, …" (i18n-ignore).
+export const THREATS = Object.freeze({
+  strike: { on: "people", name: "The streets: they stop work and march", act: "Call them out", done: "Your people are out on strike and in the streets.", said: "his people will stop work and march" },
+  army: { on: "guns", name: "My robots and guards move in", act: "Send them in", done: "Your robots and guards are moving in.", said: "his robots and guards will move in" },
+  cut: { on: "need", name: "They go without what I supply", act: "Cut them off", done: "What you supplied has stopped.", said: "he will cut off what he supplies" },
+  debt: { on: "money", name: "I call in what they owe", act: "Call it in", done: "You called in what they owe, and nobody else will lend to them.", said: "he will call in what they owe him" },
+});
+const THREATENS = 0.5;                                  // of what it rests on, how much more it counts for being said
+const KEPT = 0.3, EMPTY = 0.35, WORD = [0.2, 1.6];      // what each one he carried out, or let go, does to his word
+export const TO_DO_IT = 30;                             // how many days after a refusal before it was only talk
+const AFRAID = 0.15;                                    // a threat worth so much of how steady they are, and they leave him alone
+const WORRIED = 0.25;                                   // with so much of it behind him, he worries them
+const SHUT_OUT = 0.5;                                   // what his people inside, and his guards, are still worth once they went for them
 const STREETS = 0.15;     // of a country's people behind him, how many are all of it
 const STEADY = 60;        // for a country with no number of its own
 
@@ -31,29 +51,48 @@ const crowdOf = (world, country, date) => {
   const cards = normalizeCircle(world?.circle).people;
   return castOf(country, date).flatMap((one) => { const card = cards.find((each) => samePerson(each.name, one.name)); return card ? [{ ...one, his: worksForHim(card), owes: wantOf(card).owes || "" }] : []; });
 };
+// How far they believe him, from the demands he has made in this name: 1 for one who has threatened nobody yet.
+export const wordOf = (world, { player = "", as = "", date = "" } = {}) => {
+  const name = fold(as) || fold(player), said = list(world?.votes).filter(({ race } = {}) => race?.kind === "rule" && race.him && race.threat && (fold(race.as) || fold(race.who)) === name);
+  const kept = said.filter(({ race }) => race.done).length, empty = said.filter(({ race, result }) => !race.done && (race.off || (result && result.side !== race.who && isGameDate(date) && (diffGameDays(result.date, date) ?? 0) > TO_DO_IT))).length;
+  const value = Math.max(WORD[0], Math.min(WORD[1], 1 + KEPT * kept - EMPTY * empty));
+  return { value, kept, empty, says: value > 1 ? "They've seen you do it" : value < 1 ? "They think you're bluffing" : "They don't know yet if you mean it" };
+};
+// Whether they know who is behind it: a name of his that nobody has found out leads them to nothing of his.
+export const hiddenAs = (world, as) => { const one = clean(as) && normalizeCharacter(world?.character).identities.find((each) => fold(each.name) === fold(as)); return Boolean(one) && one.status !== "burned"; };
 // What stands behind a demand of his, and how steady the country is: { rows: [{ key, name, got, most, why }], sum, steady, share }, `share` where
-// he would start, of 100. `as`: the identity he makes it as, whose name they are afraid of.
-export const behindHim = (world, country, { date = "", player = "", as = "" } = {}) => {
+// he would start, of 100. `as`: the identity he makes it as, whose name they are afraid of. `threat`: what he says follows, one of THREATS;
+// `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
+export const behindHim = (world, country, { date = "", player = "", as = "", threat = "", done = "", hits = [] } = {}) => {
   const character = normalizeCharacter(world?.character), grip = gripOf(world, country, { date, player, people: crowdOf(world, country, date) }), row = (key) => grip.rows.find((one) => one.key === key) || { got: 0, why: [] };
   const crowds = movementsOf(world).map((one) => ({ name: one.name, ...behindIt(world, one, country, date) })).filter((one) => one.n > 0), share = crowds.reduce((sum, one) => sum + one.share, 0);
-  const forces = forcesOf(world, { date }).filter((one) => one.free > 0), soldiers = forces.reduce((sum, one) => sum + (one.free * one.each * one.condition) / 100000, 0), army = armyOf(world, country);
+  const forces = forcesOf(world, { date }).filter((one) => one.free > 0), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0), army = armyOf(world, country);
   const needs = neededFor(world?.deals, country, date), loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [
     { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },
     { key: "guns", name: "Your robots and guards", got: BEHIND_MOST.guns * Math.sqrt(Math.min(1, soldiers / Math.max(0.1, army.size))), why: forces.map((one) => `${one.name}${one.free > 1 ? ` ×${count(one.free)}` : ""}`) },
-    { key: "inside", name: "Your people inside", got: (row("people").got + row("hold").got) / 2, why: [...row("people").why, ...row("hold").why] },
+    { key: "inside", name: "Your people inside", got: ((row("people").got + row("hold").got) / 2) * (went("inside") ? SHUT_OUT : 1), why: [...row("people").why, ...row("hold").why] },
     { key: "need", name: "What they need from you", got: row("business").got + worth(others) * 1.5, why: [...others.map((one) => one.what), ...row("business").why] },
     { key: "money", name: "What they owe you", got: worth(loans) * 1.5, why: loans.map((one) => one.what) },
     { key: "fear", name: identity ? "The name they fear" : "Who you are", got: identity ? (Number(identity.fame) || 0) * 0.2 : row("known").got / 2, why: identity ? [identity.name] : [] },
   ].map((one) => ({ ...one, got: Math.round(bounded(one.got, BEHIND_MOST[one.key])), most: BEHIND_MOST[one.key] }));
+  const got = Object.fromEntries(rows.map((one) => [one.key, one.got])), rests = { ...got, need: Math.min(got.need, Math.round(worth(others) * 1.5)) };
+  const can = Object.keys(THREATS).filter((key) => rests[THREATS[key].on] > 0), word = wordOf(world, { player, as, date });
+  if (can.includes(threat)) rows.push({ key: "threat", name: "Your threat", got: Math.round(bounded(rests[THREATS[threat].on] * THREATENS * word.value, BEHIND_MOST.threat)), why: [word.says], most: BEHIND_MOST.threat });
   const sum = rows.reduce((all, one) => all + one.got, 0), steady = Math.max(10, Math.round(feelingOf(world, country)?.stability ?? STEADY));
-  return { rows, sum, steady, share: Math.round((1000 * sum) / Math.max(1, sum + steady)) / 10 };
+  // (Once he has done it there is nothing left to hold back for.)
+  const afraid = !done && (rows.find((one) => one.key === "threat")?.got || 0) >= steady * AFRAID, how = sum >= steady ? "gives" : sum < steady * WORRIED ? "laughs" : afraid ? "stalls" : "fights";
+  return { rows, sum, steady, how, can, share: Math.round((1000 * sum) / Math.max(1, sum + steady)) / 10 };
 };
-// How they answer today: { days, says }.
+// How they answer today: { days, says }, and what they are doing about one he has made already.
 export const GIVES_IN = 3, STALLS = 30;
-export const answerOf = ({ sum, steady }) => (sum >= steady ? { days: GIVES_IN, says: "They'd give in within three days." }
-  : sum >= steady / 2 ? { days: STALLS, says: "They'd play for time. You'd have thirty days to bring more." }
-    : { days: STALLS, says: "They'd laugh at it. You'd have thirty days to change that." });
+const ANSWERS = Object.freeze({
+  gives: ["They'd give in within three days.", "They're about to give in."],
+  stalls: ["They'd play for time, and leave you alone: they're afraid of what you'd do. You'd have thirty days to bring more.", "They're playing for time. They're afraid of what you'd do, so they leave you alone."],
+  fights: ["They'd hit back. You worry them, and nothing holds them off. You'd have thirty days to bring more.", "They're hitting back. You worry them, and nothing holds them off."],
+  laughs: ["They'd laugh at it, and do nothing. You'd have thirty days to change that.", "They're not taking you seriously."],
+});
+export const answerOf = ({ how }) => ({ days: how === "gives" ? GIVES_IN : STALLS, says: ANSWERS[how][0], now: ANSWERS[how][1] });
 // Told to the AI beside where it stands: what is behind it, the most first. i18n-ignore.
 export const behindText = ({ rows }) => list(rows).filter((one) => one.got > 0).sort((a, b) => b.got - a.got).slice(0, 4).map((one) => `${one.name.toLowerCase()} ${one.got}${one.why.length ? ` (${one.why.slice(0, 2).join(", ")})` : ""}`).join("; ");

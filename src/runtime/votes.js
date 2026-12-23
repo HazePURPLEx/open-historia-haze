@@ -26,6 +26,7 @@ import { mapKnown, placeNamed } from "./regions/provinces.js";
 import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
+import { firstHit, standoffText } from "./standoff.js";
 import { afterRace, governed, normalizeRace, partyText, racesOf, raceVote, seatsText, withStand } from "./races.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
@@ -179,6 +180,9 @@ export const reachOf = (world, as = "") => {
 export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote) => {
   const old = normalizeVotes(before).find((one) => one.id === vote.id), was = old?.pushes.length || 0, race = vote.race;
   if (race?.who && !old) return [race.own ? `${race.who} founded ${partyText(race.party)}` : race.kind === "rule" ? `${race.as || race.who} demands ${withThe(race.country)}` : `${race.who} stands to be ${race.title}`];
+  if (race?.off && !old?.race?.off) return [`${race.as || race.who} called off the demand for ${withThe(race.country)}`];
+  if (race?.done && !old?.race?.done) return [`${race.as || race.who} did it: ${race.did}`];
+  if (race?.threat && !old?.race?.threat) return [`${race.as || race.who} threatens ${withThe(race.country)}`];
   if (race?.left && !old.race.left) return [`${race.who} resigned as ${race.title}`];
   if (race?.kind === "rule" && old?.result && vote.result && (race.front || "") !== (old.race.front || "")) return [`${race.front || race.who} leads ${withThe(race.country)} now`];
   return vote.pushes.slice(was).map((push) => `${defOf(vote).name}: ${push.side} +${push.points}${push.what ? ` (${push.what})` : ""}`);
@@ -298,7 +302,9 @@ export const numbersSaid = (world, events, country) => {
 // in ("abroad only where he has taken a side": his yes, 2026-12-22 21:59). null for none.
 export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
   const home = homeNow(world);
-  return openVotes(world, { date: from, beats }).find((vote) => his(home, vote) && (!to || compareGameDates(vote.date, to) <= 0)) || null;
+  // (Time stops too on the day a country first hits back at him, so that he can answer it: standoff.js.)
+  const open = openVotes(world, { date: from, beats }).filter((vote) => his(home, vote)).map((vote) => { const day = vote.race?.kind === "rule" ? firstHit(world, vote, from) : ""; return day ? { ...vote, date: day, name: `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
+  return open.sort((a, b) => compareGameDates(a.date, b.date)).find((vote) => !to || compareGameDates(vote.date, to) <= 0) || null;
 };
 // How many days a skip of `days` runs, where `vote` is the next to stop for: to its day, where it would reach it. The time panel
 // shows where each length lands by this.
@@ -472,13 +478,13 @@ const sidesText = (open) => (open.length > 1 ? "<its name>" : standing(open[0]).
 const abroadText = (votes) => (votes.length ? [`Abroad, only for something of his that is about it: ${votes.map((vote) => `${vote.name}, ${day(vote.date)}, ${standing(vote).map(({ name }) => name).join(" or ")}`).join("; ")}.`] : []);
 
 // Whose race it is, where it is one of his.
-const hisText = ({ race, mine }) => (!race || !mine ? "" : race.kind === "rule" ? ` ${race.as || "He"} demands it hand itself over${race.front ? `, to ${race.front} in front` : ""}. Behind him: ${race.behind || "nothing yet"}.` : race.who ? ` ${race.him ? "He" : race.who} stands in it${race.party ? ` for ${partyText(race.party)}` : " on his own"}.` : ` He leads ${partyText(race.party)} into it.`);
+const hisText = ({ race, mine }) => (!race || !mine ? "" : race.kind === "rule" ? ` ${race.as || "He"} demands it hand itself over${race.front ? `, to ${race.front} in front` : ""}. Behind him: ${race.behind || "nothing yet"}.${standoffText(race)}` : race.who ? ` ${race.him ? "He" : race.who} stands in it${race.party ? ` for ${partyText(race.party)}` : " on his own"}.` : ` He leads ${partyText(race.party)} into it.`);
 // An election years off that he has had no hand in is no news yet.
 const ELECTION_TOLD_DAYS = 120;
 export const yearsOff = (vote, date) => vote.race?.kind === "country" && !vote.pushes.length && (diffGameDays(date, vote.date) ?? 0) > ELECTION_TOLD_DAYS;
 const tooFar = (vote, date) => !vote.mine && yearsOff(vote, date);
 // How he, or somebody he puts up, comes to stand for something (races.js).
-const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule>";
+const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule> | threat: <for rule, only what he says follows if they refuse: strike, army, cut (what he supplies) or debt>";
 
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
 export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true } = {}) => {
@@ -488,12 +494,12 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
   for (const vote of open) {
     const last = isGameDate(to) && compareGameDates(vote.date, to) <= 0;
     if (tooFar(vote, isGameDate(to) ? to : from)) continue;
-    lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${hisText(vote)}${last ? " It ends that day, polls open: tell the run-up, never who won." : ""}`);
+    lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${hisText(vote)}${last ? (vote.race?.kind === "rule" ? " It ends the day they answer: tell the run-up, never the answer." : " It ends that day, polls open: tell the run-up, never who won.") : ""}`);
   }
   const abroad = orders ? openVotes(world, { date: from, beats }).filter((vote) => !his(home, vote)) : [], all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
-  if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call | for: … | action: <id>`);
+  if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call (or act: he does what he threatened) | for: … | action: <id>`);
   if (orders && mapKnown(world)) lines.push("An Action that founds a movement of his: movement add | name: … | creed: … | place: <the town it begins in> | action: <id>");
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };

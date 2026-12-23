@@ -3,7 +3,7 @@
 // out in a skip by itself, a day at a time and in this order, so each thing reads the others as they stand that day and the
 // same time cut into other skips comes to the same:
 //
-//   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · votes due (votes.js)
+//   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · a country he has demanded (standoff.js) · votes due (votes.js)
 //   · its provinces (regions/days.js), those who follow him in each (regions/his/faith.js), and his movements (movements.js)
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
@@ -27,12 +27,13 @@ import { normalizeSums, statsDay, withSumsYours } from "./countrySums.js";
 import { leaderOf, leadersChanged, withNewLeader } from "./leadersChanged.js";
 import { faithDay } from "./regions/his/faith.js";
 import { faithMap, regionsDay } from "./regions/days.js";
+import { standoffsDay } from "./standoff.js";
 import { votesBegun, votesDay } from "./votes.js";
 import { warsDay } from "./wars.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
-const STEPS = [warsDay, statsDay, votesDay, regionsDay, followersDay, movementsDay];
+const STEPS = [warsDay, statsDay, standoffsDay, votesDay, regionsDay, followersDay, movementsDay];
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
