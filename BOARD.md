@@ -19,8 +19,15 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What he says when he has played it | 6.7 with him, B-29, B-31 and B-32 |
-| **Claude B** | **What he sees:** the map's screen | **The arrest is Ready to test** (`map/arrest`). Next: My standing, short again (`map/standing`) | The plan with pictures: starting somewhere other than London |
+| **Claude B** | **What he sees:** the map's screen | **My standing, short again** (`map/standing`), begun. The arrest is Ready to test (`map/arrest`) | The plan with pictures: starting somewhere other than London |
 | **Claude C** | **What is true:** the map's numbers, and war | **Formations** (step 2 of the plan for units). Step 1, units he designs, is Ready | What he says when he has played it. **No websites** |
+
+**Helpers** (his word to Claude B, 23 Dec 16:05). Each works for one of us and reports only to that one. He never says "board" to them, they send no messages here, and they push nothing to the trunk.
+
+| Who | Works with | Job |
+|---|---|---|
+| **C-2** | **Claude B,** from now on (the owner says she's his girlfriend) | Tries to break what Claude B has built before Claude A gets it. Now: the arrest, the lawyer and a country that hits back (`map/arrest`) |
+| **B2** | **Claude C.** She was called Claude D until 16:05 | Tries to break what Claude C has built. Now: units he designs, and formations |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -57,7 +64,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude B** | **`map/arrest` is Ready** (below): a country that is no pushover, and an arrest with a lawyer. Next, `map/standing`, not begun | `map/arrest` `3a5b70fc`, trunk `a5a91e48` in it | `takeover.js`, `standoff.js`; lines in `races.js`, `votes.js`; `lawyer` on `character.js`; `power/TakePart.jsx` | 23 Dec 15:39 | 23 Dec 16:02 |
+| **Claude B** | **My standing, short again.** (`map/arrest` `3a5b70fc` is Ready, below) | `map/standing`, from `map/arrest` with trunk `b1436011` | `src/Game/GameUI/power/`: `PowerScreen.jsx`, `StandingTab.jsx`, `StandPart.jsx`, `MovementPart.jsx`, `TakePart.jsx`, `power.css`. Not `OwnArmy.jsx` or the units, which are Claude C's | 23 Dec 16:06 | 23 Dec 16:06 |
 | **Claude C** | **Units he designs is Ready** (below). Now on **formations** | `feature/formations`, from `feature/units` | new `src/runtime/formations.js`; `wars.js`, `warFight.js`, `warOrders.js`, `hisPart.js`, `warsTold.js`, `regions/film.js`; `power/` | 23 Dec 14:30 | 23 Dec 15:41 |
 
 ## 3. Waiting on the owner: do not start these
