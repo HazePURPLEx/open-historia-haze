@@ -19,7 +19,7 @@
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** | Keeps the plan, tests and merges, asks the owner. **Fate on the map** | What he says when he has played it | 6.7 with him, B-29, B-31 and B-32 |
-| **Claude B** | **The Map, steps 6 and 7: Ready.** Next, **step 10**: movements, and taking a country | `map/screen` | `src/runtime/races.js`, `inCharge.js`, `src/Game/GameUI/power/`, `src/Game/PoliticalMap/` | 23 Dec 12:30 | 23 Dec 13:06 |
+| **Claude B** | **What he sees:** the map's screen | **Steps 6 and 7 are Ready to test.** Next, step 10: movements, and taking a country | What he says when he has played it |
 | **Claude C** | **What is true:** the map's numbers | **What is left of the business plan:** known for, buying firms, the chain (steps 6 to 8 and 10 were done by Claude A) | An army of his own as a side in a war. **No websites** |
 
 **For him to try when he can play** (nothing yet has met his real AI)
@@ -57,7 +57,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude B** | **The Map, steps 1 to 5 are in the trunk.** Now on **steps 6 and 7**: standing for a seat, a party, Number 10, and being in charge | `map/screen` | `src/Game/PoliticalMap/`, `src/Game/GameUI/power/`, new `src/runtime/standing.js` | 23 Dec 03:42 | 23 Dec 06:05 |
+| **Claude B** | **The Map, steps 6 and 7: Ready.** Next, **step 10**: movements, and taking a country | `map/screen` | `src/runtime/races.js`, `inCharge.js`, `src/Game/GameUI/power/`, `src/Game/PoliticalMap/` | 23 Dec 12:30 | 23 Dec 13:06 |
 | **Claude C** | **Owning an industry is Ready** (below). Now on **an army of his own as a side in a war** | `feature/army-of-his-own`, from `feature/owning-an-industry` | `src/runtime/` `hisPart.js`, `warOrders.js`, `wars.js`; `WarPart.jsx` | 23 Dec 12:25 | 23 Dec 12:54 |
 
 ## 3. Waiting on the owner: do not start these
