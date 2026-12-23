@@ -289,12 +289,12 @@ export const warDay = (world, land, war, date) => {
     if (armyOf(world, leads[1 - side]).nuclear && !aim.into) places = places.filter(mine);
     if (!places.length || (!touches && ahead <= 0)) continue;
     fought[side] = true;
-    if (ahead <= 0) continue;
     const goal = land.at(aim.place) ? aim.place : homes[1 - side].capital, seat = land.at(goal) || land.at(places[0]);
     const ranked = places.map((id) => ({ id, first: id === goal ? 0 : 1, begun: going[id]?.by === side ? 0 : 1, km: kmApart(land.at(id), seat) }))
       .sort((a, b) => a.first - b.first || a.begun - b.begun || a.km - b.km || (a.id < b.id ? -1 : 1));
     for (const { id } of ranked.slice(0, touches ? THRUSTS : 1)) {
-      const km = (going[id]?.by === side ? going[id].km : 0) + PACE_KM * Math.min(3, ahead);
+      // (Not strong enough to gain ground: it is fought over all the same.)
+      const km = (going[id]?.by === side ? going[id].km : 0) + PACE_KM * Math.max(0, Math.min(3, ahead));
       if (km < land.at(id).km) { going[id] = { by: side, km }; continue; }
       delete going[id];
       const freed = mine(id), owner = freed ? leads[side] : leads[1 - side];
@@ -312,7 +312,7 @@ export const warDay = (world, land, war, date) => {
   war = { ...war, fight };
   world = mended(world, war, date);
   // A war that has gone nowhere for six months: whoever was attacking digs in.
-  if (fight.aims.some((aim) => aim.do === "attack") && isQuiet(war, date)) war = { ...war, fight: { ...fight, aims: fight.aims.map((aim) => (aim.do === "attack" ? { ...aim, do: "hold" } : aim)) } };
+  if (fight.aims.some((aim) => aim.do === "attack") && isQuiet(war, date)) war = { ...war, fight: { ...fight, aims: fight.aims.map((aim) => (aim.do === "attack" ? { ...aim, do: "hold" } : aim)), going: {} } };
   const now = landLost(world, land, war), days = diffGameDays(war.startedDate, date);
   war = { ...war, fight: { ...war.fight, held: now } };
   if (days > 0 && days % 30 === 0) for (const side of [0, 1]) world = withSumsAt(world, leads[side], date, monthOf(world, war, side, now[side], date));

@@ -59,6 +59,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     const news = n ? calendarNewsOn(state.world, date, { beats, fired, leads }) : [];
     if (news.length) today.given = { ...today.given, stats: [...news, ...today.given.stats] };
     const before = state.world;
+    today.before = before;
     for (const step of STEPS) state = step(state, today);
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };
   }

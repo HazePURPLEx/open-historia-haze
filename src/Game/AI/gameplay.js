@@ -11982,7 +11982,7 @@ const applySimulationResult = async ({
     const land = await warLandOf(start, baseGame, { may: ops.length > 0 || normalizeArray(result.loop.given.wars).length > 0 });
     // What its events built, took away and bombed, by the province it stands in (runtime/regions/days.js).
     const locate = placedAnew(baseWorld, nextWorld) ? await regionFinder() : null;
-    const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate }), ...normalizeArray(result.loop.given.regions)];
+    const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate, start }), ...normalizeArray(result.loop.given.regions)];
     nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));

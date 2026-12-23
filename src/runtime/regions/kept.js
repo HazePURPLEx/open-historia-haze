@@ -14,13 +14,14 @@
 //     log      [{ date, stat, by, what }], the last of them
 //     line     { on, "<stat>": [value, …] }: each on the 1st of a month from `on`, for the small line on its card
 //   was        what the last time skip began from: { "<province id>": { "<stat>": value, holder } }
+//   held       [[date, area, who]]: every area that changed hands since the game began, and who had it until that day, the last first to go
 //   votes      { "<vote id>": { "<province id>": { "<side>": share } } }: how each province voted
 //
 // Pure.
 import { isGameDate } from "../gameDates.js";
 import { tableProvince } from "./provinces.js";
 
-export const LOG_MOST = 12, LINE_MOST = 36;
+export const LOG_MOST = 12, LINE_MOST = 36, HELD_MOST = 1500;
 const record = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -40,7 +41,7 @@ const keptFrom = (raw) => ({
   log: list(raw?.log).filter((row) => isGameDate(row?.date) && clean(row.stat)).map((row) => ({ date: row.date, stat: clean(row.stat), by: num(row.by), what: clean(row.what) })).slice(-LOG_MOST),
   line: lineFrom(raw?.line),
 });
-const EMPTY = Object.freeze({ on: "", countries: Object.freeze({}), kept: Object.freeze({}), was: Object.freeze({}), votes: Object.freeze({}) });
+const EMPTY = Object.freeze({ on: "", countries: Object.freeze({}), kept: Object.freeze({}), was: Object.freeze({}), votes: Object.freeze({}), held: Object.freeze([]) });
 const read = new WeakMap();
 export const regionsOf = (world) => {
   const raw = world?.regions;
@@ -49,7 +50,7 @@ export const regionsOf = (world) => {
     on: isGameDate(raw.on) ? raw.on : "",
     countries: Object.fromEntries(Object.entries(record(raw.countries)).filter(([, one]) => num(one?.made, 0) > 0).map(([from, one]) => [from, { made: num(one.made, 0.0001, 1e4) }])),
     kept: Object.fromEntries(Object.entries(record(raw.kept)).filter(([id]) => tableProvince(id)).map(([id, one]) => [id, keptFrom(one)])),
-    was: record(raw.was), votes: record(raw.votes),
+    was: record(raw.was), votes: record(raw.votes), held: list(raw.held).filter((row) => Array.isArray(row) && isGameDate(row[0]) && clean(row[1])).slice(-HELD_MOST),
   });
   return read.get(raw);
 };
@@ -62,8 +63,8 @@ const cut = (one) => ({
 export const keptOf = (world, id) => regionsOf(world).kept[id] || NOTHING;
 // As it is saved: nothing that is nothing. undefined for a world with none of it, so that one saves as it did before.
 export const normalizeRegions = (raw) => {
-  const { on, countries, kept, was, votes } = regionsOf({ regions: raw });
+  const { on, countries, kept, was, votes, held } = regionsOf({ regions: raw });
   // (To the hundredth of a person and the millionth of a point: a day loses nothing by it, and a save is half the size.)
   const lean = Object.fromEntries(Object.entries(kept).map(([id, one]) => [id, some(cut(one))]).filter(([, one]) => Object.keys(one).length));
-  return on ? { on, ...some({ countries, kept: lean, was, votes }) } : undefined;
+  return on ? { on, ...some({ countries, kept: lean, was, votes, held }) } : undefined;
 };
