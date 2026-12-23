@@ -2,6 +2,7 @@
 // node scripts/scenarios/roboticist-67.mjs
 import fs from "node:fs";
 import JSZip from "jszip";
+import { peopleAt, provinceAt, tableProvince } from "../../src/runtime/regions/provinces.js";
 import { SYSTEMS } from "./systems-of-2016.mjs";
 import { warsForWorld } from "./wars-of-2016.mjs";
 
@@ -15,8 +16,17 @@ pack.scenario = renumber(pack.scenario);
 const world = pack.data.world;
 
 // The world's own wars, which 6.6 left to the calendar.
-const { wars } = warsForWorld(regions);
+const { wars, damage } = warsForWorld(regions);
 world.wars = wars;
+// What those wars have already done, by province: as badly hit as its areas are, each by how many live there. (`on`: from the day
+// before the first, as every game's own begin on it.)
+const hurt = {};
+for (const [area, hit] of Object.entries(damage)) (hurt[provinceAt(area)] ??= []).push([hit, peopleAt(area)]);
+const kept = Object.fromEntries(Object.entries(hurt).map(([id, rows]) => {
+  const all = tableProvince(id).areas.reduce((sum, area) => sum + peopleAt(area) + 1, 0);
+  return [id, { damage: Math.max(5, Math.round(rows.reduce((sum, [hit, people]) => sum + hit * (people + 1), 0) / all)) }];
+}));
+world.regions = { on: "2016-01-01", kept };
 
 // Each country's system by a name the game knows, so that who runs it is who runs it: 6.6 had 62 it does not know ("republic",
 // "parliamentary_democracy"), and Norway's card said its King runs the government.
@@ -33,4 +43,4 @@ zip.file("scenario.json", JSON.stringify(pack));
 const date = new Date("2016-01-01T00:00:00Z");
 zip.forEach((_, file) => { file.date = date; });
 fs.writeFileSync(TO, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } }));
-console.log(TO, fs.statSync(TO).size, `${wars.length} wars`);
+console.log(TO, fs.statSync(TO).size, `${wars.length} wars, ${Object.keys(kept).length} provinces hit`);

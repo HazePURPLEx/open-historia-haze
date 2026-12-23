@@ -65,10 +65,11 @@ const NEW_UPDATES = [
       lead: "Your game opens on a new map: every country in one clean colour, and every province yours to click.",
       card: { title: "Yorkshire", rows: [["People", "5.39 million"], ["Out of work", "6.1%"], ["Yours here", "Nothing yet"]] },
       sections: [
-        { heading: "Click a province", icon: "map", items: ["It lifts out of the map with its people, its work, its economy and what you have there."] },
-        { heading: "It moves", icon: "calendar", items: ["Every time skip changes it. Build a factory or a city, and watch the place grow. The card keeps the line since January 2016."] },
+        { heading: "Click a province", icon: "map", items: ["It lifts out of the map with its people, its work, its economy and what you have there. The buttons at the top colour the whole world by any of them, or by friends and enemies."] },
+        { heading: "It moves", icon: "leaf", items: ["Every time skip changes it. Build a factory or a city, and watch the place grow. The card keeps the line since January 2016."] },
         { heading: "Wars you can watch", icon: "swords", items: ["The front moves, soldiers march and land changes colour. Bombed places burn, and take years to rebuild."] },
         { heading: "Only you can see", icon: "eye", items: ["Yours lights up everything you own. Faith shows who follows you. History changed shows where the future you remember no longer holds."] },
+        { heading: "Go back in time", icon: "calendar", items: ["Look back runs the map from January 2016 to today. The night of a vote, watch it counted one region at a time."] },
         { heading: "Your old map", icon: "palette", items: ["It's on the World button, with the streets, the Moon and Mars where they were."] },
       ],
     }],
