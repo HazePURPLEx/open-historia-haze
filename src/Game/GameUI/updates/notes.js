@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/laterYears.js.
+  {
+    id: "2026-12-years-ahead",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "The world after 2016",
+      items: [
+        "The real world used to go quiet when 2016 ended. Now it carries on: storms, fires, rockets, science, sport, crashes and shocks, each on the day it really happened, up to the end of 2020.",
+        "You know what's coming and nobody else does. Buy early, warn people, be there, or stop it.",
+        "If something you've done has already changed it, it doesn't happen the old way.",
+        "Elections and wars aren't on the list: your game works those out for itself. It counts in the game you're already playing.",
+      ],
+    }],
+  },
   // runtime/goodTimes.js (docs/integration/good-times/README.md).
   {
     id: "2026-12-good-times",
