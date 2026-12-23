@@ -170,3 +170,11 @@ test("the party he leads has his name behind it in a general election: more for 
   assert.ok(labour(100) - labour(10) > 5 && labour(100) - labour(10) < 8, `${labour(10)} ${labour(100)}`);
   const sides = electionOf(led(100), GB).race.sides; assert.ok(Math.abs(sides.reduce((sum, side) => sum + side.start, 0) - 100) < 0.5);
 });
+
+test("he is himself, however a line says so", () => {
+  for (const who of ["himself", "Him", "me", "the player", player]) { const { race } = raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who }, at); assert.equal(race.who, player, who); assert.equal(race.him, true, who); }
+  assert.equal(raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who: "none" }, at).race.who, player);
+  assert.equal(raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who: "Denise Okafor" }, at).race.him, undefined);
+  assert.equal(raceFor(game(), { for: "rule", country: GB, front: "himself" }, at).race.front, undefined);
+  assert.equal(raceFor(game(), { for: "rule", country: GB, front: "Denise Okafor" }, at).race.front, "Denise Okafor");
+});

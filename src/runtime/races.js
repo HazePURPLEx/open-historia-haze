@@ -231,10 +231,14 @@ const operated = (world, operation) => {
 const slug = (name) => fold(name).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "party";
 const HIS_COLOUR = "#3fc9b0";
 
+// Him, however a line says it: never somebody called "himself".
+const HIM = /^(?:he|him|himself|i|me|myself|you|yourself|(?:the )?player)$/i;
+const namedFor = (row, player) => { const name = (value) => (HIM.test(clean(value)) ? clean(player) : /^(?:none|nobody|-)$/i.test(clean(value)) ? "" : value); return { ...row, ...(clean(row.who) ? { who: name(row.who) } : {}), ...(clean(row.front) ? { front: name(row.front) } : {}) }; };
 // (Where, for one who hasn't said and has no home there.)
 const biggestTown = (country) => provinceTable().filter((one) => one.from === country).flatMap((one) => citiesIn(one.id)).sort((a, b) => (b.people || 0) - (a.people || 0))[0]?.name || country;
 // What he would stand for, before he does: { race } or { problem }. The screen asks it for where he would begin.
 export const raceFor = (world, row, { date = "", beats = [], player = "" } = {}) => {
+  row = namedFor(row, player);
   const said = fold(row.for), kind = KINDS.includes(said) ? said : "", country = aboutCountry(world, row.country);
   if (!kind) return { problem: "What to stand for couldn't be read, so nothing was entered." };
   if (!country && clean(row.country)) return { problem: `"${clean(row.country)}" isn't a country there is.` };
@@ -288,6 +292,7 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
 // He stands, or puts somebody up, or steps down, or gives a seat up, or, leading the country, calls its election: { world, note } or { world, problem }. `row`: a [STAND] line's
 // (powerLines.js) or the screen's. `mayWin`: from an Action of his, which may say that it is won.
 export const withStand = (world, row, { date = "", beats = [], player = "", mayWin = false, after = "" } = {}) => {
+  row = namedFor(row, player);
   const doing = fold(row.do), votes = list(world?.votes), who = clean(row.who) && !samePerson(row.who, player) ? clean(row.who) : clean(player), kind = KINDS.includes(fold(row.for)) ? fold(row.for) : "";
   if (doing === "call") {
     const led = countriesHeLeads(world, player).find((each) => !clean(row.country) || fold(each) === fold(row.country));
