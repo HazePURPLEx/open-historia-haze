@@ -177,6 +177,41 @@ test("it starts where he left it, a window of another size moves nothing, and on
   assert.ok(map.view.k < 0.05);
 }, { start: { x: 150, y: -6300, k: 0.9 } }));
 
+test("land of a country's own far from the rest of it is opened where it is, and from afar the country is", () => quietly(({ map, state, settle }) => {
+  const nuuk = placeOf(-51, 66), denmark = mainOf("Denmark"), across = () => map.view.x - (denmark[0] + denmark[2]) / 2;
+  assert.equal(at(-51, 66).holder, "Denmark");
+  map.goHome(); settle(); state.card = 400;
+  map.flyToPlace(nuuk, 0.3); settle();
+  const far = across(); map.open(denmark, nuuk); settle();
+  assert.ok(Math.abs(across() - far) * map.view.k < 420, "it only slides from under the card");
+  map.goHome(); settle(); map.open(denmark, nuuk); settle();
+  assert.ok(Math.abs(across()) * map.view.k < 420, "from the whole world he is taken to Denmark");
+}));
+
+test("it is flown no further than the map goes, so the next touch moves nothing", () => quietly(({ map, state, settle }) => {
+  state.card = 800;
+  map.flyTo(mainOf("New Zealand")); settle();
+  const { x, y, k } = map.view;
+  assert.ok(Math.abs(x) <= 20037);
+  map.zoomBy(1); settle();
+  assert.deepEqual([map.view.x, map.view.y, map.view.k], [x, y, k]);
+}));
+
+test("a press leaves the map on its way, and a drag stops it", () => quietly(({ map, settle, heard }) => {
+  const press = (x, y) => heard.pointerdown({ pointerId: 1, pointerType: "mouse", button: 0, clientX: x, clientY: y }), let_go = (x, y) => heard.pointerup({ pointerId: 1, pointerType: "mouse", clientX: x, clientY: y });
+  map.flyTo(mainOf("Spain")); const there = map.place();
+  press(300, 300); let_go(300, 300); settle();
+  assert.deepEqual(map.place(), there);
+  map.flyTo(mainOf("Japan")); const japan = map.place();
+  press(300, 300); heard.pointermove({ pointerId: 1, pointerType: "mouse", clientX: 360, clientY: 300 }); let_go(360, 300); settle();
+  assert.notDeepEqual(map.place(), japan, "his hand is on it");
+}));
+
+test("a phone's Back has a step for the country he has open, and one for the province in it", () => {
+  const source = readFileSync(new URL("./PoliticalMap.jsx", import.meta.url), "utf8");
+  for (const what of ["land", "pick"]) assert.ok(source.includes(`useBackToClose(Boolean(${what}) && !covered, back)`), what);
+});
+
 test("each game keeps its own place, on his device; one never opened, or a broken record, is the whole world", () => {
   const kept = new Map(), storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
   assert.deepEqual(readLeft("g1", storage), { view: null, land: null, pick: null, layer: "" });

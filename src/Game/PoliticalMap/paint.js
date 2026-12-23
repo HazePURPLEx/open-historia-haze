@@ -266,5 +266,7 @@ const marksOf = (model, view, hurt, { open, picked, lift, phone, staged }) => {
   return marks.filter(({ x, y }) => x > -20 && x < view.width + 20 && y > -20 && y < view.height + 20);
 };
 
+// From this near he is looking at a part of the world, and not at all of it.
+export const CLOSE_BY = 0.14;
 // Whether a province is big enough on the screen to be clicked itself, before its country has been opened.
-export const direct = ({ shape: { box } }, view) => view.k > 0.14 && Math.min(box[2] - box[0], box[3] - box[1]) * view.k > 54;
+export const direct = ({ shape: { box } }, view) => view.k > CLOSE_BY && Math.min(box[2] - box[0], box[3] - box[1]) * view.k > 54;

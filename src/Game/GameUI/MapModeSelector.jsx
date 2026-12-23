@@ -213,6 +213,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}
         <div
           ref={bar}
+          data-oh-map-bar=""
           style={{
             background: "var(--oh-ui-glass-pill, var(--oh-hud-bg))",
             backdropFilter: "var(--oh-hud-blur)",

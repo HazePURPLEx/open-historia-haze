@@ -2,7 +2,7 @@
 // The canvas he moves about: drag, wheel, pinch, arrow keys, and a click that says what was under it. It draws when something has
 // changed and at no other time. What to show is told to it (show, setModel); paint.js draws it, PoliticalMap.jsx decides.
 import { provinceAt } from "./model.js";
-import { direct, paint } from "./paint.js";
+import { CLOSE_BY, direct, paint } from "./paint.js";
 import { paintSquads, squadsAt, squadUnder } from "./squads.js";
 import { createWarScene } from "./warScene.js";
 
@@ -55,11 +55,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!gone && (moving.ground || moving.men || (dressed && scene.alive(view, shown.land)))) looping = requestAnimationFrame(march);
   };
   const least = () => fit(WORLD, 1).k * 0.75;
-  const settle = () => {
-    view.k = between(least(), view.k, NEAREST);
-    view.x = between(-20037, view.x, 20037);
-    view.y = between(-16500, view.y, 8800);
-  };
+  // (No further than the map goes: one flown past its edge hopped back at the next touch.)
+  const kept = ({ x, y, k }) => ({ k: between(least(), k, NEAREST), x: between(-20037, x, 20037), y: between(-16500, y, 8800) });
+  const settle = () => { Object.assign(view, kept(view)); };
 
   // The view that puts a box in the middle of what isn't covered.
   const fit = (box, share = 0.95, most = 2.2) => {
@@ -70,7 +68,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const halt = () => { cancelAnimationFrame(flight); cancelAnimationFrame(glide); flight = glide = 0; goal = null; };
   const go = (to) => {
     halt();
-    goal = to;
+    goal = to = kept(to);
     const from = { ...view }, start = performance.now(), long = still() ? 1 : FLY_MS;
     const step = (now) => {
       const t = Math.min(1, (now - start) / long), e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -87,16 +85,16 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   };
   // Brings a box clear of whatever covers part of the screen, or where there is no room for all of it the place `at` in it, by the least the
   // map has to move, and as near as it is. (From wherever it is on its way to.) `seen`: only what is on the screen, so that a place he has moved
-  // away from is not gone back to.
+  // away from is not gone back to. No box: the place alone.
   const clear = (box, at = null, { seen = false } = {}) => {
     const from = goal || view, [top, right, bottom, left] = room(), px = (x) => (x - from.x) * from.k + view.width / 2, py = (y) => (y - from.y) * from.k + view.height / 2;
     if (seen && (at ? px(at[0]) < 0 || px(at[0]) > view.width || py(at[1]) < 0 || py(at[1]) > view.height : px(box[2]) < 0 || px(box[0]) > view.width || py(box[3]) < 0 || py(box[1]) > view.height)) return;
     const need = (low, high, spot, start, end) => {
-      if (high - low <= end - start) return low < start ? start - low : high > end ? end - high : 0;
+      if (box && high - low <= end - start) return low < start ? start - low : high > end ? end - high : 0;
       const edge = Math.min(EDGE, Math.max(0, end - start) / 4);
       return spot === null ? 0 : spot < start + edge ? start + edge - spot : spot > end - edge ? end - edge - spot : 0;
     };
-    const dx = need(px(box[0]), px(box[2]), at && px(at[0]), left, view.width - right), dy = need(py(box[1]), py(box[3]), at && py(at[1]), top, view.height - bottom);
+    const dx = need(box && px(box[0]), box && px(box[2]), at && px(at[0]), left, view.width - right), dy = need(box && py(box[1]), box && py(box[3]), at && py(at[1]), top, view.height - bottom);
     if (Math.abs(dx) + Math.abs(dy) > 1) go({ k: from.k, x: from.x - dx / from.k, y: from.y - dy / from.k });
   };
   const zoomBy = (times, px = view.width / 2, py = view.height / 2) => {
@@ -121,8 +119,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (event.pointerType === "mouse" && event.button !== 0) return;
     canvas.setPointerCapture?.(event.pointerId);
     fingers.set(event.pointerId, at(event));
-    if (fingers.size === 1) { moved = 0; trail = []; } else moved = 99;
-    halt();
+    // (A press alone leaves the map on its way, or the second of two quick ones left it half way there; a drag or a second finger stops it.)
+    if (fingers.size === 1) { moved = 0; trail = []; cancelAnimationFrame(glide); glide = 0; } else { moved = 99; halt(); }
   };
   const readHover = () => {
     hoverWait = 0;
@@ -149,6 +147,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     fingers.set(event.pointerId, now);
     moved += Math.abs(now[0] - was[0]) + Math.abs(now[1] - was[1]);
     if (moved < CLICK_PX) return;
+    if (flight) halt();
     trail.push([now[0] - was[0], now[1] - was[1], performance.now()]);
     if (trail.length > 6) trail.shift();
     moveBy(now[0] - was[0], now[1] - was[1]);
@@ -206,8 +205,12 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     // To a place, no nearer than it already is where that is near enough.
     flyToPlace: ([x, y], k = view.k) => { const to = fit([x, y, x, y]), near = between(least(), Math.max(k, view.k), NEAREST), [top, right, bottom, left] = room(); go({ k: near, x: x - (left - right) / 2 / near, y: to.k ? y - (top - bottom) / 2 / near : y }); },
     clear,
-    // A country opened: nearer where it is still small on the screen, and never further off.
-    open: (box, at) => { const to = fit(box); if (to.k > (goal || view).k * NEAR_ENOUGH) go(to); else clear(box, at); },
+    // A country opened: nearer where it is still small on the screen, and never further off. Pressed close by on land of its own that lies away
+    // from the rest of it (Greenland, the Falklands), it is that land he meant: he isn't taken across an ocean to the rest.
+    open: (box, at) => {
+      const { k } = goal || view, to = fit(box), away = at && k > CLOSE_BY && !(at[0] >= box[0] && at[0] <= box[2] && at[1] >= box[1] && at[1] <= box[3]);
+      if (away) clear(null, at); else if (to.k > k * NEAR_ENOUGH) go(to); else clear(box, at);
+    },
     goHome: () => go(home()),
     // Where it is, or is on its way to.
     place: () => { const { x, y, k } = goal || view; return { x, y, k }; },

@@ -446,8 +446,8 @@ const Main = ({
   // per session, offering the AI settings. It goes away the moment a key is
   // typed into the settings, because every edit announces itself.
   const mainMenuOpen = useMainMenuOpen();
-  // Whatever map he had, the next game he opens, this one too, is on its own (PoliticalMap/store.js).
-  useEffect(() => { if (mainMenuOpen) openOnFlat(); }, [mainMenuOpen]);
+  // Whatever map he had, the next game he opens, this one too, is on its own (PoliticalMap/store.js). A game without one is as he left it.
+  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(); }, [mainMenuOpen, flat.can]);
   // The menu was closed to open the page's first game, and that game has not
   // landed yet (the library enters it when it has; a flow that fails opens the
   // menu again). There is no game to show under the closed menu, so the cover
