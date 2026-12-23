@@ -17,6 +17,7 @@ import { PART_KEYS } from "./countryParts.js";
 import { normalizeSums } from "./countrySums.js";
 import { countryChanged } from "./countryTold.js";
 import { politicsChanged } from "./politicsTold.js";
+import { regionsChanged } from "./regions/view.js";
 import { peopleChanged } from "./wants.js";
 import { warsChanged } from "./warsTold.js";
 
@@ -27,6 +28,7 @@ export const SYSTEMS = Object.freeze([
   { system: "people", title: "People", lines: peopleChanged },
   { system: "politics", title: "Politics", lines: politicsChanged },
   { system: "country", title: "The country", lines: countryChanged },
+  { system: "places", title: "Places", lines: regionsChanged },
   { system: "wars", title: "Wars", lines: warsChanged },
 ]);
 const list = (value) => (Array.isArray(value) ? value : []);

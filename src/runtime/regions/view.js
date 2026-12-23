@@ -11,6 +11,7 @@
 //   provinceView(world, id)       { id, name, country, holder, parts?, note, rows, war, damage, cities, his }
 //   countryView2(world, country)  the same for a country: its headlines first, each a row with a bar and `parts` (countryTold.js), then its facts;
 //                                 and `wars`, `warzones`, `votes`, `crises` and `provinces` [{ id, name, holder }]
+//   regionsChanged(before, after) their lines for the "what changed" page
 //   changedSince(world)           ids of provinces that moved in the last time skip, the most first
 //
 //   a row   { key, name, say, change, by?, better?, line?, bar?, all? }   change: "up", "down" or "", since the last skip, and by how much;
@@ -20,7 +21,7 @@ import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf } from "../countrySums.js";
 import { electionObligationOf, electionScheduleLabel } from "../electionSchedule.js";
-import { formatGameDateReadable } from "../gameDates.js";
+import { compareGameDates, formatGameDateReadable } from "../gameDates.js";
 import { leaderOf } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
@@ -116,7 +117,7 @@ const rowsOf = (world, id, figures, { date, beats }) => {
     const value = stat.of(here);
     if (value === null || value === undefined) return [];
     const then = Number.isFinite(was[stat.key]) ? was[stat.key] : value, moved = rounded(stat, value) - rounded(stat, then), by = Math.abs(moved) < stat.step / 2 ? 0 : moved, line = kept.line[stat.key];
-    return [{ key: stat.key, name: stat.name, say: stat.say(value), change: way(by), ...(by ? { by, better: stat.worse ? by < 0 : by > 0 } : {}), ...(line?.length > 1 ? { line: [...line.map(([, n]) => n), value] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
+    return [{ key: stat.key, name: stat.name, say: stat.say(value), change: way(by), ...(by ? { by, better: stat.worse ? by < 0 : by > 0 } : {}), ...(line?.length > 1 ? { line: [...line.filter(Number.isFinite), value] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
   });
   if (here.backs.length) rows.push({ key: "backs", name: "Who they back", say: `${here.backs[0].name}, ${Math.round(here.backs[0].share)}%`, change: "", all: here.backs.slice(0, 6).map(({ name, share }) => ({ name, say: `${Math.round(share)}%` })) });
   for (const { vote, here: votes } of votesHere(world, figures.country, from, { date, beats })) {
@@ -140,7 +141,7 @@ export const provinceView = (world, id, { date = "", beats = [], find = null, lo
   const on = dayOf(world, date), figures = reader(world, on)(table.from), kept = keptOf(world, id), war = warsNow(world).get(id), real = realProvince(id);
   const cities = citiesOf(world, id, kept);
   return {
-    id, name: table.name, country: now.country, holder: now.holder, ...(now.parts ? { parts: now.parts } : {}),
+    id, name: now.name, country: now.country, holder: now.holder, ...(now.parts ? { parts: now.parts } : {}),
     note: real?.towns || cities.map((city) => city.name).filter((name) => name !== table.name).slice(0, 4).join(", "),
     rows: rowsOf(world, id, figures, { date: on, beats }),
     war: war ? { id: war.id, title: war.title, by: war.by, against: war.against, held: landOver(id, war, world) } : null,
@@ -195,7 +196,25 @@ export const changedSince = (world, { date = "" } = {}) => {
     const table = tableProvince(id);
     if (!table) return [];
     const now = figures(table.from).at.get(id);
-    const by = REGION_STATS.reduce((most, stat) => { const value = stat.of(now) ?? 0, before = then[stat.key]; return Number.isFinite(before) ? Math.max(most, Math.abs(value - before) / (stat.key === "people" ? Math.max(1, before) * 0.02 : stat.key === "made" ? Math.max(1, before) * 0.03 : stat.key === "out" ? 1 : 5)) : most; }, then.holder && then.holder !== holders.get(id) ? 10 : 0);
+    const by = REGION_STATS.reduce((most, stat) => { const value = stat.of(now) ?? 0, before = then[stat.key]; return Number.isFinite(before) ? Math.max(most, Math.abs(value - before) / (stat.big || Math.max(1, before) * 0.03)) : most; }, then.holder && then.holder !== holders.get(id) ? 10 : 0);
     return by >= 0.2 ? [{ id, by }] : [];
   }).sort((a, b) => b.by - a.by || (a.id < b.id ? -1 : 1)).map(({ id }) => id);
+};
+
+// The places' part of the "what changed" page (whatChanged.js): what happened to one, and what it did there, the most first.
+export const regionsChanged = (before, after, { from = "" } = {}) => {
+  const seen = (world, id) => figuresOf(world, tableProvince(id).from).at.get(id);
+  return Object.entries(regionsOf(after).kept).flatMap(([id, kept]) => {
+    const old = new Set(keptOf(before, id).log.map((row) => JSON.stringify(row)));
+    const fresh = kept.log.filter((row) => row.what && compareGameDates(row.date, from) >= 0 && !old.has(JSON.stringify(row)));
+    if (!fresh.length) return [];
+    const was = seen({ ...before, regionOwnershipOverrides: after.regionOwnershipOverrides }, id), now = seen(after, id);
+    // What it did most of, of all that is counted there.
+    const moved = REGION_STATS.flatMap((stat) => {
+      const then = stat.of(was) ?? (stat.bar ? 0 : null), value = stat.of(now) ?? (stat.bar ? 0 : null);
+      return Number.isFinite(then) && Number.isFinite(value) && Math.abs(value - then) >= stat.step ? [{ stat, value, by: Math.abs(value - then) / (stat.big || Math.max(1, then) * 0.03), up: value > then }] : [];
+    }).sort((a, b) => b.by - a.by)[0];
+    const last = [...fresh].sort((a, b) => Number(b.stat === moved?.stat.key) - Number(a.stat === moved?.stat.key) || compareGameDates(b.date, a.date))[0];
+    return [{ by: moved?.by || 0, text: `${tableProvince(id).name}: ${last.what}.${moved ? ` ${moved.stat.name} ${moved.up ? "up" : "down"} to ${moved.stat.bar ? moved.stat.short(moved.value) : moved.stat.say(moved.value)}.` : ""}` }];
+  }).sort((a, b) => b.by - a.by).map(({ text }) => text);
 };

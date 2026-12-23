@@ -4,11 +4,13 @@
 // same time cut into other skips comes to the same:
 //
 //   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · votes due (votes.js)
+//   · its provinces (regions/days.js), and those who follow him in each (regions/his/faith.js)
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
 //
 // `given`: what the skip's answer and his Actions did, each on its own day: { pushes, stats, leaders, staff, wars, told, settled }. `leaders`:
-// who came to lead a country in the story. `staff`: who works for him after each count of his companies' books (businessDays.js). `wars`: what it did to a war (wars.js); `land` is the map's own, for them. `told`: results the AI was already given as facts, which stay as they were told unless
+// who came to lead a country in the story. `staff`: who works for him after each count of his companies' books (businessDays.js). `wars`: what it did to a war (wars.js); `regions`: to one place alone, and what it
+// built, took away and bombed (regions/days.js); `land` is the map's own, for them. `told`: results the AI was already given as facts, which stay as they were told unless
 // a line of his Action names that very vote. `settled`: results this skip's own events have told, which stay whatever else.
 // One before the first day counts from it, and one with no day, or past the last, on the last. `fired`: the game's record of its
 // scenario's events, for those that put somebody in an office. `at`: the world as it stood on `from`, where `world` is a turn's end.
@@ -22,12 +24,16 @@ import { calendarNewsOn } from "./calendarNews.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeSums, statsDay, withSumsYours } from "./countrySums.js";
 import { leaderOf, leadersChanged, withNewLeader } from "./leadersChanged.js";
+import { faithDay } from "./regions/his/faith.js";
+import { faithMap, regionsDay } from "./regions/days.js";
 import { votesBegun, votesDay } from "./votes.js";
 import { warsDay } from "./wars.js";
 
-const STEPS = [warsDay, statsDay, votesDay];
-const BY_DAY = ["pushes", "stats", "leaders", "staff", "wars"];
-const NONE = Object.freeze({ pushes: [], stats: [], leaders: [], staff: [], wars: [] });
+// (Those who follow him, by province: his alone, and never told to a skip.)
+const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
+const STEPS = [warsDay, statsDay, votesDay, regionsDay, followersDay];
+const BY_DAY = ["pushes", "stats", "leaders", "staff", "wars", "regions"];
+const NONE = Object.freeze({ pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
 
 export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null } = {}) => {
@@ -41,7 +47,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
   const due = new Map();
   for (const part of BY_DAY) for (const row of list(given[part])) {
     const date = dayOf(row);
-    if (!due.has(date)) due.set(date, { pushes: [], stats: [], leaders: [], staff: [], wars: [] });
+    if (!due.has(date)) due.set(date, { pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
     due.get(date)[part].push({ ...row, date });
   }
   for (let n = 0; n <= days; n += 1) {

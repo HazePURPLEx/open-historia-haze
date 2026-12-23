@@ -20,6 +20,8 @@ import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
+import { placeNamed } from "./regions/provinces.js";
+import { castIn } from "./regions/real.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
 // Of its government's Support, how much moves its side by one point.
@@ -78,7 +80,7 @@ export const homeNow = (world) => countryNow(world, world?.person?.home);
 const normalizePush = (vote, raw) => {
   const side = sideOf(vote, raw?.side), size = fold(raw?.size), points = num(raw?.points);
   if (!side || !(size === "wins" || Object.hasOwn(VOTE_SIZES, size)) || points === null) return null;
-  return { date: isGameDate(raw.date) ? raw.date : "", side, size, points, what: clean(raw.what), ...(clean(raw.as, 80) ? { as: clean(raw.as, 80) } : {}), ...(raw.secret === true ? { secret: true } : {}), ...(raw.chat === true ? { chat: true } : {}) };
+  return { date: isGameDate(raw.date) ? raw.date : "", side, size, points, what: clean(raw.what), ...(clean(raw.as, 80) ? { as: clean(raw.as, 80) } : {}), ...(clean(raw.in, 60) && num(raw.local) !== null ? { in: clean(raw.in, 60), local: num(raw.local) } : {}), ...(raw.secret === true ? { secret: true } : {}), ...(raw.chat === true ? { chat: true } : {}) };
 };
 export const normalizeVotes = (raw) => list(raw).map((entry) => {
   const vote = defOf(entry?.id);
@@ -147,6 +149,13 @@ const saved = (world, vote) => ({ ...world, votes: [...normalizeVotes(world?.vot
 const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * 100) / 100;
 // A skip's pushes weighed by how known he was as it began, once, for its result to be told and saved by the same numbers.
 export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, points: row.size === "wins" ? 0 : pointsOf(world, row) }));
+// One done in one place alone (`in: Yorkshire`): it counts for the whole country what it would have, and all of it from there, by how
+// many of the votes are cast there; what more a place cannot hold comes from everywhere. {} for a vote nobody counts by place.
+const LOCAL_MOST = 15;
+const placedIn = (vote, row, points) => {
+  const from = defOf(vote.id).country, id = clean(row.in) ? placeNamed(row.in, from)?.id : "", name = id ? id.split("|")[1] : "", part = name ? castIn(from, vote.id, name) : 0;
+  return part ? { in: name, local: Math.round(Math.min(LOCAL_MOST, points / part) * 100) / 100 } : {};
+};
 // The vote a line names. Unnamed, it is the one there is, where there is one.
 const voteNamed = (votes, name) => votes.find((vote) => fold(vote.name) === fold(name)) || (votes.length === 1 && !clean(name) ? votes[0] : null);
 // A push counted for one of `open`, the votes still to come. { world, note } or { world, problem }. `mayWin`: from his Action,
@@ -158,7 +167,8 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   if (!side) return { world, problem: `${vote.name} has no side called "${clean(row.side) || "?"}", so nothing moved.` };
   const wins = row.size === "wins" && mayWin;
   if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${side} (${vote.name}) couldn't be read, so nothing moved.` };
-  const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points: wins ? 0 : num(row.points) ?? pointsOf(world, row) });
+  const points = wins ? 0 : num(row.points) ?? pointsOf(world, row);
+  const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };
   return { world: saved(world, { ...vote, pushes: [...vote.pushes, push] }), note: wins ? `${vote.name}: ${side} is to win` : `${vote.name}: ${side} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
@@ -364,7 +374,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
     const last = isGameDate(to) && compareGameDates(vote.date, to) <= 0;
     lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${last ? " It ends that day, polls open: tell the run-up, never who won." : ""}`);
   }
-  if (orders && open.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${open.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(open)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>`);
+  if (orders && open.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${open.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(open)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
@@ -377,7 +387,7 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
     lines.push(`${vote.name}, ${when}${when === day(vote.date) ? `, ${diffGameDays(date, vote.date)} days off` : ""}: ${sharesText(vote, world)}.${moved ? ` He moved it: ${moved}.` : ""}`);
   }
   if (open.length) {
-    lines.push(`When he does something for a side in this chat: [PUSH] vote: ${open.length > 1 ? "<its name>" : open[0].name} | side: ${sidesText(open)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
+    lines.push(`When he does something for a side in this chat: [PUSH] vote: ${open.length > 1 ? "<its name>" : open[0].name} | side: ${sidesText(open)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him | in: <region>, only if it was done in one alone. Never for what he queues as an Action. The game does the sum, and time stops on the day.`);
   }
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };

@@ -9,3 +9,9 @@ export const realCountry = (from) => byCountry.get(from) || null;
 export const realProvince = (id) => { const [from, name] = String(id).split("|"); return byCountry.get(from)?.provinces[name] || null; };
 export const realVote = (from, vote) => byCountry.get(from)?.votes[vote] || null;
 export const realNames = () => LIST.flatMap(({ country, names }) => Object.entries(names || {}).flatMap(([name, others]) => others.map((other) => [other, `${country}|${name}`])));
+// How much of a vote is cast in one of its country's provinces, 0 to 1; 0 where nobody counted it by province.
+export const castIn = (from, vote, name) => {
+  const sides = Object.values(realVote(from, vote)?.sides || {}), all = Object.entries(byCountry.get(from)?.provinces || {}).map(([each, one]) => [each, sides.reduce((sum, key) => sum + (one[key] || 0), 0)]);
+  const sum = all.reduce((total, [, n]) => total + n, 0);
+  return sum ? (all.find(([each]) => each === name)?.[1] || 0) / sum : 0;
+};

@@ -537,6 +537,10 @@ import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { liveThreadCount, numberedThreads, skipThreadsBlock, withThreadNamed } from "../../runtime/lifeThreads.js";
 import { beatsAfterVotes, beatsUntrue, daysToVote, homeNow, numbersSaid, skipVotesBlock, splitVoteLines, voteThatStops, votesBegun, votesTold, weighed } from "../../runtime/votes.js";
+import { regionOpsOf } from "../../runtime/regions/days.js";
+import { splitRegionLines } from "../../runtime/regions/lines.js";
+import { skipRegionsBlock } from "../../runtime/regions/told.js";
+import { regionLocatorOf } from "../../runtime/regionLocator.js";
 import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js";
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
@@ -11976,7 +11980,10 @@ const applySimulationResult = async ({
     // (The battlefields of a game from before its wars played out by themselves: their ground stands as it was taken.)
     if (warsPlayOut() && normalizeArray(start.battlefields).length) { start.battlefields = []; start.units = normalizeArray(start.units).map(({ committedTo: _off, ...unit }) => unit); }
     const land = await warLandOf(start, baseGame, { may: ops.length > 0 || normalizeArray(result.loop.given.wars).length > 0 });
-    nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, wars: [...ops, ...normalizeArray(result.loop.given.wars)] }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
+    // What its events built, took away and bombed, by the province it stands in (runtime/regions/days.js).
+    const locate = placedAnew(baseWorld, nextWorld) ? await regionFinder() : null;
+    const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate }), ...normalizeArray(result.loop.given.regions)];
+    nextWorld = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }).world;
     for (const { country } of normalizeArray(nextWorld.countrySums)) {
       nextWorld = withSumsSaid(nextWorld, country, numbersSaid(nextWorld, freshEvents, country), normalizeString(nextGame.gameDate));
       nextWorld = withSumsYours(withSumsOnRecord(nextWorld, country), country);
@@ -20934,9 +20941,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
           from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
         }) : "",
-        countryContext: asItBegins ? skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
+        countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
-        }) : "",
+        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin })].filter(Boolean).join("\n") : "",
         sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: state.segmentOrigin }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
@@ -22377,6 +22384,9 @@ const warLandOf = async (world, game, { may = false } = {}) => {
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
   return landOf(regions, cities);
 };
+// Which area of the map a spot is in, for what a turn put on it; the map is read only where it put something.
+const placedAnew = (before, after) => normalizeArray(after?.markers).length !== normalizeArray(before?.markers).length || normalizeArray(after?.strikes).some((strike) => !normalizeArray(before?.strikes).some((old) => old.id === strike.id));
+const regionFinder = async () => { const regions = await createRenderedRegionsReader()(); return regions ? regionLocatorOf(normalizeArray(regions.features).map((feature) => ({ id: String(feature?.properties?.id ?? ""), geometry: feature?.geometry }))) : null; };
 const votesHere = (bundle) => playerIsPerson(bundle?.world, bundle?.game?.country) && !hostingSharedGame() && !inSharedGame();
 
 // Merge the segments into the one round the player asked for and write it.
@@ -22471,12 +22481,14 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       // What his Actions and the news did in a war (runtime/warsTold.js): its lines are its own.
       const land = await warLandOf(world, context.bundle.game, { may: normalizeArray(merged.warUpdates).length > 0 || normalizeArray(merged.characterUpdates).some((line) => readPowerLine(line)?.kind === "army") });
       const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
-      const { pushes, stats, rest, refused: unread } = splitVoteLines(world, war.rest, { events: merged.events, orders, from, beats });
-      const refused = [...war.refused, ...unread];
+      // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
+      const placed = splitRegionLines(world, war.rest, { events: merged.events, orders, country: homeNow(world) });
+      const { pushes, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, beats });
+      const refused = [...war.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, pushes: weighed(world, pushes), stats, leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
