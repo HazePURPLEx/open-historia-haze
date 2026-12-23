@@ -16,6 +16,7 @@ import {
     applyTerritoryTempo,
     beatIsWritten,
     buildPriorityRulesBlock,
+    HIS_BY_RECORD,
     buildScriptedEventsInstruction,
     dateKey,
     ensureScriptedEvents,
@@ -610,9 +611,17 @@ test("the Advisor's chat carries the scenario's priority rules, with the player'
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
   const body = main.slice(main.indexOf("async function buildAdvisorSystemPrompt("), main.indexOf("export async function buildDiplomaticSystemPrompt("));
-  assert.match(body, /buildPriorityRulesBlock\(getActiveWorldDirection\(\)\)/);
+  assert.match(body, /buildPriorityRulesBlock\(getActiveWorldDirection\(\), \{ person: lifeView \}\)/);
   assert.match(body, /still happens exactly as he writes it/);
   const fate = JSON.parse(readFileSync(new URL("../../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
   assert.match(fate.scenario.features.worldDirection.priorityRules, /\d+\. He has total freedom/);
   assert.doesNotMatch(fate.data.world.chatRules, /real distress/);
+});
+
+test("what a person's own records give him stands beside a rule that a person has nothing", () => {
+    const direction = { worldShare: 0, priorityRules: "4. While he is a person, he has no government, parties or factions beyond himself." };
+    assert.ok(buildPriorityRulesBlock(direction, { person: true }).endsWith(HIS_BY_RECORD));
+    assert.ok(buildWorldDirectionDirective(direction, { playerPolity: "Zed Smith", person: true }).includes(HIS_BY_RECORD));
+    assert.ok(!buildPriorityRulesBlock(direction).includes(HIS_BY_RECORD));
+    assert.equal(buildPriorityRulesBlock({ priorityRules: "" }, { person: true }), "");
 });

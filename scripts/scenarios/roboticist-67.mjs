@@ -1,13 +1,14 @@
 // Builds scenarios/Fate-London-Roboticist-6.7-Scenario.zip out of 6.6 (docs/integration/the-map/README.md, Claude A's column).
-// node scripts/scenarios/roboticist-67.mjs
+// node scripts/scenarios/roboticist-67.mjs [--words] [--to=<file>]
 import fs from "node:fs";
 import JSZip from "jszip";
 import { samePerson } from "../../src/runtime/leadersChanged.js";
 import { peopleAt, provinceAt, tableProvince } from "../../src/runtime/regions/provinces.js";
 import { SYSTEMS } from "./systems-of-2016.mjs";
 import { warsForWorld } from "./wars-of-2016.mjs";
+import { withWords } from "./words-of-67.mjs";
 
-const FROM = "scenarios/Fate-London-Roboticist-6.6-Scenario.zip", TO = "scenarios/Fate-London-Roboticist-6.7-Scenario.zip";
+const FROM = "scenarios/Fate-London-Roboticist-6.6-Scenario.zip", TO = process.argv.find((one) => one.startsWith("--to="))?.slice(5) || "scenarios/Fate-London-Roboticist-6.7-Scenario.zip";
 const zip = await JSZip.loadAsync(fs.readFileSync(FROM));
 const pack = JSON.parse(await zip.file("scenario.json").async("string"));
 const regions = JSON.parse(await zip.file("assets/regions.geojson").async("string")).features;
@@ -43,6 +44,12 @@ for (const actor of Object.values(actors)) {
   if (name(state) && name(actor.leader) && name(state) !== name(actor.leader) && samePerson(name(state), name(actor.leader))) actor.leader = state;
 }
 for (const country of ["Norway", "New Zealand", "Grenada"]) actors[country].leader = actors[country].government.headOfGovernment;
+
+// The rules that no longer fit what the game does: only once he has said yes to each (words-of-67.mjs).
+if (process.argv.includes("--words")) {
+  const direction = pack.scenario.features.worldDirection, said = withWords({ top: direction.priorityRules, world: world.simulationRules, chat: world.chatRules });
+  direction.priorityRules = said.top; world.simulationRules = said.world; world.chatRules = said.chat;
+}
 
 zip.file("scenario.json", JSON.stringify(pack));
 // (Dated by the game's first day, so that the same parts make the same file.)

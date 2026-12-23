@@ -5,6 +5,7 @@
 // and the time skips change it as the story goes. Nothing is written while a turn is being worked out, nor in a shared
 // game.
 
+import { EscapeCloses } from "./useEscape.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { SLOTS } from "../../runtime/belongings.js";
 import { SLOT_LABEL } from "./wornPanel.jsx";
@@ -496,13 +497,8 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
   return (
-    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen"
-      onKeyDown={event => {
-        if (showPolitics && event.key === "Escape" && !event.defaultPrevented) {
-          event.stopPropagation();
-          onClose();
-        }
-      }}>
+    <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen">
+      <EscapeCloses onClose={onClose} />
       <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
       <div className="ohc-body">
         <nav aria-label="Character sheet" className={canBrowsePolitics ? "ohc-nav ohc-with-politics" : "ohc-nav"}>

@@ -67,6 +67,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/laterYears.js.
+  {
+    id: "2026-12-years-ahead",
+    kind: "minor",
+    date: "2026-12-23",
+    banners: [{
+      title: "The world after 2016",
+      items: [
+        "The real world used to go quiet when 2016 ended. Now it carries on: storms, fires, rockets, science, sport, crashes and shocks, each on the day it really happened, up to the end of 2025.",
+        "You know what's coming and nobody else does. Buy early, warn people, be there, or stop it.",
+        "If something you've done has already changed it, it doesn't happen the old way.",
+        "Elections and wars aren't on the list: your game works those out for itself. It counts in the game you're already playing.",
+      ],
+    }],
+  },
   // runtime/goodTimes.js (docs/integration/good-times/README.md).
   {
     id: "2026-12-good-times",
@@ -110,6 +125,8 @@ const NEW_UPDATES = [
         "Your Advisor and the story are told the same facts in fewer words, so what's new costs you less to play: your seat, your army, your firms.",
         "The rules of your story now call you by your name. They used to have a blank where it goes.",
         "Once something has happened, a deal or a storyline no longer says it's still to come, so it isn't told to you as new a second time.",
+        "Your story can't take back what you've won. An old rule said a person has no party or government: your seat, your party, your movement and your army are yours.",
+        "Power and your Character page stand beside your Advisor now, not over him, and Escape closes them.",
       ],
     }],
   },
@@ -237,7 +254,7 @@ const NEW_UPDATES = [
       sections: [
         { heading: "Click a province", icon: "map", items: ["Every American state, German Land and Chinese province is there, with real figures. It lifts out of the map with its people, its work, its economy and what you have there. The buttons at the top colour the whole world by any of them, or by friends and enemies."] },
         { heading: "It moves", icon: "leaf", items: ["Every time skip changes it. Build a factory or a city, and watch the place grow. The card keeps the line since January 2016."] },
-        { heading: "Wars you can watch", icon: "swords", items: ["The front moves, soldiers march and land changes colour. Bombed places burn, and take years to rebuild."] },
+        { heading: "Wars you can watch", icon: "swords", items: ["The front moves, armies go forward and land changes colour. Bombed places burn, and take years to rebuild."] },
         { heading: "Power", icon: "chess", items: ["Open it from the bar or from a country's card: how you stand there, and a page for everyone who matters, with what they want, what they've been up to and what you could ask of them.", "It takes the place of Politics on your Character screen, Laws, Government and the flag button. Everything they had is in it."] },
         { heading: "Look back", icon: "calendar", items: ["Slide to any day since the game began to see who held what, or watch a vote come in region by region."] },
         { heading: "Only you can see", icon: "eye", items: ["Yours lights up everything you own. Faith shows who follows you. History changed shows where the future you remember no longer holds."] },

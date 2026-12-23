@@ -3,6 +3,7 @@
 // designer.webp, which this is built to match). What they are is his to write and is never read: the strengths he presses are what the war
 // counts (runtime/units.js), and what each does is told as he presses it. Nothing is forbidden and nothing has to be shared out. They are
 // made by runtime/unitsMade.js, with an Undo in the history of changes.
+import { useEscape } from "../useEscape.js";
 import React, { useMemo, useState } from "react";
 import { fortuneOf } from "../../../runtime/character.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
@@ -50,6 +51,7 @@ function Strength({ name, value, onPick }) {
 }
 
 export function UnitDesigner({ world, date, player, round, onDone }) {
+  useEscape(onDone);
   const [unit, setUnit] = useState(() => ({ name: "", what: "", can: [], own: "", ...begin(FIRST) })), [said, setSaid] = useState("1,000"), [adding, setAdding] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const many = Math.min(1e7, Number(said.replace(/\D/g, "")) || 0), terms = unitTerms(unit, many), says = useMemo(() => unitSays(unit), [unit]), ready = readyOn(unit, date);
   const holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < terms.price, taken = unitNamed(world?.hisUnits, unit.name);

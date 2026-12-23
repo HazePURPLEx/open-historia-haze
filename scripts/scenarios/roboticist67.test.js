@@ -46,3 +46,10 @@ test("a skip is told of the widest of those wars", () => {
   for (const title of ["The Syrian civil war", "The war in Yemen"]) assert.ok(told.includes(title), title);
   assert.equal(told.split("\n").filter((line) => line.includes("stands as the story has it")).length, 3);
 });
+
+test("each of the words 6.7 would change stands in 6.6 once, and is gone with what says it now in its place", async () => {
+  const { WORDS, withWords } = await import("./words-of-67.mjs"), six = JSON.parse(await (await JSZip.loadAsync(fs.readFileSync("scenarios/Fate-London-Roboticist-6.6-Scenario.zip"))).file("scenario.json").async("string"));
+  const old = { top: six.scenario.features.worldDirection.priorityRules, world: six.data.world.simulationRules, chat: six.data.world.chatRules }, now = withWords(old);
+  for (const { where, now: was, instead } of WORDS) { assert.ok(!now[where].includes(was)); assert.ok(now[where].includes(instead)); }
+  assert.ok(now.top.length + now.world.length + now.chat.length < old.top.length + old.world.length + old.chat.length);
+});

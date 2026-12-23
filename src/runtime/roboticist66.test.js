@@ -91,7 +91,9 @@ test("Roboticist 6.6: its dated events show the player the event, and the AI the
     assert.doesNotMatch(`${shown.title} ${shown.description}`, /[[\]]|events in play|really did/, beat.title);
     assert.ok(shown.description.length > 20, beat.title);
   }
-  assert.equal(buildScriptedEventsInstruction(beats).split("[Unless events in play have already changed or prevented it, it happens as it really did.]").length - 1, 20);
+  // Said once under a year of them (23 December 2026), and by the entry's own words where there is only one.
+  assert.ok(buildScriptedEventsInstruction(beats).endsWith("\n[Each of them: Unless events in play have already changed or prevented it, it happens as it really did.]"));
+  assert.ok(buildScriptedEventsInstruction(beats.slice(0, 1)).endsWith(beats[0].text));
 });
 
 // "These icons all appear directly on the player atm looks awkward" (the owner, 2026-12-22): the map knows no "Mayfair" or
