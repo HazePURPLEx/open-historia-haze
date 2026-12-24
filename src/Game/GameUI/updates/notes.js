@@ -150,6 +150,19 @@ const NEW_UPDATES = [
         "Buy out a rival from your business's own page. Its places, people and customers become yours. Apps and games have rivals too.",
         "Lead a trade in a country and it counts in your standing there. Own over half of it and it counts for more.",
         "A security firm or an agency under one of your companies wins new clients again, and unpaid bills stop at three months' worth.",
+  // What his discoveries do in play (runtime/techAtWork.js; docs/integration/science-that-counts/README.md).
+  {
+    id: "2026-12-science-that-counts",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Your science changes the game",
+      items: [
+        "Everything you discover now does something for good. Body: you heal faster and train better. Mind: research is faster. Social: your name, charm and influence rise faster. Money: your companies cost less and grow faster.",
+        "Craft builds faster in the Workshop, makes more in your factories and makes your robots fight better. Shadow keeps suspicion down. The Vault makes all your soldiers stronger.",
+        "Many have something of their own. Persuasion counts in a vote, Community Organising grows your movements, Firearms Training makes your guards better, a second language helps your companies abroad, Investing brings better offers for them, Advanced Combat keeps your soldiers fresh longer.",
+        "Big ones do more: Robotics, Energy Weapons, Lattice Warden Armour, Product Manufacturing, Lobbying. The Science screen says what under each one.",
+        "Share a discovery with a country, on Science under Discoveries. Its people live better by it, and it comes to depend on you, which counts when you want to be listened to there, or to take it over. Share a weapon and its army fights better too, unless your own soldiers face it.",
       ],
     }],
   },
