@@ -29,6 +29,8 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
     for (const w of ["him", "her"]) { people[w] = cast.create(w); stage.setPerson(w, people[w]); }
     extras = Object.fromEntries(["him", "her"].map((w) => [w, createExtras(people[w], { skin: () => people[w].skinHex || "#c99b7d", hair: () => people[w].hairHex || "#4a3022" })])); mover = createMover({ ground: stage.ground, places: () => stage.places }); for (const w of ["him", "her"]) mover.attach(w, people[w]);
   } catch (e) { dispose(); throw e; }
+  // The first go at a move is the slow one: got over with now, a little at a time, before anything is asked for.
+  await new Promise((yes) => { const on = () => { if (gone || !mover.warm || mover.warm(4)) yes(); else setTimeout(on, 0); }; on(); }); if (gone) return null;
   document.addEventListener("visibilitychange", wake); eye?.observe(root);
   const frame = (soon) => { stage.fit(12, 5); if (soon) stage.snap(); wake(); };
   const api = {
@@ -40,7 +42,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
     async play(move, { seconds = .9 } = {}) {
       const next = mendAnimation(move); if (move?.people || move?.place) await api.show({ place: next.place || move.place, furniture: move.furniture, people: move.people }); if (gone) return; api.away(false);
       if (still) { mover.stop?.(); mover.pose(next.poses[0]); doing = null; loose(0); frame(true); return; }
-      const clip = doing ? mover.blend({ clip: doing, t: mover.time }, next, seconds) : mover.compile(next); doing = clip; mover.play(clip, {}); frame(false);
+      doing = doing ? mover.blend({ clip: doing, t: mover.time }, next, seconds) : next; doing = mover.play(doing, {}) || doing; frame(false);
     },
     rest() { doing = null; mover.stop?.(); wake(); },
     away(on) { if (away === Boolean(on)) return; away = Boolean(on); for (const w of ["him", "her"]) people[w].root.visible = !away; if (away) stage.lookAt([.2, 1.45, -2.2], 3.4, 8, 2); else frame(false); wake(); },

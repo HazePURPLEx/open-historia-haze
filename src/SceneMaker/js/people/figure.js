@@ -2,16 +2,22 @@
 import { shapesOf } from "./names.js";
 
 /** Smooth outward direction at every point, from the triangles round it. */
-export const normals = (pos, tri, out) => {
-  out.fill(0);
+export const normals = (pos, tri, out, more) => {
+  out.fill(0); gather(pos, tri, out, null);
+  if (more) { const bare = new Uint8Array(out.length / 3); for (let i = 0; i < bare.length; i++) bare[i] = out[i * 3] || out[i * 3 + 1] || out[i * 3 + 2] ? 0 : 1; gather(pos, more, out, bare); }
+  for (let i = 0; i < out.length; i += 3) { const l = Math.hypot(out[i], out[i + 1], out[i + 2]); if (l > 1e-20) { out[i] /= l; out[i + 1] /= l; out[i + 2] /= l; } else { out[i] = out[i + 1] = 0; out[i + 2] = 1; } }
+  return out;
+};
+/** Adds up the directions of the triangles round each point; with `only`, just for the points marked in it. */
+const gather = (pos, tri, out, only) => {
   for (let i = 0; i < tri.length; i += 3) {
     const a = tri[i] * 3, b = tri[i + 1] * 3, c = tri[i + 2] * 3;
     const ax = pos[a], ay = pos[a + 1], az = pos[a + 2], ux = pos[b] - ax, uy = pos[b + 1] - ay, uz = pos[b + 2] - az, vx = pos[c] - ax, vy = pos[c + 1] - ay, vz = pos[c + 2] - az;
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-    out[a] += x; out[a + 1] += y; out[a + 2] += z; out[b] += x; out[b + 1] += y; out[b + 2] += z; out[c] += x; out[c + 1] += y; out[c + 2] += z;
+    if (!only || only[tri[i]]) { out[a] += x; out[a + 1] += y; out[a + 2] += z; }
+    if (!only || only[tri[i + 1]]) { out[b] += x; out[b + 1] += y; out[b + 2] += z; }
+    if (!only || only[tri[i + 2]]) { out[c] += x; out[c + 1] += y; out[c + 2] += z; }
   }
-  for (let i = 0; i < out.length; i += 3) { const l = 1 / (Math.hypot(out[i], out[i + 1], out[i + 2]) || 1); out[i] *= l; out[i + 1] *= l; out[i + 2] *= l; }
-  return out;
 };
 /** Triangles over drawn corners -> triangles over points. */
 export const onPoints = (tri, V) => { const o = new Uint32Array(tri.length); for (let i = 0; i < o.length; i++) o[i] = V[tri[i]]; return o; };
@@ -23,7 +29,8 @@ export class Figure {
     this.data = data; const m = this.meta = data.meta;
     this.n = data.pos.length / 3;
     this.pos = new Float32Array(data.pos); this.move = new Float32Array(data.pos.length); this.nor = new Float32Array(data.pos.length);
-    this.tri = new Uint32Array(data.headI.length + data.bodyI.length); this.tri.set(onPoints(data.headI, data.headV)); this.tri.set(onPoints(data.bodyI, data.bodyV), data.headI.length);
+    const parts = [onPoints(data.headI, data.headV), onPoints(data.bodyI, data.bodyV), onPoints(data.lashI, data.lashV)];
+    this.tri = new Uint32Array(parts.reduce((a, t) => a + t.length, 0)); parts.reduce((at, t) => (this.tri.set(t, at), at + t.length), 0);
     this.joints = new Float32Array(data.joints); this.k = new Float32Array(m.ends.length);
     this.shapes = shapesOf(m.who); this.radii = m.radii.slice(); this.girth = {};
     this.set({});
@@ -113,13 +120,20 @@ export class Tie {
     }
   }
   /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
-  lap(figure, pos, nor, from) {
+  lap(figure, pos, nor, from, tri) {
     const B = figure.pos, N = figure.nor, out = new Float32Array(this.n * 4);
     for (let i = 0; i < this.n; i++) {
       let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
       for (let j = this.start[i]; j < this.start[i + 1]; j++) { const p = this.ix[j] * 3, w = this.we[j]; x += B[p] * w; y += B[p + 1] * w; z += B[p + 2] * w; a += N[p] * w; b += N[p + 1] * w; c += N[p + 2] * w; }
-      const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.014 + .22 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, (nor[o + 2] + .25) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
+      const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.018 + .34 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, (nor[o + 2] + .25) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
       out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
+    }
+    // evened out over the cloth, so that pleats lie side by side and never through each other
+    const sum = new Float32Array(this.n * 4), many = new Uint16Array(this.n);
+    for (let k = 0; k < 22; k++) {
+      sum.fill(0); many.fill(0);
+      for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const p = tri[t + e], q = tri[t + (e + 1) % 3]; for (let c = 0; c < 3; c++) sum[p * 4 + c] += out[q * 4 + c]; many[p]++; }
+      for (let i = 0; i < this.n; i++) if (many[i]) for (let c = 0; c < 3; c++) out[i * 4 + c] = out[i * 4 + c] * .4 + sum[i * 4 + c] / many[i] * .6;
     }
     return out;
   }
