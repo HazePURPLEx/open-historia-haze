@@ -275,7 +275,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     if (!ready) return undefined;
     const take = () => {
       const { province = "", country = "", lng, lat } = takeShown() || {}, holder = model.province.get(province)?.holder;
-      if (holder) choose({ land: holder, pick: province }); else if (model.country.has(country)) choose({ land: country, pick: null }); else if (Number.isFinite(lng)) flyFlat({ lng, lat, zoom: 6, open: true });
+      if (holder) flyFlat({ province }); else if (model.country.has(country)) choose({ land: country, pick: null }); else if (Number.isFinite(lng)) flyFlat({ lng, lat, zoom: 6, open: true });
     };
     take();
     return onShowOnFlat(take);
@@ -295,6 +295,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>
+      {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}
       <h1>Political</h1>
       {!pick && !watch && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
       {spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" role="group" aria-label="Colour the map by">
@@ -308,7 +309,6 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
         </>}
     </div>
     <div className="oh-flat-zoom" ref={zoom}>
-      {wayBack && !watch && <button type="button" onClick={wayBack}>Back</button>}
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
       <button type="button" onClick={() => { if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>

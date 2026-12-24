@@ -7,9 +7,11 @@
 .oh-win .ohc-header { flex-wrap: wrap; padding-right: 4.2rem; position: relative; }
 .oh-win h2 { font-size: 1.5rem; font-weight: 800; margin: 0; }
 .oh-win .oh-win-close { align-items: center; background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font-size: .95rem; height: 2.6rem; justify-content: center; position: absolute; right: .9rem; top: .8rem; width: 2.6rem; }
-.oh-win .oh-win-back { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 .88rem inherit; font-family: inherit; min-height: 2.6rem; padding: .35rem 1.05rem; }
-/* A name that leads to its page: as the words round it, underlined. */
-.oh-link { background: none !important; border: none !important; border-radius: 3px; color: inherit; cursor: pointer; display: inline; font: inherit; min-height: 0; padding: 0 !important; text-align: inherit; text-decoration: underline; text-decoration-color: rgba(214, 165, 75, .7); text-underline-offset: .2em; }
+.oh-win .oh-win-back { background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; flex: none; font: 700 .9rem inherit; font-family: inherit; max-width: 14rem; min-height: 2.6rem; overflow: hidden; padding: .35rem 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.oh-win-back + h2 { margin-right: auto; }
+.oh-win .oh-win-back:hover { background: rgba(244, 241, 234, .14); }
+/* A name that leads to its page. */
+.oh-link { background: none !important; border: none !important; border-radius: 3px; color: #f0cd8b; cursor: pointer; display: inline; font: inherit; font-weight: 700; min-height: 0; padding: 0 !important; text-align: inherit; text-decoration: underline; text-decoration-color: rgba(240, 205, 139, .55); text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .oh-link:hover { text-decoration-color: currentColor; }
 .oh-win-top { display: flex; flex-wrap: wrap; gap: .45rem; }
 .oh-win-top button, .oh-win-top select { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font: 600 .88rem inherit; font-family: inherit; min-height: 2.4rem; padding: .3rem .95rem; }
@@ -51,6 +53,7 @@
   .oh-win .ohc-header { gap: .4rem .7rem; padding: .6rem 4rem .7rem 1rem; }
   .oh-win .oh-win-close { height: 2.75rem; top: .55rem; width: 2.75rem; }
   .oh-win h2 { font-size: 1.35rem; line-height: 2.6rem; }
+  .oh-win .oh-win-back { max-width: 9rem; min-height: 2.75rem; }
   .ohc-header .oh-win-top { flex-basis: calc(100% + 3rem); flex-wrap: nowrap; margin-right: -3rem; overflow-x: auto; scrollbar-width: none; }
   .ohc-header .oh-win-top > * { flex: none; }
   .oh-win-top :is(button, select) { min-height: 2.75rem; }

@@ -1,11 +1,12 @@
 /*! Open Historia — going somewhere from a name, and back © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "Everything leads somewhere. Back takes you where you were" (docs/integration/one-look/plan.md). A press on a name (Link.jsx) goes to a spot,
-// { screen, … }: a screen, and where in it. The window he was in has said where he was, so Back opens that again. Whatever he opens or shuts
+// { screen, … }: a screen, and where in it. The window he was in has said where he was, so Back opens that again and says so ("‹ Tom Ashby"). Whatever he opens or shuts
 // himself, from the bottom bar or with ✕, begins afresh. Nothing of it is kept or sent. (No React in the rules: they are tried on their own.)
 import { useEffect, useSyncExternalStore } from "react";
 
 const MOST = 20;
-const MAP = Object.freeze({ screen: "map" });
+const MAP = Object.freeze({ screen: "map", said: "The map" });
+// A spot is { screen, …, said }: `said` is what it is called on a Back that leads to it.
 // `now`: where he is, null while nothing has said; `behind`: where he was, the last at the end.
 let state = Object.freeze({ now: null, behind: Object.freeze([]) }), arriving = false;
 const listeners = new Set();
@@ -47,12 +48,13 @@ export const standAt = (spot) => {
 export const leave = (screen) => { if (state.now?.screen === screen) set(null, arriving ? state.behind : []); };
 export const whereHeIs = read;
 
-// For a window: says where he is in it, and gives what its Back does, or null.
+const backOf = (behind) => (behind.length ? { go: goBack, said: behind.at(-1).said || "" } : null);
+// For a window: says where he is in it, and gives its Back, { go, said }, or null.
 export const useWayBack = (spot) => {
   const { behind } = useSyncExternalStore(listen, read, read), key = spot ? JSON.stringify(spot) : "", screen = spot?.screen || "";
   useEffect(() => { if (key) standAt(JSON.parse(key)); }, [key]);
   useEffect(() => (screen ? () => leave(screen) : undefined), [screen]);
-  return screen && behind.length ? goBack : null;
+  return screen ? backOf(behind) : null;
 };
 // The same for the map, while no window is over it.
-export const useMapBack = () => { const { now, behind } = useSyncExternalStore(listen, read, read); return now?.screen === MAP.screen && behind.length ? goBack : null; };
+export const useMapBack = () => { const { now, behind } = useSyncExternalStore(listen, read, read); return now?.screen === MAP.screen ? backOf(behind) : null; };

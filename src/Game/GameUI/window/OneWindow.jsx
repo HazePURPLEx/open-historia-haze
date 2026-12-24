@@ -2,7 +2,7 @@
 // "we need to redesign some of the other patches to match the same system" (HazePURPLEx, 2026-12-23; docs/integration/one-look/plan.md):
 // everything opens in the same place, at the same size, in the look of Power. This is that window: its name, whatever stands beside it, a
 // way back and a way out, the menu down the side (along the top on a phone), and the page. What is on the page is the screen's own.
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { ensureScreenStyles } from "../characterScreen.jsx";
 import { useEscape } from "../useEscape.js";
 import { useWayBack } from "./trail.js";
@@ -10,12 +10,14 @@ import "../politics/politics.css";
 import "./window.css";
 
 // `tabs`: [[key, name]], none for a window of one page; `beside`: what stands beside its name (the countries, on Power). `page`: a new page
-// has another, so that it begins at its top. `spot`: where he is in it, { screen, … }, for coming back (trail.js). `close`: what its ✕ and
+// has another, so that it begins at its top. `spot`: where he is in it, { screen, … }, for coming
+// back (trail.js); `said`: what a Back to it says, its name where nothing else is given. `close`: what its ✕ and
 // Escape do.
-export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, onClose, children }) {
-  useEffect(() => { ensureScreenStyles(); }, []);
+export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, said = name, onClose, children }) {
+  // (Before it is first painted, or it is seen without its look for a moment.)
+  useLayoutEffect(() => { ensureScreenStyles(); }, []);
   useEscape(onClose);
-  const back = useWayBack(spot);
+  const back = useWayBack(spot && { ...spot, said });
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
@@ -23,7 +25,7 @@ export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = n
   const look = `ohc-screen oh-win ${className}`.trim();
   return <section className={look} role="dialog" aria-label={name}>
     <header className="ohc-header">
-      {back && <button type="button" className="oh-win-back" onClick={back}>Back</button>}
+      {back && <button type="button" className="oh-win-back" aria-label="Back" onClick={back.go}><span aria-hidden="true">‹ </span><span data-no-translate>{back.said}</span></button>}
       <h2>{name}</h2>
       {beside}
       <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>

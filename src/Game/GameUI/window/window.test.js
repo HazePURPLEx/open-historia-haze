@@ -45,9 +45,9 @@ test("Back goes where he pressed the name, as far back as he came, and what he o
   assert.equal(goTo({ screen: "nowhere" }), false);
   assert.equal(goBack(), false);
   // From the map to a politician, to somebody he knows, to a place.
-  const france = { screen: "power", place: "France", tab: "politicians", person: "fr-1" }, maya = { screen: "circle", name: "Maya Osei" }, corsica = { screen: "map", province: "France|Corsica" };
+  const france = { screen: "power", place: "France", tab: "politicians", person: "fr-1", said: "Power" }, maya = { screen: "circle", name: "Maya Osei", said: "Maya Osei" }, corsica = { screen: "map", province: "France|Corsica" };
   goTo(france); goTo(maya); goTo(corsica); leave("circle");
-  assert.deepEqual([whereHeIs().now, whereHeIs().behind], [corsica, [{ screen: "map" }, france, maya]]);
+  assert.deepEqual([whereHeIs().now, whereHeIs().behind], [corsica, [{ screen: "map", said: "The map" }, france, maya]]);
   goBack(); assert.deepEqual([went.at(-1), whereHeIs().behind.length], [maya, 2]);
   goBack(); assert.deepEqual(went.at(-1), france);
   // Moving about in the window is where he comes back to.
