@@ -132,9 +132,10 @@ export const whatItTakes = (world, player, date, options = {}) => {
   let record = withLaunch(made.ventures, made.ventures.ventures[0].id, "now", { date });
   // (Its launch always the same one, so the form says the same each time it is looked at.)
   record = { ...record, ventures: record.ventures.map((venture) => ({ ...venture, id: "trial", releases: venture.releases.map((release) => ({ ...release, id: "trial" })) })) };
-  const routines = routinesOf(made), site = VENTURE_KINDS[kind].siteCost || 0, results = [];
+  // (With all that helps a business of his: the good times where he lives, his people, what he has discovered.)
+  const owners = venturesOwners(made, player), routines = routinesOf(made), site = VENTURE_KINDS[kind].siteCost || 0, results = [];
   for (let step = 0, from = date; step < MONTHS * 4; step += 1) {
-    const to = addGameDays(date, Math.round((step + 1) * WEEK)), done = settleVentures(record, from, to, { routines, funds: () => (site ? site * 1.9 : 100000) }); // (enough for its people, not for a second place)
+    const to = addGameDays(date, Math.round((step + 1) * WEEK)), done = settleVentures(record, from, to, { owners, routines, funds: () => (site ? site * 1.9 : 100000) }); // (enough for its people, not for a second place)
     results.push(done.payments.reduce((sum, one) => sum + one.amount, 0) - done.costs.reduce((sum, one) => sum + one.amount, 0));
     record = done.ventures;
     from = to;
