@@ -1,0 +1,14 @@
+// Small sums for three numbers and for turns (quaternions).
+export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, across = (a, u) => sub(a, mul(u, dot(a, u))), mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI, soft = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+export const turn = (axis, a) => { const s = Math.sin(a / 2); return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(a / 2)]; };
+export const then = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+export const back = (q) => [-q[0], -q[1], -q[2], q[3]], spin = (q, v) => { const t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); };
+export const between = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = d < 0 ? -1 : 1; const q = a.map((x, i) => x * (1 - t) + b[i] * s * t), l = Math.hypot(...q) || 1; return q.map((x) => x / l); };
+// The turn that takes the direction `a` to `b` by the shortest way.
+export const swing = (a, b) => { const d = dot(a, b); if (d < -.9999) { const x = norm(across(Math.abs(a[0]) < .9 ? [1, 0, 0] : [0, 1, 0], a)); return [...x, 0]; } const c = cross(a, b), q = [...c, 1 + d], l = Math.hypot(...q); return q.map((x) => x / l); };
+// The turn that takes one pair of directions (along, and square to it) to another.
+const ofFrame = (d, n) => { const e = cross(d, n), m = [d[0], n[0], e[0], d[1], n[1], e[1], d[2], n[2], e[2]], t = m[0] + m[4] + m[8]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[7] - m[5]) / s, (m[2] - m[6]) / s, (m[3] - m[1]) / s, s / 4]; } else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [s / 4, (m[1] + m[3]) / s, (m[2] + m[6]) / s, (m[7] - m[5]) / s]; } else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[1] + m[3]) / s, s / 4, (m[5] + m[7]) / s, (m[2] - m[6]) / s]; } else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; q = [(m[2] + m[6]) / s, (m[5] + m[7]) / s, s / 4, (m[3] - m[1]) / s]; } return q; };
+export const frames = (d0, n0, d1, n1) => then(ofFrame(d1, norm(across(n1, d1))), back(ofFrame(d0, norm(across(n0, d0)))));
