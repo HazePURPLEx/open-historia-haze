@@ -16,7 +16,7 @@ export const openMaker = async (root, { base = "assets/", ask = null, reach, lig
   try {
     const part = { room: 0, people: 0 }, tell = () => loading.at(part.room * .4 + part.people * .6, part.people < 1 ? "Getting everybody dressed" : "Nearly there");
     loading.at(.02, "Getting the room ready");
-    [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, onProgress: (k) => { part.people = k; tell(); } })]);
+    [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
     const people = { him: cast.create("him"), her: cast.create("her") }; for (const who of ["him", "her"]) stage.setPerson(who, people[who]);
     mover = createMover({ ground: stage.ground, places: () => stage.places }); mover.attach("him", people.him); mover.attach("her", people.her);
     const worn = (who) => createExtras(people[who], { skin: () => people[who].skinHex || "#c99b7d", hair: () => people[who].hairHex || "#4a3022" }); extras = { him: worn("him"), her: worn("her") };
