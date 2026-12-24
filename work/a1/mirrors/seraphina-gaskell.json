@@ -1,0 +1,60 @@
+{
+ "who": "her",
+ "name": "Seraphina Gaskell",
+ "npc": "Seraphina Gaskell",
+ "shape": {
+  "height": 183,
+  "muscle": 0.38,
+  "weight": -0.22,
+  "abs": 0.85,
+  "shoulders": 0.1,
+  "neck": -0.35,
+  "arms": -0.05,
+  "waist": -0.3,
+  "hips": -0.02,
+  "bum": 0.15,
+  "thighs": -0.05,
+  "calves": 0.05,
+  "legs": 0.62,
+  "bust": -0.18,
+  "eyeSize": 0.28,
+  "eyeSpacing": 0.1,
+  "eyeTilt": 0.42,
+  "browHeight": 0.02,
+  "browThickness": 0.3,
+  "noseLength": -0.05,
+  "noseWidth": -0.35,
+  "noseBridge": 0.12,
+  "lips": 0.02,
+  "mouthWidth": 0.14,
+  "jaw": -0.22,
+  "chin": 0.1,
+  "cheekbones": 0.55,
+  "faceFullness": -0.3
+ },
+ "look": {
+  "hair": "ponytail",
+  "hairColour": "platinum",
+  "skin": "fair",
+  "eyes": "emerald",
+  "makeup": 0.38,
+  "beard": 0,
+  "wear": {
+   "under": "croptop",
+   "top": "vest",
+   "bottom": "trousers",
+   "onepiece": "none",
+   "shoes": "boots",
+   "glasses": "none",
+   "earrings": "none",
+   "necklace": "none"
+  },
+  "colours": {
+   "under": "charcoal",
+   "top": "white",
+   "bottom": "charcoal",
+   "shoes": "black",
+   "onepiece": "navy"
+  }
+ }
+}

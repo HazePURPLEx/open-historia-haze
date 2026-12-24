@@ -1,0 +1,60 @@
+{
+ "who": "her",
+ "name": "Sophie Sterling",
+ "npc": "Sophie Sterling",
+ "shape": {
+  "height": 168,
+  "muscle": -0.05,
+  "weight": -0.22,
+  "abs": 0.12,
+  "shoulders": -0.18,
+  "neck": -0.12,
+  "arms": -0.22,
+  "waist": -0.25,
+  "hips": 0.12,
+  "bum": 0.12,
+  "thighs": -0.08,
+  "calves": -0.05,
+  "legs": 0.18,
+  "bust": 0.0,
+  "eyeSize": 0.42,
+  "eyeSpacing": 0.12,
+  "eyeTilt": 0.05,
+  "browHeight": 0.22,
+  "browThickness": 0.05,
+  "noseLength": -0.32,
+  "noseWidth": -0.05,
+  "noseBridge": -0.35,
+  "lips": 0.42,
+  "mouthWidth": 0.38,
+  "jaw": -0.12,
+  "chin": -0.12,
+  "cheekbones": 0.3,
+  "faceFullness": 0.22
+ },
+ "look": {
+  "hair": "wavy",
+  "hairColour": "honey",
+  "skin": "golden",
+  "eyes": "hazel",
+  "makeup": 0.25,
+  "beard": 0,
+  "wear": {
+   "under": "bra",
+   "top": "none",
+   "bottom": "none",
+   "onepiece": "dress",
+   "shoes": "flats",
+   "glasses": "none",
+   "earrings": "studs",
+   "necklace": "chain"
+  },
+  "colours": {
+   "under": "cream",
+   "top": "cream",
+   "bottom": "cream",
+   "onepiece": "cream",
+   "shoes": "camel"
+  }
+ }
+}

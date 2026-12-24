@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three"; import { createStage } from "/js/stage/stage.js"; import { loadPeople } from "./js/people/people.js";
+const s = window.s = await createStage(document.getElementById("c"), { base: "/assets/", quality: "high" }); s.setPlace("living"); const P = window.PP = await loadPeople({ base: "/work/a1/new/assets/" }); window.T = THREE; const D = Math.PI / 180;
+const DOWN = { "clavicle.L": [0,0,-7], "shoulder01.L": [0,0,-12], "upperarm01.L": [0,2,-19], "lowerarm01.L": [-6,0,-4], "upperleg01.L": [0,0,-7], "foot.L": [0,-6,7] };
+window.make = async (who, look = {}, shape = {}) => { window.p?.dispose(); const p = window.p = P.create(who); p.setShape(shape); await p.setLook({ ...look, wear: { under: "none", top: "none", bottom: "none", onepiece: "none", shoes: "none", ...look.wear } }).catch((e) => console.log(e.message)); for (const [n, e] of Object.entries(DOWN)) { p.bones[n].quaternion.setFromEuler(new THREE.Euler(e[0]*D, e[1]*D, e[2]*D, "YXZ")); p.bones[n.replace(".L", ".R")]?.quaternion.setFromEuler(new THREE.Euler(e[0]*D, -e[1]*D, -e[2]*D, "YXZ")); } p.root.visible = true; s.setPerson(who, p); p.update(0); };
+window.see = (d = .9, y = 0, t = 2, dy = 0, fy = .03, zoom = 1) => { p.root.updateMatrixWorld(true); p.update(.016); const h = p.bones.head.getWorldPosition(new THREE.Vector3()); s.lookAt([h.x, h.y + fy + dy, h.z + .02], d, y, t); s.snap(); s.camera.zoom = zoom; s.camera.updateProjectionMatrix(); s.render(); };
+window.ready = 1;
+</script>

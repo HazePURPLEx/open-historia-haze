@@ -1,0 +1,60 @@
+{
+ "who": "her",
+ "name": "Valeria Thorne",
+ "npc": "Valeria Thorne",
+ "shape": {
+  "height": 173,
+  "muscle": -0.12,
+  "weight": -0.4,
+  "abs": 0.1,
+  "shoulders": -0.12,
+  "neck": -0.3,
+  "arms": -0.35,
+  "waist": -0.42,
+  "hips": 0.05,
+  "bum": 0.0,
+  "thighs": -0.25,
+  "calves": -0.15,
+  "legs": 0.25,
+  "bust": 0.05,
+  "eyeSize": 0.1,
+  "eyeSpacing": -0.08,
+  "eyeTilt": 0.62,
+  "browHeight": 0.1,
+  "browThickness": -0.1,
+  "noseLength": 0.12,
+  "noseWidth": -0.42,
+  "noseBridge": 0.1,
+  "lips": 0.18,
+  "mouthWidth": -0.12,
+  "jaw": 0.02,
+  "chin": 0.34,
+  "cheekbones": 0.72,
+  "faceFullness": -0.4
+ },
+ "look": {
+  "hair": "straight",
+  "hairColour": "raven",
+  "skin": "snow",
+  "eyes": "crimson",
+  "makeup": 0.85,
+  "beard": 0,
+  "wear": {
+   "under": "bra",
+   "top": "none",
+   "bottom": "none",
+   "onepiece": "evening",
+   "shoes": "flats",
+   "glasses": "none",
+   "earrings": "studs",
+   "necklace": "none"
+  },
+  "colours": {
+   "under": "black",
+   "top": "black",
+   "bottom": "black",
+   "onepiece": "black",
+   "shoes": "black"
+  }
+ }
+}

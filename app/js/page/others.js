@@ -1,0 +1,51 @@
+// More than two people in a scene, as it is kept. The pair being worked on is where it always was (scene.people, and him, her, both, links and act of each
+// pose); every other pair is beside it, in `more`, under its own number: scene.more[id] = { people }, pose.more[id] = { both, him, her, links, act }.
+// `scene.on` says which one is in front. Whoever isn't there is `away`; `as: [id, who]` makes them stand for somebody of another pair.
+import { WHO, copy } from "./scene.js";
+export const MOST = 6, KEYS = ["both", "him", "her", "links", "act"];
+const pick = (o) => Object.fromEntries(KEYS.map((k) => [k, o?.[k] ?? (k === "links" ? [] : null)])), posesOf = (s) => s.moves.flatMap((m) => m.poses);
+export const frontOf = (s) => s.on || "1", idsOf = (s) => [frontOf(s), ...Object.keys(s.more || {})].sort(), peopleOf = (s, id) => (id === frontOf(s) ? s.people : s.more?.[id]?.people), poseOf = (s, pose, id) => (id === frontOf(s) ? pose : pose.more?.[id]);
+export const everybody = (s) => idsOf(s).flatMap((id) => WHO.filter((w) => !peopleOf(s, id)[w].away).map((w) => ({ id, w, p: peopleOf(s, id)[w] })));
+// Brings another pair to the front; nothing about anybody changes.
+export const bringFront = (s, id) => {
+  const was = frontOf(s); if (id === was || !s.more?.[id]) return s; s.more[was] = { people: s.people }; s.people = s.more[id].people; delete s.more[id]; s.on = id;
+  for (const p of posesOf(s)) { p.more ||= {}; const next = p.more[id]; p.more[was] = pick(p); Object.assign(p, pick(next || p)); delete p.more[id]; } return s;
+};
+// The same scene with the first pair in front, as it is saved and compared.
+export const asKept = (s) => { if (!s || frontOf(s) === "1") return s; return bringFront(copy(s), "1"); };
+export const poseKept = (s, pose) => { const on = frontOf(s); if (on === "1" || !pose.more?.["1"]) return pose; const { more, ...rest } = pose, { ["1"]: first, ...others } = more; return { ...rest, ...first, more: { ...others, [on]: pick(pose) } }; };
+// One move as one pair has it: the same times, their own poses.
+export const moveOf = (s, i, id) => { const m = s.moves[i], people = peopleOf(s, id); return { ...copy({ ...m, poses: m.poses.map(({ more, ...p }) => ({ ...p, ...pick(more?.[id] || (id === frontOf(s) ? p : null) || p) })) }), place: s.place, furniture: copy(s.furniture), people: copy(people) }; };
+export const poseAlone = (pose, id, s) => { const { more, ...p } = pose; return id === frontOf(s) ? p : { ...p, ...pick(more?.[id] || p) }; };
+
+// Where somebody stands, said from another place in the room.
+const RAD = Math.PI / 180, turn = (x, z, deg) => { const C = Math.cos(deg * RAD), S = Math.sin(deg * RAD); return [x * C + z * S, z * C - x * S]; };
+export const reframe = (person, from, to) => { const q = copy(person), d = (from?.yaw || 0) - (to?.yaw || 0), move = (o) => { const [wx, wz] = turn(o.x || 0, o.z || 0, from?.yaw || 0), [x, z] = turn(wx + (from?.x || 0) - (to?.x || 0), wz + (from?.z || 0) - (to?.z || 0), -(to?.yaw || 0)); o.x = x; o.z = z; }; for (const k of ["hips", "footL", "footR"]) if (q[k]) move(q[k]); if (q.hips) q.hips.yaw = (q.hips.yaw || 0) + d; return q; };
+export const inRoom = (pose, w) => { const h = pose[w].hips, [x, z] = turn(h.x, h.z, pose.both?.yaw || 0); return [x + (pose.both?.x || 0), z + (pose.both?.z || 0)]; };
+// Whoever stands for somebody else is put exactly where that one is, in every pose; it is the real one of the pair who comes to them.
+export const standIns = (s) => {
+  for (const id of idsOf(s)) for (const w of WHO) { const me = peopleOf(s, id)?.[w]; if (!me?.as) continue; const [of, v] = me.as, src = peopleOf(s, of)?.[v]; if (!me.away || !src || src.away) { delete me.as; continue; } me.shape = copy(src.shape); const real = w === "him" ? "her" : "him"; for (const p of posesOf(s)) { const mine = poseOf(s, p, id), theirs = poseOf(s, p, of); if (!mine || !theirs) continue; mine[w] = reframe(theirs[v], theirs.both, mine.both); for (const l of mine.links || []) l.give = l.who === real ? 1 : 0; } }
+  return s;
+};
+// The best place on the floor for one more: near the others but not on top of them, on nothing (`free` says where there is only floor), and not in the way.
+const roomFor = (taken, free) => { let best = null; for (let x = -2.4; x < 2.41; x += .15) for (let z = -1.3; z < 1.3; z += .15) { if (!free(x, z)) continue; const d = Math.min(...taken.map((t) => Math.hypot(t[0] - x, t[1] - z)), 9), score = Math.min(.95, d) * 4 - Math.abs(x) * .55 - Math.abs(z + .15) * .7 - (z > .55 ? 1 : 0); if (d > .55 && (!best || score > best.score)) best = { score, at: [x, z] }; } return best?.at || [(taken.length % 2 ? 1 : -1) * (1 + taken.length * .2), .2]; };
+// Somebody more, on their own, where there is room, facing the others. `blank`: the ordinary pose of two.
+export const addOne = (s, w, who, blank, free = () => true) => {
+  if (everybody(s).length >= MOST) return null; const first = everybody(s), first_ = s.moves[0].poses[0], taken = first.map(({ id, w: v }) => inRoom(poseOf(s, first_, id), v)), spot = roomFor(taken, free);
+  let n = 2; while (idsOf(s).includes(String(n))) n += 1; const id = String(n), other = w === "him" ? "her" : "him", mid = taken.reduce((a, t) => [a[0] + t[0] / taken.length, a[1] + t[1] / taken.length], [0, 0]), yaw = Math.atan2(mid[0] - spot[0], mid[1] - spot[1]) / RAD;
+  s.more ||= {}; s.more[id] = { people: { [w]: { shape: {}, look: {}, ...copy(who || {}) }, [other]: { shape: {}, look: {}, away: true } } }; if (frontOf(s) === "1") s.on = "1";
+  const make = () => { const q = pick(copy(blank)); q.both = { x: spot[0], z: spot[1], yaw: 0 }; q.links = []; q.act = null; const dx = -q[w].hips.x, dz = -q[w].hips.z; for (const v of WHO) for (const k of ["hips", "footL", "footR"]) { q[v][k].x += dx; q[v][k].z += dz; } q.both.yaw = yaw - q[w].hips.yaw; q[w].head.look = "ahead"; for (const k of ["hips", "footL", "footR"]) q[other][k].x += 7; return q; };
+  for (const p of posesOf(s)) { p.more ||= {}; p.more[id] = make(); } return id;
+};
+export const takeOut = (s, id, w) => {
+  if (everybody(s).length < 2) return false; const people = peopleOf(s, id), other = w === "him" ? "her" : "him"; for (const i of idsOf(s)) for (const v of WHO) { const p = peopleOf(s, i)[v]; if (p.as?.[0] === id && p.as?.[1] === w) delete p.as; }
+  if (id === "1" || !people[other].away) { people[w].away = true; for (const p of posesOf(s)) { const q = poseOf(s, p, id); if (q) { q.links = (q.links || []).filter((l) => l.own); if (q.act?.key === "dance") q.act = null; } } return true; }
+  if (frontOf(s) === id) bringFront(s, "1"); delete s.more[id]; for (const p of posesOf(s)) if (p.more) delete p.more[id]; return true;
+};
+// With whom somebody on their own is: null, or [id, who] of another pair (a man with a woman, as a pair is).
+export const putWith = (s, id, w, whom) => {
+  const other = w === "him" ? "her" : "him", ghost = peopleOf(s, id)[other]; if (!ghost?.away) return false; if (!whom) { delete ghost.as; for (const p of posesOf(s)) { const q = poseOf(s, p, id); q.links = []; q.act = null; for (const k of ["hips", "footL", "footR"]) q[other][k].x += 7; } return true; }
+  ghost.as = [...whom]; for (const p of posesOf(s)) { const q = poseOf(s, p, id), t = poseOf(s, p, whom[0]); q[w] = reframe(q[w], q.both, t.both); q.both = copy(t.both); } standIns(s); return true;
+};
+// What comes from a file or an older scene, made sound: a pair that is missing something is left out.
+export const soundMore = (o, person, pose) => { const out = {}; for (const [id, v] of Object.entries(o || {}).slice(0, MOST)) if (/^[1-9]$/.test(id) && v?.people) out[id] = { people: { him: person(v.people.him), her: person(v.people.her) } }; void pose; return out; };

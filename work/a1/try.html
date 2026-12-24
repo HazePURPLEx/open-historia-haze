@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Trying the people</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three"; import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"; import { loadPeople } from "/js/people/people.js";
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color("#4a4038");const c=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.05,50);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.32;
+const k=new THREE.DirectionalLight("#ffd9b0",2.6);k.position.set(-1.6,3,2.6);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.6,right:1.6,top:2.2,bottom:-1.2,near:.1,far:8});k.shadow.normalBias=.01;k.shadow.bias=-.0004;s.add(k);
+const b=new THREE.DirectionalLight("#9fc0ff",1.6);b.position.set(2,2.4,-3);s.add(b);
+const f=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshStandardMaterial({color:"#6b5a48",roughness:.8}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+const P=window.P=await loadPeople(); const him=window.him=P.create("him"),her=window.her=P.create("her");s.add(him.root,her.root);
+const D=Math.PI/180;window.T=THREE;
+window.at=(p,x,z=0,yaw=0)=>{p.bones.root.position.set(p.rest.root.head[0]+x,p.rest.root.head[1],p.rest.root.head[2]+z);p.bones.root.rotation.set(0,yaw*D,0)};
+window.turn=(p,o)=>{for(const[n,e]of Object.entries(o))p.bones[n].quaternion.setFromEuler(new THREE.Euler(e[0]*D,e[1]*D,e[2]*D,"YXZ"))};
+window.still=(p)=>{for(const n in p.bones)if(n!=="root")p.bones[n].quaternion.identity()};
+window.POSES={rest:{},
+ down:{"clavicle.L":[0,0,-7],"clavicle.R":[0,0,7],"upperarm01.L":[0,0,-18],"upperarm01.R":[0,0,18],"lowerarm01.L":[-8,0,-6],"lowerarm01.R":[-8,0,6],"shoulder01.L":[0,0,-12],"shoulder01.R":[0,0,12]},
+ up:{"clavicle.L":[0,0,14],"clavicle.R":[0,0,-14],"shoulder01.L":[0,0,20],"shoulder01.R":[0,0,-20],"upperarm01.L":[0,0,80],"upperarm01.R":[0,0,-80]},
+ sit:{"upperleg01.L":[-84,0,0],"upperleg01.R":[-84,0,0],"lowerleg01.L":[84,0,0],"lowerleg01.R":[84,0,0],"upperarm01.L":[-30,0,-20],"upperarm01.R":[-30,0,20],"lowerarm01.L":[-30,-20,0],"lowerarm01.R":[-30,20,0]},
+ bend:{spine05:[18,0,0],spine04:[18,0,0],spine03:[16,0,0],spine02:[10,0,0],"upperleg01.L":[-20,0,0],"upperleg01.R":[-20,0,0],"upperarm01.L":[-50,0,-20],"upperarm01.R":[-50,0,20]},
+ knee:{"upperleg01.L":[-95,0,0],"lowerleg01.L":[100,0,0],"upperarm01.L":[-60,0,0],"lowerarm01.L":[-60,-50,0],"lowerarm02.L":[0,0,0],"upperarm01.R":[0,0,20],"lowerarm01.R":[-90,0,0]}};
+window.pose=(n,ps=[him,her])=>{for(const p of ps){still(p);turn(p,POSES[n]);if(n==="sit")p.bones.root.position.y=p.rest.root.head[1]-.0}};
+window.cam=(x,y,z,tx,ty,tz,fov=28)=>{c.fov=fov;c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();c.position.set(x,y,z);c.lookAt(tx,ty,tz)};
+window.draw=()=>{him.update(.016);her.update(.016);r.render(s,c);return r.info.render.triangles};
+window.key=k;window.scene=s;window.R=r;
+at(him,-.5);at(her,.45);cam(0,1.15,4.6,0,.92,0);await Promise.all([him.settled,her.settled]);draw();window.ready=1;
+</script>

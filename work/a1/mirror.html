@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three"; import { createStage } from "/js/stage/stage.js"; import { loadPeople } from "/js/people/people.js";
+const s = window.s = await createStage(document.getElementById("c"), { base: "/assets/", quality: "high" }); s.setPlace("living"); const P = window.PP = await loadPeople(); window.now2 = null; const D = Math.PI / 180; window.T = THREE;
+const DOWN = { "clavicle.L": [0,0,-7], "shoulder01.L": [0,0,-12], "upperarm01.L": [0,2,-19], "lowerarm01.L": [-6,0,-4], "upperleg01.L": [0,0,-7], "foot.L": [0,-6,7] };
+let now = null;
+window.show = async (name, yaw = 0) => { const m = await (await fetch(`/work/a1/mirrors/${name}.json`)).json(); now?.dispose(); const p = now = window.p = P.create(m.who); p.setShape(m.shape); await p.setLook(m.look); await p.settled;
+  for (const [n, e] of Object.entries(DOWN)) { p.bones[n].quaternion.setFromEuler(new THREE.Euler(e[0]*D, e[1]*D, e[2]*D, "YXZ")); p.bones[n.replace(".L", ".R")]?.quaternion.setFromEuler(new THREE.Euler(e[0]*D, -e[1]*D, -e[2]*D, "YXZ")); }
+  p.bones.root.position.set(p.rest.root.head[0], p.rest.root.head[1], p.rest.root.head[2]); p.bones.root.rotation.set(0, yaw * D, 0); s.setPerson(m.who, p); p.update(0); return m.name; };
+window.see = (d, y, t, up = null, x = 0) => { p.root.updateMatrixWorld(true); p.update(.016); const h = p.bones.head.getWorldPosition(new THREE.Vector3()); s.lookAt(up == null ? [h.x + x, h.y + .035, h.z + .02] : [x, up, 0], d, y, t); s.snap(); s.render(); };
+window.three = async () => { now?.dispose(); now = null; let i = 0; window.trio = []; for (const n of ["seraphina-gaskell", "valeria-thorne", "sophie-sterling"]) { const m = await (await fetch(`/work/a1/mirrors/${n}.json`)).json(), p = P.create("her"); p.setShape(m.shape); await p.setLook(m.look); await p.settled; s.scene.add(p.root); trio.push(p);
+  for (const [b, e] of Object.entries(DOWN)) { p.bones[b].quaternion.setFromEuler(new THREE.Euler(e[0]*D, e[1]*D, e[2]*D, "YXZ")); p.bones[b.replace(".L", ".R")].quaternion.setFromEuler(new THREE.Euler(e[0]*D, -e[1]*D, -e[2]*D, "YXZ")); }
+  const x = (i - 1) * .78; p.bones.root.position.set(p.rest.root.head[0] + x, p.rest.root.head[1], p.rest.root.head[2] + (i === 1 ? .1 : 0)); p.bones.root.rotation.set(0, -x * 16 * D, 0); p.update(0); i++; } };
+window.face = (i, y = 12, d = .95) => { const p = trio[i]; for (const q of trio) q.root.visible = q === p; p.root.updateMatrixWorld(true); p.update(.016); const h = p.bones.head.getWorldPosition(new THREE.Vector3()); s.lookAt([h.x, h.y + .035, h.z + .02], d, y, 2); s.snap(); s.render(); };
+window.sit = (i) => { const p = trio[i]; for (const q of trio) q.root.visible = q === p; for (const q of ["L", "R"]) { p.bones["upperleg01." + q].quaternion.setFromEuler(new THREE.Euler(-84*D, 0, 0)); p.bones["lowerleg01." + q].quaternion.setFromEuler(new THREE.Euler(84*D, 0, 0)); p.bones["upperarm01." + q].quaternion.setFromEuler(new THREE.Euler(-35*D, 0, (q === "L" ? -14 : 14)*D)); } p.update(0); const r = p.bones.root.getWorldPosition(new THREE.Vector3()); s.lookAt([r.x, r.y - .1, r.z + .2], 1.9, 28, 24); s.snap(); s.render(); };
+window.ready = 1;
+</script>
