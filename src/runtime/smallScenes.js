@@ -11,14 +11,14 @@ export const PICTURE_OF = Object.freeze({
   "legs over shoulders": "tight", doggy: "shoulder", "prone bone": "back", "reverse cowgirl": "lean-back", blowjob: "her-kisses", "going down on her": "his-kisses",
   69: "over", "eating her ass": "nape", anal: "back-near", rough: "facing", "under orders": "fingers",
 });
-// While nothing is chosen: a few for each part of the night, changing with every exchange.
-export const PICTURES_AT = Object.freeze({ mood: ["sofa", "glasses", "dance"], close: ["first-kiss", "hug", "edge"], together: ["above-him", "facing", "above-her", "behind"], peak: ["lamp", "brow", "rain", "candle", "city"], after: ["chest", "floor", "asleep", "morning"] });
+// While nothing is chosen: a few for each part of the night, changing with every exchange. (`after`: he has finished, and the night goes on; `end`: it is over.)
+export const PICTURES_AT = Object.freeze({ mood: ["sofa", "glasses", "dance"], close: ["first-kiss", "hug", "edge"], together: ["above-him", "facing", "above-her", "behind"], peak: ["lamp", "brow", "rain", "candle", "city"], after: ["chest", "floor", "asleep"], end: ["asleep", "morning"] });
 const GENERAL = Object.freeze(["facing", "brow", "over", "fingers", "tight", "nape"]);
 const seedOf = (text) => [...text].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // position: the one that is set now; asked: what he has just pressed, before it is answered (or done so far, oldest first); step: how far the night has
 // got; practices: the Bedroom's; beats: how many exchanges. The peak and afterwards have their own, whatever the position.
 export const pictureFor = ({ step = "mood", position = "", asked = [], practices = [], beats = 0 } = {}) => {
-  const at = PICTURES_AT[step] || PICTURES_AT.mood, usual = at[Math.max(0, beats - 1) % at.length]; if (step === "after" || step === "peak") return usual;
+  const at = PICTURES_AT[step] || PICTURES_AT.mood, usual = at[Math.max(0, beats - 1) % at.length]; if (["after", "end", "peak"].includes(step)) return usual;
   const names = new Set(list(practices).filter((practice) => !practice?.finish).map((practice) => fold(practice?.name))), pressed = list(asked).map((move) => fold(clean(move).split(": ")[0].replace(/\s*\([^()]*$/, ""))), chosen = [fold(position), ...pressed].filter((move) => names.has(move)).at(-1);
   return chosen ? PICTURE_OF[chosen] || GENERAL[seedOf(chosen) % GENERAL.length] : usual;
 };
