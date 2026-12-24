@@ -2937,7 +2937,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     if (saved?.advisorSetup?.repair!==id) throw Error("Recovery unavailable.");
                 }}/>}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
-            <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: "72%", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
+            <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: "min(72%, calc(100% - 21rem))", minHeight: "9rem", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
             <StartFormPanel form={withPlayerName(startForm, actorGame?.country)} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
                 // This game's own form, rewritten before it is sent (startFormBuilder.jsx); the scenario keeps its own.
                 const kept = normalizeStartForm(next);

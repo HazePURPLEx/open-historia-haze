@@ -14,6 +14,7 @@
 // lives here and both files derive from it: a launcher added or removed moves
 // Search on its own.
 
+import { useSyncExternalStore } from "react";
 import { isFeatureEnabled, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -59,6 +60,15 @@ export const dockLaunchers = ({ social = true, laws = true, government = false, 
 // Not in a shared game, whose texts are not on the phone yet.
 export const usesPhoneForChats = (world) => keepsPerson(world) && !inSharedGame();
 
+// The bar of six (window/BarButton.jsx), in a game played as one person: the Advisor, the phone, and You · People · Business · Power · Science · Plan, with
+// their names where the window is wide enough for them beside Search and the map's own switch. On a phone the six are the whole width of the bottom.
+export const BAR_SCREENS = Object.freeze(["you", "people", "business", "power", "science", "plan"]);
+export const BAR_WIDTH_REM = 44;
+export const BAR_SMALL_REM = 30;
+const BAR_NAMES_QUERY = "(min-width: 1040px)";
+const namesFit = () => typeof window === "undefined" || !window.matchMedia || window.matchMedia(BAR_NAMES_QUERY).matches;
+const onWidth = (tell) => { const query = window.matchMedia?.(BAR_NAMES_QUERY); query?.addEventListener?.("change", tell); return () => query?.removeEventListener?.("change", tell); };
+
 // Whether the dock shows the Government: a game with any institution.
 export const showsGovernment = (world) => keepsGovernment(world);
 
@@ -86,8 +96,7 @@ export const BESIDE_WAR_ROOM_LEFT = `${tidy(DOCK_RIGHT_EDGE_REM + 0.5 + WAR_ROOM
 
 // The same for a dock of `buttons` launchers: the constants above are a full
 // dock's.
-export const dockGeometry = (buttons = DOCK_LAUNCHERS.length, gap = DOCK_GAP_REM) => {
-    const width = dockWidthRem(buttons, gap);
+export const dockGeometry = (buttons = DOCK_LAUNCHERS.length, gap = DOCK_GAP_REM, width = dockWidthRem(buttons, gap)) => {
     const rightEdge = tidy(DOCK_LEFT_REM + width);
     return {
         width: `${width}rem`,
@@ -116,8 +125,11 @@ export const useDockGeometry = () => {
     const diplomacy = !useRuntimeState("world", usesPhoneForChats);
     // ("One Power button on the bar replaces Government and Laws": politics-rework/plan.md, which he said yes to on 2026-12-22.)
     const power = useRuntimeState("world", usesPhoneForChats);
-    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile && !power, power: !mobile && power, science: !mobile || power, actions: !power, character: (character || personal) && !mobile, people: mobile ? power : household || circle || personal, plan: mobile ? power : character || personal, government: (government || personal) && !mobile && !power });
-    return { launchers, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
+    const named = useSyncExternalStore(onWidth, namesFit, () => true);
+    // (Played as one person, the bar of six.)
+    if (power) return { launchers: ["advisor", "social", ...BAR_SCREENS], bar: true, small: !mobile && !named, phone, rostra: social, ...dockGeometry(8, 0, mobile ? 0 : named ? BAR_WIDTH_REM : BAR_SMALL_REM) };
+    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile, power: false, science: !mobile, character: (character || personal) && !mobile, people: !mobile && (household || circle || personal), plan: !mobile && (character || personal), government: (government || personal) && !mobile });
+    return { launchers, bar: false, small: false, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 
 // The bottom edge of the launcher BUTTONS, not of the pill: a smaller control

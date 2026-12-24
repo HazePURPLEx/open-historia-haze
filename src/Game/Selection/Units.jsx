@@ -340,6 +340,7 @@ const UnitPopup = () => {
     <div
       key={animKey}
       onAnimationEnd={handleAnimationEnd}
+      data-oh-map-sheet={asSheet && isMobile ? "" : undefined}
       style={{
         position: "fixed",
         ...(asSheet ? (isMobile ? SHEET_PLACEMENT : SIDEWAYS_SHEET_PLACEMENT) : {

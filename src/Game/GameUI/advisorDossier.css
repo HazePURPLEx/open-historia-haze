@@ -194,6 +194,11 @@
   margin-top: .55rem;
   padding: .72rem;
 }
+/* (On a short screen the form scrolls in itself, or the message box under it is off the bottom.) */
+@media (max-height: 760px) {
+  .oh-advisor-contact-editor { max-height: 38vh; overflow-y: auto; }
+  body:has(.oh-advisor-contact-editor) .oh-advisor-start-form { display: none; }
+}
 .oh-advisor-recipients :is(button, input, textarea, select):focus-visible {
   outline: 2px solid var(--oh-advisor-accent);
   outline-offset: 2px;

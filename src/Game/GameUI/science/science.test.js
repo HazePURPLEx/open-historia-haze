@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SCIENCE_TABS, openScience, takeWantedScience } from "./openScience.js";
 import { TABS, WINDOWS, openCharacterTab, spotOfTab } from "../characterTabs.js";
-import { DOCK_MOBILE_GAP_REM, dockGeometry, dockLaunchers } from "../hudDock.js";
+import { BAR_SCREENS, DOCK_MOBILE_GAP_REM, dockGeometry, dockLaunchers } from "../hudDock.js";
 import { spotOf } from "../window/spots.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
@@ -40,7 +40,7 @@ test("every page is on the one window, and nothing the old panel did is lost", (
 
 test("the Actions button goes only where both its pages have gone: a game played as one person", () => {
   assert.ok(!dockLaunchers({ actions: false }).includes("actions") && dockLaunchers().includes("actions"));
-  assert.match(read("../hudDock.js"), /science: !mobile \|\| power, actions: !power/);
+  assert.ok(!BAR_SCREENS.includes("actions") && BAR_SCREENS.includes("science") && BAR_SCREENS.includes("plan"));
   // The Advisor's "open the Actions" and "open the Projects" lead to Plan and Science there.
   const main = read("../main.jsx");
   assert.match(main, /if \(joined\) openPlan\("actions"\)/); assert.match(main, /if \(joined\) openScience\("projects"\)/);

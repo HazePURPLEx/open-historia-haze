@@ -41,6 +41,7 @@ import { PeopleScreen } from "./people/PeopleScreen.jsx";
 import { PlanScreen } from "./plan/PlanScreen.jsx";
 import { Government } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
+import { BarButton } from "./window/BarButton.jsx";
 import { DockButton } from "./window/DockButton.jsx";
 import { ScienceScreen } from "./science/ScienceScreen.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
@@ -5850,7 +5851,7 @@ const DiplomacyDockIcon = () => (
     </svg>
 );
 
-const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null }) => {
+const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null }) => {
     const actorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
     const [hoveredChat, setHoveredChat]       = useState(false);
     const [hoveredActions, setHoveredActions] = useState(false);
@@ -5866,6 +5867,32 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     // so the Search control beside it moves with it. Rostra is there only while
     // the game's social media feature is on (server/gameFeatures.js).
     const dock = useDockGeometry();
+    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null);
+    const windows = <>
+        {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
+        {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
+        {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
+        {activePanel === "plan" && <PlanScreen onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
+        {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
+    </>;
+    // Played as one person: the bar of six, with the Advisor and the phone (window/BarButton.jsx). On a phone those two stand over the map, and are out
+    // of the way of an open screen, which fills the rest.
+    if (dock.bar) {
+        const advisor = <BarButton key="advisor" name="Advisor" open={advisorOpen} onPress={onToggleAdvisor} />, phone = <span key="phone" ref={setPhoneOnBar} style={{ display: "contents" }} />;
+        return <>
+            {/* (All that opens from it, over the date and the map's own buttons; the bar over that.) */}
+            <div style={{ position: "relative", zIndex: mobile ? 10000 : 9999 }}>
+                <Chat key={actorEpoch} onPhone hovered={false} setHovered={setHoveredChat} isOpen={false} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={false} onToggleNotifications={() => {}} notificationDockTarget={null} />
+                <Phone hovered={false} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} bar={phoneOnBar} />
+                {windows}
+            </div>
+            <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
+                {!mobile && <>{advisor}{phone}<hr /></>}
+                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Plan", "plan"]].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
+            </nav>
+            {mobile && <div className="oh-bar-apart" style={activePanel || advisorOpen ? { visibility: "hidden" } : undefined}>{phone}{advisor}</div>}
+        </>;
+    }
     // The tray takes the theme's glass as the Advisor and country buttons do
     // (--oh-ui-glass-pill); the HUD's own glass alone was all but the default's
     // dark grey under a palette, so the buttons were themed and the tray round
@@ -5887,20 +5914,14 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.launchers.includes("government") && <Government hovered={canHover && hoveredGovernment} setHovered={setHoveredGovernment} isOpen={activePanel === "government"} onToggle={() => onTogglePanel("government")} />}
         {/* His sheet, on two windows (character.jsx): on a phone too, in a game played as one person. */}
         {dock.launchers.includes("you") && <DockButton name="You" open={activePanel === "you"} onPress={() => onTogglePanel("you")} />}
-        {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {/* Everybody in his life, his home and family (people/): on a phone too, in a game played as one person. */}
         {dock.launchers.includes("people") && <DockButton name="People" open={activePanel === "people"} onPress={() => onTogglePanel("people")} />}
-        {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
         {dock.launchers.includes("business") && <DockButton name="Business" open={activePanel === "business"} onPress={() => onTogglePanel("business")} />}
-        {/* How he stands, who is in power, votes and laws (power/): on a phone it opens from the map. */}
-        {dock.launchers.includes("power") && <DockButton name="Power" open={activePanel === "power"} onPress={() => onTogglePanel("power")} />}
-        {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
         {/* The week, his Actions, what he has promised and what is coming (plan/): on a phone too, in a game played as one person. */}
         {dock.launchers.includes("plan") && <DockButton name="Plan" open={activePanel === "plan"} onPress={() => onTogglePanel("plan")} />}
-        {activePanel === "plan" && <PlanScreen onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
-        {/* What he is finding out, his AIs, robots and workshop, his labs and rivals, his projects (science/): on a phone too, in a game played as one person. */}
+        {windows}
+        {/* What he is finding out, his labs and rivals (science/). */}
         {dock.launchers.includes("science") && <DockButton name="Science" open={activePanel === "science"} onPress={() => onTogglePanel("science")} />}
-        {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
         {/* DOM and keyboard order follow the visual dock order. The notification
             state stays owned by Chat; the target itself adds no flex item. */}
         <span ref={setNotificationDockTarget} style={{ display: "contents" }} />

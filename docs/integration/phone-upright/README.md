@@ -1,0 +1,32 @@
+# The bar of six, and a phone held upright
+
+`feature/phone-upright`, on top of `feature/dicks-book` and Claude C's `feature/one-look-plan` (`2b1a7fa50`: Plan, the three lives, the event window), joined
+and tested together. Two things: the bar the one look promised, and a walk of every screen at phone size.
+
+## The bar
+**Left is what he said yes to, right is the game:**
+![The bar on a computer](the-bar.jpg)
+**On a phone: what he said yes to, then the game, twice:**
+![The bar on a phone](on-a-phone.jpg)
+
+- **You · People · Business · Power · Science · Plan,** with their names, gold for the open one. On a wide screen the Advisor and the phone come first on the same bar;
+  under 1,040 wide the names go and the pictures stay. On a phone the six are along the bottom, those two stand over the map, and a screen fills all the rest.
+- **You, Business, Power and Science open on a phone held upright** as the others do. Science had no way in at all.
+- **Actions** have left the bar: they are Plan's. **Projects and operations** are a page of Science.
+- **Only in a game played as one person.** A country's or a group's bar is as it was.
+
+**Different from the picture, and why:** 64 high, not 78, so that every panel over it stays where it is. Search stands beside it. On a phone the map keeps its own
+buttons (nearer, further, Search, where you are, the other maps): the picture was drawn without them.
+
+## The walk
+B2 opened everything at 390 by 780, 360 by 640 and 430 by 930, touch only. **13 finds.** Put right:
+- From the World map, "Political" was under Search: one press in five found it. The map's buttons stand clear of each other now, each at least 40 high.
+- The map's card lay over the open menu, and over the bar. It stands on the bar and under the menu, and what is over the map there makes way for it.
+- The ⋮ menu of a game in the library ran off the left side.
+- The phone and Projects sat against the left edge. With the bar, the phone is the whole screen.
+- The Advisor's "New Life" form left the talk 50 high, and "+ Contact" on a small phone put the message box off the bottom.
+- The standing goal asked one person what his government was steering toward.
+
+## Tests
+`GameUI/window/bar.test.js` and 2,045 around it pass. Looked at in the running game at 1366 by 850, 390 by 780 and 360 by 640. **Not tried:** a real phone, the
+on-screen keyboard, a notch, his save, a real AI.

@@ -36,6 +36,8 @@ import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { queuedActionIds, seatAdviceKey, selectSavedSuggestions, suggestionsFellBack } from "./actionSuggestions.js";
 import { refusedOrdersKey } from "./overdueOrders.js";
 import { filedFateLabel } from "../../runtime/filedEvents.js";
+import { keepsPerson } from "../../runtime/person.js";
+import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { ProjectsBoard, ProjectsTabIcon } from "./projects.jsx";
 import { isKnownToPlayer, isProjectOpen } from "../../runtime/projects.js";
 import {
@@ -676,6 +678,7 @@ const GoalProgress = ({ country, round, turnRunning }) => {
 // the order lists opens (actionsPanelLayout.js). Writing the goal always shows
 // the whole card.
 const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle }) => {
+    const person = useRuntimeState("world", keepsPerson);
     const goal = useRuntimeState("world", (world) => playerGoalOf(world, country), country);
     const percent = useRuntimeState("world", (world) => {
         const value = Number(playerGoalEntryOf(world, country)?.progress?.progress);
@@ -774,7 +777,7 @@ const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle 
             className="actions-composer"
             aria-label="Standing goal"
             maxLength={PLAYER_GOAL_MAX_CHARS}
-            placeholder="What is your government steering toward? e.g. Keep out of the war and grow the economy"
+            placeholder={person ? "What are you working towards? e.g. Win the seat, and get the workshops into France" : "What is your government steering toward? e.g. Keep out of the war and grow the economy"}
             rows={2}
             value={draft}
             enterKeyHint="enter"
@@ -1029,6 +1032,7 @@ const PanelResizeHandle = ({ panelRef, height, onCommit, touch, shown = true }) 
 // What he was writing there is kept while the game is open, as the panel, which is never taken down, keeps it by itself.
 let unsent = "";
 const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = null, Page = null }) => {
+    const isMobile = useIsMobile();
     const [tab, setTab] = React.useState("actions");
     // The board is drawn from the first time its tab is opened and then kept,
     // so its search and its ticked tags survive a look at the orders.
@@ -1447,7 +1451,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             [PANEL_HEIGHT_VAR]: panelHeightCss(panelHeight, APP_HEIGHT),
             height: `var(${PANEL_HEIGHT_VAR})`,
             minHeight: "10rem",
-            left: "0rem",
+            left: isMobile ? "0.5rem" : "0rem",
             maxWidth: "calc(100vw - 1rem)",
             boxSizing: "border-box",
             opacity: isOpen ? 1 : 0,
