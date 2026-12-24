@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/generationLimits.js: the scenario designer's Rules & AI page, and a game's Edit.
+  {
+    id: "2026-12-your-lists",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "You say what can be made up",
+      items: [
+        "Two new boxes in a scenario's Rules & AI: what can be generated, and what can't. Fill them in, in your own words, before you play.",
+        "Your AI reads them before it makes anything up: events, people, companies, news, messages and scenes.",
+        "Already playing? Edit your game and you'll find the same two boxes under World.",
+        "The page shows exactly what is sent, word for word. Leave both empty and nothing is.",
+        "The rules for people you describe in the scene maker are there too, to read and change. The writing assistant can do it for you.",
+      ],
+    }],
+  },
   // All of the one look together (docs/integration/one-look/plan.md), which reaches him at once: what each part of it is, is in the cards below.
   {
     id: "2026-12-six-places",
@@ -321,8 +337,7 @@ const NEW_UPDATES = [
       items: [
         "A scene can show everybody who is in it, up to six people, in moves you make yourself. Press Make a move of your own to open the maker.",
         "Give a move a name and the words that start it. Type those words, or press its button, and it plays while the scene is written.",
-        "Make somebody in the maker, choose who they are in your game, and they are the one you see.",
-        "Or describe somebody in your own words, and your AI makes them. It asks once, each time you press it.",
+        "The man in it is you, the character you play. Make anybody else, choose who they are in your game and save them: that look is kept, and they are the one you see.",
         "Change anybody's skin, take body parts off and put them on anywhere, and add horns, wings, tails or tentacles that reach for each other.",
         "Eighteen new hairstyles, and Copy a colour: pick up any colour you see and put it on hair, clothes or skin, whole or as a strip.",
         "Press X-ray in the maker for muscles, organs and bones, and point at any of them for its name.",

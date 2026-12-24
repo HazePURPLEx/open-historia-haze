@@ -598,6 +598,9 @@ const buildScenarioEditorState = (details) => {
     labelTextColor: world.labelTextColor ?? "",
     simulationRules: world.simulationRules ?? "",
     chatRules: world.chatRules ?? "",
+    canGenerate: world.canGenerate ?? "",
+    cannotGenerate: world.cannotGenerate ?? "",
+    makerRules: world.makerRules ?? "",
     // Its start form (runtime/startForm.js), edited as a draft, and the person's stats it may preset.
     startForm: world.startForm ?? null,
     startFormStats: presetStatsOf(world),
@@ -638,6 +641,9 @@ const buildGameEditorState = (details) => {
     labelTextColor: world.labelTextColor ?? "",
     simulationRules: world.simulationRules ?? "",
     chatRules: world.chatRules ?? "",
+    canGenerate: world.canGenerate ?? "",
+    cannotGenerate: world.cannotGenerate ?? "",
+    makerRules: world.makerRules ?? "",
     startingTimelineText: world.startingTimelineText ?? "",
     subtitle: gameMeta.subtitle ?? "",
   };
@@ -1873,6 +1879,20 @@ const EditorDrawer = ({
                 <textarea style={{ ...textareaStyle, minHeight: "8rem" }} value={formState.simulationRules} onChange={(event) => onChange("simulationRules", event.target.value)} />
               </div>
             </div>
+          </div>
+          <div style={editorCardStyle}>
+            <div style={editorCardTitleStyle}>What can and can't be generated</div>
+            <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: formColumns }}>
+              <div>
+                <label style={fieldLabelStyle} htmlFor="oh-can-generate">Can be generated</label>
+                <textarea id="oh-can-generate" style={{ ...textareaStyle, minHeight: "7rem" }} value={formState.canGenerate} placeholder="Startups, street festivals, old friends turning up, strange inventions" onChange={(event) => onChange("canGenerate", event.target.value)} />
+              </div>
+              <div>
+                <label style={fieldLabelStyle} htmlFor="oh-cannot-generate">Can't be generated</label>
+                <textarea id="oh-cannot-generate" style={{ ...textareaStyle, minHeight: "7rem" }} value={formState.cannotGenerate} placeholder="Zombies, pandemics, car crashes, anybody called Dave" onChange={(event) => onChange("cannotGenerate", event.target.value)} />
+              </div>
+            </div>
+            <p style={{ margin: "0.7rem 0 0", fontSize: "0.8rem", opacity: 0.75 }}>Your AI reads these before it makes anything up for the game. What you do yourself always happens as you wrote it.</p>
           </div>
           <div style={editorCardStyle}>
             <div style={editorCardTitleStyle}>Country labels on the map</div>
@@ -3236,6 +3256,9 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             language: editorState.language,
             simulationRules: editorState.simulationRules,
             chatRules: editorState.chatRules ?? "",
+            canGenerate: editorState.canGenerate ?? "",
+            cannotGenerate: editorState.cannotGenerate ?? "",
+            makerRules: editorState.makerRules ?? "",
             // Its start form, written only once it has had one (taken away: written as none).
             ...(editorState.startForm || currentWorld.startForm !== undefined ? { startForm: editorState.startForm ? finishedForm(editorState.startForm) : null } : {}),
             projectFundingMode: editorState.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
@@ -3270,6 +3293,9 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           "language",
           "simulationRules",
           "chatRules",
+          "canGenerate",
+          "cannotGenerate",
+          "makerRules",
           "startingTimelineText",
         ]);
         const details = await saveGame(editorDetails.game.id, {

@@ -12,6 +12,12 @@ export const secs = (s) => `${Number(s.toFixed(1))} s`;
 
 const soundPose = (p) => (thing(p) && thing(p.him) && thing(p.her) ? { ...p, time: num(p.time, ...TIME, 1.2), hold: num(p.hold, ...HOLD, 0), links: Array.isArray(p.links) ? p.links.filter(thing) : [], ...(thing(p.more) ? { more: Object.fromEntries(Object.entries(p.more).filter(([id, q]) => /^[1-9]$/.test(id) && thing(q) && thing(q.him) && thing(q.her)).map(([id, q]) => [id, { ...q, links: Array.isArray(q.links) ? q.links.filter(thing) : [] }])) } : {}) } : null);
 export const soundMove = (m) => { const o = thing(m), poses = (Array.isArray(o?.poses) ? o.poses : []).map(soundPose).filter(Boolean); if (!poses.length) return null; return { ...o, v: 1, name: line(o.name, 60) || "Move", words: cleanWords(o.words), what: line(o.what, 200), poses, loop: o.loop !== false }; };
+// The man of a scene is whoever he plays in his game (`you`: that name), as he was last saved (`kept`: the people he has made), unless he is already somebody.
+const same = (a, b) => Boolean(line(a, 80)) && line(a, 80).toLowerCase() === line(b, 80).toLowerCase();
+export const asYou = (scene, you, kept = []) => {
+  const him = scene?.on && scene.on !== "1" ? scene.more?.["1"]?.people?.him : scene?.people?.him; if (!line(you, 80) || !him || him.away || him.npc || him.name) return scene;
+  const saved = kept.find((p) => p?.what?.who === "him" && same(p.what.npc, you)); if (saved) Object.assign(him, { shape: copy(saved.what.shape), look: copy(saved.what.look), id: saved.id }); Object.assign(him, { name: saved?.name || line(you, 60), npc: line(you, 80) }); return scene;
+};
 export const soundPerson = (p) => ({ shape: thing(p?.shape) ? Object.fromEntries(Object.entries(p.shape).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {}, look: thing(p?.look) || {}, ...(line(p?.name, 60) ? { name: line(p.name, 60) } : {}), ...(line(p?.npc, 80) ? { npc: line(p.npc, 80) } : {}), ...(line(p?.id, 40) ? { id: line(p.id, 40) } : {}), ...(p?.away === true ? { away: true } : {}), ...(Array.isArray(p?.as) && /^[1-9]$/.test(p.as[0]) && WHO.includes(p.as[1]) ? { as: [p.as[0], p.as[1]] } : {}) });
 const soundThings = (list) => (Array.isArray(list) ? list.filter((f) => thing(f) && f.id !== undefined).map((f) => ({ ...f, x: num(f.x, -9, 9, 0), z: num(f.z, -9, 9, 0), yaw: num(f.yaw, -1e4, 1e4, 0), away: Boolean(f.away) })) : null);
 export const soundScene = (raw, places = null) => {

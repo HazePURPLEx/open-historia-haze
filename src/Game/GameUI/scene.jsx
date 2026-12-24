@@ -705,7 +705,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           </aside>
         </div>
       </div>
-      {making ? <SceneMakerWindow onClose={() => setMaking(false)} /> : null}
+      {making ? <SceneMakerWindow you={player} onClose={() => setMaking(false)} /> : null}
     </div>
   );
 };

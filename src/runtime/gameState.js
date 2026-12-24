@@ -1,4 +1,5 @@
 /*! Open Historia — portions (troop deployments + era troop types) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { generationText } from "./generationLimits.js";
 import { normalizePromptReference, normalizePromptSnapshot } from "./promptSnapshot.js";
 import { normalizeCanonFacts, normalizeHistoryEras, normalizeHistoryYears } from "./historyTiers.js";
 import { JSON_URLS, getPrimedScenarioRegionCatalog, loadTurnRestorePoint, primeJson, publishJsonWriteBatch, readJson, reportPerfOperation, writeJson } from "./assets.js";
@@ -450,6 +451,11 @@ export const WORLD_DEFAULTS = {
   simulationRules: "",
   // Rules only the Advisor and the household's private channels read (AI/promptContext.js chatOnlyRules).
   chatRules: "",
+  // What the AI can and can't make up, in the player's own words (generationLimits.js).
+  canGenerate: "",
+  cannotGenerate: "",
+  // His own rules for the scene maker's Describe somebody; none: the preset ones (SceneMaker/js/page/describe.js).
+  makerRules: "",
   startingTimelineText: "",
   units: [],
 };
@@ -4896,6 +4902,9 @@ export const normalizeWorldState = (world) => {
     rostra: normalizeRostra(nextWorld.rostra),
     simulationRules: normalizeOptionalString(nextWorld.simulationRules),
     chatRules: normalizeOptionalString(nextWorld.chatRules),
+    canGenerate: generationText(nextWorld.canGenerate),
+    cannotGenerate: generationText(nextWorld.cannotGenerate),
+    makerRules: generationText(nextWorld.makerRules),
     startingTimelineText: normalizeOptionalString(nextWorld.startingTimelineText),
     units,
     // Pruned against the units computed just above, on every read AND write, so
