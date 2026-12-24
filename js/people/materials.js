@@ -103,7 +103,7 @@ export const clothMaterial = (map, weave) => {
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(rough, .4, isHard);",
     normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); }`,
-    ao: AO("cM.b") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
+    ao: AO("mix(.30, 1., pow(cM.b, .8))") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
   }, u, "cloth");
 };
@@ -144,9 +144,10 @@ export const eyeMaterial = () => {
   }, u, "eye", { still: true });
 };
 
-export const lashMaterial = () => build({ color: "#0b0705", roughness: .8, side: DoubleSide, alphaTest: .4, alphaToCoverage: true }, {
-  colour: /* glsl */`{ float low = step(vP.x, .5), x = vP.x * mix(66., 52., low), t = vP.y * mix(1., 2.1, low), i = floor(x), r = fract(sin(i * 91.7) * 437.5); float cx = .5 + (r - .5) * .5 + (fract(r * 7.3) - .5) * .7 * t; float w = abs(fract(x) - cx) * 2.; float wide = mix(.62, .10, t);
-    diffuseColor.a = (1. - smoothstep(wide - .12, wide + .12 + fwidth(x), w)) * (1. - smoothstep(.55 + .4 * r, .62 + .4 * r, t)); diffuseColor.a = max(diffuseColor.a * mix(1., step(.35, r), low), (1. - low) * (1. - smoothstep(.05, .13, t))); }`,
+export const lashMaterial = () => build({ color: "#120b08", roughness: .9, side: DoubleSide, alphaTest: .3, alphaToCoverage: true }, {
+  colour: /* glsl */`{ float low = step(vP.x, .5), n = mix(92., 60., low), t = vP.y * mix(1.25, 3., low), a = 0.;
+    for (int k = 0; k < 2; k++) { float x = vP.x * n + float(k) * .5, i = floor(x) + float(k) * 57., r = fract(sin(i * 91.7) * 437.5), c = .5 + (r - .5) * .4 + (fract(r * 7.3) - .5) * .9 * t, wide = mix(.42, .05, t), w = abs(fract(x) - c), l = .5 + .5 * r; a = max(a, (1. - smoothstep(wide, wide + max(.10, fwidth(x)), w)) * (1. - smoothstep(l * .8, l, t))); }
+    a = mix(max(a * .9, 1. - smoothstep(.06, .16, t)), a * .55, low); diffuseColor.a = a; }`,
 }, {}, "lash");
 
 export const hairShadow = (strips) => {

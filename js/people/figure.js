@@ -109,11 +109,12 @@ export class Tie {
     }
   }
   /** The bones each point follows: the four strongest of its body points. */
-  bones(figure) {
+  bones(figure, rule) {
     const { si, sw } = figure.data, I = new Uint8Array(this.n * 4), W = new Uint8Array(this.n * 4), sum = new Float32Array(80);
     for (let i = 0; i < this.n; i++) {
       sum.fill(0);
       for (let j = this.start[i]; j < this.start[i + 1]; j++) for (let k = 0, p = this.ix[j] * 4; k < 4; k++) sum[si[p + k]] += sw[p + k] * this.we[j];
+      rule?.(i, sum);
       let left = 255; const top = [];
       for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < 80; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
       const t = top.reduce((a, q) => a + Math.max(0, q[1]), 0) || 1;
