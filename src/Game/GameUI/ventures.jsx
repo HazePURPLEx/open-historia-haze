@@ -15,11 +15,12 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
+  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FULL, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
-import { nextBooks } from "../../runtime/businessDays.js";
+import { nextBooks, venturePayers } from "../../runtime/businessDays.js";
+import { firmSays } from "../../runtime/firmSays.js";
 import { withThe } from "../../runtime/hisOffice.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -27,6 +28,7 @@ import { BasedAt, selectPremises } from "./companyAccount.jsx";
 import { VentureAbroad } from "./ventureAbroad.jsx";
 import { VentureChoices, VentureSentence } from "./ventureStanding.jsx";
 import { FirmsForSale } from "./firmsForSale.jsx";
+import { VentureRival } from "./ventureNext.jsx";
 import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
@@ -124,7 +126,7 @@ const Trend = ({ history }) => {
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
-const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
+const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held }) => {
   // As his AIs stand now, not at the last time skip.
   const venture = withAiStaff(saved, routines);
   const premisesSaid = useRuntimeState("world", selectPremises);
@@ -142,6 +144,8 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
   const client = isClientWork(venture);
   const kind = VENTURE_KINDS[venture.kind];
   const full = (place || client) && venture.audience >= reachOf(venture) * 0.95;
+  // Why it loses, or has stopped growing (firmSays.js), where no line below has said so already.
+  const why = firmSays(venture, { owners, routines, held, money: fmt });
   // Where a month's money goes: cash goes into a pocket, never a bank or a company's account.
   const where = venture.cash ? (payer.identity ? `${payer.identity}'s pocket a month` : "Into your pocket a month, in cash") : payer.company ? `${payer.company}'s account a month` : payer.identity ? `${payer.identity}'s account a month` : share < 1 ? "Your share a month" : "A month at this size";
   return (
@@ -173,6 +177,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
           ].filter(Boolean).map((part) => ` · ${part}`).join("")}
         </div>
       )}
+      {why && !(full && why.key === "full") && <div data-no-translate style={{ color: why.losing ? "#fdba74" : "rgba(255,255,255,0.85)", fontSize: "0.8rem", lineHeight: 1.45, margin: "0.2rem 0" }}>{why.says}</div>}
       {venture.opening > 0 && <div style={{ ...soft, color: "#86efac" }}>{`Opening ${count(venture.opening)} more at the next count, for ${fmt(venture.opening * kind.siteCost)}, as far as the money goes.`}</div>}
       {/* Good times where it trades (goodTimes.js): so many more come to a place, so many more join the rest. */}
       {boost.times > 1 && (place || grows > 0) && <div style={{ ...soft, color: "#86efac" }}>{`Good times in ${withThe(venture.country || owners.home)}: ${Math.round((boost.times - 1) * 100)}% more ${place ? "customers" : "people join"}.`}</div>}
@@ -434,6 +439,9 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const routinesSaid = useRuntimeState("world", selectRoutines);
   const routines = useMemo(() => JSON.parse(routinesSaid || "[]"), [routinesSaid]);
   const date = String(game?.gameDate || "");
+  // What the account paying for each holds now, for how long it can go on paying.
+  const world = useRuntimeState("world", (now) => now ?? null), payers = useMemo(() => (world ? venturePayers(world, String(game?.country || "")) : null), [world, game?.country]);
+  const heldFor = (venture) => { const holds = payers?.funds(venture); return Number.isFinite(holds) && holds !== null ? holds : null; };
   const [editing, setEditing] = useState(null);
   const [releasing, setReleasing] = useState("");
   const [sure, setSure] = useState("");
@@ -534,11 +542,12 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           </div>
           {beforeLaunch(venture) && <LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} />}
           <VentureSentence record={record} venture={venture} home={home} />
-          <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
+          <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} held={heldFor(venture)} />
           <Tiers venture={venture} fmt={fmt} />
           <PeriodBreakdown venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
           <VentureChoices record={record} venture={venture} owners={owners} fmt={fmt} locked={locked} busy={busy} onKnown={(known) => void write((v) => withKnown(v, venture.id, known))} onSupplier={(id, on) => void write((v) => withSupplier(v, venture.id, id, on))} />
+          {ownerOf(venture, owners) !== "other" && GROWING_STAGES.includes(venture.stage) && <VentureRival world={world} game={game} venture={venture} stuck={firmSays(venture, { owners, routines })?.key === "full" || (isPlace(venture) && venture.audience >= reachOf(venture) * SITE_FULL)} fmt={fmt} locked={locked} busy={busy} onBuy={(order) => void buy(order)} />}
           <VentureAbroad record={record} venture={venture} home={home} owners={owners} fmt={fmt} locked={locked} busy={busy} open={abroad} onOpen={setAbroad} onAsk={(country) => void write((v) => withOpenIn(v, venture.id, country))} onCancel={(country) => void write((v) => withoutOpenIn(v, venture.id, country))} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}
@@ -568,7 +577,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       <div style={soft}>Once out, a venture grows by itself: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>A place (a café, a club, a gym) holds only so many regulars at each location: full, it grows by opening another. Client work (an agency, a security firm) is paid by each client and takes on only as many as its people can handle: it grows by hiring.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, price tiers they pay by the month, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: a fix, an update or a big version. How it goes down depends on its size and how good the thing is. A good one brings people at once, moves some up a tier and gets good press that fades over a few weeks; a bad one loses people.</div>
-      <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid at every count. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid at every count. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users), and never more than half of what it takes would pay: short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one, or none where it would bring nobody more. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>
     </>
   );

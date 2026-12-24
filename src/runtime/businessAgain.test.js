@@ -9,9 +9,11 @@ import assert from "node:assert/strict";
 import { addGameDays } from "./gameDates.js";
 import { settleBusiness } from "./businessDays.js";
 import { fortuneOf, normalizeCharacter } from "./character.js";
-import { companySummary, policyOf, startBusiness } from "./companyDesk.js";
+import { companySummary, policyOf, startBusiness, whatItTakes } from "./companyDesk.js";
+import { firmSays, paysItsWayFrom } from "./firmSays.js";
+import { firmsFor, rivalOf, withFirmBought } from "./firmsForSale.js";
 import { businessCommand, enterpriseOf, operatingStatus, settleEnterprise } from "./enterprise.js";
-import { CREDIT_MONTHS, STAFF_PART, VENTURE_KINDS, businessTrade, marketingOf, monthlyIncome, normalizeVentures, roomIn, staffNeeded, usualOf, withLaunch } from "./ventures.js";
+import { CREDIT_MONTHS, STAFF_PART, VENTURE_KINDS, businessTrade, marketingOf, monthlyIncome, normalizeVentures, roomIn, staffNeeded, usualOf, venturesOwners, withLaunch } from "./ventures.js";
 
 const ME = "Rowan Marsh", DAY = "2016-01-01";
 const world = ({ fortune = 5000, ventures = [], businesses = [] } = {}) => ({
@@ -96,4 +98,77 @@ test("a factory with too little for its first line says what it is short of, not
   assert.match(firm.events.at(-1).text, /^Pilot passed\. £70,000 short to launch\.$/);
   assert.equal(operatingStatus(w, firm), "Waiting for the money for its first line");
   assert.throws(() => businessCommand(w, ME, to, { type: "launch", id: "go", firm: firm.id }), /costs £75,000, and Marsh Robotics is £70,000 short/);
+});
+
+// --- Why, and what next --------------------------------------------------------------------------------------------------------------
+const says = (w, held = null) => firmSays(his(w), { owners: venturesOwners(w, ME), held });
+test("one that loses money says how many customers pay for it, when that is, and how long the money lasts", () => {
+  const w = started("cafe", { operator: "you" }), from = paysItsWayFrom(his(w));
+  // The figure is true: a few under it loses money, and a few over makes it.
+  assert.ok(from > 400 && from < 500, String(from));
+  assert.ok(monthlyIncome({ ...his(w), audience: Math.floor(from) - 3 }) < 0 && monthlyIncome({ ...his(w), audience: Math.ceil(from) + 3 }) > 0);
+  assert.match(says(w, 5000).says, /^It pays its way from about 460 regulars, in about 8 months at this pace\. What pays for it has £5,000, which lasts about 2 weeks\.$/);
+  assert.match(says(w, 200000).says, /at this pace\.$/, "with money enough, nothing about the money");
+  assert.match(says(w, 0).says, /no money left/);
+  assert.match(says({ ventures: { ventures: [{ ...his(w), staff: 0, audience: 4 }] } }).says, /^Nobody works there/);
+  assert.match(says({ ventures: { ventures: [{ ...his(w), price: 2.1 }] } }).says, /^Even full it would lose money/);
+  assert.equal(firmSays({ ...his(w), stage: "building" }), null);
+});
+test("one that has stopped growing says so, and one that pays its way and grows says nothing", () => {
+  const cafe = months(started("cafe", { operator: "you" }), 14);
+  assert.equal(says(cafe).key, "full");
+  assert.match(says(cafe).says, /open another or buy a rival/);
+  assert.equal(says(months(started("cafe"), 2))?.losing, undefined, "a café doing well");
+  const app = normalizeVentures({ ventures: [{ name: "Dock Notes", kind: "app", stage: "big", quality: 100, momentum: "steady", audience: 28500000, staff: 4000, tiers: [{ name: "Free", price: 0 }, { name: "Premium", price: 5 }] }] }).ventures[0];
+  assert.match(firmSays(app).says, /another country or buy a rival/);
+});
+test("a company that loses money isn't told that nothing holds it back", () => {
+  const said = companySummary(months(underCompany("cafe", "grow", "you"), 1), ME, "Marsh Ltd");
+  assert.equal(said.bottleneck, "early");
+  assert.match(said.reason, /pays its way from about 460 regulars/);
+});
+
+test("what one takes to get going is what it really takes, before he starts it", () => {
+  for (const [kind, operator] of [["cafe", "you"], ["cafe", "advisor"], ["bar", "you"], ["security", "advisor"], ["app", "you"]]) {
+    const said = whatItTakes(world({ fortune: 5000 }), ME, DAY, { kind, operator });
+    // The same started for real with plenty, and followed to its lowest (before it has enough for a second place).
+    let w = started(kind, { fortune: 90000, operator }), date = DAY, least = 90000;
+    for (let step = 0; step < 22; step += 1) { const to = addGameDays(date, Math.round((step + 1) * 7.6) - Math.round(step * 7.6)); w = settleBusiness(w, ME, { from: date, to }).world; date = to; least = Math.min(least, fortuneOf(w, ME)); }
+    const really = 90000 - least;
+    assert.ok(Math.abs(said.out - really) <= Math.max(1500, really * 0.35), `${kind} ${operator}: said ${said.out}, was ${really}`);
+    assert.equal(said.held, 5000);
+    assert.ok(said.pays !== null && said.makes > 0);
+  }
+  assert.equal(whatItTakes(world(), ME, DAY, { kind: "robotics" }), null);
+  // A company's own money, with what he puts into it.
+  assert.equal(whatItTakes(world({ businesses: [{ name: "Marsh Ltd", account: true, bank: 3000, stake: 100, status: "running" }] }), ME, DAY, { kind: "cafe", ownership: "company", company: "Marsh Ltd", startingCash: "2000" }).held, 5000);
+});
+
+const rich = (kind, more, fortune) => world({ fortune, ventures: [{ id: "his", name: "Dock", kind, stage: "growing", started: DAY, ...usualOf(kind), ...more }] });
+test("the rival he can pay for, where it would put him, and bought from his own business it is his business's", () => {
+  const w = rich("shop", { audience: 900000, quality: 90, staff: 450 }, 9e7), rival = rivalOf(w, ME, his(w), { date: DAY });
+  assert.deepEqual([rival.size, rival.short, rival.now, rival.then, rival.hold, rival.joins], ["large", 0, 3, 4, 3, true]);
+  const before = his(w), done = withFirmBought(w, ME, { country: rival.country, trade: "shop", size: rival.size, owner: "Dock" }, { date: DAY }), after = his(done.world);
+  assert.equal(done.world.ventures.ventures.length, 1);
+  assert.deepEqual([after.name, after.audience, after.staff], ["Dock", before.audience + rival.venture.audience, before.staff + rival.venture.staff]);
+  assert.ok(monthlyIncome(after) > monthlyIncome(before) + rival.makes * 0.8, "it brings what it made");
+  assert.equal(fortuneOf(done.world, ME), 9e7 - rival.price);
+  assert.match(done.note, /It is Dock now$/);
+  // The next one up is another, and one he can't pay for is still named, with what he is short of.
+  assert.notEqual(rivalOf(done.world, ME, after, { date: DAY }).venture.name, rival.venture.name);
+  const poor = rivalOf(rich("cafe", { audience: 700 }, 5000), ME, his(rich("cafe", { audience: 700 }, 5000)), { date: DAY });
+  assert.ok(poor.size === "small" && poor.short === poor.price - 5000);
+});
+test("places, clients, apps and their payers come together; a maker stays a company of its own; a channel has no rivals", () => {
+  const cafe = rich("cafe", { audience: 3000, sites: 4, staff: 24 }, 3e6), bought = withFirmBought(cafe, ME, { country: "United Kingdom", trade: "cafe", size: "small", owner: "Dock" }, { date: DAY });
+  assert.equal(his(bought.world).sites, 4 + firmsFor(cafe, { country: "United Kingdom", trade: "cafe", date: DAY })[0].venture.sites);
+  const app = rich("app", { audience: 3000000, tiers: [{ name: "Free", price: 0 }, { name: "Premium", price: 5, share: 10 }] }, 2e7), joined = his(withFirmBought(app, ME, { country: "United Kingdom", trade: "app", size: "small", owner: "Dock" }, { date: DAY }).world);
+  assert.ok(joined.tiers[1].share > 9 && joined.tiers[1].share < 10 && joined.tiers[0].price === 0);
+  const farm = rich("business", { platform: "Food and drink", audience: 200, orders: 1, price: 900 }, 9e6), other = rivalOf(farm, ME, his(farm), { date: DAY });
+  assert.equal(other.joins, false);
+  assert.equal(withFirmBought(farm, ME, { country: "United Kingdom", trade: "food", size: "small", owner: "Dock" }, { date: DAY }).world.ventures.ventures.length, 2);
+  const channel = rich("youtube", { audience: 100000 }, 9e6);
+  assert.equal(rivalOf(channel, ME, his(channel), { date: DAY }), null);
+  // Bought in another country than his business's, or for a company of the same name, it stays by itself.
+  assert.equal(withFirmBought(cafe, ME, { country: "France", trade: "cafe", size: "small", owner: "Dock" }, { date: DAY }).world.ventures.ventures.length, 2);
 });

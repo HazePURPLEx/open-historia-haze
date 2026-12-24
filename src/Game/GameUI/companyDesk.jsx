@@ -7,11 +7,12 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
-import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
+import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, whatItTakes, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
+import { LAUNCH_COST, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
 import { SECTORS, picksOf, searchIssuers, sectorOutlook } from "../../runtime/marketRegistry.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { aisOf } from "../../runtime/ais.js";
+import { howLong } from "../../runtime/firmSays.js";
 import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
@@ -23,7 +24,7 @@ const button = { background: "rgba(125,211,252,0.12)", border: "1px solid rgba(1
 const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" };
 const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };
 const ROLE_LABEL = { seat: "a seat on its board", influence: "a seat and a say in its dividend", control: "control" };
-const BOTTLENECK_LABEL = { none: "Nothing holding it back", cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand" };
+const BOTTLENECK_LABEL = { none: "Nothing holding it back", cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand", early: "Making a loss" };
 
 const useDesk = (game) => {
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,9 @@ const useDesk = (game) => {
   return { busy, error, message, write };
 };
 
-const StartForm = ({ world, game, locked, desk }) => {
+// To two figures: nobody plans to the last pound.
+const roughly = (value) => Number(Number(value || 0).toPrecision(2));
+const StartForm = ({ world, game, locked, desk, fmt }) => {
   const kinds = useMemo(() => startKinds(), []);
   const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
   const ais = aisOf(world?.character);
@@ -62,6 +65,9 @@ const StartForm = ({ world, game, locked, desk }) => {
   const set = (key) => (event) => { const value = event.target.value; setValues((now) => ({ ...now, [key]: value })); };
   const robotics = values.kind === "robotics";
   const tech = manufacturingTech(world || {});
+  // What one like this takes to get going, and what it makes once it has (companyDesk.js whatItTakes).
+  const { kind, operator, ai, ownership, company, startingCash } = values;
+  const takes = useMemo(() => (open && world ? whatItTakes(world, String(game?.country || ""), String(game?.gameDate || ""), { kind, operator, ai, ownership, company, startingCash }) : null), [open, world, game?.country, game?.gameDate, kind, operator, ai, ownership, company, startingCash]);
   if (locked) return null;
   if (!open) return <button type="button" style={{ ...button, marginBottom: "0.6rem" }} onClick={() => setOpen(true)}>+ Start a business</button>;
   const submit = async (event) => {
@@ -121,7 +127,12 @@ const StartForm = ({ world, game, locked, desk }) => {
           ) : null}
         </div>
         <div style={soft}>{values.ownership === "company" ? "Only the starting cash you enter moves from your account. The company pays its own costs from then on." : "In your own name it pays into and out of your account. Nothing moves now."}</div>
+        {takes && <div style={{ fontSize: "0.8rem", lineHeight: 1.45 }}>
+          <span>{takes.pays === null ? "Run like this it wouldn't pay its way within a year." : takes.out < 50 ? `It pays its way from the start, and makes about ${fmt(roughly(takes.makes))} a month after a year.` : `It costs about ${fmt(roughly(takes.out))} before it pays its way, in about ${howLong(takes.pays)}, and makes about ${fmt(roughly(takes.makes))} a month after a year.`}</span>
+          {takes.held !== null && takes.held < takes.out && <> <span style={{ color: "#fdba74" }}>{ownership === "company" ? `${fmt(takes.held)} in the company isn't enough to get it there.` : `The ${fmt(takes.held)} you have isn't enough to get it there.`}</span></>}
+        </div>}
       </>)}
+      {robotics && <div style={soft}>{`Once its pilot is passed its first production line costs ${fmt(LAUNCH_COST / 100)}, and what goes into each unit about ${fmt(4000)}.`}</div>}
       <div style={row}>
         <button type="submit" disabled={desk.busy} style={button}>{robotics ? "Found it" : "Start it"}</button>
         <button type="button" style={{ ...button, background: "transparent", borderColor: "rgba(255,255,255,0.2)" }} onClick={() => setOpen(false)}>Not now</button>
@@ -384,7 +395,7 @@ export const CompanyDesk = ({ game, locked, fmt, cashDeltaOf }) => {
     <section aria-label="Your businesses" style={{ marginBottom: "0.8rem" }}>
       {desk.error ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.4rem" }}>{desk.error}</div> : null}
       {desk.message ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.4rem" }}>{desk.message}</div> : null}
-      <StartForm world={world} game={game} locked={locked} desk={desk} />
+      <StartForm world={world} game={game} locked={locked} desk={desk} fmt={fmt} />
       {companies.map((business) => <CompanyCard key={business.id || business.name} world={world} game={game} locked={locked} desk={desk} fmt={fmt} business={business} cashDeltaOf={cashDeltaOf} />)}
       <MarketSearch world={world} game={game} locked={locked} desk={desk} fmt={fmt} />
     </section>
