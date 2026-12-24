@@ -60,7 +60,7 @@ const finishesIn = (run) => run?.beats?.at(-1)?.tally?.find((entry) => String(en
 
 const CSS = `
 .oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(12,14,17,0.94);display:flex;justify-content:center;overflow:auto;color:#f4f1ea;font-family:Figtree,Inter,system-ui,sans-serif}
-.oh-scene-card{width:min(1120px,100%);margin:clamp(0px,2vw,20px);background:#171b20;border:1px solid rgba(244,241,234,0.12);border-radius:16px;align-self:flex-start;overflow:hidden}
+.oh-scene-card{width:min(1120px,100%);margin:clamp(0px,2vw,20px);background:#171b20;border:1px solid rgba(244,241,234,0.12);border-radius:16px;align-self:flex-start;overflow:clip}
 .oh-scene-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap}
 .oh-scene-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(244,241,234,.06);color:#f4f1ea;font-size:14px;cursor:pointer;font-family:inherit}
 .oh-scene-btn:disabled{opacity:.5;cursor:default}
@@ -96,7 +96,7 @@ const CSS = `
 .oh-scene-seg button{min-height:36px;padding:0 12px;border:0;background:rgba(244,241,234,.05);color:#e7e3da;font-size:13px;cursor:pointer;font-family:inherit}
 .oh-scene-seg button+button{border-left:1px solid rgba(255,255,255,0.14)}
 .oh-scene-seg button[aria-pressed="true"]{background:#3a2a0e;color:#fde68a;font-weight:600}
-.oh-scene-stage{position:relative;height:clamp(200px,40vh,430px);border-radius:14px;overflow:hidden;background:#15110e}
+.oh-scene-stage{position:sticky;top:8px;z-index:3;flex:none;height:clamp(200px,40vh,430px);border-radius:14px;overflow:hidden;background:#15110e}
 .oh-scene-stage>div{position:absolute;inset:0}.oh-scene-stage>span{position:absolute;inset:0;background:#15110e;display:grid;place-content:center;color:#bfc5cb;font-size:14px}
 .oh-scene-chip.own{border-color:rgba(214,165,75,.6);background:rgba(214,165,75,.10);color:#f0cd8b;font-weight:600}
 .oh-scene-chip.own[aria-pressed="true"]{background:#d6a54b;border-color:#d6a54b;color:#1b140a}

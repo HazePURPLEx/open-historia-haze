@@ -13,11 +13,12 @@ export const createGlass = (city, [half, low, high, z], frosty = 1) => {
       x -= (r2 - .5) * .5 + sin(q.y * 9. + r * 30.) * .05; float head = .20 + .10 * sin(t * .6 + r2 * 20.) * r2; vec2 d = vec2(x, (f - head) * 4.55); float size = mix(.06, .11, r2);
       float m = within(length(d), size), tail = within(abs(x), size * .5) * smoothstep(head, head + .05, f) * (1. - smoothstep(head + .1, 1., f)); return vec3(d / size * m, m + tail * .30); }
     void main(){
-      vec3 way = normalize(at - cameraPosition); vec2 look = at.xy + way.xy / max(.15, -way.z) * 9.;
+      vec3 way = normalize(at - cameraPosition); // The city is so far off that only which way he looks matters, not where on the glass: so it keeps its shape from any side. It goes on, mirrored, past its edges.
+      vec2 look = vec2(atan(way.x, max(1e-4, -way.z)), atan(way.y, length(way.xz)));
       // (Far from the glass the small drops would only be specks: they are left out as he steps back.)
       float close = smoothstep(7.5, 2.5, distance(at, cameraPosition));
       vec3 d = running(on, 5.5, 5.) + running(on + 3.7, 9., 9.) * .7 + sitting(on, 11., 1.) * .7 + sitting(on, 24., 2.) * .5 * close; d *= rain;
-      vec2 uv = vec2(look.x / 17. + .5, (look.y + 1.25) / 6.6); uv -= d.xy * vec2(.010, .030); float mist = clamp(.42 - d.z * .5, 0., 1.);
+      vec2 uv = vec2(look.x * .80 + cameraPosition.x * .03 + .5, look.y * 2.06 + .386); uv -= d.xy * vec2(.010, .030); uv.x = 1. - abs(1. - mod(uv.x, 2.)); uv.y = min(abs(uv.y), .995); float mist = clamp(.42 - d.z * .5, 0., 1.);
       vec3 c = mix(textureLod(city, uv, .6).rgb, textureLod(city, uv, 3.2).rgb, mist); c *= 1. - .22 * smoothstep(.2, .9, d.z) + .30 * smoothstep(.35, 1., d.z) * step(0., d.y); c = pow(c, vec3(1.18)) * 1.35;
       gl_FragColor = vec4(c * bright, 1.);
       #include <tonemapping_fragment>
