@@ -2320,7 +2320,7 @@ const TimelineHistoryPanel = ({
             </div>
             </div>
             {hasMoreEvents && (
-                <div className="oh-events-on">
+                <div className="oh-events-on" data-live={live || undefined}>
                 {intervening === "asking" ? (
                     <div className="oh-events-warning">
                         {/* One whole sentence per count, the date read as the event

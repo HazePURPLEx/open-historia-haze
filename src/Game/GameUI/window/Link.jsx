@@ -13,9 +13,10 @@ import "./window.css";
 
 const dateOf = (game) => String(game?.gameDate ?? "");
 export function Link({ to, children }) {
-  const date = useRuntimeState("game", dateOf) || "", said = children ?? to?.name;
-  const key = useRuntimeState("world", (world) => { const spot = spotOf(world, to, { date, beats: getActiveWorldDirection()?.scriptedEvents || [] }); return spot ? JSON.stringify(spot) : ""; }, JSON.stringify(to)) || "";
-  if (!key) return <span data-no-translate>{said}</span>;
+  const date = useRuntimeState("game", dateOf) || "", said = children || to?.name;
+  const events = useRuntimeState("events", (all) => (to?.kind === "event" ? all : null), to?.kind);
+  const key = useRuntimeState("world", (world) => { const spot = spotOf(world, to, { date, beats: getActiveWorldDirection()?.scriptedEvents || [], events }); return spot ? JSON.stringify(spot) : ""; }, `${JSON.stringify(to)}:${date}:${events?.length || 0}`) || "";
+  if (!key || !said) return <span data-no-translate>{said}</span>;
   return <button type="button" className="oh-link" onClick={(event) => { event.stopPropagation(); goTo(JSON.parse(key)); }} data-no-translate>{said}</button>;
 }
 export default Link;

@@ -117,6 +117,8 @@
 
 /* Reading on stays in reach however long an event is. */
 .oh-events-on { background:#101419; border-top:1px solid var(--line); bottom:-1.2rem; display:flex; flex-wrap:wrap; gap:.5rem; margin:0 -1.1rem -1.2rem; padding:.8rem 1.1rem; position:sticky; z-index:1; }
+/* (How the skip is coming on stands under them while it is written.) */
+.oh-events-on[data-live] { bottom:0; margin-bottom:0; }
 .oh-events-on > .oh-events-press[data-strong] { flex:1 1 100%; min-height:2.8rem; }
 .oh-events-on > .oh-events-press:not([data-strong]) { flex:1 1 9rem; }
 .oh-events-on > .oh-events-warning { flex:1; }

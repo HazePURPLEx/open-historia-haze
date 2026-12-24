@@ -51,8 +51,8 @@ function PlainCountry({ world, place, when }) {
 export function PowerScreen({ onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
   const home = String(world?.person?.home || "").trim();
-  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
-  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
+  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", stand: "", design: false, ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
+  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", stand: "", design: false, ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
   useEffect(() => { kept = at; }, [at]);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
@@ -71,7 +71,7 @@ export function PowerScreen({ onClose }) {
   const unread = useUnseenEventIds().size > 0;
   if (!view) return null;
   if (at.design && tab === "wars" && !unread) return <UnitDesigner world={world} date={date} player={player} round={round} onDone={() => go({ design: false })} />;
-  return <OneWindow name="Power" className="oh-power oh-politics" tabs={tabs} tab={tab} onTab={(key) => go({ tab: key, person: "" })} page={`${place}:${tab}:${at.person}`} spot={{ screen: "power", place, tab, person: at.person || "" }} onClose={onClose}
+  return <OneWindow name="Power" className="oh-power oh-politics" tabs={tabs} tab={tab} onTab={(key) => go({ tab: key, person: "" })} page={`${place}:${tab}:${at.person}`} spot={{ screen: "power", place, tab, person: at.person || "" }} said={(tab === "politicians" && view?.people?.find((one) => one.id === at.person)?.name) || "Power"} onClose={onClose}
     beside={tab !== "wars" && <div className="oh-win-top" role="group" aria-label="Country">
         {chips.map((country) => <button type="button" key={country} aria-pressed={country === place} onClick={() => go({ place: country, person: "" })} data-no-translate>{polityDisplayName(country)}</button>)}
         <select aria-label="Another country" value="" onChange={(event) => event.target.value && go({ place: event.target.value, person: "" })}><option value="">Another country</option>{others.map((country) => <option key={country} value={country} data-no-translate="">{polityDisplayName(country)}</option>)}</select>

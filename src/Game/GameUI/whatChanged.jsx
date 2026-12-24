@@ -12,12 +12,13 @@ import { goTo } from "./window/trail.js";
 // Where each part of it is kept. (The Character screen sends what is on Power now there: characterTabs.js.)
 const PAGES = Object.freeze({
   business: { screen: "character", tab: "ventures" },
-  people: { screen: "people" },
   politics: { screen: "character", tab: "politics" },
   country: { screen: "character", tab: "country" },
   places: { screen: "character", tab: "politics" },
   wars: { screen: "character", tab: "wars" },
 });
+// (People is one screen once it is on the window; till then they are in the Inner Circle.)
+const lead = (system) => (system === "people" ? goTo({ screen: "people" }) || goTo({ screen: "circle" }) : goTo(PAGES[system]));
 
 const WhatChanged = ({ parts }) => {
   const personal = useRuntimeState("world", usesPhoneForChats);
@@ -26,7 +27,7 @@ const WhatChanged = ({ parts }) => {
     <h3>What changed for you</h3>
     <div>
       {parts.map(({ system, title, lines }) => <div key={system}>
-        {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => goTo(PAGES[system])}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
+        {personal && (PAGES[system] || system === "people") ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => lead(system)}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
         {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
