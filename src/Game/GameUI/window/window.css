@@ -4,6 +4,8 @@
 /* Power's look (docs/integration/one-look/plan.md): dark cards and gold, the menu down the side, and along the top on a phone. It stands on
    the Character screen's own frame (characterScreen.jsx, .ohc-screen), which says where on the page a window is. */
 .oh-win { --gold: #d6a54b; --ink: #f4f1ea; --soft: #bfc5cb; --line: rgba(244, 241, 234, .12); --tap: 2.6rem; color-scheme: dark; font-family: Figtree, system-ui, sans-serif !important; font-size: 1rem; }
+/* (What came onto it from a panel of the game's own takes its colours from these: Projects, the Actions' list, a form.) */
+.oh-win { --oh-ui-bg: #0f1318; --oh-ui-surface: #1a2027; --oh-ui-raised: #1a2027; --oh-ui-hover: rgba(244, 241, 234, .07); --oh-ui-active: rgba(214, 165, 75, .16); --oh-ui-accent: #d6a54b; --oh-ui-focus: #d6a54b; --oh-ui-line: rgba(244, 241, 234, .14); --oh-ui-muted: #a9b0b7; --oh-ui-text: #f4f1ea; --oh-ui-overlay-card: #171c22; --oh-ui-overlay-strong: #1a2027; --oh-ui-glass-active: rgba(214, 165, 75, .16); --oh-ui-glass-active-line: rgba(214, 165, 75, .6); --oh-ui-glass-active-text: #f0cd8b; }
 .oh-win .ohc-header { flex-wrap: wrap; padding-right: 4.2rem; position: relative; }
 .oh-win h2 { font-size: 1.5rem; font-weight: 800; margin: 0; }
 .oh-win .oh-win-close { align-items: center; background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font-size: .95rem; height: 2.6rem; justify-content: center; position: absolute; right: .9rem; top: .8rem; width: 2.6rem; }
@@ -27,7 +29,7 @@
 .oh-win-nav button:hover { color: var(--ink); }
 .oh-win-nav button[aria-pressed=true] { background: rgba(214, 165, 75, .14); box-shadow: inset 2px 0 0 var(--gold); color: var(--ink); }
 .oh-win .ohc-card { border-color: var(--line); border-radius: 13px; box-sizing: border-box; padding: 1rem 1.1rem; }
-.oh-win small { color: var(--soft); display: block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; margin-bottom: .45rem; text-transform: uppercase; }
+.oh-win small { color: var(--soft); display: block; font-size: .88rem; font-weight: 700; margin-bottom: .45rem; }
 .oh-win h3 { color: var(--ink); font-size: 1.2rem; font-weight: 800; margin: 0; }
 .oh-win p { color: var(--soft); font-size: .92rem; line-height: 1.5; margin: .2rem 0 0; }
 .oh-win :is(input[type=checkbox], input[type=radio]) { accent-color: var(--gold); height: 1.1rem; width: 1.1rem; }

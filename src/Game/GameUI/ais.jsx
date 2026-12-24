@@ -27,7 +27,7 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
   return (
     <div style={card}>
       <div style={row}>
-        <strong data-no-translate style={{ color: "#7dd3fc", fontSize: "1.08rem" }}>{ai.name}</strong>
+        <strong data-no-translate style={{ color: "#f4f1ea", fontSize: "1.08rem" }}>{ai.name}</strong>
         {ai.good ? <span data-no-translate style={soft}>{ai.good}</span> : null}
         <span style={{ flex: 1 }} />
         <button type="button" disabled={off} style={pill} onClick={() => write((c) => withoutAi(c, ai.id))}>Remove</button>
@@ -120,7 +120,7 @@ export const AisPanel = ({ sheet, ventures, locked = false, busy = false, write 
   const add = () => { if (!name.trim()) return; write((c) => withNewAi(c, { name, good })); setName(""); setGood(""); };
   return (
     <section aria-label="Your AIs" style={{ marginTop: "1rem" }}>
-      <h3 style={{ margin: "0 0 0.3rem", fontSize: "0.95rem", color: "#9ca3af" }}>Your AIs</h3>
+      <h3 style={{ margin: "0 0 0.3rem", fontSize: "0.95rem", color: "#bfc5cb" }}>Your AIs</h3>
       <div style={{ ...soft, marginBottom: "0.5rem" }}>AIs you build from what you know, no machine needed. Minor: a decent computer model. Medium: a person. Advanced: a superintelligence. Core: JAX. A Medium runs up to 20 Minor, an Advanced up to 5 Medium, a Core up to 5 Advanced; without enough above them, the rest sit idle. Give each line a job.</div>
       <div style={{ ...row, marginBottom: "0.6rem" }}>
         <input aria-label="AI name" placeholder="Name it" value={name} disabled={locked || busy} style={{ ...field, flex: "1 1 120px" }} onChange={(event) => setName(event.target.value)} />
