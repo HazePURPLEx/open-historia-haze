@@ -167,11 +167,13 @@ export const startPage = ({ root, canvas, stage, people, mover, extras = null, l
   let moved = now(); const lively = () => { moved = now(); root.classList.remove("quiet-now"); }; root.addEventListener("pointermove", lively, { signal, passive: true }); root.addEventListener("pointerdown", lively, { signal, passive: true });
   // One picture after another only while something is moving; otherwise nothing is drawn at all.
   const frame = (ms) => {
-    raf = 0; if (app.closed || document.hidden) return; const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)) || .016; last = ms; let busy = false; if (hidden) return;
+    raf = 0; if (app.closed || document.hidden) return;
+    // Sixty pictures a second at most, thirty where the machine is slow.
+    if (ms > last && ms - last < (stage.level === "low" ? 33 : 16.6) - 4) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)) || .016; last = ms; let busy = false; if (hidden) return;
     try { if (app.playing) { forward(dt); busy = true; if (now() - moved > 2200) root.classList.add("quiet-now"); } else if (hold.step()) busy = true; if (mover.update?.(dt)) busy = true; for (const w of WHO) if (people[w].root.visible) { people[w].update?.(still_ && !app.playing ? 0 : dt); if (extras?.[w]?.update(still_ && !app.playing ? 0 : dt, app.playing)) busy = true; } still_ = false; if (stage.render(dt)) busy = true; hold.place(app.parts); } catch (e) { console.error(e); if (app.playing) app.play(false); }
     if (busy || hold.held || now() < awake) raf = requestAnimationFrame(frame);
   };
-  app.wake = (long = 250) => { awake = Math.max(awake, now() + long); if (!raf && !app.closed) { last = now() - 16; raf = requestAnimationFrame(frame); } };
+  app.wake = (long = 250) => { awake = Math.max(awake, now() + long); if (!raf && !app.closed) { last = now() - 34; raf = requestAnimationFrame(frame); } };
   const watch = new ResizeObserver(() => { app.layout(); hold.place(app.parts); }); watch.observe(root); watch.observe(strip.dock);
   document.addEventListener("visibilitychange", () => { if (document.hidden) keepDraft(); else app.wake(); }, { signal }); addEventListener("pagehide", keepDraft, { signal });
   document.addEventListener("keydown", (e) => {
