@@ -26,3 +26,10 @@ designer, or opened on a person, its menu now shows the page he is on.
 - A company opens on its page of the Character screen for now, as no company has a page of its own yet. An event with an id that isn't kept opens nothing.
 
 **The AI, money, saves:** nothing.
+
+## What the helper found, and what was put right (24 December)
+
+She tried to break it on a computer and a phone, and Power against the trunk: 110 pages and forms, 52 properties of every element, at 390×844 and 1440×900, two worlds. **All the same.** The links and Back had 13 faults, all put right with their tests:
+Back outlived ✕ · screens that don't stand on the window yet (Character, Inner Circle, Events) broke the way back, so `main.jsx` now tells the trail which panel is open (`panelIs`) · another game kept the first one's Back · Back to the map wasn't the map he left (what he had open, the World globe, the Moon) · gold links to a country without land, or an event the game doesn't keep, opened nothing: now plain words · on a phone a link to a place left the Advisor over the map · the unit designer ended the way back, and came back unasked · a province by its name opened its country · two links in one breath made two steps of one · Back ran off a narrow phone beside the map's title · a link with no words. A Back to somebody's page on Power now says their name ("‹ Marine Le Pen").
+
+**Left as they are:** a phone's own Back shuts the whole window rather than going one step back; after Enter on Back the focus is the page's.
