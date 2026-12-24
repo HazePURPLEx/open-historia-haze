@@ -10,7 +10,7 @@ import StartFormBuilder, { finishedForm } from "./startFormBuilder.jsx";
 
 const box = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, margin: "0.5rem 0.75rem", padding: "0.75rem 0.85rem" };
 const input = { background: "rgba(0,0,0,0.25)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, boxSizing: "border-box", color: "#fff", font: "inherit", fontSize: "0.85rem", padding: "0.35rem 0.5rem", width: "100%" };
-const small = { color: "rgba(255,255,255,0.6)", fontSize: "0.74rem", lineHeight: 1.4 };
+const small = { color: "rgba(255,255,255,0.6)", fontSize: "0.8rem", lineHeight: 1.4 };
 const button = { background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.22)", borderRadius: 7, color: "#fff", cursor: "pointer", font: "inherit", fontSize: "0.82rem", fontWeight: 700, padding: "0.4rem 0.8rem" };
 
 export default function StartFormPanel({ form, raw = null, stats = [], disabled = false, onSend, onSaveForm = null }) {
@@ -110,7 +110,7 @@ export default function StartFormPanel({ form, raw = null, stats = [], disabled 
                 )
               )}
               {field.hint && <div data-no-translate style={{ ...small, marginTop: "0.2rem" }}>{field.hint}</div>}
-              {problem && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.74rem", marginTop: "0.2rem" }}>{problem}</div>}
+              {problem && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem", marginTop: "0.2rem" }}>{problem}</div>}
             </div>
           );
         })}

@@ -82,3 +82,15 @@ test("Composer retains send/key/disabled mechanics but uses a conventional acces
   assert.match(styles, /@media \(max-width: 450px\)/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 });
+
+test("In a game played as one person it has the look of the other screens, and one heading", () => {
+  const look = read("./advisorLook.css");
+  assert.match(advisor, /const oneLook = useRuntimeState\("world", usesPhoneForChats\)/);
+  assert.match(advisor, /\{!oneLook && <div className="oh-advisor-header">/);
+  assert.match(advisor, /actions=\{oneLook \? headerButtons : null\}/, "Start a scene, Clear and the way out are beside the name");
+  assert.ok(look.split("\n").filter((line) => /^\s*\.oh-/.test(line)).every((line) => line.includes("[data-one-look]")), "no other game's window changes");
+  assert.doesNotMatch(look, /gradient\s*\(/i);
+  // Nothing is too small to read, in either look.
+  for (const file of [advisor, recipients]) for (const [, size] of file.matchAll(/fontSize: ?"(0?\.\d+)rem"/g)) assert.ok(Number(size) >= 0.75, size);
+  for (const [, size] of `${styles}${look}`.matchAll(/font-size: (0?\.\d+)rem/g)) assert.ok(Number(size) >= 0.75, size);
+});

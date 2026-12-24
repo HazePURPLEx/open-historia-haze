@@ -148,6 +148,7 @@ const NEW_UPDATES = [
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
         "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
         "Science has what you're working on and when it'll be done, what you've found and what it does for you, your AIs, your robots, the Workshop, your labs and rivals, and your projects. It opens on a phone too.",
+        "Your Advisor has the same look: bigger writing, a little wider, whoever you're talking to at the top, and all your commands in one row. Drag its edge to make it the width you like.",
         "Give a company a new name and it keeps what it owns, its deals, its shares and its Rostra account.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],

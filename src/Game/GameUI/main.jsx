@@ -85,7 +85,7 @@ const readAiSetup = () => {
 const ADVISOR_WIDTH_VAR = "--oh-advisor-width";
 const RIGHT_DRAWER_SAFE_OFFSET_VAR = "--oh-right-drawer-safe-offset";
 const ADVISOR_MIN_WIDTH = 280;
-const ADVISOR_DEFAULT_WIDTH = 320; // 20rem, the old fixed width
+const ADVISOR_DEFAULT_WIDTH = 400; // (320 till the one look: six words a line. Whoever has dragged it keeps his own.)
 // The drawer may cover the map but not the HUD on its left. The tightest fit is
 // the top edge: the 18rem date widget moves left with the drawer and must stop
 // short of the 4rem game-menu button at 0.5rem. 0.5 + 4 + 0.5 gap + 18 + 0.5 =

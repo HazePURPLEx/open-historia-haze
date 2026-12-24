@@ -4,18 +4,18 @@ import { ADVISOR_PERSONALITY_MAX_CHARS, ADVISOR_RECIPIENT_TYPES, ADVISOR_RECIPIE
 const field = {
   background: "var(--oh-grey-raised, #112131)", border: "1px solid var(--oh-grey-border, rgba(133, 191, 219, .28))",
   borderRadius: 5, boxSizing: "border-box", color: "var(--oh-grey-text, #f0f6fa)",
-  fontFamily: "inherit", fontSize: "0.76rem", padding: "0.45rem", width: "100%",
+  fontFamily: "inherit", fontSize: "0.8rem", padding: "0.45rem", width: "100%",
 };
-const subtle = { color: "var(--oh-grey-muted, #97acbd)", fontSize: "0.68rem" };
+const subtle = { color: "var(--oh-grey-muted, #97acbd)", fontSize: "0.75rem" };
 const button = {
   background: "var(--oh-grey-raised, #203648)", border: "1px solid var(--oh-grey-border, rgba(133, 191, 219, .2))",
   borderRadius: 5, color: "var(--oh-grey-text, #d8e5ee)", cursor: "pointer",
-  fontFamily: "inherit", fontSize: "0.72rem", padding: "0.4rem 0.55rem",
+  fontFamily: "inherit", fontSize: "0.78rem", padding: "0.4rem 0.55rem",
 };
 const blank = () => ({ name: "", title: "", personality: "", recipientType: ADVISOR_RECIPIENT_TYPES.MINISTER, binding: null, officeKey: "", canReadSimulationRules:false });
 
 export default function AdvisorRecipients({
-  contacts, groups = [], activeId, chiefProfile, offices, statusOf, busy = false, onSelect, onCreate, onRevise, onArchive, onReorder, onCreateGroup, onReviseGroup, onArchiveGroup, onSaveChief, onResetChief,
+  contacts, groups = [], activeId, chiefProfile, offices, statusOf, busy = false, onSelect, onCreate, onRevise, onArchive, onReorder, onCreateGroup, onReviseGroup, onArchiveGroup, onSaveChief, onResetChief, actions = null,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [editor, setEditor] = useState(null);
@@ -173,6 +173,7 @@ export default function AdvisorRecipients({
         </button>
         <button type="button" className="oh-advisor-add-contact" disabled={busy || saving} onClick={() => openGroupEditor()} title="Convene multiple advisors with independent voices" aria-label="Create advisor group">+ Group</button>
         <button type="button" className="oh-advisor-add-contact" disabled={busy || saving} onClick={() => openEditor()} title="Add an official or advisor" aria-label="Add advisor recipient">+ Contact</button>
+        {actions && <span className="oh-advisor-recipient-actions">{actions}</span>}
       </div>
       {(selectedGroup || selected || chiefProfile) && <div className="oh-advisor-recipient-title">{selectedGroup ? `${selectedGroup.memberIds.length} group members · individual personalities` : selected ? selected.title : chiefTitle}{selected?.binding ? " · Political World" : ""}</div>}
       {selected && advisorRecipientType(selected) !== ADVISOR_RECIPIENT_TYPES.MINISTER && (
@@ -203,7 +204,7 @@ export default function AdvisorRecipients({
               </div>
               {confirmArchive === group.id && !group.archived && (
                 <div role="alertdialog" aria-label={`Retire ${group.name}?`} style={{ border: "1px solid rgba(248,113,113,0.5)", borderRadius: 8, padding: 10 }}>
-                  <strong style={{ fontSize: "0.76rem" }}>Retire this group chat?</strong>
+                  <strong style={{ fontSize: "0.8rem" }}>Retire this group chat?</strong>
                   <div style={subtle}>Its transcript and each participant's existing conversation are preserved.</div>
                   <div style={{ display: "flex", gap: 7, marginTop: 6 }}>
                     <button type="button" style={button} onClick={() => setConfirmArchive("")}>Cancel</button>
@@ -215,7 +216,7 @@ export default function AdvisorRecipients({
           ))}
           {groupEditor && (
             <div className="oh-advisor-contact-editor">
-              <strong style={{ fontSize: "0.75rem" }}>{groupEditor === "new" ? "Create group chat" : "Edit group chat"}</strong>
+              <strong style={{ fontSize: "0.8rem" }}>{groupEditor === "new" ? "Create group chat" : "Edit group chat"}</strong>
               <label style={subtle}>Group name
                 <input style={field} maxLength={100} value={groupDraft.name} onChange={(event) => setGroupDraft((old) => ({ ...old, name: event.target.value }))} placeholder="e.g. Economic Policy Group" />
               </label>
@@ -230,7 +231,7 @@ export default function AdvisorRecipients({
                 </label>
               ))}
               {groupEditor !== "new" && <div style={subtle}>Membership becomes fixed after the first group message; create a new group chat to use a different roster.</div>}
-              {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem" }}>{error}</div>}
+              {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.78rem" }}>{error}</div>}
               <div style={{ display: "flex", gap: 7 }}>
                 <button type="button" disabled={busy || saving || !groupDraft.name.trim() || groupDraft.memberIds.length < 2} style={button} onClick={submitGroup}>{saving ? "Saving…" : "Save group"}</button>
                 <button type="button" disabled={saving} style={button} onClick={() => { setGroupEditor(null); setError(""); }}>Cancel</button>
@@ -291,7 +292,7 @@ export default function AdvisorRecipients({
                 </div>
                 {confirmArchive === contact.id && !contact.archived && (
                   <div role="alertdialog" aria-label={`Retire ${contact.name}?`} style={{ border: "1px solid rgba(248,113,113,0.5)", borderRadius: 8, padding: 10, background: "rgba(127,29,29,0.14)", display: "flex", flexDirection: "column", gap: 7 }}>
-                    <strong style={{ fontSize: "0.76rem" }}>Retire {contact.name}?</strong>
+                    <strong style={{ fontSize: "0.8rem" }}>Retire {contact.name}?</strong>
                     <div style={subtle}>The conversation and personality will be preserved. You can restore this contact later.</div>
                     <div style={{ display: "flex", gap: 7 }}>
                       <button type="button" disabled={busy || saving} onClick={() => { setConfirmArchive(""); setError(""); }} style={button}>Cancel</button>
@@ -309,7 +310,7 @@ export default function AdvisorRecipients({
           )}
           {editor && (
             <div className="oh-advisor-contact-editor">
-              <strong style={{ fontSize: "0.75rem" }}>{editor === "new" ? "Add recipient" : editor === "chief" ? "Edit chief advisor" : "Edit recipient"}</strong>
+              <strong style={{ fontSize: "0.8rem" }}>{editor === "new" ? "Add recipient" : editor === "chief" ? "Edit chief advisor" : "Edit recipient"}</strong>
               {editor !== "chief" && (
                 <label style={subtle}>Recipient type
                   <select style={field} value={draft.recipientType} disabled={busy || saving || Boolean(draft.binding)} onChange={(event) => setDraft((old) => ({
@@ -339,7 +340,7 @@ export default function AdvisorRecipients({
               </label>
               <label style={subtle}>Personality and principles
                 <textarea style={{ ...field, minHeight: 64, resize: "vertical" }} maxLength={ADVISOR_PERSONALITY_MAX_CHARS} value={draft.personality} onChange={(event) => setDraft((old) => ({ ...old, personality: event.target.value }))} placeholder="e.g. meticulous, cautious with public spending, willing to disagree" />
-                <div data-no-translate style={{ color: draft.personality.length >= ADVISOR_PERSONALITY_MAX_CHARS ? "#f87171" : "rgba(255,255,255,0.5)", fontSize: "0.7rem", marginTop: "0.25rem", textAlign: "right" }}>
+                <div data-no-translate style={{ color: draft.personality.length >= ADVISOR_PERSONALITY_MAX_CHARS ? "#f87171" : "rgba(255,255,255,0.5)", fontSize: "0.78rem", marginTop: "0.25rem", textAlign: "right" }}>
                   {draft.personality.length}/{ADVISOR_PERSONALITY_MAX_CHARS}
                 </div>
               </label>
@@ -355,7 +356,7 @@ export default function AdvisorRecipients({
                   <div>Turning this off removes rules from future context, but existing messages and conversation memory may retain what was learned.</div>
                 </div>
               )}
-              {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem" }}>{error}</div>}
+              {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.78rem" }}>{error}</div>}
               <div style={{ display: "flex", gap: 7 }}>
                 <button type="button" disabled={busy || saving || !draft.name.trim() || !draft.title.trim()} onClick={submit} style={button}>{saving ? "Saving…" : editor === "chief" ? "Save chief advisor" : "Save recipient"}</button>
                 <button type="button" disabled={saving} onClick={() => { setEditor(null); setError(""); }} style={button}>Cancel</button>
@@ -365,7 +366,7 @@ export default function AdvisorRecipients({
               </div>
             </div>
           )}
-          {!editor && error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem" }}>{error}</div>}
+          {!editor && error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.78rem" }}>{error}</div>}
         </div>
       )}
     </section>
