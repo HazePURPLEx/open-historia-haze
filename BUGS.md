@@ -830,7 +830,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** skip a month with research running: 3 January is under 30 January.
 - **Should:** In the order of the days, so that Next event and Intervene go by them too. Intervene counts events, and these aren't in its journal: mind that.
-- **State:** open, **Claude C's half** (`gameplay.js`, the breakthroughs' events).
+- **State:** fixed on `fix/open-bugs` (`fb9d072b7`), by Claude B (new). Intervene counts them where they are shown.
 
 ### B-101 · P1 · The log takes a night with his family, and one of a day to come
 
@@ -872,7 +872,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** Power, The country, Russia, on the first day.
 - **Should:** Its reach in 2016.
-- **State:** open, **Claude C's half** (`countrySums.js`).
+- **State:** open, Claude B (new): the numbers are with the owner.
 
 ### B-109 · P2 · Political, Atlas and Find me do nothing with the Space screen up
 
