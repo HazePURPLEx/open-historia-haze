@@ -82,7 +82,7 @@ export const CalendarApp = ({ world, today, onHome }) => {
           {nothing && <Empty>Nothing else in the next two weeks.</Empty>}
           {days.filter((day) => day.index > 0 || day.ahead.length || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family || day.where).map((day) => (
             <Section key={day.date} title={[dayWord(day.date, today), `${dayWord(day.date, today) && day.index > 1 ? "" : `${weekdayOf(day.date)} `}${formatGameDateReadable(day.date, "D MMM")}`].filter(Boolean).join(" · ")}>
-              {day.where && <Line title={day.away ? `Away: ${day.where}` : `In ${day.where}`} />}
+              {(day.where || day.away) && <Line title={day.away ? (day.where ? `Away: ${day.where}` : "Away") : `In ${day.where}`} />}
               {day.votes.map((vote) => <VoteLine key={vote.id} vote={vote} when={vote.won ? "" : "Vote"} />)}
               {day.birthdays.map((entry) => <Line key={entry.name} tone="#fbbf24" title={<><Link to={{ kind: "person", name: entry.name }}>{entry.name}</Link>{"'s birthday"}</>} sub={entry.turns === null ? "" : `Turns ${entry.turns}`} />)}
               {day.family?.map((entry) => <Line key={entry.title} tone="#f9a8d4" title={entry.title} sub={entry.sub} />)}

@@ -99,7 +99,7 @@ const byLatest = (a, b) => String(b.seen || "").localeCompare(String(a.seen || "
 const ENEMY = Object.freeze({ crossed: "Crossed you", warned: "You've warned them", "at war": "At war with you" });
 // How good-looking they are, out of 10, as his records rate a grown-up of any kind (household.js): 0 for nobody rated. "its important to keep
 // appreance and attraciivness indicator please" (HazePURPLEx, 2026-12-24 00:42).
-const ratingOf = (household, name, age) => (canRateLooks(household, name, age ?? NaN) ? Number(household.profiles.find((one) => fold(one.name) === fold(name))?.attraction) || 0 : 0);
+const ratingOf = (household, name, age) => { const rating = Number(household.profiles.find((one) => fold(one.name) === fold(name))?.attraction) || 0; return rating && canRateLooks(household, name, age ?? NaN) ? rating : 0; };
 // Everybody: [{ name, card, record, stage, place, group, gone, job, tie, age, colour, wants, seen, office }]. `card` is null for one the
 // household alone keeps (a card he took off, or past the most a circle holds); `record` is then hers there.
 export const everybody = (world, date = "") => {

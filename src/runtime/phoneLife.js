@@ -62,13 +62,13 @@ export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
     every: [...new Set(span.flatMap((day) => day.items.filter((item) => daily.has(item.id)).map((item) => item.what)))],
     days: span.map((day, index) => ({
       date: day.date, index,
-      where: day.away || (day.where && fold(day.where) !== fold(usual)) ? day.where : "", away: Boolean(day.away),
+      where: day.away ? clean(day.away.where) || clean(day.away.why) : day.where && fold(day.where) !== fold(usual) ? day.where : "", away: Boolean(day.away),
       plans: day.items.filter((item) => item.kind === "plan").map((item) => plans.get(item.id)).filter(Boolean),
       items: day.items.filter((item) => item.kind !== "plan" && !daily.has(item.id)),
       birthdays: birthdays.filter((entry) => entry.date === day.date),
       votes: votes.filter((vote) => vote.date === day.date),
       ...(family.some((entry) => entry.date === day.date) ? { family: family.filter((entry) => entry.date === day.date) } : {}),
-    })).filter((day) => day.index === 0 || day.where || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family),
+    })).filter((day) => day.index === 0 || day.where || day.away || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family),
     later: votes.filter((vote) => diffGameDays(today, vote.date) >= span.length),
   };
 };

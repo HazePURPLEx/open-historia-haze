@@ -11,6 +11,7 @@ import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneText } from "./phoneText.js";
 import { askForScene } from "./sceneOpen.js";
 import { toYou } from "./household.jsx";
+import { keepUnsent, unsentTo } from "./phoneUnsent.js";
 import { Link } from "./window/Link.jsx";
 import { canTextDirty, dirtyLines, heatNow, heatWord } from "../../runtime/dirtyTexts.js";
 import { CallCard } from "./phoneCall.jsx";
@@ -170,7 +171,11 @@ export const PlanChip = ({ plan }) => {
 
 export const TextThread = ({ person, phone, world = null, date = "", schedule = null, gone = false, start = "", waiting = false, isOpen, onBack, onCall = null }) => {
   const thread = textThreadWith(phone, person.author);
-  const [draft, setDraft] = useState(start);
+  // The Advisor's draft his text came from, told once.
+  const unsent = useRef(unsentTo(person.author).fromDraft || person.fromDraft || "");
+  // (What he left in this box: phoneUnsent.js.)
+  const [draft, setWords] = useState(() => unsentTo(person.author).text || start);
+  const setDraft = (text) => { setWords(text); keepUnsent(person.author, text, unsent.current); };
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   // Sending a photo: what it shows, in his words.
@@ -198,8 +203,6 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   const heat = dirty ? heatNow(thread, date) : 0;
   const [winding, setWinding] = useState(false);
   const ready = canAct && !sending && Boolean(draft.trim()) && Array.from(draft.trim()).length <= DM_MAX_CHARS;
-  // The Advisor's draft his text came from, told once.
-  const unsent = useRef(person.fromDraft || "");
   const send = async () => {
     if (!ready) return;
     const said = draft.trim();
@@ -225,7 +228,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
         <button type="button" className="oh-tap" onClick={onBack} aria-label="Back to Messages" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}><BackGlyph /></button>
         <Avatar name={person.author} size={1.95} />
         <span style={{ minWidth: 0 }}>
-          <span style={{ color: INK, display: "block", fontSize: "0.88rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><Link to={{ kind: "person", name: person.author }}>{person.author}</Link></span>
+          <span data-oh-phone-name="" style={{ color: INK, display: "block", fontSize: "0.88rem", fontWeight: 800 }}><Link to={{ kind: "person", name: person.author }}>{person.author}</Link></span>
           {role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{toYou(role)}</span>}
         </span>
         {onCall && !gone && <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={onCall} aria-label={`Call ${person.author}`} title="Call" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: "#4ade80", cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", marginLeft: "auto", width: "2rem" }}>
