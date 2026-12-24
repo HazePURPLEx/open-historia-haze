@@ -2,6 +2,7 @@
 // Run: node --test src/runtime/ownBusinesses.test.js (BUGS.md B-64, B-65, B-68, B-70)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { advisorCharacterBlock, netWorthOf, worthOf } from "./character.js";
 import { empireOf } from "./corporation.js";
 import { businessesOf, calendarOf, moneyAYear, placesOf } from "./phoneLife.js";
@@ -63,4 +64,9 @@ test("a plan written down after its day had gone is over at the next skip, and o
   const plan = (id, date) => ({ id, date, what: id, status: "planned" }), w = world({ schedule: { plans: [plan("gone", "2017-05-20"), plan("long gone", "2016-03-17"), plan("to come", "2017-07-01")] } });
   const plans = normalizeSchedule(settleSchedule(w, DAY, "2017-06-04").world.schedule).plans;
   assert.deepEqual(plans.map((one) => [one.what, one.status]), [["gone", "done"], ["to come", "planned"]]);
+});
+
+test("on a small screen the phone is put away before the map opens the province, or it came straight back over it", () => {
+  const app = readFileSync(new URL("../Game/GameUI/phoneApps.jsx", import.meta.url), "utf8");
+  assert.match(app, /const show = [^\n]*onShow\?\.\(\); showPlaceOnMap\(/);
 });
