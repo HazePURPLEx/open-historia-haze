@@ -49,12 +49,15 @@
 //                               middles), facing = "each" | "same" | "away" | "side", lead = "him" | "her": who stays put
 //   mover.ready(key, who)       drop a ready part-pose (READY) on one person
 //   mover.place(who, spot)      sat or laid on a spot of `places`; who may be "both"
+//   mover.act(key | null, { …options })    what they go on doing in this pose; a dance also puts them in its hold (holding, near, between)
 //   mover.reset(who, part)      that part back to relaxed
 //
 // Playing.
 //   const clip = mover.compile(animation)       → { length, loop, starts: [when each pose begins], sample(t), poseAt(t), at(t) → { index, along } }
 //   clip.sample(t)              both people as they are at t seconds. Any t, in any order; past the end it goes round if it loops → SHOWN-like parts
 //   mover.blend(from, animation, seconds)       → a clip that flows out of a pose, or out of { clip, t }, into the animation
+//   mover.toPoses(animation, i) → a new animation in which what pose i goes on doing (a dance, a talk) has become ordinary poses, one a beat
+//   mover.start(key, { place }) → a starting animation for the two as they are and the furniture as it stands
 //   mover.play(clip, { from, speed, onEnd }) / mover.stop() / mover.playing / mover.time
 //   mover.update(dt)            call every frame → true if anything moved, false when there is nothing to draw
 //   mover.dispose()

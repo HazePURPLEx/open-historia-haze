@@ -28,7 +28,7 @@ export class Body {
   constructor(who) {
     this.who = who; this.P = BONES.map(() => v3()); this.Q = BONES.map(() => q4()); this.L = BONES.map(() => q4()); this.off = BONES.map(() => v3()); this.R = BONES.map(() => v3());
     this.x = new Float64Array(SIZE); this.person = null; this.version = -1; this.bones = null; this.H = v3(); this.chestPivot = v3(); this.neckPivot = v3(); this.bellyPivot = v3();
-    this.ax = { lean: v3(), roll: v3(), tilt: v3(), ct: v3(), cl: v3(), cs: v3(), nt: v3(), nn: v3(), nk: v3() }; this.shrug = 0;
+    this.ax = { lean: v3(), roll: v3(), tilt: v3(), ct: v3(), cl: v3(), cs: v3(), nt: v3(), nn: v3(), nk: v3() }; this.shrug = 0; this.bent = [false, false];
     this.sh = [v3(), v3()]; this.hipJ = [v3(), v3()]; this.palmAt = [v3(), v3()]; this.palmN = [v3(), v3()]; this.palmD = [v3(), v3()]; this.elbow = [v3(), v3()]; this.wrist = [v3(), v3()]; this.knee = [v3(), v3()]; this.ankle = [v3(), v3()]; this.ball = [v3(), v3()];
     this.lips = v3(); this.brow = v3(); this.eye = v3(); this.front = v3(); this.up = v3(); this.skull = v3(); this.flat = [0, 0]; this.legReach = [0, 0]; this.lifted = [0, 0];
     this.solids = Array.from({ length: 8 }, () => ({ bone: 0, share: 0, neck: 0, at: v3(), c: v3(), a: .1, b: .1, v: .1, off: 0 }));
