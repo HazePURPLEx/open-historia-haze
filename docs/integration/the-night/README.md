@@ -191,6 +191,10 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (3) **Protection** is None, Condom or Pill. A condom is the night's own; the pill is her own record, the one on her page, and stays from one night to the next.
 - (3) **The picture** is seen from nearer when it is wide. Lying under the covers together they wear what the others in bed do; on the edge of the bed there are no covers, so only the top half is off (he keeps his jeans, she a bra and hers). A change of picture goes behind a plain veil for a third of a second.
 - (3) **The ending** stays until he presses Done, and he can press it before the write-up is there. The cells, where they show, are over it first and go by themselves or by Skip.
+- (4) **How the last night left her** (`leftWith`, afterHim.js) stands till their next night, played or told by a time skip, however long that is. It is in her texts and calls and on her page. A hooked one comes before the others among those who may text him first.
+- (4) **A shower, and the talk she wants first when last time left her guilty,** are no "boundary" in what the two of them keep (`privateContinuity.js`). Her no, a pause, a stop and a rest still are.
+- (4) **The plain card and the written one** go to the chat in that order, each once. Once a night is saved he can go on, to another scene too, while it is written up.
+- (4) **Her page** says what he has found she loves, and never that there is something he hasn't.
 
 ## Asked for
 
@@ -209,3 +213,8 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (1 asks 3) draw `last.why` (every reason, for a tap on the line), `last.moments` (spot, lasted, early, together) and `women[].his` and `.hers` (both scores). `SHOWER_MOVE` is the shower's exact move. And three words for the catalog, from `nightSums.js`: Tease, All in, Gentle (i18nCatalog.test.js waits for them).
 - (3 asks 2) the voices on the edge (his bar at 100): have his want to let go and hers ask him to wait, as that is what pressing them does there.
 - (3 asks 1) ~~A shower clears nothing yet~~ Done: `withNight` and `nightOf` go by her turn for it (`turn.kind` "shower", `response` "together"). How close, how fast and whom he is with, set in a beat without contact, now show after it too.
+- (4 asks 2) `scene.js` beatFromAnswer: a position is left out of a beat's `acts` at Tease, the beat he finishes in too. Every night starts at Tease, so: start a scene, press Missionary, Cowgirl, Let go, Inside her, End scene, and the card and the log say "Sex: 0 · Cum inside (vaginal): 1", and Most positions doesn't count them. It hangs on the answer naming the position. The beat he finishes in, inside her or anal, should always name the one they are in. (`theNight.test.js`, the last test, marked todo.)
+- (4 asks 2) `scene.js` sceneNightReport: a scene with no place given is filed as "where the story was", and that becomes "How you met" on her page and "Met" on the affair. Old, not the rebuild's. Leave the place empty there.
+- (4 asks 1) `sceneNight.js`, the tension's `last` and hooked's start at 15: use `leftWith(world, name, date)` (afterHim.js) for `keep.after`, as 2 asked too. A guilty night on the 1st, a time skip with a night of the 8th: on the 15th the screen still says "She felt guilty after last time", and her page and her texts don't. (`theNight.test.js`, marked todo.)
+- (4 asks 3) the ending shows the night's report lines as they are filed ("[NIGHT REPORT] 2016-05-05 | …", "Acts: …") under the write-up: `withoutReportBlocks` (household.js) takes them out. The chat's card has always had them.
+- (4 asks 3) the update notice: her page after a night, "They are: dating, engaged, married" on an affair, and who a position brings on fastest on the Bedroom's page.
