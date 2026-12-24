@@ -58,3 +58,15 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
 // His word to other people, of those: what he has said he will do, and what he has planned with somebody.
 export const promisedAhead = (rows) => rows.filter((row) => row.kind === "promise" || (row.kind === "plan" && row.with));
 const KIND_ORDER = ["vote", "plan", "promise", "appearance", "deal", "release", "away", "baby", "birthday", "research", "build", "study", "deal-ends"];
+// The phone's Calendar (GameUI/phoneCalendar.jsx) with all of that in it: `shown` is its own fortnight (phoneLife.js calendarOf), which has his plans,
+// votes and birthdays on their days already. Each of its days gets what else there is, `ahead`, days it had nothing for are put in, and `later` is
+// everything after the fortnight.
+const ON_ITS_DAY = new Set(["plan", "away", "vote", "birthday", "baby", "appearance"]);
+export const calendarWith = (shown, ahead, today, span) => {
+  const soon = ahead.filter((row) => !ON_ITS_DAY.has(row.kind) && diffGameDays(today, row.date) < span), had = new Set(shown.days.map((day) => day.date));
+  const more = [...new Set(soon.map((row) => row.date))].filter((date) => !had.has(date)).map((date) => ({ date, index: diffGameDays(today, date), where: "", plans: [], items: [], birthdays: [], votes: [] }));
+  return {
+    days: [...shown.days, ...more].map((day) => ({ ...day, ahead: soon.filter((row) => row.date === day.date) })).sort((a, b) => a.index - b.index),
+    later: ahead.filter((row) => diffGameDays(today, row.date) >= span),
+  };
+};

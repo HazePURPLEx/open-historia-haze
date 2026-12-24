@@ -212,9 +212,9 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   // Where he is on it, for coming back to, and the way back to where he pressed what brought him here (window/trail.js).
   const [reading, setReading] = useState("");
   const inText = screen === "text" || screen === "call", at = inText ? "text" : ["lock", "newgroup", "group", "share"].includes(screen) ? "messages" : screen;
-  const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : reading, said: inText ? textPerson?.author || "" : APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
+  const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : reading, said: inText ? textPerson?.author || "" : reading || APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
   useEffect(() => { setReading(""); }, [screen]);
-  const wayBack = back && <button type="button" className="oh-tap" data-oh-phone-back="" onClick={back.go} aria-label={`Back to ${back.said}`} style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, gap: "0.2rem", maxWidth: "70%", minHeight: "2rem", overflow: "hidden", padding: "0 0.8rem", whiteSpace: "nowrap" }}><span aria-hidden="true">‹ </span><span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{back.said}</span></button>;
+  const wayBack = back && <button type="button" className="oh-tap" data-oh-phone-back="" onClick={back.go} aria-label={`Back to ${back.said}`} style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, gap: "0.2rem", maxWidth: "70%", minHeight: framed ? "2rem" : "2.5rem", overflow: "hidden", padding: "0 0.8rem", whiteSpace: "nowrap" }}><span aria-hidden="true">‹ </span><span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{back.said}</span></button>;
   const rising = {
     bottom: isOpen ? "4.25rem" : "-50rem",
     color: INK,

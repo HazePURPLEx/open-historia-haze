@@ -292,6 +292,7 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
     // (Every place searched for is on the Earth: from the Moon or Mars the map goes back there first.)
     onEarthThen(() => {
       if (flyFlat(entry.bounds ? { bounds: entry.bounds } : { lng: entry.lng, lat: entry.lat, zoom: entry.zoom, open: true })) return;
+      if (entry.payload && entry.payload.source !== "unit") focusFeature(entry.payload);
       const map = mapRef?.current;
       if (map && entry.bounds) {
         map.fitBounds(entry.bounds, { padding: 80, duration: 1800, essential: true });
@@ -307,12 +308,11 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
 
     // The popup tracks the camera, so it can open before the flight lands. A
     // unit's card takes over from any other, as a click on the unit would.
+    // (A place's own card is the World map's, opened above: the Political map opens the province it is in, and had both, one under the other.)
     if (entry.payload?.source === "unit") {
       dismissRegionPopup();
       dismissFeaturePopup();
       focusUnit(entry.payload);
-    } else if (entry.payload) {
-      focusFeature(entry.payload);
     }
 
     close();

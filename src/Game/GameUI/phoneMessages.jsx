@@ -10,6 +10,8 @@ import { normalizeRostra } from "../../runtime/rostraPeople.js";
 import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneText } from "./phoneText.js";
 import { askForScene } from "./sceneOpen.js";
+import { toYou } from "./household.jsx";
+import { Link } from "./window/Link.jsx";
 import { canTextDirty, dirtyLines, heatNow, heatWord } from "../../runtime/dirtyTexts.js";
 import { CallCard } from "./phoneCall.jsx";
 import { useTurnRunning } from "./useTurnRunning.js";
@@ -224,7 +226,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
         <Avatar name={person.author} size={1.95} />
         <span style={{ minWidth: 0 }}>
           <span style={{ color: INK, display: "block", fontSize: "0.88rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><Link to={{ kind: "person", name: person.author }}>{person.author}</Link></span>
-          {role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{role}</span>}
+          {role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{toYou(role)}</span>}
         </span>
         {onCall && !gone && <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={onCall} aria-label={`Call ${person.author}`} title="Call" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: "#4ade80", cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", marginLeft: "auto", width: "2rem" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.500 3.500l3 .7 1.200 3.800-2 1.700a12 12 0 0 0 5.600 5.600l1.700-2 3.800 1.200.7 3c.1 1-.7 2-1.800 2C10.500 19.500 4.500 13.500 4.500 5.300c0-1.100 1-1.900 2-1.800z" /></svg>
@@ -272,7 +274,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
       {dirty && (
         <div data-oh-dirty="" style={{ borderTop: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", flexDirection: "column", gap: "0.4rem", padding: "0.45rem 0.75rem" }}>
           <div style={{ alignItems: "center", display: "flex", gap: "0.5rem" }}>
-            <button type="button" className="oh-tap" aria-expanded={winding} onClick={() => setWinding((was) => !was)} style={{ background: winding ? "#be123c" : WASH, border: "none", borderRadius: 999, color: winding ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 800, minHeight: "2rem", padding: "0 0.75rem" }}>Wind her up</button>
+            <button type="button" className="oh-tap" aria-expanded={winding} onClick={() => setWinding((was) => !was)} style={{ background: winding ? "#be123c" : WASH, border: "none", borderRadius: 999, color: winding ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 800, minHeight: "2.5rem", padding: "0 0.75rem" }}>Wind her up</button>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ color: heat >= 35 ? "#fda4af" : INK_FAINT, display: "block", fontSize: "0.75rem", fontWeight: 700 }}>{heatWord(heat)}</span>
               <span role="img" aria-label={`Worked up: ${heat} of 100`} style={{ background: WASH, borderRadius: 999, display: "block", height: 5, marginTop: "0.2rem", overflow: "hidden" }}><span style={{ background: "#fb7185", display: "block", height: "100%", width: `${heat}%` }} /></span>

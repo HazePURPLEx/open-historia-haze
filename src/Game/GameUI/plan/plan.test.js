@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PLAN_TABS, onWantedPlan, openPlan, peopleOfPlan, takeWantedPlan } from "./plan.js";
 import { openCharacterTab, TABS, WINDOWS } from "../characterTabs.js";
-import { openPlanWith, takePersonRequest } from "../personOpen.js";
+import { openPersonPage, openPhoneAt, openPlanWith, openTextsWith, takePersonRequest } from "../personOpen.js";
+import { goBack, goTo, setDoors, standAt, whereHeIs } from "../window/trail.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const asked = [];
@@ -49,4 +50,26 @@ test("the Actions on it are the panel's own, by the same handlers", () => {
   assert.match(panel, /if \(Page\) return <Page /);
   for (const what of ["handleSubmit", "handleImprove", "handleStopImprove", "handleDelete", "handleEdit", "handleQueueSuggestion", "refreshSuggestions", "setHappened"]) assert.ok(page.split(what).length > 2 && panel.split(what).length > 3, what);
   assert.doesNotMatch(page, /mutateWorldState|commitActions|import\("/);
+});
+
+test("the phone is a place to come back to: his words go with him once, and a Back never rings anybody", () => {
+  const told = [], hear = (event) => told.push([event.type, event.detail]);
+  for (const kind of ["oh:text-person", "oh:phone-app"]) window.addEventListener(kind, hear);
+  setDoors({ people: (spot) => standAt({ ...spot, said: spot.name }), phone: ({ app, who }) => { openPhoneAt({ app, who }); standAt({ screen: "phone", app: app === "call" ? "text" : app, who, said: who }); } });
+  openPersonPage("Priya Nair");
+  openTextsWith({ name: "Priya Nair", role: "Barrister", draft: "Tonight?" });
+  assert.deepEqual(told.at(-1), ["oh:text-person", { author: "Priya Nair", role: "Barrister", draft: "Tonight?", fromDraft: "" }]);
+  assert.equal(whereHeIs().behind.at(-1).name, "Priya Nair");
+  // Her name in their conversation, and Back to it: with nothing written over what he has said since.
+  openPersonPage("Priya Nair"); goBack();
+  assert.deepEqual(told.at(-1), ["oh:text-person", { author: "Priya Nair", role: "", draft: "", fromDraft: "" }]);
+  openTextsWith({ name: "Tom Ashby", call: true });
+  assert.equal(told.at(-1)[1].call, true);
+  openPersonPage("Tom Ashby"); goBack();
+  assert.equal(told.at(-1)[1].author, "Tom Ashby"); assert.equal(told.at(-1)[1].call, undefined);
+  // An app of it, open on somebody.
+  goTo({ screen: "phone", app: "contacts", who: "Priya Nair" });
+  assert.deepEqual(told.at(-1), ["oh:phone-app", { app: "contacts", who: "Priya Nair" }]);
+  for (const kind of ["oh:text-person", "oh:phone-app"]) window.removeEventListener(kind, hear);
+  setDoors({});
 });
