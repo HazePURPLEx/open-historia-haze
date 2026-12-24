@@ -24,7 +24,7 @@ import { comfortChoice, SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../r
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { madeFor, moveFor, movesFrom, othersFor, saidFor, shownWith } from "../../runtime/sceneMoves.js";
+import { madeFor, moveFor, movesFrom, othersFor, ownPicture, saidFor, shownWith } from "../../runtime/sceneMoves.js";
 import { pictureFor } from "../../runtime/smallScenes.js";
 import { SceneMakerWindow, SceneStage, SmallPicture } from "./sceneStage.jsx";
 import { HIM, LIBIDO_STEPS, contextChoices, driveOfScene, lastTimeOf, libidoOf, libidoStep, tiredWord, wantWord, withLibido, youWantWord, withoutLibido } from "../../runtime/sceneDrive.js";
@@ -362,6 +362,8 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
     setInput("");
   };
   const him = madeFor(made, player, "him"), her = madeFor(made, group ? women[0].name : herName, "her"), others = group ? othersFor(made, women.slice(1).map((woman) => woman.name)) : [], now = moves.find((move) => move.id === showing) || null;
+  // The small picture for where the night is, and his own of it where he has changed it in the scene maker.
+  const picture = pictureFor({ step, asked: busy && draft?.move ? [...run.asked, draft.move] : run.asked, practices: bedroom.practices, beats: run.beats.length }), herNow = group ? madeFor(made, herName, "her") : her, own = ownPicture(scenes, picture, { him, her: herNow });
   const still = reduceMotionEnabled();
   const waiting = Boolean(run.waiting);
   const parts = [["positions", "Change position", bedroom.practices.length > 0 || bedroom.body], ["powers", "Powers and voices", hasSettings || voices.length || withMirrors.length], ["her", "Ask, give and bet", !waiting && (gifts.length || asks.length || (bedroom.body && herName))]].filter(([, , there]) => there), part = parts.some(([key]) => key === tab) ? tab : parts[0]?.[0] || "";
@@ -369,7 +371,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
     <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
       {/* Beside the story where there is room, above it where there isn't: a move of his own while it is shown, and otherwise the small picture for where the night is. */}
-      <div className="oh-scene-side">{now ? <SceneStage move={{ key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) }} him={him} her={her} others={others} /> : <SmallPicture picture={pictureFor({ step, asked: busy && draft?.move ? [...run.asked, draft.move] : run.asked, practices: bedroom.practices, beats: run.beats.length })} him={him} her={group ? madeFor(made, herName, "her") : her} />}</div>
+      <div className="oh-scene-side">{now ? <SceneStage move={{ key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />}</div>
       <div className="oh-scene-card">
         <div className="oh-scene-head">
           <div style={{ flex: 1, minWidth: 200 }}>

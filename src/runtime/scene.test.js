@@ -511,3 +511,15 @@ test("with several women: one who stopped stays stopped, whatever the answer say
   const one = newScene({ with: ["Ava Hart"], place: "home", date: "2016-02-06" });
   assert.equal(beatFromAnswer(one, { text: "x", him: 3, her: 3, women: [{ name: "Ava Hart", bar: 3, part: "out" }] }, { asked: "x" }).women[0].part, undefined);
 });
+const { beatFromAnswer, hisFinishes, nightByLabel, normalizeScene, sceneCounts, withSceneBeat } = await import("./scene.js"), { barsAhead, withBarsPushed } = await import("./sceneBars.js");
+test("where he finishes is counted when he presses it, whatever the answer calls it (HazePURPLEx, 2026-12-24)", () => {
+  const household = { bedroom: { labels: "Sex, Cum inside (vaginal)", practices: [{ name: "Missionary", label: "Sex" }, { name: "Inside her", finish: true, label: "Cum inside (vaginal)" }] } };
+  const scene = normalizeScene({ id: "s", with: ["Sarah"], beats: [{ asked: "Missionary", text: "x", him: 71, women: [{ name: "Sarah", pct: 60 }], acts: ["Missionary"], depth: 50 }] });
+  const asked = "Finish: Inside her (pace: slow; protection: none)", say = (more, turn = null) => withSceneBeat(scene, withBarsPushed(beatFromAnswer(scene, { text: "y", him: 90, women: [{ name: "Sarah", bar: 70 }], depth: 50, ...more }, { asked, turn }), barsAhead(scene, household, {}, { asked }), { scene, household, character: {}, asked }));
+  for (const more of [{ came: ["Him"], acts: ["Inside her"] }, { came: ["Zed"], acts: ["came inside her"] }, {}, { came: ["you"] }]) {
+    const night = say(more); assert.equal(hisFinishes(night), 1); assert.equal(night.beats.at(-1).him, 100); assert.deepEqual(sceneCounts(night).came, { Him: 1 });
+    assert.deepEqual(nightByLabel(night, household), [{ label: "Sex", count: 1 }, { label: "Cum inside (vaginal)", count: 1 }]);
+  }
+  const no = beatFromAnswer(scene, { text: "y", came: ["Him"], acts: ["Inside her"] }, { asked, turn: { sexual: false, response: "stops" } }); assert.deepEqual([no.came, no.acts], [[], []]);   // (she stopped: nothing is counted)
+  const two = normalizeScene({ ...scene, with: ["Sarah", "Maya"] }); assert.deepEqual(beatFromAnswer(two, { text: "y", came: ["her", "Maya"] }, { asked: "Missionary" }).came, ["Maya"]);
+});

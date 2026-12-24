@@ -382,6 +382,11 @@ export const readSceneAsk = (text) => {
 };
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
+// Where he finishes, as the screen's own button sends it ("Finish: Inside her (pace: slow)"): the practice's name, or "". That exact form and no other.
+export const finishAsked = (asked) => clean(clean(asked).replace(/\s*\((?:pace|protection):[^)]*\)\s*$/, "").match(/^Finish: (.+)$/)?.[1]);
+// Who reached their peak, as an answer names them: her by her name (or "her", with one of them there), and anybody who isn't one of the women is him, whatever he is called
+// in it ("Zed", "you"): his finish was counted for a stranger and not for him (HazePURPLEx, 2026-12-24: "when you cum, it doesnt seem to update stats correctly").
+const cameIn = (payload, names) => [...new Set(list(payload?.came).map(clean).filter(Boolean).flatMap((who) => names.find((name) => sameName(name, who)) || (["her", "she"].includes(fold(who)) ? (names.length === 1 ? names[0] : []) : fold(who) === "both" && names.length === 1 ? ["Him", names[0]] : "Him")))];
 export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null, turn = null } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
@@ -398,12 +403,14 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     return { name, pct: warm?.[name] ? Math.max(now ?? 0, warm[name]) : now, ...(names.length > 1 && partOf(found?.part) ? { part: partOf(found.part) } : {}) };
   });
   const by = clean(payload?.herMoveBy);
+  // He pressed where he finishes, and she went along: he has, there, whether or not the answer remembered to say so.
+  const finish = turn && turn.sexual === false ? "" : finishAsked(asked);
   // The beat after he finished is his break: his bar starts again from near the bottom, whatever the model said.
   const afterHis = list(normalizeScene(scene)?.beats.at(-1)?.came).includes("Him");
   return normalizeSessionBeat({
     asked,
     text: payload?.text,
-    him: afterHis && Number.isFinite(Number(payload?.him)) ? Math.min(Number(payload.him), AFTER_FINISH_MOST) : payload?.him,
+    him: finish ? 100 : afterHis && Number.isFinite(Number(payload?.him)) ? Math.min(Number(payload.him), AFTER_FINISH_MOST) : payload?.him,
     women,
     own: bar ? payload?.own : null,
     depth: payload?.depth,
@@ -412,9 +419,9 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     choices: payload?.choices,
     // Where she chose no sexual contact in this beat (a stop, a pause, a no, time together), nothing is counted from it,
     // whatever the reply says: the game's decision stands over the model's words.
-    acts: turn && turn.sexual === false ? [] : payload?.acts,
+    acts: turn && turn.sexual === false ? [] : finish ? [finish, ...list(payload?.acts).filter((act) => fold(act) !== fold(finish))] : payload?.acts,
     turn,
-    came: turn && turn.sexual === false ? [] : list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who))))
+    came: turn && turn.sexual === false ? [] : [...new Set([...cameIn(payload, names), ...(finish ? ["Him"] : [])])]
       .filter((who) => women.find((woman) => woman.name === who)?.part !== "out"),
     liked: payload?.liked,
     kept: payload?.kept,

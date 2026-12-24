@@ -4416,6 +4416,7 @@ const idleForFiling = (most = 45000) => (!isSimulationBusy() ? Promise.resolve(t
     off = onSimulationsIdle(() => { clearTimeout(timer); off(); resolve(true); });
 }));
 const FILED_LATER = "What this changes is saved when the time skip is done.";
+const CUT_SHORT = "This reply was too long and was cut off, so its end is missing. Anything it says was saved is under it; ask again for the rest.";
 const NOT_FILED = "None of this was saved: the game went back while your Advisor was answering. Say it again if you still want it.";
 const mayFileReply = (campaign, text, who = "A reply") => {
     const why = campaignIdentity() !== campaign ? "the campaign changed while it was written" : isSimulationBusy() ? "a turn is running" : "";
@@ -5211,7 +5212,14 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
         // Its record lines as the readers know them, whatever label the model put before them (householdFiling.js).
         const unlabel = Reflect.get(advisorFiling, "unlabelRecordLines") || ((said) => said);
-        const answered = unlabel(await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) }));
+        const metrics = {};
+        let answered = unlabel(await callAI(prompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, __metricsSink: metrics, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) }));
+        // Cut off at its length: a record line it stopped in the middle of is no record (a chair was filed as "L"). He is told, below.
+        const cutShort = metrics.stoppedAtOutputLimit === true;
+        if (cutShort) {
+            const told = String(answered).split("\n");
+            if (hasRecordLines(told.at(-1)) || /^\s*(?:\[[A-Z]*$|ADVISOR_MEMORY)/.test(told.at(-1))) answered = told.slice(0, -1).join("\n").trimEnd();
+        }
         assertConversation();
         // What the reply records as ordinary life, filed as the Advisor's: its record lines and reports, in the campaign it
         // was asked in, after a running turn. With what he asked (`asked`): nothing lasting is filed for a message that is all
@@ -5329,6 +5337,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
                 missedRecordsCheck(answered);
             }
         }
+        if (cutShort && String(reply || "").trim()) reply = `${reply}\n\n(${CUT_SHORT})`;
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
         // keeps the last one. The raw reply goes back to the panel, which

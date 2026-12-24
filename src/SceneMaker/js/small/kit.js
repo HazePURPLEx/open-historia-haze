@@ -1,5 +1,7 @@
 // What every small scene is made with: bodies laid or sat down once, and then only breathing, heads, hands and faces moving on top of that.
 import * as THREE from "three";
+// What they have on in bed, under the covers.
+export const ABED = { him: { top: "none", bottom: "none", shoes: "none" }, her: { top: "none", bottom: "none", onepiece: "none", shoes: "none", under: "bra" } };
 export const other = (w) => (w === "him" ? "her" : "him"), WHO = ["him", "her"];
 // give: how far a body goes along to make it meet (0: only the arm reaches; a kiss needs about .5, or she can't rise to it).
 export const link = (key, who, part, more = {}) => ({ key, who, ...(part ? { part } : {}), at: [0, 0], give: part ? 0 : .5, ...more });

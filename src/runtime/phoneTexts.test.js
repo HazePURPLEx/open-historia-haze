@@ -214,3 +214,12 @@ test("a note a time skip wrote from someone in his life goes to his phone, not t
   assert.equal((gameplay.match(/movePeopleNotesToPhone\(nextWorld, generatedChats/g) || []).length, 2);
   assert.match(phoneTextsPromptBlock(world, { round: 1, skip: true }), /Nobody reaches him by a diplomatic note/);
 });
+
+test("a skip that tells her last text over again doesn't send it twice", () => {
+  const world = { circle: { people: [{ name: "Ana Ruiz", group: "lover", status: "active", born: "1984-06-02" }] } }, line = (says) => [`text | from: Ana Ruiz | says: ${says}`];
+  let now = withSkipTexts(world, line("Tom asked where I was."), { date: "2016-01-10", round: 2 }).world;
+  now = withSkipTexts(now, line("Tom asked where I was."), { date: "2016-01-17", round: 3 }).world;
+  assert.equal(textThreadWith(now.phone, "Ana Ruiz").messages.length, 1);
+  now = withSkipTexts(now, line("He believed me."), { date: "2016-01-24", round: 4 }).world;
+  assert.equal(textThreadWith(now.phone, "Ana Ruiz").messages.length, 2);
+});

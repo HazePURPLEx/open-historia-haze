@@ -875,7 +875,12 @@ test("a mortgage he cannot pay falls into arrears, told to the Advisor; one paid
   const world = (fortune) => ({ character: {}, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 0 }], values: { fortune } } });
   let w = fileCharacterReply(world(30000), "[CHARACTER] item add | name: Flat | category: Properties | value: 300000 | price: 30000 | owed: 270000 | rate: 3 | years: 25", { player: "Z", date: "2016-01-01" }).world;
   const short = settleCharacterPeriod(w, "Z", "2016-01-01", "2016-04-01");
-  assert.equal(normalizeCharacter(short.world.character).possessions[0].arrears, 3);
+  assert.equal(Math.round(normalizeCharacter(short.world.character).possessions[0].arrears * 10) / 10, 3);
+  // Day by day it is the same: his years run down, and he falls behind.
+  let day = w;
+  for (let at = 0; at < 91; at += 1) day = settleCharacterPeriod(day, "Z", new Date(Date.UTC(2016, 0, 1 + at)).toISOString().slice(0, 10), new Date(Date.UTC(2016, 0, 2 + at)).toISOString().slice(0, 10)).world;
+  const [one, many] = [short.world, day].map((it) => normalizeCharacter(it.character).possessions[0]);
+  assert.ok(Math.abs(one.arrears - many.arrears) < 0.1 && Math.abs(one.years - many.years) < 0.01 && Math.abs(one.owed - many.owed) < 20, JSON.stringify([one, many]));
   assert.ok(short.unpaid > 3800);
   assert.match(characterSheetText(short.world.character), /Behind on the mortgage of Flat: 3 months unpaid/);
   w = fileCharacterReply(world(100000), "[CHARACTER] item add | name: Shed | category: Properties | value: 20000 | price: 10000 | owed: 1000 | rate: 0 | years: 0.25", { player: "Z", date: "2016-01-01" }).world;

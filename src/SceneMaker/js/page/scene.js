@@ -1,6 +1,6 @@
 // What is being made: a scene is a place set out, two people, and moves in a row; a move is poses in a row, with the words that set it off.
 // Pure. Everything read from a saved list, a file or a draft comes through `soundScene`, so a broken or older one opens as far as it can.
-import { cleanWords } from "./words.js";
+import { cleanWords } from "./words.js"; import { mendCovers, mendView } from "../stage/bed-covers.js"; import { smallKey } from "../small/own.js";
 export const WHO = ["him", "her"];
 export const thing = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : null), line = (v, long) => String(typeof v === "string" || typeof v === "number" ? v : "").replace(/\s+/g, " ").trim().slice(0, long);
 const num = (v, least, most, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(most, Math.max(least, v)) : or);
@@ -18,19 +18,20 @@ export const asYou = (scene, you, kept = []) => {
   const him = scene?.on && scene.on !== "1" ? scene.more?.["1"]?.people?.him : scene?.people?.him; if (!line(you, 80) || !him || him.away || him.npc || him.name) return scene;
   const saved = kept.find((p) => p?.what?.who === "him" && same(p.what.npc, you)); if (saved) Object.assign(him, { shape: copy(saved.what.shape), look: copy(saved.what.look), id: saved.id }); Object.assign(him, { name: saved?.name || line(you, 60), npc: line(you, 80) }); return scene;
 };
-export const soundPerson = (p) => ({ shape: thing(p?.shape) ? Object.fromEntries(Object.entries(p.shape).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {}, look: thing(p?.look) || {}, ...(line(p?.name, 60) ? { name: line(p.name, 60) } : {}), ...(line(p?.npc, 80) ? { npc: line(p.npc, 80) } : {}), ...(line(p?.id, 40) ? { id: line(p.id, 40) } : {}), ...(p?.away === true ? { away: true } : {}), ...(Array.isArray(p?.as) && /^[1-9]$/.test(p.as[0]) && WHO.includes(p.as[1]) ? { as: [p.as[0], p.as[1]] } : {}) });
+// (`clothes`: what they had on before a scene in bed took it off, for the next one that isn't.)
+export const soundPerson = (p) => ({ shape: thing(p?.shape) ? Object.fromEntries(Object.entries(p.shape).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {}, look: thing(p?.look) || {}, ...(line(p?.name, 60) ? { name: line(p.name, 60) } : {}), ...(line(p?.npc, 80) ? { npc: line(p.npc, 80) } : {}), ...(line(p?.id, 40) ? { id: line(p.id, 40) } : {}), ...(thing(p?.clothes) ? { clothes: Object.fromEntries(Object.entries(p.clothes).filter(([, v]) => typeof v === "string").map(([k, v]) => [k, line(v, 40)])) } : {}), ...(p?.away === true ? { away: true } : {}), ...(Array.isArray(p?.as) && /^[1-9]$/.test(p.as[0]) && WHO.includes(p.as[1]) ? { as: [p.as[0], p.as[1]] } : {}) });
 const soundThings = (list) => (Array.isArray(list) ? list.filter((f) => thing(f) && f.id !== undefined).map((f) => ({ ...f, x: num(f.x, -9, 9, 0), z: num(f.z, -9, 9, 0), yaw: num(f.yaw, -1e4, 1e4, 0), away: Boolean(f.away) })) : null);
 export const soundScene = (raw, places = null) => {
   const o = thing(raw); if (!o) return null;
   // One move on its own (as a file, or as an animation was first saved) is a scene with one move in it.
   const moves = (Array.isArray(o.moves) ? o.moves : Array.isArray(o.poses) ? [o] : []).map(soundMove).filter(Boolean); if (!moves.length) return null;
   const place = typeof o.place === "string" && (!places || places.includes(o.place)) ? o.place : "living";
-  return { v: 1, name: line(o.name, 60), place, furniture: soundThings(o.furniture), people: { him: soundPerson(o.people?.him), her: soundPerson(o.people?.her) }, ...soundOthers(o, moves), moves: moves.map((m) => { const { people, furniture, ...rest } = m; return rest; }) };
+  return { v: 1, name: line(o.name, 60), place, furniture: soundThings(o.furniture), people: { him: soundPerson(o.people?.him), her: soundPerson(o.people?.her) }, ...(mendCovers(o.covers) ? { covers: mendCovers(o.covers) } : {}), ...(mendView(o.view) ? { view: mendView(o.view) } : {}), ...(smallKey(o.small) ? { small: smallKey(o.small) } : {}), ...soundOthers(o, moves), moves: moves.map((m) => { const { people, furniture, covers, view, ...rest } = m; return rest; }) };
 };
 // The others in it: only a pair that every pose knows of. (What a pose says of a pair that isn't there does no harm.)
 const soundOthers = (o, moves) => { const more = Object.fromEntries(Object.entries(thing(o.more) || {}).filter(([id, v]) => /^[1-9]$/.test(id) && thing(v?.people) && moves.every((m) => m.poses.every((p) => p.more?.[id]))).map(([id, v]) => [id, { people: { him: soundPerson(v.people.him), her: soundPerson(v.people.her) } }])), on = typeof o.on === "string" && /^[1-9]$/.test(o.on) ? o.on : "1"; return Object.keys(more).length || on !== "1" ? { more, on } : {}; };
 // The other way: one move with everything it needs, as the game will be given it.
-export const moveAlone = (scene, i) => ({ ...copy(scene.moves[i]), place: scene.place, furniture: copy(scene.furniture), people: copy(scene.people), ...(scene.more ? { more: copy(scene.more), on: scene.on || "1" } : {}) });
+export const moveAlone = (scene, i) => ({ ...copy(scene.moves[i]), place: scene.place, furniture: copy(scene.furniture), people: copy(scene.people), ...(scene.covers ? { covers: copy(scene.covers) } : {}), ...(scene.view ? { view: copy(scene.view) } : {}), ...(scene.more ? { more: copy(scene.more), on: scene.on || "1" } : {}) });
 
 // When everything happens in a move: they are at pose i from `at[i]`, stay `hold`, and are `time` on the way to the next. The way from the
 // last back to the first is only there when it goes round.
