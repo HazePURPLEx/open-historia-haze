@@ -886,3 +886,62 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Should:** Whatever he opens comes up.
 - **State:** fixed, on `try/editor`.
 
+### B-111 · P2 · Overview shows powers that are Off beside those that work
+
+- **How:** begin Rise to Power as the genius, open You.
+- **Should:** Told apart.
+- **State:** fixed, on `try/editor`.
+
+### B-112 · P2 · His shares are missing from what he's worth
+
+- **How:** buy shares, open Overview and Money.
+- **Should:** Counted; a price has its pence.
+- **State:** fixed, on `try/editor`.
+
+### B-113 · P3 · "Insufficient cleared funds."
+
+- **How:** offer to take over a company he can't afford.
+- **Should:** Say what it costs and what he has.
+- **State:** fixed, on `try/editor`.
+
+### B-114 · P2 · Rise to Power starts in dollars
+
+- **How:** begin it.
+- **Should:** Pounds.
+- **State:** fixed, on `try/editor`.
+
+### B-115 · P2 · His enemy is offered for the Architect's Roster
+
+- **How:** begin it, open Your three lives, Architect.
+- **Should:** Nobody on the Blood Roll.
+- **State:** fixed, on `try/editor`.
+
+### B-116 · P3 · "His wife" on people's cards
+
+- **How:** open somebody's card.
+- **Should:** "Your".
+- **State:** fixed, on `try/editor`.
+
+### B-117 · P1 · A business he hasn't launched pays its staff, earns nothing and says nothing
+
+- **How:** start a software studio, skip three weeks: he is broke.
+- **Should:** Say it isn't open, and where to open it.
+- **State:** fixed, on `try/editor`.
+
+### B-118 · P3 · The start form is cramped at 1366, and his first message says "?:"
+
+- **How:** begin it at 1366 by 768.
+- **Should:** Use the room; one mark.
+- **State:** fixed, on `try/editor`.
+
+### B-119 · P2 · Sir Julian Marchbank is on Your circle, and a stranger called Julian Marchbank is under Haven't met
+
+- **How:** begin it, open People.
+- **Should:** One man.
+- **State:** fixed, on `try/editor`.
+
+### B-120 · P3 · "You and Sir: invitations, what you know, your marks"
+
+- **How:** open Sir Julian.
+- **Should:** His whole name.
+- **State:** fixed, on `try/editor`.
