@@ -20,7 +20,7 @@ test("a button has its name to read, says it is open, and how many are new", asy
   const phone = await render({ name: "Phone", open: false, count: 12, onPress: () => {} });
   assert.match(phone, /aria-label="Phone, 12 new" aria-pressed="false"/);
   assert.match(phone, />9\+</);
-  for (const name of ["Advisor", "Phone", ...BAR_SCREENS.map((key) => key[0].toUpperCase() + key.slice(1))]) assert.match(await render({ name }), /<svg[^>]*><(path|rect|circle)/, `${name} has a picture`);
+  for (const name of ["Advisor", "Phone", ...BAR_SCREENS.map((key) => key === "plan" ? "Actions" : key[0].toUpperCase() + key.slice(1))]) assert.match(await render({ name }), /<svg[^>]*><(path|rect|circle)/, `${name} has a picture`);
 });
 
 test("what stands beside it begins where it ends, and every screen on it opens", async () => {
