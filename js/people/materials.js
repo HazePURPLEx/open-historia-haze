@@ -149,7 +149,7 @@ export const eyeMaterial = () => {
 export const lashMaterial = () => build({ color: "#120b08", roughness: .9, side: DoubleSide, alphaTest: .3, alphaToCoverage: true }, {
   colour: /* glsl */`{ float low = step(vP.x, .5), n = mix(92., 60., low), t = vP.y * mix(1.25, 3., low), a = 0.;
     for (int k = 0; k < 2; k++) { float x = vP.x * n + float(k) * .5, i = floor(x) + float(k) * 57., r = fract(sin(i * 91.7) * 437.5), c = .5 + (r - .5) * .4 + (fract(r * 7.3) - .5) * .9 * t, wide = mix(.42, .05, t), w = abs(fract(x) - c), l = .5 + .5 * r; a = max(a, (1. - smoothstep(wide, wide + max(.10, fwidth(x)), w)) * (1. - smoothstep(l * .8, l, t))); }
-    a = mix(max(a * .9, 1. - smoothstep(.06, .16, t)), a * .42, low); diffuseColor.a = a; }`,
+    a = mix(max(a * .9, 1. - smoothstep(.06, .16, t)), 0., low); diffuseColor.a = a; }`,
 }, {}, "lash");
 
 export const hairShadow = (strips) => {
