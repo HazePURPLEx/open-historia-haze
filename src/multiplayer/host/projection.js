@@ -179,6 +179,9 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   // And his votes and his country's numbers (runtime/votes.js, countrySums.js): one person's own game alone. With them the armies a war has
   // touched (runtime/warForces.js).
   "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations",
+  // And his start as the scenario's form set it (runtime/advisorSetup.js), the moments of today he can go back to (rewind.js), what he does on
+  // his paths (pathOrders.js), and his way in his own country's politics (domesticPolitics.js, domesticFacts.js): one person's own game.
+  "advisorSetup", "moments", "paths", "domesticPolitics", "domesticEligibility",
   // And a scene on his scene screen, while it is played (runtime/scene.js).
   "scene", "pendingSceneCompletion", "sceneNights",
   // And each adult's drive between scenes (runtime/sceneDrive.js).

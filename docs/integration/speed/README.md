@@ -41,6 +41,7 @@ No. 792 answers (pages, votes, Power, the map, money, lists) from every third mo
 **To know:** a copy of every country's politics stays in memory. A save with a broken treasury is refused at the next whole reading, and not when one of those lists alone is read.
 
 ## Left
-- **The globe goes on drawing under the flat map that hides it.** Without a graphics card that froze the page for seconds at a time. The biggest thing left; it needs care.
+- **The globe under the flat map** is still while nothing changes (measured: nothing drawn in 15 seconds), but when a country's name or owner changes it draws its names again
+  where nobody sees them. With a graphics card that is nothing; without one it froze the page for seconds at a time. It needs care, so it is left.
 - The skip's other 75 readings of the whole world.
 - Not tried: a phone, moving the map about, a build, his save.
