@@ -217,14 +217,14 @@ void main() {
 const GLASSV = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-varying vec3 vN, vV;
+uniform float back; varying vec3 vN, vV;
 void main() {
   #include <skinbase_vertex>
   vec3 objectNormal = normal;
   #include <skinnormal_vertex>
   vec3 transformed = position;
   #include <skinning_vertex>
-  vec4 at = modelViewMatrix * vec4(transformed, 1.); vV = -at.xyz; vN = normalMatrix * objectNormal; gl_Position = projectionMatrix * at;
+  vec4 at = modelViewMatrix * vec4(transformed, 1.); vV = -at.xyz; vN = normalMatrix * objectNormal; at.xyz *= 1. + back / length(at.xyz); gl_Position = projectionMatrix * at;
 }`;
 
 /** The skeleton the insides hang on: the person's own bones, and a few of our own that run between two of them. */
@@ -289,8 +289,9 @@ class Inside {
       for (let i = from; i < from + count; i++, a++) {
         const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], nx = nor[i * 3] / 127, ny = nor[i * 3 + 1] / 127, nz = nor[i * 3 + 2] / 127, e = .002;
         how.to(x, y, z, v); how.to(x + nx * e, y + ny * e, z + nz * e, v2).sub(v).normalize(); v.addScaledVector(v2, -thin); P[a * 3] = v.x; P[a * 3 + 1] = v.y; P[a * 3 + 2] = v.z; N[a * 3] = v2.x; N[a * 3 + 1] = v2.y; N[a * 3 + 2] = v2.z; mid.add(v);
+        if (name === "eyes") { const d = Math.hypot(Math.abs(x) - .0275, y - 1.527, z - .159), r = Math.hypot(Math.abs(x) - .0275, y - 1.527) / d; if (z > .159 && r < .52) { const e = r < .2 ? [16, 18, 22] : [92, 120, 132]; C.set(e, a * 4); C[a * 4 + 3] = 255; col.eye = true; } }
         const w = how.on(x, y, z); for (let h = 0; h < Math.min(4, w.length); h++) { SI[a * 4 + h] = index[w[h][0]] ?? 0; SW[a * 4 + h] = w[h][1]; } load.set(w[0][0], (load.get(w[0][0]) || 0) + 1);
-        C[a * 4] = col[0]; C[a * 4 + 1] = col[1]; C[a * 4 + 2] = col[2]; C[a * 4 + 3] = open[i]; this.#air(name, x, y, z, F.k, A, a * 3); if (o.beats) B[a] = o.beats * (name === "aorta" ? soft(1.22, 1.30, y) * .2 : 1);
+        if (col.eye) col.eye = false; else { C[a * 4] = col[0]; C[a * 4 + 1] = col[1]; C[a * 4 + 2] = col[2]; C[a * 4 + 3] = open[i]; } this.#air(name, x, y, z, F.k, A, a * 3); if (o.beats) B[a] = o.beats * (name === "aorta" ? soft(1.22, 1.30, y) * .2 : 1);
       }
       mid.divideScalar(count); box.addScaledVector(mid, count);
       if (o.beats) for (let i = start; i < a; i++) mid.toArray(Mid, i * 3);
@@ -310,14 +311,8 @@ class Inside {
   }
   /** Their outline: their own body as clear glass, only its edges seen. */
   #glass() {
-    const p = this.person; for (const m of this.shell ?? []) { m.removeFromParent(); m.userData.g?.dispose(); } this.shell = []; const mat = this.lib.glass, full = (m, I) => { if (!m) return; const g = new BufferGeometry(); for (const n of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(I ? new BufferAttribute(I, 1) : m.geometry.index); for (const [mm, order] of [[mat.depth, 60], [mat.colour, 61]]) { const s = new SkinnedMesh(g, mm); s.bind(m.skeleton, new Matrix4()); s.frustumCulled = false; s.renderOrder = order; s.userData = { inside: true, g }; this.root.add(s); this.shell.push(s); s.onBeforeRender = () => { if (mm.uniforms.show) { mm.uniforms.show.value = this.k; mm.uniformsNeedUpdate = true; } }; } };
-    const all = p.figure?.data?.bodyI; full(p.head); full(p.body, all && Uint32Array.from(all)); const u = p.worn?.under; if (u?.mesh) full(u.mesh, this.#gap(u, p.body)); this.wore = u?.key;
-  }
-  /** The body's own skin stops under what is worn last of all: only that much of it is lent to the outline, so that no hem is seen. */
-  #gap(u, body) {
-    const I = u.data.I, P = u.mesh.geometry.attributes.position.array, B = body.geometry.attributes.position.array, c = .012, near = new Set(), key = (x, y, z) => `${Math.round(x / c)},${Math.round(y / c)},${Math.round(z / c)}`, out = [];
-    for (let i = 0; i < B.length; i += 3) near.add(key(B[i], B[i + 1], B[i + 2])); const on = new Map(), by = (v) => { let k = on.get(v); if (k === undefined) { k = false; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let a = -1; a < 2 && !k; a++) for (let b = -1; b < 2 && !k; b++) for (let d = -1; d < 2 && !k; d++) k = near.has(key(x + a * c, y + b * c, z + d * c)); on.set(v, k); } return k; };
-    for (let i = 0; i < I.length; i += 3) if (!by(I[i]) || !by(I[i + 1]) || !by(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); return Uint32Array.from(out);
+    const p = this.person; for (const m of this.shell ?? []) { m.removeFromParent(); m.userData.g?.dispose(); } this.shell = []; const full = (m, I, under) => { if (!m) return; const g = new BufferGeometry(); for (const n of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(I ? new BufferAttribute(I, 1) : m.geometry.index); const mat = under ? this.lib.under : this.lib.glass; for (const [mm, order] of [[mat.depth, 60], [mat.colour, 61]]) { const s = new SkinnedMesh(g, mm); s.bind(m.skeleton, new Matrix4()); s.frustumCulled = false; s.renderOrder = order; s.userData = { inside: true, g }; this.root.add(s); this.shell.push(s); s.onBeforeRender = () => { if (mm.uniforms.show) { mm.uniforms.show.value = this.k; mm.uniformsNeedUpdate = true; } }; } };
+    const all = p.figure?.data?.bodyI; full(p.head); full(p.body, all && Uint32Array.from(all)); const u = p.worn?.under; if (u?.mesh) full(u.mesh, Uint32Array.from(u.data.I), true); this.wore = u?.key;
   }
   /** What they wear and look like goes, and comes back. */
   #fade(k) {
@@ -357,12 +352,12 @@ class Inside {
 let library = null;
 /** Brings the file in, once. */
 export const loadInside = ({ base = new URL("../../assets/", import.meta.url).href, onBytes } = {}) => library ??= openPack(base.replace(/\/?$/, "/") + "inside.bin", onBytes).then((data) => {
-  const glass = { depth: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", colorWrite: false, transparent: true }), colour: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: GLASS, uniforms: { show: { value: 0 } }, transparent: true, depthWrite: false, depthFunc: EqualDepth, side: FrontSide, toneMapped: false }) };
-  glass.depth.onBeforeCompile = glass.colour.onBeforeCompile = skinned;
+  // (Their skin stops under what is worn last of all. That stands in for it there, set back a little, so that no hem of it is seen.)
+  const clear = (back) => { const g = { depth: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: { back: { value: back } }, colorWrite: false, transparent: true }), colour: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: GLASS, uniforms: { show: { value: 0 }, back: { value: back } }, transparent: true, depthWrite: false, depthFunc: EqualDepth, side: FrontSide, toneMapped: false }) }; g.depth.onBeforeCompile = g.colour.onBeforeCompile = skinned; return g; }, glass = clear(0), under = clear(.022);
   // The room goes a little dark behind them: one sheet over all that is drawn before them, however many are looked through.
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { k: { value: 0 }, size: { value: new Vector2(1, 1) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(.012, .020, .034, k * (.60 + .16 * dot(q, q) * .5)); }" }));
   sheet.frustumCulled = false; sheet.renderOrder = 5; sheet.userData.inside = true; const on = new Map();
-  const lib = { data, glass, dim(x, k) { if (k > 0) on.set(x, k); else on.delete(x); const [first] = on.keys(); if (!first) { sheet.removeFromParent(); return; } sheet.material.uniforms.k.value = Math.max(...on.values()); if (sheet.parent !== first.root) first.root.add(sheet); } };
+  const lib = { data, glass, under, dim(x, k) { if (k > 0) on.set(x, k); else on.delete(x); const [first] = on.keys(); if (!first) { sheet.removeFromParent(); return; } sheet.material.uniforms.k.value = Math.max(...on.values()); if (sheet.parent !== first.root) first.root.add(sheet); } };
   return { attach: (person, { kind = "human" } = {}) => new Inside(lib, person, kind), kinds: KINDS };
 }).catch((e) => { library = null; throw e; });
 void SHARED;
