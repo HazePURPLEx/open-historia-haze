@@ -11,7 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
+import { ageOn, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
@@ -274,7 +274,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
         {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<Link to={{ kind: "company", name: item.usedBy }}>{item.usedBy}</Link>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
         {item.residents && <span style={{ color: SOFT }}>Who lives there: <span data-no-translate>{item.residents}</span></span>}
         {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
-        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
+        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${monthsBehind(item)} months behind` : ""}`}</span></span>}
         {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.usedBy || item.tenant ? <> to <span data-no-translate>{item.usedBy || item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
         {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
       </div>
@@ -473,7 +473,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
       </div>
       {behind.map((item) => (
         <div key={item.id} style={{ color: RED, fontSize: "0.9rem", marginBottom: "0.5rem" }}>
-          <span data-no-translate>{item.name}</span>: {`${item.arrears} month${item.arrears === 1 ? "" : "s"} behind on its mortgage`}
+          <span data-no-translate>{item.name}</span>: {`${monthsBehind(item)} month${monthsBehind(item) === 1 ? "" : "s"} behind on its mortgage`}
         </div>
       ))}
       <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.55rem", paddingBottom: "0.3rem" }}>

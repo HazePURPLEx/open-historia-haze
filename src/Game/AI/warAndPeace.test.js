@@ -281,7 +281,7 @@ test("a country goes to war as weary as its own military figures say, where the 
     polityOverrides: Object.fromEntries(["Aland", "Borduria", "Cisland"].map((name) => [name, { code: name, name, aliases: [], color: "", note: "", ...(name === "Borduria" ? { military: { weariness: 70 } } : {}) }])),
     ...extra,
   });
-  const month = (from) => Math.round((from + (WEARINESS_A_YEAR * 30) / 365) * 10) / 10;
+  const month = (from) => Math.round((from + (WEARINESS_A_YEAR * 30) / 365) * 1000) / 1000;
   assert.equal(wearinessOf(turn(own()).warWeariness, "Borduria"), month(70));
   // The game's own figure, once it has one, is what counts.
   assert.equal(wearinessOf(turn(own({ warWeariness: [{ country: "Borduria", value: 20 }] })).warWeariness, "Borduria"), month(20));
