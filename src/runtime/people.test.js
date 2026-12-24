@@ -200,3 +200,22 @@ test("where they met comes from her lover's record when no list says", () => {
   assert.equal(after.circle.people[0].met, "St Hilda's College, Oxford");
   assert.equal(after.household.contacts[0].met, "St Hilda's College, Oxford");
 });
+
+// A life played month by month to 2020 (2026-12-24): what twenty months had made of the cards.
+test("someone he spends nights with was seen on the last of them, and the dead grow no older", async () => {
+  const { circleText } = await import("./circle.js");
+  const { settleAges } = await import("./people.js");
+  const w = sync({
+    circle: normalizeCircle({ people: [{ name: "Priya Nair", group: "people", stage: "girlfriend", born: "1992-08-12", lastSeen: "2016-01-01" }, { name: "Ana Ruiz", group: "people", stage: "wife", born: "1994-05-02", lastSeen: "2016-01-01" }, { name: "Lorraine Marsh", title: "His mother", born: "1966-10-02", status: "dead" }] }),
+    household: normalizeHousehold({ brides: [{ name: "Ana Ruiz", age: "21" }], girlfriends: [{ name: "Priya Nair", age: "23" }], log: { rows: [{ name: "Priya Nair", times: 3, lastNight: "2017-07-28" }] } }),
+    phone: { threads: [] },
+  });
+  assert.equal(card(w, "Priya Nair").lastSeen, "2017-07-28");
+  const told = circleText(w.circle, { date: "2017-08-01" }).split("\n");
+  assert.match(told.find((line) => line.includes("Priya")), /age 24; .*last seen 2017-07-28/);
+  assert.doesNotMatch(told.find((line) => line.includes("Ana Ruiz")), /last seen/, "his wife, whom he goes home to");
+  assert.doesNotMatch(told.find((line) => line.includes("Lorraine")), /age \d/);
+  const buried = settleAges({ ...w, circle: normalizeCircle({ people: w.circle.people.map((person) => (person.name === "Ana Ruiz" ? { ...person, status: "dead" } : person)) }) }, "2019-08-01");
+  assert.equal(buried.household.brides[0].age, w.household.brides[0].age);
+  assert.equal(buried.household.girlfriends[0].age, "26");
+});

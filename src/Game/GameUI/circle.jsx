@@ -78,7 +78,7 @@ const byLatest = (a, b) => String(b.lastSeen || "").localeCompare(String(a.lastS
 const FIND_FROM = 12;
 
 const PersonRow = ({ person, chosen, gameDate, onOpen }) => {
-  const age = ageOn(person.born, gameDate);
+  const age = person.status === "dead" ? null : ageOn(person.born, gameDate);
   const working = partOf(person) === "works";
   const sub = working ? person.orders || person.where || person.title || person.role : [person.title || person.role, age === null ? "" : age].filter(Boolean).join(", ");
   return (
@@ -135,7 +135,7 @@ const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting,
     <div data-oh-circle-page={person.name}>
       {onBack && <button type="button" onClick={onBack} style={{ ...pill(), marginBottom: "0.6rem" }}>Back to everyone</button>}
       <div data-no-translate style={{ fontSize: "1.1rem", fontWeight: 700 }}>{person.name}</div>
-      <div data-no-translate style={soft}>{[doesOf(person), age === null ? "" : `${/^-?\d+$/.test(person.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ")}</div>
+      <div data-no-translate style={soft}>{[doesOf(person), age === null || person.status === "dead" ? "" : `${/^-?\d+$/.test(person.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ")}</div>
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.5rem" }}>
         {/* What they are to him, changed where it is read. */}
         <select aria-label="What they are to you" title="What they are to you" disabled={locked || busy} value={person.stage || ""} onChange={(event) => onStage(event.target.value)} style={{ ...badge(STAGE_TONE[person.stage] || "rgba(255,255,255,0.6)"), background: "#141a24", cursor: locked ? "default" : "pointer", fontFamily: "inherit" }}>

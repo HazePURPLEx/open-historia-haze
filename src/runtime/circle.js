@@ -510,8 +510,8 @@ const stageTold = (p) => {
   return `to him: ${p.hush ? "his SECRET girlfriend (never public)" : STAGE_TOLD[p.stage]}${since ? ` since ${since}` : ""}${p.stage === "ex" && before.length ? `, once his ${before.at(-1) === "dating" ? "date" : before.at(-1)}` : ""}`;
 };
 const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {}) => {
-  // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known.
-  const age = ageOn(p.born, date);
+  // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known. The dead grow no older.
+  const age = p.status === "dead" ? null : ageOn(p.born, date);
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
     p.role,
@@ -526,7 +526,8 @@ const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {
     p.since ? `known since ${p.since}` : "",
     p.relationship && !saysStage(p) ? `between them: ${p.relationship}` : "",
     p.partner ? `their own relationship: with ${p.partner}` : "",
-    p.lastSeen ? `last seen ${p.lastSeen}` : "",
+    // (Not of his wife, whom he goes home to.)
+    p.lastSeen && p.stage !== "wife" ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",

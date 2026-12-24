@@ -189,6 +189,10 @@ export const syncPeople = (given, { date = "" } = {}) => {
     texters.set(key, new Set([...(texters.get(key) || []), ...list(thread.messages).map((message) => (message?.from === "player" ? "him" : "them"))]));
   }
 
+  // The last night with each, as his log has it: whoever he was with on Friday he saw on Friday. (A girlfriend of twenty months,
+  // with him every week by the log, was "last seen" on the day she was added: a life played to 2020, 2026-12-24.)
+  const nightWith = new Map(list(household?.log?.rows).map((row) => [foldName(row?.name), String(row?.lastNight ?? "")]));
+
   // A phone that calls her "Mum" is his mother's card, not a new person (the Oxford game's "Mum" card beside Lorraine
   // Zandarian, "His mother", HazePURPLEx, 2026-12-13): a family word for an author with no card of that name goes to
   // the one card whose title, role or relationship says it, where only one does.
@@ -260,7 +264,7 @@ export const syncPeople = (given, { date = "" } = {}) => {
     const contact = contactIndex !== undefined ? nextContacts[contactIndex] : null;
     const card = people[cardIndex];
     const since = earliest(card.since, contact?.since);
-    const lastSeen = latest(card.lastSeen, contact?.lastSpoke, textedOn.get(key));
+    const lastSeen = latest(card.lastSeen, contact?.lastSpoke, textedOn.get(key), nightWith.get(key));
 
     const metHim = Boolean(contact || lastSeen || list(household?.lovers).some((lover) => foldName(lover?.name) === key));
     const where = metHim && NOT_MET.test(String(card.where ?? "")) ? withoutNotMet(card.where) : card.where;
@@ -383,6 +387,7 @@ export const settleAges = (world, date) => {
       const index = at.get(foldName(record?.name));
       if (index === undefined) return record;
       const card = people[index];
+      if (card.status === "dead") return record;
       if (!card.born) {
         const born = bornFromAge(record.age, date);
         if (!born) return record;
