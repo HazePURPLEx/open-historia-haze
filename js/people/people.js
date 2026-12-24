@@ -111,6 +111,7 @@ class Person {
 
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
   setLook(look) {
+    if (look?.hair === "long") look = { ...look, hair: "wavy" };   // (a style from before)
     const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours }, show: { ...look?.show } };
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.skin.userData.u.makeup.value = Math.min(1, Math.max(0, +L.makeup || 0)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
@@ -123,7 +124,7 @@ class Person {
         if (this.worn[slot]?.key === key) continue;
         this.#off(slot); if (g) this.#on(slot, key, g);
       }
-      this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .95; // soles lift the whole person; the floor stays where it is
+      this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0; if (lift !== (this.figure.lift ?? 0)) { this.figure.lift = lift; this.setShape(this.shape); }
       this.#colour(); this.#seen(); this.#cover(); this.#extras();
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed

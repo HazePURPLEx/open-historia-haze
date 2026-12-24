@@ -27,7 +27,7 @@ export const WARDROBE = {
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
     necklace: [o("none", "None"), o("chain", "Fine chain")],
-    hair: [o("short", "Short, side parting"), o("swept", "Swept back"), o("crop", "Cropped"), o("curly", "Curly"), o("none", "Shaved")],
+    hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved")],
   },
   her: {
     under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts")],
@@ -38,7 +38,7 @@ export const WARDROBE = {
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
     necklace: [o("none", "None"), o("chain", "Fine chain")],
-    hair: [o("medium", "Shoulder length"), o("long", "Long"), o("straight", "Long and straight"), o("wavy", "Long and wavy"), o("fringe", "Bob with a fringe"), o("ponytail", "Ponytail"), o("bun", "Up in a bun"), o("none", "Shaved")],
+    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved")],
   },
 };
 
