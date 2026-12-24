@@ -51,7 +51,7 @@ export const COLOURS = [
 ];
 export const SKINS = [
   c("snow", "Snow", "#f1d8cc"),
-  c("porcelain", "Porcelain", "#edc9b4"), c("fair", "Fair", "#e3b498"), c("light", "Light", "#d6a07f"), c("olive", "Olive", "#c08c66"), c("golden", "Golden", "#d8a57d"), c("tan", "Tan", "#a87450"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
+  c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d8a98e"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
 ];
 export const HAIR_COLOURS = [
   c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#6b2d1a"), c("ginger", "Ginger", "#a2532a"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
@@ -59,8 +59,12 @@ export const HAIR_COLOURS = [
 export const EYE_COLOURS = [
   c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#4f9a5e"), c("crimson", "Crimson", "#6e0f19"),
 ];
+/** Make-up: look.paint = { liner, shadow, lashes, lips, cheeks: 0..1, lipColour, shadowColour }. What is left out follows look.makeup (0..1), one amount for all. */
+export const PAINT = [o("liner", "Eyeliner"), o("shadow", "Eye shadow"), o("lashes", "Mascara"), o("lips", "Lipstick"), o("cheeks", "Blusher")];
+export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#5c1422"), c("brown", "Brown", "#74402f")];
+export const LID_COLOURS = [c("taupe", "Taupe", "#80604f"), c("bronze", "Bronze", "#7c4e2c"), c("smoke", "Smoke", "#332e30"), c("plum", "Plum", "#5a3343"), c("gold", "Gold", "#a98048"), c("sage", "Sage", "#5e6a52"), c("navy", "Navy", "#2b3550")];
 export const DEFAULT_LOOK = {
-  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .30, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .35, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
+  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];

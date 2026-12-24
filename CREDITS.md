@@ -16,6 +16,16 @@ What this scene maker uses that others made.
 
 Line to show beside the X-ray: *Anatomy: BodyParts3D, © 2008 Life Science Integrated Database Center, CC BY-SA 2.1 JP (changed).*
 
+## The people
+
+| What | From | Licence |
+|---|---|---|
+| The two people: the shape of their bodies and faces, their sliders, the movements of the face | [MB-Lab](https://github.com/animate1978/MB-Lab), mixed and changed for this maker | AGPL-3.0 |
+| The bones and how the skin follows them | [MakeHuman](https://github.com/makehumancommunity/makehuman) | CC0 |
+| Lines on hands and lips that the skin pictures begin from | [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2) data | CC0 |
+
+Their clothes, skin pictures and make-up are our own. Nobody is made to look like a real person, and nothing is copied from a photo of one. All are adults.
+
 ## The hairstyles
 
 Original work, grown, combed and painted by our own code. No outside pictures, models, scans or hair packs were used.
