@@ -182,6 +182,7 @@ const tensionAtStart = (night) => {
 };
 
 // --- One night, beat by beat ---------------------------------------------------------------------------
+// (The scene's own protection is only the newest setting: each beat says what it was played with, so one put on later never covers what came before it.)
 const atStart = (night) => {
   const tension = tensionAtStart(night);
   return {
@@ -189,7 +190,7 @@ const atStart = (night) => {
     women: night.women.map((woman) => ({ name: woman.name, at: woman.startsAt, finishes: 0, soft: 0, part: "", stopped: false, comfort: woman.comfort, inside: false, fill: fillOn(woman.keep, night.day), swallowed: 0, anal: 0, found: woman.spotWas, pace: woman.keep?.known?.pace === true, closeness: woman.spotWas || woman.keep?.known?.closeness === true, tried: [...woman.tried], lasted: false })),
     tension: tension.at, why: tension.why, cream: 0, load: loadOn(night.him, night.day), emptied: false,
     closeness: closenessOf(night.scene.closeness) || "close", pace: paceOf(night.scene.pace) || "steady", position: beatsOf(night.scene).length ? "" : night.positions.get(fold(night.scene.position))?.name || "", whom: night.names[0],
-    friction: 0, key: "", out: [], presses: 0, lasted: false, over: false, condom: night.scene.protection === "used", last: { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null },
+    friction: 0, key: "", out: [], presses: 0, lasted: false, over: false, condom: !beatsOf(night.scene).length && night.scene.protection === "used", last: { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null },
   };
 };
 export const creamStage = (at) => (at > 0 ? SUMS.cream.stages.filter((from) => at >= from).length : 0);
@@ -448,7 +449,7 @@ const howFor = (night, was, asked, given) => {
   const finish = finishAsked(asked), practice = finish && night.bedroom.practices.find((entry) => entry.finish && same(entry.name, finish));
   if (finish && !how.where) how.where = practice ? whereOf(practice) : isSex(night, how.position) ? "inside" : "elsewhere";
   if (how.where) delete how.held;
-  if (usedIn({ asked, how }, was.condom)) how.protection = "used"; else delete how.protection;
+  if (usedIn({ asked, how }, ["used", "none"].includes(night.scene.protection) ? night.scene.protection === "used" : was.condom)) how.protection = "used"; else if (was.condom) how.protection = "none"; else delete how.protection;
   return howOf(how);
 };
 const tensionWord = (at) => (at >= 0.66 ? "very high" : at >= 0.33 ? "high" : "");
