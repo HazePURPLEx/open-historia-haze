@@ -35,22 +35,21 @@ export const DOCK_GAP_REM = 0.75;
 const DOCK_SLACK_REM = 0.65;
 
 // Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
-// Household (household.jsx) after it, in a game that keeps the household's records (runtime/household.js).
+// People (people/PeopleScreen.jsx) after it, in a game that keeps anybody or his character sheet: also on a phone, where he is one person.
 // And Character (character.jsx), in a game that keeps the player's character sheet (runtime/character.js).
-// And the Inner Circle (circle.jsx), in a game that keeps one or keeps the character sheet (runtime/circle.js).
 // And Government (government.jsx), after Laws, in a game that keeps any institution (runtime/government.js).
 // And Power (power/PowerScreen.jsx) in place of Laws and Government, in a game played as one person.
 // And Science (science.jsx), on every desktop dock.
 // And the Week Planner (weekPlanner.jsx), wherever the player's own screens are.
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "power", "household", "character", "circle", "week", "science", "notifications"];
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "power", "people", "character", "week", "science", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
-export const dockLaunchers = ({ social = true, laws = true, government = false, household = false, character = false, circle = false, week = false, science = laws, power = false, diplomacy = true } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (diplomacy || (launcher !== "chat" && launcher !== "notifications")) && (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "power" || power) && (launcher !== "household" || household) && (launcher !== "character" || character) && (launcher !== "circle" || circle) && (launcher !== "week" || week) && (launcher !== "science" || science));
+export const dockLaunchers = ({ social = true, laws = true, government = false, people = false, character = false, week = false, science = laws, power = false, diplomacy = true } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (diplomacy || (launcher !== "chat" && launcher !== "notifications")) && (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "power" || power) && (launcher !== "character" || character) && (launcher !== "people" || people) && (launcher !== "week" || week) && (launcher !== "science" || science));
 
 // Where he is one person his phone holds every conversation, and there is no Diplomacy panel and no bell beside it ("just
 // disable the diplomacy screen all together so it only uses the phone", HazePURPLEx, 2026-12-16; runtime/phoneChats.js).
@@ -60,8 +59,8 @@ export const usesPhoneForChats = (world) => keepsPerson(world) && !inSharedGame(
 // Whether the dock shows the Government: a game with any institution.
 export const showsGovernment = (world) => keepsGovernment(world);
 
-// Whether the dock shows the Inner Circle: a game with anyone on it, or one that keeps the character sheet.
-export const showsCircle = (world) => keepsCircle(world) || keepsCharacter(world);
+// Whether the dock shows People: a game with anyone in it, one that keeps the household's records, or one that keeps the character sheet.
+export const showsPeople = (world) => keepsCircle(world) || keepsHousehold(world) || keepsCharacter(world);
 
 // Sums of tenths are not exact in floating point (0.65 + 3 × 4.05 is
 // 12.799999999999999); the styles get them rounded to the thousandth.
@@ -104,9 +103,8 @@ export const useDockGeometry = () => {
     // The player's own screens in every game (the Personal screens feature), not only once their records exist.
     const personal = isFeatureEnabled(features, "personalScreens");
     const mobile = useIsMobile();
-    const household = useRuntimeState("world", keepsHousehold);
+    const people = useRuntimeState("world", showsPeople);
     const character = useRuntimeState("world", showsCharacter);
-    const circle = useRuntimeState("world", showsCircle);
     const government = useRuntimeState("world", showsGovernment);
     // A one-person game (runtime/person.js keepsPerson, e.g. "Fate") has his phone in Rostra's place (phone.jsx), and
     // has it whether or not the network itself is on ("Replace the rostra", HazePURPLEx, 2026-12-12).
@@ -114,7 +112,7 @@ export const useDockGeometry = () => {
     const diplomacy = !useRuntimeState("world", usesPhoneForChats);
     // ("One Power button on the bar replaces Government and Laws": politics-rework/plan.md, which he said yes to on 2026-12-22.)
     const power = useRuntimeState("world", usesPhoneForChats);
-    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile && !power, power: !mobile && power, science: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile, week: personal && !mobile, government: (government || personal) && !mobile && !power });
+    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile && !power, power: !mobile && power, science: !mobile, people: people || personal ? !mobile || power : false, character: (character || personal) && !mobile, week: personal && !mobile, government: (government || personal) && !mobile && !power });
     return { launchers, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

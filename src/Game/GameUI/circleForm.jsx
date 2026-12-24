@@ -4,7 +4,7 @@
 // one who works for him, the secret's own boxes of a secret girlfriend, a species of one who is not human. A box no
 // longer asked (how things stand between them) still shows where it was filled in, so nothing written is hidden.
 // The card (runtime/circle.js) keeps most of it; her looks and who she is are her profile's, and a girlfriend's secret
-// her girlfriend record's (runtime/household.js): circle.jsx writes each where it belongs.
+// her girlfriend record's (runtime/household.js): people/useRecords.js writes each where it belongs.
 
 import React, { useState } from "react";
 import { ageOn, normalizeBorn } from "../../runtime/ages.js";

@@ -15,11 +15,15 @@ const theOne = (rows, { id, name }) => (clean(id) && list(rows).find((row) => cl
 const FINDS = {
   // Somebody he knows has a page of their own; somebody in power, where they are in power (`country`).
   person: (world, link, { date }) => {
-    const known = theOne(world?.circle?.people, link) || theOne(world?.household?.people, link);
-    if (known) return { screen: "circle", name: clean(known.name) };
+    const known = theOne(world?.circle?.people, link) || ["brides", "girlfriends", "contacts", "lovers"].map((kept) => theOne(world?.household?.[kept], { name: link.name })).find(Boolean);
+    if (known) return { screen: "people", person: clean(known.name) };
     const inPower = clean(link.country) && theOne(castOf(clean(link.country), date), link);
     return inPower ? { screen: "power", place: clean(link.country), tab: "politicians", person: inPower.id } : null;
   },
+  // Where somebody is in power, whether he knows them or not.
+  office: (world, link, { date }) => { const politician = theOne(castOf(clean(link.country), date), link); return politician ? { screen: "power", place: clean(link.country), tab: "politicians", person: politician.id } : null; },
+  followers: () => ({ screen: "people", tab: "followers" }),
+  week: () => ({ screen: "week" }),
   // A company he runs himself, and one of the group's.
   company: (world, link) => {
     if (theOne(world?.ventures?.ventures, link)) return { screen: "character", tab: "ventures" };

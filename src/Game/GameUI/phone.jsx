@@ -132,7 +132,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
     if (isOpen && openWith?.author) { 
       const author = resolveTextName(latestWorld.current, openWith.author);
       setTextPerson({ author, role: openWith.role || cardRoleOf(findPerson(normalizeCircle(latestWorld.current.circle), author, { loose: false })), draft: openWith.draft || "", fromDraft: openWith.fromDraft || "" });
-      setScreen("text");
+      setScreen(openWith.call ? "call" : "text");
     }
   }, [isOpen, openWith]);
   const unreadMessages = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
@@ -302,7 +302,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
 
         {screen === "bank" && <BankApp world={world} date={gameDate} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp world={world} today={gameDate} onHome={() => setScreen("home")} />}
-        {screen === "contacts" && <ContactsApp key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage={!isMobile} onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
+        {screen === "contacts" && <ContactsApp key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
         {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.draft || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} world={world} date={gameDate} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} onCall={() => callPerson({ author: textPerson.author, role: textPerson.role })} />}
         {screen === "call" && textPerson && <CallScreen key={textPerson.author} person={textPerson} phone={phone} onEnd={() => setScreen("text")} />}
         {screen === "newgroup" && <NewGroup people={reachablePeople(world)} onMade={(id) => { setGroupId(id); setScreen("group"); }} onBack={() => setScreen("messages")} />}
@@ -432,7 +432,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   useEffect(() => {
     const text = (event) => {
       if (!event?.detail?.author) return;
-      setOpenWith({ author: event.detail.author, role: event.detail.role || "", draft: event.detail.draft || "", fromDraft: event.detail.fromDraft || "" });
+      setOpenWith({ author: event.detail.author, role: event.detail.role || "", draft: event.detail.draft || "", fromDraft: event.detail.fromDraft || "", call: event.detail.call === true });
       setHasOpened(true);
       if (!isOpen) onToggle();
     };

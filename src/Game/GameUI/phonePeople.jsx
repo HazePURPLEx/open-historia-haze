@@ -1,7 +1,7 @@
 /*! Open Historia — his phone's Contacts and Memories © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Everyone on his cards by what they are to him, each opening a card of their own: how they get on, how they met, their
 // next plan together, and what he can do from there. Memories is him and one person over time (phoneLife.js memoriesOf).
-// Their full page is the Inner Circle's (circle.jsx), which changes it.
+// Their full page is on People (people/PersonPage.jsx), which changes it.
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";

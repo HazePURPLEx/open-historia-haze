@@ -81,11 +81,11 @@ test("its changes are told in the history of changes", () => {
   for (const note of ["Bedroom: rules changed", "Bedroom: how scenes are played changed", "Bedroom: + voice Voice A", "Bedroom: + practice Practice One"]) assert.ok(notes.includes(note), notes.join("; "));
 });
 
-test("wired in: his other chats hear the everyday voices, the tab is in the Household panel", () => {
+test("wired in: his other chats hear the everyday voices, its page is on People", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../Game/AI/main.jsx"), /everydayVoicesBlock\(worldData\?\.household\?\.bedroom/);
   assert.match(read("../Game/AI/gameplay.js"), /everydayVoicesBlock\(bundle\.world\?\.household\?\.bedroom/);
-  assert.match(read("../Game/GameUI/household.jsx"), /\["bedroom", "Bedroom"\]/);
+  assert.match(read("../Game/GameUI/people/PeopleScreen.jsx"), /<BedroomTab /);
 });
 
 test("a scenario that retires its log's keeper: one keeper keeps all of it, and [NIGHT LOG] files as [FOR SCARLET] did", async () => {

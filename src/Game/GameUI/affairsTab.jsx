@@ -9,21 +9,10 @@ import React, { useMemo, useState } from "react";
 import { affairsOf, ageAt } from "../../runtime/affairs.js";
 import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord } from "../../runtime/household.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { action, card, field, pill, soft } from "./circleKit.jsx";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const faint = { color: "rgba(255,255,255,0.4)" };
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
 const ledgerCard = { background: "rgba(20,184,166,0.05)", border: "1px solid rgba(20,184,166,0.35)", borderRadius: "12px", marginBottom: "0.8rem", padding: "0.7rem 0.8rem" };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.55rem", width: "100%" };
-const action = (tone = "plain") => ({
-  background: "transparent", border: "none", color: tone === "danger" ? "#fca5a5" : tone === "go" ? "#5eead4" : "rgba(255,255,255,0.7)",
-  cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, padding: "0.15rem 0.35rem",
-});
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))", borderRadius: "999px", color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, padding: "0.3rem 0.75rem", whiteSpace: "nowrap",
-});
 const STATUS_TONE = { ongoing: "#4ade80", paused: "#fbbf24", ended: "#9ca3af", "found out": "#f87171" };
 const STATUS_LABEL = { ongoing: "Ongoing", paused: "Paused", ended: "Ended", "found out": "Found out" };
 const VOICE_TONE = { warlord: "#f87171", architect: "#2dd4bf", paragon: "#93c5fd" };

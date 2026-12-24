@@ -91,7 +91,7 @@ test("every writer enters its changes in the history, and replies show theirs", 
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   // Named for what wrote them: a Scene, an Intervene or a time skip (review, 2026-12-10).
   assert.match(gameplay, /const recordSource = result\.mode === "interactive" \? "Scene" : reveal === "shown" \? "Intervene" : "Time skip";\n\s*worldWithImpacts = withRecordChange\(baseWorld, worldWithImpacts, \{\n\s*source: recordSource, undoable: false/);
-  for (const [file, source] of [["household.jsx", "You (Household)"], ["character.jsx", "You (Character sheet)"], ["science.jsx", "You (Science)"]]) {
+  for (const [file, source] of [["people/useRecords.js", "You (Household)"], ["people/useRecords.js", "You (Inner Circle)"], ["character.jsx", "You (Character sheet)"], ["science.jsx", "You (Science)"]]) {
     assert.ok(readFileSync(new URL(`../Game/GameUI/${file}`, import.meta.url), "utf8").includes(`source: "${source}"`), file);
   }
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");

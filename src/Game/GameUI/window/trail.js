@@ -44,6 +44,8 @@ export const standAt = (spot) => {
   arriving = false;
   set(spot, behind);
 };
+// Another page of the same window, chosen from its menu: what he came through inside it is behind him no more.
+export const afresh = (screen) => { let behind = state.behind; while (behind.length && behind.at(-1).screen === screen) behind = behind.slice(0, -1); set(state.now, behind); };
 // The window of a screen is shut: by him, or as a name in it opened another.
 export const leave = (screen) => { if (state.now?.screen === screen) set(null, arriving ? state.behind : []); };
 export const whereHeIs = read;

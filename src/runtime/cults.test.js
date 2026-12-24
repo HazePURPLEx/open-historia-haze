@@ -96,9 +96,9 @@ test("the tab's edits, and the history of changes", () => {
   assert.ok(notes.includes("The Order of the Rose: Ana Bud → Rose") && notes.includes("The Sun Choir: duties changed"), notes.join("; "));
 });
 
-test("wired in: the Household's Cults tab, a cult's channel files its members, a time skip is told the public ones", () => {
+test("wired in: People's page of followers, a cult's channel files its members, a time skip is told the public ones", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-  assert.match(read("../Game/GameUI/household.jsx"), /\["cults", "Cults"\]/);
+  assert.match(read("../Game/GameUI/people/PeopleScreen.jsx"), /<CultsTab /);
   assert.match(read("../Game/AI/householdFiling.js"), /cult: !advisor && ownCult \? ownCult\.name : ""/);
   assert.match(read("../Game/AI/gameplay.js"), /skipCultsBlock\(world\.household/);
 });

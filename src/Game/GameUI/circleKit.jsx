@@ -1,41 +1,15 @@
 /*! Open Historia — what the Inner Circle's parts share © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The looks and words of the Inner Circle's list, pages and form (circle.jsx, circleForm.jsx), and the two records of
+// The looks and words that People's pages, forms and lists share (people/, circleForm.jsx, household.jsx), and the two records of
 // the household it reads with a card: her profile, and her girlfriend or Bride record. Never purple, never a gradient.
 
-export const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-export const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-export const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-export const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
+// (The one window's own colours, window/window.css: warm white on near black, and gold for what is chosen.)
+export const soft = { color: "#bfc5cb", fontSize: "0.86rem", lineHeight: 1.5 };
+export const field = { background: "rgba(0,0,0,0.3)", border: "1px solid rgba(244,241,234,0.2)", borderRadius: "9px", boxSizing: "border-box", color: "#f4f1ea", fontFamily: "inherit", fontSize: "0.92rem", minHeight: "2.6rem", padding: "0.5rem 0.7rem", width: "100%" };
+export const pill = (active = false) => ({ background: active ? "#d6a54b" : "transparent", border: `1px solid ${active ? "#d6a54b" : "rgba(244,241,234,0.3)"}`, borderRadius: "999px", color: active ? "#14181c" : "#f4f1ea", cursor: "pointer", fontFamily: "inherit", fontSize: "0.88rem", fontWeight: 700, minHeight: "2.5rem", padding: "0.4rem 1rem", whiteSpace: "nowrap" });
+export const action = (tone = "plain") => ({ background: "transparent", border: "none", color: tone === "danger" ? "#f28b82" : "#d6a54b", cursor: "pointer", fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 600, minHeight: "2.4rem", padding: "0.2rem 0.4rem" });
+export const card = { background: "rgba(244,241,234,0.035)", border: "1px solid rgba(244,241,234,0.12)", borderRadius: "13px", marginBottom: "0.6rem", padding: "0.8rem 1rem" };
+// A name that opens their page.
+export const nameLink = { background: "transparent", border: "none", color: "#f0cd8b", cursor: "pointer", fontFamily: "inherit", fontSize: "0.98rem", fontWeight: 700, padding: 0, textAlign: "left", textDecoration: "underline", textDecorationColor: "rgba(240,205,139,0.45)", textUnderlineOffset: "3px" };
 export const badge = (tone, extra = {}) => ({ background: "rgba(255,255,255,0.05)", border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.64rem", fontWeight: 700, padding: "0.08rem 0.5rem", whiteSpace: "nowrap", ...extra });
 
 // A status's word and colour: the well, the hurt, the gone.

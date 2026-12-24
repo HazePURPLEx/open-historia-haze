@@ -912,8 +912,10 @@ const Main = ({
       }
       // (The map is under them all: window/openSpot.js.)
       if (panel === "map") { setActiveBottomPanel(null); return; }
-      if (!["character", "circle", "household", "week", "power"].includes(panel)) return;
-      setActiveBottomPanel(panel);
+      // (The Inner Circle and the Household are People now: people/PeopleScreen.jsx.)
+      const open = panel === "circle" || panel === "household" ? "people" : panel;
+      if (!["character", "people", "week", "power"].includes(open)) return;
+      setActiveBottomPanel(open);
     };
     window.addEventListener("oh:open-panel", openPanel);
     return () => window.removeEventListener("oh:open-panel", openPanel);

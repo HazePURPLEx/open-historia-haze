@@ -6,7 +6,7 @@ import { addGameDays } from "../../runtime/gameDates.js";
 
 const stack = { display:"grid", gap:"0.55rem", minWidth:0, overflowWrap:"anywhere" };
 const row = { display:"flex", flexWrap:"wrap", gap:"0.45rem", alignItems:"center" };
-export function PersonalLife({ circle, household, date, act, busy, styles, world }) {
+export function PersonalLife({ circle, household, date, act, busy, styles, world, only = "" }) {
   const [id,setId] = useState("");
   const people = circle.people.filter(p => p.status === "active");
   const person = people.find(p => p.id === id) || people.find(p => lifeOf(household,p).projects.length) || people[0];
@@ -20,11 +20,11 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
     send({ type, ...Object.fromEntries(new FormData(e.currentTarget)) });
   };
   return <fieldset disabled={busy} style={{ ...stack, border:0, padding:0 }}>
-    <label style={stack}>Whose plans?
+    {!only && <label style={stack}>Whose plans?
       <select style={field} value={person.id} onChange={e => setId(e.target.value)}>
         {people.map(p => <option key={p.id} value={p.id}>{p.name} · {p.title || p.stage || p.group}</option>)}
       </select>
-    </label>
+    </label>}
     <div key={person.id} style={stack}>
       <div style={row}><span>Trust gained · {r.trust}</span><span>Affection gained · {r.affection}</span><span>Plans kept · {r.kept}</span></div>
       {person.loyalty && <div>Loyalty · {person.loyalty}</div>}
