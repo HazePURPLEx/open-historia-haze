@@ -4,7 +4,7 @@
 //   x.show(1); each frame x.update(dt) after the bones are set; x.at(raycaster) -> { key, name, says } or null; x.dispose()
 // It is fitted to whoever it is given by their own `rest`, `mouth` and `eyes` and the outside of their body as it is now, so no size or pose is special.
 // Long bones run from joint to joint; the spine, the ribs and what is behind them bend with the back.
-import { Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Raycaster, ShaderMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, EqualDepth, GreaterDepth, FrontSide } from "three";
+import { Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Raycaster, ShaderMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, DoubleSide, EqualDepth, GreaterDepth, FrontSide } from "three";
 import { openPack } from "./data.js";
 import { skinned } from "./skeleton.js";
 import { MUSCLES, MUSCLEF, MUSCLEV, fitMuscles, loadMuscles, muscleGeometry } from "./muscles.js";
@@ -123,7 +123,7 @@ const fit = (person, meta) => {
   const up = line([[.70, hip.y - .12 * k * low], [M["hip.L"].y, hip.y], [.936, hip.y + (sc.y - hip.y) * .222], [1.084, hip.y + (sc.y - hip.y) * .508], [M["sc.L"].y, sc.y], [S.C7[0], sc.y + (nape.y - sc.y) * .72], [S.C1[0], top], [1.6, top + .12 * k]]);
   const tip = line(Object.values(S).map((v) => [v[0], v[2]]).sort((a, b) => a[0] - b[0])), chest = up(1.24), flesh = .011 + .5 * Math.max(0, of("side", up(1.10)) - .135 * k), back = (y) => of("back", up(y), .06) + .009;
   const deep = clamp((of("front", chest) - .013 - back(1.24)) / (.203 - tip(1.24)), .8, 1.3), wide = clamp((of("side", up(1.15), .03) - .016 - Math.min(.05, flesh) * .5) / .1365, .8, 1.32), hips = hipAt / M["hip.L"].x, thin = k * (her ? .95 : 1);
-  const over = line([[.80, hips], [.96, mix(hips, wide, .35)], [1.10, wide], [1.26, wide], [1.36, mix(wide, thin, .6)], [1.42, thin], [1.6, thin]]), into = (y) => mix(deep, thin, soft(1.33, 1.43, y));
+  const crest = Math.min(mix(hips, wide, .35), (of("side", up(.94), .03) - .013 * k) / .132), over = line([[.80, Math.min(hips, crest * 1.02)], [.94, crest], [.99, mix(crest, wide, .4)], [1.10, wide], [1.26, wide], [1.36, mix(wide, thin, .6)], [1.42, thin], [1.6, thin]]), into = (y) => mix(deep, thin, soft(1.33, 1.43, y));
   const legs = (y) => 1 - soft(.86, 1.02, y);                          // how much of it goes with the hip joints
   const trunk = (x, y, z, o) => {
     let sx = over(y); if (her && y < .82) sx *= 1 + .10 * soft(.82, .76, y);
@@ -199,7 +199,7 @@ const VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
 attribute vec4 tint; attribute vec3 air; attribute float beat, veil; attribute vec3 middle;
-uniform float breath, pulse; varying vec3 vN, vV; varying vec4 vT; varying float vC; varying vec3 vP;
+uniform float breath, pulse, back; varying vec3 vN, vV; varying vec4 vT; varying float vC; varying vec3 vP;
 void main() {
   #include <skinbase_vertex>
   vec3 objectNormal = normal;
@@ -207,6 +207,7 @@ void main() {
   vec3 transformed = position + air * breath + (middle - position) * beat * pulse; vP = position;
   #include <skinning_vertex>
   vec4 at = modelViewMatrix * vec4(transformed, 1.); vV = -at.xyz; vN = normalMatrix * objectNormal; vT = tint; vC = veil; gl_Position = projectionMatrix * at;
+  if (back > 0.) { vec4 far = projectionMatrix * vec4(at.xyz * (1. + back / length(at.xyz)), 1.); gl_Position.z = far.z / far.w * gl_Position.w; } // (no bone stands in front of the muscle that lies on it)
 }`;
 const FRAG = /* glsl */`
 #include <common>
@@ -281,7 +282,7 @@ class Inside {
   constructor(lib, person, kind, part = null) {
     this.lib = lib; this.part = part; if (!part) lib.all.add(this); this.person = person; this.key = KINDS[kind] ? kind : "human"; this.kind = KINDS[this.key]; this.twins = new Map(); this.parts = new Map(); this.want = this.k = 0; this.time = Math.random() * 3; this.faded = new Map();
     this.root = new Group(); this.root.name = "inside"; this.root.visible = false; this.root.userData.inside = true; person.root.add(this.root);
-    this.u = { breath: { value: 0 }, pulse: { value: 0 }, show: { value: 0 }, organs: { value: 1 }, muscles: { value: 0 }, eyes: { value: 1 }, gape: { value: 0 }, hinge: { value: new Vector3() } }; this.levels = { layer: "organs", organs: 1, muscles: 0 }; this.meshes = []; this.organs = []; this.#build();
+    this.u = { breath: { value: 0 }, pulse: { value: 0 }, show: { value: 0 }, organs: { value: 1 }, muscles: { value: 0 }, eyes: { value: 1 }, back: { value: 0 }, gape: { value: 0 }, hinge: { value: new Vector3() } }; this.levels = { layer: "organs", organs: 1, muscles: 0 }; this.meshes = []; this.organs = []; this.#build();
   }
   #material(clear, wet, extra = {}, amount = { value: 1 }) { return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, clear: { value: clear }, wet: { value: wet }, amount, through: this.u.organs }, transparent: true, toneMapped: false, ...extra }); }
   #mesh(g, mat, order) { const m = new SkinnedMesh(g, mat); m.bind(this.skeleton, new Matrix4()); m.frustumCulled = false; m.renderOrder = order; m.userData.inside = true; this.root.add(m); this.meshes.push(m); return m; }
@@ -319,7 +320,7 @@ class Inside {
   #muscle() {
     const { part, person } = this, whose = part ? part.of : this, data = whose.flesh; if (!data || this.kind.muscles === null) return; const fitted = whose.#fleshed(data), off = person.off ?? null; if (this.muscled && this.muscled.fit === fitted && this.muscled.off === off) return;
     const g = muscleGeometry(fitted, (b) => this.#there({}, b), part && { ...part, index: Object.fromEntries(part.sk.bones.map((b, i) => [b.name, i])) }); this.u.hinge.value.copy(this.#fitted().struts.find((s) => s.name === "jaw")?.hinge ?? this.u.hinge.value);
-    if (!this.muscled) { const sk = part ? part.sk : person.skeleton, make = (mat, order) => { mat.onBeforeCompile = skinned; const m = new SkinnedMesh(g, mat); m.bind(sk, new Matrix4()); m.frustumCulled = false; m.renderOrder = order; m.userData.inside = true; this.root.add(m); return m; }, base = { vertexShader: MUSCLEV, uniforms: { ...this.u, amount: this.u.muscles }, transparent: true, toneMapped: false }; this.muscled = { meshes: [make(new ShaderMaterial({ ...base, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", colorWrite: false }), 52), make(new ShaderMaterial({ ...base, fragmentShader: MUSCLEF, depthFunc: EqualDepth, depthWrite: false }), 53)] }; }
+    if (!this.muscled) { const sk = part ? part.sk : person.skeleton, make = (mat, order) => { mat.onBeforeCompile = skinned; const m = new SkinnedMesh(g, mat); m.bind(sk, new Matrix4()); m.frustumCulled = false; m.renderOrder = order; m.userData.inside = true; this.root.add(m); return m; }, base = { vertexShader: MUSCLEV, uniforms: { ...this.u, amount: this.u.muscles }, transparent: true, toneMapped: false, side: DoubleSide }; this.muscled = { meshes: [make(new ShaderMaterial({ ...base, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", colorWrite: false }), 52), make(new ShaderMaterial({ ...base, fragmentShader: MUSCLEF, depthFunc: EqualDepth, depthWrite: false }), 53)] }; }
     else { this.muscled.g.dispose(); for (const m of this.muscled.meshes) m.geometry = g; } Object.assign(this.muscled, { g, fit: fitted, off });
   }
   /** The farthest organ is drawn first: worked out from where the camera was in the last picture. */
@@ -422,7 +423,7 @@ class Inside {
     if (this.gone) return; const s = 3.2 * dt; this.k += clamp(this.want - this.k, -s, s); const k = this.k, on = k > 0; if (!on && !this.root.visible) return;
     if (on && !this.part) { if (this.version !== this.person.version || this.off !== (this.person.off ?? null)) this.#build(); else if (this.wore !== this.person.worn?.under?.key) this.#glass(); }
     const L = this.levels, u = this.u; if (!this.part) { const to = (v, w) => v + clamp(w - v, -s, s), now = this.k <= 0 || this.k >= 1 && s === 0 && !L.begun; L.begun = on; if (now) { L.organs = +(L.layer === "organs"); L.muscles = +(L.layer === "muscles"); } else { L.organs = to(L.organs, +(L.layer === "organs")); L.muscles = to(L.muscles, +(L.layer === "muscles")); } }
-    if (on && L.muscles > 0) { if (!this.part || this.part.of.flesh) this.#muscle(); else { this.part.of.flesh = this.lib.flesh; this.#muscle(); } } u.organs.value = L.organs; u.muscles.value = L.muscles; u.eyes.value = Math.max(L.organs, L.muscles); u.gape.value = clamp(this.person.face?.open || 0, 0, 1) * .30;
+    if (on && L.muscles > 0) { if (!this.part || this.part.of.flesh) this.#muscle(); else { this.part.of.flesh = this.lib.flesh; this.#muscle(); } } u.organs.value = L.organs; u.muscles.value = L.muscles; u.back.value = .011 * L.muscles; u.eyes.value = Math.max(L.organs, L.muscles); u.gape.value = clamp(this.person.face?.open || 0, 0, 1) * .30;
     for (const o of this.organs) { const show = (o.key === "eyes" ? u.eyes.value : L.organs) > 0; for (const m of o.meshes) m.visible = show; } for (const m of this.muscled?.meshes ?? []) m.visible = L.muscles > 0;
     this.root.visible = on; if (!this.part) { this.#fade(k); this.#more(k); for (const x of this.parts.values()) if (x) { x.want = x.k = k; x.time = this.time; x.update(dt); } } this.u.show.value = k; this.time += dt; const { heart, breaths } = this.kind;
     const b = (this.time * breaths / 60) % 1; this.u.breath.value = b < .42 ? soft(0, .42, b) : 1 - soft(.42, .92, b);

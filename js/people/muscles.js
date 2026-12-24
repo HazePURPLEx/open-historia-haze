@@ -63,7 +63,8 @@ const CELL = .03, SPAN = 128, cellOf = (x, y, z) => (Math.floor(x / CELL) + 8) +
 const skinOf = (person) => {
   const P = [], N = [], SI = [], SW = [], cells = new Map(), names = person.skeleton.bones.map((b) => b.name), add = (m) => {
     if (!m?.geometry) return; const g = m.geometry.attributes, p = g.position, n = g.normal, si = g.skinIndex, sw = g.skinWeight, to = m.skeleton === person.skeleton ? null : m.skeleton.bones.map((b) => names.indexOf(b.name));
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < -.012) continue; const y = p.getY(i), z = p.getZ(i), k = P.length / 3; P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); for (let c = 0; c < 4; c++) { const b = si.getComponent(i, c); SI.push(to ? to[b] : b); SW.push(sw.getComponent(i, c)); } const at = cellOf(x, y, z), l = cells.get(at); if (l) l.push(k); else cells.set(at, [k]); }
+    const hem = m === person.worn?.under?.mesh, hip = person.rest["upperleg01.L"].head;   // (a hem's own edge faces along the skin, not away from it)
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < -.012) continue; const y = p.getY(i), z = p.getZ(i); if (hem) { const a = y < hip[1] ? x - hip[0] : x, b = z - hip[2]; if (a * n.getX(i) + b * n.getZ(i) < .55 * Math.hypot(a, b)) continue; } const k = P.length / 3; P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); for (let c = 0; c < 4; c++) { const b = si.getComponent(i, c); SI.push(to ? to[b] : b); SW.push(sw.getComponent(i, c)); } const at = cellOf(x, y, z), l = cells.get(at); if (l) l.push(k); else cells.set(at, [k]); }
   };
   add(person.body); add(person.head); add(person.worn?.under?.mesh); return { P, N, SI, SW, cells, names };
 };
@@ -126,11 +127,11 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 void main() {
   vec3 n = normalize(vN), v = normalize(vV); if (!gl_FrontFacing) n = -n; float o = vL.x, t = vL.y;
   float px = length(fwidth(vS.xy)), fine = 1. - smoothstep(.0005, .0014, px), mid = 1. - smoothstep(.0014, .0045, px);
-  float a = n3(vec3(vS.xy * 820., vS.z * 26.)), b = n3(vec3(vS.xy * 300. + 9., vS.z * 9.)), c = n3(vec3(vS.xy * 95. + 31., vS.z * 4.)), h = (a - .5) * .5 * fine + (b - .5) * .8 * mid + (c - .5) * .35;
+  float a = n3(vec3(vS.xy * 820., vS.z * 9.)), b = n3(vec3(vS.xy * 300. + 9., vS.z * 3.5)), c = n3(vec3(vS.xy * 95. + 31., vS.z * 2.)), h = (a - .5) * .5 * fine + (b - .5) * .8 * mid + (c - .5) * .35;
   vec3 px3 = dFdx(-vV), py3 = dFdy(-vV); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(py3, n), r2 = cross(n, px3); float det = dot(px3, r1); n = normalize(abs(det) * n - .0011 * mix(1., .45, t) * sign(det) * (hx * r1 + hy * r2));
-  t = smoothstep(.12, .88, t + h * .34); vec3 red = mix(vec3(.150, .022, .018), vec3(.46, .098, .070), clamp(.52 + h * .95, 0., 1.)), pale = mix(vec3(.46, .36, .24), vec3(.80, .71, .56), clamp(.58 + h * .8, 0., 1.)), base = mix(red, pale, t);
+  t = smoothstep(.12, .88, t + h * .34); vec3 red = mix(vec3(.105, .014, .011), vec3(.385, .070, .046), clamp(.52 + h * .95, 0., 1.)), pale = mix(vec3(.46, .36, .24), vec3(.80, .71, .56), clamp(.58 + h * .8, 0., 1.)), base = mix(red, pale, t);
   float f = 1. - abs(dot(normalize(vN), v)), key = max(0., dot(n, normalize(vec3(-.45, .62, .64)))), low = max(0., dot(n, normalize(vec3(.75, -.1, .35)))), sky = .5 + .5 * n.y;
-  key = smoothstep(-.05, 1.05, key * .92 + .08 * n.z); vec3 lit = base * (vec3(1.06, 1., .93) * (.12 + 1.10 * key) * mix(.20, 1., o) + vec3(.62, .78, 1.) * (.18 * low + .16 * sky) * o * o) + base * base * .25 * (1. - o);
+  key = smoothstep(-.05, 1.05, key * .92 + .08 * n.z); vec3 lit = base * (vec3(1.06, 1., .93) * (.12 + 1.10 * key) * mix(.10, 1., o) + vec3(.62, .78, 1.) * (.18 * low + .16 * sky) * o * o) + base * base * .25 * (1. - o);
   vec3 half_ = normalize(normalize(vec3(-.45, .62, .64)) + v); lit += (.10 * pow(max(0., dot(n, half_)), 26.) + .035 * pow(max(0., dot(n, half_)), 7.)) * o * mix(vec3(1., .86, .80), vec3(1.), t);
   lit += mix(base * 1.3, vec3(.60, .74, .90), .35) * pow(f, 3.) * .28 * (.3 + .7 * o); gl_FragColor = vec4(lit, show * amount);
   #include <colorspace_fragment>
