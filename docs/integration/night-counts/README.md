@@ -23,7 +23,7 @@ Each way a night is told was run through the game's own filing (`endScene`'s ste
 | 13 | **"Most women at once" counted one who only watched.** | Those with a night in the log |
 | 14 | **The Advisor was told "Nights with him"** by times, not nights. | The number on her card |
 
-Right already, and tested: a scene ended by him, by itself or twice over; one where nothing happened, or cancelled (nothing filed); one undone; protection; a skip's nights; a daily arrangement, in one go or in pieces; a rename; the totals after three months.
+Right already, and run: a scene ended, and its end filed twice; one where nothing happened; one undone; protection; a skip's nights; a daily arrangement, in one go or in pieces; a rename; the totals after three months. Read in the code, not run: a scene that ends by itself (the same way out as one he ends) and a cancelled one (taken off the world, nothing filed). The steps `endScene` takes with the records were run one by one, not the running game.
 
 ## For whoever draws the book
 
