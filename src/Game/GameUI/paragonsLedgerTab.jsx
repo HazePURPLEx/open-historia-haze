@@ -156,7 +156,7 @@ const ParagonCard = ({ kind, record, sheet, world, discoveries, date, fmt, locke
     );
   }
   const identity = (name) => sheet.identities.some((entry) => entry.name.toLowerCase() === String(name || "").toLowerCase());
-  const credit = kind === "gift" ? (!record.credit ? "your own" : /^anon/i.test(record.credit) ? "nobody's: anonymous" : `${record.credit}${identity(record.credit) ? " (identity)" : ", fronting for him"}`) : "";
+  const credit = kind === "gift" ? (!record.credit ? "your own" : /^anon/i.test(record.credit) ? "nobody's: anonymous" : `${record.credit}${identity(record.credit) ? " (identity)" : ", fronting for you"}`) : "";
   const paying = kind === "gift" && (record.release === "patented" || record.release === "licensed") && record.royalty > 0;
   const live = ["released", "spreading", "changed the world"].includes(record.status);
   return (
