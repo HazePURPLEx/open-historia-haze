@@ -41,3 +41,12 @@ Advisor, as before). From the map the bar is 42 presses of Tab away.
 ## Tests
 `GameUI/window/bar.test.js` and 2,045 around it pass. Looked at in the running game at 1366 by 850, 390 by 780 and 360 by 640. **Not tried:** a real phone, the
 on-screen keyboard, a notch, his save, a real AI.
+
+## Tried again on 24 December, 11:15, with Space, Rostra's and the Advisor's new looks in it
+On `try/day-and-words`, at 390x780, 780x390 and 1366x850. Upright, Space with its pages, the Advisor and Rostra have nothing under anything and nothing out of reach. Put right:
+- **The open search lay over the switch between the maps** (on a computer too), and over the Advisor's box on a phone on its side. The switch makes way while it is open, and the search puts itself away when he opens something.
+- Space on a phone on its side: the places are one row to slide, where three rows covered the planets.
+
+![The search open, and put away as the Advisor opens](search-makes-way.jpg)
+
+**Left:** Rostra on a phone on its side has room for its own buttons and little of a post. The scene screen wasn't looked at: it is being made anew.

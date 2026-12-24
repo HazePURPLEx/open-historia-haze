@@ -23,4 +23,6 @@
   body:has(.oh-flat[data-card], [data-oh-map-sheet], .oh-events-workspace[data-open=true]) :is(.oh-bar-apart, [data-oh-over-map]) { visibility: hidden; }
   .oh-bar-apart .oh-bar-button[aria-pressed=true] { background: #2c281f; border-color: #d6a54b; }
 }
+/* (The search, open, reaches as far as the switch between the maps, which makes way till it shuts.) */
+@media (max-width: 1500px) { body:has([data-oh-searching]) [data-oh-map-switch] { visibility: hidden; } }
 @media (prefers-reduced-motion: no-preference) { .oh-bar-button { transition: background .12s ease, color .12s ease; } }

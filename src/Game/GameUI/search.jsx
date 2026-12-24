@@ -170,7 +170,8 @@ const localEntry = (place) => ({
 
 // `besideWarRoom`: the war room's button is standing beside the dock (main.jsx),
 // so Search begins beyond it. (Not on a phone, where that button is above the dock.)
-const Search = memo(({ mapRef, besideWarRoom = false }) => {
+// panel: what he has open. Opening one puts the search away, which would stand over it.
+const Search = memo(({ mapRef, besideWarRoom = false, panel = "" }) => {
   const isMobile = useIsMobile();
   // As wide as the launchers the game shows (Rostra can be switched off).
   const dock = useDockGeometry();
@@ -277,6 +278,10 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
     setRemote(NO_REMOTE_RESULTS);
     setSelectedIndex(-1);
   };
+
+  const shut = useRef(close);
+  useEffect(() => { shut.current = close; });
+  useEffect(() => { if (panel) shut.current(); }, [panel]);
 
   // On a phone, Back closes the open search rather than leaving the game.
   useBackToClose(expanded, close);
@@ -409,6 +414,7 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
   return (
     <div
       data-oh-over-map={expanded ? undefined : ""}
+      data-oh-searching={expanded ? "" : undefined}
       style={{
         position: "fixed",
         // Desktop: sits right of the launcher dock, level with the bottoms of

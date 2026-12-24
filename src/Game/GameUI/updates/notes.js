@@ -221,6 +221,7 @@ const NEW_UPDATES = [
         "Your phone is the whole screen on a phone, with room for every app.",
         "The map's buttons no longer lie on top of one another, so you can get back from the World map with one press.",
         "Actions are in Plan now, and your projects are in Science.",
+        "The search on the map no longer covers the map's buttons, and puts itself away when you open something.",
       ],
     }],
   },
