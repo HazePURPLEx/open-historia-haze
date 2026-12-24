@@ -135,13 +135,13 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = group ? madeFor(made, herName, "her") : her, own = ownPicture(scenes, picture, { him, her: herNow });
   const shown = making || busy === "end" ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
   // The two voices: at the peak his wants to let go and hers to wait, and pressing one does that; otherwise he follows what it says.
-  const said = voicesOf(beat, bedroom), follow = (voice) => send(`Follow ${voice.by}: ${voice.says}`);
+  const said = voicesOf(beat, bedroom), follow = (voice) => send(["Follow", `${voice.by}:`, voice.says].join(" "));
   const voices = [said.his ? { key: "his", ...said.his, does: edge ? "Let go" : `Follow ${said.his.name}`, go: () => (edge ? setAsking(true) : follow(said.his)) } : null,
     said.hers ? { key: "hers", ...said.hers, does: edge ? "Hold back" : "Follow her voice", go: () => (edge ? send("Hold back") : follow(said.hers)) } : null].filter(Boolean);
   // What she did with his last move and why, and how they both are, as the game decided it (runtime/sceneDrive.js).
   const turn = drive?.turns.at(-1), herNowIs = drive?.now?.[alone], himNow = drive?.now?.[HIM];
   const driveSaid = !group && drive ? <>
-    {turn ? <p data-oh-her-turn>{turn.action.replace(/[.!]$/, "")}, because {turn.reason}.{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
+    {turn ? <p data-oh-her-turn>{`${turn.action.replace(/[.!]$/, "")}, because ${turn.reason}.`}{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
     {herNowIs && himNow ? <p>{first(alone)} {wantWord(herNowIs.desire)}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
   const choices = group ? [{ key: "checkin", label: "Check in with her", move: "Check in with her" }, { key: "lead", label: "Let her lead", move: "Let her lead" }, { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace }, { date }) : [];
   const quiet = !busy && !waiting && (onAgain || onTakeBack);
