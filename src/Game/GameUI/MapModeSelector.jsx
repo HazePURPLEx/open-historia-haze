@@ -98,7 +98,7 @@ const BESIDE_ADVISOR_REM = 4.5;
 // search button (BUGS.md B-22). `bar`: its box, measured with the words on, as they are longer in some languages.
 const useNarrow = ({ bar, streets, drawerWidth, besideWarRoom, mobile }) => {
   const dock = useDockGeometry();
-  const [full, setFull] = useState(0);
+  const [full, setFull] = useState(0), [least, setLeast] = useState(0);
   const [wide, setWide] = useState(() => window.innerWidth);
   useEffect(() => {
     const note = () => setWide(window.innerWidth);
@@ -110,9 +110,11 @@ const useNarrow = ({ bar, streets, drawerWidth, besideWarRoom, mobile }) => {
   const taken = (parseFloat(besideWarRoom ? dock.besideWarRoomLeft : dock.besideDockLeft) + SEARCH_ROOM_REM) * rem;
   const narrow = !mobile && full > 0 && wide - drawerWidth - 0.5 * rem - taken < full;
   useLayoutEffect(() => {
-    const now = narrow ? 0 : bar.current?.offsetWidth || 0;
-    if (now && now !== full) setFull(now);
+    const now = bar.current?.offsetWidth || 0;
+    if (now && !narrow && now !== full) setFull(now);
+    if (now && narrow && now !== least) setLeast(now);
   });
+<<<<<<< HEAD
   // On a phone: whether the bar, with Search beside it, reaches under the map's own buttons: the switch, or the streets and Find me beside
   // the advisor's button. With Science the fourth on the bar, Search lay over Political and World at 320, 360 and 375.
   const [most, setMost] = useState(0);
@@ -129,13 +131,21 @@ const useNarrow = ({ bar, streets, drawerWidth, besideWarRoom, mobile }) => {
   }, [mobile, bar, streets, rem]);
   const under = mobile && most > 0 && wide - 0.5 * rem - most < taken - SEARCH_GAP_REM * rem;
   return { narrow, under };
+=======
+  // (`over`: nor even for its pictures, and it stands over the bar instead.)
+  return { narrow, over: narrow && least > 0 && wide - drawerWidth - 0.5 * rem - taken < least };
+>>>>>>> all/feature/phone-upright
 };
 
 export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE, drawerWidth = 0, besideWarRoom = false }) {
   const isMobile = useIsMobile(), onBar = useDockGeometry().bar && isMobile;
   const bar = useRef(null);
+<<<<<<< HEAD
   const streets = useRef(null);
   const { narrow, under } = useNarrow({ bar, streets, drawerWidth, besideWarRoom, mobile: isMobile }), wordless = narrow || isMobile;
+=======
+  const { narrow, over } = useNarrow({ bar, drawerWidth, besideWarRoom, mobile: isMobile }), wordless = narrow || isMobile;
+>>>>>>> all/feature/phone-upright
   const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
   useMapModeKeptPerGame(mapMode);
   const { legendOpen } = useDiplomaticMapState();
@@ -208,9 +218,14 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           position: "fixed",
           // At the foot of the right-hand stack, under the advisor's button and the country's (main.jsx AdvisorButton,
           // other.jsx), which stand above it: "have the map switch be under the advisor button" (the owner).
+<<<<<<< HEAD
           // (On a phone where the bar and Search reach this far, over that button instead: 3.6rem up, 3.2rem tall. With the bar of six, above it and
           // its own two buttons, beside Search.)
           bottom: `calc(${onBar ? "9rem" : under ? "7.2rem" : "0.5rem"} + ${SAFE_BOTTOM})`,
+=======
+          // (On a phone with the bar of six, above it and its own two buttons, beside Search.)
+          bottom: `calc(${onBar ? "9rem" : over ? "5rem" : "0.5rem"} + ${SAFE_BOTTOM})`,
+>>>>>>> all/feature/phone-upright
           ...(onBar && { right: `calc(3.85rem + ${SAFE_RIGHT})` }),
           zIndex: 9997,
           display: "flex",

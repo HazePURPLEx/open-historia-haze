@@ -10,9 +10,15 @@ and tested together. Two things: the bar the one look promised, and a walk of ev
 ![The bar on a phone](on-a-phone.jpg)
 
 - **You · People · Business · Power · Science · Plan,** with their names, gold for the open one. On a wide screen the Advisor and the phone come first on the same bar;
+<<<<<<< HEAD
   under 1,040 wide the names go and the pictures stay. On a phone the six are along the bottom, those two stand over the map, and a screen fills all the rest.
 - **You, Business, Power and Science open on a phone held upright** as the others do. Science had no way in at all.
 - **Actions** have left the bar: they are Plan's. **Projects and operations** are a page of Science.
+=======
+  under 1,040 wide (a tablet held upright) they are closer together and smaller. On a phone the six are along the bottom, those two stand over the map, and a screen fills all the rest.
+- **You, Business, Power and Science open on a phone held upright** as the others do. Science had no way in at all. (It is its old panel till Claude C's is on the window.)
+- **Actions** have left the bar: they are Plan's. **Projects and operations** opens from there, in the panel it has always been in, till Science has it.
+>>>>>>> all/feature/phone-upright
 - **Only in a game played as one person.** A country's or a group's bar is as it was.
 
 **Different from the picture, and why:** 64 high, not 78, so that every panel over it stays where it is. Search stands beside it. On a phone the map keeps its own
@@ -26,6 +32,17 @@ B2 opened everything at 390 by 780, 360 by 640 and 430 by 930, touch only. **13 
 - The phone and Projects sat against the left edge. With the bar, the phone is the whole screen.
 - The Advisor's "New Life" form left the talk 50 high, and "+ Contact" on a small phone put the message box off the bottom.
 - The standing goal asked one person what his government was steering toward.
+
+## B2 on the bar
+Twelve sizes, three maps, the keyboard, a country's game and a group's. **Nine finds.** Put right:
+- From 701 to 767 wide the map's switch lay under the bar. It stands over it where there is no room beside it.
+- From 701 to 1,039 wide the names only came when pointed at, which a finger can't do. They are always there.
+- On a phone a text that came while a screen was open came behind it. It comes down from the top, over whatever is open.
+- At 320 wide "Whole world" lay under the phone's button, and on a phone on its side the map's colours lay under the zoom row.
+
+**Left, and said so:** Science is its old panel till Claude C's is on the window, and so is Projects (no Back; Escape doesn't shut either, nor the phone nor the
+Advisor, as before). From the map the bar is 42 presses of Tab away.
+**Held:** no name cut at any size, gold always right, the count right, a country's and a group's game with their old bar.
 
 ## Tests
 `GameUI/window/bar.test.js` and 2,045 around it pass. Looked at in the running game at 1366 by 850, 390 by 780 and 360 by 640. **Not tried:** a real phone, the
