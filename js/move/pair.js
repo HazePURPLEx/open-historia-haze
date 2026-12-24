@@ -61,7 +61,7 @@ export class Pair {
       }
       for (let i = 0; i < links.length; i += 1) if (links[i].w > 0) this.link(i, links[i]); this.first = false;
       for (const p of this.pull) this.tug(p);
-      if (this.together) this.bodies(); this.solve(); for (let b = 0; b < 2; b += 1) { const x = this.b[b].x, o = b * TRUNK; for (let i = 0; i < TRUNK; i += 1) x[i] -= i < 3 ? limit(DX[o + i], .5) : limit(DX[o + i], .6); this.b[b].trunk(); }
+      if (this.together) this.bodies(); for (let i = 0; i < M; i += 1) H[i * (M + 1)] *= 1.02; this.solve(); const calm = n < 2 ? 1 : n < 4 ? .85 : .6; for (let b = 0; b < 2; b += 1) { const x = this.b[b].x, o = b * TRUNK; for (let i = 0; i < TRUNK; i += 1) x[i] -= calm * (i < 3 ? limit(DX[o + i], .5) : limit(DX[o + i], .6)); this.b[b].trunk(); }
     }
   }
   // H·DX = G, by halves (H is the same both ways round the diagonal).
@@ -95,7 +95,7 @@ export class Pair {
     else if (k === 20) { this.meeting(l, pb); const t = l.other; this.reach(id, me, P.sh[l.k], P.a[l.k], -1, pb, 0, 0, w, .5); this.reach(id, you, Q.sh[t], Q.a[t], -1, pb, 0, 0, w, .5); }
   }
   // The shoulder may be no further than the arm is long.
-  reach(id, me, from, arm, you, p, share, neck, w, k) { sub(t4, from, p); const d = len(t4) || 1e-6; mul(t4, t4, 1 / d); const over = d - (arm.len * .955 + arm.handLong * .55), r = hinge(over, .02); if (r <= 0) return; J.fill(0); this.place(me, from, 1, 0, t4, 1); if (you >= 0) this.place(you, p, share, neck, t4, -1); this.row(r * k, w / .008); }
+  reach(id, me, from, arm, you, p, share, neck, w, k) { sub(t4, from, p); const d = len(t4) || 1e-6; mul(t4, t4, 1 / d); const over = d - (you < 0 ? arm.len * 1.03 : arm.len * .955 + arm.handLong * .55), r = hinge(over, .02); if (r <= 0) return; J.fill(0); this.place(me, from, 1, 0, t4, 1); if (you >= 0) this.place(you, p, share, neck, t4, -1); this.row(r * k, w / .008); }
   tug(p) { const B = this.b[p.b]; if (p.kind === "arm") { sub(t4, B.sh[p.k], p.to); const d = len(t4) || 1e-6; mul(t4, t4, 1 / d); const r = hinge(d - B.a[p.k].len * .97, .02); if (r <= 0) return; J.fill(0); this.place(p.b, B.sh[p.k], 1, 0, t4, 1); this.row(r, 1 / .006); return; }
     if (p.kind === "steady") { // weight over the feet
       const x = B.x; mul(t4, B.H, .5); addMul(t4, t4, B.P[5], .35); addMul(t4, t4, B.P[9], .15); for (const i of [0, 2]) { const n = i ? Z : X; J.fill(0); this.place(p.b, B.H, 0, 0, n, .5); this.place(p.b, B.P[5], .8, 0, n, .35); this.place(p.b, B.P[9], 1, .3, n, .15); this.row(t4[i] - p.to[i], p.w); } void x; return; }
@@ -109,7 +109,10 @@ export class Pair {
 
   // ── hands ──
   // Where two hands meet: between where each would be by itself.
-  meeting(l, o) { if (l.mid) { frameOf(this.b[0], this.b[1], t2, t3); const m = l.mid; return set(o, t2[0] + t3[0] * m[0] - t3[2] * m[2], t2[1] + m[1], t2[2] + t3[2] * m[0] + t3[0] * m[2]); } const P = this.b[l.who], Q = this.b[1 - l.who]; P.handGoal(t2, l.k); Q.handGoal(t3, l.other); return lerp(o, t2, t3, l.give ?? .5); }
+  meeting(l, o) {
+    const P = this.b[l.who], Q = this.b[1 - l.who]; if (l.mid) { frameOf(this.b[0], this.b[1], t2, t3); const m = l.mid; set(o, t2[0] + t3[0] * m[0] - t3[2] * m[2], t2[1] + m[1], t2[2] + t3[2] * m[0] + t3[0] * m[2]); } else { P.handGoal(t2, l.k); Q.handGoal(t3, l.other); lerp(o, t2, t3, l.give ?? .5); }
+    // Joined hands come in to where both arms can have them, before anybody has to lean.
+    for (let n = 0; n < 4; n += 1) for (const [B, k] of n % 2 ? [[P, l.k], [Q, l.other]] : [[Q, l.other], [P, l.k]]) { sub(t2, B.sh[k], o); const d = len(t2) || 1e-6, r = hinge(d - B.a[k].len * .97, .02); if (r > 0) addMul(o, o, t2, r / d); } return o; }
   middle(l, at) { frameOf(this.b[0], this.b[1], t2, t3); sub(t4, at, t2); return (l.mid = v3(t4[0] * t3[0] + t4[2] * t3[2], t4[1], -t4[0] * t3[2] + t4[2] * t3[0])); }
   handSpot(l, o) { this.b[1 - l.who].handGoal(o, l.side > 0 ? 0 : 1); return o; }
   // Where the wrist has to be, and how the hand is turned, for a palm to lie at `p` with `n` coming out of what it lies on.
@@ -146,7 +149,7 @@ export class Pair {
     const B = this.b[b], c = B.circle[k], C = Math.cos(o), S = Math.sin(o), e = t3, sh = B.P[B.a[k].ids[2]]; for (let i = 0; i < 3; i += 1) e[i] = c.c[i] + (c.u[i] * C + c.v[i] * S) * c.r; let sum = 0;
     for (let who = 0; who < 2; who += 1) { if (who !== b && !this.together) continue; const O = this.b[who], self = who === b; for (let i = 0; i < (self ? 3 : 6); i += 1) { const s = O.solids[i]; for (let j = self ? 1 : 0; j < 5; j += 1) { if (j < 2) lerp(t4, sh, e, .5 + j * .25); else if (j === 2) put(t4, e); else lerp(t4, e, c.end, (j - 2) * .3); sub(t5, t4, s.c); const d = len(t5) || 1e-5, r0 = Math.max(s.a, s.b, s.v) + .05; if (d > r0) continue; mul(t5, t5, 1 / d); const p = hinge(radius(O, s, t5) * (self ? .9 : .97) + (j < 3 ? .042 : .032) - d, .012); sum += p * p * (self ? .5 : 1); } } } void own; return sum; }
   elbows(b, k) {
-    const B = this.b[b], o0 = this.swung[b][k]; let o = o0, at = this.inside(b, k, o); if (at < 1e-6) return; const cost = (v, e) => e * 1600 + (v - o0) * (v - o0) * .06;
+    const B = this.b[b], o0 = this.swung[b][k]; let o = o0, at = this.inside(b, k, o); if (at < 1e-6) return; const cost = (v, e) => e * 130 + (v - o0) * (v - o0) * .06;
     // Both ways round are tried, and mixed by how good each is, so that it never flips from one to the other.
     let sum = 0, all = 0; for (const s of [-1, 1]) { let v = o0 + s * .12, step = .3; for (let n = 0; n < 6; n += 1) { const e = .05, f0 = cost(v, this.inside(b, k, v)), f1 = cost(v + e, this.inside(b, k, v + e)), f2 = cost(v - e, this.inside(b, k, v - e)), g = (f1 - f2) / (2 * e), h = Math.max((f1 + f2 - 2 * f0) / (e * e), Math.abs(g) / step, .1); v = clamp(v - g / h, -1.9, 2.4); } const w = Math.exp(-cost(v, this.inside(b, k, v)) * 9); sum += w; all += w * v; } if (sum > 1e-12) o = all / sum;
     const h = this.holds[b][k]; B.arm(k, this.wrists[b][k], h > 0 ? this.turns[b][k] : null, h * .96, o); }
@@ -155,11 +158,11 @@ export class Pair {
   // Thighs, shins and feet of the two go past each other: knees swing, and while a pose is being made the feet make room as well.
   legs() {
     const push = this.push ||= [0, 1, 2, 3].map(() => ({ k: v3(), f: v3() })), seg = this.seg ||= [v3(), v3(), v3(), v3(), v3(), v3()]; for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { this.kneeMoved[b][k] = this.b[b].x[LEG[k] + KNEE]; this.b[b].leg(k); }
-    if (!this.together) return; const rounds = this.feetGive ? 14 : 7;
+    if (!this.together) return; const lap = this.links.some(isLap), rounds = this.feetGive ? 14 : 7;
     for (let n = 0; n < rounds; n += 1) {
       let most = 0; for (const p of push) { set(p.k, 0, 0, 0); set(p.f, 0, 0, 0); }
       for (let i = 0; i < 4; i += 1) for (let j = i + 1; j < 4; j += 1) {
-        const bi = i >> 1, bj = j >> 1, ki = i & 1, kj = j & 1, I = this.b[bi], K = this.b[bj], same = bi === bj; for (let s = 0; s < 3; s += 1) for (let t = 0; t < 3; t += 1) { if (same && (s !== t || s === 0)) continue; if ((s === 2) !== (t === 2) && s + t < 3) continue;
+        const bi = i >> 1, bj = j >> 1, ki = i & 1, kj = j & 1, I = this.b[bi], K = this.b[bj], same = bi === bj; for (let s = 0; s < 3; s += 1) for (let t = 0; t < 3; t += 1) { if (same && (s !== t || s === 0)) continue; if (lap && !same && (s === 0 || t === 0)) continue; if ((s === 2) !== (t === 2) && s + t < 3) continue;
           const [a0, a1] = part(I, ki, s, seg, 0), [b0, b1] = part(K, kj, t, seg, 2), ri = thick(I, ki, s, .5), rj = thick(K, kj, t, .5), d = nearest(out2, a0, a1, b0, b1), u = out2[0], v = out2[1], need = (mix(thick(I, ki, s, 0), thick(I, ki, s, 1), u) + mix(thick(K, kj, t, 0), thick(K, kj, t, 1), v)) * (same ? .8 : .93), p = hinge(need - d, .008); void ri; void rj; if (p <= 0) continue; most = Math.max(most, p);
           lerp(t2, a0, a1, u); lerp(t3, b0, b1, v); sub(t2, t2, t3); if (d < .01) { sub(t3, I.hipJ[ki], K.hipJ[kj]); addMul(t2, t2, t3, .1); } t2[1] *= .5; norm(t2, t2); const half = same ? .5 : .5; give(push[i], s, u, t2, p * half); give(push[j], t, v, t2, -p * half); } }
       if (most < 5e-4) break; for (let i = 0; i < 4; i += 1) { const b = i >> 1, k = i & 1, B = this.b[b], x = B.x, r = B.kneeRing[k], o = this.kneeMoved[b][k], C = Math.cos(o), S = Math.sin(o); let along = 0; for (let j = 0; j < 3; j += 1) along += push[i].k[j] * (-r.u[j] * S + r.v[j] * C); const base = this.base[b][LEG[k] + KNEE], want = o + along / Math.max(r.r, .05) * .9; const low = 1 - soft((B.H[1] - Math.min(B.ankle[0][1], B.ankle[1][1]) - B.stand * .55) / (B.stand * .25)); this.kneeMoved[b][k] = base + limit(want - base, mix(1.05, .42, low)); if (this.feetGive) { x[LEG[k] + FX] += (push[i].f[0] + push[i].k[0] * .25) * .7; x[LEG[k] + FZ] += (push[i].f[2] + push[i].k[2] * .25) * .7; } B.leg(k, this.kneeMoved[b][k]); }
