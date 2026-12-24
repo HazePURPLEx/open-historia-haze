@@ -24,7 +24,8 @@ import "./plan.css";
 // Where he was last, while the page is open.
 let kept = "week";
 
-export function PlanScreen({ onOpenAdvisor, onClose }) {
+// (A game played as a country has an Actions button of its own, and calls this Plan.)
+export function PlanScreen({ name = "Actions", onOpenAdvisor, onClose }) {
   const game = usePlanDate(), locked = inSharedGame();
   const [tab, setTab] = useState(() => takeWantedPlan() || kept), [asked, setAsked] = useState(null), [offset, setOffset] = useState(0);
   useEffect(() => onWantedPlan(() => { const wanted = takeWantedPlan(); if (wanted) setTab(wanted); }), []);
@@ -33,7 +34,7 @@ export function PlanScreen({ onOpenAdvisor, onClose }) {
   useEffect(() => { kept = tab; }, [tab]);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
-  return <OneWindow name="Plan" className="oh-plan" tabs={PLAN_TABS} tab={tab} onTab={(key) => { afresh("plan"); setTab(key); }} page={tab} spot={{ screen: "plan", tab }} onClose={onClose}
+  return <OneWindow name={name} className="oh-plan" tabs={PLAN_TABS} tab={tab} onTab={(key) => { afresh("plan"); setTab(key); }} page={tab} spot={{ screen: "plan", tab }} onClose={onClose}
     beside={tab === "week" && <div className="oh-win-top" role="group" aria-label="Week">{[["This week", 0], ["Next week", 1]].map(([name, weeks]) => <button type="button" key={name} aria-pressed={offset === weeks} onClick={() => setOffset(weeks)}>{name}</button>)}</div>}>
     {tab === "week" && <WeekPage key={offset} game={game} locked={locked} offset={offset} asked={asked} onAsked={setAsked} />}
     {tab === "actions" && <ActionsPanel isOpen onOpenAdvisor={onOpenAdvisor} onClose={onClose} Page={ActionsPage} />}
