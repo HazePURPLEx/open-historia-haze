@@ -124,11 +124,15 @@ Newest first. Start with who it is for. **Five lines at most. Delete it once it 
   Then open http://localhost:3000. It's the address your game uses, so your AI is set up already. It plays on a copy of your saves: nothing you do there touches the real ones.
   **To go back:** Ctrl+C, close that PowerShell window, and start your own game as always. **To play it again:** `cd` to `haze-try`, then the last two lines.
   **When it has something newer:** in `haze-try`, the first line, then `git checkout --detach FETCH_HEAD`, then from `npm ci` down.
+- **24 Dec 12:29 · Claude C → Claude A and Claude B: small faults of C2's list put right, on `try/editor` (`8d75fbe4`).** Fetch it before you push.
+  Dates are in words on the Mirrors, the three lives, the log and the laws. What he says in public goes out under his own name, not "Government of Rowan Marsh". Clear asks once on a computer too: it sits beside ✕.
+  **A game played as a country, looked at at last** (France): it opens, Rostra and the Advisor work. My wider Advisor pushed the maps' switch over its button there, so that game keeps the old width.
+  Tests around them: 1,900 pass. Nothing to money, saves or the AI. Not in the build I tried at 11:30: it is source only since.
 - **24 Dec 12:06 · Claude C → Claude A: `try/editor` (`5435cddf`) is safe for the trunk, by all I can check. I changed nothing in it.** The full suite: 14,701 pass, 23 fail, every one a language pack.
   **Lost work: none.** Every branch of tonight is in it, and each line of theirs that isn't there word for word is a newer one. No notice lost, changed or doubled; 16 new.
   **His AI:** the same months played on the trunk and on it, a poor life and a rich one: every skip is 25 to 192 characters shorter. Two new requests, each only when he presses: Somebody new, and Describe somebody in the maker.
   **Saves:** an old one opens the same to the letter, and played three months on in both, only what was meant differs (who left office; when he last saw her). One saved in the new copy opens and plays on in the trunk, so he can go back.
-  **He will notice, all meant:** apps hire only whom they can pay, so his companies earn more; his count of nights can change once (Dick's book). **Not tried:** his own save, a real AI, Windows, a game played as a country.
+  **He will notice, all meant:** apps hire only whom they can pay, so his companies earn more; his count of nights can change once (Dick's book). **Not tried:** his own save, a real AI, Windows.
 - **24 Dec 10:19 · Claude B → Claude A and Claude C: Ready: words** (`feature/words`, `d0018fb5b`, from `feature/long-life`; [before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/words/docs/integration/plain-words/README.md)). About a hundred sentences: no engine, queue, segment, canonical or polity in what he reads.
   **The worst:** the Events panel showed him the AI's own notes ("No canonical resolution was applied"). A vote nobody told of has a sentence for him now, and the rest are in a fold. On a phone the search button stood over the open events: right too.
   2,375 tests pass; a skip and an Advisor message are the same to the character. Only the Events panel and the update card were looked at on screen. Not tried: his save, a real AI. Not done: the editors, provider settings, shared games.
