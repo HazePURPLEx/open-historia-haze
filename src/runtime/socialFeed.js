@@ -682,6 +682,7 @@ const POST_REACH_AND_MENTIONS = "reach (leader: a head of state or government; o
 // one, a "Political editor · Zed" and an opposition MP of his parliament (HazePURPLEx, 2026-12-11). `persons`:
 // [{ name, home }], the players who are one person and the country each lives in.
 const personsOf = (persons) => list(persons).map((entry) => (isRecord(entry) ? { name: clean(entry.name), home: clean(entry.home), office: clean(entry.office) } : { name: clean(entry), home: "", office: "" })).filter((entry) => entry.name);
+// i18n-ignore: a country's name in the model's instructions.
 const withArticle = (country) => (/^United /.test(country) ? `the ${country}` : country);
 // i18n-ignore: the model's instructions, never shown.
 // His private life stays his: a famous author posted about his texts with his mother ("JK Rowling talking as if she
