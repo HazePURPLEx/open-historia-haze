@@ -363,11 +363,14 @@ test("how a night leaves a married woman is on her page and in her texts until t
   assert.equal(togetherWith(home(), NADIA).last, "2016-02-08");
   assert.equal(leftWith(store.world, NADIA, store.game.gameDate), null);
 });
-test("and the screen stops saying it then too", { todo: "sceneNight.js reads sceneKeeps' after by itself (agent 1; leftWith says when it is over)" }, async () => {
-  start({ household: { lovers: [{ id: "l1", name: NADIA, cheatingOn: "Tom Vale", tie: "married" }], log: { columns: [], rows: [{ name: NADIA, times: 2, lastNight: "2016-01-30" }], nights: [] } }, sceneKeeps: { him: null, women: { [NADIA]: { fill: 0, after: "guilty", known: {}, nights: 1, date: "2016-01-20" } } } });
-  begin();
-  await beat();
-  assert.ok(!night().tension.why.some((why) => /last time/i.test(why)), night().tension.why.join("; "));
+test("and the screen stops saying it then too", async () => {
+  const keptWith = (after, lastNight) => { start({ household: { lovers: [{ id: "l1", name: NADIA, cheatingOn: "Tom Vale", tie: "married" }], log: { columns: [], rows: [{ name: NADIA, times: 2, lastNight }], nights: [] } }, sceneKeeps: { him: null, women: { [NADIA]: { fill: 0, after, known: {}, nights: 1, date: "2016-01-20" } } } }); begin(); return night(); };
+  for (const after of ["guilty", "glowing", "hooked"]) {
+    const still = keptWith(after, "2016-01-20"), over = keptWith(after, "2016-01-30"), said = (one) => one.tension.why.some((why) => /last time|hooked/i.test(why));
+    assert.deepEqual([said(still), said(over)], [true, false], after);
+    assert.deepEqual([still.women[0].at, over.women[0].at], [after === "hooked" ? 15 : 5, 5], after);
+    assert.equal(standsOn(store.world, NADIA, DAY).after, "");
+  }
 });
 
 test("a shower, or a talk first because of how last time left her, is no boundary of hers in what the two of them have", async () => {

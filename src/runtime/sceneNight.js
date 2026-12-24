@@ -19,6 +19,7 @@
 // without contact moves nothing.
 //
 // Pure, and runs in bare node. Its texts are plain and never explicit.
+import { leftWith } from "./afterHim.js";
 import { ageOn } from "./ages.js";
 import { favoursOf, normalizeBedroom, whereOf } from "./bedroom.js";
 import { normalizeCharacter } from "./character.js";
@@ -131,9 +132,10 @@ const nightFor = (world, scene, date = "") => {
     const forms = list(h.forms).filter((form) => form.status === "done" && same(form.name, name));
     const pierced = (what) => forms.some((form) => form.kind === "piercing" && fold(form.what) === what);
     const rated = Number(profile?.attraction) >= 1 ? Math.min(10, Number(profile.attraction)) : 0, knownSpot = spotKnown(profile);
-    const hers = herScoreOf(light, name, { except: scene.id }), ease = easeOf(profile), H = SUMS.her;
+    const after = leftWith(light, name, day)?.after || "", hers = herScoreOf(light, name, { except: scene.id }), ease = easeOf(profile), H = SUMS.her;
     return {
-      name, keep, nights, his: rated, score: rated || 5, hers, band: fold(profile?.band),
+      // (`after`: how their last night left her, till any later one with her has taken its place, played or told: afterHim.js.)
+      name, keep, after, nights, his: rated, score: rated || 5, hers, band: fold(profile?.band),
       older: olderThanHim(light, name, day), taken: tieOf({ household: raw }, name), days: nights && last && day ? Math.max(0, diffGameDays(last, day)) : 0,
       tattoo: forms.some((form) => form.kind === "tattoo"), tongue: pierced("tongue"), nipples: pierced("nipples"), hood: pierced("clit hood"),
       liked: new Set(clean(profile?.likes).split(/[,;]/).map(fold).filter(Boolean)), tried: list(profile?.tried).map(fold),
@@ -147,7 +149,7 @@ const nightFor = (world, scene, date = "") => {
         [H.drawnFrom + H.drawnAdds * hers, hers >= 7 ? "she's very drawn to him" : ""], driveOf(light, name),
       ],
       // (Their texts today count from the start: dirtyTexts.js.)
-      startsAt: Math.max(keep?.after === "hooked" ? SUMS.start.hooked : SUMS.start.her, day ? startsAt(heatOf(w, name, day)) || 0 : 0),
+      startsAt: Math.max(after === "hooked" ? SUMS.start.hooked : SUMS.start.her, day ? startsAt(heatOf(w, name, day)) || 0 : 0),
       out: list(keep?.out).map(fold),
     };
   });
@@ -172,7 +174,7 @@ const tensionAtStart = (night) => {
     (w) => !w.nights && [T.first, `The first time with ${her(w)}`],
     (w) => !w.nights && w.taken && w.taken.knows !== "knows" && [T.behind, "The first time behind her partner's back"],
     (w) => w.tattoo && [T.tattoo * (w.taken ? T.tattooTaken : 1), `His tattoo on ${her(w)}`],
-    (w) => T.last[w.keep?.after] && [T.last[w.keep.after], { glowing: `Last time left ${her(w)} glowing`, hooked: `${she(w)}${many ? " is" : "'s"} hooked on him`, guilty: `${she(w)} felt guilty after last time` }[w.keep.after]],
+    (w) => T.last[w.after] && [T.last[w.after], { glowing: `Last time left ${her(w)} glowing`, hooked: `${she(w)}${many ? " is" : "'s"} hooked on him`, guilty: `${she(w)} felt guilty after last time` }[w.after]],
   ];
   const found = kinds.map((kind) => night.women.map(kind).filter(Boolean).sort((a, b) => b[0] - a[0])[0]).filter(Boolean);
   if (TENSE_OPENERS.includes(night.scene.opener)) found.push([T.opener, { door: "Against the door", car: "In the back of the car", dare: "A dare", quiet: "Somebody could hear" }[night.scene.opener]]);
@@ -582,6 +584,6 @@ export const standsOn = (world, name, date) => {
   const keep = keepOf(world, name);
   if (!keep) return null;
   const spot = spotKnown(profileOf(world?.household, name));
-  return { fill: whole(fillOn(keep, date)), after: ["guilty", "glowing", "hooked"].includes(keep.after) ? keep.after : "", known: { pace: keep.known?.pace === true ? lovedPace(name) : "", closeness: spot || keep.known?.closeness === true ? lovedCloseness(name) : "", spot }, nights: Number(keep.nights) || 0, date: isGameDate(keep.date) ? keep.date : "", drawn: Number(keep.drawn) || 0, lasted: clean(keep.lasted) };
+  return { fill: whole(fillOn(keep, date)), after: leftWith(world, name, date)?.after || "", known: { pace: keep.known?.pace === true ? lovedPace(name) : "", closeness: spot || keep.known?.closeness === true ? lovedCloseness(name) : "", spot }, nights: Number(keep.nights) || 0, date: isGameDate(keep.date) ? keep.date : "", drawn: Number(keep.drawn) || 0, lasted: clean(keep.lasted) };
 };
 export const loadNow = (world, date) => ({ at: Math.round(loadOn(world?.sceneKeeps?.him, date)), most: mostOf(world?.sceneKeeps?.him) });
