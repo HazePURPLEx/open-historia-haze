@@ -9,10 +9,10 @@
 import { addMul, lerp, mix, put, set, spin, sub, v3 } from "./math.js";
 
 export const BARS = 26; // [x, y, z, how thick] at both ends; thick 0: none. Thick below nought: a leg, which can also come from inside a skirt; a thigh is always followed by its shin.
-export const createPress = () => ({ value: new Float32Array(BARS * 8 + 8) });
+export const createPress = () => ({ value: new Float32Array(BARS * 8 + 40) });
 
 export const PRESS_PARS = /* glsl */`
-uniform vec4 bars[${BARS * 2 + 2}];
+uniform vec4 bars[${BARS * 2 + 10}];
 #define CORE ${BARS * 2}
 // How far a corner has to go along \`way\` to be out of everything that presses there; \`hair\`: straight away from it instead.
 vec3 pressed(vec3 p, vec3 n, float most, bool loose, bool hair) {
@@ -28,6 +28,8 @@ vec3 pressed(vec3 p, vec3 n, float most, bool loose, bool hair) {
     if (l >= r * r) continue; if (hair) { float s = sqrt(l) + 1e-5; aside += q / s * (r - s); continue; }
     float s = sqrt(max(k * k + (r * r - l) / g, 0.)); if (k > 0.) outward = max(outward, s - k); else inward = max(inward, s + k);
   }
+  if (loose && inward > outward) { // it stops at her own legs
+    p -= n * min(inward, room); for (int i = 0; i < 4; i++) { vec4 a = bars[CORE + 2 + i * 2], b = bars[CORE + 3 + i * 2]; if (a.w == 0.) continue; vec3 d = b.xyz - a.xyz, m = p - a.xyz; float t = clamp(dot(m, d) / max(dot(d, d), 1e-6), 0., 1.), r = mix(a.w, b.w, t); m -= d * t; float l = length(m); if (l < r && l > 1e-4) p += m / l * (r - l); } return p; }
   if (hair) return p + aside; return p + n * (outward > inward ? min(outward, most) : -min(inward, room));
 }`;
 export const PRESS = { cloth: "transformed = pressed(transformed, normalize(objectNormal), .045, false, false);", skirt: "transformed = pressed(transformed, normalize(objectNormal), .24, true, false);", hair: "transformed = pressed(transformed, vec3(0., 1., 0.), 0., false, true);", skin: "transformed = pressed(transformed, normalize(objectNormal), .016, false, false);" };
@@ -37,6 +39,7 @@ export const pressed = (bars, kind, p, n, o) => {
   for (let i = 0; i < BARS; i += 1) { const a = i * 8, w = bars[a + 3]; if (w === 0) break; const leg = w < 0; if (leg) { if (!shin) { hx = bars[a]; hy = bars[a + 1]; hz = bars[a + 2]; } shin = !shin; if (hair) continue; } const dx = bars[a + 4] - bars[a], dy = bars[a + 5] - bars[a + 1], dz = bars[a + 6] - bars[a + 2], mx = p[0] - bars[a], my = p[1] - bars[a + 1], mz = p[2] - bars[a + 2], dd = Math.max(dx * dx + dy * dy + dz * dz, 1e-6), md = mx * dx + my * dy + mz * dz, t = Math.min(1, Math.max(0, md / dd)), r = mix(Math.abs(w), Math.abs(bars[a + 7]), t), qx = mx - dx * t, qy = my - dy * t, qz = mz - dz * t, l = qx * qx + qy * qy + qz * qz, nn = n[0] * dx + n[1] * dy + n[2] * dz, nd = nn / dd, fx = n[0] - dx * nd, fy = n[1] - dy * nd, fz = n[2] - dz * nd, g = Math.max(fx * fx + fy * fy + fz * fz, .12); let k = (qx * fx + qy * fy + qz * fz) / g;
     if (kind === "skirt" && leg) { const way = n[0] * (p[0] - hx) + n[1] * (p[1] - hy) + n[2] * (p[2] - hz) > 0 ? -1 : 1; k *= way; const at = (md - way * k * nn) / dd, by = l - k * k * g; if (at < -.05 || at > 1.05 || by > (r + .11) ** 2) continue; const v = (Math.sqrt(Math.max(by, 0)) - r) / .11, s = by < r * r ? k + Math.sqrt((r * r - by) / g) : k * (1 - v * v * (3 - 2 * v)); if (way > 0) inw = Math.max(inw, s); else outw = Math.max(outw, s); continue; }
     if (l >= r * r) continue; if (hair) { const s = Math.sqrt(l) + 1e-5; add[0] += qx / s * (r - s); add[1] += qy / s * (r - s); add[2] += qz / s * (r - s); continue; } const s = Math.sqrt(Math.max(k * k + (r * r - l) / g, 0)); if (k > 0) outw = Math.max(outw, s - k); else inw = Math.max(inw, s + k); }
+  if (kind === "skirt" && inw > outw) { const g = Math.min(inw, room); for (let c = 0; c < 3; c += 1) o[c] = p[c] - n[c] * g; for (let i = 0; i < 4; i += 1) { const a = (BARS + 1 + i) * 8; if (!bars[a + 3]) continue; const dx = bars[a + 4] - bars[a], dy = bars[a + 5] - bars[a + 1], dz = bars[a + 6] - bars[a + 2]; let x = o[0] - bars[a], y = o[1] - bars[a + 1], z = o[2] - bars[a + 2]; const t = Math.min(1, Math.max(0, (x * dx + y * dy + z * dz) / Math.max(dx * dx + dy * dy + dz * dz, 1e-6))), r = mix(bars[a + 3], bars[a + 7], t); x -= dx * t; y -= dy * t; z -= dz * t; const l = Math.hypot(x, y, z); if (l < r && l > 1e-4) { o[0] += x / l * (r - l); o[1] += y / l * (r - l); o[2] += z / l * (r - l); } } return o; }
   const go = hair ? 0 : outw > inw ? Math.min(outw, most) : -Math.min(inw, room); o[0] = p[0] + add[0] + n[0] * go; o[1] = p[1] + add[1] + n[1] * go; o[2] = p[2] + add[2] + n[2] * go; return o; };
 
 // The bars that `who` feels: the other's legs, arms, hands and head; and their own forearms and hands.
@@ -48,5 +51,12 @@ export const fill = (press, pair, who) => {
   if (B?.a && B.cover?.tubes) for (let k = 0; k < 2; k += 1) { const A = B.a[k]; lerp(a, B.elbow[k], B.wrist[k], .45); bar(a, B.wrist[k], B.cover.thick(5 + k, .5), B.cover.thick(5 + k, .95)); B.digit(k, 3, ends); lerp(b, B.wrist[k], B.P[A.fingers[9]], .5); if (n < BARS) bar(b, ends[2], A.thick, A.fine[3]); }
   for (let i = n * 8; i < out.length; i += 1) out[i] = 0;
   // The line down the middle of them, from the hips to between the knees, a little towards the back.
-  if (B?.a) { spin(c, B.Q[0], BACK); lerp(b, B.knee[0], B.knee[1], .5); const i = BARS * 8; for (let q = 0; q < 3; q += 1) { out[i + q] = B.H[q] + c[q]; out[i + 4 + q] = b[q] + c[q] * .6; } } return press; };
+  if (B?.a) { spin(c, B.Q[0], BACK); lerp(b, B.knee[0], B.knee[1], .5); const i = BARS * 8; for (let q = 0; q < 3; q += 1) { out[i + q] = B.H[q] + c[q]; out[i + 4 + q] = b[q] + c[q] * .6; }
+    if (B.cover?.tubes) for (let k = 0; k < 2; k += 1) for (let j = 0; j < 2; j += 1) { const e = (BARS + 1 + k * 2 + j) * 8, p = j ? B.knee[k] : B.hipJ[k], q = j ? B.ankle[k] : B.knee[k]; for (let c0 = 0; c0 < 3; c0 += 1) { out[e + c0] = p[c0]; out[e + 4 + c0] = q[c0]; } out[e + 3] = B.cover.thick(7 + k + j * 2, .2) + .004; out[e + 7] = B.cover.thick(7 + k + j * 2, .95) + .004; } } return press; };
 void addMul; void set; void sub; void tip;
+// Puts it into a material that is already made (three's own kinds, or ones made from them): `press` as above, `kind` a key of PRESS. For materials
+// that only draw depth (shadows) too, so that nothing throws the shadow of cloth that has moved away.
+export const pressOn = (mat, press, kind) => {
+  if (!mat || mat.userData.press) return mat; mat.userData.press = press; const was = mat.onBeforeCompile, key = mat.customProgramCacheKey(), flat = mat.isMeshDepthMaterial || mat.isMeshDistanceMaterial;
+  mat.onBeforeCompile = (sh, r) => { was.call(mat, sh, r); sh.uniforms.bars = press; sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${PRESS_PARS}`).replace("#include <project_vertex>", `${flat ? "vec3 objectNormal = normal;\n#ifdef USE_SKINNING\nobjectNormal = qturn(dqR, objectNormal);\n#endif\n" : ""}${PRESS[kind]}\n#include <project_vertex>`); };
+  mat.customProgramCacheKey = () => `${key}-pressed-${kind}`; mat.needsUpdate = true; return mat; };
