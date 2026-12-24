@@ -87,6 +87,32 @@ const NEW_UPDATES = [
         ] },
       ],
       button: "Goodnight",
+    }, {
+      theme: "theNight",
+      scene: "morning",
+      title: "The morning after",
+      subtitle: "What a night leaves behind",
+      lead: "A night doesn't stop at the end of the scene. It shows on her page, in her texts and in the next one.",
+      sections: [
+        { heading: "Her page", icon: "people", items: [
+          "How your last night left her, what you each think of the other out of ten, and how used to you she is.",
+          "What you've found out about her stays there: her pace, how close she loves it, her sweet spot.",
+        ] },
+        { heading: "Her texts", icon: "phone", items: [
+          "Somebody with a partner can be left guilty, glowing or hooked, and it shows in how she texts and calls until your next night.",
+          "One you've left hooked may well text you first. One who feels guilty wants to talk before anything else.",
+        ] },
+        { heading: "Who she's with", icon: "eye", items: [
+          "An affair says whether they're dating, engaged or married. Change it on her page or in the list.",
+          "It counts: the closer they are, the higher the tension starts.",
+        ] },
+        { heading: "Yours to set", icon: "gear", items: [
+          "On the Bedroom's page, say who each position brings on fastest, and where each finish goes.",
+          "A night with an older woman counts as two towards your next stage.",
+          "Undo a night from the chat and all of it goes, everywhere.",
+        ] },
+      ],
+      button: "Good morning",
     }],
   },
   // runtime/smallScenes.js and SceneMaker/js/small: the picture beside a scene. SceneMaker/js/page/shape.js: Shape.
