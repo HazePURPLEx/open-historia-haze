@@ -189,4 +189,18 @@ export class Tie {
     }
     return { I, W };
   }
+  /** The strip folded under each hem goes wherever the cloth in front of it goes: `d.behind` has [its point, three points of that cloth], `d.behindW` how much of each. */
+  static behind(d, bones) {
+    const B = d.behind, w = d.behindW; if (!B) return bones; const { I, W } = bones;
+    for (let i = 0, m = w.length / 3; i < m; i++) {
+      const sum = new Map(), p = B[i * 4]; for (let c = 0; c < 3; c++) { const q = B[i * 4 + 1 + c], k = w[i * 3 + c]; if (k) for (let e = 0; e < 4; e++) { const v = W[q * 4 + e] * k; if (v) sum.set(I[q * 4 + e], (sum.get(I[q * 4 + e]) || 0) + v); } }
+      const top = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4), all = top.reduce((a, q) => a + q[1], 0) || 1; let left = 255; for (let e = 0; e < 4; e++) { const v = e && top[e] ? Math.round(top[e][1] / all * 255) : 0; I[p * 4 + e] = top[e]?.[0] ?? 0; W[p * 4 + e] = v; left -= v; } W[p * 4] = left;
+    }
+    return bones;
+  }
+  /** The same for any numbers, `k` for each point; `rest`: how those were to begin with, so that each keeps its own way off. */
+  static follow(d, a, k, rest = null) {
+    const B = d.behind, w = d.behindW; if (!B) return;
+    for (let i = 0, m = w.length / 3; i < m; i++) { const p = B[i * 4] * k, t = w[i * 3] + w[i * 3 + 1] + w[i * 3 + 2]; for (let e = 0; e < k; e++) { let v = rest ? rest[p + e] : 0; for (let c = 0; c < 3; c++) { const q = B[i * 4 + 1 + c] * k + e; v += (a[q] - (rest ? rest[q] : 0)) * w[i * 3 + c] / t; } a[p + e] = v; } }
+  }
 }

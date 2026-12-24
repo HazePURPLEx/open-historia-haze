@@ -105,8 +105,8 @@ class Person {
   #fill(m, pos, nor) { const g = m.geometry; spread(pos, m.V, 3, g.attributes.position.array); spread(nor, m.V, 3, g.attributes.normal.array); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
   #fit(w) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position; w.tie.move(this.figure, w.data.pos, p.array); p.needsUpdate = true; return; }
-    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
-    if (w.lap) { const a = w.mesh.geometry.attributes.lapv, over = w === this.worn.top;   /* sitting down, a top's front goes into the lap and does not fold over on itself */ spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + (over ? .07 : .02), w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2], over ? -.06 : 0), w.data.V, 4, a.array); a.needsUpdate = true; }
+    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); Tie.follow(w.data, w.pos, 3, w.data.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
+    if (w.lap) { const a = w.mesh.geometry.attributes.lapv, over = w === this.worn.top;   /* sitting down, a top's front goes into the lap and does not fold over on itself */ const to = w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + (over ? .07 : .02), w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2], over ? -.06 : 0); Tie.follow(w.data, to, 4); spread(to, w.data.V, 4, a.array); a.needsUpdate = true; }
   }
 
   /** Make-up: `look.makeup` is one amount for all of it; `look.paint` sets any kind apart: liner, shadow, lashes, lips, cheeks (0..1), lipColour, shadowColour. */
@@ -160,7 +160,7 @@ class Person {
     if (g.data.meta.kind === "metal") return this.#metal(slot, key, g);
     const f = this.figure, d = g.data, geo = new BufferGeometry(), n = d.V.length;
     const tri = onPoints(d.I, d.V), few = onPoints(d.L, d.V), nor = normals(d.pos, tri, new Float32Array(d.pos.length), few);
-    const tie = g.tie ??= new Tie(f, d.pos, d.tn ? Float32Array.from(d.tn, (v) => v / 127) : nor, g.data.meta.tie), sk = g.bones ??= tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)), tri, d.meta.slot === "shoes" ? 2 : 14);
+    const tie = g.tie ??= new Tie(f, d.pos, d.tn ? Float32Array.from(d.tn, (v) => v / 127) : nor, g.data.meta.tie), sk = g.bones ??= Tie.behind(d, tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)), tri, d.meta.slot === "shoes" ? 2 : 14));
     geo.setIndex(attr(Uint16Array.from(this.lib.light ? d.L : d.I), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(new Float32Array(n * 3), 3));
     geo.setAttribute("uv", attr(Float32Array.from(d.uv, (v) => v / 32767), 2)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
     geo.setAttribute("skinIndex", attr(spread(sk.I, d.V, 4, new Uint8Array(n * 4)), 4)); geo.setAttribute("skinWeight", attr(spread(sk.W, d.V, 4, new Uint8Array(n * 4)), 4, true));

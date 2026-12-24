@@ -82,7 +82,7 @@ export const skinMaterial = (maps, share, bars) => {
   return build({ roughness: .5, metalness: 0 }, {
     // vRest3: where this bit of skin is on the body as it was made (metres, before sliders and bones), for patterns that must stay put
     vhead: "attribute float part, scalpy, beardy; attribute vec3 rest; varying float vPart, vScalp, vBeard; varying vec3 vRest3;", vertex: "vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#endif\n",
-    head: "varying float vPart, vScalp, vBeard; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp;" + PORES,
+    head: "varying float vPart, vScalp, vBeard; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle;" + PORES,
     colour: /* glsl */`
       #ifdef BODY
  vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); sD = vec4(0.); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
@@ -99,6 +99,8 @@ export const skinMaterial = (maps, share, bars) => {
         // darker skin is warmer in its shade and shows its red less; the insides of the hands stay pale; fair skin has a little blue in it
         c *= mix(vec3(.985, .985, 1.075), vec3(1.10, .98, .90), deep); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
         c *= pow(2. * sA.r, mix(1., 1.35, deep));
+        // no skin is one flat colour: soft patches a thumb wide, a little redder or yellower, and a fine grain within them
+        { float wide = pits(vRest3 * 55.).w - .5, fine = pits(vRest3 * 330. + 3.).w - .5, seen = smoothstep(.0045, .0012, length(fwidth(vRest3))); mottle = fine * seen; c *= mix(vec3(1.), vec3(1.045, .95, .925), wide * 1.05); c *= 1. + .13 * mottle; }
         c = mix(c, c * mix(vec3(1.04, .70, .73), vec3(1.20, .80, .74), deep), clamp(red, 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.97, 1.0, .90), clamp(-red * 1.6, 0., 1.));
         c = mix(c, c * mix(vec3(.80, .68, .66), vec3(.72), deep), sD.a * paint.z * .42); c = mix(c, mix(c * vec3(1.03, .60, .62), vec3(.62, .17, .15), .16 + .10 * deep), sD.b * paint.z * .34);
         c = mix(c, mix(lidTone, c * lidTone * 1.7, .45), sD.g * paint.y * .80); c = mix(c, vec3(.010, .007, .007), sD.r * paint.x * .96);
@@ -110,7 +112,7 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         sB.a = min(1., sB.a + lip * .12 * paint.w + sD.g * paint.y * .10); tight = (.10 + .62 * smoothstep(.38, .85, sB.a)) * (1. - onScalp) * (1. - inMouth); diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.72, .34, sB.a) - .08 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .30, teeth); roughnessFactor = mix(roughnessFactor, .62, inMouth);",
+    rough: "roughnessFactor = mix(.74, .40, sB.a) - .16 * mottle + .07 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .30, teeth); roughnessFactor = mix(roughnessFactor, .62, inMouth);",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
  s += (cMu.rg - .5) * 1.2 * kMu;
@@ -174,7 +176,7 @@ export const eyeMaterial = () => {
       float fib = n1(a * 60., 60.) * .45 + n1(a * 130. + r * 2., 130.) * .35 + n1(a * 270., 270.) * .2, ring = n1(r * 9. + fib * 2., 64.);
       vec3 white = mix(vec3(.62, .585, .555), vec3(.50, .34, .30), smoothstep(1.25, 2.5, r)); white *= 1. - .10 * smoothstep(.55, .75, n1(a * 40. + r * 5., 40.)) * smoothstep(1.2, 2.2, r);
       float up = e.y + look.y * e.z; lidShade = mix(.22, 1., smoothstep(.44, .04, up)) * mix(.72, 1., smoothstep(2.6, 1.5, r));
-      vec3 ir = iris * (.50 + 1.15 * fib) * (.82 + .36 * ring); ir = mix(ir * 1.5 + iris * vec3(.30, .18, .04), ir, smoothstep(.36, .62, r)); ir *= mix(1.25, .75, smoothstep(-.35, .35, e.y)); ir = mix(ir, iris * .06, smoothstep(.70, .97, r)); ir *= .82;
+      vec3 ir = iris * (.50 + 1.15 * fib) * (.82 + .36 * ring); ir = mix(ir * 1.5 + iris * vec3(.30, .18, .04), ir, smoothstep(.36, .62, r)); ir *= mix(1.25, .75, smoothstep(-.35, .35, e.y)); ir = mix(ir, iris * .06, smoothstep(.70, .97, r)); ir = mix(vec3(dot(ir, vec3(.3, .55, .15))), ir, .84) * .70;
       vec3 c = mix(ir, white, smoothstep(.93, 1.10, r)); c = mix(vec3(.004), c, smoothstep(.36, .42, r));
       glint = smoothstep(.115, .075, length(vec2(e.x + look.x + .13, (up - .17) * 1.25))) * .9 + smoothstep(.055, .03, length(vec2(e.x + look.x - .15, up + .15))) * .22;
       diffuseColor.rgb = c * mix(.55, 1., lidShade); }`,

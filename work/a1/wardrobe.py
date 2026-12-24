@@ -55,9 +55,10 @@ def round_bust(s,X,F_,it=18,wide=.085):
     """cloth over the bust is one even curve"""
     if s.who!='her': return X
     b=bust(s); d=np.linalg.norm(X-np.c_[np.sign(X[:,0])*b[0],np.full(len(X),b[1]),np.full(len(X),b[2])],axis=1); Y=calm(X,F_,np.clip((wide-d)/.04,0,1)*(X[:,2]>s.zmid(X[:,1])),it)
-    if wide<.1: return Y
+    if wide<.1 or not (d<.06).any(): return Y
     N_=normals(Y,F_); N_=calm(N_,F_,np.ones(len(X)),30); N_/=np.linalg.norm(N_,axis=1,keepdims=True); need=((X-Y)*N_).sum(1)   # and never nearer to her than it was: the whole curve moves out
     for q in(1,-1): m=(X[:,0]*q>0)&(d<.06); h=max(0,need[m].max()+.001); Y=Y+N_*(h*sm(wide+.01,.035,d)*(X[:,0]*q>0)*sm(0,.03,X[:,0]*q))[:,None]; print('bust lifted %.1f mm'%(h*1000))
+    for _ in range(3): q=np.maximum(0,((X-Y)*N_).sum(1)); Y=Y+N_*np.maximum(q,calm(np.repeat(q[:,None],3,1),F_,np.ones(len(X)),12)[:,0])[:,None]   # anywhere else that sank comes back out
     return Y
 # ---------- legs ----------
 def leg_loops(s):
@@ -159,7 +160,7 @@ def gown(who,key,wy,flare,length,neck,sleeve=None,ease=.007,arm_ease=(.007,.010,
     for l in nk: pin[l]=True
     hold=np.maximum(hold,armhold(V,F_,s)) if armhole else hold; X=drop(who,V,F_,(al,ac,gr),stiff=stiff,steps=steps,skin=.0045+.006*sm(y0,y0-.05,y),pin=pin,grav=grav,noise=.0012,push=push,hold=hold,tether=(TA,TD)); X=soften(evenloop(X,F_,26),F_,1); X=calm(X,F_,gauss(X[:,1]-y0,.035),16); X=round_bust(s,X,F_,70,.115) if NEW else round_bust(s,X,F_)
     def lw(q): m=q.mean(0); return 'hem' if m[1]<y0-.1 else 'waist' if abs(m[1]-y0)<.03 else 'neck' if abs(m[0])<.05 and m[1]>s.shy-.12 else 'cuff'
-    full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>max(yl+.16,s.crotch-.12)
+    full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>(X[:,1].min()+.035 if NEW else max(yl+.16,s.crotch-.12)); full_=full_|(keep&(cy>y0-.05)) if NEW else full_   # (sitting, only the hem uncovers more)
     return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,lw),y0)) if sew else None,meta=dict(slot=slot,sleeveless=int(sleeve is None),**kw.pop('meta',{})),cover=keep,cover2=full_,size=size,hem=.006 if NEW else .010,**kw)
 def dress(who):
     def sew(s,w,y0):
