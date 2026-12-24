@@ -181,6 +181,27 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Every screen and button gone through in a new game (docs/integration/hunt-b/README.md).
+  {
+    id: "2026-12-every-button",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Every button pressed",
+      items: [
+        "Your nights add up: your Advisor telling a night again doesn't add another, and every page has the same number.",
+        "Type a lower number in the log and the nights go with it. At nothing, she's off it.",
+        "The log won't take a night with your family, or on a day that hasn't come.",
+        "A pregnancy you write down by hand has a due date now, and is born on it.",
+        "The Warlord's page counts a night with two as one night.",
+        "After the start form, your message shows your answers and not the game's own notes, and your past is there to its last word.",
+        "What you learn is under Your life in the events, not Economy.",
+        "The map's colours stand clear of your phone, and follow the date when your Advisor opens.",
+        "An election is listed once on My standing, and a country where a few know you says so.",
+        "Your phone calls them your father and your mother. JAX is no longer a country.",
+      ],
+    }],
+  },
   // Found by playing the built game through on a PC (docs/integration/played-on-a-pc/README.md).
   {
     id: "2026-12-played-on-a-pc",
