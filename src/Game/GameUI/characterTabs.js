@@ -27,6 +27,8 @@ export const placeOfTab = (tab) => {
   for (const [screen, [, pages]] of Object.entries(WINDOWS)) for (const [page, , tabs] of pages) if (tabs.includes(tab)) return { screen, page, tabs };
   return { screen: "you", page: "overview", tabs: ["overview"] };
 };
+// Where a link to a page of the sheet leads, by any name it has had (window/trail.js): with a Back, as openCharacterTab has none.
+export const spotOfTab = (tab) => (Object.hasOwn(TO_PLAN, tab) ? { screen: "plan", tab: TO_PLAN[tab] } : TO_SCIENCE.includes(tab) ? { screen: "science", tab } : { screen: placeOfTab(tab).screen, tab });
 // Each Mirror with a page of her own (sophieTab.jsx MirrorTab) has a tab by her form, named by her first name. A
 // page asked for by its old name opens the Paragon's.
 export const mirrorFormOf = (tab) => (String(tab).startsWith("hers-") ? String(tab).slice(5) : "");

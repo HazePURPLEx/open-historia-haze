@@ -28,6 +28,7 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
+import { MapBack } from "./window/MapBack.jsx";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
@@ -423,7 +424,8 @@ const Main = ({
   const playedCountry = useRuntimeState("game", selectPlayedCountry);
   const flat = useFlatMap();
   // In his kind of game a country is on its card on the map and on the Power screen, and what the flag button opened is there.
-  const powered = useRuntimeState("world", usesPhoneForChats) && flat.can;
+  // (Where his Actions are on Plan and his Projects on Science: hudDock.js.)
+  const joined = useRuntimeState("world", usesPhoneForChats), powered = joined && flat.can;
   const playerActorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
   const liveGameDate = useRuntimeState("game", selectPlayedDate);
   const liveGameStartDate = useRuntimeState("game", selectPlayedStartDate);
@@ -883,11 +885,11 @@ const Main = ({
     const openFinance=()=>{
       if(!gameEntered||mainMenuOpen||sharedRole||!activeGame?.id||!playedCountry)return;
       setActionsTab({tab:"projects",finance:true,campaignId:activeGame.id,country:playedCountry,actorEpoch:playerActorEpoch});
-      if(powered)openScience("projects");else setActiveBottomPanel("actions");
+      if(joined)openScience("projects");else setActiveBottomPanel("actions");
     };
     window.addEventListener("oh:open-government-finances",openFinance);
     return ()=>window.removeEventListener("oh:open-government-finances",openFinance);
-  },[gameEntered,mainMenuOpen,sharedRole,activeGame?.id,playedCountry,playerActorEpoch,powered]);
+  },[gameEntered,mainMenuOpen,sharedRole,activeGame?.id,playedCountry,playerActorEpoch,joined]);
 
   useEffect(() => {
     const openCountryStats = (event) => {
@@ -958,6 +960,7 @@ const Main = ({
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
+        {gameEntered && !flat.shown && !activeBottomPanel && <MapBack />}
         {gameEntered && (
           <>
             <DateWidget
@@ -1034,8 +1037,8 @@ const Main = ({
             onResizeEnd={handleAdvisorResizeEnd}
             // A phone's advisor covers the screen, so it steps aside for the
             // panel it opens.
-            onOpenActions={() => { setActionsTab({ tab: "actions" }); if (powered) openPlan("actions"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
-            onOpenProjects={() => { setActionsTab({ tab: "projects" }); if (powered) openScience("projects"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenActions={() => { setActionsTab({ tab: "actions" }); if (joined) openPlan("actions"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenProjects={() => { setActionsTab({ tab: "projects" }); if (joined) openScience("projects"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
             requestedPrompt={pendingAdvisorPrompt}
             onConsumeRequest={() => setPendingAdvisorPrompt("")}
           />

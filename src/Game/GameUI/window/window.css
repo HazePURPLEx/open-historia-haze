@@ -9,6 +9,7 @@
 .oh-win .oh-win-close { align-items: center; background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font-size: .95rem; height: 2.6rem; justify-content: center; position: absolute; right: .9rem; top: .8rem; width: 2.6rem; }
 .oh-win .oh-win-back { background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; flex: none; font-family: inherit; font-size: .9rem; font-weight: 700; max-width: 14rem; min-height: 2.6rem; overflow: hidden; padding: .35rem 1rem; text-overflow: ellipsis; white-space: nowrap; }
 .oh-win-back + h2 { margin-right: auto; }
+.oh-map-back { background: #1c232a; border: 1px solid #4d5963; border-radius: 999px; color: #f4f1ea; cursor: pointer; font-family: Figtree, system-ui, sans-serif; font-size: .94rem; font-weight: 600; left: calc(.75rem + env(safe-area-inset-left, 0px)); max-width: 14rem; min-height: 44px; overflow: hidden; padding: .35rem 1rem; position: fixed; text-overflow: ellipsis; top: calc(4.6rem + env(safe-area-inset-top, 0px)); white-space: nowrap; z-index: 9990; }
 .oh-win .oh-win-back:hover { background: rgba(244, 241, 234, .14); }
 /* A name that leads to its page. */
 .oh-link { background: none !important; border: none !important; border-radius: 3px; color: #f0cd8b; cursor: pointer; display: inline; font: inherit; font-weight: 700; min-height: 0; padding: 0 !important; text-align: inherit; text-decoration: underline; text-decoration-color: rgba(240, 205, 139, .55); text-decoration-thickness: 1px; text-underline-offset: .22em; }
@@ -75,6 +76,7 @@
 
 @media (max-width: 760px) {
   .oh-win { gap: 0; --tap: 2.75rem; }
+  .oh-map-back { left: calc(4.4rem + env(safe-area-inset-left, 0px)); }
   .oh-win .ohc-header { gap: .4rem .7rem; padding: .6rem 4rem .7rem 1rem; }
   .oh-win .oh-win-close { height: 2.75rem; top: .55rem; width: 2.75rem; }
   .oh-win h2 { font-size: 1.35rem; line-height: 2.6rem; }

@@ -93,6 +93,17 @@ test("a screen that doesn't stand on the window keeps his way back, and shutting
   assert.deepEqual(went.at(-1), { screen: "map", said: "The map", province: "France|Corsica" });
 });
 
+test("the events stand on the window's look, which comes before theirs, and what they lead to is his own country's", () => {
+  for (const file of ["../time.jsx", "../YourWeek.jsx"]) { const source = read(file); assert.ok(source.indexOf('window/Link.jsx"') < source.indexOf('"./eventsWorkspace.css"'), file); }
+  assert.ok(read("./Link.jsx").indexOf("politics.css") < read("./Link.jsx").indexOf("window.css"));
+  const events = read("../eventsWorkspace.css"), own = read("./window.css"), changed = read("../whatChanged.jsx");
+  assert.doesNotMatch(events, /font:\s*\d+ [\d.]+rem inherit/, "that is no font: the browser drops the whole of it");
+  assert.match(own, /\.oh-map-back/);
+  assert.match(changed, /place: home/);
+  // A page of the Character screen that is on Power now would be sent there, and his way back lost.
+  assert.doesNotMatch(changed, /screen: "character", tab: "(politics|country|wars)"/);
+});
+
 test("Power and the unit designer stand on the one window, and its look is written once", () => {
   for (const file of ["../power/PowerScreen.jsx", "../power/UnitDesigner.jsx"]) { const source = read(file); assert.match(source, /<OneWindow /, file); assert.doesNotMatch(source, /ohc-screen|ohc-close/, file); }
   const power = read("../power/power.css"), own = read("./window.css");
