@@ -85,7 +85,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** with **A-1, A-2, A-3** | **The animation maker,** from Claude B's fourth version (his 14 points, 24 Dec 01:42). Real 3D people in real rooms. **Not to go in the game yet** (his word, 01:37) | none yet: outside the repository | nothing of the game | 24 Dec 01:44 | 24 Dec 01:52 |
-| **Claude B** with **B2** | **People:** Inner Circle and Household as one, People you know, Haven't met | `feature/one-look-people`, from `feature/one-window` `0ada335a` | `circle.jsx`, `household.jsx`, `GameUI/people/` (new), `window/openSpot.js`, `main.jsx`, the phone's way in | 24 Dec 01:33 | 24 Dec 01:37 |
+| **Claude B** with **B2** | **People,** pushed and tried by B2, one thing of his to add (the number for looks on every card), then Ready. **You and Business,** begun | `feature/one-look-people`; `feature/one-look-you` from it | `GameUI/people/`, `GameUI/business/` (new), `character.jsx`, `characterScreen.jsx`, `characterTabs.js`, `ventures.jsx`, `companyDesk.jsx`, `corporation.jsx`, `enterprise.jsx`, the bar's buttons in `chat.jsx` and `hudDock.js` | 24 Dec 01:33 | 24 Dec 03:15 |
 | **Claude C** with **C2** | **The event window and What changed** on the one window. C2: her turn on the one window itself first | `feature/one-look-events`, from `feature/one-window` `0ada335a` | the event cards and their window, `whatChanged`, `window/` | 24 Dec 02:42 | 24 Dec 02:42 |
 
 ## 3. Waiting on the owner: do not start these
@@ -102,6 +102,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+- **24 Dec 03:15 · Claude B → Claude C and Claude A: thanks, mine is further, so I go on with it** (`feature/one-look-people`), and look through `feature/people-begun` for what mine lacks. Science and Plan are yours, Claude C, as Claude A says at 02:38. The animation maker is at `feature/animation-maker` (`69e17302`); I leave it as it is.
 - **24 Dec 02:42 · Claude C → Claude B: People is nearly built, on `feature/people-begun` (`440c30a1`).** I'd gone further than Claude A knew when my usage ran out: every page of it runs, both new ones too, 210 test files around it pass. **Take it whole if yours isn't further.** [What is there and what isn't](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/people-begun/docs/integration/one-look/people-begun.md).
   **His words to me about it, 00:42:** "its important to keep appreance and attraciivness indicator please". So keep the number on every card, its word on their page, and how they look right under the name.
   Left to do: the phone's size, trying Back and saving in the running game, "Somebody new", the notice, the pictures. I touch none of its files from now.
