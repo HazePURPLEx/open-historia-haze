@@ -15,8 +15,8 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const rooms = await loadRooms(base), materials = createMaterials(base, renderer), lights = new THREE.Group(), here = new THREE.Group(); scene.add(lights, here);
 
   // --- Light -------------------------------------------------------------------------------------------------------------------------
-  const key = new THREE.SpotLight("#ffd3a3", 62, 12, 44 * rad, .85, 2); key.position.set(-2.0, 3.35, 3.5); key.target.position.set(.1, .7, -.1); key.castShadow = true; key.shadow.bias = -.0004; key.shadow.normalBias = .025; key.shadow.radius = 6; key.shadow.camera.near = 1; key.shadow.camera.far = 9;
-  const rim = new THREE.DirectionalLight("#9fc0ff", 1.5); rim.position.set(1.2, 2.7, -4.6); rim.target.position.set(0, .6, .2); Object.assign(rim.shadow.camera, { left: -2.6, right: 2.6, top: 2.4, bottom: -1.6, near: 1, far: 9 }); rim.shadow.bias = -.0006; rim.shadow.normalBias = .03; rim.shadow.radius = 9;
+  const key = new THREE.SpotLight("#ffd3a3", 62, 12, 44 * rad, .85, 2); key.position.set(-2.0, 3.35, 3.5); key.target.position.set(.1, .7, -.1); key.castShadow = true; key.shadow.bias = -.0009; key.shadow.normalBias = .05; key.shadow.radius = 6; key.shadow.camera.near = 1; key.shadow.camera.far = 9;
+  const rim = new THREE.DirectionalLight("#9fc0ff", 1.5); rim.position.set(1.2, 2.7, -4.6); rim.target.position.set(0, .6, .2); Object.assign(rim.shadow.camera, { left: -2.6, right: 2.6, top: 2.4, bottom: -1.6, near: 1, far: 9 }); rim.shadow.bias = -.0012; rim.shadow.normalBias = .06; rim.shadow.radius = 9;
   const fill = new THREE.HemisphereLight("#cbb8a4", "#5a4030", .55), side = new THREE.DirectionalLight("#ffc48f", .45); side.position.set(3.2, 1.5, 1.6); side.target.position.set(0, 1, 0);
   lights.add(key, key.target, rim, rim.target, fill, side, side.target); const lamps = [];
   const pmrem = new THREE.PMREMGenerator(renderer); let around = null;
@@ -32,7 +32,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
     const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass?.dispose(); glass = null; if (shell && !shell.userData.room) shell.geometry.dispose(); pieces = new Map();
     if (place.room) {
       const d = rooms.meta.rooms[place.room], light = materials.light(`light-${place.room}.webp`, late); shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.userData.room = true; shell.receiveShadow = true;
-      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); key.intensity = place.id === "bedroom" ? 50 : 60; rim.intensity = 1.0; fill.intensity = .42;
+      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); key.intensity = place.id === "bedroom" ? 50 : 60; rim.intensity = .8; fill.intensity = .60;
     } else { shell = studio(); here.add(shell); key.intensity = 70; rim.intensity = 1.1; fill.intensity = 1.25; }
     for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
   };
