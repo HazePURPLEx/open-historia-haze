@@ -67,8 +67,8 @@ class Person {
     g.setAttribute("skinIndex", attr(spread(d.si, V, 4, new Uint8Array(n * 4)), 4)); g.setAttribute("skinWeight", attr(spread(d.sw, V, 4, new Uint8Array(n * 4)), 4, true));
     g.setAttribute("arm", attr(this.#arm(g), 1, true)); return this.#add(g, mat, V);
   }
-  /** How much each corner belongs to an arm or a hand. */
-  #arm(g) { const B = this.figure.meta.bones, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array, w = B.map((n) => (/^(upperarm02|lowerarm|wrist|finger)/.test(n) ? 1 : /^upperarm01/.test(n) ? .6 : 0)), o = new Uint8Array(si.length / 4); for (let i = 0; i < o.length; i++) { let s = 0; for (let c = 0; c < 4; c++) s += w[si[i * 4 + c]] * sw[i * 4 + c]; o[i] = Math.min(255, s * 1.6); } return o; }
+  /** How much each corner belongs to an arm or a hand (or to the neck, which the face's own mesh has to go on meeting exactly). */
+  #arm(g) { const B = this.figure.meta.bones, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array, w = B.map((n) => (/^(upperarm02|lowerarm|wrist|finger|neck02|neck03|head)/.test(n) ? 1 : /^(upperarm01|neck01)/.test(n) ? .6 : 0)), o = new Uint8Array(si.length / 4); for (let i = 0; i < o.length; i++) { let s = 0; for (let c = 0; c < 4; c++) s += w[si[i * 4 + c]] * sw[i * 4 + c]; o[i] = Math.min(255, s * 1.6); } return o; }
   #add(g, mat, V) {
     const m = new SkinnedMesh(g, mat); m.V = V; m.bind(this.skeleton, new Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
     m.customDepthMaterial = this.lib.shadow.depth; m.customDistanceMaterial = this.lib.shadow.dist;
@@ -218,7 +218,7 @@ class Person {
       const d2 = bottom.data, I = this.lib.light ? d2.L : d2.I, hem = top && !top.through && !tucked && this.#hem(top.data), keep = [], P = d2.pos, V = d2.V;
       const over = (v) => { const p = V[v] * 3, a = (Math.atan2(P[p], P[p + 2]) / 6.2831853 + .5) * 48; return P[p + 1] > hem[Math.floor(a) % 48] * (1 - a % 1) + hem[(Math.floor(a) + 1) % 48] * (a % 1) + .045; };   // (well above it: a top rides up when they bend)
       // and what is left of them up there is drawn in a little
-      const tuck2 = bottom.mesh.geometry.attributes.inner; if (tuck2) { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, a = (Math.atan2(P[p], P[p + 2]) / 6.2831853 + .5) * 48, h = hem && !bottom.lap ? hem[Math.floor(a) % 48] * (1 - a % 1) + hem[(Math.floor(a) + 1) % 48] * (a % 1) : 9; tuck2.array[v] = 255 * Math.min(1, Math.max(0, (P[p + 1] - h + .012) / .016)); } tuck2.needsUpdate = true; }
+      const tuck2 = bottom.mesh.geometry.attributes.inner; if (tuck2) { const hang = top && !bottom.lap && this.#hem(top.data); for (let v = 0; v < V.length; v++) { const p = V[v] * 3, a = (Math.atan2(P[p], P[p + 2]) / 6.2831853 + .5) * 48, h = hang ? hang[Math.floor(a) % 48] * (1 - a % 1) + hang[(Math.floor(a) + 1) % 48] * (a % 1) : 9; tuck2.array[v] = 255 * Math.min(1, Math.max(0, (P[p + 1] - h + .012) / .016)); } tuck2.needsUpdate = true; }
       for (let i = 0; i < I.length; i += 3) if (!hem || !over(I[i]) || !over(I[i + 1]) || !over(I[i + 2])) keep.push(I[i], I[i + 1], I[i + 2]);
       bottom.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1));
     }

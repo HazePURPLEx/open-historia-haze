@@ -1,6 +1,7 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, ShaderChunk, NoColorSpace } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace } from "three";
 import { skinned } from "./skeleton.js";
+import { PRESS_PARS, PRESS } from "../move/press.js";
 
 export const picture = (data, size, repeat) => {
   const t = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
@@ -19,10 +20,14 @@ mat3 frameOf(vec3 eye, vec3 N, vec2 uv) {
 // light that wraps a little round the edge of skin, reddest where it fades: the direct light's cosine is changed for the diffuse part only
 const LIT = ShaderChunk.lights_physical_pars_fragment;
 const softLight = LIT.replace("reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );", /* glsl */`
-  float raw = dot(geometryNormal, directLight.direction);
-  vec3 w = vec3(.42, .17, .10) * SOFT;
+  // red light has travelled furthest under the skin, so it sees the smoother surface
+  vec3 raw = mix(vec3(dot(geometryNormal, directLight.direction)), vec3(dot(smoothN, directLight.direction)), vec3(.80, .52, .36) * SOFT);
+  vec3 w = vec3(.40, .165, .115) * SOFT;
   vec3 soft = clamp((raw + w) / ((1. + w) * (1. + w)), 0., 1.);
-  reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * (1. - F);`);
+  reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * (1. - F);
+#ifdef TIGHT
+  { PhysicalMaterial wet = material; wet.roughness = max(material.roughness * .46, .14); reflectedLight.directSpecular += irradiance * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, wet) * tight; }
+#endif`);
 // hair: two streaks along each strand, one clear and one in the hair's own colour, and light that comes round it
 const strands = LIT.replace("reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;", "").replace("reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );", /* glsl */`
   { vec3 H = normalize(directLight.direction + geometryViewDir); float nl = saturate((dot(geometryNormal, directLight.direction) + .28) / 1.28), tl = dot(hairT, directLight.direction);
@@ -33,24 +38,30 @@ const strands = LIT.replace("reflectedLight.directSpecular += irradiance * specu
 if (softLight === LIT) console.warn("people: this three.js has a different light chunk; skin will look a little harder");
 
 /** put: { head (declarations), colour, normal, rough, ao } pieces of GLSL */
+// `press`: what pushes on this person's cloth, hair and skin (js/move/press.js); a corner outside every bar stays where it is
+// `arm`: how much a corner belongs to an arm or a hand: their own arm is one of the bars, and must not burst its own sleeve. `deep`: how far inside whatever is
+// worn over it a garment stays when something presses on both.
+const PUSHED = PRESS_PARS + "\nattribute float arm; uniform float deep;", push = (kind, n = "objectNormal") => kind === "hair" ? PRESS.hair : `{ vec3 was = transformed; ${PRESS[kind].replace("objectNormal", n)} transformed = mix(transformed, was, arm); transformed -= normalize(${n}) * deep * smoothstep(0., .010, distance(transformed, was)); }`;
+const pushed = (kind, bars, deep = 0) => bars ? { bars, deep: { value: deep }, pars: PUSHED, line: push(kind) } : null;
 const build = (params, put, uniforms, key, more) => {
+  const press = more?.push; if (press) { uniforms.bars = press.bars; uniforms.deep = press.deep; }
   const mat = new MeshStandardMaterial(params);
   mat.userData.u = uniforms; if (more?.defines) mat.defines = { ...mat.defines, ...more.defines };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     if (!more?.still) skinned(sh);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec2 vP; ${put.vhead ?? ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvP = uv; ${put.vertex ?? ""}`)
-      .replace("#include <project_vertex>", `${put.after ?? ""}\n#include <project_vertex>`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec2 vP; ${press?.pars ?? ""} ${put.vhead ?? ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvP = uv; ${put.vertex ?? ""}`)
+      .replace("#include <project_vertex>", `${put.after ?? ""}\n${press?.line ?? ""}\n#include <project_vertex>`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec2 vP; ${FRAME}\n${put.head ?? ""}`)
+      .replace("#include <common>", `#include <common>\nvarying vec2 vP; vec3 smoothN; ${FRAME}\n${put.head ?? ""}`)
       .replace("#include <map_fragment>", put.colour ?? "")
-      .replace("#include <normal_fragment_maps>", put.normal ?? "")
+      .replace("#include <normal_fragment_maps>", `smoothN = normal; ${put.normal ?? ""}`)
       .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;\n${put.rough ?? ""}`)
       .replace("#include <aomap_fragment>", put.ao ?? "")
-      .replace("#include <lights_physical_pars_fragment>", put.hair ? strands : put.soft ? `#define SOFT ${put.soft}\n${softLight}` : "#include <lights_physical_pars_fragment>")
+      .replace("#include <lights_physical_pars_fragment>", put.hair ? strands : put.soft ? `#define SOFT ${put.soft}\n${put.tight ? "#define TIGHT\n" : ""}${softLight}` : "#include <lights_physical_pars_fragment>")
       .replace("#include <opaque_fragment>", `${put.end ?? ""}\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "people-" + key;
+  mat.customProgramCacheKey = () => "people-" + key + (press ? "-" + press.line.length : "");
   return mat;
 };
 const AO = (v) => /* glsl */`
@@ -58,16 +69,25 @@ const AO = (v) => /* glsl */`
     reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(ao, material.diffuseContribution);
     reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= mix(1., ao, .7); reflectedLight.directDiffuse *= mix(1., ao, .45); }`;
 
-export const skinMaterial = (maps, share) => {
-  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, makeup: { value: 0 }, beard: { value: 0 } };
+// Pores: small pits in the skin, only worked out when somebody is close enough for them to be seen.
+const PORES = /* glsl */`
+  float hash3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  vec4 pits(vec3 x) { vec3 i = floor(x), f = fract(x), u = f * f * (3. - 2. * f), d = 6. * f * (1. - f);
+    float a = hash3(i), b = hash3(i + vec3(1,0,0)), c = hash3(i + vec3(0,1,0)), e = hash3(i + vec3(1,1,0)), g = hash3(i + vec3(0,0,1)), h = hash3(i + vec3(1,0,1)), k = hash3(i + vec3(0,1,1)), l = hash3(i + vec3(1,1,1));
+    float k1 = b - a, k2 = c - a, k3 = g - a, k4 = a - b - c + e, k5 = a - c - g + k, k6 = a - b - g + h, k7 = -a + b + c - e + g - h - k + l;
+    return vec4(d * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y), a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z); }`;
+export const skinMaterial = (maps, share, bars) => {
+  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, skinD: { value: maps.d }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, beard: { value: 0 },
+    paint: { value: new Vector4() }, lipTone: { value: new Color("#9c3f45") }, lidTone: { value: new Color("#6b4a3c") } };
   return build({ roughness: .5, metalness: 0 }, {
-    vhead: "attribute float part, scalpy, beardy; varying float vPart, vScalp, vBeard;", vertex: "vPart = part * 255.; vScalp = scalpy; vBeard = beardy;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#endif\n",
-    head: "varying float vPart, vScalp, vBeard; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp, makeup, beard; vec4 sA, sB; float inMouth, teeth, onScalp;",
+    // vRest3: where this bit of skin is on the body as it was made (metres, before sliders and bones), for patterns that must stay put
+    vhead: "attribute float part, scalpy, beardy; attribute vec3 rest; varying float vPart, vScalp, vBeard; varying vec3 vRest3;", vertex: "vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#endif\n",
+    head: "varying float vPart, vScalp, vBeard; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp;" + PORES,
     colour: /* glsl */`
       #ifdef BODY
- vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
+ vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); sD = vec4(0.); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
 #else
- sA = texture2D(skinA, vP); sB = texture2D(skinB, vP);
+ sA = texture2D(skinA, vP); sB = texture2D(skinB, vP); sD = texture2D(skinD, vP);
 #endif
 
       teeth = smoothstep(1.5, 1.9, vPart) * (1. - smoothstep(2.1, 2.5, vPart)); inMouth = smoothstep(.5, .9, vPart) * (1. - teeth);
@@ -76,34 +96,37 @@ export const skinMaterial = (maps, share) => {
         palm = vScalp;
 #endif
         onScalp = 0.;
-        // darker skin is warmer in its shade and shows its red less; the insides of the hands stay pale
-        c *= mix(vec3(1.), vec3(1.10, .98, .90), deep); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
+        // darker skin is warmer in its shade and shows its red less; the insides of the hands stay pale; fair skin has a little blue in it
+        c *= mix(vec3(.985, .985, 1.075), vec3(1.10, .98, .90), deep); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
         c *= pow(2. * sA.r, mix(1., 1.35, deep));
-        c = mix(c, c * mix(vec3(1.06, .72, .70), vec3(1.20, .80, .74), deep), clamp(red * (1. + .7 * makeup), 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
-        float lip = sA.a; vec3 lc = mix(mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55), tone * vec3(1.32, .84, .86) + vec3(.035, .008, .010), deep); lc = mix(lc, mix(vec3(.46, .075, .095), vec3(.34, .05, .07), deep), makeup * .8); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .94, makeup));
+        c = mix(c, c * mix(vec3(1.04, .70, .73), vec3(1.20, .80, .74), deep), clamp(red, 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.97, 1.0, .90), clamp(-red * 1.6, 0., 1.));
+        c = mix(c, c * mix(vec3(.80, .68, .66), vec3(.72), deep), sD.a * paint.z * .42); c = mix(c, mix(c * vec3(1.03, .60, .62), vec3(.62, .17, .15), .16 + .10 * deep), sD.b * paint.z * .34);
+        c = mix(c, mix(lidTone, c * lidTone * 1.7, .45), sD.g * paint.y * .80); c = mix(c, vec3(.010, .007, .007), sD.r * paint.x * .96);
+        float lip = sA.a; vec3 lc = mix(mix(vec3(.49, .150, .155), tone * vec3(.76, .43, .44), .52), tone * vec3(1.32, .84, .86) + vec3(.035, .008, .010), deep); lc = mix(lc, lipTone, paint.w * .88); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .96, paint.w));
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), h = sA.b; onScalp = onHead * h * step(.5, scalp);
-        vec3 browTone = mix(hairTone, vec3(.115, .070, .040), .72 * smoothstep(.12, .45, dot(hairTone, vec3(.33))));
-        c = mix(c, mix(browTone, hairTone, onHead) * mix(mix(.8, .9, vBeard), mix(.75, .30, step(.5, scalp)), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard, vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
+        vec3 browTone = mix(hairTone * vec3(1.05, .92, .80), vec3(.115, .070, .040), .72 * smoothstep(.12, .45, dot(hairTone, vec3(.33))));
+        c = mix(c, mix(browTone, hairTone, onHead) * mix(mix(.62, .9, vBeard), mix(.75, .30, step(.5, scalp)), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard, vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
 #endif
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
-        diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.74, .40, sB.a) - .10 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
+        sB.a = min(1., sB.a + lip * .12 * paint.w + sD.g * paint.y * .10); tight = (.10 + .62 * smoothstep(.38, .85, sB.a)) * (1. - onScalp) * (1. - inMouth); diffuseColor.rgb = c; }`,
+    rough: "roughnessFactor = mix(.72, .34, sB.a) - .08 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .30, teeth); roughnessFactor = mix(roughnessFactor, .62, inMouth);",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
  s += (cMu.rg - .5) * 1.2 * kMu;
 #endif
- if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); } }`,
-    ao: AO("sB.b * mix(1., .42, max(inMouth * step(vPart, 1.5), 0.)) * mix(1., .75, teeth)") + "reflectedLight.directSpecular *= 1. - .95 * onScalp; reflectedLight.indirectSpecular *= 1. - .95 * onScalp;", soft: "1.0",
-  }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null });
+ if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.)));
+   float px = length(fwidth(vRest3)), near = smoothstep(.0011, .00025, px) * (1. - sA.a) * (1. - onScalp); if (near > .01) { vec4 p = pits(vRest3 * 1150.) + .5 * pits(vRest3 * 2300. + 7.); vec3 g = p.xyz * near * (.045 + .085 * sB.a); normal = normalize(normal - (g - normal * dot(g, normal))); tight *= mix(1., .55 + .9 * smoothstep(.45, .95, p.w), near); } } }`,
+    tight: true, ao: AO("sB.b * mix(1., .42, max(inMouth * step(vPart, 1.5), 0.)) * mix(1., .75, teeth)") + "reflectedLight.directSpecular *= 1. - .95 * onScalp; reflectedLight.indirectSpecular *= 1. - .95 * onScalp;", soft: "1.0",
+  }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null, push: share && pushed("skin", bars, .009) });
 };
 
 export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], crepe: [0, .66, .16, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
 const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lapv.xyz * mix(lap.y, lap.x, lapv.w);';
-export const clothMaterial = (map, weave, lap) => {
+export const clothMaterial = (map, weave, lap, bars, loose) => {
   const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
-    vhead: "attribute float part; varying float vPart, vRest;" + (lap ? LAP : ""), vertex: "vPart = part * 255.; vRest = position.y;" + (lap ? LAID : ""),
+    vhead: "attribute float part, inner; varying float vPart, vRest;" + (lap ? LAP : ""), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .007;" + (lap ? LAID : ""),
     head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
     colour: /* glsl */`
       if (vRest < cutY) discard;
@@ -117,21 +140,21 @@ export const clothMaterial = (map, weave, lap) => {
     normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); }`,
     ao: AO("max(mix(.30, 1., pow(cM.b, .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
-  }, u, lap ? "skirt" : "cloth");
+  }, u, lap ? "skirt" : "cloth", { push: pushed(loose ? "skirt" : "cloth", bars) });
 };
 
-export const hairMaterial = (strips) => {
+export const hairMaterial = (strips, bars) => {
   const u = { strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
   const m = build({ roughness: .62, metalness: 0, side: DoubleSide, alphaTest: .38, alphaToCoverage: true }, {
     vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
     head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT; float hairD;",
     colour: /* glsl */`
-      hs = texture2D(strips, vP); { vec2 g = fwidth(vP * 512.); diffuseColor.a = hs.r * smoothstep(-.015, .075, vP.y + (hs.g - .5) * .11) * (1. + .35 * max(0., log2(max(max(g.x, g.y), 1.)))); }
-      hairD = vHa.y * mix(.62, 1., hs.a); diffuseColor.rgb = tint * (.62 + 1.45 * hs.g) * (.91 + .18 * vHa.z) * mix(.66, 1.24, smoothstep(0., .8, vP.y)) * mix(vec3(1.), mix(vec3(.80, .74, .66), vec3(1.), hs.g), smoothstep(.25, .6, dot(tint, vec3(.33))));`,
-    rough: "", normal: /* glsl */`hairT = normalize(vTan); { vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1); hairT = normalize(hairT + normal * (vHa.z - .5) * .16 + normal * (hs.g - .5) * .22); }`,
+      hs = texture2D(strips, vP); { vec2 g = fwidth(vP * 512.); diffuseColor.a = hs.r * smoothstep(-.02, .20, vP.y + (hs.g - .5) * .34) * (1. + .35 * max(0., log2(max(max(g.x, g.y), 1.)))); }
+      hairD = vHa.y * mix(.62, 1., hs.a); diffuseColor.rgb = tint * (.70 + 1.20 * hs.g) * (.97 + .06 * vHa.z) * mix(.86, 1.10, smoothstep(0., .8, vP.y)) * mix(vec3(1.), mix(vec3(.80, .74, .66), vec3(1.), hs.g), smoothstep(.25, .6, dot(tint, vec3(.33))));`,
+    rough: "", normal: /* glsl */`hairT = normalize(vTan); { vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1); hairT = normalize(hairT + normal * (vHa.z - .5) * .06 + normal * (hs.g - .5) * .22); }`,
     ao: AO("hairD"), hair: true,
-  }, u, "hair");
+  }, u, "hair", { push: pushed("hair", bars) });
   return m;
 };
 
@@ -146,34 +169,33 @@ export const eyeMaterial = () => {
       float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       float n1(float x, float m) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h1(mod(i, m)), h1(mod(i + 1., m)), f); }`,
     colour: /* glsl */`{
-      vec3 e = normalize(vE); float r = acos(clamp(e.z, -1., 1.)) / .485, a = atan(e.y, e.x) / 6.2831853 + .5;
+      vec3 e = normalize(vE); float r = acos(clamp(e.z, -1., 1.)) / .425, a = atan(e.y, e.x) / 6.2831853 + .5;
       // the iris sits behind the clear front, so it slides a little against its rim
       float fib = n1(a * 60., 60.) * .45 + n1(a * 130. + r * 2., 130.) * .35 + n1(a * 270., 270.) * .2, ring = n1(r * 9. + fib * 2., 64.);
       vec3 white = mix(vec3(.62, .585, .555), vec3(.50, .34, .30), smoothstep(1.25, 2.5, r)); white *= 1. - .10 * smoothstep(.55, .75, n1(a * 40. + r * 5., 40.)) * smoothstep(1.2, 2.2, r);
-      float up = e.y + look.y * e.z; lidShade = mix(.36, 1., smoothstep(.40, .02, up)) * mix(.72, 1., smoothstep(2.6, 1.5, r));
-      vec3 ir = iris * (.50 + 1.15 * fib) * (.82 + .36 * ring); ir = mix(ir * 1.5 + iris * vec3(.30, .18, .04), ir, smoothstep(.36, .62, r)); ir *= mix(1.25, .75, smoothstep(-.35, .35, e.y)); ir = mix(ir, iris * .10, smoothstep(.76, .99, r));
-      vec3 c = mix(ir, white, smoothstep(.93, 1.10, r)); c = mix(vec3(.004), c, smoothstep(.32, .39, r));
+      float up = e.y + look.y * e.z; lidShade = mix(.22, 1., smoothstep(.44, .04, up)) * mix(.72, 1., smoothstep(2.6, 1.5, r));
+      vec3 ir = iris * (.50 + 1.15 * fib) * (.82 + .36 * ring); ir = mix(ir * 1.5 + iris * vec3(.30, .18, .04), ir, smoothstep(.36, .62, r)); ir *= mix(1.25, .75, smoothstep(-.35, .35, e.y)); ir = mix(ir, iris * .06, smoothstep(.70, .97, r)); ir *= .82;
+      vec3 c = mix(ir, white, smoothstep(.93, 1.10, r)); c = mix(vec3(.004), c, smoothstep(.36, .42, r));
       glint = smoothstep(.115, .075, length(vec2(e.x + look.x + .13, (up - .17) * 1.25))) * .9 + smoothstep(.055, .03, length(vec2(e.x + look.x - .15, up + .15))) * .22;
       diffuseColor.rgb = c * mix(.55, 1., lidShade); }`,
     rough: "", ao: AO("lidShade") + "reflectedLight.directSpecular *= lidShade; reflectedLight.directSpecular += vec3(glint) * min(.6, 4. * dot(reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)), vec3(.33)));", soft: ".5",
   }, u, "eye", { still: true });
 };
 
-export const lashMaterial = () => build({ color: "#120b08", roughness: .9, side: DoubleSide, alphaTest: .3, alphaToCoverage: true }, {
-  colour: /* glsl */`{ float low = step(vP.x, .5), n = mix(92., 60., low), t = vP.y * mix(1.25, 3., low), a = 0.;
-    for (int k = 0; k < 2; k++) { float x = vP.x * n + float(k) * .5, i = floor(x) + float(k) * 57., r = fract(sin(i * 91.7) * 437.5), c = .5 + (r - .5) * .4 + (fract(r * 7.3) - .5) * .9 * t, wide = mix(.42, .05, t), w = abs(fract(x) - c), l = .5 + .5 * r; a = max(a, (1. - smoothstep(wide, wide + max(.10, fwidth(x)), w)) * (1. - smoothstep(l * .8, l, t))); }
-    a = mix(max(a * .9, 1. - smoothstep(.06, .16, t)), 0., low); diffuseColor.a = a; }`,
-}, {}, "lash");
+// `full`: mascara. 0 their own lashes, 1 longer, thicker and black
+export const lashMaterial = () => build({ color: "#ffffff", roughness: .55, side: DoubleSide }, { vhead: "attribute vec3 grow; uniform float full;", vertex: "transformed += grow * full;", head: "uniform float full; uniform vec3 lashTone;", colour: "diffuseColor.rgb = mix(lashTone, vec3(.004, .003, .003), clamp(full * 1.4, 0., 1.));" }, { full: { value: 0 }, lashTone: { value: new Color("#1a0f0a") } }, "lash");
 
-export const hairShadow = (strips) => {
+// Shadows: one set for each person, so that cloth pushed aside throws its shadow from where it is.
+const pushedShadow = (sh, kind, bars) => { if (!bars) return; sh.uniforms.bars = bars; sh.uniforms.deep = { value: 0 }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PUSHED).replace("#include <project_vertex>", push(kind, "qturn(dqR, normal)") + "\n#include <project_vertex>"); };
+export const hairShadow = (strips, bars) => {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
-  m.onBeforeCompile = (sh) => { skinned(sh); sh.uniforms.strips = { value: strips }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vP; uniform sampler2D strips;").replace("#include <map_fragment>", "if (texture2D(strips, vP).r < .4) discard;"); };
+  m.onBeforeCompile = (sh) => { skinned(sh); pushedShadow(sh, "hair", bars); sh.uniforms.strips = { value: strips }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vP; uniform sampler2D strips;").replace("#include <map_fragment>", "if (texture2D(strips, vP).r < .4) discard;"); };
   m.customProgramCacheKey = () => "people-hair-shadow"; return m;
 };
-export const skirtShadow = (lap) => {
+export const clothShadow = (lap, bars, loose) => {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
-  m.onBeforeCompile = (sh) => { skinned(sh); sh.uniforms.lap = lap; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LAP).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + LAID); };
-  m.customProgramCacheKey = () => "people-skirt-shadow"; return m;
+  m.onBeforeCompile = (sh) => { skinned(sh); pushedShadow(sh, loose ? "skirt" : "cloth", bars); if (lap) { sh.uniforms.lap = lap; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LAP).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + LAID); } };
+  m.customProgramCacheKey = () => `people-cloth-shadow-${!!lap}-${!!loose}`; return m;
 };
 export const shadowMaterials = () => {
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), dist = new MeshDistanceMaterial();
