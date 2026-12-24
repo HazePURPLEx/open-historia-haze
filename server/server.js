@@ -102,6 +102,7 @@ import {
 } from "./officialBasemaps.js";
 import { listFlags, createFlag, deleteFlag } from "./flagStore.js";
 import { HUB_COUNT_KEY, HUB_IMPORTED_KEY, keepHubCountKey, mergeHubImported } from "./hubImported.js";
+import { createMakerStore } from "./makerStore.js";
 import { HUB_CACHE_NAMES_MARKER, renameHubCacheBundles, renameScenarioBundleBytes, writeFileAtomic } from "./scenarioBundleNames.js";
 import {
   clearHubCache,
@@ -571,6 +572,13 @@ app.put("/api/ui-settings", jsonParser, (req, res) => {
     sendError(res, 500, error);
   }
 });
+
+// ---- The scene maker's own things ------------------------------------------
+// His scenes and the people he makes (makerStore.js), kept with his games.
+const makerStore = createMakerStore(DATA_DIR);
+app.get("/api/maker/:list", (req, res) => { try { res.json({ kept: makerStore.all(req.params.list) }); } catch (error) { sendError(res, error.status || 500, error); } });
+app.put("/api/maker/:list/:id", largeJsonParser, (req, res) => { try { res.json(makerStore.keep(req.params.list, req.params.id, req.body)); } catch (error) { sendError(res, error.status || 500, error); } });
+app.delete("/api/maker/:list/:id", (req, res) => { try { makerStore.drop(req.params.list, req.params.id); res.json({ gone: true }); } catch (error) { sendError(res, error.status || 500, error); } });
 
 // ---- Desktop log ----------------------------------------------------------
 // Where this server and the Electron process write their own entries

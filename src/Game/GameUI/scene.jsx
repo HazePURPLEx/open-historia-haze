@@ -23,12 +23,16 @@ import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { comfortChoice, SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { useMade } from "../../runtime/makerKeep.js";
+import { madeFor, moveFor, movesFrom, saidFor, showsThem, shownWith } from "../../runtime/sceneMoves.js";
+import { SceneMakerWindow, SceneStage } from "./sceneStage.jsx";
 import { HIM, LIBIDO_STEPS, contextChoices, driveOfScene, lastTimeOf, libidoOf, libidoStep, tiredWord, wantWord, withLibido, youWantWord, withoutLibido } from "../../runtime/sceneDrive.js";
 
 const selectParticipant = world => world?.scene ? closingParticipant(world,world.scene) : "";
 const selectCircleForScene = world => world?.circle;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCharacter = (world) => world?.character ?? null;
+const selectHasSettings = (world) => normalizeCharacter(world?.character).powers.some((power) => power.settings);
 
 const STEPS = [
   ["mood", "Setting the mood"],
@@ -55,10 +59,10 @@ const NIGHT_OVER = "He has finished as many times as he can tonight, and the nig
 const finishesIn = (run) => run?.beats?.at(-1)?.tally?.find((entry) => String(entry.name).toLowerCase() === "him")?.count || 0;
 
 const CSS = `
-.oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(5,8,13,0.92);display:flex;justify-content:center;overflow:auto;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}
-.oh-scene-card{width:min(1040px,100%);margin:clamp(0px,2vw,20px);background:#141a24;border:1px solid rgba(255,255,255,0.12);border-radius:16px;align-self:flex-start;overflow:hidden}
+.oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(12,14,17,0.94);display:flex;justify-content:center;overflow:auto;color:#f4f1ea;font-family:Figtree,Inter,system-ui,sans-serif}
+.oh-scene-card{width:min(1120px,100%);margin:clamp(0px,2vw,20px);background:#171b20;border:1px solid rgba(244,241,234,0.12);border-radius:16px;align-self:flex-start;overflow:hidden}
 .oh-scene-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap}
-.oh-scene-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#232b3a;color:#e5e7eb;font-size:13px;cursor:pointer;font-family:inherit}
+.oh-scene-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(244,241,234,.06);color:#f4f1ea;font-size:14px;cursor:pointer;font-family:inherit}
 .oh-scene-btn:disabled{opacity:.5;cursor:default}
 .oh-scene-btn.end{border-color:rgba(251,113,133,0.5);background:#2a1620;color:#fecdd3;font-weight:600}
 .oh-scene-btn.her{border:0;background:#fb7185;color:#1a0b10;font-weight:700}
@@ -66,41 +70,49 @@ const CSS = `
 .oh-scene-btn.hard{border-color:#f87171;background:#3a1618;color:#fee2e2;font-weight:600}
 .oh-scene-track{list-style:none;margin:0;padding:14px 18px 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid rgba(255,255,255,0.08);position:relative}
 .oh-scene-track li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#9ca3af;text-align:center;position:relative}
-.oh-scene-track li::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:3px;background:#2a3342;z-index:0}
+.oh-scene-track li::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:3px;background:rgba(244,241,234,.14);z-index:0}
 .oh-scene-track li:first-child::before{display:none}
-.oh-scene-track li.done::before,.oh-scene-track li.now::before{background:#fb7185}
+.oh-scene-track li.done::before,.oh-scene-track li.now::before{background:#d6a54b}
 .oh-scene-dot{width:20px;height:20px;border-radius:50%;background:#1b2230;border:2px solid #475569;box-sizing:border-box;position:relative;z-index:1}
-.oh-scene-track li.done .oh-scene-dot{background:#fb7185;border-color:#fb7185}
-.oh-scene-track li.now .oh-scene-dot{background:#3b1d2a;border-color:#fb7185;animation:ohSceneGlow 1.6s ease-in-out infinite}
+.oh-scene-track li.done .oh-scene-dot{background:#d6a54b;border-color:#d6a54b}
+.oh-scene-track li.now .oh-scene-dot{background:#3a2c14;border-color:#d6a54b;animation:ohSceneGlow 1.6s ease-in-out infinite}
 .oh-scene-track li.now{color:#fff;font-weight:700}
 .oh-scene-body{display:grid;grid-template-columns:minmax(0,1fr) 300px}
 .oh-scene-main{padding:16px 18px;display:flex;flex-direction:column;gap:14px;border-right:1px solid rgba(255,255,255,0.08);min-width:0}
-.oh-scene-aside{padding:16px 18px;display:flex;flex-direction:column;gap:14px;background:#121722}
-.oh-scene-story{background:#1b2230;border:1px solid rgba(251,191,36,0.25);border-radius:12px;padding:16px 18px;font-size:15px;line-height:1.7;white-space:pre-wrap;min-height:140px;animation:ohSceneCandle 3.2s ease-in-out infinite}
-.oh-scene-h{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;font-weight:600}
+.oh-scene-aside{padding:16px 18px;display:flex;flex-direction:column;gap:14px;background:rgba(0,0,0,.16)}
+.oh-scene-story{background:rgba(244,241,234,.04);border:1px solid rgba(214,165,75,0.25);border-radius:12px;padding:16px 18px;font-size:16px;line-height:1.7;white-space:pre-wrap;min-height:72px;animation:ohSceneCandle 3.2s ease-in-out infinite}
+.oh-scene-h{margin:0;font-size:15px;color:#f4f1ea;font-weight:700}
 .oh-scene-bars{display:grid;grid-template-columns:20px 54px 1fr 40px;gap:8px 10px;align-items:center;font-size:13px}
 .oh-scene-bar{height:12px;border-radius:6px;background:#2a3342;overflow:hidden}
 .oh-scene-bar>div{height:12px;border-radius:6px;transition:width .8s ease-out}
 .oh-scene-heart{transform-origin:center;animation:ohSceneBeat var(--beat,1.1s) ease-in-out infinite}
 .oh-scene-chips{display:flex;flex-wrap:wrap;gap:8px}
-.oh-scene-chip{min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:#1f2633;color:#d1d5db;font-size:13px;cursor:pointer;font-family:inherit;text-align:left}
+.oh-scene-chip{min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid rgba(244,241,234,0.18);background:rgba(244,241,234,.05);color:#e7e3da;font-size:14px;cursor:pointer;font-family:inherit;text-align:left}
 .oh-scene-chip.liked{border-color:#22c55e;background:#12301f;color:#bbf7d0}
 .oh-scene-chip.locked{border-style:dashed;border-color:#374151;background:#111827;color:#6b7280;cursor:default}
 .oh-scene-chip.voice{border-radius:12px}
-.oh-scene-box{background:#0f141d;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5}
+.oh-scene-box{background:rgba(244,241,234,.04);border:1px solid rgba(244,241,234,0.1);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5}
 .oh-scene-seg{display:inline-flex;border-radius:8px;border:1px solid rgba(255,255,255,0.14);overflow:hidden}
-.oh-scene-seg button{min-height:32px;padding:0 10px;border:0;background:#1f2633;color:#d1d5db;font-size:12px;cursor:pointer;font-family:inherit}
+.oh-scene-seg button{min-height:36px;padding:0 12px;border:0;background:rgba(244,241,234,.05);color:#e7e3da;font-size:13px;cursor:pointer;font-family:inherit}
 .oh-scene-seg button+button{border-left:1px solid rgba(255,255,255,0.14)}
 .oh-scene-seg button[aria-pressed="true"]{background:#3a2a0e;color:#fde68a;font-weight:600}
+.oh-scene-stage{position:relative;height:clamp(200px,40vh,430px);border-radius:14px;overflow:hidden;background:#15110e}
+.oh-scene-stage>div{position:absolute;inset:0}.oh-scene-stage>span{position:absolute;inset:0;background:#15110e;display:grid;place-content:center;color:#bfc5cb;font-size:14px}
+.oh-scene-chip.own{border-color:rgba(214,165,75,.6);background:rgba(214,165,75,.10);color:#f0cd8b;font-weight:600}
+.oh-scene-chip.own[aria-pressed="true"]{background:#d6a54b;border-color:#d6a54b;color:#1b140a}
+.oh-scene-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid rgba(244,241,234,.12)}
+.oh-scene-tabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:#bfc5cb;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.oh-scene-tabs button[aria-selected="true"]{color:#f4f1ea;border-bottom-color:#d6a54b}
+.oh-scene-part{display:flex;flex-direction:column;gap:14px}
 .oh-scene-input{flex:1;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#0f141d;color:#e5e7eb;font-size:14px;font-family:inherit;min-width:0}
 .oh-scene-move{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#2a1620;border:1px solid #fb7185;flex-wrap:wrap;animation:ohSceneUp .5s ease-out}
-@keyframes ohSceneGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,0)}50%{box-shadow:0 0 12px 3px rgba(251,113,133,.55)}}
+@keyframes ohSceneGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,0)}50%{box-shadow:0 0 12px 3px rgba(214,165,75,.55)}}
 @keyframes ohSceneBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
 @keyframes ohSceneCandle{0%,100%{box-shadow:inset 0 0 70px 0 rgba(251,191,36,.10)}40%{box-shadow:inset 0 0 90px 4px rgba(251,191,36,.16)}70%{box-shadow:inset 0 0 60px 0 rgba(251,191,36,.08)}}
 @keyframes ohSceneUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .oh-scene.still *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion: reduce){.oh-scene *{animation:none!important;transition:none!important}}
-@media (max-width: 760px){.oh-scene-body{grid-template-columns:1fr}.oh-scene-main{border-right:0}.oh-scene-track li span:last-child{font-size:10px}}
+@media (max-width: 760px){.oh-scene-body{grid-template-columns:minmax(0,1fr)}.oh-scene-main{border-right:0;padding:12px}.oh-scene-stage{height:42vh;margin:0 -12px;border-radius:0}.oh-scene-head{padding:10px 12px;gap:8px}.oh-scene-head .oh-scene-btn{min-height:44px;flex:1 1 auto}.oh-scene-chip{min-height:44px}.oh-scene-track{padding:10px 4px 8px}.oh-scene-track li span:last-child{font-size:11px}}
 `;
 
 const Heart = ({ color, heat }) => (
@@ -284,6 +296,10 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const [picked, setPicked] = React.useState("");
   const [likedAdded, setLikedAdded] = React.useState("");
   const inputRef = React.useRef(null);
+  const hasSettings = useRuntimeState("world", selectHasSettings);
+  // His own moves and the people he has made (the scene maker, runtime/sceneMoves.js), and which of them is being shown.
+  const scenes = useMade("scenes"), made = useMade("people"), moves = React.useMemo(() => movesFrom(scenes), [scenes]);
+  const [showing, setShowing] = React.useState(""), [making, setMaking] = React.useState(false), [tab, setTab] = React.useState("positions");
   // At the most he can finish tonight (his stage's, household.js tiersOf), the night ends by itself, once.
   const most = stageOf(household).most ?? null;
   const over = Boolean(run) && most !== null && finishesIn(run) >= most;
@@ -330,14 +346,21 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
     if (selected !== pace) setPace(selected);
     onSend(move, { pace: selected, protection, ...(bet ? { bet } : {}) });
   };
+  // The screen's own buttons for going further: the picture goes to the window with them, and comes back with his next move or afterwards.
+  const further = (move) => { if (busy) return; setShowing("window"); send(move); };
+  // One of his own: it is shown, and the story is told what it is. One request, as any move is.
+  const play = (move) => { if (busy) return; setShowing(move.id); send(saidFor(move)); };
   const sendOwn = (event) => {
     event.preventDefault();
     if (!input.trim() || busy) return;
-    send(input);
+    const own = moveFor(input, moves);
+    if (own) play(own); else send(input);
     setInput("");
   };
+  const him = madeFor(made, player, "him"), her = madeFor(made, herName, "her"), now = moves.find((move) => move.id === showing) || null;
   const still = reduceMotionEnabled();
   const waiting = Boolean(run.waiting);
+  const parts = [["positions", "Change position", bedroom.practices.length > 0 || bedroom.body], ["powers", "Powers and voices", hasSettings || voices.length || withMirrors.length], ["her", "Ask, give and bet", !waiting && (gifts.length || asks.length || (bedroom.body && herName))]].filter(([, , there]) => there), part = parts.some(([key]) => key === tab) ? tab : parts[0]?.[0] || "";
   return (
     <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
@@ -383,6 +406,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 
         <div className="oh-scene-body">
           <section className="oh-scene-main" aria-label="The scene">
+            {moves.length ? <SceneStage move={now ? { key: now.id, name: now.name, shown: shownWith(now, { him, her }) } : null} shown={step === "after" || (showsThem(step) && showing !== "window")} him={him} her={her} /> : null}
             {run.beats.length > 1 ? (
               <details className="oh-scene-box" style={{ color: "#9ca3af" }}>
                 <summary style={{ cursor: "pointer" }}>Earlier in the scene</summary>
@@ -428,6 +452,46 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                       onClick={() => { onAddLike(herName, run.liked); setLikedAdded(`${herName}|${run.liked}`); }}>Add to what she likes</button>
                   </div>
                 ) : null}
+                {/* Where he finishes (the Bedroom's practices ticked as finishes), once his bar is near the top. */}
+                {bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
+                  <section aria-label="Where he finishes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#7dd3fc" }}>He's close: where he finishes</h2>
+                    <div className="oh-scene-chips">
+                      {bedroom.practices.filter((practice) => practice.finish).map((practice) => (
+                        <button type="button" key={practice.id} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "#7dd3fc" }} onClick={() => further(`Finish: ${practice.name}`)}>{practice.name}</button>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+                {beat.choices?.length ? (
+                  <section aria-label="His choices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">What he does</h2>
+                    <div className="oh-scene-chips">
+                      {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => send(choice)}>{choice}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+                {/* His own moves, made in the scene maker (runtime/sceneMoves.js): a press, or its words typed below. */}
+                <section aria-label="Your own moves" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <h2 className="oh-scene-h">Your own moves</h2>
+                  <div className="oh-scene-chips">
+                    {moves.map((move) => <button type="button" key={move.id} className="oh-scene-chip own" aria-pressed={showing === move.id} disabled={Boolean(busy)} title={move.words.length ? `Or type: ${move.words.join(", ")}` : undefined} onClick={() => play(move)} data-no-translate>{move.name}</button>)}
+                    <button type="button" className="oh-scene-chip" onClick={() => setMaking(true)}>{moves.length ? "Make another" : "Make a move of your own"}</button>
+                  </div>
+                </section>
+
+                {cue && !waiting && !group &&
+                  <button type="button" className="oh-scene-btn" disabled={Boolean(busy)}
+                    onClick={() => {
+                      if (cue.pace) setPace(cue.pace);
+                      onSend(cue.move, {pace:cue.pace || pace, protection});
+                    }}>{cue.move}</button>}
+                <form onSubmit={sendOwn} style={{ display: "flex", gap: 8 }}>
+                  <label htmlFor="oh-scene-own" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Your own move or words</label>
+                  <input id="oh-scene-own" ref={inputRef} className="oh-scene-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Or type your own move, or what he says" />
+                  <button type="submit" className="oh-scene-btn" disabled={Boolean(busy) || !input.trim()} style={{ background: "#e8b45a", color: "#1c1509", border: 0, fontWeight: 700 }}>Send</button>
+                </form>
+
                 <section aria-label="How far they've got" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <h2 className="oh-scene-h">How far they've got</h2>
                   <div className="oh-scene-bars">
@@ -440,10 +504,10 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                     {bedroom.body ? <Bar label="How deep" value={beat.depth} color="#fbbf24" shown={bedroom.inches && beat.depth != null ? `${Math.round((beat.depth / 100) * bedroom.inches * 2) / 2} in` : ""} /> : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                    <button type="button" className="oh-scene-btn hold" disabled={Boolean(busy)} onClick={() => send("Hold back")}>Hold back</button>
+                    <button type="button" className="oh-scene-btn hold" disabled={Boolean(busy)} onClick={() => further("Hold back")}>Hold back</button>
                     {/* "there needs to be a option that says fuck harder / fuck rough during a scene the intensity doesnt really do it" (HazePURPLEx, 2026-12-18): one tap sends it as his move. */}
-                    <button type="button" className="oh-scene-btn hard" disabled={Boolean(busy)} onClick={() => send("Fuck harder")}>Fuck harder</button>
-                    <button type="button" className="oh-scene-btn hard" disabled={Boolean(busy)} onClick={() => send("Fuck rough")}>Fuck rough</button>
+                    <button type="button" className="oh-scene-btn hard" disabled={Boolean(busy)} onClick={() => further("Fuck harder")}>Fuck harder</button>
+                    <button type="button" className="oh-scene-btn hard" disabled={Boolean(busy)} onClick={() => further("Fuck rough")}>Fuck rough</button>
                     <span style={{ fontSize: 12, color: "#9ca3af" }}>{holds ? `Held back ${holds} ${holds === 1 ? "time" : "times"} tonight` : "Not held back yet tonight"}</span>
                     <span style={{ flex: 1 }} />
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -455,77 +519,11 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                   </div>
                 </section>
 
-                <ScenePowers busy={busy} />
-
-                {beat.choices?.length ? (
-                  <section aria-label="His choices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <h2 className="oh-scene-h">What he does</h2>
-                    <div className="oh-scene-chips">
-                      {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => send(choice)}>{choice}</button>)}
-                    </div>
-                  </section>
-                ) : null}
-
-                {voices.length ? (
-                  <section aria-label="His voices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <h2 className="oh-scene-h">His voices: tap one to follow it</h2>
-                    <div className="oh-scene-chips">
-                      {voices.map((voice) => <button type="button" key={voice.id} className="oh-scene-chip voice" disabled={Boolean(busy)} onClick={() => send(`Follow ${voice.name}`)}>{voice.name}</button>)}
-                    </div>
-                  </section>
-                ) : null}
-
-                {/* Where he finishes (the Bedroom's practices ticked as finishes), once his bar is near the top. */}
-                {bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
-                  <section aria-label="Where he finishes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <h2 className="oh-scene-h" style={{ color: "#7dd3fc" }}>He's close: where he finishes</h2>
-                    <div className="oh-scene-chips">
-                      {bedroom.practices.filter((practice) => practice.finish).map((practice) => (
-                        <button type="button" key={practice.id} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "#7dd3fc" }} onClick={() => send(`Finish: ${practice.name}`)}>{practice.name}</button>
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
-
-                {cue && !waiting && !group &&
-                  <button type="button" className="oh-scene-btn" disabled={Boolean(busy)}
-                    onClick={() => {
-                      if (cue.pace) setPace(cue.pace);
-                      onSend(cue.move, {pace:cue.pace || pace, protection});
-                    }}>{cue.move}</button>}
-                {/* What he can do with his size, where the Bedroom says what it is (runtime/sizeImpact.js). */}
-                {bedroom.body && !waiting ? (
-                  <section aria-label="His size" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>Use your size</h2>
-                    <div className="oh-scene-chips">
-                      {SIZE_MOVES.map((entry) => <button type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => send(entry.move)}>{entry.label}</button>)}
-                    </div>
-                  </section>
-                ) : null}
-
-                {/* A bet on how much of him she takes, a prize for each of them (runtime/sizeBets.js). */}
-                {bedroom.body && herName && !waiting ? <SizeBet key={herName} household={household} name={herName} profile={herProfile} inches={bedroom.inches} run={run} busy={busy} send={send} /> : null}
-
-                {/* What he can do with one of the Mirrors and nobody else (runtime/mirrorMoves.js). */}
-                {withMirrors.length && !waiting ? (
-                  <section aria-label="The life before" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>The life before</h2>
-                    <div className="oh-scene-chips">
-                      {withMirrors.map((entry) => <button data-no-translate type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => send(entry.move)}>{entry.label}</button>)}
-                    </div>
-                  </section>
-                ) : null}
-
-                {/* For more than two (a practice that takes several women), first where there are. */}
-                {bedroom.practices.some((practice) => practice.women > 1) ? (
-                  <section aria-label="All together" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <h2 className="oh-scene-h" style={{ color: "#fda4af" }}>All together</h2>
-                    <div className="oh-scene-chips">
-                      {bedroom.practices.filter((practice) => practice.women > 1 && !practice.finish).map((practice) => <button type="button" key={practice.id} className="oh-scene-chip" disabled={Boolean(busy)} title={practice.does} onClick={() => send(`${practice.name}${practice.does ? `: ${practice.does}` : ""}`)}>{practice.name}</button>)}
-                    </div>
-                  </section>
-                ) : null}
-
+                {/* The rest of what he can do, a part at a time, so that the story stays in sight. */}
+                {parts.length ? <div className="oh-scene-tabs" role="tablist" aria-label="More">
+                  {parts.map(([key, label]) => <button type="button" key={key} role="tab" aria-selected={part === key} onClick={() => setTab(key)}>{label}</button>)}
+                </div> : null}
+                {part === "positions" ? <div role="tabpanel" className="oh-scene-part">
                 {bedroom.practices.some((practice) => !practice.finish) ? (
                   <section aria-label="Change position" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">Change position</h2>
@@ -534,13 +532,52 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                         const mark = positionMark(household, herName, practice.name);
                         return (
                           <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={Boolean(busy) || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
-                            onClick={() => send(practice.name)}>{spot.found === practice.name ? "★ " : mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
+                            onClick={() => further(practice.name)}>{spot.found === practice.name ? "★ " : mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
                         );
                       })}
                     </div>
                   </section>
                 ) : null}
-
+                {/* For more than two (a practice that takes several women), first where there are. */}
+                {bedroom.practices.some((practice) => practice.women > 1) ? (
+                  <section aria-label="All together" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#fda4af" }}>All together</h2>
+                    <div className="oh-scene-chips">
+                      {bedroom.practices.filter((practice) => practice.women > 1 && !practice.finish).map((practice) => <button type="button" key={practice.id} className="oh-scene-chip" disabled={Boolean(busy)} title={practice.does} onClick={() => further(`${practice.name}${practice.does ? `: ${practice.does}` : ""}`)}>{practice.name}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+                {/* What he can do with his size, where the Bedroom says what it is (runtime/sizeImpact.js). */}
+                {bedroom.body && !waiting ? (
+                  <section aria-label="His size" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>Use your size</h2>
+                    <div className="oh-scene-chips">
+                      {SIZE_MOVES.map((entry) => <button type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => further(entry.move)}>{entry.label}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+                </div> : null}
+                {part === "powers" ? <div role="tabpanel" className="oh-scene-part">
+                <ScenePowers busy={busy} />
+                {voices.length ? (
+                  <section aria-label="His voices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">His voices: tap one to follow it</h2>
+                    <div className="oh-scene-chips">
+                      {voices.map((voice) => <button type="button" key={voice.id} className="oh-scene-chip voice" disabled={Boolean(busy)} onClick={() => further(`Follow ${voice.name}`)}>{voice.name}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+                {/* What he can do with one of the Mirrors and nobody else (runtime/mirrorMoves.js). */}
+                {withMirrors.length && !waiting ? (
+                  <section aria-label="The life before" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>The life before</h2>
+                    <div className="oh-scene-chips">
+                      {withMirrors.map((entry) => <button data-no-translate type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => further(entry.move)}>{entry.label}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+                </div> : null}
+                {part === "her" ? <div role="tabpanel" className="oh-scene-part">
                 {/* What he has given her, at hand tonight (runtime/sceneOpeners.js). */}
                 {gifts.length && !waiting ? (
                   <section aria-label="Things you gave her" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -550,22 +587,18 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                     </div>
                   </section>
                 ) : null}
-
                 {/* For his ledgers: a photo, a video, training, asked here and kept with the night (runtime/sceneLedger.js). */}
                 {asks.length && !waiting ? (
                   <section aria-label="Ask her for" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">{group ? `Ask ${herName.split(" ")[0]} for` : "Ask her for"}</h2>
                     <div className="oh-scene-chips">
-                      {asks.map((ask) => <button type="button" key={ask.key} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => send(ask.move)}>{ask.label}</button>)}
+                      {asks.map((ask) => <button type="button" key={ask.key} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => further(ask.move)}>{ask.label}</button>)}
                     </div>
                   </section>
                 ) : null}
-
-                <form onSubmit={sendOwn} style={{ display: "flex", gap: 8 }}>
-                  <label htmlFor="oh-scene-own" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Your own move or words</label>
-                  <input id="oh-scene-own" ref={inputRef} className="oh-scene-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Or type your own move, or what he says" />
-                  <button type="submit" className="oh-scene-btn" disabled={Boolean(busy) || !input.trim()} style={{ background: "#7dd3fc", color: "#0b0f16", border: 0, fontWeight: 700 }}>Send</button>
-                </form>
+                {/* A bet on how much of him she takes, a prize for each of them (runtime/sizeBets.js). */}
+                {bedroom.body && herName && !waiting ? <SizeBet key={herName} household={household} name={herName} profile={herProfile} inches={bedroom.inches} run={run} busy={busy} send={send} /> : null}
+                </div> : null}
               </>
             ) : null}
           </section>
@@ -671,6 +704,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           </aside>
         </div>
       </div>
+      {making ? <SceneMakerWindow onClose={() => setMaking(false)} /> : null}
     </div>
   );
 };
