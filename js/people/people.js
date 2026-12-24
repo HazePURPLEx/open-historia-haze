@@ -13,14 +13,26 @@ const hexOf = (list, v, d) => (v?.[0] === "#" ? v : (list.find((c) => c.key === 
 const attr = (a, k, norm) => new BufferAttribute(a, k, norm);
 
 // A collar stays on the shoulders when the neck bends; a hem across the lap is one piece, not two legs of cloth.
-const slotRules = (slot, f, pos, sleeveless) => {
-  if (slot !== "top" && slot !== "onepiece") return null;
+const slotRules = (slot, f, pos, sleeveless, skirt) => {
+  if (slot !== "top" && slot !== "onepiece" && !skirt) return null;
   const B = f.meta.bones, at = (n) => B.indexOf(n), root = at("spine01"), hip = f.data.joints[at("upperleg01.L") * 6 + 1] - .05, neck = [at("neck01"), at("neck02"), at("neck03"), at("head")], pair = ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02"].map((n) => [at(n + ".L"), at(n + ".R")]);
   const arms = sleeveless ? ["L", "R"].map((q) => [at("shoulder01." + q), ["upperarm01.", "upperarm02.", "lowerarm01."].map((n) => at(n + q))]) : [];
+  const J = f.data.joints, trunk = [...["root", "spine05", "spine04", "spine03", "spine02", "spine01"].map(at), ...["L", "R"].flatMap((q) => [at("upperleg01." + q), at("upperleg02." + q)])], feet = ["L", "R"].map((q) => [at("lowerleg02." + q), at("foot." + q), at("toe." + q)]);
+  const limb = ["L", "R"].map((q) => ["upperarm01.", "lowerarm01.", "wrist."].map((n) => J.subarray(at(n + q) * 6, at(n + q) * 6 + 3))), on = ["L", "R"].map((q) => ["upperarm02.", "lowerarm01.", "lowerarm02."].map((n) => at(n + q)));
+  /** How far down the arm a point of a sleeve is: 0 the shoulder, 1 the elbow, 2 the wrist. */
+  const down = (i, [a, b, c]) => { let best = 9, t = 0; for (const [p, q, k] of [[a, b, 0], [b, c, 1]]) { const d = [0, 1, 2].map((e) => q[e] - p[e]), v = [0, 1, 2].map((e) => pos[i * 3 + e] - p[e]), u = Math.min(1.2, Math.max(0, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))), l = Math.hypot(v[0] - u * d[0], v[1] - u * d[1], v[2] - u * d[2]); if (l < best) { best = l; t = k + u; } } return best < .14 ? t : 0; };
   return (i, sum) => {
+    for (const [leg, ...foot] of feet) for (const n of foot) { sum[leg] += sum[n]; sum[n] = 0; }
+    // the lower half of a sleeve belongs to the arm alone, however near the ribs it hangs
+    if (!sleeveless && !skirt) { const e = pos[i * 3] > 0 ? 0 : 1, x = Math.abs(pos[i * 3]) - limb[0][0][0]; if (x > .02) { const t = down(i, limb[e]), k = Math.min(1, Math.max(0, (t - .22) / .3)); if (k) for (const n of trunk) { const m = sum[n] * k; sum[n] -= m; sum[on[e][t < 1 ? 0 : t < 1.5 ? 1 : 2]] += m; } } }
     for (const [to, from] of arms) for (const n of from) { sum[to] += sum[n] * .3; sum[root] += sum[n] * .7; sum[n] = 0; }
     for (const n of neck) { sum[root] += sum[n]; sum[n] = 0; }
     const t = Math.min(1, Math.max(0, pos[i * 3] / (.26 + .5 * Math.max(0, hip - pos[i * 3 + 1])) + .5)), s = t * t * (3 - 2 * t);
+    // below the hips a skirt goes by height alone, so its hem is one line and never a row of points
+    if ((skirt || slot === "onepiece") && Math.abs(pos[i * 3]) < .32) {
+      const y = pos[i * 3 + 1], soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }, leg = soft((hip + .03 - y) / .14), shin = soft((J[at("lowerleg01.L") * 6 + 1] + .03 - y) / .12);
+      if (leg) { let legs = 0, rest = 0; for (const [l, r] of pair) { legs += sum[l] + sum[r]; sum[l] = sum[r] = 0; } for (const n of trunk) { rest += sum[n] * leg; sum[n] *= 1 - leg; } const all = legs + rest; sum[pair[1][0]] = all * (1 - shin); sum[pair[2][0]] = all * shin; }
+    }
     for (const [l, r] of pair) { const w = sum[l] + sum[r]; sum[l] = w * s; sum[r] = w * (1 - s); }
   };
 };
@@ -88,7 +100,7 @@ class Person {
   #fit(w) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position; w.tie.move(this.figure, w.data.pos, p.array); p.needsUpdate = true; return; }
     w.tie.move(this.figure, w.data.pos, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
-    if (w.lap) { const a = w.mesh.geometry.attributes.lapv; spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .02, w.tri), w.data.V, 4, a.array); a.needsUpdate = true; }
+    if (w.lap) { const a = w.mesh.geometry.attributes.lapv; spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .02, w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2]), w.data.V, 4, a.array); a.needsUpdate = true; }
   }
 
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
@@ -136,7 +148,7 @@ class Person {
     if (g.data.meta.kind === "metal") return this.#metal(slot, key, g);
     const f = this.figure, d = g.data, geo = new BufferGeometry(), n = d.V.length;
     const tri = onPoints(d.I, d.V), few = onPoints(d.L, d.V), nor = normals(d.pos, tri, new Float32Array(d.pos.length), few);
-    const tie = g.tie ??= new Tie(f, d.pos, nor, g.data.meta.tie), sk = g.bones ??= tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless));
+    const tie = g.tie ??= new Tie(f, d.pos, nor, g.data.meta.tie), sk = g.bones ??= tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)));
     geo.setIndex(attr(Uint16Array.from(this.lib.light ? d.L : d.I), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(new Float32Array(n * 3), 3));
     geo.setAttribute("uv", attr(Float32Array.from(d.uv, (v) => v / 32767), 2)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
     geo.setAttribute("skinIndex", attr(spread(sk.I, d.V, 4, new Uint8Array(n * 4)), 4)); geo.setAttribute("skinWeight", attr(spread(sk.W, d.V, 4, new Uint8Array(n * 4)), 4, true));
