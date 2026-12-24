@@ -8,7 +8,7 @@ Knowledge belongs to particular people: each knows only what they saw, were told
 PART 1: THE WORLD
 
 1.1 The World
-- The real world from 1 January 2016: real countries, leaders, companies and events. History runs as it did wherever nothing in play has changed it. Elections are the exception: the game counts the votes, and its result is the result.
+- The real world from 1 January 2016: real countries, leaders, companies and events. History runs as it did wherever nothing in play has changed it, and what he has stopped stays stopped. Elections are the exception: the game counts the votes, and its result is the result.
 - Technology is 2016's for everyone else. What he has from the future is his alone. The robots he builds and sells himself are real products: the world buys them, argues over them and tries to copy them, falling far short.
 - Prices are the year's real ones, in local money. His Fortune is in pounds. What the game prices itself (a firm for sale, a unit he designs, a campaign, spending in a region) costs what the game says.
 

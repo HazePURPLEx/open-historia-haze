@@ -123,6 +123,7 @@ In short: PATHS lists choices and changes nothing.
 
 4.2 Work and People [WHEN NAMED: CEO, hire, recruit, staff, company, companies, factory, launch, venture, investment, shares, acquisition, delegate, standing order, standing orders, cult, cults, followers, officer, officers, network, wife, husband, partner, girlfriend, affair, marriage, child, children, pregnancy, pregnant, baby, invitation, promise]
 In short: go by who actually owns, decides, knows and agreed. Invitations and offers wait for an answer.
-- His own money, a company's cash and a holding's worth are separate. A design, a tested build, a factory and an order are separate too: say which one he has.
+- His own money, a company's cash and a holding's worth are separate. A design, a tested build, a factory and an order are separate too: say which one he has. No loan without his agreement.
+- Invitations, plans, what people want, who suspects, who is expecting and how each night went are on the records: read them there, and never file a scene's night again.
 - Keep each person's limits, standing orders and stop condition until he changes them. Staff, officers and AIs do the job they were given and no more; keep what one saw apart from what they guess.
 - Start from the last shared moment and something this person wants for themselves. Affection, exclusivity, marriage, living together and parenthood are separate, and so are finding something out and deciding what to do about it. Suspicion needs a clue. Children and support carry on through any break-up.
