@@ -22,7 +22,7 @@ export const createCrew = ({ cast, stage, insides = null }) => {
     drop(id) { const p = pairs.get(id); if (!p || id === "1") return; if (on === id) on = "1"; pairs.delete(id); end(p); },
     get people() { return now().people; }, mover: live("mover"), pieces: live("pieces"), extras: { get him() { return now().extras.him; }, get her() { return now().extras.her; } },
     // Every frame, after the bones are set: what is loose on anybody. True while something still moves.
-    loose(dt, playing, still = false) { let busy = false; const d = still ? 0 : dt; for (const p of pairs.values()) { if (!WHO.some((w) => p.people[w].root.visible)) continue; joinExtras(p.extras.him, p.extras.her); for (const w of WHO) if (p.people[w].root.visible) { p.people[w].update?.(d); if (p.extras[w].update(d, playing)) busy = true; } p.pieces.update(); } return busy; },
+    loose(dt, playing, still = false) { let busy = false; const d = still ? 0 : dt; for (const p of pairs.values()) { if (!WHO.some((w) => p.people[w].root.visible)) continue; p.pieces.update(); joinExtras(p.extras.him, p.extras.her); for (const w of WHO) if (p.people[w].root.visible) { p.people[w].update?.(d); if (p.extras[w].update(d, playing)) busy = true; } } return busy; },
     // Through the skin: fetched the first time, then one for each of them.
     async look(base) { inside ||= insides(base).catch((e) => { inside = null; throw e; }); const lib = await inside; for (const p of pairs.values()) p.seen ||= Object.fromEntries(WHO.map((w) => [w, lib.attach(p.people[w], { kind: "human" })])); },
     dispose() { for (const p of [...pairs.values()]) end(p); pairs.clear(); },

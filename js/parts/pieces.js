@@ -3,9 +3,9 @@
 //   const pieces = createPieces({ him, her });   pieces.set("her", { off, on })   pieces.update()   pieces.at("her", ray) -> { mesh, v }   pieces.dispose()
 //   off: ["arm.L", …]   on: [{ id, part, of: "him" | "her", to: { mesh: "body" | "head", v }, size, turn, lean, tip, still, colour }]
 // What is put on is a copy of the real thing, skin and all, closed with a round end, and does what the real one does (a third arm hugs too), unless `still`.
-// `to` is a point of the wearer's own skin, so it stays where it was put however the body is changed. No part here is a private one, and none can be made.
+// `to` is a point of the wearer's own skin, so it stays where it was put however the body is changed. A limb can stand on another that was put on (`to.on`, `m`, `p`).
 import * as THREE from "three";
-import { PeopleSkeleton } from "../people/skeleton.js";
+import { PeopleSkeleton } from "../people/skeleton.js"; import { onLimb, soundTo } from "./parts.js";
 
 const FINGERS = (q) => [1, 2, 3, 4, 5].flatMap((f) => [1, 2, 3].map((j) => `finger${f}-${j}.${q}`)), side = (names) => (q) => names.map((n) => `${n}.${q}`);
 // key, label, whether there is one on each side, the bone it hangs by, the bones it takes.
@@ -22,7 +22,7 @@ export const PIECES_MOST = 12;
 const num = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or), split = (part) => { const [key, q = ""] = String(part || "").split("."), p = PIECES.find((x) => x.key === key); return p && (p.pair ? q === "L" || q === "R" : !q) ? { p, q } : null; };
 export const mendPieces = (r) => {
   const off = [...new Set((Array.isArray(r?.off) ? r.off : []).filter(split))], on = (Array.isArray(r?.on) ? r.on : []).filter((o) => split(o?.part) && Number.isInteger(o?.to?.v) && o.to.v >= 0).slice(0, PIECES_MOST)
-    .map((o) => ({ id: String(o.id || Math.random().toString(36).slice(2, 9)).slice(0, 20), part: o.part, of: o.of === "him" ? "him" : "her", to: { mesh: o.to.mesh === "head" ? "head" : "body", v: o.to.v }, ...Object.fromEntries(PIECE_SLIDERS.map((s) => [s.key, num(o[s.key], s.min, s.max, s.default)])), ...(o.still ? { still: true } : {}), ...(/^#[0-9a-f]{6}$/i.test(o.colour || "") ? { colour: o.colour } : {}) }));
+    .map((o) => ({ id: String(o.id || Math.random().toString(36).slice(2, 9)).slice(0, 20), part: o.part, of: o.of === "him" ? "him" : "her", to: soundTo(o.to), ...Object.fromEntries(PIECE_SLIDERS.map((s) => [s.key, num(o[s.key], s.min, s.max, s.default)])), ...(o.still ? { still: true } : {}), ...(/^#[0-9a-f]{6}$/i.test(o.colour || "") ? { colour: o.colour } : {}) }));
   return { off, on };
 };
 
@@ -122,14 +122,16 @@ export const createPieces = (people) => {
         for (const [m, mat] of [[from.lashes, from.lash], [from.worn.hair?.mesh, from.worn.hair?.mat]]) if (m) { const g = m.geometry, all = new Float32Array(g.attributes.position.count).fill(1), x = put(shape(carve(g, g.index.array, all, true, true), [], undefined, m === from.lashes), mat, m); if (m === from.lashes) x.userData.face = from.lashes; }
         for (const eye of [from.eyeL, from.eyeR]) { const e = new THREE.Mesh(eye.geometry, eye.material); e.userData.shared = true; e.userData.piece = r.id; e.userData.eye = eye; e.scale.copy(eye.scale).multiplyScalar(r.size); e.position.copy(eye.position).multiplyScalar(r.size); bones[at.get("head")].add(e); meshes.push(e); }
       }
-      group.userData.pivot = wide ? V(...big(wide.mid.toArray())) : V(...heads[at.get(hang)]); group.userData.away = wide ? wide.n.clone().negate() : V(0, 1, 0); shown[who].push({ r, group, meshes, mats, skeleton, bones, list, from, hang: V(...heads[at.get(hang)]) });
+      group.userData.pivot = wide ? V(...big(wide.mid.toArray())) : V(...heads[at.get(hang)]); group.userData.away = wide ? wide.n.clone().negate() : V(0, 1, 0); shown[who].push({ r, group, meshes, mats, skeleton, bones, heads, list, from, hang: V(...heads[at.get(hang)]) });
     }
-    place(who);
+    place(who); wearer.grown = shown[who].slice();   // (what is worn on them is put on again: parts.js)
   };
   // Where each stands: on its point of the skin, its own far end away from the body, then turned and leaned as he set it.
   const X = V(), Y = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
-  const place = (who) => { const wearer = people[who]; for (const x of shown[who]) { const g = wearer[x.r.to.mesh].geometry, v = Math.min(x.r.to.v, g.attributes.position.count - 1), I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let best = 0; for (let c = 1; c < 4; c += 1) if (W[v * 4 + c] > W[v * 4 + best]) best = c;
-    const bone = wearer.figure.data.meta.bones[I[v * 4 + best]], p = X.fromArray(g.attributes.position.array, v * 3).toArray(), n = Y.fromArray(g.attributes.normal.array, v * 3).normalize(), hold = wearer.bones[bone], rest = wearer.rest[bone].head, { pivot, away } = x.group.userData;
+  // (One that stands on another, however far down the line, can't be what that one stands on.)
+  const under = (who, id, on) => { for (let at = on, n = 0; at && n < 20; n += 1) { if (at === id) return true; at = shown[who].find((x) => x.r.id === at)?.r.to.on; } return false; };
+  const place = (who) => { const wearer = people[who]; wearer.grown = shown[who]; for (const x of shown[who]) { const limb = x.r.to.on && !under(who, x.r.id, x.r.to.on) ? onLimb(wearer, x.r.to) : null, g = wearer[x.r.to.mesh].geometry, v = Math.min(x.r.to.v, g.attributes.position.count - 1), I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let best = 0; for (let c = 1; c < 4; c += 1) if (W[v * 4 + c] > W[v * 4 + best]) best = c;
+    const bone = wearer.figure.data.meta.bones[I[v * 4 + best]], p = limb ? limb.at.map((c, i) => c + limb.out[i] * .006) : X.fromArray(g.attributes.position.array, v * 3).toArray(), n = limb ? Y.fromArray(limb.out) : Y.fromArray(g.attributes.normal.array, v * 3).normalize(), hold = limb ? limb.hold : wearer.bones[bone], rest = limb ? [0, 0, 0] : wearer.rest[bone].head, { pivot, away } = x.group.userData;
     q0.setFromUnitVectors(away, n); q1.setFromAxisAngle(n, x.r.turn * rad); q0.premultiply(q1); const side = V(0, 1, 0).cross(n); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize(); q0.premultiply(q1.setFromAxisAngle(side, x.r.lean * rad)).premultiply(q1.setFromAxisAngle(V().crossVectors(n, side), x.r.tip * rad));
     x.group.quaternion.copy(q0); const back = V().copy(pivot).sub(x.hang).applyQuaternion(q0); x.group.position.set(p[0] - rest[0] - back.x - n.x * .004, p[1] - rest[1] - back.y - n.y * .004, p[2] - rest[2] - back.z - n.z * .004); hold.add(x.group); } };
   const follow = () => { for (const who of ["him", "her"]) for (const x of shown[who]) if (!x.r.still) x.list.forEach((n, i) => { if (x.bones[i].parent !== x.group) x.bones[i].quaternion.copy(x.from.bones[n].quaternion); });
@@ -151,7 +153,11 @@ export const createPieces = (people) => {
       const person = people[who], a = V(), b = V(), c = V(), hit = V(), m = new THREE.Matrix4(), sk = person.skeleton; person.root.updateMatrixWorld(true); const mats = sk.bones.map((x, i) => new THREE.Matrix4().multiplyMatrices(x.matrixWorld, sk.boneInverses[i]).elements); let best = null, near = 1e9; void m;
       for (const mesh of ["body", "head"]) { const g = person[mesh].geometry, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, n = P.length / 3, Q = new Float32Array(n * 3), k = W.BYTES_PER_ELEMENT === 1 ? 255 : 1;
         for (let v = 0; v < n; v += 1) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let e = 0; e < 4; e += 1) { const w = W[v * 4 + e] / k; if (!w) continue; const t = mats[I[v * 4 + e]]; Q[v * 3] += w * (t[0] * x + t[4] * y + t[8] * z + t[12]); Q[v * 3 + 1] += w * (t[1] * x + t[5] * y + t[9] * z + t[13]); Q[v * 3 + 2] += w * (t[2] * x + t[6] * y + t[10] * z + t[14]); } }
-        const ix = wholeOf(person, mesh); for (let i = 0; i < ix.length; i += 3) { a.fromArray(Q, ix[i] * 3); b.fromArray(Q, ix[i + 1] * 3); c.fromArray(Q, ix[i + 2] * 3); if (!ray.intersectTriangle(a, b, c, true, hit)) continue; const d = hit.distanceTo(ray.origin); if (d < near) { near = d; const da = hit.distanceTo(a), db = hit.distanceTo(b), dc = hit.distanceTo(c); const v = da < db && da < dc ? ix[i] : db < dc ? ix[i + 1] : ix[i + 2]; best = { mesh, v, x: P[v * 3], point: hit.toArray(), ...(mesh === "body" && /^(root|pelvis)/.test(boneAt(person, g, v)) && g.attributes.normal.array[v * 3 + 2] > -.2 ? { no: true } : {}) }; } } }
+        const ix = wholeOf(person, mesh); for (let i = 0; i < ix.length; i += 3) { a.fromArray(Q, ix[i] * 3); b.fromArray(Q, ix[i + 1] * 3); c.fromArray(Q, ix[i + 2] * 3); if (!ray.intersectTriangle(a, b, c, true, hit)) continue; const d = hit.distanceTo(ray.origin); if (d < near) { near = d; const da = hit.distanceTo(a), db = hit.distanceTo(b), dc = hit.distanceTo(c); const v = da < db && da < dc ? ix[i] : db < dc ? ix[i + 1] : ix[i + 2]; best = { mesh, v, x: P[v * 3], point: hit.toArray()}; } } }
+      // And whatever was put on, which can carry something itself.
+      for (const s of shown[who]) { s.group.updateWorldMatrix(true, true); s.meshes.forEach((mesh, m) => { const g = mesh.geometry; if (!g.attributes.skinIndex || mesh.userData.face?.geometry === person.lashes?.geometry || !g.index || m > 1) return; const P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, ix = g.index.array, n = P.length / 3, top = W.BYTES_PER_ELEMENT === 1 ? 255 : 1, Q = new Float32Array(n * 3), T = s.bones.map((x, i) => new THREE.Matrix4().multiplyMatrices(x.matrixWorld, s.skeleton.boneInverses[i]).elements);
+        for (let v = 0; v < n; v += 1) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let e = 0; e < 4; e += 1) { const w = W[v * 4 + e] / top; if (!w) continue; const t = T[I[v * 4 + e]]; Q[v * 3] += w * (t[0] * x + t[4] * y + t[8] * z + t[12]); Q[v * 3 + 1] += w * (t[1] * x + t[5] * y + t[9] * z + t[13]); Q[v * 3 + 2] += w * (t[2] * x + t[6] * y + t[10] * z + t[14]); } }
+        for (let i = 0; i < ix.length; i += 3) { a.fromArray(Q, ix[i] * 3); b.fromArray(Q, ix[i + 1] * 3); c.fromArray(Q, ix[i + 2] * 3); if (!ray.intersectTriangle(a, b, c, true, hit)) continue; const d = hit.distanceTo(ray.origin); if (d >= near) continue; near = d; const da = hit.distanceTo(a), db = hit.distanceTo(b), dc = hit.distanceTo(c); best = { mesh: s.r.to.mesh, v: s.r.to.v, on: s.r.id, m, p: da < db && da < dc ? ix[i] : db < dc ? ix[i + 1] : ix[i + 2], x: 1, point: hit.toArray() }; } }); }
       return best;
     },
     dispose() { for (const w of ["him", "her"]) { clear(shown[w]); clear(stumps[w]); if (people[w].off) people[w].takeOff(null); } },

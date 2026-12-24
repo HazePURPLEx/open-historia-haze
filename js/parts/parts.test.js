@@ -11,3 +11,8 @@ test("a broken or silly record is made sound or left out, and never throws", () 
   assert.equal(mend(null), null); assert.equal(mend({ kind: "nothing" }), null); assert.equal(mendAll("x").length, 0); assert.equal(mendAll(Array.from({ length: 50 }, () => ({ kind: "horn" }))).length, MOST);
   const m = mend({ kind: "tail", place: "somewhere", both: true, size: 1e9, colour: "url(x)", shape: "x" }); assert.deepEqual([m.place, m.both, m.size, m.colour], ["lowerback", false, 3, "skin"]); assert.ok(mend({ kind: "drawn", shape: [[1, 2], ["a", 1], null, [1e9, 0]] }).shape.length === 2);
 });
+test("where a part stands: on the skin, or on a limb that was put on", async () => {
+  const { soundTo, mend } = await import("./parts.js");
+  assert.deepEqual(soundTo({ mesh: "body", v: 5 }), { mesh: "body", v: 5 }); assert.deepEqual(soundTo({ mesh: "head", v: 5, on: "arm3", m: 1, p: 9 }), { mesh: "head", v: 5, on: "arm3", m: 1, p: 9 }); assert.deepEqual(soundTo({ mesh: "body", v: 5, on: "arm3", p: -1 }), { mesh: "body", v: 5 });
+  assert.deepEqual(mend({ kind: "horn", to: { mesh: "body", v: 3, on: "a", p: 2 } }).to, { mesh: "body", v: 3, on: "a", m: 0, p: 2 });
+});
