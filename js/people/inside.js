@@ -193,7 +193,6 @@ const fit = (person, meta) => {
 };
 
 // --- How it looks ------------------------------------------------------------------------------------------------------------------------------
-const SHARED = { dim: null, users: new Set() };
 const VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
@@ -269,7 +268,7 @@ Object.assign(Within, { m: new Matrix4(), p: new Vector3(), r: new Vector3(), u:
 const AWAY = 31;                                                            // a layer nothing looks at: what the X-ray has put away
 class Inside {
   constructor(lib, person, kind) {
-    this.lib = lib; this.person = person; this.kind = KINDS[kind] || KINDS.human; this.want = this.k = 0; this.time = Math.random() * 3; this.faded = new Map();
+    this.lib = lib; lib.all.add(this); this.person = person; this.kind = KINDS[kind] || KINDS.human; this.want = this.k = 0; this.time = Math.random() * 3; this.faded = new Map();
     this.root = new Group(); this.root.name = "inside"; this.root.visible = false; this.root.userData.inside = true; person.root.add(this.root);
     this.u = { breath: { value: 0 }, pulse: { value: 0 }, show: { value: 0 } }; this.meshes = []; this.organs = []; this.#build();
   }
@@ -378,7 +377,7 @@ class Inside {
     for (let i = 0; i < n; i++) { const x = P.array[i * 3], y = P.array[i * 3 + 1], z = P.array[i * 3 + 2]; let X_ = 0, Y = 0, Z = 0; for (let h = 0; h < 4; h++) { const w = SW.array[i * 4 + h]; if (!w) continue; const o = SI.array[i * 4 + h] * 16; X_ += w * (b[o] * x + b[o + 4] * y + b[o + 8] * z + b[o + 12]); Y += w * (b[o + 1] * x + b[o + 5] * y + b[o + 9] * z + b[o + 13]); Z += w * (b[o + 2] * x + b[o + 6] * y + b[o + 10] * z + b[o + 14]); } W[i * 3] = X_; W[i * 3 + 1] = Y; W[i * 3 + 2] = Z; }
     const A = new Vector3(), B = new Vector3(), C = new Vector3(), at = new Vector3(); let best = null; for (let f = 0; f < I.length; f += 3) { A.fromArray(W, I[f] * 3); B.fromArray(W, I[f + 1] * 3); C.fromArray(W, I[f + 2] * 3); if (ray.intersectTriangle(A, B, C, true, at)) { const far = at.distanceTo(ray.origin); if (!best || far < best.far) best = { far, face: f / 3, point: at.clone() }; } } return best;
   }
-  dispose() { if (this.gone) return; this.#fade(0); this.gone = true; this.lib.dim(this, 0); for (const s of this.solid) { s.g.dispose(); for (const m of s.meshes) m.material.dispose(); } for (const m of this.shell) m.userData.g.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); }
+  dispose() { if (this.gone) return; this.#fade(0); this.gone = true; this.lib.all.delete(this); this.lib.dim(this, 0); for (const s of this.solid) { s.g.dispose(); for (const m of s.meshes) m.material.dispose(); } for (const m of this.shell) m.userData.g.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); }
 }
 
 let library = null;
@@ -389,7 +388,6 @@ export const loadInside = ({ base = new URL("../../assets/", import.meta.url).hr
   // The room goes a little dark behind them: one sheet over all that is drawn before them, however many are looked through.
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { k: { value: 0 }, size: { value: new Vector2(1, 1) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(.012, .020, .034, k * (.60 + .16 * dot(q, q) * .5)); }" }));
   sheet.frustumCulled = false; sheet.renderOrder = 5; sheet.userData.inside = true; const on = new Map();
-  const lib = { data, glass, under, dim(x, k) { if (k > 0) on.set(x, k); else on.delete(x); const [first] = on.keys(); if (!first) { sheet.removeFromParent(); return; } sheet.material.uniforms.k.value = Math.max(...on.values()); if (sheet.parent !== first.root) first.root.add(sheet); } };
+  const lib = { data, glass, under, all: new Set(), dim(x, k) { if (k > 0) on.set(x, k); else on.delete(x); const [first] = on.keys(); if (!first) { sheet.removeFromParent(); return; } const others = [...lib.all].filter((o) => o.person.root.parent && o.person.root.visible), most = Math.max(...on.values()), least = Math.min(most, ...others.map((o) => on.get(o) || 0)); sheet.material.uniforms.k.value = mix(most * .45, most, most ? least / most : 0); if (sheet.parent !== first.root) first.root.add(sheet); } };
   return { attach: (person, { kind = "human" } = {}) => new Inside(lib, person, kind), kinds: KINDS };
 }).catch((e) => { library = null; throw e; });
-void SHARED;
