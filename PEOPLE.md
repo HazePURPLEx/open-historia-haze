@@ -1,25 +1,32 @@
-# The people of the scene maker: finish the better ones
+# The people of the scene maker
 
-A PC game has a 3D scene maker: a room, up to six characters, poses and moves. Its characters are adults (at least 1.50 m her, 1.60 m him) and wear clothes. The ones in it now look plain. A better pair, a woman and a man, was half made. Finish them.
+A PC game has a 3D scene maker: a room, up to six characters, poses and moves. Its characters are adults (at least 1.50 m her, 1.60 m him) and wear clothes. The better pair, a woman and a man, is finished and is in `app/`.
 
 ## Look first
-- `pictures/a1-stage1b.png`: the new heads, latest. `pictures/a1-stage1-heads.png`: the go before it.
-- `app/`: the maker as it runs now, on the OLD people (`npm install`, then `node tools/serve.mjs` and open it; `tools/shot.sh` takes pictures, change its paths to yours). The people are `app/js/people/*` and `app/assets/people/*`.
-- `work/a1/new/`: the unfinished new people: `js/people/*` with the new skin, eyes, lashes, brows and make-up, `assets/people/*`, and `head.html` to see the heads.
-- `work/a1/mb/*.py`: how they are made from MB-Lab (https://github.com/animate1978/MB-Lab, AGPL-3.0, clone it next to `work/`): `newbase.py` the base, `register.py` fits our skeleton, `rest.py` the rest pose, `sliders.py`, `paint.py` the skin pictures, `export2.py` writes the files. `work/a1/*.py`: how clothes are cut, fitted and written.
-- `CONTRACT.md`: what the people give to the rest of the page. It must stay the same: same bone names, same `create`, `setShape`, `setLook`, `rest`, `mouth`, `eyes`, `version`.
+- `pictures/step1-heads.jpg` to `pictures/step6-in-the-maker.jpg`: a picture of each step.
+- `app/`: the maker as it runs now, on the new people (`npm install`, then `node tools/serve.mjs` and open it). The people are `app/js/people/*` and `app/assets/people/*`.
+- `CONTRACT.md`: what the people give to the rest of the page. It has stayed the same.
+- `work/a1/new/`: the same people, where they are made. Change them here, look at them in `body.html`, then copy `js/people/*` and `assets/people/*` into `app/`.
 - The scripts name folders under `/home/claude/maker`: change them to where you are.
 
-## What is done
-Heads of both, fitted to our skeleton. Skin with pores and two kinds of shine. Lid line, lashes, brows as hairs. Make-up in `look.paint = { liner, shadow, lashes, lips, cheeks: 0..1, lipColour, shadowColour }`; `names.js` exports PAINT, LIP_COLOURS, LID_COLOURS; anything left out follows `look.makeup`. Body shapes chosen and fitted, their skin painted.
+## How they are made
+Clone MB-Lab (https://github.com/animate1978/MB-Lab, AGPL-3.0) and MakeHuman (CC0) into `src3d/` first.
+1. `work/a1/mb/all.sh`: bodies, faces, skin pictures and sliders, from MB-Lab. (`choice.py` holds the choices of face and body, `sliders.py` every slider.)
+2. `work/a1/clothes.sh`: every garment, cut and dropped on the new bodies.
+3. `node work/a1/stills.mjs`, then `python3 work/a1/stills.py`: the little pictures on the maker's page.
 
-## What is left, in this order
-1. Heads: a little less blusher, her upper lids slightly lower. Check blink, smile, open mouth and tongue.
-2. Every garment there is now (tops, bottoms, dresses, nightwear, underwear, shoes, jewellery) fitted to the new bodies, nothing poking through, in every ready pose of the maker.
-3. All sliders of `names.js` (SHAPES) working on the new base, with the same keys and ranges.
-4. A mark for each point of the head and body (`meta.regions` with "ear.L","ear.R","eye.L","eye.R","nose","mouth"; `headR`, `bodyR`): one number a point.
-5. Keep `look.show` (how much of a garment is seen), `peel()` and `takeOff()` in `app/js/people/people.js` working: they are newer than the copy in `new/`.
-6. Then swap them into `app/`, check the whole maker still works, and polish: her toned and shapely, him lean and athletic, both natural and very good-looking, with skin like a good photograph.
+## What is done
+1. Heads: less blusher, her upper lids lower; blink, smile, open mouth and tongue checked.
+2. Every garment fitted to the new bodies and looked at in the ready poses.
+3. All sliders of `names.js` on the new bodies, with the same keys and ranges.
+4. `meta.regions`, `headR` and `bodyR`: one number a point.
+5. `look.show`, `peel()` and `takeOff()` work.
+6. In `app/`, with new little pictures. Both people together are about 134,000 triangles; a slider takes about 25 ms.
+
+## What is not perfect
+- The hair is still the old hair (branch `maker/hair`). It was made for the old heads, so the hairline sits a little high.
+- When she lies down in a skirt with a hand on it, the hand sinks into the cloth. The old people did this too.
+- Crossing the legs in a skirt leaves a small crease at the hem over the knee.
 
 ## Rules
 - Humans always have at least plain, opaque underwear on, and the skin under it is not in the files.
