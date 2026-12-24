@@ -121,10 +121,10 @@ export const MessagesApp = ({ conversations, seen, onOpen, onNew, onNewGroup = n
             <span style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.12rem", minWidth: 0 }}>
               <span style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
                 <span data-no-translate style={{ flex: 1, fontSize: "0.86rem", fontWeight: unread ? 800 : 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.name}</span>
-                <span data-no-translate style={{ color: INK_FAINT, flex: "0 0 auto", fontSize: "0.66rem" }}>{when(entry.time)}</span>
+                <span data-no-translate style={{ color: INK_FAINT, flex: "0 0 auto", fontSize: "0.75rem" }}>{when(entry.time)}</span>
               </span>
               <span style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}>
-                <span data-no-translate style={{ color: unread ? INK : INK_FAINT, flex: 1, fontSize: "0.74rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span data-no-translate style={{ color: unread ? INK : INK_FAINT, flex: 1, fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {entry.last ? `${entry.mine ? "You: " : ""}${entry.last}` : entry.sub || "No messages yet"}
                 </span>
                 {unread > 0 && <span data-no-translate style={{ background: BADGE, borderRadius: 999, color: "white", flex: "0 0 auto", fontSize: "0.62rem", fontWeight: 800, minWidth: "1.1rem", padding: "0.05rem 0.35rem", textAlign: "center" }}>{unread > 99 ? "99+" : unread}</span>}
@@ -158,10 +158,10 @@ export const PlanChip = ({ plan }) => {
   return (
     <div data-oh-phone-plan="" style={{ alignItems: "center", background: "rgba(56,189,248,0.1)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: "12px", display: "flex", gap: "0.5rem", marginTop: "0.3rem", padding: "0.35rem 0.6rem" }}>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ color: "#7dd3fc", display: "block", fontSize: "0.62rem", fontWeight: 700 }}>In your calendar</span>
-        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.74rem" }}>{[plan.what, [`${weekdayOf(plan.date)} ${formatGameDateReadable(plan.date, "D MMM") || plan.date}`, whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ")}</span>
+        <span style={{ color: "#7dd3fc", display: "block", fontSize: "0.75rem", fontWeight: 700 }}>In your calendar</span>
+        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.75rem" }}>{[plan.what, [`${weekdayOf(plan.date)} ${formatGameDateReadable(plan.date, "D MMM") || plan.date}`, whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ")}</span>
       </span>
-      <button type="button" className="oh-tap" disabled={busy} onClick={() => void remove()} style={{ background: "none", border: "none", color: INK_FAINT, cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 700, padding: "0.15rem" }}>Remove</button>
+      <button type="button" className="oh-tap" disabled={busy} onClick={() => void remove()} style={{ background: "none", border: "none", color: INK_FAINT, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.15rem" }}>Remove</button>
     </div>
   );
 };
@@ -223,8 +223,8 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
         <button type="button" className="oh-tap" onClick={onBack} aria-label="Back to Messages" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}><BackGlyph /></button>
         <Avatar name={person.author} size={1.95} />
         <span style={{ minWidth: 0 }}>
-          <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
-          {role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.66rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{role}</span>}
+          <span style={{ color: INK, display: "block", fontSize: "0.88rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><Link to={{ kind: "person", name: person.author }}>{person.author}</Link></span>
+          {role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{role}</span>}
         </span>
         {onCall && !gone && <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={onCall} aria-label={`Call ${person.author}`} title="Call" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: "#4ade80", cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", marginLeft: "auto", width: "2rem" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.500 3.500l3 .7 1.200 3.800-2 1.700a12 12 0 0 0 5.600 5.600l1.700-2 3.800 1.200.7 3c.1 1-.7 2-1.800 2C10.500 19.500 4.500 13.500 4.500 5.300c0-1.100 1-1.900 2-1.800z" /></svg>
@@ -250,13 +250,13 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
               <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, padding: "0.45rem 0.75rem", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                 {/* What came with it (phoneLife.js): money, a gift. */}
                 {message.sent && <span style={{ display: "block", fontSize: "1.05rem", fontWeight: 800 }}>{message.sent}</span>}
-                {message.gift && <span style={{ display: "block", fontSize: "0.66rem", fontWeight: 700, opacity: 0.75 }}>{`Gift: ${message.gift}`}</span>}
-                {message.photo && <span style={{ alignItems: "center", display: "flex", fontSize: "0.66rem", fontWeight: 700, gap: "0.3rem", marginBottom: "0.15rem", opacity: 0.75 }}><PhotoGlyph />Photo</span>}
+                {message.gift && <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, opacity: 0.75 }}>{`Gift: ${message.gift}`}</span>}
+                {message.photo && <span style={{ alignItems: "center", display: "flex", fontSize: "0.75rem", fontWeight: 700, gap: "0.3rem", marginBottom: "0.15rem", opacity: 0.75 }}><PhotoGlyph />Photo</span>}
                 {message.sent && message.text === `Sent ${message.sent}` ? null : message.text}
               </div>
               {planAt.has(index) && <PlanChip plan={planAt.get(index)} />}
               {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (
-                <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.6rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{formatGameDateReadable(message.date, "D MMM YYYY") || message.date}</div>
+                <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{formatGameDateReadable(message.date, "D MMM YYYY") || message.date}</div>
               )}
             </div>
           );
@@ -266,22 +266,22 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>
         )}
-        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.72rem", fontStyle: "italic" }}>{note}</div>}
+        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.75rem", fontStyle: "italic" }}>{note}</div>}
         <div ref={endRef} />
       </div>
       {dirty && (
         <div data-oh-dirty="" style={{ borderTop: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", flexDirection: "column", gap: "0.4rem", padding: "0.45rem 0.75rem" }}>
           <div style={{ alignItems: "center", display: "flex", gap: "0.5rem" }}>
-            <button type="button" className="oh-tap" aria-expanded={winding} onClick={() => setWinding((was) => !was)} style={{ background: winding ? "#be123c" : WASH, border: "none", borderRadius: 999, color: winding ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.7rem", fontWeight: 800, minHeight: "2rem", padding: "0 0.75rem" }}>Wind her up</button>
+            <button type="button" className="oh-tap" aria-expanded={winding} onClick={() => setWinding((was) => !was)} style={{ background: winding ? "#be123c" : WASH, border: "none", borderRadius: 999, color: winding ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 800, minHeight: "2rem", padding: "0 0.75rem" }}>Wind her up</button>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ color: heat >= 35 ? "#fda4af" : INK_FAINT, display: "block", fontSize: "0.66rem", fontWeight: 700 }}>{heatWord(heat)}</span>
+              <span style={{ color: heat >= 35 ? "#fda4af" : INK_FAINT, display: "block", fontSize: "0.75rem", fontWeight: 700 }}>{heatWord(heat)}</span>
               <span role="img" aria-label={`Worked up: ${heat} of 100`} style={{ background: WASH, borderRadius: 999, display: "block", height: 5, marginTop: "0.2rem", overflow: "hidden" }}><span style={{ background: "#fb7185", display: "block", height: "100%", width: `${heat}%` }} /></span>
             </span>
           </div>
           {winding && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-              {dirtyLines(world?.household, person.author).map((line) => <button key={line.label} type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => setDraft(line.text)} style={{ background: "none", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 999, color: INK, cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 700, minHeight: "1.9rem", padding: "0 0.65rem" }}>{line.label}</button>)}
-              <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => askForScene({ with: [person.author], start: true })} style={{ background: "#be123c", border: "none", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 800, minHeight: "1.9rem", padding: "0 0.75rem" }}>Start a scene with her</button>
+              {dirtyLines(world?.household, person.author).map((line) => <button key={line.label} type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => setDraft(line.text)} style={{ background: "none", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 999, color: INK, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, minHeight: "1.9rem", padding: "0 0.65rem" }}>{line.label}</button>)}
+              <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => askForScene({ with: [person.author], start: true })} style={{ background: "#be123c", border: "none", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 800, minHeight: "1.9rem", padding: "0 0.75rem" }}>Start a scene with her</button>
             </div>
           )}
         </div>

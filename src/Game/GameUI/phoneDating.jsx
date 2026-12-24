@@ -36,15 +36,15 @@ export const DatingApp = ({ phone, adult, onMatch, onHome }) => {
       {!adult ? <Empty>This app is for adults. Your date of birth, on the You screen, has to say you're 18 or over.</Empty> : <>
         <Tabs at={dating.looking} onPick={(looking) => void write((world) => ({ ...world, phone: withLooking(normalizePhone(world.phone), looking) }))} tabs={DATING_LOOKING.map((key) => [key, LOOKING_LABEL[key]])} />
         <Scroll>
-          {said && <div role="status" data-no-translate style={{ color: INK_FAINT, fontSize: "0.74rem", padding: "0.5rem 0.95rem 0", textAlign: "center" }}>{said}</div>}
+          {said && <div role="status" data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem", padding: "0.5rem 0.95rem 0", textAlign: "center" }}>{said}</div>}
           {entry ? (
             <section style={{ background: "#14171d", border: `1px solid ${LINE}`, borderRadius: "1.1rem", margin: "0.7rem 0.8rem", padding: "1rem" }}>
               <div style={{ alignItems: "center", display: "flex", gap: "0.7rem" }}>
                 <Avatar name={entry.name} size={3.4} />
-                <span><span data-no-translate style={{ color: INK, display: "block", fontSize: "1.05rem", fontWeight: 800 }}>{entry.name.split(" ")[0]}, {entry.age}</span><span data-no-translate style={{ color: INK_SOFT, fontSize: "0.74rem" }}>{entry.job}</span></span>
+                <span><span data-no-translate style={{ color: INK, display: "block", fontSize: "1.05rem", fontWeight: 800 }}>{entry.name.split(" ")[0]}, {entry.age}</span><span data-no-translate style={{ color: INK_SOFT, fontSize: "0.75rem" }}>{entry.job}</span></span>
               </div>
               <p data-no-translate style={{ color: INK, fontSize: "0.84rem", lineHeight: 1.5, margin: "0.8rem 0 0.5rem", whiteSpace: "pre-wrap" }}>{entry.bio}</p>
-              <div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Their photos</div>
+              <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Their photos</div>
               <p data-no-translate style={{ color: INK_SOFT, fontSize: "0.78rem", lineHeight: 1.45, margin: "0.1rem 0 0.9rem" }}>{entry.looks}</p>
               <Problem>{error}</Problem>
               <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr" }}>

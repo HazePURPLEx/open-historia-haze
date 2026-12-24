@@ -58,7 +58,7 @@ export const CallScreen = ({ person, phone, onEnd }) => {
       <div className="rostra-scroll" style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.45rem", minHeight: 0, overflowY: "auto", padding: "0.3rem 0.9rem" }}>
         {lines.map((message, index) => <Said key={index} message={message} />)}
         {busy && state === "talking" && <div style={{ color: INK_FAINT, fontSize: "0.76rem" }}>Listening…</div>}
-        {problem && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.74rem" }}>{problem}</div>}
+        {problem && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem" }}>{problem}</div>}
         <div ref={endRef} />
       </div>
       {state === "talking" && (
@@ -82,7 +82,7 @@ export const CallCard = ({ messages }) => {
   const lines = messages.slice(1);
   return (
     <div style={{ alignSelf: "center", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", maxWidth: "94%", padding: "0.4rem 0.7rem", width: lines.length && open ? "94%" : "auto" }}>
-      <button type="button" className="oh-tap" disabled={!lines.length} aria-expanded={open} onClick={() => setOpen((was) => !was)} style={{ background: "none", border: "none", color: INK, cursor: lines.length ? "pointer" : "default", fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, padding: 0, width: "100%" }}>
+      <button type="button" className="oh-tap" disabled={!lines.length} aria-expanded={open} onClick={() => setOpen((was) => !was)} style={{ background: "none", border: "none", color: INK, cursor: lines.length ? "pointer" : "default", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: 0, width: "100%" }}>
         {lines.length ? (open ? "Hide the call" : "You spoke on the phone. Show the call") : "You called. No answer"}
       </button>
       {open && <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.45rem" }}>{lines.map((message, index) => <Said key={index} message={message} />)}</div>}

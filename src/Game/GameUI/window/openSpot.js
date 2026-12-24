@@ -2,7 +2,7 @@
 // The doors of trail.js: each screen by the opener it has had. (A screen that comes onto the one window keeps its door here, so that nothing
 // that leads to it has to change.)
 import { openCharacterTab } from "../characterTabs.js";
-import { openPeople } from "../personOpen.js";
+import { openPeople, openPhoneAt } from "../personOpen.js";
 import { openPlan } from "../plan/plan.js";
 import { openPower } from "../power/openPower.js";
 import { showEventOnTimeline } from "../turnReveal.js";
@@ -16,6 +16,8 @@ export const DOORS = Object.freeze({
   business: ({ tab, one }) => openCharacterTab(tab, one),
   people: ({ tab, name, who }) => openPeople({ tab, name, who }),
   plan: ({ tab }) => openPlan(tab),
+  // His phone, on one of its apps, or on what he and somebody have said.
+  phone: ({ app, who }) => openPhoneAt({ app, who }),
   // (An event has another id once its turn is written, and is gone with a turn undone: the events are opened all the same.)
   events: ({ event }) => showEventOnTimeline(event, { open: true }),
   // The map is under every window: they are shut, and what was asked for is opened on it. Back there finds what he had open, on the map he had.

@@ -23,6 +23,7 @@ import { withoutUnseenChats } from "../../runtime/unseenEvents.js";
 import { isSimulationBusy } from "../AI/simulationStatus.js";
 import { unseenEventIdsFor } from "./useUnseenEvents.js";
 import { openCharacterTab } from "./characterTabs.js";
+import { useWayBack } from "./window/trail.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
@@ -137,13 +138,15 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
       setTextPerson({ author, role: openWith.role || cardRoleOf(findPerson(normalizeCircle(latestWorld.current.circle), author, { loose: false })), draft: openWith.draft || "", fromDraft: openWith.fromDraft || "" });
       setScreen(openWith.call ? "call" : "text");
     }
+    // (Back to one of its apps.)
+    if (isOpen && openWith?.app) { setRostraThread(null); setOpenFor(openWith.who ? { [openWith.app]: openWith.who } : {}); setScreen(APPS.some((app) => app.key === openWith.app) ? openWith.app : "home"); }
   }, [isOpen, openWith]);
   const unreadMessages = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const notified = unreadMessages + newPosts + newMoney.length + newNews;
   // Each time it is taken out: the lock screen when something is new, else straight home.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (isOpen && !wasOpen.current && !openWith?.author) {
+    if (isOpen && !wasOpen.current && !openWith?.author && !openWith?.app) {
       setScreen(notified > 0 ? "lock" : "home");
       setRostraThread(null);
     }
@@ -206,6 +209,12 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     else openPhoneConversation({ country: keeper });
   };
 
+  // Where he is on it, for coming back to, and the way back to where he pressed what brought him here (window/trail.js).
+  const [reading, setReading] = useState("");
+  const inText = screen === "text" || screen === "call", at = inText ? "text" : ["lock", "newgroup", "group", "share"].includes(screen) ? "messages" : screen;
+  const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : reading, said: inText ? textPerson?.author || "" : APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
+  useEffect(() => { setReading(""); }, [screen]);
+  const wayBack = back && <button type="button" className="oh-tap" data-oh-phone-back="" onClick={back.go} aria-label={`Back to ${back.said}`} style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, gap: "0.2rem", maxWidth: "70%", minHeight: "2rem", overflow: "hidden", padding: "0 0.8rem", whiteSpace: "nowrap" }}><span aria-hidden="true">‹ </span><span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{back.said}</span></button>;
   const rising = {
     bottom: isOpen ? "4.25rem" : "-50rem",
     color: INK,
@@ -252,9 +261,9 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
       )}
       <div style={{ background: showWallpaper ? wallpaper.base : SCREEN, borderRadius: framed ? "2.1rem" : 0, display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden", position: "relative" }}>
         {showWallpaper && <Wallpaper w={wallpaper} />}
-        {framed ? <div style={{ position: "relative" }}><StatusBar date={screen === "lock" ? "" : short} /></div> : (
+        {framed ? <><div style={{ position: "relative" }}><StatusBar date={screen === "lock" ? "" : short} /></div>{back && <div style={{ padding: "0.1rem 0.7rem 0.2rem", position: "relative" }}>{wayBack}</div>}</> : (
           <div style={{ alignItems: "center", display: "flex", flex: "0 0 auto", justifyContent: "space-between", padding: isTouch ? "0.55rem 0.9rem 0.3rem" : "0.7rem 1rem 0.35rem", position: "relative" }}>
-            <span data-no-translate style={{ color: INK_SOFT, fontSize: "0.72rem", fontWeight: 700 }}>{short}</span>
+            {wayBack || <span data-no-translate style={{ color: INK_SOFT, fontSize: "0.75rem", fontWeight: 700 }}>{short}</span>}
             <button type="button" className="oh-tap" onClick={onClose} aria-label="Put the phone away" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}><CloseGlyph /></button>
           </div>
         )}
@@ -269,15 +278,15 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
               {lockItems.map((item) => (
                 <button key={item.key} type="button" className="oh-tap-row" onClick={item.open}
                   style={{ background: "rgba(30,34,42,0.82)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "1rem", color: "white", cursor: "pointer", fontFamily: FONT, padding: "0.6rem 0.75rem", textAlign: "left" }}>
-                  <span style={{ display: "flex", fontSize: "0.62rem", fontWeight: 700, justifyContent: "space-between", letterSpacing: "0.04em", opacity: 0.7, textTransform: "uppercase" }}>
+                  <span style={{ display: "flex", fontSize: "0.75rem", fontWeight: 700, justifyContent: "space-between", letterSpacing: "0.04em", opacity: 0.7, textTransform: "uppercase" }}>
                     <span>{item.app}</span>{item.count > 1 && <span data-no-translate>{item.count}</span>}
                   </span>
                   <span data-no-translate style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginTop: "0.15rem" }}>{item.title}</span>
-                  {item.body && <span data-no-translate style={{ display: "-webkit-box", fontSize: "0.74rem", opacity: 0.85, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{item.body}</span>}
+                  {item.body && <span data-no-translate style={{ display: "-webkit-box", fontSize: "0.75rem", opacity: 0.85, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{item.body}</span>}
                 </button>
               ))}
             </div>
-            <button type="button" className="oh-tap" onClick={() => setScreen("home")} style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.74rem", fontWeight: 600, opacity: 0.8, padding: "0.8rem 0 0.4rem" }}>
+            <button type="button" className="oh-tap" onClick={() => setScreen("home")} style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 600, opacity: 0.8, padding: "0.8rem 0 0.4rem" }}>
               Open
             </button>
           </div>
@@ -288,7 +297,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
             <div style={{ color: "white", padding: "0.9rem 1rem 0.4rem" }}>
               <div data-no-translate style={{ fontSize: "0.8rem", fontWeight: 600, opacity: 0.8 }}>{day}</div>
               <div data-no-translate style={{ fontSize: "1.25rem", fontWeight: 700 }}>{date}</div>
-              {country && <div data-no-translate style={{ fontSize: "0.7rem", opacity: 0.6, marginTop: "0.1rem" }}>{country}</div>}
+              {country && <div data-no-translate style={{ fontSize: "0.75rem", opacity: 0.6, marginTop: "0.1rem" }}>{country}</div>}
             </div>
             <HomeCards next={next} birthday={birthday} today={gameDate} balance={fortune === null ? "" : fmt(fortune)} unread={unreadTexts} unreadCount={unreadMessages} onCalendar={() => openApp("calendar")} onBank={() => openApp("bank")} onMessages={() => (unreadTexts.length === 1 ? openConversation(unreadTexts[0]) : openApp("messages"))} />
             <div className="rostra-scroll" style={{ display: "grid", flex: 1, gap: "0.8rem 0.4rem", gridAutoRows: "min-content", gridTemplateColumns: "repeat(4, 1fr)", minHeight: 0, overflowY: "auto", padding: "0.7rem" }}>
@@ -308,7 +317,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
 
         {screen === "bank" && <BankApp world={world} date={gameDate} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp world={world} today={gameDate} onHome={() => setScreen("home")} />}
-        {screen === "contacts" && <ContactsApp key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
+        {screen === "contacts" && <ContactsApp onReading={setReading} key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
         {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.draft || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} world={world} date={gameDate} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} onCall={() => callPerson({ author: textPerson.author, role: textPerson.role })} />}
         {screen === "call" && textPerson && <CallScreen key={textPerson.author} person={textPerson} phone={phone} onEnd={() => setScreen("text")} />}
         {screen === "newgroup" && <NewGroup people={reachablePeople(world)} onMade={(id) => { setGroupId(id); setScreen("group"); }} onBack={() => setScreen("messages")} />}
@@ -319,7 +328,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
-        {screen === "memories" && <MemoriesApp world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
+        {screen === "memories" && <MemoriesApp onReading={setReading} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
           <SocialPanel key={rostraThread?.author || "feed"} embedded isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />
@@ -414,7 +423,7 @@ const TextPopup = ({ text, onOpen, onDismiss }) => (
       <span style={{ alignItems: "center", background: "#16a34a", borderRadius: "0.55rem", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", width: "2rem" }}><BubbleGlyph /></span>
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
         <span data-no-translate style={{ fontSize: "0.78rem", fontWeight: 800 }}>{text.from}</span>
-        <span data-no-translate style={{ fontSize: "0.74rem", opacity: 0.85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text.text}</span>
+        <span data-no-translate style={{ fontSize: "0.75rem", opacity: 0.85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text.text}</span>
       </span>
     </button>
     <button type="button" aria-label="Dismiss" onClick={onDismiss} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.6)", cursor: "pointer", flex: "0 0 auto", padding: "0.2rem" }}><CloseGlyph /></button>
@@ -443,8 +452,10 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
       setHasOpened(true);
       if (!isOpen) onToggle();
     };
+    const app = (event) => { setOpenWith({ app: event?.detail?.app || "home", who: event?.detail?.who || "" }); setHasOpened(true); if (!isOpen) onToggle(); };
     window.addEventListener("oh:text-person", text);
-    return () => window.removeEventListener("oh:text-person", text);
+    window.addEventListener("oh:phone-app", app);
+    return () => { window.removeEventListener("oh:text-person", text); window.removeEventListener("oh:phone-app", app); };
   }, [isOpen, onToggle]);
   const feed = useRuntimeState("world", selectFeed);
   const rostra = useRuntimeState("world", selectRostra);

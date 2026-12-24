@@ -5,6 +5,8 @@ import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { RostraMark } from "./social.jsx";
 import { TEXT_OFTEN_LEVELS } from "../../runtime/phoneTexts.js";
+import { Link } from "./window/Link.jsx";
+import { goTo } from "./window/trail.js";
 import { AppBar, BankGlyph, BubbleGlyph, ContactsGlyph, Empty, FONT, INK, INK_FAINT, INK_SOFT, LINE, MapsGlyph, NewsGlyph, Scroll, Section, SettingsGlyph, Tabs, WALLPAPERS, WASH, WallpaperShapes, text, tileGlyph } from "./phoneKit.jsx";
 
 export const APPS = [
@@ -37,11 +39,11 @@ export const NewsApp = ({ events, about, onShare, onHome }) => {
         {sorted.map((event) => (
           <article key={event.id} style={{ borderBottom: `1px solid ${LINE}`, padding: "0.7rem 0.95rem" }}>
             <div style={{ alignItems: "center", display: "flex" }}>
-              <span data-no-translate style={{ color: INK_FAINT, flex: 1, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{formatGameDateReadable(event.date, "D MMMM YYYY") || event.date}</span>
-              <button type="button" className="oh-tap" onClick={() => onShare(event)} style={{ background: "none", border: "none", color: "#7dd3fc", cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0.2rem" }}>Share</button>
+              <span data-no-translate style={{ color: INK_FAINT, flex: 1, fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{formatGameDateReadable(event.date, "D MMMM YYYY") || event.date}</span>
+              <button type="button" className="oh-tap" onClick={() => onShare(event)} style={{ background: "none", border: "none", color: "#7dd3fc", cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.1rem 0.2rem" }}>Share</button>
             </div>
-            <div data-no-translate style={{ color: INK, fontSize: "0.88rem", fontWeight: 800, lineHeight: 1.3, marginTop: "0.15rem" }}>{event.title}</div>
-            {event.description && <div data-no-translate style={{ color: INK_SOFT, display: "-webkit-box", fontSize: "0.74rem", lineHeight: 1.45, marginTop: "0.25rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 4 }}>{event.description}</div>}
+            <div style={{ color: INK, fontSize: "0.9rem", fontWeight: 800, lineHeight: 1.3, marginTop: "0.15rem" }}><Link to={{ kind: "event", id: event.id, name: event.title }}>{event.title}</Link></div>
+            {event.description && <div data-no-translate style={{ color: INK_SOFT, display: "-webkit-box", fontSize: "0.75rem", lineHeight: 1.45, marginTop: "0.25rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 4 }}>{event.description}</div>}
           </article>
         ))}
       </Scroll>
@@ -68,7 +70,8 @@ const PLACE_PARTS = [["plan", "Where you're meeting people"], ["home", "Home"], 
 export const MapsApp = ({ home, today, places, onHome, onShow }) => {
   const near = text(today) || text(home);
   // (The phone is put away first: a province's card closes whatever covers a small screen, and putting it away after that opened it again.)
-  const show = (name, at = near, province = "") => { onShow?.(); showPlaceOnMap(name, at, province); };
+  // (By the trail, so that Back is these places again.)
+  const show = (name, at = near, province = "") => { if (!goTo({ screen: "map" })) onShow?.(); showPlaceOnMap(name, at, province); };
   return (
     <>
       <AppBar title="Maps" onHome={onHome} />
@@ -82,7 +85,7 @@ export const MapsApp = ({ home, today, places, onHome, onShow }) => {
               </span>
               <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
                 <span style={{ fontSize: "0.86rem", fontWeight: 800 }}>Show where you are</span>
-                <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem" }}>{near}</span>
+                <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{near}</span>
               </span>
             </button>
           </div>
@@ -94,7 +97,7 @@ export const MapsApp = ({ home, today, places, onHome, onShow }) => {
               <div key={`${place.name}${place.what}`} style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", padding: "0.5rem 0.95rem" }}>
                 <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
                   <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}>{place.name}</span>
-                  {place.what && place.kind !== "home" && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{place.what}</span>}
+                  {place.what && place.kind !== "home" && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{place.what}</span>}
                 </span>
                 <PinButton label={`Show ${place.name} on the map`} onClick={() => show(place.name, place.near, place.province)} />
               </div>
@@ -116,12 +119,12 @@ export const SettingsApp = ({ wallpaper, onWallpaper, often, onOften, onHome }) 
         <div role="radiogroup" aria-label="How often people text you" style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", padding: "0.3rem 0.95rem 0.2rem" }}>
           {TEXT_OFTEN_LEVELS.map((level) => (
             <button key={level} type="button" role="radio" aria-checked={often === level} className="oh-tap" onClick={() => onOften(level)}
-              style={{ background: often === level ? "#16a34a" : WASH, border: "none", borderRadius: 999, color: often === level ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, padding: "0.35rem 0.75rem" }}>
+              style={{ background: often === level ? "#16a34a" : WASH, border: "none", borderRadius: 999, color: often === level ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.35rem 0.75rem" }}>
               {OFTEN_WORDS[level]}
             </button>
           ))}
         </div>
-        <p style={{ color: INK_FAINT, fontSize: "0.68rem", lineHeight: 1.45, margin: "0.3rem 0.95rem 0" }}>How often your family, friends, partners and people from work or school text you first while you play. Each text is one request to your AI.</p>
+        <p style={{ color: INK_FAINT, fontSize: "0.75rem", lineHeight: 1.45, margin: "0.3rem 0.95rem 0" }}>How often your family, friends, partners and people from work or school text you first while you play. Each text is one request to your AI.</p>
       </Section>
       <Section title="Wallpaper">
         <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(3, 1fr)", padding: "0.3rem 0.95rem" }}>
@@ -131,7 +134,7 @@ export const SettingsApp = ({ wallpaper, onWallpaper, often, onOften, onHome }) 
               <svg viewBox="0 0 90 190" style={{ border: `2px solid ${wallpaper.key === w.key ? "#38bdf8" : "transparent"}`, borderRadius: "0.6rem", display: "block", width: "100%" }} aria-hidden="true">
                 <WallpaperShapes w={w} />
               </svg>
-              <span style={{ fontSize: "0.68rem" }}>{w.name}</span>
+              <span style={{ fontSize: "0.75rem" }}>{w.name}</span>
             </button>
           ))}
         </div>

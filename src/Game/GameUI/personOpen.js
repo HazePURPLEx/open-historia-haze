@@ -35,11 +35,23 @@ export const followPersonRequests = (panel, open) => {
 // The People screen: one of its pages (people/model.js TABS), or somebody's own, by their name or, of one he hasn't met, by `who`
 // (people/strangers.js).
 export const openPeople = ({ tab = "", name = "", who = "" } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who) });
-export const openPersonPage = (name) => { if (clean(name)) openPeople({ name }); };
+// (By the trail, so that Back is what he pressed their name on.)
+export const openPersonPage = (name) => { if (clean(name) && !goTo({ screen: "people", name: clean(name) })) openPeople({ name }); };
 // His week on Plan, waiting for him to pick when he sees them: { what, kind, with }. (By the trail, so that Back is their page again.)
 export const openPlanWith = (plan) => { if (!clean(plan?.with)) return; goTo({ screen: "plan", tab: "week" }); ask("plan", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
 // Their conversation on his phone (phone.jsx listens, and opens the phone on it), with what is already written for him
 // to send, and the Advisor's draft it came from. `call`: ringing them instead.
 export const openTextsWith = (person) => {
-  if (clean(person?.name)) window.dispatchEvent(new CustomEvent("oh:text-person", { detail: { author: clean(person.name), role: clean(person.role), draft: String(person.draft ?? ""), fromDraft: clean(person.fromDraft), ...(person.call ? { call: true } : {}) } }));
+  const who = clean(person?.name);
+  if (!who) return;
+  said = { author: who, role: clean(person.role), draft: String(person.draft ?? ""), fromDraft: clean(person.fromDraft), ...(person.call ? { call: true } : {}) };
+  if (!goTo({ screen: "phone", app: person.call ? "call" : "text", who })) openPhoneAt({ app: "text", who });
+};
+// What goes with it, till the phone is told. (A Back to a conversation has no draft of its own, and never rings anybody.)
+let said = null;
+export const openPhoneAt = ({ app = "", who = "" } = {}) => {
+  const detail = said?.author === who ? said : { author: who, role: "", draft: "", fromDraft: "" };
+  said = null;
+  const texting = who && (app === "text" || app === "call");
+  window.dispatchEvent(new CustomEvent(texting ? "oh:text-person" : "oh:phone-app", { detail: texting ? detail : { app: clean(app), who: clean(who) } }));
 };

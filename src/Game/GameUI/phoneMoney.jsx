@@ -38,7 +38,7 @@ const SendMoney = ({ world, currency, start = "", onDone }) => {
 };
 const Balance = ({ label, value, children = null }) => (
   <div style={{ padding: "0.8rem 0.95rem 0.5rem" }}>
-    <div style={{ color: INK_FAINT, fontSize: "0.7rem" }}>{label}</div>
+    <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{label}</div>
     <div data-no-translate style={{ color: INK, fontSize: "1.9rem", fontWeight: 800, letterSpacing: "-0.01em" }}>{value}</div>
     {children}
   </div>
@@ -61,14 +61,16 @@ export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, 
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
-      {companies.length > 0 && <Tabs at={firm ? at : "me"} onPick={(key) => { setAt(key); setSending(false); }} tabs={[["me", "You"], ...companies.map((entry) => [entry.name, entry.name])]} />}
+      {/* (More accounts than a phone's width has room for are picked from a list.) */}
+      {companies.length > 2 && <div style={{ padding: "0.55rem 0.8rem 0.2rem" }}><select value={firm ? at : "me"} aria-label="Whose account" onChange={(event) => { setAt(event.target.value); setSending(false); }} style={INPUT}><option value="me">You</option>{companies.map((entry) => <option key={entry.name} value={entry.name} data-no-translate>{entry.name}</option>)}</select></div>}
+      {companies.length > 0 && companies.length < 3 && <Tabs at={firm ? at : "me"} onPick={(key) => { setAt(key); setSending(false); }} tabs={[["me", "You"], ...companies.map((entry) => [entry.name, entry.name])]} />}
       <Scroll>
         {firm ? <>
-          <Balance label={`${firm.name}'s account`} value={fmt(firm.bank)} />
+          <Balance label={<><Link to={{ kind: "company", of: "company", name: firm.name }}>{firm.name}</Link>{"'s account"}</>} value={fmt(firm.bank)} />
           <Section title="Money in and out">{!firm.books.length && <Empty>Nothing yet.</Empty>}<Statement lines={firm.books} fmt={fmt} /></Section>
         </> : <>
           <Balance label="Balance" value={fortune === null ? "—" : fmt(fortune)}>
-            {runway && <div style={{ color: lasts !== null && lasts < 3 ? BAD : INK_SOFT, fontSize: "0.74rem", marginTop: "0.25rem" }}>{runway}</div>}
+            {runway && <div style={{ color: lasts !== null && lasts < 3 ? BAD : INK_SOFT, fontSize: "0.75rem", marginTop: "0.25rem" }}>{runway}</div>}
             {/* The cash on him, apart from the bank (runtime/character.js cash). */}
             <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
             {fortune !== null && !sending && <div style={{ marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act></div>}
@@ -112,7 +114,7 @@ export const GiftsApp = ({ world, fmt, fortune, start = "", onHome, onGiven }) =
                 <button key={gift.item || "own"} type="button" role="radio" aria-checked={chosen} className="oh-tap-row" onClick={() => setDraft((was) => ({ ...was, item: gift.item, price: gift.price, own: gift.own === true }))}
                   style={{ background: chosen ? "rgba(236,72,153,0.18)" : "rgba(255,255,255,0.04)", border: `1px solid ${chosen ? "rgba(244,114,182,0.6)" : LINE}`, borderRadius: "0.7rem", color: INK, cursor: "pointer", fontFamily: "inherit", padding: "0.5rem 0.6rem", textAlign: "left" }}>
                   <span style={{ display: "block", fontSize: "0.76rem", fontWeight: 700 }}>{gift.own ? "Something else" : gift.item}</span>
-                  <span data-no-translate={gift.own ? undefined : true} style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{gift.own ? "Name it yourself" : fmt(gift.price)}</span>
+                  <span data-no-translate={gift.own ? undefined : true} style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{gift.own ? "Name it yourself" : fmt(gift.price)}</span>
                 </button>
               );
             })}
@@ -123,7 +125,7 @@ export const GiftsApp = ({ world, fmt, fortune, start = "", onHome, onGiven }) =
           </div>}
           <Labelled label="Note with it (optional)"><textarea rows={2} maxLength={300} value={draft.note} onChange={(event) => { const note = event.target.value; setDraft((was) => ({ ...was, note })); }} style={{ ...INPUT, resize: "none" }} /></Labelled>
           <Problem>{error}</Problem>
-          <div style={{ color: INK_FAINT, fontSize: "0.68rem" }}>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>. They text you about it, which is one request to your AI.</div>
+          <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>. They text you about it, which is one request to your AI.</div>
           <Buttons><Act type="submit" tone="#db2777" disabled={busy || !ready}>{busy ? "Sending…" : "Send it"}</Act></Buttons>
         </Form>
       </Scroll>
@@ -150,19 +152,19 @@ export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
           <section key={row.venture.id} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", margin: "0.4rem 0.8rem 0.7rem", padding: "0.7rem 0.8rem" }}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
               <span style={{ color: INK, flex: 1, fontSize: "0.92rem", fontWeight: 800 }}><Link to={{ kind: "company", id: row.venture.id, name: row.venture.name }}>{row.venture.name}</Link></span>
-              <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{row.venture.stage}</span>
+              <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.venture.stage}</span>
             </div>
             <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr", marginTop: "0.5rem" }}>
-              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.66rem" }}>{row.unit}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.7rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
-              <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>{row.share < 1 ? "Your share a month" : "A month"}</div><div data-no-translate style={{ color: row.month < 0 ? BAD : GOOD, fontSize: "1rem", fontWeight: 700 }}>{fmt(Math.round(row.month), { signed: true })}</div></div>
-              <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Quality</div><div data-no-translate style={{ color: INK, fontSize: "0.86rem" }}>{Math.round(row.venture.quality)}/100</div></div>
-              <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Expected next month</div><div data-no-translate style={{ color: row.grows < 0 ? BAD : INK, fontSize: "0.86rem" }}>{row.grows >= 0 ? "+" : "−"}{count(Math.abs(row.grows))}</div></div>
+              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.unit}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.75rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
+              <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.share < 1 ? "Your share a month" : "A month"}</div><div data-no-translate style={{ color: row.month < 0 ? BAD : GOOD, fontSize: "1rem", fontWeight: 700 }}>{fmt(Math.round(row.month), { signed: true })}</div></div>
+              <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Quality</div><div data-no-translate style={{ color: INK, fontSize: "0.86rem" }}>{Math.round(row.venture.quality)}/100</div></div>
+              <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Expected next month</div><div data-no-translate style={{ color: row.grows < 0 ? BAD : INK, fontSize: "0.86rem" }}>{row.grows >= 0 ? "+" : "−"}{count(Math.abs(row.grows))}</div></div>
             </div>
-            {row.account && <div style={{ color: INK_SOFT, fontSize: "0.72rem", marginTop: "0.5rem" }}><Link to={{ kind: "company", of: "company", name: row.account.name }}>{row.account.name}</Link>: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(row.account.bank)}</span></div>}
+            {row.account && <div style={{ color: INK_SOFT, fontSize: "0.75rem", marginTop: "0.5rem" }}><Link to={{ kind: "company", of: "company", name: row.account.name }}>{row.account.name}</Link>: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(row.account.bank)}</span></div>}
             <div style={{ display: "grid", gap: "0.25rem", marginTop: "0.5rem" }}>
               {row.alerts.length
-                ? row.alerts.map((alert) => <div key={alert} style={{ background: "rgba(245,158,11,0.12)", borderRadius: "0.5rem", color: "#fcd34d", fontSize: "0.72rem", padding: "0.35rem 0.5rem" }}>{alert}</div>)
-                : <div style={{ color: GOOD, fontSize: "0.72rem" }}>Nothing needs your attention.</div>}
+                ? row.alerts.map((alert) => <div key={alert} style={{ background: "rgba(245,158,11,0.12)", borderRadius: "0.5rem", color: "#fcd34d", fontSize: "0.75rem", padding: "0.35rem 0.5rem" }}>{alert}</div>)
+                : <div style={{ color: GOOD, fontSize: "0.75rem" }}>Nothing needs your attention.</div>}
             </div>
           </section>
         ))}

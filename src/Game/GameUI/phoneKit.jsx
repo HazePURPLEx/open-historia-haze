@@ -114,7 +114,7 @@ export const AppTile = ({ app, badge, onOpen, size = 3.3, label = true }) => (
       <app.Glyph />
       <Badge count={badge} edge={WALLPAPER} />
     </span>
-    {label && <span style={{ fontSize: "0.66rem", fontWeight: 600, textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}>{app.name}</span>}
+    {label && <span style={{ fontSize: "0.75rem", fontWeight: 600, textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}>{app.name}</span>}
   </button>
 );
 
@@ -132,7 +132,7 @@ export const AppBar = ({ title, onHome, actions = null, back = "" }) => (
 // --- Bank, Calendar, Contacts, News, Maps, Settings ------------------------------------------------
 export const Section = ({ title, children }) => (
   <section style={{ padding: "0.2rem 0 0.6rem" }}>
-    {title && <div style={{ color: INK_FAINT, fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.07em", padding: "0.5rem 0.95rem 0.3rem", textTransform: "uppercase" }}>{title}</div>}
+    {title && <div style={{ color: INK_FAINT, fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.07em", padding: "0.5rem 0.95rem 0.3rem", textTransform: "uppercase" }}>{title}</div>}
     {children}
   </section>
 );
@@ -140,7 +140,7 @@ export const Row = ({ left, right, sub, tone }) => (
   <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", padding: "0.5rem 0.95rem" }}>
     <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
       <span data-no-translate style={{ color: INK, fontSize: "0.8rem", overflow: "hidden", textOverflow: "ellipsis" }}>{left}</span>
-      {sub && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.66rem", marginTop: "0.1rem" }}>{sub}</span>}
+      {sub && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem", marginTop: "0.1rem" }}>{sub}</span>}
     </span>
     {right !== undefined && <span data-no-translate style={{ color: tone || INK, flex: "0 0 auto", fontSize: "0.8rem", fontWeight: 700 }}>{right}</span>}
   </div>
@@ -184,12 +184,12 @@ export const Wallpaper = ({ w }) => (
 
 // --- Forms and cards, shared by the apps that change something --------------------------------------
 export const INPUT = { background: WASH, border: `1px solid ${EDGE}`, borderRadius: "0.6rem", boxSizing: "border-box", color: INK, colorScheme: "dark", fontFamily: FONT, fontSize: "0.8rem", padding: "0.45rem 0.6rem", width: "100%" };
-export const Labelled = ({ label, children }) => <label style={{ color: INK_FAINT, display: "grid", fontSize: "0.68rem", gap: "0.2rem" }}><span>{label}</span>{children}</label>;
+export const Labelled = ({ label, children }) => <label style={{ color: INK_FAINT, display: "grid", fontSize: "0.75rem", gap: "0.2rem" }}><span>{label}</span>{children}</label>;
 export const Act = ({ children, onClick = undefined, type = "button", tone = "#2563eb", disabled = false, quiet = false, label = undefined }) => (
   <button type={type} className="oh-tap" aria-label={label} disabled={disabled} onClick={onClick}
-    style={{ background: quiet ? WASH : tone, border: "none", borderRadius: 999, color: quiet ? INK_SOFT : "white", cursor: disabled ? "default" : "pointer", fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, opacity: disabled ? 0.5 : 1, padding: "0.42rem 0.85rem" }}>{children}</button>
+    style={{ background: quiet ? WASH : tone, border: "none", borderRadius: 999, color: quiet ? INK_SOFT : "white", cursor: disabled ? "default" : "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, opacity: disabled ? 0.5 : 1, padding: "0.42rem 0.85rem" }}>{children}</button>
 );
-export const Problem = ({ children }) => (children ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem", lineHeight: 1.4 }}>{children}</div> : null);
+export const Problem = ({ children }) => (children ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", lineHeight: 1.4 }}>{children}</div> : null);
 export const Form = ({ onSubmit, children }) => <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }} style={{ background: "#14171d", border: `1px solid ${LINE}`, borderRadius: "0.9rem", display: "grid", gap: "0.55rem", margin: "0.6rem 0.8rem", padding: "0.75rem" }}>{children}</form>;
 export const Buttons = ({ children }) => <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", justifyContent: "flex-end" }}>{children}</div>;
 export const PickPerson = ({ people, value, onChange, label = "Who" }) => (
@@ -205,7 +205,7 @@ export const Tabs = ({ tabs, at, onPick }) => (
   <div role="tablist" style={{ display: "flex", gap: "0.35rem", padding: "0.55rem 0.8rem 0.2rem" }}>
     {tabs.map(([key, label]) => (
       <button key={key} type="button" role="tab" aria-selected={at === key} className="oh-tap" onClick={() => onPick(key)}
-        style={{ background: at === key ? "rgba(244,244,245,0.92)" : WASH, border: "none", borderRadius: 999, color: at === key ? "#0b0b0d" : INK_SOFT, cursor: "pointer", flex: 1, fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, padding: "0.38rem 0.5rem" }}>{label}</button>
+        style={{ background: at === key ? "rgba(244,244,245,0.92)" : WASH, border: "none", borderRadius: 999, color: at === key ? "#0b0b0d" : INK_SOFT, cursor: "pointer", flex: 1, fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.38rem 0.5rem" }}>{label}</button>
     ))}
   </div>
 );

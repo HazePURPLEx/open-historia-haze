@@ -10,7 +10,7 @@ import { Link } from "../window/Link.jsx";
 import { PlanName } from "./PlanName.jsx";
 
 const FEW = 20;
-const Said = ({ row }) => {
+export const Said = ({ row }) => {
   const name = row.to ? <Link to={row.to}>{row.what}</Link> : <b data-no-translate>{row.what}</b>, more = row.more ? <span data-no-translate>{`, ${row.more}`}</span> : null;
   switch (row.kind) {
     case "vote": return <>{name}{row.more ? <> <span>in</span> <span data-no-translate>{row.more}</span></> : null} <span>{row.stands ? "is voted on. You're standing." : "is voted on."}</span></>;

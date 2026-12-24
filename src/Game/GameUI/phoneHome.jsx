@@ -9,9 +9,9 @@ import { AppBar, Avatar, Empty, FONT, INK, INK_FAINT, LINE, Scroll } from "./pho
 
 const Card = ({ label, title, sub = "", onClick, tone = "white" }) => (
   <button type="button" className="oh-tap-row" onClick={onClick} style={{ background: "rgba(20,24,31,0.72)", border: "1px solid rgba(255,255,255,0.09)", borderRadius: "1rem", color: "white", cursor: "pointer", fontFamily: FONT, minWidth: 0, padding: "0.5rem 0.7rem", textAlign: "left" }}>
-    <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 600, opacity: 0.65 }}>{label}</span>
+    <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, opacity: 0.65 }}>{label}</span>
     <span data-no-translate style={{ color: tone, display: "block", fontSize: "0.86rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
-    {sub && <span data-no-translate style={{ display: "block", fontSize: "0.68rem", opacity: 0.7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
+    {sub && <span data-no-translate style={{ display: "block", fontSize: "0.75rem", opacity: 0.7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
   </button>
 );
 const onDay = (date, today) => dayWord(date, today) || formatGameDateReadable(date, "D MMM");
@@ -33,7 +33,7 @@ export const SharePicker = ({ people, title, onPick, onBack }) => (
   <>
     <AppBar title="Send to" onHome={onBack} back="News" />
     <Scroll>
-      <div data-no-translate style={{ borderBottom: `1px solid ${LINE}`, color: INK_FAINT, fontSize: "0.74rem", lineHeight: 1.4, padding: "0.7rem 0.95rem" }}>{title}</div>
+      <div data-no-translate style={{ borderBottom: `1px solid ${LINE}`, color: INK_FAINT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.7rem 0.95rem" }}>{title}</div>
       {!people.length && <Empty>Nobody to send it to yet.</Empty>}
       {people.map((person) => (
         <button key={person.name} type="button" className="oh-tap-row" onClick={() => onPick(person)} style={{ alignItems: "center", background: "none", border: "none", borderBottom: `1px solid ${LINE}`, color: INK, cursor: "pointer", display: "flex", fontFamily: FONT, gap: "0.6rem", padding: "0.5rem 0.95rem", textAlign: "left", width: "100%" }}>
