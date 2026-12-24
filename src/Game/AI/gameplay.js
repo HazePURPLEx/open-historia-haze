@@ -384,7 +384,7 @@ import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter } from "../../runtime/sceneDrive.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
@@ -15556,7 +15556,7 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, bet, turn: played, how, household: latest.household });
       // Held to what the game worked out for it (runtime/sceneNight.js), as it stands on the scene it follows: no bar moves in a beat with no sexual contact.
       const pushed = withNight(answered, nightAhead(latest, from, { asked, how, date, turn: played }), { world: latest, scene: from, how: answered.how, date });
-      saved = normalizeScene({ ...withSceneBeat(from, pushed), ...(again ? {} : { protection }) });
+      saved = normalizeScene({ ...withSceneBeat(from, withActsPlayed(pushed, latest.household)), ...(again ? {} : { protection }) });
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
       return withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);

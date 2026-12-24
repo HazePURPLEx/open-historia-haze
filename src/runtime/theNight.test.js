@@ -436,7 +436,7 @@ test("her no wins in the real thing too: a position she declines is not gone on 
   assert.ok(!home().log.columns.includes("doggy"));
 });
 
-test("finishing inside her where he has it at Tease, as every night starts, is sex on the log, in the position he picked", { todo: "scene.js beatFromAnswer leaves the position out of a beat at Tease, the one he finishes in too (agent 2)" }, async () => {
+test("finishing inside her where he has it at Tease, as every night starts, is sex on the log, in the position he picked", async () => {
   begin();
   await beat();
   await beat("Missionary", {}, { position: "Missionary" });
@@ -444,4 +444,34 @@ test("finishing inside her where he has it at Tease, as every night starts, is s
   await beat("Finish: Inside her");
   await end();
   assert.deepEqual([home().log.rows[0].counts["cum inside (vaginal)"], home().log.rows[0].counts.sex], [1, 1]);
+  assert.equal(home().bests.records.positions.count, 2);
+  // With no position picked at all, it is sex still.
+  start(); begin();
+  await beat();
+  await beat("Finish: Inside her");
+  const { completion } = await end();
+  assert.deepEqual([home().log.rows[0].counts["cum inside (vaginal)"], home().log.rows[0].counts.sex], [1, 1]);
+  assert.match(completion.text, /Sex: 1 · .*Cum inside \(vaginal\): 1/);
+  // And it is what he played that counts, not what the answer calls it: no finish he never had, no position he was never in.
+  start(); begin();
+  await beat();
+  await beat("Missionary", { acts: ["Missionary", "Blowjob", "Inside her"] }, { position: "Missionary" });
+  await end();
+  const { counts } = home().log.rows[0];
+  assert.deepEqual([counts.sex, counts["oral (him)"] || 0, counts["cum inside (vaginal)"] || 0], [1, 0, 0]);
+});
+
+test("a night with no place given says nothing of one, where they met too; one given is kept", async () => {
+  begin([NADIA], { place: "" });
+  await beat();
+  await beat("Missionary", {}, { position: "Missionary" });
+  await end();
+  assert.doesNotMatch(JSON.stringify(store.world), /where the story was/i);
+  assert.equal(home().lovers.find((one) => one.name === NADIA).met, "");
+  assert.equal(home().log.nights.length, 1);
+  start(); begin([NADIA], { place: "The flat" });
+  await beat();
+  await beat("Missionary", {}, { position: "Missionary" });
+  await end();
+  assert.equal(home().lovers.find((one) => one.name === NADIA).met, "The flat");
 });
