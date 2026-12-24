@@ -86,3 +86,9 @@ export const nightChanged = (night, ends, { before = null, after = null, inches 
   if (after) { const was = stageOf(before?.household), now = stageOf(after.household); if (now.count !== was.count || now.tier !== was.tier) rows.push(["Stage", `${now.tier || "No stage yet"}, ${now.count}${now.next ? ` of ${now.next.from}` : ""}`]); }
   return rows;
 };
+// The write-up alone, out of the written card: under it the card has the counts and what was filed, for the chat, and the plain card has the same after its own
+// first lines (AI/gameplay.js endScene).
+export const writtenOf = (written, plain) => {
+  const text = String(written || ""), after = String(plain || "").split("\n\n").slice(1).map((part) => part.trim()).find((part) => part && text.includes(part)), ends = [after ? text.indexOf(after) : -1, text.indexOf("[NIGHT REPORT]")].filter((at) => at > 0);
+  return (ends.length ? text.slice(0, Math.min(...ends)) : text).trim();
+};
