@@ -106,7 +106,7 @@ class Person {
   #fit(w) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position; w.tie.move(this.figure, w.data.pos, p.array); p.needsUpdate = true; return; }
     w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
-    if (w.lap) { const a = w.mesh.geometry.attributes.lapv; spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .02, w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2]), w.data.V, 4, a.array); a.needsUpdate = true; }
+    if (w.lap) { const a = w.mesh.geometry.attributes.lapv, over = w === this.worn.top;   /* sitting down, a top's front goes into the lap and does not fold over on itself */ spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + (over ? .07 : .02), w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2], over ? -.06 : 0), w.data.V, 4, a.array); a.needsUpdate = true; }
   }
 
   /** Make-up: `look.makeup` is one amount for all of it; `look.paint` sets any kind apart: liner, shadow, lashes, lips, cheeks (0..1), lipColour, shadowColour. */
@@ -204,12 +204,12 @@ class Person {
     const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
     for (const w of Object.values(this.worn)) if (w.through) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }   // and all of it under what is seen through
     for (const w of whole) { const c = w.data.tuck; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
-    tuck.needsUpdate = true;
     const out = [];
     if (this.lib.light && d.bodyL) {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;
-      for (let i = 0, L = d.bodyL; i < L.length; i += 3) if (shows[L[i]] || shows[L[i + 1]] || shows[L[i + 2]]) out.push(L[i], L[i + 1], L[i + 2]);
+      for (let i = 0, L = d.bodyL; i < L.length; i += 3) if (shows[L[i]] || shows[L[i + 1]] || shows[L[i + 2]]) { out.push(L[i], L[i + 1], L[i + 2]); for (let k = i; k < i + 3; k++) if (!shows[L[k]]) tuck.array[L[k]] = 255; }   // (its corners under cloth are drawn in)
     } else for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) out.push(all[i]);
+    tuck.needsUpdate = true;
     this.body.geometry.setIndex(attr(Uint16Array.from(out), 1));
     // what is well under a jumper's hem is not drawn either, so trousers never come through a top
     const { top, bottom } = this.worn, tucked = top && bottom?.lap && !bottom.through;

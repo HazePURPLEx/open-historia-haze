@@ -115,6 +115,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     # open edges and seams stay put
     lock=np.zeros(len(src),bool)
     low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
+    if NEW: lo2,=simplify(X,uv,low,N3,lock,[int(light*1.5)],wuv=1.)   # the light one is thinned from the drawn one, and may not fold its pattern
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]
     gsrc,gi=np.unique(cs,return_inverse=True); P=V[gsrc]
     if cover is not False and not (NEW and (meta or {}).get('slot')=='shoes'): P=clear_of_skin(who,P,gi[low],pin_rim=True,over=NEW and (meta or {}).get('slot')!='under' and ((meta or {}).get('slot') or True),rounds=14 if NEW else 7)
@@ -146,7 +147,10 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         full=normals(P,gt); hr=[]; ft=cKDTree(V); fn=normals(V,F_)
         for r in loops(gt):
             n=len(r); p=P[r]; nn=full[r]; tg=np.roll(p,-1,0)-np.roll(p,1,0); tg/=np.maximum(np.linalg.norm(tg,axis=1,keepdims=True),1e-9); inw=np.cross(nn,tg); inw/=np.maximum(np.linalg.norm(inw,axis=1,keepdims=True),1e-9)
-            _,j0=ft.query(p+inw*hem); deep=V[j0]-fn[j0]*(thick*1.5+(.0028 if NEW else .0012)); 
+            _,j0=ft.query(p+inw*hem); deep=V[j0]-fn[j0]*(thick*1.5+(.0028 if NEW else .0012))
+            if NEW:   # behind the thin mesh that is drawn, not only behind the fine cloth it was made from
+                sl=rtcs.EmbreeScene(); TriangleMesh(sl,P[gt].astype(np.float32)); X_=p+inw*hem; h_=sl.run((X_+nn*.012).astype(np.float32),(-nn).astype(np.float32),query='DISTANCE'); g_=h_<.030; deep[g_]=(X_+nn*.012-nn*(h_[:,None]+thick*1.5+.0028))[g_]
+            
             for _ in range(8): deep=deep*.5+.25*(np.roll(deep,1,0)+np.roll(deep,-1,0))
             b=len(pos); pos=np.concatenate([pos,p-nn*thick*1.6-inw*.0002,deep]); c0=len(V_); k=np.arange(n); 
             cu=np.array([cor[(r[j],r[(j+1)%n])][0] for j in range(n)]); uu=cuv[cu]

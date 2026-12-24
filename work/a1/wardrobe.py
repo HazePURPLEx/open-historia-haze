@@ -51,10 +51,14 @@ def jumper(who):
     def sew(s,w): w.seams(.0010,.0025); w.rib('hem',.05,.0062,.0011,.0016); w.rib('cuff',.045,.0060,.0011,.0014); w.rib('neck',.024,.0056,.0010,.0016); return w.done()
     return upper(who,'jumper',.0125 if not f else .011,(.009,.010,.004) if f else (.010,.011,.004),.020,.42,1.93,lambda s,P:s.hipy-.005,dict(rx=.080,rf=.100,rb=.070) if not f else dict(rx=.09,rf=.115,rb=.072,front=.10),lambda s,V:folds(s,V,.012,.006,.018,.025,.030,.035,.015,s.hipy+.0,.02),stiff=.16,skin=.0055,sew=sew,fabric='knit',arm_sig=.010,blend=.04,noise=.002,detail=.6)
 
-def round_bust(s,X,F_,it=18):
+def round_bust(s,X,F_,it=18,wide=.085):
     """cloth over the bust is one even curve"""
     if s.who!='her': return X
-    b=bust(s); d=np.linalg.norm(X-np.c_[np.sign(X[:,0])*b[0],np.full(len(X),b[1]),np.full(len(X),b[2])],axis=1); return calm(X,F_,np.clip((.085-d)/.04,0,1)*(X[:,2]>s.zmid(X[:,1])),it)
+    b=bust(s); d=np.linalg.norm(X-np.c_[np.sign(X[:,0])*b[0],np.full(len(X),b[1]),np.full(len(X),b[2])],axis=1); Y=calm(X,F_,np.clip((wide-d)/.04,0,1)*(X[:,2]>s.zmid(X[:,1])),it)
+    if wide<.1: return Y
+    N_=normals(Y,F_); N_=calm(N_,F_,np.ones(len(X)),30); N_/=np.linalg.norm(N_,axis=1,keepdims=True); need=((X-Y)*N_).sum(1)   # and never nearer to her than it was: the whole curve moves out
+    for q in(1,-1): m=(X[:,0]*q>0)&(d<.06); h=max(0,need[m].max()+.001); Y=Y+N_*(h*sm(wide+.01,.035,d)*(X[:,0]*q>0)*sm(0,.03,X[:,0]*q))[:,None]; print('bust lifted %.1f mm'%(h*1000))
+    return Y
 # ---------- legs ----------
 def leg_loops(s):
     return lambda q:'waist' if q[:,1].mean()>s.crotch else 'cuff'
@@ -153,7 +157,7 @@ def gown(who,key,wy,flare,length,neck,sleeve=None,ease=.007,arm_ease=(.007,.010,
     al,ac,gr=folds(s,V,.012,.010,.012,.025) if slot=='onepiece' else (np.full(len(V),.01),np.full(len(V),.01),np.tile([0,1.,0],(len(V),1))); below=dn>0; al=np.where(below,.012,al); ac=np.where(below,.01+full*sm(.0,.7,dn),ac-waistin*gauss(y-y0,.05)); gr[below]=[0,1,0]
     nk=[l for l in loops(F_) if V[l,1].mean()>y0+.1 and abs(V[l,0].mean())<.05]; pin=np.zeros(len(V),bool) if slot=='onepiece' else y>y0-.035; hold=.05*gauss(y-y0,.03) if slot=='onepiece' else 0.; ring_=np.where(np.abs(y-y0)<.012)[0] if slot=='onepiece' else np.where(pin)[0]; D3=np.c_[np.sin(th),np.cos(th)]; _,j=cKDTree(D3[ring_]).query(D3); TA=np.where(dn>.02,ring_[j],-1); TD=np.linalg.norm(V-V[ring_[j]],axis=1)*1.012
     for l in nk: pin[l]=True
-    hold=np.maximum(hold,armhold(V,F_,s)) if armhole else hold; X=drop(who,V,F_,(al,ac,gr),stiff=stiff,steps=steps,skin=.0045+.006*sm(y0,y0-.05,y),pin=pin,grav=grav,noise=.0012,push=push,hold=hold,tether=(TA,TD)); X=soften(evenloop(X,F_,26),F_,1); X=calm(X,F_,gauss(X[:,1]-y0,.035),16); X=round_bust(s,X,F_)
+    hold=np.maximum(hold,armhold(V,F_,s)) if armhole else hold; X=drop(who,V,F_,(al,ac,gr),stiff=stiff,steps=steps,skin=.0045+.006*sm(y0,y0-.05,y),pin=pin,grav=grav,noise=.0012,push=push,hold=hold,tether=(TA,TD)); X=soften(evenloop(X,F_,26),F_,1); X=calm(X,F_,gauss(X[:,1]-y0,.035),16); X=round_bust(s,X,F_,70,.115) if NEW else round_bust(s,X,F_)
     def lw(q): m=q.mean(0); return 'hem' if m[1]<y0-.1 else 'waist' if abs(m[1]-y0)<.03 else 'neck' if abs(m[0])<.05 and m[1]>s.shy-.12 else 'cuff'
     full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>max(yl+.16,s.crotch-.12)
     return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,lw),y0)) if sew else None,meta=dict(slot=slot,sleeveless=int(sleeve is None),**kw.pop('meta',{})),cover=keep,cover2=full_,size=size,hem=.006 if NEW else .010,**kw)
