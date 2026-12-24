@@ -146,7 +146,12 @@ class Person {
       for (let i = 0; i < I.length; i += 3) if (!covered || Math.min(d2.pos[d2.V[I[i]] * 3 + 1], d2.pos[d2.V[I[i + 1]] * 3 + 1], d2.pos[d2.V[I[i + 2]] * 3 + 1]) < from) keep.push(I[i], I[i + 1], I[i + 2]);
       bottom.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1));
     }
-    const under = this.worn.under; if (under) under.mesh.visible = !(this.worn.onepiece || (this.worn.bottom && this.worn.top));
+    const under = this.worn.under;
+    if (under) { // whatever clothes do not cover, the underwear does: it is only left out where cloth lies over it
+      const I = this.light ? under.data.L : under.data.I, over = this.light ? [] : Object.values(this.worn).map((w) => w.data["u_" + under.key]).filter(Boolean), keep = [];
+      for (let i = 0, t = 0; i < I.length; i += 3, t++) if (!over.some((c) => c[t >> 3] & (1 << (t & 7)))) keep.push(I[i], I[i + 1], I[i + 2]);
+      under.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1)); under.mesh.visible = keep.length > 0;
+    }
   }
   /** The skin's own material, so that added parts can match it; and a bone to hang them on. */
   get skinMaterial() { return this.skin; }

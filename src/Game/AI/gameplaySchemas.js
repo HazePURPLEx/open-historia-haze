@@ -4070,6 +4070,15 @@ const PHONE_GROUP_SCHEMA = {
   additionalProperties: false,
 };
 // The next people on his dating app (runtime/phoneGroups.js withDates): adults only.
+// Somebody made in the scene maker from his description (src/SceneMaker/js/page/describe.js askFor, readPerson; gameplay.js describeSomebody).
+const MAKER_PERSON_SCHEMA = {
+  type: "object",
+  description: "How one made-up adult looks, dressed, in the keys the rules give.",
+  properties: { made: { type: "string", description: "The one JSON object the rules ask for, written out as text: nothing before it, nothing after it." } },
+  required: ["made"],
+  additionalProperties: false,
+};
+
 const DATING_PROFILES_SCHEMA = {
   type: "object",
   description: "The next people on the player's dating app, every one of them 18 or over.",
@@ -4662,6 +4671,7 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   phoneText: PHONE_TEXT_SCHEMA,
   phoneGroup: PHONE_GROUP_SCHEMA,
   datingProfiles: DATING_PROFILES_SCHEMA,
+  makerPerson: MAKER_PERSON_SCHEMA,
   sceneBeat: SCENE_BEAT_SCHEMA,
   sceneEnd: SCENE_END_SCHEMA,
   projectPlan: PROJECT_PLAN_SCHEMA,
@@ -4983,6 +4993,8 @@ export const PHONE_GROUP_TOOL = makeTool(
   "Write what the people in a group chat on his phone say back.",
   PHONE_GROUP_SCHEMA,
 );
+export const MAKER_PERSON_TOOL = makeTool("write_maker_person", "Write how the person described looks.", MAKER_PERSON_SCHEMA);
+
 export const DATING_PROFILES_TOOL = makeTool(
   "write_dating_profiles",
   "Write the next people on the player's dating app.",
@@ -5021,6 +5033,7 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   phoneText: PHONE_TEXT_TOOL,
   phoneGroup: PHONE_GROUP_TOOL,
   datingProfiles: DATING_PROFILES_TOOL,
+  makerPerson: MAKER_PERSON_TOOL,
   sceneBeat: SCENE_BEAT_TOOL,
   sceneEnd: SCENE_END_TOOL,
   projectPlan: PROJECT_PLAN_TOOL,

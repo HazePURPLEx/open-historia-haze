@@ -15211,6 +15211,14 @@ export const answerPhoneGroup = async ({ id, text, signal } = {}) => {
   });
   return { replied: true };
 };
+// "how about if the player is able to type to the generative AI ingame stuff like deepseek and then can "generate" the npc?" (HazePURPLEx,
+// 2026-12-24). The scene maker's Describe somebody: its own rules and his words go out, nothing of his game, and the look comes back as text
+// that the maker reads (src/SceneMaker/js/page/describe.js). One request a press, whatever comes back.
+export const describeSomebody = async ({ system = "", user = "", signal } = {}) => {
+  const { payload } = await runJsonTask("makerPerson", { signal, userMessage: normalizeString(user), variables: { makerPersonRules: normalizeString(system) }, salvage: true });
+  return normalizeString(payload?.made);
+};
+
 // The next people on his dating app (runtime/phoneGroups.js withDates), four a request of the datingProfiles task. Only
 // for a player known to be 18 or over, and nobody under 18 is ever kept. How many were added.
 export const findDates = async ({ signal } = {}) => {

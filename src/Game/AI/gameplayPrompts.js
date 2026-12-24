@@ -331,6 +331,12 @@ export const PROMPT_SECTION_DEFINITIONS = [
     type: "task",
   },
   {
+    description: "Describe somebody, in the scene maker: how one made-up adult looks, from your own words, each time you press it.",
+    key: "makerPerson",
+    label: "Scene Maker",
+    type: "task",
+  },
+  {
     description: "The dating app on his phone in a game where you play one person: the next people it shows him, all adults.",
     key: "datingProfiles",
     label: "Dating App",

@@ -4,6 +4,7 @@
 // 3D), the screen is as it was without it. When the night goes further than dancing, kissing and holding, the picture goes to the window.
 import React from "react";
 import { createPortal } from "react-dom";
+import { describeSomebody } from "../AI/gameplayLazy.js";
 import { makerReach } from "../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
@@ -38,7 +39,7 @@ export const SceneMakerWindow = ({ onClose }) => {
   const box = React.useRef(null), close = React.useRef(onClose), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current;
-    (async () => { const [{ openMaker }] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/style.css")]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
+    (async () => { const [{ openMaker }] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/style.css")]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, ask: describeSomebody, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
     return () => { gone = true; made?.dispose(); };
   }, []);
   return createPortal(<div className="oh-maker" role="dialog" aria-modal="true" aria-label="Scene maker"><style>{".oh-maker{position:fixed;inset:0;z-index:10060;background:#1a1714}.oh-maker>.maker{position:absolute;inset:0}.oh-maker-none{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#1a1714;color:#f4f1ea;font:16px/1.5 Inter,system-ui,sans-serif}.oh-maker-none p{margin:0;max-width:34ch}"}</style>

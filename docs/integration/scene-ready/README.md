@@ -13,6 +13,9 @@ On `feature/scene-ready`, for him to look at. The maker stays out of his game un
 - **The story is told what it is:** his line for the move, in place of what he would have typed. One request, as any move was.
 - **Make a move of your own** opens the scene maker over the game. What he makes is kept by the game's server beside his games (`makerStore.js`).
 - **Somebody made in the maker** with a person's name in "Who they are in your game" is who is seen in that person's scenes.
+- **Describe somebody,** in the maker's People: he types what they're like and his own AI, whichever he uses in the game, fills in the look. One small
+  request each time he presses it, and only then. The maker's own rules and his words go out, nothing of his game. Always a made-up adult, always
+  dressed (`gameplay.js` `describeSomebody`).
 - **When it goes further, the picture goes to the window** and the rain, and the story carries it as today: in "Together" and "The peak", and as soon
   as one of the screen's own bedroom buttons is pressed. It comes back with his next move, or afterwards.
 

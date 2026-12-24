@@ -18,8 +18,22 @@ export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
 const o = (key, label) => ({ key, label });
 export const WARDROBE = {
-  him: { under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts")], top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("none", "None")], bottom: [o("jeans", "Jeans"), o("none", "None")], onepiece: [o("none", "None")], shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("socks", "Socks"), o("none", "Barefoot")], hair: [o("short", "Short, side parting"), o("none", "Shaved")] },
-  her: { under: [o("bra", "Bra and briefs")], top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("none", "None")], bottom: [o("jeans", "Jeans"), o("none", "None")], onepiece: [o("none", "None")], shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("socks", "Socks"), o("none", "Barefoot")], hair: [o("medium", "Shoulder length"), o("long", "Long"), o("none", "Shaved")] },
+  him: {
+    under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts")],
+    top: [o("shirt", "Shirt, sleeves rolled"), o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest"), o("none", "None")],
+    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("none", "None")],
+    onepiece: [o("none", "None")],
+    shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("none", "Barefoot")],
+    hair: [o("short", "Short, side parting"), o("none", "Shaved")],
+  },
+  her: {
+    under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts")],
+    top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest top"), o("none", "None")],
+    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("none", "None")],
+    onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("none", "None")],
+    shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("none", "Barefoot")],
+    hair: [o("medium", "Shoulder length"), o("long", "Long"), o("none", "Shaved")],
+  },
 };
 
 const c = (key, label, hex) => ({ key, label, hex });
@@ -39,7 +53,7 @@ export const EYE_COLOURS = [
   c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"),
 ];
 export const DEFAULT_LOOK = {
-  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", wear: { under: "trunks", top: "jumper", bottom: "jeans", onepiece: "none", shoes: "trainers" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "none", shoes: "flats" }, colours: { under: "oat", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
+  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats" }, colours: { under: "oat", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];
