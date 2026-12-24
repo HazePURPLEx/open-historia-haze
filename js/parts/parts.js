@@ -13,7 +13,7 @@ export const KINDS = [
   { key: "horn", label: "Horn", place: "temples", both: true, colour: "#4a3b32" }, { key: "ram", label: "Curled horn", place: "temples", both: true, colour: "#5b4a3c" }, { key: "unicorn", label: "Twisted horn", place: "forehead", both: false, colour: "#e8dcc4" },
   { key: "elf", label: "Pointed ear", place: "ears", both: true, colour: "skin" }, { key: "cat", label: "Cat ear", place: "crown", both: true, colour: "hair" }, { key: "bunny", label: "Bunny ear", place: "crown", both: true, colour: "#d9c9b8" },
   { key: "antenna", label: "Antenna", place: "forehead", both: true, colour: "skin" }, { key: "fin", label: "Fin", place: "crown", both: false, colour: "#4c8a86" }, { key: "spikes", label: "Row of spikes", place: "spine", both: false, colour: "#54443a" },
-  { key: "tail", label: "Tail", place: "lowerback", both: false, colour: "skin" }, { key: "fluffy", label: "Fluffy tail", place: "lowerback", both: false, colour: "hair" }, { key: "devil", label: "Pointed tail", place: "lowerback", both: false, colour: "#8a2f2a" },
+  { key: "tail", label: "Tail", place: "lowerback", both: false, colour: "skin" }, { key: "fluffy", label: "Bushy tail", place: "lowerback", both: false, colour: "hair" }, { key: "devil", label: "Pointed tail", place: "lowerback", both: false, colour: "#8a2f2a" },
   { key: "bat", label: "Bat wing", place: "upperback", both: true, colour: "#3a2a2a" }, { key: "feather", label: "Feathered wing", place: "upperback", both: true, colour: "#e9e4da" },
   { key: "gem", label: "Gem", place: "forehead", both: false, colour: "#58c7b8" }, { key: "drawn", label: "Draw your own", place: "crown", both: false, colour: "skin" },
 ];
@@ -33,10 +33,10 @@ export const mendAll = (list) => (Array.isArray(list) ? list : []).map(mend).fil
 // --- Making them ----------------------------------------------------------------------------------------------------------------------------
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t;
 // A tube along `path` (points), as thick as `thick(t)`; `flat` squashes it, `ridge` rings it. Written into the same numbers each time, for what swings.
-const tube = (rows, sides) => { const g = new THREE.BufferGeometry(), n = (rows + 1) * (sides + 1), ix = []; g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); for (let r = 0; r < rows; r += 1) for (let s = 0; s < sides; s += 1) { const a = r * (sides + 1) + s, b = a + sides + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } g.setIndex(ix); g.userData = { rows, sides }; return g; };
+const tube = (rows, sides) => { const g = new THREE.BufferGeometry(), n = (rows + 1) * (sides + 1), ix = []; g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); for (let r = 0; r < rows; r += 1) for (let s = 0; s < sides; s += 1) { const a = r * (sides + 1) + s, b = a + sides + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(ix); g.userData = { rows, sides }; return g; };
 const T = V(0, 0, 0), N = V(0, 0, 0), B = V(0, 0, 0), was = V(0, 0, 0), q = new THREE.Quaternion();
 const along = (g, path, thick, { flat = 1, twist = 0, ridge = null } = {}) => {
-  const { rows, sides } = g.userData, P = g.attributes.position.array, M = g.attributes.normal.array, at = (t) => { const f = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)); return was.copy(path[i]).lerp(path[i + 1], f - i); }; let k = 0; N.set(1, 0, 0);
+  const { rows, sides } = g.userData, P = g.attributes.position.array, M = g.attributes.normal.array, at = (t) => { const f = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), u = f - i, p = path[Math.max(0, i - 1)], a = path[i], b = path[i + 1], d = path[Math.min(path.length - 1, i + 2)], u2 = u * u, u3 = u2 * u; for (const k of ["x", "y", "z"]) was[k] = .5 * (2 * a[k] + (b[k] - p[k]) * u + (2 * p[k] - 5 * a[k] + 4 * b[k] - d[k]) * u2 + (3 * a[k] - p[k] - 3 * b[k] + d[k]) * u3); return was; }; let k = 0; N.set(1, 0, 0);
   for (let r = 0; r <= rows; r += 1) {
     const t = r / rows, c = at(t).clone(); T.copy(at(Math.min(1, t + .02))).sub(at(Math.max(0, t - .02)).clone()).normalize(); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 0, 1).addScaledVector(T, -T.z); N.normalize(); B.crossVectors(T, N); const w = thick(t) * (ridge ? ridge(t) : 1), slope = (thick(Math.min(1, t + .03)) - thick(Math.max(0, t - .03))) / .06;
     for (let s = 0; s <= sides; s += 1) { const a = s / sides * Math.PI * 2 + twist * t, x = Math.cos(a), y = Math.sin(a) * flat; P[k] = c.x + (N.x * x + B.x * y) * w; P[k + 1] = c.y + (N.y * x + B.y * y) * w; P[k + 2] = c.z + (N.z * x + B.z * y) * w; const y2 = Math.sin(a) / flat, l = Math.hypot(x, y2) || 1; M[k] = (N.x * x + B.x * y2) / l - T.x * slope; M[k + 1] = (N.y * x + B.y * y2) / l - T.y * slope; M[k + 2] = (N.z * x + B.z * y2) / l - T.z * slope; k += 3; }
@@ -62,7 +62,7 @@ const wingOf = (r) => {   // its bones, and the skin or feathers between them; l
 const make = (r) => {
   const L = r.long, W = r.wide, c = r.curve;
   switch (r.kind) {
-    case "horn": return [along(tube(30, 14), arc(.13 * L, .9 + c * 2.4), (t) => .017 * W * (1 - t) ** .75 + .0012, { ridge: (t) => 1 + .05 * Math.sin(t * 60) * (1 - t) })];
+    case "horn": return [along(tube(30, 14), arc(.165 * L, 1.05 + c * 2.4), (t) => .021 * W * (1 - t) ** .72 + .001, { ridge: (t) => 1 + .06 * Math.sin(t * 60) * (1 - t) })];
     case "ram": return [along(tube(56, 16), Array.from({ length: 40 }, (_, i) => { const t = i / 39, a = t * (5.2 + c * 2.5), s = .060 * L * (1 - t * .62); return V(.012 * L + t * .055 * L, Math.sin(a) * s * .95 + .012, -.06 * L * (1 - Math.cos(a)) * (1 - t * .4)); }), (t) => .021 * W * (1 - t) ** .6 + .0015, { ridge: (t) => 1 + .09 * Math.max(0, Math.sin(t * 95)) * (1 - t) })];
     case "unicorn": { const len = .20 * L, g = tube(70, 18); along(g, arc(len, c * 1.2, 20), (t) => .013 * W * (1 - t) ** .85 + .0008, { twist: 26, ridge: null }); const P = g.attributes.position.array, side = 19; for (let i = 0; i < P.length / 3; i += 1) { const s = i % side, k = 1 + .17 * Math.cos(s / 18 * Math.PI * 4); const row = Math.floor(i / side), at = row * side * 3; if (s === 0) { let x = 0, y = 0, z = 0; for (let j = 0; j < 18; j += 1) { x += P[at + j * 3]; y += P[at + j * 3 + 1]; z += P[at + j * 3 + 2]; } g.userData.c = [x / 18, y / 18, z / 18]; } const m = g.userData.c; for (let d = 0; d < 3; d += 1) P[i * 3 + d] = m[d] + (P[i * 3 + d] - m[d]) * k; } g.computeVertexNormals(); return [g]; }
     case "elf": return [shell(.105 * L, .030 * W, (t) => Math.sin(Math.PI * Math.min(1, .28 + t * .72)) ** .8 * (1 - t) ** .35, .30, -.12 + c * .5)];
@@ -70,14 +70,21 @@ const make = (r) => {
     case "bunny": return [shell(.24 * L, .036 * W, (t) => Math.sin(Math.PI * Math.min(1, .16 + t * .84)) ** .7, .55, .16 + c * .8)];
     case "fin": return [shell(.13 * L, .012 * W, (t) => Math.max(.15, 1 - t), 0, .5 + c * .8)];
     case "spikes": return [joined(Array.from({ length: 9 }, (_, i) => { const t = i / 8, k = .4 + .6 * Math.sin(Math.PI * (t * .8 + .12)), g = along(tube(10, 10), arc(.075 * L * k, .8 + c * 1.6, 8), (u) => .016 * W * k * (1 - u) ** .8 + .001); g.rotateX(-1.25); g.translate(0, -t * .40, 0); return g; }))];
-    case "gem": { const g = new THREE.OctahedronGeometry(.013 * r.wide, 0); g.scale(1, 1.25 * L, .55); return [g.toNonIndexed()]; }
+    case "gem": { const g = new THREE.OctahedronGeometry(.013 * r.wide, 0); g.scale(1, 1.25 * L, .55); return [g]; }
     case "drawn": { const pts = (r.shape?.length > 2 ? r.shape : [[-.5, 0], [-.35, .6], [0, 1], [.35, .6], [.5, 0]]).map(([x, y]) => new THREE.Vector2(x * .06 * W, y * .06 * L)); if (THREE.ShapeUtils.area(pts) < 0) pts.reverse(); const b = Math.min(.011, .16 * Math.min(.12 * W, .12 * L)); const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: .004, bevelEnabled: true, bevelThickness: b, bevelSize: b * .8, bevelOffset: -b * .8, bevelSegments: 5, curveSegments: 6 }); g.translate(0, 0, -.002); const bend = c * 6; if (bend) { const p = g.attributes.position; for (let i = 0; i < p.count; i += 1) p.setZ(i, p.getZ(i) - bend * p.getY(i) ** 2 * 1.5); } g.computeVertexNormals(); return [g]; }
     case "bat": case "feather": return wingOf(r);
     default: return [];
   }
 };
+// Which way a tail points at `t` along it: up or down in degrees, through four of them smoothly; `sway` to the side.
+const bow = (t, turns, c, sway = 0) => { const f = Math.min(2.9999, t * 3), i = Math.floor(f), u = f - i, e = u * u * (3 - 2 * u), a = (mix(turns[i], turns[i + 1], e) + c * 70 * t) * rad; return [Math.sin(t * 5) * sway * .5, Math.sin(a), -Math.cos(a)]; };
 // What swings: tails and antennae, a chain that follows and settles.
-const SWING = { tail: { n: 14, len: .78, thick: (t) => .030 * (1 - t) ** .7 + .004, rest: (t, c) => [0, -.55 + 1.25 * t * t + c * t * .8, -.62 * (1 - .35 * t)], stiff: 26 }, fluffy: { n: 12, len: .62, thick: (t) => .028 + .062 * Math.sin(Math.PI * Math.min(1, t * .9 + .02)) ** .8 * (1 - Math.max(0, t - .86) * 6.5), rest: (t, c) => [0, -.25 + 1.6 * t + c * t * .8, -.7 * (1 - .6 * t)], stiff: 34 }, devil: { n: 16, len: .92, thick: (t) => (t < .86 ? .014 * (1 - t * .5) : .034 * (1 - (t - .86) / .14) + .001), rest: (t, c) => [Math.sin(t * 4) * .25, -.75 + 1.9 * t * t + c * t, -.55], stiff: 22 }, antenna: { n: 7, len: .16, thick: (t) => (t > .86 ? .0085 * Math.sqrt(Math.max(0, 1 - ((t - .93) / .075) ** 2)) + .001 : .0022), rest: (t, c) => [.25 * t, 1, .25 + .6 * t + c], stiff: 60 } };
+const SWING = {
+  tail: { n: 16, len: .86, thick: (t) => .031 * (1 - t) ** .8 + .0035, rest: (t, c) => bow(t, [-38, -70, -20, 45], c), stiff: 24 },
+  fluffy: { n: 14, len: .66, thick: (t) => (.030 + .060 * Math.sin(Math.PI * Math.min(1, t * .92 + .04)) ** .9) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - .72) / .28) ** 2.4)), rest: (t, c) => bow(t, [-20, 25, 70, 95], c), stiff: 34 },
+  devil: { n: 18, len: 1.0, thick: (t) => (t < .84 ? .0135 * (1 - t * .45) : .036 * Math.max(0, 1 - (t - .84) / .16) ** .9 + .0008), rest: (t, c) => bow(t, [-30, -75, -5, 80], c, .5), stiff: 22 },
+  antenna: { n: 7, len: .17, thick: (t) => (t > .86 ? .0095 * Math.sqrt(Math.max(0, 1 - ((t - .93) / .075) ** 2)) + .001 : .0024), rest: (t, c) => [.25 * t, 1, .25 + .6 * t + c], stiff: 60 },
+};
 
 // Where each place is on this very body: { bone, at, out (which way it stands), side }. In the bone's own space, which at rest is the room's.
 const placeOf = (person, r, side) => {
@@ -93,7 +100,7 @@ const placeOf = (person, r, side) => {
     case "nape": { const z = -(R("neck03") * .92); return { bone: "neck03", at: [w * .04, k * .04, z], out: [w * .4, .35, -1] }; }
     case "shoulders": { const d = span(`shoulder01${S}`); return { bone: `shoulder01${S}`, at: [d[0] * (.8 + w * .4), R(`shoulder01${S}`) * .72, k * .05], out: [.35 * s, 1, 0] }; }
     case "upperback": return { bone: "spine01", at: [(.062 + w * .05) * (side ? s : w), k * .09 + .02, -R("spine01") * .90], out: [.35 * (side ? s : 0), .15, -1] };
-    case "spine": return { bone: "spine01", at: [w * .03, .10 + k * .1, -R("spine01") * .88], out: [0, 1, 0] };
+    case "spine": return { bone: "spine01", at: [w * .03, .10 + k * .1, -R("spine01") * .60], out: [0, 1, 0] };
     case "lowerback": return { bone: "spine05", at: [w * .05, .02 + k * .05, -R("spine05") * .90], out: [0, 0, -1] };
     case "upperarms": return limb(`upperarm02${S}`, .2, [.85 * s, .15, 0]); case "forearms": return limb(`lowerarm01${S}`, .55, [.6 * s, .1, -.7]);
     case "hands": return { bone: `wrist${S}`, at: [span(`wrist${S}`)[0] * (.75 + k * .4), span(`wrist${S}`)[1] * (.75 + k * .4) + .012, span(`wrist${S}`)[2] * .75 + w * .02], out: [.5 * s, .75, 0] };
