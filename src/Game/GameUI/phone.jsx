@@ -216,7 +216,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   // Where he is on it, for coming back to, and the way back to where he pressed what brought him here (window/trail.js).
   // (`reading`: whose card or memories are open, and in which app.)
   const [read, setRead] = useState({ app: "", who: "" });
-  const reading = read.app === screen ? read.who : "", readingContact = useCallback((who) => setRead({ app: "contacts", who }), []), readingMemories = useCallback((who) => setRead({ app: "memories", who }), []);
+  const reading = read.app === screen ? read.who : "", readingContact = useCallback((who) => setRead({ app: "contacts", who }), []), readingMemories = useCallback((who) => setRead({ app: "memories", who }), []), readingRostra = useCallback((who) => setRead({ app: "rostra", who }), []);
   const inText = screen === "text" || screen === "call", at = inText ? "text" : ["lock", "newgroup", "share"].includes(screen) ? "messages" : screen, group = screen === "group" ? groupOf(phone, groupId) : null;
   const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : group ? groupId : reading, said: inText ? textPerson?.author || "" : group?.name || reading || APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
   const wayBack = back && <button type="button" className="oh-tap" data-oh-phone-back="" onClick={back.go} aria-label={`Back to ${back.said}`} style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, gap: "0.2rem", maxWidth: "70%", minHeight: framed ? "2rem" : "2.5rem", overflow: "hidden", padding: "0 0.8rem", whiteSpace: "nowrap" }}><span aria-hidden="true">‹ </span><span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{back.said}</span></button>;
@@ -336,7 +336,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
-          <SocialPanel key={rostraThread?.author || openFor.rostra || "feed"} embedded onReading={setReading} startWith={openFor.rostra || ""} isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />
+          <SocialPanel key={rostraThread?.author || openFor.rostra || "feed"} embedded onReading={readingRostra} startWith={openFor.rostra || ""} isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />
         )}
 
         {framed && (
