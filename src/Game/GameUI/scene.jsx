@@ -97,7 +97,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   if (!run) return null;
   // With the positions for as many women as are there (runtime/sceneLedger.js).
   const bedroom = bedroomForNight(normalizeBedroom(household?.bedroom), (run.with || []).length || sceneWomen(run).length || 1);
-  const beat = run.beats.at(-1) || {}, waiting = Boolean(run.waiting), part = partOf(night, run.asked), edge = part === "edge", step = part === "after" || (part === "together" && night.step === "close") ? part : night.step, first = (name) => name.split(" ")[0];
+  const beat = run.beats.at(-1) || {}, waiting = Boolean(run.waiting), part = partOf(night, run.agreed), edge = part === "edge", step = part === "after" || (part === "together" && night.step === "close") ? part : night.step, first = (name) => name.split(" ")[0];
   // The women of the scene (one, or several in a group scene); the one her side shows: his pick, else the one he is with.
   const women = night.women.map((woman) => ({ ...woman, name: herOnRecord(household, woman.name) })), group = women.length > 1;
   const herName = (group && [picked, herOnRecord(household, night.whom)].find((name) => women.some((woman) => woman.name === name))) || women[0]?.name || "", herNight = women.find((woman) => woman.name === herName);

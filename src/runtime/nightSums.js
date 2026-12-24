@@ -20,13 +20,20 @@ const PACE_BEFORE = Object.freeze({ slow: "gentle", steady: "steady", intense: "
 export const paceOf = (value) => one(value, NIGHT_PACES) || PACE_BEFORE[value] || "";
 export const closenessOf = (value) => one(value, CLOSENESS);
 
-// A beat's `how`, tidied: only the fields that were set; null for none.
+// A beat he asked for that she did not go along with: her no, her rest, her stopping there. Not one he asked for as a rest himself, or the opening. Nothing
+// he set for it is kept: her last yes stands.
+const HIS_REST = Object.freeze(["begin", "stop", "pause", "together", "private", "shower"]);
+export const turnedDown = (beat) => beat?.turn?.sexual === false && !HIS_REST.includes(beat.turn.kind);
+
+// A beat's `how`, tidied: only the fields that were set; null for none. `declined`: what he had asked for in one she turned down, for writing it again and for
+// saying what she said no to; it is never a setting.
 export const howOf = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const how = {
     closeness: closenessOf(raw.closeness), pace: paceOf(raw.pace), position: clean(raw.position).slice(0, 60),
     where: one(raw.where, WHERES), whom: clean(raw.whom).slice(0, 80), gift: clean(raw.gift).slice(0, 120),
     held: raw.held === true, shower: raw.shower === true, protection: one(raw.protection, ["used", "none"]),
+    declined: raw.declined && typeof raw.declined === "object" ? howOf({ ...raw.declined, declined: null }) : null,
   };
   const kept = Object.fromEntries(Object.entries(how).filter(([, value]) => value));
   return Object.keys(kept).length ? kept : null;

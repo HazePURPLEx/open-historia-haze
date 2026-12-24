@@ -31,7 +31,7 @@ import { stageOf } from "./household.js";
 import { normalizeCharacter } from "./character.js";
 import { leftWith } from "./afterHim.js";
 import { ageOn } from "./ages.js";
-import { paceOf } from "./nightSums.js";
+import { NIGHT_PACES, paceOf } from "./nightSums.js";
 import { moveAlone } from "./scene.js";
 import { EXPERIENCE, easeOf } from "./sceneEase.js";
 
@@ -395,7 +395,10 @@ export const nextTurn = (world, scene, move, { date = "", discretion = null, pac
     valuesTime: VALUES_TIME.test(words) || list(world?.household?.brides).some((row) => sameName(row?.name, name)),
     previous: drive.turns, again: other < 0 ? before.length : other, beatIndex: list(scene?.beats).length, sceneId: scene?.id, pace: paceOf(pace) || scene?.pace, strengths: drive.strengths,
   });
-  return { ...turn, beat: list(scene?.beats).length };
+  // Asked to go faster, she would rather not: it is played no faster than the pace she last went along with.
+  const now = NIGHT_PACES.indexOf(turn.pace || paceOf(pace)), was = NIGHT_PACES.indexOf(paceOf(scene?.pace));
+  const slower = turn.sexual && (["slows", "redirects"].includes(turn.response) || (["intense", "faster"].includes(turn.kind) && turn.response === "leads")) && was >= 0 && now > was;
+  return { ...turn, ...(slower ? { pace: NIGHT_PACES[was] } : {}), beat: list(scene?.beats).length };
 };
 
 // What the beat is told of her turn and of them both (sceneVariables' sceneTonight). i18n-ignore: model instructions.
