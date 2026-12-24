@@ -40,6 +40,9 @@ every page agrees, and **his stage is never lower than before** unless he takes 
 line says which is meant). His personal bests keep a night he takes out.
 
 ## His page (You, The ledgers)
+![His aim, on a computer and on a phone](his-aim.jpg)
+(No picture of the rest of it here: it is for him.)
+
 - **His aim** first: how many he has got pregnant, how many are on the way and born, and by whom, with the week and the day due. From `feature/expecting`, and never one she
   hasn't told him of. The way to "When one may begin" is under it.
 - **His numbers**: the same sums as every other page. Names lead to their pages. In the one look, with his red ribbon.
