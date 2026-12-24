@@ -26,6 +26,7 @@ import {
 } from "./expectingRecords.js";
 import { addGameDays, diffGameDays, formatGameDate, formatGameDateReadable, gameDateDayNumber, gameDateFromDayNumber, isGameDate } from "./gameDates.js";
 import { FROM_SKIP, HOUSEHOLD_MOST, applyOps, arrangementCounts, birthsDue, foldName, normalizeHousehold, onlyControl, withHouseholdSettings, withRecord } from "./household.js";
+import { riskPct } from "./nightSums.js";
 import { hisFinishes, nightByLabel } from "./scene.js";
 import { keepsPerson } from "./person.js";
 import { sceneGate } from "./sceneGate.js";
@@ -104,20 +105,37 @@ const mayLive = (world, h, record, today = "") => Boolean(record.mother) && !(re
 const isDead = (world, name) => Boolean(name) && cardOf(world, name)?.status === "dead";
 
 // --- What a night came to -----------------------------------------------------------------------------
-// The night's record keeps it as the scene ends. By exact records alone: what he set on the screen, whether he finished, and
-// where the Bedroom's labels have one called Sex, whether there was any.
+// The night's record keeps it as the scene ends. By exact records alone: what he set on the screen, and where he finished (scene.js `how.where`): nothing can
+// come of it but where it was inside her. A finish that says no place (a scene from before they did) goes by whether there was any sex at all, where the
+// Bedroom's labels have one called that.
 const SEX = "sex";
-export const cameOf = (scene, household) => {
+// The women he finished inside in a scene, each once: `whom` of those beats, or the only one there.
+export const finishedInside = (scene) => {
+  const names = list(scene?.with).map((one) => (typeof one === "string" ? one : one?.name)).filter(Boolean);
+  const inside = list(scene?.beats).filter((beat) => list(beat.came).includes("Him") && beat.how?.where === "inside");
+  return names.filter((name) => inside.some((beat) => (names.length === 1 ? true : same(beat.how.whom, name))));
+};
+// `name`: of several, what it came to with that one of them.
+export const cameOf = (scene, household, name = "") => {
   if (scene?.protection === "used") return "safe";
   if (!hisFinishes(scene)) return "no";
+  const finishes = list(scene.beats).filter((beat) => list(beat.came).includes("Him"));
+  if (finishes.every((beat) => beat.how?.where)) { const inside = finishedInside(scene); return (name ? inside.some((who) => same(who, name)) : inside.length) ? "open" : "no"; }
   const labelled = nightByLabel(scene, household).find((entry) => foldName(entry.label) === SEX);
   return labelled && !labelled.count ? "no" : "open";
 };
-export const withNightCame = (world, scene) => {
+// `ends`: how it ended for each of them (sceneNight.js nightEnds, worked out before the night was filed, as the screen showed it): how full of him it left her is
+// kept on her night, which its chance goes by, what was left of last night's in it too; and that she is older, for a night that counts as two towards his next stage.
+export const withNightCame = (world, scene, { ends = null } = {}) => {
   const nights = list(world?.household?.log?.nights);
   if (!scene?.id || !nights.some((night) => night.sceneId === scene.id)) return world;
-  const came = cameOf(scene, world.household);
-  return { ...world, household: { ...world.household, log: { ...world.household.log, nights: nights.map((night) => (night.sceneId === scene.id ? { ...night, came } : night)) } } };
+  const more = (night) => {
+    const said = cameOf(scene, world.household, night.name), end = Object.entries(ends?.women || {}).find(([name]) => same(name, night.name))?.[1];
+    if (!end) return { came: said };
+    const fill = ends.condom ? 0 : end.fill;
+    return { came: said === "safe" ? said : fill > 0 ? "open" : "no", fill, ...(end.older ? { older: true } : {}) };
+  };
+  return { ...world, household: { ...world.household, log: { ...world.household.log, nights: nights.map((night) => (night.sceneId === scene.id ? { ...night, ...more(night) } : night)) } } };
 };
 const isOpen = (h, night) => {
   if (night.came) return night.came === "open";
@@ -144,6 +162,10 @@ export const chanceWith = (world, h, name, date, than = 0) => {
   if ((age !== null && age > LAST_AGE) || isDead(world, name)) return 0;
   return isAdult(world, h, name, date) ? chance : 0;
 };
+
+// The chance from a night by how full of him it left her, 0 to 100 (nightSums.js riskPct): the very percent the screen showed beside her bar. A night that says
+// nothing of it (one a time skip tells of) is the day's own chance, as it always was.
+export const chanceFrom = (world, h, night, date, than = 0) => (Number.isFinite(night.fill) ? riskPct(chanceWith(world, h, night.name, date), night.fill) / 100 : chanceWith(world, h, night.name, date, than));
 
 // --- What is written --------------------------------------------------------------------------------------
 // A way or two to say each, one of them hers for good. {M} is her name, {P} her partner's.
@@ -516,7 +538,7 @@ export const settleExpecting = (world, from, to) => {
   const nights = new Map();
   if (looks) for (const night of h.log.nights) {
     const day = gameDateDayNumber(night.date);
-    if (day !== null && day >= start && day < end && isOpen(h, night)) nights.set(day, [...(nights.get(day) || []), night.name]);
+    if (day !== null && day >= start && day < end && isOpen(h, night)) nights.set(day, [...(nights.get(day) || []), night]);
   }
   // What each has ahead of it: read again only where the records changed.
   let rows = null, kids = null, planned = null;
@@ -540,10 +562,10 @@ export const settleExpecting = (world, from, to) => {
     let date = "";
     const today = () => (date ||= dayAt(day));
     if (day > start) {
-      for (const name of nights.get(day - 1) || []) {
-        const night = dayAt(day - 1);
+      for (const one of nights.get(day - 1) || []) {
+        const { name } = one, night = dayAt(day - 1);
         const roll = rollOf(`${foldName(name)}|${night}`, "night");
-        if (roll < chanceWith(world, h, name, night, roll)) h = { ...h, expecting: [...list(h.expecting), { mother: name, conceived: night }] };
+        if (roll < chanceFrom(world, h, one, night, roll)) h = { ...h, expecting: [...list(h.expecting), { mother: name, conceived: night }] };
       }
       for (const entry of list(h.expecting)) h = waitingOn(world, h, entry, day, today());
       for (const { id, steps, days, decide, lived } of plans()) {

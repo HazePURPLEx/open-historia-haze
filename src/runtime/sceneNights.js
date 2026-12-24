@@ -9,6 +9,7 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
 
+const MARK_SAID = Object.freeze({ both: "they finished together", lasted: "the first time he lasted with her" });
 export const NIGHTS_KEPT = 40;
 const NIGHTS_TOLD = 4;
 const normalizeNight = (raw) => {
@@ -23,6 +24,8 @@ const normalizeNight = (raw) => {
     // What went well, by the game's own record of her turns (sceneDrive.js encounterOf), or that they stopped early.
     ...(clean(raw.went) ? { went: clean(raw.went).slice(0, 120) } : {}),
     ...(raw.stopped === true ? { stopped: true } : {}),
+    // The moments of it (marksOf): they finished in the same beat, or the first time he lasted with a ten out of ten.
+    ...(list(raw.marks).some((mark) => MARK_SAID[mark]) ? { marks: list(raw.marks).filter((mark) => MARK_SAID[mark]).slice(0, 4) } : {}),
   } : null;
 };
 export const normalizeNights = (raw) => list(raw).map(normalizeNight).filter(Boolean).slice(-NIGHTS_KEPT);
@@ -116,10 +119,20 @@ export const usedAlready = (scene, nights) => {
 };
 // What she remembers of their nights, for a scene with her.
 export const nightsRemembered = (nights, name) => nightsWith(nights, name).slice(-NIGHTS_TOLD)
-  .map((night) => `- ${[night.date, night.place].filter(Boolean).join(", ") || "Before"}: ${night.summary || "they were together"}${night.stopped ? " (they stopped early, when one of them asked; nothing more happened)" : night.went ? ` (what went well: "${night.went}")` : ""}`).join("\n");
+  .map((night) => `- ${[night.date, night.place].filter(Boolean).join(", ") || "Before"}: ${night.summary || "they were together"}${night.stopped ? " (they stopped early, when one of them asked; nothing more happened)" : night.went ? ` (what went well: "${night.went}")` : ""}${night.marks ? ` (${night.marks.map((mark) => MARK_SAID[mark]).join("; ")})` : ""}`).join("\n");
+// The moments of a night, from its beats and how it ended for each of them (sceneNight.js nightEnds).
+export const marksOf = (scene, ends) => [
+  ...(list(scene?.beats).some((beat) => list(beat.came).includes("Him") && list(beat.came).some((who) => who !== "Him")) ? ["both"] : []),
+  ...(Object.values(ends?.women || {}).some((woman) => woman.lasted) ? ["lasted"] : []),
+];
+// For its write-up, which writes the text she sends him after it. i18n-ignore: the model's instructions, never shown.
+const LEAVES = Object.freeze({ hooked: "is hooked on him, and would text him first", glowing: "goes home glowing", guilty: "goes home guilty, and will want to talk about it" });
+export const leavesText = (ends) => { const said = Object.entries(ends?.women || {}).filter(([, end]) => LEAVES[end.after]).map(([name, end]) => `${name} ${LEAVES[end.after]}`); return said.length ? `How the night leaves them, by the game: ${said.join("; ")}.` : ""; };
+// The words of a night that is kept already: written up after it was filed (AI/gameplay.js endScene). A night that is not there any more gets none.
+export const withNightWords = (nights, id, { summary = "", next = [] } = {}) => normalizeNights(nights).map((night) => (id && night.id === id ? normalizeNight({ ...night, summary: summary || night.summary, next: list(next).length ? next : night.next }) : night));
 // What is kept of a scene that has ended.
-export const nightToKeep = (scene, { summary = "", nights = [], next = [], encounter = null } = {}) => {
+export const nightToKeep = (scene, { summary = "", nights = [], next = [], encounter = null, marks = [] } = {}) => {
   const texts = list(scene?.beats).map((beat) => beat.text);
   const went = encounter ? Object.values(encounter.people || {}).map((person) => person?.highlight).find(Boolean) : "";
-  return { id: scene?.id, with: scene?.with, date: scene?.started, place: scene?.place, summary, next, feel: feelOfNight(scene, nights)?.id, said: linesSaid(texts, 10), used: wordsReused(texts), ...(encounter?.stopped ? { stopped: true } : went ? { went } : {}) };
+  return { id: scene?.id, with: scene?.with, date: scene?.started, place: scene?.place, summary, next, feel: feelOfNight(scene, nights)?.id, said: linesSaid(texts, 10), used: wordsReused(texts), marks, ...(encounter?.stopped ? { stopped: true } : went ? { went } : {}) };
 };
