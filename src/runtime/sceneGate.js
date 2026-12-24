@@ -1,13 +1,14 @@
 /*! Open Historia — who a scene may be with © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The age check of the scene screen, in code (HazePURPLEx, 2026-12-16: "i don't mind the age thing"). Everyone in a scene,
 // him included, is an adult whose age the game knows; asked again before every beat (AI/gameplay.js playSceneBeat). An
-// age nobody has written down is asked for once (GameUI/scene.jsx SceneStart). Nothing else is decided here: his own
-// rules say the rest, and no other limit is added without his asking.
+// age nobody has written down is asked for once (GameUI/scene.jsx SceneStart). And nobody in one is his child or his family
+// (docs/agents/adult-content.md). Nothing else is decided here: his own rules say the rest, and no other limit is added
+// without his asking.
 //
 // Pure, and runs in bare node.
 
 import { ageNumber, ageOn, normalizeBorn } from "./ages.js";
-import { findPerson } from "./circle.js";
+import { findPerson, kinOf } from "./circle.js";
 import { adultByRecords, normalizeHousehold } from "./household.js";
 import { keepsPerson } from "./person.js";
 import { robotNamed } from "./robotPeople.js";
@@ -30,9 +31,31 @@ const byAge = (value) => {
   const age = ageNumber(value);
   return age === null ? "" : age < ADULT ? "under" : "adult";
 };
+// Whether a child of his is who a card or a name means: by name, by the day they were born where a card has them under another,
+// or by first name and year where a card has no more than the year. (Renamed on a card, or carded under a longer name, a grown
+// child of his was somebody the records had never heard of: the review, 2026-12-24.)
+const first = (value) => fold(value).split(" ")[0];
+const isChild = (child, names, born) => {
+  if (child.name && names.some((name) => fold(name) === fold(child.name))) return true;
+  if (!child.born || !born) return false;
+  if (child.born === born && DAY.test(born)) return true;
+  const year = (value) => Number(String(value).replace(/-\d\d-\d\d$/, ""));
+  return !(DAY.test(child.born) && DAY.test(born)) && Boolean(child.name) && names.some((name) => first(name) === first(child.name)) && Math.abs(year(child.born) - year(born)) <= 1;
+};
+const DAY = /^-?\d+-\d\d-\d\d$/;
+// His family, never in one (docs/agents/adult-content.md): whoever is of his blood by their card's own word, whatever else the
+// records say; and one only filed under family, or of it by marriage, unless his records have her as his already. How a card
+// is grouped never keeps him from his own wife, his girlfriend or a lover.
+const isHis = (household, same) => [household.brides, household.girlfriends, household.lovers, household.order, household.mirrors, household.log?.rows].some((records) => list(records).some(same))
+  || list(household.cults).some((cult) => list(cult.members).some(same)) || [...household.pregnancies, ...household.children].some((record) => same({ name: record.mother }));
+const isFamily = (household, card, name, same) => {
+  const kin = kinOf(card || { title: name });
+  return kin === "blood" || ((kin === "family" || card?.stage === "family") && !isHis(household, same));
+};
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
-// `needsAge`: those whose age is on no record, where that is all that is missing.
-export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => {
+// `needsAge`: those whose age is on no record, where that is all that is missing. `ageOnly`: their age and nothing else (a lunch
+// with his mother asks it too), unless `family` says that they may be nobody of his family either.
+export const sceneGate = (world, names, { date = "", ageOnly = false, family = !ageOnly } = {}) => {
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
   if (!wanted.length) return no("Say who the scene is with.");
@@ -52,8 +75,8 @@ export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => 
       bySaid(card?.born, date),
       ...[...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => byAge(record.age)),
     ];
-    // A child of his is his child at any age: by name, or by the day they were born where a card has them under another.
-    if (household.children.some((child) => (child.name && [known, name].some((one) => fold(one) === fold(child.name))) || (/^-?\d+-\d\d-\d\d$/.test(child.born) && child.born === card?.born))) return no(`${known} is your child.`);
+    if (family && household.children.some((child) => isChild(child, [known, name], normalizeBorn(card?.born)))) return no(`${known} is your child.`);
+    if (family && isFamily(household, card, name, same)) return no(`${known} is family.`);
     if (said.includes("under") || !adultByRecords(household, known)) return no(`${known} is under 18.`);
     if (!said.includes("adult")) needsAge.push(known);
   }

@@ -446,6 +446,10 @@ test("a child of his is his child at any age, whatever name a card has", () => {
   // A namesake is nobody's child, and her new name is hers alone.
   assert.equal(withRenamed(grown({ name: "Rose", born: "1990-01-01" }), "Rose", "Rose Vale").household.children[0].name, "Rose");
   assert.equal(gate(grown({ name: "Rose Vale", born: "1990-01-01" }), "Rose Vale"), true);
+  // Nor is anything lived of his own family; his wife is his wife, however her card is filed.
+  const filed = (title, h) => settleExpecting({ character: { born: "1990-01-01" }, circle: { people: [{ name: "Mia Torres", born: "1992-02-02", title, stage: "family" }] }, household: { ...h, pregnancies: [carrying("Mia Torres")] } }, DAY, addGameDays(DAY, 300)).world;
+  assert.equal(lines(filed("His cousin", { lovers: [{ name: "Mia Torres" }] })).length, 0);
+  assert.ok(lines(filed("", { brides: [{ name: "Mia Torres" }] })).length > 8);
   assert.deepEqual(expectingOf(grown({ name: "Rose Torres", born: "2016-03-10" }, { lovers: [{ name: "Rose Torres" }] }), "2040-01-01").women, []);
 });
 

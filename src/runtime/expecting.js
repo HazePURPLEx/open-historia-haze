@@ -79,14 +79,16 @@ const cardOf = (world, name) => {
 };
 // The records without their long lists, for what reads all of them again to answer one question about a person.
 const short = (h) => ({ ...h, log: { columns: [], rows: [], nights: [] }, chronicle: [], arrangements: [] });
-// Whether the game knows she was 18 or over on a date, him too: the scene's own check (sceneGate.js), given her records alone.
+// Whether the game knows she was 18 or over on a date, him too, and is nobody of his family: the scene's own check (sceneGate.js),
+// given her records alone.
 const gateOf = (world, h, name, date) => {
   const card = cardOf(world, name);
   const hers = (row) => same(row.name, name) || same(row.name, card?.name);
-  const only = Object.fromEntries(["brides", "girlfriends", "profiles", "lovers", "contacts"].map((key) => [key, h[key].filter(hers)]));
-  const children = h.children.filter((row) => hers(row) || (row.born && row.born === card?.born));
+  const only = Object.fromEntries(["brides", "girlfriends", "profiles", "lovers", "contacts", "order", "mirrors"].map((key) => [key, h[key].filter(hers)]));
+  const children = h.children.filter((row) => hers(row) || same(row.mother, name) || (row.born && row.born === card?.born) || same(first(row.name), first(name)));
+  const pregnancies = h.pregnancies.filter((row) => same(row.mother, name));
   const cults = h.cults.map((cult) => ({ ...cult, members: cult.members.filter(hers) }));
-  return sceneGate({ ...world, circle: { people: card ? [card] : [] }, household: { ...only, children, cults } }, [name], { date, ageOnly: true });
+  return sceneGate({ ...world, circle: { people: card ? [card] : [] }, household: { ...only, children, pregnancies, cults, log: { rows: list(h.log?.rows).filter(hers) } } }, [name], { date, ageOnly: true, family: true });
 };
 const isAdult = (world, h, name, date) => gateOf(world, h, name, date).ok;
 // The day a record of his began: a child's, the day its mother was with him.

@@ -1595,7 +1595,7 @@ export const personLines = (household, person) => {
 // What a woman's own chat is shown: her own records with him, and nobody else's. "" for anyone the records do not
 // know, and for a keeper, a private channel or the order (they have their own).
 // Not one of his children, nor one whose record gives an age under 18.
-// Any of her records counts: a girlfriend's age, and an age stated in her profile, her notes or her contact
+// Any of her records counts: a girlfriend's or a profile's age, and an age stated in her profile, her notes or her contact
 // ("16-year-old", "aged 17"), not a Bride's age alone (review, 2026-12-10). An age said of a relative of hers ("her
 // 15-year-old son") is not hers.
 const UNDER_AGE_WORDS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17 };
@@ -1611,7 +1611,7 @@ const statedAges = (said) => {
 };
 const adultOnRecord = (h, person) => {
   if (h.children.some((child) => child.name && same(child.name, person.name))) return false;
-  for (const record of [person.bride, person.girlfriend]) {
+  for (const record of [person.bride, person.girlfriend, person.profile]) {
     const age = Number.parseInt(String(record?.age ?? ""), 10);
     if (Number.isFinite(age) && age < 18) return false;
   }
