@@ -378,7 +378,7 @@ import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, wi
 import { publicOffice, roleNow } from "../../runtime/rostraNow.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { CLOSENESS_LABEL } from "../../runtime/nightSums.js";
-import { nightAhead, nightEnds, nightKeeps, nightOf, withNight } from "../../runtime/sceneNight.js";
+import { nightAhead, nightEnds, nightKeeps, nightOf, refusedText, withNight } from "../../runtime/sceneNight.js";
 import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
@@ -15413,6 +15413,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       // The night's own sums (runtime/sceneNight.js): what this beat reaches, who peaks in it, and what the bars say of them both.
       ending || turn?.sexual === false ? "" : ahead?.line || "",
       leaves,
+      // What she has said no to tonight, so that neither a beat nor the night's end brings it back by itself.
+      refusedText(scene, { asked: ending ? "" : move, how: ending ? null : ahead?.how }),
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),
@@ -15512,7 +15514,7 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
     if (!gate.ok) throw new Error(gate.problem);
     const date = normalizeString(bundle.game?.gameDate), protection = worn ?? stored.protection;
     // What it is played with: what he has set now, and the rest as the scene has it (runtime/sceneNight.js). Written again, as it was asked for then.
-    const given = again && last ? { ...last.how, ...(last.turn?.response === "slows" ? { pace: paceAsked(last.asked) } : {}) } : { ...(howAsked || {}), ...(pace && !howAsked?.pace ? { pace } : {}), ...(protection ? { protection } : {}) };
+    const given = again && last ? { ...last.how, ...(["slows", "redirects", "leads"].includes(last.turn?.response) ? { pace: paceAsked(last.asked) } : {}), ...last.how?.declined } : { ...(howAsked || {}), ...(pace && !howAsked?.pace ? { pace } : {}), ...(protection ? { protection } : {}) };
     const set = nightAhead(bundle.world, scene, { asked: again && last ? last.asked : move, how: given, date })?.how || {};
     const asked = (again && last ? last.asked : sceneMessage(move, { pace: set.pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;

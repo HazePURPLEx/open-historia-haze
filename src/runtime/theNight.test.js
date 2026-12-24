@@ -399,3 +399,25 @@ test("a night with an older woman counts as two towards his next stage, and its 
   undo(completion.recordChangeId);
   assert.deepEqual([stageOf(home()).count, home().log.nights.length, store.world.sceneKeeps], [0, 0, undefined]);
 });
+
+test("her no wins in the real thing too: a position she declines is not gone on with, written again, or brought back by the night's end", async () => {
+  begin();
+  await beat();
+  await beat("Missionary", {}, { position: "Missionary" });
+  assert.equal((await beat("Doggy", { went: "no" }, { position: "Doggy", closeness: "all" })).turn.response, "declines");
+  assert.deepEqual([store.world.scene.position, night().position], ["Missionary", "Missionary"]);
+  await beat("Carry on");
+  assert.match(calls.at(-1).prompt, /She has said no tonight to: Doggy, All in\./);
+  assert.match(calls.at(-1).prompt, /As he has it: Missionary/);
+  assert.equal(store.world.scene.beats.at(-1).how.position, "Missionary");
+  await game.takeBackSceneBeat();
+  assert.deepEqual([store.world.scene.position, night().position], ["Missionary", "Missionary"]);
+  // Written again, it is what he asked for then, and hers to answer again.
+  const again = await beat("", {}, { again: true });
+  assert.deepEqual([again.turn.sexual, again.how.position, again.how.closeness], [true, "Doggy", "all"]);
+  await beat("", { went: "no" }, { again: true });
+  calls.length = 0;
+  await game.endScene({ how: "The rest of the night plays out to its natural end, as the scene was going." });
+  assert.match(calls.find((call) => call.task === "sceneEnd").prompt, /She has said no tonight to: Doggy, All in\./);
+  assert.ok(!home().log.columns.includes("doggy"));
+});

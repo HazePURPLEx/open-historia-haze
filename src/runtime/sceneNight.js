@@ -29,8 +29,8 @@ import { diffGameDays, isGameDate } from "./gameDates.js";
 import { lovedCloseness, lovedPace, secretSpotOf, spotKnown, spotPositions } from "./herSpot.js";
 import { normalizeHousehold, stageOf } from "./household.js";
 import { mirrorMoves } from "./mirrorMoves.js";
-import { CLOSENESS_AT, CLOSENESS_LABEL, LOAD_MOST, MOST_EVER, NIGHT_PACES, PACE_LABEL, closenessOf, fillOn, howOf, loadOn, mostOf, paceOf, riskPct } from "./nightSums.js";
-import { finishAsked } from "./scene.js";
+import { CLOSENESS_AT, CLOSENESS_LABEL, LOAD_MOST, MOST_EVER, NIGHT_PACES, PACE_LABEL, closenessOf, fillOn, howOf, loadOn, mostOf, paceOf, riskPct, turnedDown } from "./nightSums.js";
+import { finishAsked, moveAlone } from "./scene.js";
 import { HIM, herAttractionOf, libidoOf, libidoStep } from "./sceneDrive.js";
 import { easeOf } from "./sceneEase.js";
 import { practicesFor } from "./sceneLedger.js";
@@ -184,9 +184,9 @@ const atStart = (night) => {
   const tension = tensionAtStart(night);
   return {
     him: { at: night.startHim, finishes: 0, soft: 0, climbs: 0, presses: 0, holds: 0 },
-    women: night.women.map((woman) => ({ name: woman.name, at: woman.startsAt, finishes: 0, soft: 0, part: "", comfort: woman.comfort, inside: false, fill: fillOn(woman.keep, night.day), swallowed: 0, anal: 0, found: woman.spotWas, pace: woman.keep?.known?.pace === true, closeness: woman.spotWas || woman.keep?.known?.closeness === true, tried: [...woman.tried], lasted: false })),
+    women: night.women.map((woman) => ({ name: woman.name, at: woman.startsAt, finishes: 0, soft: 0, part: "", stopped: false, comfort: woman.comfort, inside: false, fill: fillOn(woman.keep, night.day), swallowed: 0, anal: 0, found: woman.spotWas, pace: woman.keep?.known?.pace === true, closeness: woman.spotWas || woman.keep?.known?.closeness === true, tried: [...woman.tried], lasted: false })),
     tension: tension.at, why: tension.why, cream: 0, load: loadOn(night.him, night.day), emptied: false,
-    closeness: closenessOf(night.scene.closeness) || "close", pace: paceOf(night.scene.pace) || "steady", position: "", whom: night.names[0],
+    closeness: closenessOf(night.scene.closeness) || "close", pace: paceOf(night.scene.pace) || "steady", position: beatsOf(night.scene).length ? "" : night.positions.get(fold(night.scene.position))?.name || "", whom: night.names[0],
     friction: 0, key: "", out: [], presses: 0, lasted: false, over: false, condom: night.scene.protection === "used", last: { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null },
   };
 };
@@ -215,13 +215,16 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
   const last = { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null };
   s.last = last;
   s.condom = usedIn(beat, was.condom);
-  for (const woman of s.women) woman.part = list(beat.women).find((one) => same(one?.name, woman.name))?.part || (night.names.length > 1 ? "" : "with");
+  const many = night.names.length > 1;
+  for (const woman of s.women) { woman.part = list(beat.women).find((one) => same(one?.name, woman.name))?.part || (many ? "" : "with"); woman.stopped = woman.stopped || (many && woman.part === "out"); }
   const resting = was.him.soft > 0;
   s.him.soft = Math.max(0, was.him.soft - 1);
-  // (What he has set holds from any beat, one she wanted no contact in too: the screen shows it as it is.)
-  s.closeness = closenessOf(how.closeness) || was.closeness;
-  s.pace = paceOf(how.pace) || was.pace;
-  s.whom = night.names.find((name) => same(name, how.whom)) || was.whom;
+  // What he has set holds from here on, one he only wanted to talk or rest in too; but nothing of a beat she turned down.
+  const chosen = turnedDown(beat) ? "" : night.names.find((name) => same(name, how.whom)) || "";
+  if (!turnedDown(beat)) { s.closeness = closenessOf(how.closeness) || was.closeness; s.pace = paceOf(how.pace) || was.pace; }
+  // With several, each says for herself: one who watches, is with another of them or has stopped is not the one he is with, whoever he chose.
+  const goes = (woman) => Boolean(woman) && !woman.stopped && (!many || !["out", "watching", "other"].includes(woman.part)), named = (name) => s.women.find((woman) => woman.name === name);
+  s.whom = [named(chosen), s.women.find((woman) => woman.part === "inside"), named(was.whom), s.women.find((woman) => woman.part === "with"), ...s.women].find(goes)?.name || was.whom;
   if (isShower(beat)) {
     s.him.soft = 0;
     for (const woman of s.women) { woman.soft = 0; woman.fresh = true; }
@@ -229,15 +232,15 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     last.line = "A shower together. Neither of them is sensitive any more.";
     return s;
   }
-  if (!isPress(beat)) { s.over = s.him.finishes > 0 || s.women.some((woman) => woman.finishes > 0); return s; }
+  if (!isPress(beat)) { s.over = s.him.finishes > 0 || s.women.some((woman) => woman.finishes > 0); if (isOpening(beat) && beat.turn?.sexual !== false) s.position = positionIn(beat, night) || was.position; return s; }
   s.over = false;
-  s.position = positionIn(beat, night) || was.position;
-  const inside = s.women.find((woman) => woman.part === "inside")?.name;
-  s.whom = night.names.find((name) => same(name, how.whom)) || inside || was.whom;
+  // (Nor is a position for several kept where too few of them take part.)
+  const there = s.women.filter((woman) => !woman.stopped && !["out", "watching"].includes(woman.part)).length;
+  s.position = [positionIn(beat, night), was.position].find((name) => name && (night.positions.get(fold(name))?.women || 1) <= Math.max(1, there)) || "";
   s.presses += 1;
   // (Where the Bedroom names no positions, there is nothing to pick.)
   const together = Boolean(s.position) || !night.positions.size, practice = night.positions.get(fold(s.position)), position = fold(s.position), favours = favoursOf(practice);
-  const hers = s.women.find((woman) => woman.name === s.whom), about = night.women.find((woman) => woman.name === s.whom);
+  const hers = goes(named(s.whom)) ? named(s.whom) : null, about = night.women.find((woman) => woman.name === s.whom);
   const finishing = came.includes(HIM) || Boolean(how.where), held = how.held === true && !finishing, edge = was.him.at >= S.hold.to[0];
 
   // Something he gave her, or a Mirror's own move: the tension jumps before anything else is counted.
@@ -332,14 +335,15 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
   s.tension = clamp(s.tension + (held ? (edge ? S.hold.tension : 0) : S.tension.press[s.pace]), 0, 1);
   if (together && !held && night.creamer) s.cream = clamp(s.cream + S.cream.press[s.pace] * (night.creamer === "low" ? S.cream.low : 1));
   if (finishing) {
-    const where = whereIn(beat, night, s.position), had = s.load, share = Math.min(had, 100 / night.rounds), much = share * (mostOf(night.him) / 100);
+    // (With none of them, he finishes elsewhere.)
+    const where = hers ? whereIn(beat, night, s.position) : "elsewhere", had = s.load, share = Math.min(had, 100 / night.rounds), much = share * (mostOf(night.him) / 100);
     const safe = s.condom && ["inside", "anal"].includes(where);
     s.load = had - share < 0.5 ? 0 : had - share;
     if (!s.load && had) s.emptied = true;
     const bar = { inside: "fill", anal: "anal", swallowed: "swallowed" }[where], added = bar && !safe ? Math.min(much, 100 - hers[bar]) : 0;
     if (bar && !safe) hers[bar] = clamp(hers[bar] + much);
     if (where === "inside" && !safe && had) hers.inside = true;
-    if (!was.him.finishes && about.score >= 10 && was.him.presses >= S.lastedPresses && !about.keep?.lasted) { hers.lasted = true; last.moments.push("lasted"); }
+    if (!was.him.finishes && about.score >= 10 && was.him.presses >= S.lastedPresses && !about.keep?.lasted && hers) { hers.lasted = true; last.moments.push("lasted"); }
     if (!was.him.finishes && night.firstStage && was.him.presses <= S.earlyPresses) last.moments.push("early");
     if (last.came.length) last.moments.push("together");
     last.came.unshift(HIM);
@@ -426,7 +430,8 @@ export const nightOf = (world, scene, { date = "" } = {}) => { const night = nig
 // What the beat will keep: his settings, and what he pressed where the button says it (each by its exact words).
 const FASTER = Object.freeze({ "fuck harder": "hard", "fuck rough": "rough" });
 const howFor = (night, was, asked, given) => {
-  const said = saidOf(asked), how = { closeness: was.closeness, pace: was.pace, position: was.position, ...howOf({ closeness: night.scene.closeness, pace: night.scene.pace, position: night.scene.position }), ...howOf(given) };
+  const said = saidOf(asked), how = { closeness: was.closeness, pace: was.pace, position: was.position, ...howOf(given) };
+  delete how.declined;
   how.position = night.positions.get(fold(said))?.name || night.positions.get(fold(how.position))?.name || "";
   // (Not chosen: left open, for the one the answer has him inside, else whoever he was with.)
   how.whom = night.names.find((name) => same(name, how.whom)) || (night.names.length > 1 ? "" : was.whom);
@@ -484,19 +489,41 @@ export const nightAhead = (world, scene, { asked = "", how = null, date = "", tu
 export const withNight = (beat, ahead, { world, scene, how = null, date = "" } = {}) => {
   const night = nightFor(world, scene, date);
   if (!night || !beat) return beat;
-  const was = played(night), { where: _where, held: _held, gift: _gift, shower: _shower, ...settings } = howOf(how) || ahead?.how || howFor(night, was, beat.asked, null) || {};
+  const was = played(night), full = howOf({ ...(ahead?.how || howFor(night, was, beat.asked, null)), ...howOf(how) }) || {};
+  delete full.declined;
   const bars = (s, came = []) => list(beat.women).map((woman) => { const now = s.women.find((one) => same(one.name, woman.name)); return now ? { ...woman, pct: came.includes(now.name) ? 100 : whole(now.at) } : woman; });
-  const full = howOf({ ...ahead?.how, ...howOf(how) }) || {};
-  if (!isPress({ ...beat, how: full })) return { ...beat, him: whole(was.him.at), women: bars(was), depth: 0, how: howOf({ ...settings, ...(isShower({ ...beat, how: full }) ? { shower: true } : {}) }) || undefined };
+  if (!isPress({ ...beat, how: full })) {
+    const now = { ...beat, how: full }, s = stepOn(was, now, night), agreed = { closeness: s.closeness, pace: s.pace, position: s.position, whom: s.whom };
+    // What of it she turned down, where she did.
+    const no = turnedDown(beat) ? howOf(Object.fromEntries(["closeness", "pace", "position", "whom", "gift"].filter((key) => full[key] && full[key] !== agreed[key]).map((key) => [key, full[key]]))) : null;
+    return { ...beat, him: whole(was.him.at), women: bars(was), depth: 0, how: howOf({ ...agreed, protection: full.protection, shower: isShower(now), declined: no }) || undefined };
+  }
   const apart = new Set(list(beat.women).filter((woman) => night.names.length > 1 && ["out", "watching", "other"].includes(woman?.part)).map((woman) => fold(woman.name)));
   // (With several women, one who was told she finishes does where the answer has him with her.)
   const told = list(ahead?.women).filter((woman) => woman.peak && !apart.has(fold(woman.name))).map((woman) => woman.name);
-  const came = [...new Set([...(ahead?.him?.peak ? [HIM] : []), ...list(beat.came), ...told])];
-  const position = positionIn({ ...beat, how: full }, night) || was.position, done = { ...full, ...(position ? { position } : {}) };
-  delete done.where;
-  if (came.includes(HIM)) { delete done.held; done.where = whereIn({ ...beat, how: full }, night, position); }
-  const s = stepOn(was, { ...beat, came, how: howOf(done) }, night), next = { ...beat, came, how: howOf({ ...done, whom: s.whom }) };
-  return { ...next, him: came.includes(HIM) ? 100 : whole(s.him.at), women: bars(s, came), depth: isSex(night, s.position) ? CLOSENESS_AT[s.closeness] : 0 };
+  const came = [...new Set([...(ahead?.him?.peak ? [HIM] : []), ...list(beat.came), ...told])], done = { ...full };
+  if (came.includes(HIM)) delete done.held; else delete done.where;
+  const s = stepOn(was, { ...beat, came, how: howOf(done) }, night), where = s.last.finish?.where || "", asked = positionIn({ ...beat, how: full }, night);
+  // (What none of them went along with is not one of the beat's acts either.)
+  const not = (act) => (asked && !same(asked, s.position) && same(act, asked)) || (full.where && where && where !== full.where && night.bedroom.practices.some((practice) => practice.finish && same(practice.name, act) && whereOf(practice) === full.where));
+  return { ...beat, came, ...(Array.isArray(beat.acts) ? { acts: beat.acts.filter((act) => !not(act)) } : {}), how: howOf({ ...done, closeness: s.closeness, pace: s.pace, position: s.position, whom: s.whom, where }), him: came.includes(HIM) ? 100 : whole(s.him.at), women: bars(s, came), depth: isSex(night, s.position) ? CLOSENESS_AT[s.closeness] : 0 };
+};
+
+// What she has said no to tonight and has not said yes to since, for a beat and for the night's end, so that neither brings it back by itself. Not what he is
+// asking her for again now (`asked`, `how`). "" for nothing. i18n-ignore: the model's instructions, never shown.
+const GOES_ON = Object.freeze(["go on", "carry on", "go again"]);
+export const refusedText = (scene, { asked = "", how = null } = {}) => {
+  const parts = (beat, set) => [set?.position, closenessOf(set?.closeness) && CLOSENESS_LABEL[set.closeness], paceOf(set?.pace) && `${PACE_LABEL[paceOf(set.pace)]} pace`, set?.gift, moveAlone(beat.asked)].map(clean).filter(Boolean);
+  const no = new Map();
+  for (const beat of beatsOf(scene)) {
+    if (beat.turn?.response === "declines") {
+      if (isOpening(beat) || (!beat.how?.declined && GOES_ON.includes(fold(moveAlone(beat.asked))))) continue;
+      const said = parts({}, beat.how?.declined), all = said.length ? said : [`"${moveAlone(beat.asked).slice(0, 80)}"`];
+      for (const one of all) if (one.length > 2) no.set(fold(one), one);
+    } else if (beat.turn?.sexual !== false) for (const one of parts(beat, beat.how)) { no.delete(fold(one)); no.delete(fold(`"${one.slice(0, 80)}"`)); }
+  }
+  for (const one of parts({ asked }, how)) { no.delete(fold(one)); no.delete(fold(`"${one.slice(0, 80)}"`)); }
+  return no.size ? `${list(scene?.with).length > 1 ? "They have" : "She has"} said no tonight to: ${[...no.values()].slice(-4).join(", ")}. It stays out unless he asks again and gets a yes.` : "";
 };
 
 // --- The end of the night ---------------------------------------------------------------------------------------

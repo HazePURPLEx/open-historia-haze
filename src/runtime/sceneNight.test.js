@@ -7,9 +7,10 @@ import { chanceWith } from "./expecting.js";
 import { lovedCloseness, lovedPace, secretSpotOf } from "./herSpot.js";
 import { normalizeHousehold } from "./household.js";
 import { fillOn, howOf, loadOn, riskPct } from "./nightSums.js";
-import { newScene, withSceneBeat, withoutLastBeat } from "./scene.js";
-import { groupTurn, nextTurn } from "./sceneDrive.js";
-import { SHOWER_MOVE, SUMS, creamStage, nightAhead, nightEnds, nightKeeps, nightOf, olderThanHim, riskOf, standsOn, withNight } from "./sceneNight.js";
+import { beatFromAnswer, newScene, normalizeScene, runOfScene, sceneMessage, withSceneBeat, withoutLastBeat } from "./scene.js";
+import { groupTurn, nextTurn, turnAsPlayed } from "./sceneDrive.js";
+import { pictureFor } from "./smallScenes.js";
+import { SHOWER_MOVE, SUMS, creamStage, nightAhead, nightEnds, nightKeeps, nightOf, olderThanHim, refusedText, riskOf, standsOn, withNight } from "./sceneNight.js";
 import { giftsTonight } from "./sceneOpeners.js";
 
 const HER = "Nadia Holt", DAY = "2016-01-10";
@@ -333,13 +334,87 @@ test("a shower as her own turn has it (time together, no contact) clears what it
   }
 });
 
-test("what he sets in a beat without contact is still set after it: how close, how fast, and whom he is with", () => {
+test("what he sets in a rest of his own is still set after it: how close, how fast, and whom he is with", () => {
   const names = ["Ana Holt", "Bea Holt"], world = worldOf({ names }), scene = play(world, sceneOf({ with: names }), "Missionary", { ...AT, whom: "Ana Holt" }).scene;
-  for (const response of ["together", "pauses", "rests", "declines"]) {
-    const talk = play(world, scene, "Go on", { closeness: "tease", pace: "hard", whom: "Bea Holt" }, { turn: { kind: "move", response, sexual: false } });
-    assert.deepEqual([talk.now.closeness, talk.now.pace, talk.now.whom, talk.now.position], ["tease", "hard", "Bea Holt", "Missionary"]);
+  for (const [kind, response] of [["together", "together"], ["pause", "pauses"], ["shower", "together"]]) {
+    const talk = play(world, scene, "Spend time together: just talk", { closeness: "tease", pace: "hard", whom: "Bea Holt" }, { turn: { kind, response, sexual: false } });
+    assert.deepEqual([talk.now.closeness, talk.now.pace, talk.now.whom, talk.now.position, talk.beat.how.declined], ["tease", "hard", "Bea Holt", "Missionary", undefined]);
     assert.equal(nightAhead(world, talk.scene, { asked: "Speed up", turn: YES }).how.pace, "rough");
   }
+});
+
+// As playSceneBeat commits it: her turn from sceneDrive.js, her own no where the answer has one (`went`), and the scene as it is saved and read again.
+const drive = (world, scene, move, how = {}, went = "on") => {
+  const set = nightAhead(world, scene, { asked: move, how }).how || {}, asked = sceneMessage(move, { pace: set.pace }) || "Begin the scene";
+  const turn = scene.with.length > 1 ? groupTurn(scene, asked) : nextTurn(world, scene, asked, { date: DAY, pace: set.pace }), did = turn.pace ? { ...set, pace: turn.pace } : set, hers = turnAsPlayed(turn, went, { name: HER });
+  const answered = beatFromAnswer(scene, { text: "x", women: [], acts: [], came: [] }, { asked, turn: hers, how: did, household: world.household });
+  return normalizeScene(JSON.parse(JSON.stringify(withSceneBeat(scene, withNight(answered, nightAhead(world, scene, { asked, how: did, turn: hers }), { world, scene, how: answered.how })))));
+};
+const setOf = (world, scene) => { const now = nightOf(world, scene), next = nightAhead(world, scene, { asked: "Go on", turn: YES }).how; assert.deepEqual([scene.position, next.position, next.closeness, next.pace], [now.position, now.position, now.closeness, now.pace]); return [now.position, now.closeness, now.pace]; };
+test("her no wins: Missionary, Doggy declined, Go on is Missionary, after a reload and after Take back too", () => {
+  const world = worldOf();
+  let scene = drive(world, drive(world, newScene({ with: [HER], date: DAY }), ""), "Missionary", AT);
+  const agreed = scene, bars = nightOf(world, scene);
+  scene = drive(world, scene, "Doggy", { position: "Doggy" }, "no");
+  assert.equal(scene.beats.at(-1).turn.response, "declines");
+  assert.deepEqual(scene.beats.at(-1).how.declined, { position: "Doggy" });
+  assert.deepEqual(setOf(world, scene), ["Missionary", "close", "steady"]);
+  assert.match(refusedText(scene), /^She has said no tonight to: Doggy\./);
+  assert.equal(refusedText(scene, { asked: "Doggy" }), "", "asking her again is his to do");
+  const picture = (now) => pictureFor({ step: "together", position: now.position, practices: PRACTICES, beats: 3 });
+  assert.equal(picture(nightOf(world, scene)), picture(bars));
+  assert.notEqual(picture(bars), picture({ position: "Doggy" }));
+  const on = drive(world, scene, "Go on");
+  assert.equal(on.beats.at(-1).how.position, "Missionary");
+  assert.ok(!on.beats.at(-1).acts.includes("Doggy"));
+  assert.deepEqual(setOf(world, on), ["Missionary", "close", "steady"]);
+  assert.deepEqual(setOf(world, withoutLastBeat(on)), ["Missionary", "close", "steady"]);
+  assert.deepEqual(nightOf(world, withoutLastBeat(withoutLastBeat(on))), nightOf(world, agreed));
+  // Asked again, and she says yes: it is theirs from then on.
+  const yes = drive(world, on, "Doggy", { position: "Doggy" });
+  assert.equal(nightOf(world, yes).position, "Doggy");
+  assert.equal(refusedText(yes), "");
+  // A scene saved with the declined one as its setting, from before this.
+  const old = { ...scene, position: "Doggy", closeness: "all", pace: "rough", beats: scene.beats.map((beat, at, all) => (at === all.length - 1 ? { ...beat, how: { position: "Doggy", closeness: "all", pace: "rough" } } : beat)) };
+  assert.deepEqual([nightOf(world, old).position, nightAhead(world, old, { asked: "Go on", turn: YES }).how], ["Missionary", { position: "Missionary", closeness: "close", pace: "steady", whom: HER }]);
+});
+test("nor is a closeness, a pace, a gift or anything else of hers to refuse kept, whether she says no, rests or would rather talk", () => {
+  const world = worldOf({ profile: { gifts: [{ item: "Ring" }] } }), scene = drive(world, drive(world, newScene({ with: [HER], date: DAY }), ""), "Missionary", AT);
+  for (const went of ["no", "pause", "talk", "stop"]) {
+    const no = drive(world, scene, "Fuck rough", { closeness: "all", gift: "Ring" }, went), now = nightOf(world, no);
+    assert.deepEqual(setOf(world, no), ["Missionary", "close", "steady"], went);
+    assert.deepEqual(no.beats.at(-1).how.declined, { closeness: "all", pace: "rough", gift: "Ring" });
+    assert.deepEqual([no.beats.at(-1).how.gift, now.tension], [undefined, nightOf(world, scene).tension]);
+  }
+  assert.match(refusedText(drive(world, scene, "Fuck rough", { closeness: "all" }, "no")), /to: All in, Rough pace\./);
+  assert.match(refusedText(drive(world, scene, "Ask her for a photo", {}, "no")), /"Ask her for a photo"/);
+  assert.equal(refusedText(drive(world, scene, "Carry on", {}, "no")), "");
+  // Her spot is not found by a beat she turned down.
+  const spot = secretSpotOf({ practices: PRACTICES }, HER), tried = drive(world, scene, spot, { position: spot, closeness: lovedCloseness(HER) }, "no");
+  assert.equal(nightOf(world, tried).spot.found, false);
+  // Asked to go faster, where she would rather not, it goes no faster than she last went along with.
+  const likes = worldOf({ profile: { likes: "slow and gentle" } }), begun = drive(likes, drive(likes, newScene({ with: [HER], date: DAY }), ""), "Missionary", { ...AT, pace: "gentle" }), faster = drive(likes, begun, "Speed up"), was = nightOf(likes, faster).pace, more = drive(likes, faster, "Speed up");
+  assert.equal(more.beats.at(-1).turn.response, "redirects");
+  assert.deepEqual([was, nightOf(likes, more).pace], ["steady", "steady"]);
+  // And a "Take her to bed" she declines has not taken them there.
+  assert.ok(!runOfScene(drive(world, scene, "Take her to bed", {}, "no")).agreed.includes("Take her to bed"));
+});
+test("with several, one who declines her own part is not the one he is with, and nothing is counted as hers", () => {
+  const names = ["Ana Holt", "Bea Holt"], both = [...PRACTICES, { name: "Stacked", label: "Sex", women: 2 }], world = worldOf({ names, household: { bedroom: { practices: both } } });
+  const women = (parts) => names.map((name, at) => ({ name, part: parts[at] })), start = play(world, sceneOf({ with: names }), "Missionary", { ...AT, whom: "Ana Holt" }, { women: women(["inside", "with"]) });
+  for (const part of ["out", "watching", "other"]) {
+    const no = play(world, start.scene, "Go on", { ...AT, whom: "Bea Holt" }, { women: women(["with", part]) });
+    assert.deepEqual([no.now.whom, no.beat.how.whom], ["Ana Holt", "Ana Holt"], part);
+    const done = play(world, start.scene, "Finish: Inside her", { ...AT, whom: "Bea Holt" }, { women: women(["with", part]), acts: ["Inside her"] });
+    assert.deepEqual([done.now.fill["Bea Holt"].at, done.now.fill["Ana Holt"].at], [0, 25], part);
+    const none = play(world, start.scene, "Finish: Inside her", { ...AT, whom: "Bea Holt" }, { women: women(["watching", part]), acts: ["Inside her", "Missionary"] });
+    assert.deepEqual([none.beat.how.where, none.beat.acts, none.now.fill["Ana Holt"].at, none.now.fill["Bea Holt"].at], ["elsewhere", ["Missionary"], 0, 0], part);
+  }
+  // Once she has stopped she isn't chosen again, and a position that takes them both is not kept without her.
+  const out = play(world, start.scene, "Stacked", { ...AT, position: "Stacked" }, { women: women(["with", "out"]), acts: ["Stacked"] });
+  assert.deepEqual([out.now.position, out.beat.how.position, out.beat.acts], ["Missionary", "Missionary", []]);
+  assert.equal(play(world, out.scene, "Go on", { whom: "Bea Holt" }, { women: women(["with", "out"]) }).now.whom, "Ana Holt");
+  assert.equal(play(world, start.scene, "Stacked", { ...AT, position: "Stacked" }, { women: women(["inside", "with"]) }).now.position, "Stacked");
 });
 
 test("her piercings are felt where they are, by the ledger's exact words, once done", () => {
