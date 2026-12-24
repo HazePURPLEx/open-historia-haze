@@ -1,0 +1,47 @@
+// Opens the people's packed files: gzip of [length][json][arrays]; whole numbers kept as differences, low bytes then high bytes.
+const T = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, f32: Float32Array };
+const un = (z) => (z >>> 1) ^ -(z & 1);
+
+export const openPack = async (url, onBytes) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const packed = new Uint8Array(await res.arrayBuffer());
+  onBytes?.(packed.length);
+  // a server that unpacks .bin by itself gives the plain bytes
+  const plain = packed[0] === 0x1f && packed[1] === 0x8b
+    ? new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())
+    : packed;
+  const n = new DataView(plain.buffer, plain.byteOffset).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(plain.subarray(4, 4 + n)));
+  const base = 4 + n, out = { meta: head.meta };
+  for (const e of head.arrays) {
+    const at = base + e.o, count = e.shape.reduce((a, b) => a * b, 1), b = plain.subarray(at, at + e.len);
+    if (e.m === "raw") { out[e.n] = new T[e.t](b.slice().buffer); continue; }
+    if (e.m === "tri") {
+      const a = new Uint32Array(count);
+      for (let i = 0, v = 0; i < count; i++) a[i] = v += un(b[i] | (b[i + count] << 8) | (e.b === 3 ? b[i + 2 * count] << 16 : 0));
+      out[e.n] = a; continue;
+    }
+    const rows = e.shape[0], k = count / (rows || 1), a = e.s ? new Float32Array(count) : new Int32Array(count), s = e.s || 1;
+    for (let c = 0, p = 0; c < k; c++) for (let i = 0, v = 0; i < rows; i++, p++) { v += un(b[p] | (b[p + count] << 8)); a[i * k + c] = v * s; }
+    out[e.n] = a;
+  }
+  return out;
+};
+
+/** A picture holding four grey pictures (top left, top right, bottom left, bottom right) becomes one RGBA array. */
+export const openQuads = async (url, onBytes) => {
+  const blob = await (await fetch(url)).blob();
+  onBytes?.(blob.size);
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const W = bmp.width, S = W / 2;
+  const cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, W) : Object.assign(document.createElement("canvas"), { width: W, height: W });
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  cx.drawImage(bmp, 0, 0); bmp.close();
+  const d = cx.getImageData(0, 0, W, W).data, out = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0, o = y * S * 4; x < S; x++, o += 4) {
+    const a = (y * W + x) * 4, b = ((y + S) * W + x) * 4;
+    out[o] = d[a]; out[o + 1] = d[a + S * 4]; out[o + 2] = d[b]; out[o + 3] = d[b + S * 4];
+  }
+  return { data: out, size: S };
+};
