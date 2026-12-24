@@ -1984,7 +1984,7 @@ export const SECRET_GIRLFRIEND_RULE = "A SECRET girlfriend is never public: no e
 // at most SKIP_HOUSEHOLD_MOST characters, and nothing of the bedroom: the records' nights and reports never.
 export const SKIP_HOUSEHOLD_MOST = 3000;
 export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) => {
-  const h = normalizeHousehold(household);
+  const all = normalizeHousehold(household), h = { ...all, brides: all.brides.filter(living), girlfriends: all.girlfriends.filter(living) };
   const join = (parts) => parts.filter(Boolean).join(", ");
   const short = (text, most = 80) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
   const lines = [];
@@ -1995,8 +1995,8 @@ export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) =
   };
   section("Pregnant", h.pregnancies.map((p) => join([p.mother, p.kind !== "lover" ? p.kind : "", p.due ? `due ${p.due}` : (p.conceived ? `conceived ${p.conceived}` : ""), p.raisedBy ? `to be raised by ${p.raisedBy}${p.kind === "secret" ? ", who must not know it is his" : ""}` : ""])), 12);
   section("Children", h.children.map((c) => join([c.name || `${c.mother}'s child, not yet named`, c.born ? `born ${c.born}` : "", c.mother && c.name ? `mother ${c.mother}` : "", c.secret ? `SECRET, raised by ${c.raisedBy || "the family"} (suspicion ${c.suspicion}/100)` : ""])), 20);
-  section("Brides", h.brides.filter(living).map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
-  section("Girlfriends", h.girlfriends.filter(living).map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40), secretGirlfriendText(g)])), 12);
+  section("Brides", h.brides.map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
+  section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40), secretGirlfriendText(g)])), 12);
   // His lovers on the side are his affairs, told in full beside this (runtime/affairs.js affairsBlock).
   const quiet = isGameDate(date)
     ? talkingTo(h).filter((c) => { const last = c.lastSpoke || c.since; return isGameDate(last) && diffGameDays(last, date) >= QUIET_DAYS; }).map((c) => `${c.name} (since ${c.lastSpoke || c.since})`)
@@ -2387,7 +2387,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     })(),
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,
     `Children: ${h.children.map((c) => `${c.name || "unnamed"} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
-    ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => living(member) && same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.filter(living).map((member) => member.name).join(", ") || "nobody yet"}`),
+    ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.map((member) => member.name).join(", ") || "nobody yet"}`),
     ((talking) => (talking.length ? `Talking to: ${talking.map((c) => `${c.name}${c.stage === "dating" ? " (dating)" : ""}${c.card ? " (black card)" : ""}`).join(", ")}` : ""))(talkingTo(h, circle)),
     h.arrangements.some((a) => a.active) ? `Arranged: ${h.arrangements.filter((a) => a.active).map((a) => `${a.with}, ${a.every}`).join("; ")}` : "",
   ].filter(Boolean).join(" | ");
