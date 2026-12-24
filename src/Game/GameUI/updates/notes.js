@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/keepLive.js, circle.js toldCircle, people.js togetherDays, ventures.js stageNow (docs/integration/long-life/README.md).
+  {
+    id: "2026-12-a-long-life",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "A life of years keeps what counts",
+      items: [
+        "An investor keeps his shares, and a signed deal goes on paying, however many offers and deals come after.",
+        "A new job, course, enemy, routine or business is never refused because old ones fill the list.",
+        "There's room for four hundred people. After a hundred and twenty, whoever you met had no card.",
+        "Last seen follows your plans and your nights together, so it no longer stands still for years.",
+        "A business that loses people says it's shrinking, and a thing you buy is worth what you paid.",
+      ],
+    }],
+  },
   // GameUI/phone*.jsx, window/trail.js, runtime/comingUp.js calendarWith (docs/integration/phone-apps/README.md).
   {
     id: "2026-12-phone-leads-on",
