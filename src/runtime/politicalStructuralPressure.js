@@ -310,7 +310,7 @@ const warSignals = ({ world, previousWorld, fromDate, months, updatedAt, signals
       strain: 18 * severity,
       lean: 100,
       persistence: 0.91,
-      source: source({ id: `wars:${polityKey}:weariness`, date: updatedAt, note: `Native war weariness (${value}/100).` }),
+      source: source({ id: `wars:${polityKey}:weariness`, date: updatedAt, note: `Native war weariness (${Math.round(value * 10) / 10}/100).` }),
     }, byPolity.get(polityKey)?.exposure ?? months));
   }
 };

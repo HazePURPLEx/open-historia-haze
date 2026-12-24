@@ -464,3 +464,14 @@ test("an empty scriptedBeat written inside an event's impacts means no beat: dro
   assert.ok(!JSON.stringify(result?.errors||[]).includes("scriptedBeat"),JSON.stringify(result?.errors||[]).slice(0,300));
  }
 });
+
+test("an answer that ends in nothing, and his lines given twice over, are read once", () => {
+  const event = { title: "One", impacts: {} };
+  assert.equal(reshelveJumpAnswer({ events: [event, null, {}, "x"] }).payload.events.length, 1);
+  assert.equal(reshelveJumpAnswer({ events: [event, null, event] }).payload.events.length, 3, "one in the middle is counted by the records");
+  const lines = "business money | name: A | amount: 5\nitem add | name: Kettle";
+  assert.equal(reshelveJumpAnswer({ events: [event], characterUpdates: `${lines}\n${lines}` }).payload.characterUpdates, lines);
+  assert.deepEqual(reshelveJumpAnswer({ events: [event], characterUpdates: [...lines.split("\n"), ...lines.split("\n")] }).payload.characterUpdates, lines.split("\n"));
+  const two = "business money | name: A | amount: 5\nbusiness money | name: A | amount: 5";
+  assert.equal(reshelveJumpAnswer({ events: [event], characterUpdates: two }).payload.characterUpdates, two, "one line said twice may be two payments");
+});

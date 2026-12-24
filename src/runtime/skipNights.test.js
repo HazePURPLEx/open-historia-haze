@@ -42,9 +42,12 @@ test("only one he has had a night with: a first night waits for its own scene, a
   for (const name of ["Bea Example", "Dee Example", "Gia Example", "Nobody Example"]) assert.equal(withSkipNights(world(), [`night | with: ${name} | dates: 2016-01-09`], period).nights.length, 0, name);
 });
 
-test("only days inside the period, before the one it lands on; a line with no date logs nothing", () => {
+test("only days of the period, the one it lands on too; a line with no date logs nothing", () => {
   const { nights } = withSkipNights(world(), ["night | with: Ada Example | dates: 2015-12-30, 2016-01-20, 2016-02-01, 2016-03-01", "night | with: Ada Example"], period);
-  assert.deepEqual(nights, [{ name: "Ada Example", date: "2016-01-20" }]);
+  assert.deepEqual(nights.map((night) => night.date), ["2016-01-20", "2016-02-01"]);
+  const day = { from: "2016-01-09", to: "2016-01-10" }, once = withSkipNights(world(), ["night | with: Ada Example | dates: 2016-01-10"], day);
+  assert.equal(once.nights.length, 1, "a day's skip");
+  assert.equal(withSkipNights(once.world, ["night | with: Ada Example | dates: 2016-01-10"], { from: "2016-01-10", to: "2016-01-11" }).nights.length, 0, "said again by the next: once");
 });
 
 test("a night a scene or an arrangement already logged is not counted twice", () => {

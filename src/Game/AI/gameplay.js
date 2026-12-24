@@ -11294,7 +11294,7 @@ const applySimulationResult = async ({
     // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
     // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
     if (keepsPerson(worldWithImpacts)) {
-      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: Number(settled.unpaid) > 0 });
+      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
       worldWithImpacts = drifted.world;
       if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
     }

@@ -26,7 +26,7 @@ test("a rise of his stat is as his powers have it, a fall and a value set are no
 
 test("unpaid bills weigh on him as his powers have it", () => {
   const world = { character: gemini, person: { stats: [{ key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100 }], values: { stress: 10 }, drift: { stress: { unpaid: 6 } } } };
-  const done = settlePersonDrift(world, { from: "2016-01-01", to: "2016-01-01", unpaid: true });
+  const done = settlePersonDrift(world, { from: "2016-01-01", to: "2016-01-31", unpaid: true });
   assert.equal(done.world.person.values.stress, 13);
 });
 
