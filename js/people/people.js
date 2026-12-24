@@ -6,6 +6,7 @@ import { PeopleSkeleton } from "./skeleton.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, skirtShadow, shadowMaterials, picture, flat, FABRICS } from "./materials.js";
 import { glasses, earrings } from "./extras.js";
 import { createPress, pressOn } from "../move/press.js";
+import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS } from "./names.js";
 export { SHAPES, WARDROBE, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, DEFAULT_LOOK } from "./names.js";
 
@@ -98,6 +99,7 @@ class Person {
     });
     this.eyeL.position.fromArray(f.eyes.left); this.eyeR.position.fromArray(f.eyes.right); this.eyeL.scale.setScalar(f.eyeSize.left * .985); this.eyeR.scale.setScalar(f.eyeSize.right * .985);
     if (this.extras?.length) this.#extras();
+    if (this.look) this.#strips();
     this.version++;
   }
   #fill(m, pos, nor) { const g = m.geometry; spread(pos, m.V, 3, g.attributes.position.array); spread(nor, m.V, 3, g.attributes.normal.array); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
@@ -169,7 +171,20 @@ class Person {
     for (const [slot, w] of Object.entries(this.worn)) {
       if (w.metal) continue; const u = w.mat.userData.u, m = w.data.meta;
       if (slot === "hair") { u.tint.value.set(hexOf(HAIR_COLOURS, hairColour, d.hairColour)); continue; }
-      u.tint.value.set(hexOf(COLOURS, colours[slot], d.colours[slot])); u.tint2.value.set(colours[slot + "2"] ? hexOf(COLOURS, colours[slot + "2"], "white") : m.trim ?? "#e9e5dc"); u.tint3.value.set(m.hard ?? "#d8d2c4");
+      u.tint.value.set(hexOf(COLOURS, colours[slot], d.colours[slot])); u.tint2.value.set(colours[slot + "2"] ? hexOf(COLOURS, colours[slot + "2"], "white") : m.trim ?? "#e9e5dc"); u.tint3.value.set(colours[slot + "3"] ? hexOf(COLOURS, colours[slot + "3"], "white") : m.hard ?? "#d8d2c4");
+    }
+    this.#strips();
+  }
+  /** Bands of another colour on clothes and skin, and streaks in the hair (look.strips, see strips.js). */
+  #strips() {
+    const all = mendStrips(this.look.strips), names = this.figure.data.meta.bones, limbs = (m, whole) => { const g = m.geometry, a = g.attributes; if (!a.limbs) g.setAttribute("limbs", attr(limbsOf(names, a.skinIndex.array, a.skinWeight.array, whole), 4, true)); };
+    if (!this.bands) { this.bands = newBands(); for (const m of [this.skin, this.bodySkin]) bandsOn(m, ["tone"], this.bands); limbs(this.head); limbs(this.body); }
+    this.bands.stripN.value = packBands(this.rest, all.skin, this.bands.stripU.value);
+    for (const [slot, w] of Object.entries(this.worn)) {
+      if (w.metal) continue; const list = all[slot], g = w.mesh.geometry;
+      if (w.hair) { for (const m of this.meshes) if (m.geometry === g) dyeOn(m.material); const now = JSON.stringify(list ?? ""); if ((w.dyed ?? '""') === now) continue; w.dyed = now; const dye = dyeOf(w.data, list), a = g.attributes.dye; if (!a) g.setAttribute("dye", attr(dye, 4, true)); else { if (dye) a.array.set(dye); else a.array.fill(0); a.needsUpdate = true; } continue; }
+      if (!w.bands) { w.bands = newBands(); bandsOn(w.mat, ["tint", "tint2"], w.bands); } if (list) limbs(w.mesh, slot !== "shoes" && (slot !== "bottom" || /skirt/.test(w.key)));
+      w.bands.stripN.value = packBands(this.rest, list, w.bands.stripU.value);
     }
   }
   /** How much of a garment is seen, 0..1 (look.show, "all clothes to have a visibility from 0 to 100"): what is seen through is no cover, so the skin and the
