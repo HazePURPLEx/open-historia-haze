@@ -24,7 +24,7 @@ const pill = (on = false) => ({
 const Button = ({ on = undefined, children, ...rest }) => <button type="button" className="oh-tap-row" aria-pressed={on} style={pill(Boolean(on))} {...rest}>{children}</button>;
 
 const selectGame = (game) => game;
-const selectWorld = (world) => ({ household: world?.household, circle: world?.circle });
+const selectWorld = (world) => ({ household: world?.household, circle: world?.circle, character: world?.character, person: world?.person });
 const day = (date) => formatGameDateReadable(date, "D MMMM YYYY");
 
 // His own write of it, entered in the history of changes, where it can be undone.
@@ -194,11 +194,13 @@ export const Expecting = ({ mother = "" }) => {
   const shown = useMemo(() => expectingOf(world, date, { mother }), [world, date, mother]);
   const { busy, error, write, act } = useWrite(game || {});
   const locked = inSharedGame();
-  if (mother && !shown.pregnancies.length && !shown.children.length) return null;
+  if (mother && !shown.pregnancies.length && !shown.children.length && !shown.ages.length && !shown.mine) return null;
   return (
     <div>
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.4rem" }}>{error}</div>}
       {!mother && !locked && <Begins shown={shown} busy={busy} write={write} />}
+      {shown.mine && <div style={{ ...soft, marginBottom: "0.4rem" }}>Your own date of birth isn't on your Character screen yet.</div>}
+      {shown.ages.map((name) => <div key={name} style={{ ...soft, marginBottom: "0.4rem" }}>{`How old is ${name}? It isn't on their page yet.`}</div>)}
       {shown.pregnancies.map((entry) => <Pregnancy key={entry.id} entry={entry} locked={locked} busy={busy} act={act} />)}
       {shown.children.map((entry) => <Child key={entry.id} entry={entry} locked={locked} busy={busy} act={act} />)}
     </div>

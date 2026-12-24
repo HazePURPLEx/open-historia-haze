@@ -349,3 +349,41 @@ test("nights are kept with what they came to, and what is not told yet goes with
   assert.equal(weekOf(carrying("Mia Torres"), addGameDays(DAY, 84)), 12);
   assert.equal(stepDays({ mother: "Ava" }), null);
 });
+
+test("nothing is lived of a mother who was under 18, or whose age nobody has written down, whatever wrote her down", () => {
+  const due = addGameDays(DAY, 280), end = addGameDays(DAY, 2500), name = "Ann Lee";
+  const cases = {
+    "a card": [{ people: [{ name, born: "2000-06-01" }] }, false],
+    "a year that may still be 17": [{ people: [{ name, born: "1998" }] }, true],
+    "a profile": [{ profiles: [{ name, age: "16" }] }, false],
+    "her notes": [{ contacts: [{ name, notes: "aged 17" }] }, false],
+    "a girlfriend": [{ girlfriends: [{ name, age: "17" }] }, false],
+    "one record of two": [{ people: [{ name, born: "1990-01-01" }], profiles: [{ name, age: "15" }] }, false],
+    "her card, with her title": [{ people: [{ name: "Dr. Ann Lee", born: "2000-06-01" }] }, false],
+    "a card with no age": [{ people: [{ name }] }, true],
+    "no record at all": [{}, true],
+  };
+  for (const [what, [{ people: cards = [], ...h }, asked]] of Object.entries(cases)) {
+    const w = { character: { born: "1980-01-01" }, circle: { people: cards }, household: { ...h, pregnancies: [carrying(name, { life: { names: { any: "Rose" }, want: "yes" } })] } };
+    assert.deepEqual(familyDays(w, DAY, 300), [], what);
+    const panel = expectingOf(w, DAY);
+    assert.deepEqual([panel.pregnancies, panel.women, panel.ages], [[], [], asked ? [name] : []], what);
+    assert.equal(actExpecting(w, { id: "preg-Ann Lee", do: "there" }, { date: DAY }).world, w, what);
+    const done = settleExpecting(w, DAY, end);
+    assert.equal(done.births.length, 1, what);
+    assert.deepEqual(lines(done.world), [], what);
+    const [child] = done.world.household.children;
+    assert.deepEqual([child.born, child.life], [due, undefined], `${what}: born as one always was`);
+    assert.deepEqual(expectingOf(done.world, end).children, [], what);
+    assert.deepEqual(familyDays(done.world, end, 400), [], what);
+  }
+  // A child from before this: by what her card says of then, not by an age written with no date.
+  const child = { name: "Leo", mother: name, born: "2012-03-25" };
+  const days = (card, h = {}) => lines(settleExpecting({ circle: { people: card ? [{ name, born: card }] : [] }, household: { ...h, children: [child] } }, DAY, end).world).length;
+  assert.ok(days("1990-01-01") > 0);
+  assert.equal(days("1996-01-01"), 0);
+  assert.equal(days("", { profiles: [{ name, age: "19" }] }), 0);
+  // Nor of him.
+  assert.deepEqual(lines(settleExpecting({ ...world({ pregnancies: [carrying("Mia Torres")] }), character: { born: "2000-01-01" } }, DAY, due).world), []);
+  assert.equal(expectingOf({ ...world({ pregnancies: [carrying("Mia Torres")] }), character: {}, person: { home: "London" } }, DAY).mine, true);
+});

@@ -78,7 +78,7 @@ export const seedOf = (record) => record?.life?.seed || `${record?.id || record?
 
 // --- Its days -------------------------------------------------------------------------------------
 // The weeks are counted from the day it began to the day it is due, forty of them, however long the scenario has one last.
-const TERM = 280;
+export const TERM = 280;
 export const termOf = (pregnancy) => {
   const due = dateOf(pregnancy?.due);
   if (!due) return null;
