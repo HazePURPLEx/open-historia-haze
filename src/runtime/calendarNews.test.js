@@ -7,6 +7,7 @@ import { CALENDAR_NEWS } from "./calendarNews.js";
 import { runDays } from "./countryDays.js";
 import { HEADS, PARTS, PART_SIZES } from "./countryParts.js";
 import { sumsOf } from "./countrySums.js";
+import { LATER_YEARS } from "./laterYears.js";
 import { withoutBeatIds } from "../Game/AI/worldDirection.js";
 
 const UK = "United Kingdom";
@@ -17,7 +18,7 @@ const play = (w, days, more = {}) => days.slice(1).reduce(({ world: at, settled 
 
 test("every event it names is on the calendar, and every move is one the game can count", () => {
   for (const [id, { what, moves }] of Object.entries(CALENDAR_NEWS)) {
-    assert.ok(beats.some((beat) => beat.id === id), id);
+    assert.ok([...beats, ...LATER_YEARS].some((beat) => beat.id === id), id);
     assert.ok(what && moves.length);
     for (const move of moves) assert.ok((Object.hasOwn(PARTS, move.stat) || Object.hasOwn(HEADS, move.stat)) && Object.hasOwn(PART_SIZES, move.size) && ["up", "down"].includes(move.way), id);
   }
@@ -74,4 +75,10 @@ test("a calendar's id at the start of a title or in a text is taken off, and is 
     ["Portugal win", "It ends 1-0.", "cal-2016-07-10-portugal-win-euro-2016"],
     ["[cal-2016-04-21-his-own] A note [sic] on [cal]", "Left alone.", undefined],
   ]);
+});
+
+test("the pandemic is felt, and heals", () => {
+  const all = [...beats, ...LATER_YEARS], at = (to) => sumsOf(runDays(world(), { from: "2020-01-01", to, beats: all }).world, UK).now.growth;
+  assert.ok(at("2020-03-22") - at("2020-03-24") > 8);
+  assert.ok(at("2022-12-31") > at("2020-03-24") + 3);
 });
