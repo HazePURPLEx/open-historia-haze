@@ -43,7 +43,10 @@ const placeAt = (key, days) => {
   const x = a * (Math.cos(at) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(at), r = Math.hypot(x, y), angle = wrap(Math.atan2(y, x) + peri * DEG);
   return { r, angle, x: r * Math.cos(angle), y: r * Math.sin(angle) };
 };
-export const planetAt = (key, date) => (PATHS[key] ? placeAt(key, daysOf(date)) : null);
+export const planetAt = (key, date, part = 0) => (PATHS[key] ? placeAt(key, daysOf(date) + part) : null);
+// Its whole path round the Sun, as points; and where the Moon is round the Earth (its mean longitude, a few degrees out at most).
+export const ringOf = (key, steps = 120) => { const { a, e, peri } = pathOf(key); return Array.from({ length: steps + 1 }, (_, n) => { const at = (n / steps) * TURN, x = a * (Math.cos(at) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(at), r = Math.hypot(x, y), angle = Math.atan2(y, x) + peri; return { r, angle }; }); };
+export const moonAngle = (date, part = 0) => (218.316 + 13.176396 * (daysOf(date) + part)) * DEG;
 export const kmBetween = (a, b, date) => { const p = planetAt(a, date), q = planetAt(b, date); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) * AU_KM : null; };
 
 // --- The engines --------------------------------------------------------------------------------------------------------------------

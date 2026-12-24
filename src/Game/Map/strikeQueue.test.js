@@ -22,7 +22,7 @@ test("a skip's launches are each played once, as he comes to its event", () => {
 });
 test("what covers the map holds it, however long", () => {
   const { queue, played, map, pass, attach } = stage(); attach(); queue.has([]); map.seen = () => "covered";
-  queue.has([told("a", "e1"), his("b")]); pass(600000); assert.deepEqual(played, []); map.seen = () => "yes"; pass(2000); assert.deepEqual(played.sort(), ["a", "b"]);
+  queue.has([told("a", "e1"), his("b")]); pass(600000); assert.deepEqual(played, []); map.seen = () => "yes"; pass(2500); assert.deepEqual(played.sort(), ["a", "b"]);
 });
 test("one he ordered takes the map to it first; an event's he never looks at is let go", () => {
   const { queue, played, went, map, pass, attach } = stage(); attach(); queue.has([]); let there = false; map.seen = () => (there ? "yes" : "off");
@@ -30,7 +30,7 @@ test("one he ordered takes the map to it first; an event's he never looks at is 
   there = false; queue.has([told("late", "e9")]); pass(LET_GO_MS + 2000); assert.deepEqual(queue.waits(), []); there = true; pass(5000); assert.equal(played.length, 2);
 });
 test("it lives through the map being made again, plays nothing under Reduce motion, and starts afresh with another game", () => {
-  const { queue, played, map, pass, attach } = stage(), off = attach(); queue.has([]); off(); queue.has([his("a")]); pass(5000); assert.deepEqual(played, []); attach(); pass(1000); assert.deepEqual(played, ["a"]);
+  const { queue, played, map, pass, attach } = stage(), off = attach(); queue.has([]); off(); queue.has([his("a")]); pass(5000); assert.deepEqual(played, []); attach(); pass(2500); assert.deepEqual(played, ["a"]);
   map.quiet = true; queue.has([his("a"), his("b")]); pass(1000); map.quiet = false; pass(5000); assert.deepEqual(played, ["a"]);
   queue.forget(); queue.has([his("c")]); pass(5000); assert.deepEqual(played, ["a"], "another game's own are not news"); queue.forget(); queue.unread(["e5"]); queue.has([told("d", "e5")]); queue.unread([]); pass(2000); assert.deepEqual(played, ["a", "d"], "but those of a skip he had not finished reading are");
 });

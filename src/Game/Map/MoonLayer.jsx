@@ -12,11 +12,15 @@ import { onFeatureSelected } from "../Selection/Features";
 import { interceptBodyClick } from "../Selection/Regions";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { useWorldState } from "./useWorldState.js";
+import { openSpace } from "../Space/openSpace.js";
+import { HIS_SPACE, useHisSpaceMarkers } from "../Space/useHisSpace.js";
 import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures, moonClaimFeatures } from "./moonFeatures.js";
 
 const MoonLayer = ({ body = "moon" }) => {
   const { current: map } = useMap();
-  const { markers, polityOverrides } = useWorldState();
+  const { markers: built, polityOverrides } = useWorldState();
+  const own = useHisSpaceMarkers();
+  const markers = useMemo(() => (own.length ? [...(built ?? []), ...own] : built), [built, own]);
   const [colorMap, setColorMap] = useState({});
   useEffect(() => {
     let cancelled = false;
@@ -44,6 +48,7 @@ const MoonLayer = ({ body = "moon" }) => {
         : null;
       if (!hit) return;
       const props = hit.properties ?? {};
+      if (String(props.id).startsWith(HIS_SPACE)) { openSpace({ place: body }); return; }
       const [lng, lat] = hit.geometry?.coordinates ?? [event.lngLat.lng, event.lngLat.lat];
       onFeatureSelected({ source: "marker", id: props.id, name: props.name, kind: props.kind, ownerCode: props.ownerCode, note: props.note || "", lng, lat });
     };

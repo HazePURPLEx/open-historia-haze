@@ -37,6 +37,7 @@ import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
+import { OrbitsOver } from "../Space/OrbitsOver.jsx";
 import { WarBox } from "./WarBox.jsx";
 import { partsOf } from "../../runtime/hisPart.js";
 import { coloursOf } from "./warScene.js";
@@ -134,7 +135,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     map.current?.draw();
   });
 
-  const click = useRef(null), bring = useRef(null);
+  const click = useRef(null), bring = useRef(null), viewNow = useCallback(() => map.current?.view, []);
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
@@ -177,7 +178,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     const flown = strikes.map((strike, n) => ({ ...strike, id: strike.id || `film-${day.date}-${n}` })).filter((strike) => at(strike.from) && at(strike.to));
     if (flown.length) over.current?.play(flown.slice(0, 3), (strike) => ({ from: at(strike.from), to: at(strike.to, true) }));
   }, [day, strikes, playing, model]);
-  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: (x - view.x) * view.k, y: (y - view.y) * view.k }; } }), []);
+  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: view.width / 2 + (x - view.x) * view.k, y: view.height / 2 + (y - view.y) * view.k }; } }), []);
   // Each region lights as it comes in.
   const latest = night?.length && playing ? night[night.length - 1].id : "";
   useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);
@@ -279,6 +280,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   const showCard = Boolean(view) && !(phone && covered);
   return <div className="oh-flat" data-card={showCard ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={men} className="oh-flat-sky" aria-hidden="true" />
+    <OrbitsOver world={world} player={player} date={date} view={viewNow} shown={showRobots} />
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>

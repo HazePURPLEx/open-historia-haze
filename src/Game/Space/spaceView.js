@@ -1,0 +1,35 @@
+/*! Open Historia — what he has in space, as the Space screen shows it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Read off his records (runtime/space/) on the game's day: what the view of the planets draws, and the words for dates, days and money. Pure.
+import { diffGameDays } from "../../runtime/gameDates.js";
+import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
+import { PLACES } from "../../runtime/space/places.js";
+import { craftOn, supplyOf } from "../../runtime/space/program.js";
+import { spaceSiteNamed } from "../../runtime/spaceSites.js";
+
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const daySaid = (date) => (date ? DAY.format(new Date(`${date}T00:00:00Z`)) : "");
+export const spanSaid = (days) => { const n = Math.max(0, Math.round(days)), some = (value, one) => `${value} ${one}${value === 1 ? "" : "s"}`; return n < 21 ? some(n, "day") : n < 75 ? some(Math.round(n / 7), "week") : n < 700 ? some(Math.round(n / 30.4), "month") : n < 3650 ? some(Math.round(n / 36.525) / 10, "year") : some(Math.round(n / 365.25), "year"); };
+export const moneySaid = (value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at) : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `£${n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; };
+export const kmSaid = (km) => (km >= 1e9 ? `${Math.round(km / 1e8) / 10} billion km` : km >= 1e6 ? `${Math.round(km / 1e6)} million km` : `${Math.round(km).toLocaleString("en-GB")} km`);
+
+const DOTS = 48;
+// { craft: [{ id, name, trip | null, at, state }], supplies, bases, satellites, stations } for skyScene.js.
+export const skyOf = (world, player, date) => {
+  const space = normalizeSpace(world?.hisSpace), story = storySpace(world, player);
+  const craft = space.craft.filter((one) => one.kind !== "satellites").map((one) => { const now = craftOn(one, date); return { id: one.id, name: one.name, state: now.state, at: now.state === "there" ? (one.to === "orbit" ? "earth" : one.to) : "", trip: ["going", "coming"].includes(now.state) ? { from: now.from, to: now.to, engine: now.engine, leaves: now.leaves, arrives: now.arrives } : null }; });
+  const going = space.bases.filter((base) => !base.closed && !base.marker && base.left <= date && base.since > date).map((base) => ({ id: base.id, name: base.name, state: "going", at: "", trip: { from: "earth", to: base.place, engine: base.engine, leaves: base.left, arrives: base.since } }));
+  const living = space.bases.filter((base) => baseOn(base, date));
+  const supplies = living.filter((base) => base.place !== "orbit").flatMap((base) => { const ship = supplyOf(world, base, date); return ship && ship.leaves < date && ship.arrives > date ? [{ id: `${base.id}:supply`, trip: { from: "earth", to: base.place, engine: ship.engine, leaves: ship.leaves, arrives: ship.arrives } }] : []; });
+  const spot = (base, marker) => marker?.surface || spaceSiteNamed(base.place, base.site) || {};
+  const run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
+  const bases = [...living.filter((base) => base.place !== "orbit").map((base) => { const at = spot(base, story.find((one) => idOf(one.marker) === base.marker)?.marker); return { id: base.id, name: base.name, place: base.place, lng: at.lng, lat: at.lat }; }), ...story.filter((one) => one.place !== "orbit" && !run.has(idOf(one.marker))).map(({ marker, place }) => ({ id: idOf(marker), name: marker.name, place, lng: marker.surface?.lng, lat: marker.surface?.lat }))];
+  const sats = [...space.craft.filter((one) => one.kind === "satellites" && one.due <= date), ...story.filter((one) => one.place === "orbit" && !one.station).map(({ marker }) => ({ id: idOf(marker), count: 1 }))], all = sats.reduce((sum, one) => sum + one.count, 0), share = Math.min(1, DOTS / Math.max(1, all));
+  return { craft: [...craft, ...going], supplies, bases, satellites: sats.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, n) => ({ id: `${one.id}:${n}` }))).slice(0, DOTS), stations: [...living.filter((base) => base.place === "orbit"), ...story.filter((one) => one.station && !run.has(idOf(one.marker))).map(({ marker }) => ({ id: idOf(marker), name: marker.name }))].map(({ id, name }) => ({ id, name })), date };
+};
+// Everything of his on its way or waiting to go, the soonest first: [{ id, name, place, state, said, share, date }].
+export const onTheWay = (world, date) => {
+  const space = normalizeSpace(world?.hisSpace), row = (one, now, to) => ({ id: one.id, name: one.name, place: to, state: now.state, share: now.state === "waiting" ? 0 : now.share, date: now.state === "waiting" ? now.leaves : now.arrives, days: now.days, people: one.people || 0 });
+  return [...space.craft.filter((one) => one.kind !== "satellites").map((one) => row(one, craftOn(one, date), one.to)).filter((one) => ["waiting", "going", "coming"].includes(one.state)), ...space.bases.filter((base) => !base.closed && !base.marker && base.since > date).map((base) => row(base, craftOn({ ...base, due: base.since, to: base.place }, date), base.place))].sort((a, b) => (a.date < b.date ? -1 : 1));
+};
+export const waySaid = (one) => { const place = PLACES[one.place].name.replace(/^The /, "the "); return one.state === "waiting" ? `Leaves for ${place} in ${spanSaid(one.days)}` : one.state === "coming" ? `On its way home, ${spanSaid(one.days)} to go` : `On its way to ${place}, ${spanSaid(one.days)} to go`; };
+export const daysSince = (from, to) => (from && to ? Math.max(0, diffGameDays(from, to) || 0) : 0);

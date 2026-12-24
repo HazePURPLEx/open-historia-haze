@@ -16,6 +16,8 @@ export const SETTLE_MS = 900;
 const FLIGHT_MS = 1100;
 
 const list = (value) => (Array.isArray(value) ? value : []);
+// (`his`: what his own records set flying, ownShows.js.)
+const isHis = (strike) => !strike.eventId || strike.his === true;
 
 // `sees(strike)`: "yes", "off" (the map is there, and the place is off its edge) or "covered". `goTo(strike)`: takes the map to it.
 export const createStrikeQueue = ({ now = () => Date.now(), later = (then, ms) => setTimeout(then, ms), cancel = (timer) => clearTimeout(timer) } = {}) => {
@@ -30,8 +32,9 @@ export const createStrikeQueue = ({ now = () => Date.now(), later = (then, ms) =
       if (one.strike.eventId && unseen.has(one.strike.eventId)) continue;
       one.due ??= now();
       const seen = map.sees(one.strike);
-      if (seen === "yes" && now() >= (one.from || (one.strike.eventId ? one.due + SETTLE_MS : 0))) { const key = one.strike.eventId || id; batches.set(key, [...(batches.get(key) || []), one.strike]); }
-      else if (seen === "off" && !one.strike.eventId && !one.from) { one.from = now() + FLIGHT_MS; map.goTo(one.strike); }
+      // (One of his own: the map goes in close to it first, wherever he was looking.)
+      if (seen !== "covered" && isHis(one.strike) && !one.from) { one.from = now() + FLIGHT_MS; map.goTo(one.strike); continue; }
+      if (seen === "yes" && now() >= (one.from || one.due + SETTLE_MS)) { const key = one.strike.eventId || id; batches.set(key, [...(batches.get(key) || []), one.strike]); }
       else if (seen === "off" && now() - one.due > LET_GO_MS) waiting.delete(id);
     }
     // (One event's at a time, all of it together: a shield and what breaks on it.)

@@ -27,6 +27,7 @@ import { DateWidget } from "./time";
 import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
+import { SpaceHost } from "../Space/SpaceHost.jsx";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
@@ -971,6 +972,7 @@ const Main = ({
               mapRef={mapRef}
               actionsTab={actionsTab}
             />
+            <SpaceHost />
             <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} />
             {!powered && <Other
               dockStyle={advisorDockStyle}

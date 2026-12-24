@@ -13,7 +13,7 @@
 // A reality tear breaks out of the map: while one is played, the screen itself
 // cracks, tears and glitches over the whole page (screenTear.js).
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMap } from "react-map-gl/maplibre";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex } from "../../runtime/placeSearch.js";
@@ -31,6 +31,9 @@ import { getUnits } from "./unitsController.js";
 import { flatPoint, flyFlat, strikeFlat } from "../PoliticalMap/store.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { inSight, mapAt, strikeQueue } from "./strikeQueue.js";
+import { showsBetween } from "./ownShows.js";
+import { getWhereHeIs } from "./whereHeIs.js";
+import { latestTurnEventIds } from "../../runtime/unseenEvents.js";
 import { frontsReplayEndsAt } from "./frontsController.js";
 import { isBeamStrike } from "../../runtime/fronts/beams.js";
 
@@ -39,6 +42,7 @@ const BETWEEN = 0.7;
 // A formation's own strike sets off this long after the battlefields' replay has ended (ms).
 const REPLAY_GAP_MS = 400;
 const NONE = Object.freeze([]);
+const selectPlayer = (game) => String(game?.country ?? "");
 const selectStrikes = (world) => (Array.isArray(world?.strikes) ? world.strikes : NONE);
 // How many kilometres a pixel of the map is, where it is being looked at.
 const kmPerPixelOf = (map) => {
@@ -213,11 +217,23 @@ const StrikeLayers = () => {
   });
 
   // A turn that has landed: what it told of waits for him to come to it, and what he launched himself for the map to be in sight.
-  const unseen = useUnseenEventIds();
+  // And what his own records set flying (ownShows.js): a vote or a war won, his soldiers going in.
+  const unseen = useUnseenEventIds(), player = useRuntimeState("game", selectPlayer) || "", wasRef = useRef(null), [shows, setShows] = useState(NONE);
+  useEffect(() => {
+    const was = wasRef.current, where = getWhereHeIs();
+    wasRef.current = world;
+    const next = was && world ? showsBetween(was, world, { player, home: where && Number.isFinite(where.lng) ? { name: where.label || "", lng: where.lng, lat: where.lat } : null, eventId: latestTurnEventIds(world).at(-1) || "" }) : NONE;
+    if (next.length > 0) setShows((had) => [...had, ...next].slice(-12));
+  }, [world, player]);
+  useEffect(() => {
+    const afresh = () => { wasRef.current = null; setShows(NONE); };
+    window.addEventListener("oh:active-game-changed", afresh);
+    return () => window.removeEventListener("oh:active-game-changed", afresh);
+  }, []);
   useEffect(() => {
     strikeQueue.unread(unseen);
-    strikeQueue.has(strikes);
-  }, [strikes, unseen]);
+    strikeQueue.has(shows.length > 0 ? [...strikes, ...shows] : strikes);
+  }, [strikes, shows, unseen]);
   useEffect(() => {
     if (!map) return undefined;
     // Where it is on the window: the pad of a launch, the target of anything else.
