@@ -3,7 +3,7 @@
 const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined).map((r) => (String(r.label || "").toLowerCase() === String(r.key).toLowerCase() || !r.label ? r.key : `${r.key} (${r.label})`)).join(", ");
 const ENDS = { height: ["shortest", "tallest"], weight: ["thin", "heavy"], muscle: ["soft", "very muscular"], waist: ["narrow", "wide"], stomach: ["flat", "round"], legs: ["short", "long"], eyeTilt: ["outer corners down", "outer corners up"], eyeSpacing: ["close together", "far apart"], browHeight: ["low", "high"], noseLength: ["short", "long"], noseBridge: ["low", "high"], faceFullness: ["thin", "full"], jaw: ["narrow", "wide"], neck: ["slim", "thick"] };
 const mine = (who, x) => (x.SHAPES || []).filter((s) => !s.who || s.who === who);
-// Nothing here is hidden from him. PRESET is his to change (in his game: the scenario's Rules & AI page); ALWAYS is shown there too, and stays.
+// Nothing here is hidden from him. "See the rules it's given" shows every word. Not in his game (tools/into-game.sh leaves it out).
 export const PRESET = ["Leave out what the description doesn't touch, unless it helps the person look right.", "Numbers near the usual look most natural; use the ends rarely.", "Choose clothes that suit them.", "Horns, tails and other extras are only for somebody who isn't an ordinary human."].join("\n");
 export const ALWAYS = Object.freeze(["Everybody made here is an adult of 21 or over. If the description asks for anybody younger, make an adult instead and say so in \"note\".", "Everybody made here is made up. If the description names or points to a real person, make an original person instead and say so in \"note\"."]);
 export const RULES_MOST = 16000;

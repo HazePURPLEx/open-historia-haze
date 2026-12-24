@@ -1,5 +1,5 @@
-// Opens the maker on this page. (His game calls openMaker itself, with his own AI as `ask`.)
-import { openMaker } from "./main.js";
+// Opens the maker on this page. (His game calls openMaker itself, without `ask`: there nobody is made by an AI.)
+import { openMaker } from "./main.js"; import { askFor, readPerson } from "./page/describe.js";
 
 // Asks Claude, where the page can: one request each time it is called, words only.
 const ask = async ({ system, user, signal }) => {
@@ -11,5 +11,5 @@ const inClaude = async () => { try { return Boolean(await Promise.race([globalTh
 const link = { save: async ({ filename, data }) => { const url = URL.createObjectURL(new Blob([data], { type: "application/json" })), a = document.createElement("a"); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); } };
 const reach = async (name = "db") => { const got = await Promise.resolve(globalThis.claude?.use?.(name)).catch(() => null); return got || (name === "downloads" ? link : null); };
 const root = document.getElementById("maker"), canAsk = inClaude(), wanted = new URLSearchParams(location.search);
-const maker = await openMaker(root, { ask: (await canAsk) ? ask : null, reach, quality: wanted.get("quality") || "auto" });
+const maker = await openMaker(root, { ask: (await canAsk) ? { send: ask, askFor, readPerson } : null, reach, quality: wanted.get("quality") || "auto" });
 if (wanted.has("try")) globalThis.makerForTests = maker;

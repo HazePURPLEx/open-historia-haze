@@ -1,6 +1,6 @@
 // The page: everything on the screen but the picture itself. It lives in one element (`root`, class "maker"), keeps nothing outside it, and
-// `dispose()` gives everything back. `ask({ system, user, signal })`, if the page it is in has an AI, lets him describe somebody in words;
-// `rules()`, his own rules for that (describe.js PRESET where he has none).
+// `dispose()` gives everything back. `ask`, only in the page of its own (start.js), lets him describe somebody in words:
+// { send({ system, user, signal }), askFor, readPerson } (describe.js). His game gives none, and has nothing of it.
 import { Raycaster } from "three"; import { button, choice, el, icon, createOver, toggle } from "./ui.js"; import { WHO, copy, createPast, moveAlone, round, soundMove, soundScene, thing } from "./scene.js";
 import { MOST, addOne, asKept, bringBack, bringFront, everybody, fitMove, frontOf, idsOf, inRoom, moveOf, peopleOf, poseAlone, poseKept, poseOf, putWith, someoneInFront, standIns, takeOut } from "./others.js";
 import { createKeep, giveFile, newId, note } from "./keep.js"; import { createStrip } from "./strip.js"; import { createHold } from "./hold.js"; import { createTools } from "./tools.js"; import { createHome } from "./home.js"; import { createFolk } from "./folk.js"; import { createThings } from "./things.js"; import { createExtrasPanel } from "./extras.js"; import { skinName } from "../people/skin-name.js"; import { createLimbsPanel } from "./limbs.js"; import { createColours } from "./colours.js"; import { createCoach } from "./coach.js";
@@ -9,14 +9,14 @@ import { createKeep, giveFile, newId, note } from "./keep.js"; import { createSt
 export const createLoading = (root) => { const fill = el("i"), words = el("p", { role: "status" }, "Getting the room ready"), box = el("div", { class: "loading" }, words, el("div", { class: "loadbar" }, fill)); root.append(box); return { at(k, say) { fill.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; if (say) words.textContent = say; }, failed(why, again) { box.replaceChildren(el("p", { role: "alert" }, why), again && button("Try again", again, { class: "main" })); }, done() { box.remove(); } }; };
 const hash = (t) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i += 1) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; };
 
-export const startPage = ({ root, canvas, stage, crew, xray = false, lists, ask = null, rules = null, back = null, reach = async () => { try { return (await globalThis.claude?.use?.("db")) || null; } catch { return null; } }, use = async (what) => { try { return (await globalThis.claude?.use?.(what)) || null; } catch { return null; } }, now = () => performance.now() }) => {
+export const startPage = ({ root, canvas, stage, crew, xray = false, lists, ask = null, back = null, reach = async () => { try { return (await globalThis.claude?.use?.("db")) || null; } catch { return null; } }, use = async (what) => { try { return (await globalThis.claude?.use?.(what)) || null; } catch { return null; } }, now = () => performance.now() }) => {
   const { mover, pieces } = crew, people = { get him() { return crew.people.him; }, get her() { return crew.people.her; } }, extras = crew.extras;   // (always the pair in front)
   const gone = new AbortController(), { signal } = gone, over = createOver(root, signal), past = createPast(), calmly = matchMedia("(prefers-reduced-motion: reduce)");
   let clip = null, t = 0, last = 0, raf = 0, awake = 0, before = null, lastSame = "", lastAt = 0, saved = "", drafting = 0, set = "", hidden = false, queue = 0, dressing = 0, still_ = true, guest = null, chain = null, stood = null, wasTool = null;
   const pictures = new Map(), scene0 = () => app.scene.moves[app.m];
 
   const app = {
-    root, canvas, stage, mover, over, signal, people, reach, askAI: ask, rulesNow: () => rules?.() || "", leaving: null, ...lists, scene: null, id: null, m: 0, p: 0, sel: null, tool: null, who: "her", playing: false, at: null, speed: 1, inset: { left: 0, right: 0, top: 0, bottom: 0 }, width: 0, height: 0, narrow: false, touch: matchMedia("(pointer: coarse)").matches, dirty: false, closed: false, parts: null, linkState: [], fitting: false,
+    root, canvas, stage, mover, over, signal, people, reach, askAI: ask, leaving: null, ...lists, scene: null, id: null, m: 0, p: 0, sel: null, tool: null, who: "her", playing: false, at: null, speed: 1, inset: { left: 0, right: 0, top: 0, bottom: 0 }, width: 0, height: 0, narrow: false, touch: matchMedia("(pointer: coarse)").matches, dirty: false, closed: false, parts: null, linkState: [], fitting: false,
     get move() { return scene0(); }, get pose() { return scene0().poses[app.p]; }, get calm() { return calmly.matches; }, toggle, places: stage.places || [], now,
   };
   const keep = createKeep({ where: "scenes", key: "maker-scenes", reach, sound: (o) => soundScene(o), changed: () => home?.show() }); app.keep = keep;
