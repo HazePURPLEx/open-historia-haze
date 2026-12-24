@@ -28,7 +28,9 @@ export const createMaterials = (base, renderer) => {
   const cloth = map("cloth-n.webp", .12), knit = map("knit-n.webp", .16), oak = map("oak.webp", .6, { colour: true }), floor = map("floor.webp", 2.4, { colour: true }), floorN = map("floor-n.webp", 2.4), wall = map("wall-n.webp", .9), rug = map("rug.webp", [2.9, 1.95], { colour: true, offset: .5 }), rugB = map("rugB.webp", [2.9, 1.794], { colour: true, offset: .5 });
   const shade = (m) => {
     m.vertexColors = true;
+    // (The light from the window is for the edges of the two of them: on the floor and the furniture it would only be a cold shine.)
     m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= .16;"));
       s.fragmentShader = s.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2)); float ownShade = vColor.a;")
         .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= ownShade; reflectedLight.indirectSpecular *= ownShade * ownShade; reflectedLight.directDiffuse *= mix(1., ownShade, .45); reflectedLight.directSpecular *= ownShade;");
     }; m.customProgramCacheKey = () => "own-shade"; all.push(m); return m;

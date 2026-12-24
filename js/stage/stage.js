@@ -32,7 +32,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
     const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass?.dispose(); glass = null; if (shell && !shell.userData.room) shell.geometry.dispose(); pieces = new Map();
     if (place.room) {
       const d = rooms.meta.rooms[place.room], light = materials.light(`light-${place.room}.webp`, late); shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.userData.room = true; shell.receiveShadow = true;
-      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); key.intensity = place.id === "bedroom" ? 50 : 60; rim.intensity = .8; fill.intensity = .60;
+      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); key.intensity = place.id === "bedroom" ? 50 : 60; rim.intensity = 1.35; fill.intensity = .60;
     } else { shell = studio(); here.add(shell); key.intensity = 70; rim.intensity = 1.1; fill.intensity = 1.25; }
     for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
   };
