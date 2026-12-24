@@ -16,7 +16,8 @@ export const blankAnimation = () => ({ v: 1, name: "", words: [], what: "", plac
 
 const fill = (o, base) => { const from = isObject(o) ? o : {}, r = {}; for (const [k, d] of Object.entries(base)) r[k] = typeof d === "number" ? num(from[k], d) : isObject(d) ? fill(from[k], d) : text(from[k], d); return r; };
 export const mendLink = (l) => {
-  if (!isObject(l)) return null; const def = LINKS.find((d) => d.key === l.key); if (!def || !["him", "her"].includes(l.who)) return null; if (def.only && !def.own && l.who === def.only) return null;
+  if (!isObject(l)) return null; if (l.key === "close") return { key: "close", who: "him", at: [0, 0], give: .5 };   // (two who lie together stay as they were laid: pair.js)
+  const def = LINKS.find((d) => d.key === l.key); if (!def || !["him", "her"].includes(l.who)) return null; if (def.only && !def.own && l.who === def.only) return null;
   const o = { key: def.key, who: l.who, give: num(l.give, .5, 0, 1) }; if (def.hands) o.part = l.part === "handL" ? "handL" : "handR"; if (def.sides) o.side = l.side === "L" || l.side === "R" ? l.side : def.key === "hold" ? (o.part === "handR" ? "L" : "R") : "L";
   o.at = [num(l.at?.[0], 0, -1, 1), num(l.at?.[1], 0, -1, 1)]; if (Array.isArray(l.put) && l.put.length === 4) o.put = [num(l.put[0], 0, 0, 90), num(l.put[1], 0, -2, 2), num(l.put[2], 0, -2, 2), l.put[3] === -1 || l.put[3] === 1 ? l.put[3] : 0]; if (def.styles) o.style = one(l.style, def.styles, def.key === "kiss" ? "slow" : def.styles[0].key); if (def.strength) o.strength = num(l.strength, .6, 0, 1); if (def.key === "kiss") o.tilt = num(l.tilt, 1, -1, 1); if ((def.key === "hold" || def.key === "kisshand") && Array.isArray(l.mid)) o.mid = [num(l.mid[0], 0, -2, 2), num(l.mid[1], 0, -2, 2), num(l.mid[2], 0, -2, 2)]; return o;
 };

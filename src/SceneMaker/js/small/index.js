@@ -1,9 +1,8 @@
 // THE SMALL SCENES: little moving pictures of the two of them, close and quiet, for the side of the game's scene screen.
 //   const small = await openSmall(canvas, { base, people: { him: { shape, look }, her: … }, hand }) ; await small.show("above-him") ; small.dispose()
 import * as THREE from "three"; import { createStage } from "../stage/stage.js"; import { createCovers } from "../stage/covers.js"; import { loadPeople } from "../people/people.js"; import { createCrew } from "../crew.js"; import { blankPose } from "../move/pose.js";
-import { mendAll } from "../parts/parts.js"; import { WHO, alive, quiet } from "./kit.js"; import { LYING } from "./lying.js"; import { MOODS } from "./moods.js"; import { SITTING } from "./sitting.js";
+import { mendAll } from "../parts/parts.js"; import { ABED, WHO, alive, quiet } from "./kit.js"; import { BED } from "../stage/bed-covers.js"; import { LYING } from "./lying.js"; import { MOODS } from "./moods.js"; import { SITTING } from "./sitting.js";
 export const SMALL = [...LYING, ...SITTING, ...MOODS];
-const BED = { x: 0, z: -1.34, half: .93, foot: -.27, top: .585, throw: .035 }, ABED = { him: { top: "none", bottom: "none", shoes: "none" }, her: { top: "none", bottom: "none", onepiece: "none", shoes: "none", under: "bra" } };
 export const openSmall = async (canvas, { base = "assets/", people: first = {}, quality = "auto", still = false, hand = false } = {}) => {
   const stage = await createStage(canvas, { base, quality }), cast = await loadPeople({ base }), crew = createCrew({ cast, stage }); crew.turn("1"); const c = crew.get("1"), bright = stage.renderer.toneMappingExposure;
   const map = await new Promise((y) => new THREE.TextureLoader().load(`${base}cloth-n.webp`, y, undefined, () => y(null))); if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; }

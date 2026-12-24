@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/sceneMoves.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { madeFor, moveFor, movesFrom, othersFor, saidFor, shownWith, showsThem } from "./sceneMoves.js";
+import { madeFor, moveFor, movesFrom, othersFor, ownPicture, saidFor, shownWith, showsThem } from "./sceneMoves.js";
 
 const pose = { time: 1, hold: 0, him: {}, her: {}, links: [] };
 const kept = [{ id: "s1", name: "Evening", what: JSON.stringify({ v: 1, name: "Evening", place: "living", people: { him: { shape: { height: 1.9 } }, her: {} }, moves: [
@@ -34,4 +34,15 @@ test("somebody he made for one of his people is who is shown, by the exact name"
 test("every other woman of the scene is shown too, each with a look of her own", () => {
   const people = [{ what: JSON.stringify({ who: "her", npc: "Maya Osei", look: { hair: "bob" } }) }], others = othersFor(people, ["Ana", "Maya Osei", "Li"]); assert.equal(others.length, 3); assert.equal(others[1].look.hair, "bob"); assert.notDeepEqual(others[0].look, others[2].look);
   assert.equal(shownWith(moves[0], { others }).others.length, 3); assert.deepEqual(shownWith(moves[0]).others, []); assert.deepEqual(othersFor(null, null), []);
+});
+
+test("a small picture he has made his own stands in for the ready one, the newest of them, with their own looks and the scene's clothes in bed", () => {
+  const scene = (extra = {}) => ({ v: 1, name: "Close, him above", small: "above-him", place: "bedroom", covers: { up: 0.6 }, people: { him: { look: { wear: { top: "none" } } }, her: { look: { wear: { top: "none" } } } }, moves: [{ name: "Close, him above", words: [], what: "", poses: [pose] }], ...extra });
+  const all = [{ id: "a", at: 1, what: scene() }, { id: "b", at: 5, what: JSON.stringify(scene({ name: "Mine" })) }, { id: "c", at: 9, what: "{" }, ...kept];
+  const own = ownPicture(all, "above-him", { him: { shape: { height: 1.9 }, look: { hair: "short", wear: { top: "shirt" } } } });
+  assert.equal(own.name, "Mine"); assert.equal(own.id, "own-b-5"); assert.equal(own.shown.place, "bedroom"); assert.ok(own.shown.covers);
+  assert.equal(own.shown.people.him.look.hair, "short"); assert.equal(own.shown.people.him.look.wear.top, "none"); assert.equal(own.shown.people.him.shape.height, 1.9);
+  assert.equal(ownPicture(all, "behind"), null); assert.equal(ownPicture(null, "above-him"), null);
+  assert.deepEqual(movesFrom(all).map((move) => move.name), ["Slow dance", "Stop"]);
+  assert.deepEqual(movesFrom([{ id: "w", what: scene({ moves: [{ name: "Stay", words: ["stay"], what: "", poses: [pose] }] }) }]).map((move) => move.name), ["Stay"]);
 });
