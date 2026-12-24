@@ -106,7 +106,7 @@ class Person {
 
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
   setLook(look) {
-    const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours } };
+    const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours }, show: { ...look?.show } };
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.skin.userData.u.makeup.value = Math.min(1, Math.max(0, +L.makeup || 0)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, shoes: L.wear.shoes, necklace: L.wear.necklace === "chain" ? "necklace" : "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then((g) => [slot, key, g]).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
@@ -119,7 +119,7 @@ class Person {
       }
       this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .95; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0; if (lift !== (this.figure.lift ?? 0)) { this.figure.lift = lift; this.setShape(this.shape); }
-      this.#colour(); this.#cover(); this.#extras();
+      this.#colour(); this.#seen(); this.#cover(); this.#extras();
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
     });
   }
@@ -168,6 +168,12 @@ class Person {
       u.tint.value.set(hexOf(COLOURS, colours[slot], d.colours[slot])); u.tint2.value.set(colours[slot + "2"] ? hexOf(COLOURS, colours[slot + "2"], "white") : m.trim ?? "#e9e5dc"); u.tint3.value.set(m.hard ?? "#d8d2c4");
     }
   }
+  /** How much of a garment is seen, 0..1 (look.show, "all clothes to have a visibility from 0 to 100"): what is seen through is no cover, so the skin and the
+      underwear beneath it are drawn. The underwear itself is always whole. */
+  #shown(slot) { const v = this.look.show?.[slot]; return slot === "under" || slot === "hair" || typeof v !== "number" ? 1 : Math.min(1, Math.max(0, v)); }
+  #seen() {
+    for (const [slot, w] of Object.entries(this.worn)) { const v = this.#shown(slot), through = v < 1; w.through = through; if (w.hair) continue; w.mesh.visible = v > .004; w.mesh.castShadow = v > .45; if (w.mat.transparent !== through) { w.mat.transparent = through; w.mat.needsUpdate = true; } w.mat.opacity = v; w.mesh.renderOrder = through ? { shoes: 1, bottom: 2, top: 3, onepiece: 3 }[slot] ?? 4 : 0; }
+  }
   #waist(w) { let m = -9; for (let i = 1; i < w.pos.length; i += 3) if (w.pos[i] > m) m = w.pos[i]; return m - .006; }
   /** How low a top hangs, all the way round. */
   #hem(d) {
@@ -178,11 +184,11 @@ class Person {
   }
   /** Skin under cloth is not drawn, so it can never come through. */
   #cover() {
-    const d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1);
-    for (const w of Object.values(this.worn)) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7))) hide[i] = 1; }
+    const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1);
+    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7))) hide[i] = 1; }
     // skin just under an edge of cloth is still drawn, but drawn in a little, so that no bend brings it through
     const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
-    for (const w of Object.values(this.worn)) { const c = w.data.tuck; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
+    for (const w of whole) { const c = w.data.tuck; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
     tuck.needsUpdate = true;
     const out = [];
     if (this.lib.light && d.bodyL) {
@@ -191,17 +197,17 @@ class Person {
     } else for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) out.push(all[i]);
     this.body.geometry.setIndex(attr(Uint16Array.from(out), 1));
     // what is well under a jumper's hem is not drawn either, so trousers never come through a top
-    const { top, bottom } = this.worn, tucked = top && bottom?.lap;
+    const { top, bottom } = this.worn, tucked = top && bottom?.lap && !bottom.through;
     if (top) top.mat.userData.u.cutY.value = tucked ? this.#waist(bottom) : -9;   // a top is tucked into a skirt
     if (bottom) {
-      const d2 = bottom.data, I = this.lib.light ? d2.L : d2.I, hem = top && !tucked && this.#hem(top.data), keep = [], P = d2.pos, V = d2.V;
+      const d2 = bottom.data, I = this.lib.light ? d2.L : d2.I, hem = top && !top.through && !tucked && this.#hem(top.data), keep = [], P = d2.pos, V = d2.V;
       const over = (v) => { const p = V[v] * 3, a = (Math.atan2(P[p], P[p + 2]) / 6.2831853 + .5) * 48; return P[p + 1] > hem[Math.floor(a) % 48] * (1 - a % 1) + hem[(Math.floor(a) + 1) % 48] * (a % 1) + .008; };
       for (let i = 0; i < I.length; i += 3) if (!hem || !over(I[i]) || !over(I[i + 1]) || !over(I[i + 2])) keep.push(I[i], I[i + 1], I[i + 2]);
       bottom.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1));
     }
     const under = this.worn.under;
     if (under) { // whatever clothes do not cover, the underwear does: it is only left out where cloth lies over it
-      const D = under.data, full = D.I, over = Object.values(this.worn).map((w) => w.data["u_" + under.key]).filter(Boolean), keep = [], shows = new Uint8Array(D.V.length);
+      const D = under.data, full = D.I, over = whole.map((w) => w.data["u_" + under.key]).filter(Boolean), keep = [], shows = new Uint8Array(D.V.length);
       for (let i = 0, t = 0; i < full.length; i += 3, t++) if (!over.some((c) => c[t >> 3] & (1 << (t & 7)))) { shows[full[i]] = shows[full[i + 1]] = shows[full[i + 2]] = 1; if (!this.lib.light) keep.push(full[i], full[i + 1], full[i + 2]); }
       if (this.lib.light) for (let i = 0; i < D.L.length; i += 3) if (shows[D.L[i]] || shows[D.L[i + 1]] || shows[D.L[i + 2]]) keep.push(D.L[i], D.L[i + 1], D.L[i + 2]);
       under.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1)); under.mesh.visible = keep.length > 0;
