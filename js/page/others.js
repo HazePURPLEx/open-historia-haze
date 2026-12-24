@@ -67,3 +67,9 @@ export const putWith = (s, id, w, whom) => {
 };
 // What comes from a file or an older scene, made sound: a pair that is missing something is left out.
 export const soundMore = (o, person, pose) => { const out = {}; for (const [id, v] of Object.entries(o || {}).slice(0, MOST)) if (/^[1-9]$/.test(id) && v?.people) out[id] = { people: { him: person(v.people.him), her: person(v.people.her) } }; void pose; return out; };
+
+// A scene his game plays with more women in it than the move was made for: those it has take the places in turn, and whoever is left stands near by.
+// `others`: [{ shape, look }], the women besides the one in front. Changes the scene and gives it back.
+export const joinedBy = (s, others, blank, free = () => true) => {
+  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else addOne(s, "her", who, blank, free); }); return s;
+};
