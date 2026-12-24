@@ -57,14 +57,14 @@ let pack = null;
 export const loadMuscles = (base, onBytes) => pack ??= openPack(base.replace(/\/?$/, "/") + "muscles.bin", onBytes).catch((e) => { pack = null; throw e; });
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), soft = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const CELL = .03, SPAN = 128, cellOf = (x, y, z) => (Math.floor(x / CELL) + 8) + SPAN * (Math.floor(y / CELL) + 8 + SPAN * (Math.floor(z / CELL) + 32));
+const CELL = .02, FULL = 9, SPAN = 128, cellOf = (x, y, z) => (Math.floor(x / CELL) + 8) + SPAN * (Math.floor(y / CELL) + 8 + SPAN * (Math.floor(z / CELL) + 32));
 
 /** Their own skin (and what is worn last of all, where the skin stops), the left half of it, in a grid to look things up in. */
 const skinOf = (person) => {
   const P = [], N = [], SI = [], SW = [], cells = new Map(), names = person.skeleton.bones.map((b) => b.name), add = (m) => {
     if (!m?.geometry) return; const g = m.geometry.attributes, p = g.position, n = g.normal, si = g.skinIndex, sw = g.skinWeight, to = m.skeleton === person.skeleton ? null : m.skeleton.bones.map((b) => names.indexOf(b.name));
     const hem = m === person.worn?.under?.mesh, hip = person.rest["upperleg01.L"].head;   // (a hem's own edge faces along the skin, not away from it)
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < -.012) continue; const y = p.getY(i), z = p.getZ(i); if (hem) { const a = y < hip[1] ? x - hip[0] : x, b = z - hip[2]; if (a * n.getX(i) + b * n.getZ(i) < .55 * Math.hypot(a, b)) continue; } const k = P.length / 3; P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); for (let c = 0; c < 4; c++) { const b = si.getComponent(i, c); SI.push(to ? to[b] : b); SW.push(sw.getComponent(i, c)); } const at = cellOf(x, y, z), l = cells.get(at); if (l) l.push(k); else cells.set(at, [k]); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < -.05) continue; const y = p.getY(i), z = p.getZ(i); if (hem) { const a = y < hip[1] ? x - hip[0] : x, b = z - hip[2]; if (a * n.getX(i) + b * n.getZ(i) < .55 * Math.hypot(a, b)) continue; } const cell = cellOf(x, y, z), l = cells.get(cell); if (l && l.length >= FULL) continue; const k = P.length / 3; P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); for (let c = 0; c < 4; c++) { const b = si.getComponent(i, c); SI.push(to ? to[b] : b); SW.push(sw.getComponent(i, c)); } if (l) l.push(k); else cells.set(cell, [k]); }
   };
   add(person.body); add(person.head); add(person.worn?.under?.mesh); return { P, N, SI, SW, cells, names };
 };
@@ -78,23 +78,29 @@ export const fitMuscles = (data, F, person, airOf) => {
     P[i * 3] = Math.max(0, a); P[i * 3 + 1] = b; P[i * 3 + 2] = c; const l = 1 / (Math.hypot(d - a, e - b, f - c) || 1); N[i * 3] = (d - a) * l; N[i * 3 + 1] = (e - b) * l; N[i * 3 + 2] = (f - c) * l;
   }
   // under the skin: how deep each point lies, and how deep the outermost one near it
-  const near = [], look = (x, y, z, out) => { out.length = 0; const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL); for (let r = 1; r <= 3; r++) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) < r) continue; const l = S.cells.get((cx + a + 8) + SPAN * (cy + b + 8 + SPAN * (cz + c + 32))); if (l) for (const k of l) out.push(k); } if (out.length > 5) return; } };
+  const known = new Map(), look = (x, y, z) => { // the points of the skin about a place; the same for all in one cell
+    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL), at = (cx + 8) + SPAN * (cy + 8 + SPAN * (cz + 32)); let out = known.get(at); if (out) return out; out = [];
+    for (let r = 1; r <= 5; r++) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) < r) continue; const l = S.cells.get(at + a + SPAN * (b + SPAN * c)); if (l) for (const k of l) out.push(k); } if (out.length > 5) break; }
+    known.set(at, out = Int32Array.from(out)); return out;
+  };
   const s = S.P.length / 3, least = new Float32Array(s).fill(9), D = new Float32Array(n), M = new Float32Array(n * 3), one = new Int32Array(n), SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4), sum = new Float32Array(S.names.length), used = [];
   for (let i = 0; i < n; i++) {
-    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; look(x, y, z, near); let best = 9, at = 0; for (const k of near) { const d = (S.P[k * 3] - x) ** 2 + (S.P[k * 3 + 1] - y) ** 2 + (S.P[k * 3 + 2] - z) ** 2; if (d < best) { best = d; at = k; } }
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const near = look(x, y, z); let best = 9, at = 0; for (const k of near) { const d = (S.P[k * 3] - x) ** 2 + (S.P[k * 3 + 1] - y) ** 2 + (S.P[k * 3 + 2] - z) ** 2; if (d < best) { best = d; at = k; } }
     const wide = 1 / (2 * (.007 + .35 * Math.sqrt(best)) ** 2); let px = 0, py = 0, pz = 0, mx = 0, my = 0, mz = 0, t = 0; used.length = 0;
     for (const k of near) { const d = (S.P[k * 3] - x) ** 2 + (S.P[k * 3 + 1] - y) ** 2 + (S.P[k * 3 + 2] - z) ** 2, g = Math.exp((best - d) * wide); if (g < .02) continue; px += S.P[k * 3] * g; py += S.P[k * 3 + 1] * g; pz += S.P[k * 3 + 2] * g; mx += S.N[k * 3] * g; my += S.N[k * 3 + 1] * g; mz += S.N[k * 3 + 2] * g; t += g; for (let c = 0; c < 4; c++) { const e = S.SW[k * 4 + c] * g; if (!e) continue; const b = S.SI[k * 4 + c]; if (!sum[b]) used.push(b); sum[b] += e; } }
     const l = 1 / (Math.hypot(mx, my, mz) || 1); mx *= l; my *= l; mz *= l; M[i * 3] = mx; M[i * 3 + 1] = my; M[i * 3 + 2] = mz; one[i] = at; D[i] = (px / t - x) * mx + (py / t - y) * my + (pz / t - z) * mz; if (D[i] < least[at]) least[at] = D[i];
     used.sort((a, b) => sum[b] - sum[a]); let all = 0; for (let c = 0; c < Math.min(4, used.length); c++) all += sum[used[c]]; for (let c = 0; c < Math.min(4, used.length); c++) { SI[i * 4 + c] = used[c]; SW[i * 4 + c] = sum[used[c]] / all; } for (const b of used) sum[b] = 0;
   }
-  const low = new Float32Array(s).fill(9); for (let k = 0; k < s; k++) { look(S.P[k * 3], S.P[k * 3 + 1], S.P[k * 3 + 2], near); let m = 9; for (const j of near) if (least[j] < m && (S.P[k * 3] - S.P[j * 3]) ** 2 + (S.P[k * 3 + 1] - S.P[j * 3 + 1]) ** 2 + (S.P[k * 3 + 2] - S.P[j * 3 + 2]) ** 2 < .016 ** 2 && S.N[k * 3] * S.N[j * 3] + S.N[k * 3 + 1] * S.N[j * 3 + 1] + S.N[k * 3 + 2] * S.N[j * 3 + 2] > .2) m = least[j]; low[k] = m; }
+  const low = new Float32Array(s).fill(9); for (let k = 0; k < s; k++) { const near = look(S.P[k * 3], S.P[k * 3 + 1], S.P[k * 3 + 2]); let m = 9; for (const j of near) if (least[j] < m && (S.P[k * 3] - S.P[j * 3]) ** 2 + (S.P[k * 3 + 1] - S.P[j * 3 + 1]) ** 2 + (S.P[k * 3 + 2] - S.P[j * 3 + 2]) ** 2 < .016 ** 2 && S.N[k * 3] * S.N[j * 3] + S.N[k * 3 + 1] * S.N[j * 3 + 1] + S.N[k * 3 + 2] * S.N[j * 3 + 2] > .2) m = least[j]; low[k] = m; }
   const shape = person.shape || {}, heavy = clamp(shape.weight || 0, -1, 1), strong = clamp(shape.muscle || 0, -1, 1), face = (y) => soft(1.42 * F.k, 1.47 * F.k, y), rest = person.rest, chestY = rest["spine01"].head[1];
   for (let i = 0; i < n; i++) {
-    const k0 = one[i]; look(S.P[k0 * 3], S.P[k0 * 3 + 1], S.P[k0 * 3 + 2], near); let e = 0, t = 0; const x = P[i * 3] + M[i * 3] * D[i], y = P[i * 3 + 1] + M[i * 3 + 1] * D[i], z = P[i * 3 + 2] + M[i * 3 + 2] * D[i]; for (const k of near) { if (low[k] > 8) continue; const d = (S.P[k * 3] - x) ** 2 + (S.P[k * 3 + 1] - y) ** 2 + (S.P[k * 3 + 2] - z) ** 2, g = Math.exp(-d / (2 * .013 ** 2)); e += low[k] * g; t += g; }
-    const E = t > 1e-6 ? e / t : D[i], f = face(P[i * 3 + 1]), bust = her ? soft(.16, .05, Math.abs(y - chestY)) * soft(.02, .07, z) * (1 - f) : 0, fat = (.0035 + (her ? .0025 : 0) + Math.max(0, heavy) * .007 - Math.max(0, strong) * .0012) * (1 - f) + .0022 * f, most = (her ? .010 : .014) * (1 - f) * (1 - bust * .8) + .004 * f + Math.max(0, strong) * .008;
-    const by = clamp(E - fat, -.045, most), deep = Math.max(.03, 1.3 * Math.abs(by)), go = by * Math.exp(-Math.max(0, D[i] - E) / deep); P[i * 3] = Math.max(0, P[i * 3] + M[i * 3] * go); P[i * 3 + 1] += M[i * 3 + 1] * go; P[i * 3 + 2] += M[i * 3 + 2] * go;
+    const k0 = one[i], near = look(S.P[k0 * 3], S.P[k0 * 3 + 1], S.P[k0 * 3 + 2]); let e = 0, t = 0; const x = P[i * 3] + M[i * 3] * D[i], y = P[i * 3 + 1] + M[i * 3 + 1] * D[i], z = P[i * 3 + 2] + M[i * 3 + 2] * D[i]; for (const k of near) { if (low[k] > 8) continue; const d = (S.P[k * 3] - x) ** 2 + (S.P[k * 3 + 1] - y) ** 2 + (S.P[k * 3 + 2] - z) ** 2, g = Math.exp(-d / (2 * .013 ** 2)); e += low[k] * g; t += g; }
+    const E = t > 1e-6 ? e / t : D[i], f = face(P[i * 3 + 1]), bust = her ? soft(.16, .05, Math.abs(y - chestY)) * soft(.02, .07, z) * (1 - f) : 0, fat = (.0035 + (her ? .0025 : 0) + Math.max(0, heavy) * .007 - Math.max(0, strong) * .0012) * (1 - f) + .0022 * f, belly = soft(.02, .06, z) * soft(chestY - .02, chestY - .14, y) * soft(rest["upperleg01.L"].head[1] - .06, rest["upperleg01.L"].head[1] + .02, y), most = ((her ? .016 : .026) + (Math.max(0, heavy) + Math.max(0, shape.stomach || 0)) * .045 * belly) * (1 - f) * (1 - bust * .8) + .004 * f + Math.max(0, strong) * .008;
+    const by = clamp(E - fat, -.045, most), deep = Math.max(.03, 1.3 * Math.abs(by)), go = by * Math.exp(-Math.max(0, D[i] - E) / deep); P[i * 3] = Math.max(0, P[i * 3] + M[i * 3] * go * soft(0, .03, P[i * 3])); P[i * 3 + 1] += M[i * 3 + 1] * go; P[i * 3 + 2] += M[i * 3 + 2] * go; D[i] -= go;
   }
-  return { n, P, N, A, J, SI, SW, tri, strand, open, tendon, parts: meta.parts, names: S.names, swap: S.names.map((m) => { const o = S.names.indexOf(m.replace(/\.(L|R)$/, (q) => (q === ".L" ? ".R" : ".L"))); return o < 0 ? S.names.indexOf(m) : o; }) };
+  // how deep the outermost muscle lies under each point of the skin, for the flesh behind it all; -1 where there is none
+  least.fill(9); for (let i = 0; i < n; i++) if (D[i] < least[one[i]]) least[one[i]] = D[i]; const q = person.body.geometry.attributes.position, under_ = new Float32Array(q.count); for (let i = 0; i < q.count; i++) { const x = Math.abs(q.getX(i)), y = q.getY(i), z = q.getZ(i); const near = look(x, y, z); let e = 0, t = 0; for (const j of near) { if (least[j] > 8) continue; const g = Math.exp(-((S.P[j * 3] - x) ** 2 + (S.P[j * 3 + 1] - y) ** 2 + (S.P[j * 3 + 2] - z) ** 2) / (2 * .014 ** 2)); e += least[j] * g; t += g; } under_[i] = t > .15 ? Math.max(0, e / t) + .012 : -1; }
+  return { under_, n, P, N, A, J, SI, SW, tri, strand, open, tendon, parts: meta.parts, names: S.names, swap: S.names.map((m) => { const o = S.names.indexOf(m.replace(/\.(L|R)$/, (q) => (q === ".L" ? ".R" : ".L"))); return o < 0 ? S.names.indexOf(m) : o; }) };
 };
 
 /** Its geometry, both sides: all of it but what is gone, cut clean, or only what is in a part (`part`: { has, size, move, index }). `line` is how far inside
@@ -119,13 +125,14 @@ export const muscleGeometry = (fit, there, part = null, line = null) => {
 export const CORE = { vertex: /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
+attribute float lies;
 void main() {
   #include <skinbase_vertex>
   vec3 objectNormal = normal;
   #include <skinnormal_vertex>
-  vec3 transformed = position - normalize(normal) * .017;
+  vec3 transformed = position - normalize(normal) * lies;
   #include <skinning_vertex>
-  vec4 at = modelViewMatrix * vec4(transformed, 1.), far; gl_Position = projectionMatrix * at; far = projectionMatrix * vec4(at.xyz * (1. + .022 / length(at.xyz)), 1.); gl_Position.z = far.z / far.w * gl_Position.w;
+  vec4 at = modelViewMatrix * vec4(transformed, 1.), far; gl_Position = projectionMatrix * at; far = projectionMatrix * vec4(at.xyz * (1. + .030 / length(at.xyz)), 1.); gl_Position.z = far.z / far.w * gl_Position.w;
 }`, fragment: /* glsl */`
 uniform float show, amount; void main() { gl_FragColor = vec4(.050, .009, .007, show * amount); 
   #include <colorspace_fragment>
