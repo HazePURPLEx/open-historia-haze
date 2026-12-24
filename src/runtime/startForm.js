@@ -209,7 +209,8 @@ export const startFormLines = (form, values) => {
 const FILED = "\nAlready filed by the game from this form (do not write these again):\n";
 export const startFormFiledNote = (lines) => (lines.length ? `${FILED}${lines.join("\n")}` : "");
 // His own message as he sees it: what he answered, without the note to the Advisor under it, which was record lines (B-93, 2026-12-24).
-export const withoutFiledNote = (text) => String(text ?? "").split(FILED)[0];
+// (Nor the tag the message begins with, "[NEW LIFE]", which is the Advisor's too.)
+export const withoutFiledNote = (text) => { const [said, filed] = String(text ?? "").split(FILED); return filed === undefined ? said : said.replace(/^\[[A-Z ]+\]\n/, ""); };
 
 // The stats a form may preset: all of his, but the ones his Household counts (its Brides, Children and Partners
 // stats, runtime/household.js withHouseholdStats), which a [STATS] line never sets (runtime/person.js).

@@ -32,6 +32,7 @@ test("B-93: the record lines under his answers go to the Advisor and aren't show
   const sent = `Your start\nBorn: 5 March 1994${startFormFiledNote(["[CIRCLE] add | name: Martin", "[CASH] set | 60"])}`;
   assert.match(sent, /\n\nAlready filed|\nAlready filed/);
   assert.equal(withoutFiledNote(sent), "Your start\nBorn: 5 March 1994");
+  assert.equal(withoutFiledNote(`[NEW LIFE]\nBorn: 5 March 1994${startFormFiledNote(["[CASH] set | 60"])}`), "Born: 5 March 1994");
   assert.equal(withoutFiledNote("How is everyone?"), "How is everyone?");
   assert.equal(startFormFiledNote([]), "");
 });
