@@ -20,7 +20,7 @@ export class Pair {
   constructor() {
     this.b = [new Body("him"), new Body("her")]; this.ground = () => 0; this.base = [new Float64Array(SIZE), new Float64Array(SIZE)];
     this.look = [{ eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }, { eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }]; this.camera = v3(0, 1.5, 4); this.eyes = [[0, 0], [0, 0]];
-    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
+    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.pushed = [[v3(), v3()], [v3(), v3()]]; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
   }
 
   // ── one line of the sum: how a place on a body moves when each part of it gives ──
@@ -148,7 +148,8 @@ export class Pair {
     addMul(to, pb, t5, thick); addMul(to, to, t6, -B.a[k].handLong * (style === "palm" ? .72 : .8)); mul(t5, t5, -1); axes(q1, t6, t5); qmul(q, q1, B.a[k].bh);
   }
   // A loose hand never ends up inside the other one, nor in themselves.
-  clearOf(b, k, to) { for (let o = 0; o < 2; o += 1) { const B = this.b[o]; if (o !== b && !this.together) continue; for (let i = 0; i < (o === b ? 4 : 6); i += 1) { const s = B.solids[i]; sub(t2, to, s.c); const d = len(t2) || 1e-5; mul(t2, t2, 1 / d); const need = radius(B, s, t2) + .035, r = hinge(need - d, .015); if (r > 0) addMul(to, to, t2, r); } } }
+  clearOf(b, k, to) { if (this.track && !this.track.look) { add(to, to, this.track.clear[b][k]); return; } const was = put(t7, to); this.push2(b, k, to); sub(this.pushed[b][k], to, was); }
+  push2(b, k, to) { for (let o = 0; o < 2; o += 1) { const B = this.b[o]; if (o !== b && !this.together) continue; for (let i = 0; i < (o === b ? 4 : 6); i += 1) { const s = B.solids[i]; sub(t2, to, s.c); const d = len(t2) || 1e-5; mul(t2, t2, 1 / d); const need = radius(B, s, t2) + .035, r = hinge(need - d, .015); if (r > 0) addMul(to, to, t2, r); } } }
   inside(b, k, o, own) { // how far this arm is in either of them, with the elbow swung by `o`
     const B = this.b[b], c = B.circle[k], C = Math.cos(o), S = Math.sin(o), e = t3, sh = B.P[B.a[k].ids[2]]; for (let i = 0; i < 3; i += 1) e[i] = c.c[i] + (c.u[i] * C + c.v[i] * S) * c.r; let sum = 0;
     for (let who = 0; who < 2; who += 1) { if (who !== b && !this.together) continue; const O = this.b[who], self = who === b; for (let i = 0; i < (self ? 3 : 6); i += 1) { const s = O.solids[i]; for (let j = self ? 1 : 0; j < 5; j += 1) { if (j < 2) lerp(t4, sh, e, .5 + j * .25); else if (j === 2) put(t4, e); else lerp(t4, e, c.end, (j - 2) * .3); sub(t5, t4, s.c); const d = len(t5) || 1e-5, r0 = Math.max(s.a, s.b, s.v) + .05; if (d > r0) continue; mul(t5, t5, 1 / d); const p = hinge(radius(O, s, t5) * (self ? .9 : .97) + (j < 3 ? .042 : .032) - d, .012); sum += p * p * (self ? .5 : 1); } } } void own; return sum; }
