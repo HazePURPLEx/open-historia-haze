@@ -6,8 +6,10 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { reachedHer } from "../../runtime/reachedHer.js";
+import { withRestPlayed } from "../../runtime/restOfNight.js";
 import { nightEnds, nightOf } from "../../runtime/sceneNight.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { wasPlayedOut } from "./sceneOpen.js";
 import { NightEnding } from "./night/Ending.jsx";
 import { cardSaid } from "./night/nightView.js";
 
@@ -38,7 +40,8 @@ const selectWorld = (world) => world ?? null;
 // `scene`: the night as it stood when he ended it (world.scene); `writing`: it is still being saved or written up; `text`: the write-up so far.
 export const SceneEnding = ({ scene, writing = false, text = "", player = "", onClose }) => {
   const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), shut = React.useRef(onClose); shut.current = onClose;
-  const [was] = React.useState(() => ({ world, night: nightOf(world, scene, { date }), ends: nightEnds(world, scene, { date }), reached: reachedHer(world?.household, scene) })), [cells, setCells] = React.useState(Boolean(was.reached));
+  // (With the rest of it, where he had it played out: the same beats the game settles it by.)
+  const [was] = React.useState(() => { const whole = wasPlayedOut(scene.id) ? withRestPlayed(world, scene, { date }).scene : scene; return { world, night: nightOf(world, whole, { date }), ends: nightEnds(world, whole, { date }), reached: reachedHer(world?.household, whole) }; }), [cells, setCells] = React.useState(Boolean(was.reached));
   // Saved once the scene is off his world; its card is there then, plain at first, and the written one in its place (AI/gameplay.js endScene).
   const saved = Boolean(world) && world.scene?.id !== scene.id, card = world?.pendingSceneCompletion, mine = card?.id === `scene-${scene.id}` ? card : null, plain = React.useRef(null), [written, setWritten] = React.useState("");
   React.useEffect(() => { if (!mine) return; if (!plain.current) plain.current = mine; else if (mine.at !== plain.current.at) setWritten(cardSaid(mine.text)); }, [mine]);

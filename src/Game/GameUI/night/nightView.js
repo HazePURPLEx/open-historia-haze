@@ -1,6 +1,8 @@
 /*! Open Historia — what the scene screen shows of a night, in its words © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Between the night's sums (runtime/sceneNight.js, which work out every number) and the screen's parts (this folder), which only draw them. The words here
 // are the screen's own: plain, never the story's. Pure, and runs in bare node.
+import { withRestPlayed } from "../../../runtime/restOfNight.js";
+import { nightOf } from "../../../runtime/sceneNight.js";
 import { herOnRecord, moveAlone } from "../../../runtime/scene.js";
 import { CLOSENESS_AT, CLOSENESS_LABEL, NIGHT_PACES, PACE_LABEL, CLOSENESS as HOW_CLOSE } from "../../../runtime/nightSums.js";
 import { stageOf } from "../../../runtime/household.js";
@@ -51,7 +53,7 @@ export const wholeNight = (night, names = []) => {
 };
 
 // "25%, pregnancy risk 17%", or why there is none.
-const NO_RISK = Object.freeze({ condom: "he's wearing a condom, so it stays empty", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting", days: "it isn't one of her days, so there's no risk" });
+const NO_RISK = Object.freeze({ condom: "he's wearing a condom, so nothing is added", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting", days: "it isn't one of her days, so there's no risk" });
 export const fillSaid = (fill) => {
   const at = whole(fill?.at), why = NO_RISK[fill?.why] || "";
   return !at ? "Empty" : `${at}%, ${why || `pregnancy risk ${whole(fill?.risk)}%`}`;
@@ -88,3 +90,13 @@ export const nightChanged = (night, ends, { before = null, after = null, inches 
 };
 // What he reads of the night's card (AI/gameplay.js endScene): the words, the counts and a new best, and none of the lines under them that the game files it by.
 export const cardSaid = (text) => String(text || "").split(/^\[NIGHT REPORT\]/m)[0].trim();
+// What "Play the rest of the night" comes to, said beside it before he presses it: who finishes, where he does, and the chance of a child after it, by the very
+// function that settles it (runtime/restOfNight.js) and the bars' own sum.
+const REST_WHERE = Object.freeze({ inside: ["inside her", "inside "], anal: ["inside her, anal", "anal, with "], swallowed: ["and she swallows", "in the mouth of "], elsewhere: ["not inside her", "not inside "] });
+export const restSaid = (world, scene, { date = "" } = {}) => {
+  const now = list(scene?.beats).length, then = now ? withRestPlayed(world, scene, { date }).scene : null, more = list(then?.beats).slice(now), his = more.at(-1);
+  if (!his) return "The rest of the night: nothing more will happen.";
+  const several = list(then.with).length > 1, first = (name) => name.split(" ")[0], theirs = more.flatMap((beat) => list(beat.came)).filter((name) => name !== "Him"), fill = nightOf(world, then, { date }).fill[his.how.whom], [alone, among] = REST_WHERE[his.how.where] || REST_WHERE.elsewhere;
+  const who = !several ? "she finishes, then you do" : theirs.length === 1 ? `${first(theirs[0])} finishes, then you do` : `${theirs.slice(0, -1).map(first).join(", ")} and ${first(theirs.at(-1) || "")} finish, then you do`;
+  return `The rest of the night: ${theirs.length ? who : "you finish"}, ${several ? `${among}${first(his.how.whom)}` : alone}. ${NO_RISK[fill?.why] ? `${capital(NO_RISK[fill.why])}.` : `Pregnancy risk ${whole(fill?.risk)}%.`}`;
+};
