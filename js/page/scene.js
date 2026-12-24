@@ -1,0 +1,50 @@
+// What is being made: a scene is a place set out, two people, and moves in a row; a move is poses in a row, with the words that set it off.
+// Pure. Everything read from a saved list, a file or a draft comes through `soundScene`, so a broken or older one opens as far as it can.
+import { cleanWords } from "./words.js";
+export const WHO = ["him", "her"];
+export const thing = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : null), line = (v, long) => String(typeof v === "string" || typeof v === "number" ? v : "").replace(/\s+/g, " ").trim().slice(0, long);
+const num = (v, least, most, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(most, Math.max(least, v)) : or);
+export const copy = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
+export const round = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v)));
+export const TIME = [.1, 30], HOLD = [0, 60], PACES = [["Quick", .5], ["Easy", 1.2], ["Slow", 2.4], ["Very slow", 4.5]], STAYS = [["No", 0], ["A moment", .6], ["A while", 2], ["Long", 5]];
+export const paceOf = (s) => PACES.reduce((best, p) => (Math.abs(Math.log(p[1] / s)) < Math.abs(Math.log(best[1] / s)) ? p : best))[0];
+export const secs = (s) => `${Number(s.toFixed(1))} s`;
+
+const soundPose = (p) => (thing(p) && thing(p.him) && thing(p.her) ? { ...p, time: num(p.time, ...TIME, 1.2), hold: num(p.hold, ...HOLD, 0), links: Array.isArray(p.links) ? p.links.filter(thing) : [] } : null);
+export const soundMove = (m) => { const o = thing(m), poses = (Array.isArray(o?.poses) ? o.poses : []).map(soundPose).filter(Boolean); if (!poses.length) return null; return { ...o, v: 1, name: line(o.name, 60) || "Move", words: cleanWords(o.words), what: line(o.what, 200), poses, loop: o.loop !== false }; };
+export const soundPerson = (p) => ({ shape: thing(p?.shape) ? Object.fromEntries(Object.entries(p.shape).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {}, look: thing(p?.look) || {}, ...(line(p?.name, 60) ? { name: line(p.name, 60) } : {}), ...(line(p?.npc, 80) ? { npc: line(p.npc, 80) } : {}) });
+const soundThings = (list) => (Array.isArray(list) ? list.filter((f) => thing(f) && f.id !== undefined).map((f) => ({ ...f, x: num(f.x, -9, 9, 0), z: num(f.z, -9, 9, 0), yaw: num(f.yaw, -1e4, 1e4, 0), away: Boolean(f.away) })) : null);
+export const soundScene = (raw, places = null) => {
+  const o = thing(raw); if (!o) return null;
+  // One move on its own (as a file, or as an animation was first saved) is a scene with one move in it.
+  const moves = (Array.isArray(o.moves) ? o.moves : Array.isArray(o.poses) ? [o] : []).map(soundMove).filter(Boolean); if (!moves.length) return null;
+  const place = typeof o.place === "string" && (!places || places.includes(o.place)) ? o.place : "living";
+  return { v: 1, name: line(o.name, 60), place, furniture: soundThings(o.furniture), people: { him: soundPerson(o.people?.him), her: soundPerson(o.people?.her) }, moves: moves.map((m) => { const { people, furniture, ...rest } = m; return rest; }) };
+};
+// The other way: one move with everything it needs, as the game will be given it.
+export const moveAlone = (scene, i) => ({ ...copy(scene.moves[i]), place: scene.place, furniture: copy(scene.furniture), people: copy(scene.people) });
+
+// When everything happens in a move: they are at pose i from `at[i]`, stay `hold`, and are `time` on the way to the next. The way from the
+// last back to the first is only there when it goes round.
+export const clockOf = (move) => {
+  const n = move.poses.length, goes = move.loop !== false && n > 1, at = []; let t = 0;
+  move.poses.forEach((p, i) => { at.push(t); t += p.hold + (i < n - 1 || goes ? p.time : 0); });
+  const length = t;
+  return {
+    at, length, goes,
+    where(time) { let s = goes && length > 0 ? ((time % length) + length) % length : Math.min(length, Math.max(0, time)), i = n - 1; while (i > 0 && at[i] > s + 1e-9) i -= 1; s -= at[i]; const { hold, time: go } = move.poses[i]; return s <= hold + 1e-9 || (i === n - 1 && !goes) ? { from: i, to: i, u: 0 } : { from: i, to: (i + 1) % n, u: Math.min(1, (s - hold) / go) }; },
+    when(from, u) { const i = Math.max(0, Math.min(n - 1, from)), last = i === n - 1 && !goes; return at[i] + (u > 0 && !last ? move.poses[i].hold + u * move.poses[i].time : 0); },
+  };
+};
+// Undo: whole snapshots, as text, as many as fit.
+export const createPast = (most = 24e6) => {
+  let back = [], on = []; const trim = () => { let size = 0; for (let i = back.length - 1; i >= 0; i -= 1) { size += back[i].length; if (size > most || back.length - i > 200) { back = back.slice(i + 1); break; } } };
+  return {
+    keep(now) { if (back.at(-1) !== now) back.push(now); on = []; trim(); },
+    undo(now) { while (back.at(-1) === now) back.pop(); const was = back.pop(); if (was === undefined) return null; on.push(now); return was; },
+    redo(now) { const next = on.pop(); if (next === undefined) return null; back.push(now); return next; },
+    // The last snapshot wasn't needed after all: nothing changed.
+    drop() { back.pop(); },
+    get back() { return back.length > 0; }, get on() { return on.length > 0; },
+  };
+};
