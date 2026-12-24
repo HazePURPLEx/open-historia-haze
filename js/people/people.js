@@ -19,11 +19,11 @@ class Person {
     meta.parents.forEach((p, i) => (p < 0 ? root : list[p]).add(list[i]));
     this.skeleton = new PeopleSkeleton(list, list.map(() => new Matrix4()));
     this.meshes = []; this.worn = {}; this.settled = Promise.resolve();
-    this.skin = skinMaterial(lib.skin[who]); this.lash = lashMaterial(); this.eyeMat = eyeMaterial();
+    this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u); this.lash = lashMaterial(); this.eyeMat = eyeMaterial();
     // head, with the face's movements
     const head = this.head = this.#mesh(data.headI, data.headV, this.skin);
     const uv = Float32Array.from(data.headUv, (v) => v / 65535); head.geometry.setAttribute("uv", attr(uv, 2)); head.geometry.setAttribute("part", attr(data.headPart, 1, true)); head.geometry.setAttribute("scalpy", attr(data.headScalp, 1, true));
-    const body = this.body = this.#mesh(data.bodyI, data.bodyV, this.skin); body.geometry.setAttribute("uv", attr(Float32Array.from(data.bodyUv, (v) => v / 65535), 2)); body.geometry.setAttribute("part", attr(new Uint8Array(data.bodyV.length), 1, true)); body.geometry.setAttribute("scalpy", attr(new Uint8Array(data.bodyV.length), 1, true));
+    const body = this.body = this.#mesh(data.bodyI, data.bodyV, this.bodySkin); body.geometry.setAttribute("uv", attr(Float32Array.from(data.bodyUv, (v) => v / 65535), 2)); body.geometry.setAttribute("part", attr(new Uint8Array(data.bodyV.length), 1, true)); body.geometry.setAttribute("scalpy", attr(new Uint8Array(data.bodyV.length), 1, true));
     const lash = this.lashes = this.#mesh(data.lashI, data.lashV, this.lash); lash.geometry.setAttribute("uv", attr(Float32Array.from(data.lashUv, (v) => v / 65535), 2)); lash.castShadow = false;
     for (const m of [head, lash]) this.#faces(m, m === head ? data.headV : data.lashV);
     // eyes
@@ -57,7 +57,9 @@ class Person {
     const f = this.figure; f.set(shape); this.shape = { ...shape };
     for (const m of [this.head, this.body, this.lashes]) this.#fill(m, f.pos, f.nor);
     for (const w of Object.values(this.worn)) this.#fit(w);
-    this.skin.userData.u.brow.value = 1 + .0 * (shape.browThickness ?? 0);
+    const w = f.want, lean = 1 - .55 * Math.max(0, w.weight) - .6 * Math.max(0, w.stomach);
+    this.bodySkin.userData.u.muscle.value.set(Math.max(0, (.42 + .75 * w.muscle) * lean + (this.who === "her" ? -.10 : 0)), Math.max(0, Math.min(1.35, (.18 + 1.05 * w.abs + .28 * w.muscle) * lean + (this.who === "her" ? -.08 : 0))));
+    this.skin.userData.u.brow.value = 1 + .45 * w.browThickness;
     const { bones, parents } = f.data.meta, J = f.joints; this.rest = {}; this.radii = {}; this.girth = f.girth; this.mouth = f.mouth; this.eyes = f.eyes;
     bones.forEach((n, i) => {
       const o = i * 6, p = parents[i] * 6, h = [J[o], J[o + 1], J[o + 2]]; this.rest[n] = { head: h, tail: [J[o + 3], J[o + 4], J[o + 5]] }; this.radii[n] = f.radii[i];
@@ -84,7 +86,9 @@ class Person {
         if (this.worn[slot]?.key === key) continue;
         this.#off(slot); if (g) this.#on(slot, key, g);
       }
-      this.skin.userData.u.scalp.value = L.hair === "none" ? .30 : .88; this.#colour(); this.#cover();
+      this.skin.userData.u.scalp.value = L.hair === "none" ? .30 : .88; // soles lift the whole person; the floor stays where it is
+      const lift = this.worn.shoes?.data.meta.lift ?? 0; if (lift !== (this.figure.lift ?? 0)) { this.figure.lift = lift; this.setShape(this.shape); }
+      this.#colour(); this.#cover();
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
     });
   }
@@ -133,10 +137,13 @@ class Person {
     }
     const under = this.worn.under; if (under) under.mesh.visible = !(this.worn.onepiece || (this.worn.bottom && this.worn.top));
   }
+  /** The skin's own material, so that added parts can match it; and a bone to hang them on. */
+  get skinMaterial() { return this.skin; }
+  anchor(bone) { return this.bones[bone]; }
   setFace(face) {
     const f = this.face; Object.assign(f, face); const get = (k) => Math.min(1, Math.max(0, f[k] || 0));
     FACE_KEYS.forEach((k, i) => { const v = get(k); this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; });
-    const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x, 0); this.eyeR.rotation.set(y, x, 0);
+    const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }
   /** Hair swings a little behind the head and hangs towards the floor however the head is turned. */
   update(dt = 0) {
@@ -152,7 +159,7 @@ class Person {
     }
     w.mat.userData.u.fall.value.copy(s.at);
   }
-  dispose() { this.gone = true; for (const s of Object.keys(this.worn)) this.#off(s); for (const m of this.meshes) m.geometry.dispose(); for (const m of [this.skin, this.lash, this.eyeMat]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
+  dispose() { this.gone = true; for (const s of Object.keys(this.worn)) this.#off(s); for (const m of this.meshes) m.geometry.dispose(); for (const m of [this.skin, this.bodySkin, this.lash, this.eyeMat]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
 }
 
 class People {
@@ -163,7 +170,8 @@ class People {
     [this.him, this.her] = await Promise.all([step(openPack(HERE + "him.bin", count)), step(openPack(HERE + "her.bin", count))]);
     const eye = this.eye = new SphereGeometry(1, 28, 20); eye.rotateX(Math.PI / 2);
     const p = eye.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z > 0 && r < .5) p.setZ(i, z + .055 * (1 - (r / .5) ** 2)); } eye.computeVertexNormals();
-    const a = this.#tex(flat(128, 128, 0, 0)), b = this.#tex(flat(128, 128, 255, 90)); this.skin = { him: { a, b }, her: { a, b } };
+const skin = async (who) => { const [a, b, c, m] = await Promise.all(["face", "face2", "skin", "muscle"].map((n) => openQuads(`${HERE}${who}.${n}.webp`, count))); return { a: this.#tex(picture(a.data, a.size)), b: this.#tex(picture(b.data, b.size)), c: this.#tex(picture(c.data, c.size)), m: this.#tex(picture(m.data, m.size)) }; };
+    const [sm, sf] = await Promise.all([skin("him"), skin("her")]); this.skin = { him: sm, her: sf };
     const [w, h] = await Promise.all([openQuads(HERE + "weave.webp", count), openQuads(HERE + "hair.webp", count)]);
     this.weave = this.#tex(picture(w.data, w.size)); this.strips = this.#tex(picture(h.data, h.size)); this.hairShadow = hairShadow(this.strips);
     return this;

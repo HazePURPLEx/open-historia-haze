@@ -44,7 +44,7 @@ export class Figure {
     const miss = want.height / 100 - (tall(data.pos) + tall(move)), e = meta.ends.findIndex((x) => x.k === "height" && x.s === (miss < 0 ? -1 : 1));
     const d = data[`m${e}d`], per = (d[meta.crown * 3 + 1] - d[meta.sole * 3 + 1]) * 1e-4;
     if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / per);
-    const drop = -(data.pos[meta.sole * 3 + 1] + move[meta.sole * 3 + 1]);
+    const drop = (this.lift || 0) - (data.pos[meta.sole * 3 + 1] + move[meta.sole * 3 + 1]);
     for (let i = 0; i < n; i++) move[i * 3 + 1] += drop;
     for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i];
     this.drop = drop; this.height = want.height / 100;
@@ -56,7 +56,7 @@ export class Figure {
     const hs = this.height / meta.height, dense = (i) => meta.ends[i].k === "height";
     this.radii = meta.radii.map((r, b) => mix(r, (i) => dense(i) ? 0 : meta.radiiEnds[i][b]) * hs);
     this.girth = Object.fromEntries(Object.entries(meta.girth).map(([b, g], bi) => [b, g.map((r, c) => mix(r, (i) => dense(i) ? 0 : meta.girthEnds[i][bi][c]) * hs)]));
-    const h = J.subarray(meta.bones.indexOf("head") * 6, meta.bones.indexOf("head") * 6 + 3);
+    this.shape = shape; const h = J.subarray(meta.bones.indexOf("head") * 6, meta.bones.indexOf("head") * 6 + 3);
     const at = (l) => l.at.map((v, c) => mix(v, (i) => l.ends[i][c]) + (c === 1 ? drop : 0) - h[c]);
     this.mouth = Object.fromEntries(Object.entries(meta.land).map(([n, l]) => [n, at(l)]));
     this.eyes = { left: at(meta.eyes.left), right: at(meta.eyes.right) };

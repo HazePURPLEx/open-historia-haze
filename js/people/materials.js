@@ -35,7 +35,7 @@ if (softLight === LIT) console.warn("people: this three.js has a different light
 /** put: { head (declarations), colour, normal, rough, ao } pieces of GLSL */
 const build = (params, put, uniforms, key, more) => {
   const mat = new MeshStandardMaterial(params);
-  mat.userData.u = uniforms;
+  mat.userData.u = uniforms; if (more?.defines) mat.defines = { ...mat.defines, ...more.defines };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     if (!more?.still) skinned(sh);
@@ -58,25 +58,34 @@ const AO = (v) => /* glsl */`
     reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(ao, material.diffuseContribution);
     reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= mix(1., ao, .7); reflectedLight.directDiffuse *= mix(1., ao, .45); }`;
 
-export const skinMaterial = (maps) => {
-  const u = { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 } };
+export const skinMaterial = (maps, share) => {
+  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 } };
   return build({ roughness: .5, metalness: 0 }, {
     vhead: "attribute float part, scalpy; varying float vPart, vScalp;", vertex: "vPart = part * 255.; vScalp = scalpy;",
-    head: "varying float vPart, vScalp; uniform sampler2D skinA, skinB; uniform vec3 tone, hairTone; uniform float brow, scalp; vec4 sA, sB; float inMouth, teeth;",
+    head: "varying float vPart, vScalp; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp; vec4 sA, sB; float inMouth, teeth;",
     colour: /* glsl */`
-      sA = texture2D(skinA, vP); sB = texture2D(skinB, vP);
+      #ifdef BODY
+ vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
+#else
+ sA = texture2D(skinA, vP); sB = texture2D(skinB, vP);
+#endif
+
       teeth = smoothstep(1.5, 1.9, vPart) * (1. - smoothstep(2.1, 2.5, vPart)); inMouth = smoothstep(.5, .9, vPart) * (1. - teeth);
       { vec3 c = tone; float red = (sA.g - .5) * 2., deep = 1. - dot(tone, vec3(.33));
         c *= 2. * sA.r;
         c = mix(c, c * vec3(1.06, .72, .70), clamp(red, 0., 1.) * mix(1., .75, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
         float lip = sA.a; vec3 lc = mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55); c = mix(c, lc * 2. * sA.r, lip * .82);
-        float h = clamp(max(sA.b * brow, vScalp * scalp), 0., 1.); c = mix(c, hairTone * .8 + tone * .02, h);
+        float sc = smoothstep(.25, .75, vScalp) * scalp, h = clamp(sA.b * brow, 0., 1.); c = mix(c, hairTone * .8 + tone * .02, h); c = mix(c, hairTone * mix(.75, .26, step(.5, scalp)), sc); sB.a *= 1. - sc;
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.62, .30, sB.a); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
-    normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.; if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); } }`,
+    rough: "roughnessFactor = mix(.66, .30, sB.a); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
+    normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
+#ifdef BODY
+ s += (cMu.rg - .5) * 1.2 * kMu;
+#endif
+ if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); } }`,
     ao: AO("sB.b * mix(1., .42, max(inMouth * step(vPart, 1.5), 0.)) * mix(1., .75, teeth)"), soft: "1.0",
-  }, u, "skin");
+  }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null });
 };
 
 export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
@@ -107,7 +116,7 @@ export const hairMaterial = (strips) => {
     head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT; float hairD;",
     colour: /* glsl */`
       hs = texture2D(strips, vP); { vec2 g = fwidth(vP * 512.); diffuseColor.a = hs.r * (1. + .35 * max(0., log2(max(max(g.x, g.y), 1.)))); }
-      hairD = vHa.y * mix(.62, 1., hs.a); diffuseColor.rgb = tint * (.42 + 1.05 * hs.g) * (.78 + .44 * vHa.z);`,
+      hairD = vHa.y * mix(.62, 1., hs.a); diffuseColor.rgb = tint * (.62 + 1.45 * hs.g) * (.82 + .36 * vHa.z) * mix(.80, 1.22, smoothstep(0., .9, vP.y));`,
     rough: "", normal: /* glsl */`hairT = normalize(vTan); { vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1); hairT = normalize(hairT + normal * (vHa.z - .5) * .16 + normal * (hs.g - .5) * .22); }`,
     ao: AO("hairD"), hair: true,
   }, u, "hair");
@@ -115,25 +124,29 @@ export const hairMaterial = (strips) => {
 };
 
 export const eyeMaterial = () => {
-  const u = { iris: { value: new Color("#5f3a1e") } };
-  return build({ roughness: .08, metalness: 0 }, {
+  const u = { iris: { value: new Color("#5f3a1e") }, look: { value: new Vector2() } };
+  return build({ roughness: .12, metalness: 0 }, {
     vhead: "varying vec3 vE;", vertex: "vE = position;",
-    head: /* glsl */`varying vec3 vE; uniform vec3 iris;
+    head: /* glsl */`varying vec3 vE; uniform vec3 iris; uniform vec2 look; float lidShade, glint;
       float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-      float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h1(mod(i, 64.)), h1(mod(i + 1., 64.)), f); }`,
+      float n1(float x, float m) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h1(mod(i, m)), h1(mod(i + 1., m)), f); }`,
     colour: /* glsl */`{
-      vec3 e = normalize(vE); float r = acos(clamp(e.z, -1., 1.)) / .50, a = atan(e.y, e.x) / 6.2831853 + .5;
-      float fib = n1(a * 64.) * .5 + n1(a * 64. * 2. + r * 3.) * .3 + n1(a * 64. * 4. + 7.) * .2;
-      vec3 white = mix(vec3(.80, .765, .735), vec3(.70, .52, .47), smoothstep(1.3, 2.6, r));
-      vec3 ir = iris * (.55 + 1.05 * fib) * mix(1.45, .72, smoothstep(.35, .85, r)); ir = mix(ir, iris * .22, smoothstep(.80, 1.0, r));
-      vec3 c = mix(ir, white, smoothstep(.95, 1.10, r)); c *= smoothstep(.30, .38, r);
-      diffuseColor.rgb = c; }`,
-    rough: "", ao: AO("1."), soft: ".5",
+      vec3 e = normalize(vE); float r = acos(clamp(e.z, -1., 1.)) / .485, a = atan(e.y, e.x) / 6.2831853 + .5;
+      // the iris sits behind the clear front, so it slides a little against its rim
+      float fib = n1(a * 60., 60.) * .45 + n1(a * 130. + r * 2., 130.) * .35 + n1(a * 270., 270.) * .2, ring = n1(r * 9. + fib * 2., 64.);
+      vec3 white = mix(vec3(.62, .585, .555), vec3(.50, .34, .30), smoothstep(1.25, 2.5, r)); white *= 1. - .10 * smoothstep(.55, .75, n1(a * 40. + r * 5., 40.)) * smoothstep(1.2, 2.2, r);
+      float up = e.y + look.y * e.z; lidShade = mix(.36, 1., smoothstep(.40, .02, up)) * mix(.72, 1., smoothstep(2.6, 1.5, r));
+      vec3 ir = iris * (.50 + 1.15 * fib) * (.82 + .36 * ring); ir = mix(ir * 1.5 + iris * vec3(.30, .18, .04), ir, smoothstep(.36, .62, r)); ir *= mix(1.25, .75, smoothstep(-.35, .35, e.y)); ir = mix(ir, iris * .10, smoothstep(.76, .99, r));
+      vec3 c = mix(ir, white, smoothstep(.93, 1.10, r)); c = mix(vec3(.004), c, smoothstep(.32, .39, r));
+      glint = smoothstep(.115, .075, length(vec2(e.x + look.x + .13, (up - .17) * 1.25))) * .9 + smoothstep(.055, .03, length(vec2(e.x + look.x - .15, up + .15))) * .22;
+      diffuseColor.rgb = c * mix(.55, 1., lidShade); }`,
+    rough: "", ao: AO("lidShade") + "reflectedLight.directSpecular *= lidShade; reflectedLight.directSpecular += vec3(glint) * min(.6, 4. * dot(reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)), vec3(.33)));", soft: ".5",
   }, u, "eye", { still: true });
 };
 
-export const lashMaterial = () => build({ color: "#0c0806", roughness: .7, side: DoubleSide, alphaTest: .35 }, {
-  colour: /* glsl */`{ float x = vP.x * 26., t = vP.y; float lean = (fract(floor(x) * .37) - .5) * .5 * t; float w = abs(fract(x + lean) - .5) * 2.; diffuseColor.a = step(t, .55 + .4 * fract(floor(x) * .618)) * smoothstep(1. - (1. - t) * .75, .2, w) ; }`,
+export const lashMaterial = () => build({ color: "#0b0705", roughness: .8, side: DoubleSide, alphaTest: .4, alphaToCoverage: true }, {
+  colour: /* glsl */`{ float low = step(vP.x, .5), x = vP.x * mix(66., 52., low), t = vP.y * mix(1., 2.1, low), i = floor(x), r = fract(sin(i * 91.7) * 437.5); float cx = .5 + (r - .5) * .5 + (fract(r * 7.3) - .5) * .7 * t; float w = abs(fract(x) - cx) * 2.; float wide = mix(.62, .10, t);
+    diffuseColor.a = (1. - smoothstep(wide - .12, wide + .12 + fwidth(x), w)) * (1. - smoothstep(.55 + .4 * r, .62 + .4 * r, t)); diffuseColor.a = max(diffuseColor.a * mix(1., step(.35, r), low), (1. - low) * (1. - smoothstep(.05, .13, t))); }`,
 }, {}, "lash");
 
 export const hairShadow = (strips) => {
