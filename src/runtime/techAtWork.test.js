@@ -58,7 +58,7 @@ test("what wins people over rises faster, suspicion falls faster and rises more 
   assert.equal(withTechOnStat(world, { key: "stress" }, 5), 5); assert.equal(withTechOnStat(world, { key: "fortune" }, 500), 500);
 });
 
-test("he heals and builds sooner, by the same records as ever", () => {
+test("he heals and builds faster, by the same records as ever", () => {
   const line = [{ kind: "injury", op: "add", fields: { what: "Broken arm", heals: "2016-05-10" } }], heal = (world) => applyCharacterOps(world.character, line, { date: "2016-04-01", engineWorld: world }).character?.health?.injuries?.[0]?.heals;
   const usual = heal(worldWith()), sooner = heal(worldWith("Peak Conditioning"));
   assert.equal(usual, "2016-05-10"); assert.ok(sooner < usual && sooner > "2016-04-01", sooner);
