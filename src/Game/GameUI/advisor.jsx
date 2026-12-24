@@ -2223,8 +2223,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     useEffect(() => { characterRef.current = characterNow; }, [characterNow]);
     const [sceneHidden, setSceneHidden] = useState(false);
     const [ending, setEnding] = useState(null);
-    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
     const [sceneBusy, setSceneBusy] = useState("");
+    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
     const [sceneError, setSceneError] = useState("");
     const [scenePicker, setScenePicker] = useState(null);
     // The offer to carry on, on the scene screen, what a reply played in the chat after all ({ id }); null for none.
