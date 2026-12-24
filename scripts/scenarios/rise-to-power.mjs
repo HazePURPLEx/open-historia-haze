@@ -1,0 +1,111 @@
+// Builds scenarios/Fate-Rise-to-Power-1.0-Scenario.zip (HazePURPLEx, 2026-12-24: "a Major focus should now be creating a brand new senario based on all
+// these changes. 6.6 WAS BASED on stuff that has been fundametalyl changed"). The same man, women, powers and world of January 2016 as Roboticist 6.7;
+// a new story, new rules (rise-to-power/world.md, advisor.md, opening.md) and a start with three strengths to pick from. 6.6 and 6.7 are only read.
+//   node scripts/scenarios/rise-to-power.mjs [--to=<file>]
+import fs from "node:fs";
+import JSZip from "jszip";
+
+const HERE = new URL("./rise-to-power/", import.meta.url);
+const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
+const FROM = "scenarios/Fate-London-Roboticist-6.7-Scenario.zip";
+const TO = process.argv.find((one) => one.startsWith("--to="))?.slice(5) || "scenarios/Fate-Rise-to-Power-1.0-Scenario.zip";
+const START = "2016-01-01";
+
+const zip = await JSZip.loadAsync(fs.readFileSync(FROM));
+const pack = JSON.parse(await zip.file("scenario.json").async("string"));
+const world = pack.data.world;
+const once = (whole, now, instead) => {
+  if (whole.split(now).length !== 2) throw new Error(`Not there, or there twice: ${now.slice(0, 60)}`);
+  return whole.replace(now, () => instead);
+};
+
+// --- What it's called ---
+Object.assign(pack.scenario, {
+  id: "fate-rise-to-power", name: "Fate: Rise to Power", heroTitle: "Fate: Rise to Power", eyebrow: "Scenario version 1.0",
+  subtitle: "Eighteen, broke and furious, with a ring that remembers three lives of conquest.",
+  heroSubtitle: "Britain, 1 January 2016. A drug company priced your mother's treatment out of reach and she died. Your father's heart gave out months later. The man who set the price has just been knighted. You're 18, a genius, nearly broke, and there's a ring on your finger that remembers three lives of conquest. Make them pay, then take everything else.",
+  description: [
+    "A life sim for adults (18+). You are Britain's lost boy genius, 18, in a rented room in Hackney with two degrees, £3,000 and a workbench. This morning you swore revenge.", "",
+    "- Pick how strong you start: the genius, the ring awake, or every power at once.",
+    "- Rise your own way: take it by force, arrange it from the shadows, or be loved for it. Or ignore all three.",
+    "- Build robots, companies, movements and an army of your own. Stand for office, or own the people who do.",
+    "- The company that priced your mother out is real: buy it, break it, expose it, or leave it.",
+    "- Three voices from three past lives tempt you. They're only voices. What you do is up to you.",
+    "- Three wives from those lives run the top of the world and think you're gone.",
+    "- Everyone has a life of their own, and can always say no.", "",
+    "Start with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
+  ].join("\n"),
+});
+
+// --- The rules ---
+// The women as 6.6 wrote them, word for word.
+const old = world.chatRules, women = old.slice(old.indexOf("The Mirrors\nSERAPHINA"), old.indexOf("- Where each one stands is on her card")).trim();
+if (!/^The Mirrors\nSERAPHINA/.test(women) || !/Weapons: blades, firearms and poisons/.test(women)) throw new Error("The women aren't where 6.7 has them.");
+world.simulationRules = text("world.md");
+world.chatRules = once(once(text("advisor.md"), "{{OPENING}}", text("opening.md")), "{{WOMEN}}", women);
+const direction = pack.scenario.features.worldDirection;
+direction.priorityRules = text("top.md");
+direction.rulesSummary = text("summary.md");
+// (The Mayor's, the referendum's, May's and Trump's days stay in the calendar: the game reads them for the days its own votes are counted, votes.js.)
+
+// The words 6.6 gives the AI for its jobs: only that the game counts the votes.
+const tasks = pack.data.prompts.guidance.tasks;
+for (const task of ["jumpForward", "autoJumpForward"]) tasks[task].history = once(tasks[task].history, "Elections fall on their real dates with their real winners;", "Elections fall on their real dates, and the game counts the votes;");
+// The Bedroom's rules: the game works out the chance of a child itself.
+world.household.bedroom.rules = once(world.household.bedroom.rules, " Where only narrative guidance exists, the original rough likelihood per eligible encounter is 5% unprotected or 1% protected before individual factors.", "");
+
+// --- Him ---
+const him = world.character, power = (name) => him.powers.find((one) => one.name === name) || (() => { throw new Error(`No such power: ${name}`); })();
+const RING = ["Teleportation", "Bio-Adaptive Camouflage", "Plasma Swords", "Lightning", "X-ray Vision", "Null-Gravity Aura", "New Face", "Mend", "Slow Time", "Rewind", "Past Lives"];
+// The ring's powers, each with a switch of its own on the Powers page, as Shield has: Off is asleep.
+for (const name of RING) Object.assign(power(name), { settings: "Off, On", setting: "On" });
+for (const name of ["Kinetic Engine", "Regeneration Protocol", "Fortune Thread"]) Object.assign(power(name), { settings: "Off, On", setting: "On" });
+power("Gemini Engine").notes = "Woke with the ring, in the last night of 2015. Reads as an unusually gifted man, never inhuman.";
+him.identities = [{ ...him.identities[0], cover: "A man of lightning nobody has seen yet", exposure: "unknown: nobody has heard of him", status: "dormant", fame: 0, notes: "Waiting to be used. When and where he first appears is up to the player. His fame moves with what he does as the Emperor; his own Public profile does not, until someone links them." }];
+// His first enemy.
+him.rivals = [{ name: "Sir Julian Marchbank", who: "Chief executive of Haverstock Pryce, knighted on New Year's Day 2016", wronged: "Set the £300,000 a year price on the one treatment that would have saved his mother, and took his bonus the year she died", status: "crossed", stages: [{ date: START, status: "crossed", why: "Knighted for services to medicine" }], allies: "The firm's lawyers and press office, and friends in government", voice: "warlord" }];
+
+// --- The firm, and the man ---
+const people = world.circle.people, delphine = people.find((one) => one.name === "Delphine Marchbank");
+people.splice(people.indexOf(delphine), 0, { name: "Sir Julian Marchbank", group: "people", title: "Chief executive of Haverstock Pryce", role: "Runs the drug firm Haverstock Pryce, and set its prices", where: "Holland Park, London", standing: "hostile", born: "1960-04-11",
+  notes: "Set the price that killed Lorraine and has never thought about it since. Knighted in the 2016 New Year Honours for services to medicine. Charming on a stage, bored by patients, careful with lawyers. Wants to be Lord Marchbank, and to sell the firm at the top. Married to Delphine. Doesn't know him; not met yet." });
+// (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
+world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
+
+// What an eighteen-year-old in his place already has, so that nothing of his start hangs on the AI writing it.
+const own = (name, category, more = {}) => ({ name, category, value: 0, quantity: 1, wearing: false, secret: false, ...more });
+him.possessions.push(
+  own("Birth certificate", "Documents", { location: "His room in Hackney" }), own("Passport", "Documents", { location: "His room in Hackney" }), own("National Insurance card", "Documents", { location: "His room in Hackney" }),
+  own("Provisional driving licence", "Documents", { location: "His room in Hackney" }), own("Bank card", "Documents", { carried: true }),
+  own("Mobile phone", "Gear", { value: 85, carried: true }), own("Laptop", "Gear", { value: 240, location: "His room in Hackney" }),
+  own("Dad's watch", "Accessories", { location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
+  own("Half a robot", "Gear", { location: "His room in Hackney", notes: "On the workbench: a small helper he started in the autumn and never finished." }),
+  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat" }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true }),
+);
+
+// --- The start form ---
+const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;
+const lines = before.filter((line) => !/date: 2015-12-25/.test(line));
+if (lines.length !== before.length - 1) throw new Error("6.7's start has changed.");
+const off = (names) => names.map((name) => `[CHARACTER] power update | name: ${name} | setting: Off`);
+world.startForm = {
+  title: "Fate: Rise to Power",
+  intro: "London, 1 January 2016. You are {player}, 18: a boy genius with two degrees, £3,000, a rented room in Hackney and a workbench under the window. Your mother, Lorraine, died in February because a drug firm charged £300,000 a year for the one treatment that would have saved her. Your father, Martin, followed her in October. Last night you swore to make them pay, and woke up with a ring on your finger.\n\nPick how strong you are, add anything else you want to be true, and send it. The story starts at home, this morning.",
+  heading: "[NEW LIFE]",
+  fields: [
+    { id: "strength", label: "How strong are you?", kind: "choice", required: true, hint: "The ring's powers each have a switch on your Powers page, so you can wake or rest any of them later.", lines,
+      options: [
+        { value: "ring", label: "The ring wakes (a good first game). Shield, Lightning, X-ray Vision, the Null-Gravity Aura and Past Lives are yours now. The rest are asleep until you wake them.", lines: off(["Teleportation", "Bio-Adaptive Camouflage", "Plasma Swords", "New Face", "Mend", "Slow Time", "Rewind"]) },
+        { value: "genius", label: "The genius. Your mind, your hands, JAX and the robots you build. The ring's own powers are asleep until you wake them.", lines: off([...RING, "Shield", "Kinetic Engine", "Regeneration Protocol", "Fortune Thread"]) },
+        { value: "full", label: "Full power. Everything, from the first minute.", lines: [] },
+      ] },
+    { id: "life", label: "Anything else?", kind: "text", required: false, hint: "A friend, a job, a skill, something about you. Leave it blank to find out as you play.", lines: [], options: [] },
+  ],
+  presets: [],
+};
+
+zip.file("scenario.json", JSON.stringify(pack));
+const date = new Date("2016-01-01T00:00:00Z");
+zip.forEach((_, file) => { file.date = date; });
+fs.writeFileSync(TO, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } }));
+console.log(TO, fs.statSync(TO).size, `rules: skip ${world.simulationRules.length}, Advisor ${world.chatRules.length}`);
