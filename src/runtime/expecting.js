@@ -112,12 +112,13 @@ const SEX = "sex";
 // The women he finished inside in a scene, each once: `whom` of those beats, or the only one there.
 export const finishedInside = (scene) => {
   const names = list(scene?.with).map((one) => (typeof one === "string" ? one : one?.name)).filter(Boolean);
-  const inside = list(scene?.beats).filter((beat) => list(beat.came).includes("Him") && beat.how?.where === "inside");
+  // (Each beat says what it was played with: one with a condom on is not one of them, and one put on later doesn't take back what came before.)
+  const inside = list(scene?.beats).filter((beat) => list(beat.came).includes("Him") && beat.how?.where === "inside" && beat.how.protection !== "used");
   return names.filter((name) => inside.some((beat) => (names.length === 1 ? true : same(beat.how.whom, name))));
 };
 // `name`: of several, what it came to with that one of them.
 export const cameOf = (scene, household, name = "") => {
-  if (scene?.protection === "used") return "safe";
+  if (scene?.protection === "used" && !finishedInside(scene).length) return "safe";
   if (!hisFinishes(scene)) return "no";
   const finishes = list(scene.beats).filter((beat) => list(beat.came).includes("Him"));
   if (finishes.every((beat) => beat.how?.where)) { const inside = finishedInside(scene); return (name ? inside.some((who) => same(who, name)) : inside.length) ? "open" : "no"; }
@@ -132,7 +133,7 @@ export const withNightCame = (world, scene, { ends = null } = {}) => {
   const more = (night) => {
     const said = cameOf(scene, world.household, night.name), end = Object.entries(ends?.women || {}).find(([name]) => same(name, night.name))?.[1];
     if (!end) return { came: said };
-    const fill = ends.condom ? 0 : end.fill;
+    const fill = end.safe ? 0 : end.fill;
     return { came: said === "safe" ? said : fill > 0 ? "open" : "no", fill, ...(end.older ? { older: true } : {}) };
   };
   return { ...world, household: { ...world.household, log: { ...world.household.log, nights: nights.map((night) => (night.sceneId === scene.id ? { ...night, ...more(night) } : night)) } } };

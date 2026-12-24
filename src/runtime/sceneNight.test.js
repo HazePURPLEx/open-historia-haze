@@ -3,7 +3,7 @@
 // would be, held to what the game set.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chanceWith } from "./expecting.js";
+import { chanceFrom, chanceWith, withNightCame } from "./expecting.js";
 import { lovedCloseness, lovedPace, secretSpotOf } from "./herSpot.js";
 import { normalizeHousehold } from "./household.js";
 import { fillOn, howOf, loadOn, riskPct } from "./nightSums.js";
@@ -284,6 +284,11 @@ test("a condom put on later leaves what was already in her, and one taken off co
   const on = wears(bare.scene, "used", "Go on"), again = wears(on.scene, "used", "Finish: Inside her");
   assert.deepEqual([on.now.fill[HER].at, again.now.fill[HER].at, again.now.load.at], [25, 25, 50]);
   assert.equal(nightKeeps(world, again.scene).sceneKeeps.women[HER].fill, 25);
+  // What is shown is what is rolled: by the fill, though he has one on now.
+  const day = Array.from({ length: 31 }, (_, at) => `2016-01-${String(at + 1).padStart(2, "0")}`).find((date) => riskOf(world, HER, date, 25).pct > 0), scene = { ...again.scene, started: day }, shown = nightOf(world, scene).fill[HER], ends = nightEnds(world, scene);
+  assert.deepEqual([shown.why, shown.risk, ends.women[HER].risk, ends.women[HER].safe], ["", riskOf(world, HER, day, 25).pct, shown.risk, false]);
+  const row = withNightCame({ ...world, household: { ...world.household, log: { ...world.household.log, nights: [{ date: day, name: HER, sceneId: "s1", report: "x" }] } } }, scene, { ends }).household.log.nights[0];
+  assert.deepEqual([row.came, row.fill, chanceFrom(world, normalizeHousehold(world.household), row, day)], ["open", 25, shown.risk / 100]);
   const off = wears(again.scene, "none", "Go on"), last = wears(off.scene, "none", "Finish: Inside her");
   assert.deepEqual([off.beat.how.protection, off.now.fill[HER].at, last.now.fill[HER].at], ["none", 25, 50]);
   assert.deepEqual(nightOf(world, { ...last.scene, protection: "used" }).fill[HER].at, 50);

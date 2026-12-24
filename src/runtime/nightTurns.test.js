@@ -106,7 +106,8 @@ test("what a night came to, by where he finished; one from before says no place 
   const household = normalizeHousehold({ bedroom: { labels: "Sex", practices: [{ name: "x", label: "Sex" }] } });
   const night = (where, more = {}) => ({ ...scene([contact("a", { came: ["Him"], how: { where, whom: HER } })]), ...more });
   assert.deepEqual(["inside", "anal", "swallowed", "elsewhere"].map((where) => cameOf(night(where), household)), ["open", "no", "no", "no"]);
-  assert.equal(cameOf(night("inside", { protection: "used" }), household), "safe");
+  assert.equal(cameOf({ ...night("inside"), protection: "used" }, household), "open", "put on after it");
+  assert.equal(cameOf({ ...scene([contact("a", { came: ["Him"], how: { where: "inside", whom: HER, protection: "used" } })]), protection: "used" }, household), "safe");
   assert.equal(cameOf(scene([contact("a", { came: ["Him"] })]), household), "open");
   assert.equal(cameOf(scene([contact("a")]), household), "no");
   const two = { ...night("inside"), with: [HER, "Iris Cole"] };

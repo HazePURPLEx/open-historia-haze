@@ -187,7 +187,7 @@ const atStart = (night) => {
   const tension = tensionAtStart(night);
   return {
     him: { at: night.startHim, finishes: 0, soft: 0, climbs: 0, presses: 0, holds: 0 },
-    women: night.women.map((woman) => ({ name: woman.name, at: woman.startsAt, finishes: 0, soft: 0, part: "", stopped: false, comfort: woman.comfort, inside: false, fill: fillOn(woman.keep, night.day), swallowed: 0, anal: 0, found: woman.spotWas, pace: woman.keep?.known?.pace === true, closeness: woman.spotWas || woman.keep?.known?.closeness === true, tried: [...woman.tried], lasted: false })),
+    women: night.women.map((woman) => ({ name: woman.name, at: woman.startsAt, finishes: 0, soft: 0, part: "", stopped: false, comfort: woman.comfort, inside: false, bare: false, fill: fillOn(woman.keep, night.day), swallowed: 0, anal: 0, found: woman.spotWas, pace: woman.keep?.known?.pace === true, closeness: woman.spotWas || woman.keep?.known?.closeness === true, tried: [...woman.tried], lasted: false })),
     tension: tension.at, why: tension.why, cream: 0, load: loadOn(night.him, night.day), emptied: false,
     closeness: closenessOf(night.scene.closeness) || "close", pace: paceOf(night.scene.pace) || "steady", position: beatsOf(night.scene).length ? "" : night.positions.get(fold(night.scene.position))?.name || "", whom: night.names[0],
     friction: 0, key: "", out: [], presses: 0, lasted: false, over: false, condom: !beatsOf(night.scene).length && night.scene.protection === "used", last: { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null },
@@ -345,7 +345,8 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     if (!s.load && had) s.emptied = true;
     const bar = { inside: "fill", anal: "anal", swallowed: "swallowed" }[where], added = bar && !safe ? Math.min(much, 100 - hers[bar]) : 0;
     if (bar && !safe) hers[bar] = clamp(hers[bar] + much);
-    if (where === "inside" && !safe && had) hers.inside = true;
+    // (`bare`: something went in her tonight with nothing on. A condom before or after it doesn't take that away.)
+    if (where === "inside" && !safe && had) hers.inside = hers.bare = true;
     if (!was.him.finishes && about.score >= 10 && was.him.presses >= S.lastedPresses && !about.keep?.lasted && hers) { hers.lasted = true; last.moments.push("lasted"); }
     if (!was.him.finishes && night.firstStage && was.him.presses <= S.earlyPresses) last.moments.push("early");
     if (last.came.length) last.moments.push("together");
@@ -417,7 +418,7 @@ const drawn = (s, night) => {
     spot: { position: hers.found ? about.spot : "", closeness: hers.closeness ? about.closeness : "", pace: hers.pace ? about.pace : "", found: hers.found, on, tried: hers.tried.filter((name) => night.spots.some((spot) => fold(spot) === name)).length, of: night.spots.length },
     creamer: { on: Boolean(night.creamer), at: whole(s.cream), stage: CREAM_STAGES[cream] },
     load: { at: Math.round(clamp(s.load, 0, LOAD_MOST)), empty: s.load <= 0, rounds: night.rounds, most: mostOf(night.him) },
-    fill: Object.fromEntries(s.women.map((woman) => { const { pct, why } = riskIn(night.world, night.h, woman.name, night.day, whole(woman.fill), s.condom); return [woman.name, { at: whole(woman.fill), risk: pct, why }]; })),
+    fill: Object.fromEntries(s.women.map((woman) => { const { pct, why } = riskIn(night.world, night.h, woman.name, night.day, whole(woman.fill), s.condom && !woman.bare); return [woman.name, { at: whole(woman.fill), risk: pct, why }]; })),
     swallowed: pcts("swallowed"), anal: pcts("anal"),
     friction: Math.round(s.friction * 100),
     tags: [
@@ -541,14 +542,14 @@ export const nightEnds = (world, scene, { date = "" } = {}) => {
   const hadPart = (name) => night.names.length < 2 || beats.some((beat) => { const part = list(beat.women).find((woman) => same(woman?.name, name))?.part; return !part || !["watching", "out"].includes(part); });
   const both = beats.some((beat) => list(beat.came).includes(HIM) && list(beat.came).length > 1);
   const women = Object.fromEntries(s.women.filter((woman) => hadPart(woman.name)).map((woman) => {
-    const w = night.women.find((one) => one.name === woman.name), risk = riskIn(night.world, night.h, woman.name, night.day, whole(woman.fill), s.condom);
+    const w = night.women.find((one) => one.name === woman.name), risk = riskIn(night.world, night.h, woman.name, night.day, whole(woman.fill), s.condom && !woman.bare);
     // What it does to how drawn to him she is: up to half a point, for what went well, and never down.
     const moved = Math.min(SUMS.drawnNight, (woman.finishes ? 0.2 : 0) + (woman.finishes > 1 ? 0.1 : 0) + (woman.found && !w.spotWas ? 0.1 : 0) + (both && woman.finishes ? 0.1 : 0) + (woman.lasted ? 0.1 : 0));
     const kept = Number(w.keep?.drawn) || 0, more = Math.max(0, Math.min(moved, SUMS.drawnMost - kept, 10 - w.hers));
     const after = !w.taken ? "" : woman.finishes >= 2 && w.hers >= SUMS.drawnTo ? "hooked" : woman.finishes ? "glowing" : "guilty";
     return [woman.name, {
       after, why: { hooked: `She finished ${woman.finishes} times, and she's drawn to him.`, glowing: "She finished, and it stays with her.", guilty: "She didn't finish, and it's on her mind. She'll want to talk first." }[after] || "",
-      finishes: woman.finishes, fill: whole(woman.fill), risk: risk.pct, riskWhy: risk.why, drawn: Math.round(more * 100) / 100, from: Math.round(w.hers * 10) / 10, to: Math.round((w.hers + more) * 10) / 10,
+      finishes: woman.finishes, fill: whole(woman.fill), safe: s.condom && !woman.bare, risk: risk.pct, riskWhy: risk.why, drawn: Math.round(more * 100) / 100, from: Math.round(w.hers * 10) / 10, to: Math.round((w.hers + more) * 10) / 10,
       known: { pace: woman.pace, closeness: woman.closeness }, found: woman.found && !w.spotWas, lasted: woman.lasted, older: w.older,
     }];
   }));
@@ -573,7 +574,7 @@ export const nightKeeps = (world, scene, { date = "" } = {}) => {
     };
   }
   const nights = list(world?.household?.log?.nights), end = (row) => Object.entries(ends.women).find(([name]) => same(name, row?.name))?.[1];
-  const onRow = (row) => { const hers = id && row?.sceneId === id ? end(row) : null; return hers ? { ...row, fill: ends.condom ? 0 : kept ? whole(Number(keepOf(world, row.name)?.fill)) : hers.fill, ...(hers.older ? { older: true } : {}) } : row; };
+  const onRow = (row) => { const hers = id && row?.sceneId === id ? end(row) : null; return hers ? { ...row, fill: hers.safe ? 0 : kept ? whole(Number(keepOf(world, row.name)?.fill)) : hers.fill, ...(hers.older ? { older: true } : {}) } : row; };
   return {
     ...world, ...(kept ? {} : { sceneKeeps: { ...keeps, ...(id ? { scene: id } : {}), him: { load: ends.him.load, most: ends.him.most, date: ends.day }, women } }),
     ...(nights.some((row) => onRow(row) !== row) ? { household: { ...world.household, log: { ...world.household.log, nights: nights.map(onRow) } } } : {}),
