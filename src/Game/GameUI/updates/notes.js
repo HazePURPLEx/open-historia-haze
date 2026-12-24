@@ -89,6 +89,36 @@ const NEW_UPDATES = [
       button: "Goodnight",
     }],
   },
+  // scenarios/Fate-Rise-to-Power-1.0-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  {
+    id: "2026-12-fate-rise-to-power",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "A new story: Fate: Rise to Power",
+      items: [
+        "London, 1 January 2016. You're 18, nearly broke, and you've sworn revenge on the company that priced your mother's treatment out of reach.",
+        "Pick how strong you start: the genius, the ring awake, or every power at once. Any power can be put to sleep or woken on your Powers page.",
+        "That company is real. Buy its shares, take it over, break it or expose it. The man who runs it is your first enemy.",
+        "The three voices only tempt you. What you do is always up to you.",
+        "The form you send at the start no longer fills the chat with the game's own notes.",
+      ],
+    }],
+  },
+  // runtime/hisChildren.js: the Warlord's and the Paragon's own counts of his children.
+  {
+    id: "2026-12-his-children",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Whose child is whose",
+      items: [
+        "The Warlord's Ledger now counts your bastards: any child of yours that nobody has claimed.",
+        "The Paragon's Ledger keeps your legitimate children, the ones by a wife or girlfriend, or that you've said are yours. It also shows which of the Mirrors you know he'd like a child with.",
+        "The Architect's Shadow Ledger keeps the ones raised by other men, now with any whose affair you never gave a voice. Every child is in one ledger only, and moves by itself when you claim it, hide it or keep out of it.",
+      ],
+    }],
+  },
   // runtime/smallScenes.js and SceneMaker/js/small: the picture beside a scene. SceneMaker/js/page/shape.js: Shape.
   {
     id: "2026-12-small-pictures",

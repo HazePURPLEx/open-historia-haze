@@ -11,6 +11,7 @@ import React, { useState } from "react";
 import { LifeHead } from "./lives/LifeHead.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { partyStanding, royaltiesMonthly, standingText } from "../../runtime/paragonsLedger.js";
+import { Legitimate } from "./hisChildren.jsx";
 import { GIFT_KINDS, GIFT_RELEASES, GIFT_STATUSES, MOVEMENT_STATUSES, normalizeMovement, withCountries, withParagonStage } from "../../runtime/paragonsLedgerRecords.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
@@ -255,6 +256,7 @@ export const ParagonsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
       {children}
       <Half kind="gift" title="Gifts" records={sheet.gifts} empty="Nothing given yet. An invention, a paper, a cure or a work you bring to the world goes here, with whose name is on it and who has taken it up." {...common} />
       <Half kind="movement" title="Movements" records={sheet.movements} empty="No movement yet. One you found goes here, from its first followers to a party in a country's politics." {...common} />
+      <Legitimate date={date} fmt={fmt} />
     </div>
   );
 };

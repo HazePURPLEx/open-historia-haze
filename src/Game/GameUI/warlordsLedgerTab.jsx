@@ -10,6 +10,7 @@ import { LifeHead } from "./lives/LifeHead.jsx";
 import { Command } from "./pathOrders.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { turfMonthly } from "../../runtime/warlordsLedger.js";
+import { Bastards } from "./hisChildren.jsx";
 import { LEDGER_VOICES, PAY_PERIODS, RIVAL_STATUSES, TURF_STATUSES, withStage } from "../../runtime/warlordsLedgerRecords.js";
 import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
 
@@ -202,6 +203,7 @@ export const WarlordsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
       <Command />
       <Half kind="rival" title="The Blood Roll" records={[...sheet.rivals].sort(byStanding)} empty="No enemies yet. Someone who crosses you goes here, with how the feud stands and what you've taken." {...common} />
       <Half kind="turf" title="Turf" records={[...sheet.turf].sort(byStanding)} empty="No turf yet. A place you hold goes here; the game pays what it brings every time skip while it is held or contested." {...common} />
+      <Bastards date={date} fmt={fmt} />
     </div>
   );
 };
