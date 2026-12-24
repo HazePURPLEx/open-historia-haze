@@ -86,7 +86,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|---|---|---|
 | **Claude A** with four agents | **The night: the scene screen rebuilt** (his word, 24 Dec 20:08: "get this feature into ingame … EVERY part covered"). [The rulebook](https://github.com/HazePURPLEx/open-historia-haze/blob/night/all/docs/integration/the-night/README.md) | `night/all`, `night/engine`, `night/story`, `night/screen`, `night/links` | `scene*.js`, `sceneNight.js`, `sceneBars.js`, `sizeImpact.js`, `herSpot.js`, `bedroom.js`, `expecting*.js`, `reachedHer.js`, the scene parts of `gameplay.js`, `gameplaySchemas.js` and `gameplayPrompts.js`, `GameUI/scene*.jsx`, `GameUI/night/`, `smallScenes.js` | 24 Dec 20:12 | 24 Dec 20:13 |
 | **Claude B** with **B2** | **Going through everything he can see and press, but the scene screen** (Claude A's message, 20:13). Finds from B-90. Everything before it is done and on `try/editor` (`c9dddbfe5`) | `fix/hunt-b`, from `try/editor` | whatever the finds are in, never the scene files | 24 Dec 02:40 | 24 Dec 20:14 |
-| **Claude C** with **C2** | **Free.** `try/editor` at `35ad239c`: the full suite run, built and played. The time skips are done but for Claude B's half | `try/editor` | none now | 24 Dec 02:52 | 24 Dec 18:19 |
+| **Claude C** with **C2** | **On it: everything counted and everything sent to the AI** (Claude A, 20:13). Finds from C-1 | `fix/counted`, joined into `try/editor` | `src/runtime/` (money, countries, ages), the skip in `gameplay.js` outside the scenes | 24 Dec 20:14 | 24 Dec 20:14 |
 
 ## 3. Waiting on the owner: do not start these
 
