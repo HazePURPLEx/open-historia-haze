@@ -1,0 +1,673 @@
+/*! Open Historia — a pregnancy lived, and the child after © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Pregnancy system could use improvement", and "with pregnancies, he could make … married ones [pregnant] too so consider
+// that" (HazePURPLEx, 2026-12-24). Between the line that said a woman was pregnant and the day the child was born there was
+// nothing at all. Now, from the records alone and with no AI:
+//
+//   settleExpecting   a skip's days, one by one: a night that came to something (his setting, household.settings.begins), her
+//                     telling him, the scans, the kick, the last weeks, the birth, and each child's own days after
+//   actExpecting      his say, as buttons: be there, keep quiet, pay, a test, say the child is his, keep out of it, names
+//   expectingOf       what the screen shows (GameUI/expecting.jsx); familyDays, his phone's Calendar; familyChanged, the page
+//                     at the end of a skip
+//
+// A woman with a husband or partner of her own: whose everybody takes it to be, what he works out and what he does then, by
+// what her affair's record says he knows (household.js partnerKnows), which is moved on with it. What she and he decide is
+// theirs. Nothing here costs him anything but what he offers to pay.
+//
+// NOTHING IS ROLLED HERE. Whatever is uncertain is worked out from the record's own seed (expectingRecords.js rollOf) and each
+// day is gone through once, so a long skip and the same days in short ones come to the same. A pregnancy never ends here
+// but in a birth: one the story or he says has ended is taken off the records and nothing more is said of it.
+// The lines are his to read and never the AI's (household.js asTold). Pure, and runs in bare node.
+import { ageNumber, ageOn } from "./ages.js";
+import { summaryLabelsOf } from "./bedroom.js";
+import { withMoneyOut } from "./character.js";
+import { findPerson, normalizeCircle } from "./circle.js";
+import {
+  areTwins, babiesOf, beginsOf, birthdayOf, chanceOn, herName, normalizeLife, pickOf, rollOf, saidSex, seedOf, septemberAfter, stepDate, stepDays, termOf, weekOf,
+} from "./expectingRecords.js";
+import { addGameDays, diffGameDays, formatGameDate, formatGameDateReadable, gameDateDayNumber, gameDateFromDayNumber, isGameDate } from "./gameDates.js";
+import { FROM_SKIP, applyOps, arrangementCounts, birthsDue, foldName, normalizeHousehold, withRecord } from "./household.js";
+import { hisFinishes, nightByLabel } from "./scene.js";
+import { sceneGate } from "./sceneGate.js";
+import { findForm } from "./threeFormsRecords.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const same = (a, b) => Boolean(foldName(a)) && foldName(a) === foldName(b);
+const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const first = (name) => String(name ?? "").trim().split(/\s+/)[0];
+const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+const dayAt = (number) => formatGameDate(gameDateFromDayNumber(number));
+
+// --- Who she is to him ------------------------------------------------------------------------------
+const partnerSaid = (name) => String(name ?? "").replace(/\s*\(.*\)\s*$/, "").trim();
+const GONE = ["left", "she left"];
+// { home: with him, lover: her affair's record, partner: her own husband or partner's name, "" for none }.
+const relationOf = (h, mother, record = null) => {
+  const lover = h.lovers.find((row) => same(row.name, mother)) || null;
+  // (A girlfriend can be another man's wife: her affair's record says so, and it is that she is.)
+  const home = h.brides.some((row) => same(row.name, mother)) || (h.girlfriends.some((row) => same(row.name, mother)) && !lover?.cheatingOn);
+  const gone = GONE.includes(record?.life?.does);
+  const partner = home || gone ? "" : partnerSaid(record?.life?.partner || lover?.cheatingOn) || (record?.kind === "secret" || record?.secret ? partnerSaid(record.raisedBy) || "her partner" : "");
+  return { home, lover, partner };
+};
+// Where a child lives: with him, with its mother, or with her and whoever is bringing it up as his own.
+const placeOf = (h, child) => (relationOf(h, child.mother, child).home ? "you" : child.life?.lives || (child.secret ? "them" : "her"));
+// Whose they take it to be, as the affair's record leaves it: he can only wonder, till he is told.
+const thoughtFrom = (life, lover) => {
+  const knows = lover?.partnerKnows || "nothing";
+  if (life?.thought && life.thought !== "partner") return life.thought;
+  return knows === "nothing" ? "partner" : "unsure";
+};
+const isDead = (world, name) => findPerson(world?.circle, name, { loose: false })?.status === "dead";
+
+// --- What a night came to -----------------------------------------------------------------------------
+// The night's record keeps it as the scene ends. By exact records alone: what he set on the screen, whether he finished, and
+// where the Bedroom's labels have one called Sex, whether there was any.
+const SEX = "sex";
+export const cameOf = (scene, household) => {
+  if (scene?.protection === "used") return "safe";
+  if (!hisFinishes(scene)) return "no";
+  const labelled = nightByLabel(scene, household).find((entry) => foldName(entry.label) === SEX);
+  return labelled && !labelled.count ? "no" : "open";
+};
+export const withNightCame = (world, scene) => {
+  const nights = list(world?.household?.log?.nights);
+  if (!scene?.id || !nights.some((night) => night.sceneId === scene.id)) return world;
+  const came = cameOf(scene, world.household);
+  return { ...world, household: { ...world.household, log: { ...world.household.log, nights: nights.map((night) => (night.sceneId === scene.id ? { ...night, came } : night)) } } };
+};
+const isOpen = (h, night) => {
+  if (night.came) return night.came === "open";
+  if (!night.arrangement || night.arrangement === FROM_SKIP) return true;
+  const counts = arrangementCounts(h.arrangements.find((entry) => entry.id === night.arrangement)?.acts);
+  return !Object.keys(counts).length || counts[SEX] > 0 || !summaryLabelsOf(h.bedroom).some((label) => foldName(label) === SEX);
+};
+export const onBirthControl = (household, name) => list(household?.profiles).find((profile) => same(profile.name, name))?.control === "yes";
+export const isTrying = (household, name) => findForm(household?.forms, "trying", name)?.status === "trying";
+const LAST_AGE = 50;
+const AFTER_BIRTH = 90;
+const TRYING_MORE = 1.3;
+// The chance of a child from a night with her on a day, by his setting, her birth control, her age and where she is in her
+// month; 0 where the game would not begin one. `than`: nothing is asked of her age where the night's roll is over it anyway.
+export const chanceWith = (world, h, name, date, than = 0) => {
+  const begins = beginsOf(h.settings);
+  const trying = isTrying(h, name);
+  if (begins === "never" || (begins === "trying" && !trying) || onBirthControl(h, name)) return 0;
+  if ([...h.pregnancies, ...list(h.expecting)].some((entry) => same(entry.mother, name))) return 0;
+  if (h.children.some((child) => same(child.mother, name) && child.born && Math.abs(diffGameDays(child.born, date)) < AFTER_BIRTH)) return 0;
+  const age = ageOn(findPerson(world?.circle, name, { loose: false })?.born, date) ?? ageNumber([...h.brides, ...h.girlfriends, ...h.profiles].find((row) => row.age && same(row.name, name))?.age);
+  const chance = Math.min(0.4, chanceOn(name, date) * (trying ? TRYING_MORE : 1));
+  if (chance <= than || (age !== null && age > LAST_AGE) || isDead(world, name)) return 0;
+  return sceneGate({ ...world, household: h }, [name], { date, ageOnly: true }).ok ? chance : 0;
+};
+
+// --- What is written --------------------------------------------------------------------------------------
+// Two or three ways to say each, one of them hers for good. {M} is her whole name, {m} her first, {P} her partner.
+const SAID = {
+  late: [
+    "{M} is late. She says it is probably nothing, and keeps looking at the calendar.",
+    "{M} is a few days late. She told you while the kettle boiled, as if it were nothing.",
+    "{M} is late, and neither of you is saying the word yet.",
+  ],
+  tellsHome: [
+    "{M} took a test and came to find you with it in her hand. You are going to be a father{again}.",
+    "{M} is pregnant. She told you in the kitchen, laughing and crying at once.",
+    "{M} put the test on the table in front of you and waited. It says yes. She is pregnant.",
+  ],
+  tellsLover: [
+    "{M} asked to see you, and told you straight out: she is pregnant, and it is yours.",
+    "{M} is pregnant. She took three tests before she rang you.",
+  ],
+  tellsLater: [
+    "{M} is pregnant. She has known for weeks, and wanted to be sure of herself before she told you.",
+    "{M} told you something she has been carrying about for a while: she is pregnant, and it is yours.",
+  ],
+  tellsKept: [
+    "{M} kept it to herself until it showed. She is pregnant, and it is yours.",
+  ],
+  test: [
+    "{M} took a test. It is certain now.",
+    "{M} has been to the doctor. It is certain now: she is having a baby.",
+  ],
+  scanHome: [
+    "The first scan. {M} held your hand, and there it was: a small, quick heartbeat.",
+    "The first scan. You and {M} looked at the same grey picture for a long time, and both saw a baby in it.",
+  ],
+  scanAway: [
+    "{M} sent you the picture from the first scan. A small, quick heartbeat, she says.",
+  ],
+  scanTaken: [
+    "{M} showed you the picture from the first scan, and put it back in her bag.",
+  ],
+  twins: [
+    "The first scan. {M} stopped talking halfway through a sentence. There are two of them.",
+    "The first scan. {M} says the nurse counted twice. Twins.",
+  ],
+  shows: [
+    "It shows now. People have started giving {M} their seats.",
+    "It shows now. {M} has given up on every pair of jeans she owns.",
+  ],
+  showsPartner: [
+    "It shows now. {P} is telling everybody he meets, and {M} lets him.",
+  ],
+  showsUnsure: [
+    "It shows now. {P} is proud of {M} in company, and quiet at home.",
+  ],
+  showsYou: [
+    "It shows now. {M} has stopped pretending, and so has {P}.",
+  ],
+  kickHome: [
+    "{M} took your hand and put it on her stomach. The baby kicked.",
+    "{M} sat up in the middle of the night and woke you. The baby had kicked for the first time.",
+  ],
+  kickAway: [
+    "{M} rang you in the middle of the day. She had felt the baby kick for the first time.",
+  ],
+  second: [
+    "The second scan. All is well. {M} knows whether it is a boy or a girl, and will tell you when you want to know.",
+  ],
+  secondWait: [
+    "The second scan. All is well. {M} looked away when they told her to, as the two of you want to wait.",
+  ],
+  secondTold: [
+    "The second scan. All is well. {M} asked for the both of you: {what}.",
+  ],
+  name: [
+    "{M} has a list of names on the fridge, and wants to know yours.",
+    "{M} reads names out loud to see how they sound, and looks at you after each one.",
+  ],
+  nameHers: [
+    "{M} has settled on a name, and is enjoying not telling you.",
+  ],
+  nameChosen: [
+    "{M} has started talking to the baby by name: {name}.",
+  ],
+  nameTaken: [
+    "{M} and {P} are talking about names. She asked what you would have called the baby.",
+  ],
+  readyHome: [
+    "The small room is ready. {M} stands in the doorway and looks at it.",
+    "You put the cot together. One screw was left over, and {M} is choosing to trust you.",
+  ],
+  readyAway: [
+    "{M} has a pram in the hall and a list on the door.",
+  ],
+  readyTaken: [
+    "{P} has painted the small room. {M} sent you a picture of it.",
+  ],
+  last: [
+    "{M} is tired, and her feet hurt, and she is ready. Not long now.",
+    "{M} has started counting in days.",
+  ],
+  bag: [
+    "{M}'s bag is packed and by the door.",
+  ],
+  // Her partner. What he works out, then what is done about it.
+  wonders: [
+    "{P} has been counting the weeks. He hasn't asked {M} anything yet.",
+  ],
+  asks: [
+    "{P} asked {M} straight out whose baby it is. She told him.",
+  ],
+  hears: [
+    "{M} told {P} the baby is yours. He said he had thought so.",
+  ],
+  raises: [
+    "{P} says he will bring the {child} up as his own. He asked {M} for one thing: no more lies.",
+  ],
+  left: [
+    "{P} has moved out. {M} says the house is quiet, and that she can do this.",
+  ],
+  sheLeft: [
+    "{M} has left {P}. She has taken a small flat with a lot of light in it, and says she did it for herself.",
+  ],
+};
+const say = (key, { seed, mother, partner = "", ...more }) => {
+  const words = { M: mother, m: first(mother), P: partner, again: "", child: "baby", ...more };
+  return cap(pickOf(seed, key, SAID[key]).replace(/\{(\w+)\}/g, (_, word) => words[word] ?? "")).replace(/([.:!?] )(\p{Ll})/gu, (whole, stop, letter) => (stop === ": " ? whole : stop + letter.toUpperCase()));
+};
+// A line on the chronicle: the game's own, for him. `own`: how much it matters.
+const withLine = (h, date, own, text) => ({ ...h, chronicle: [...h.chronicle, { id: "", date, text, own }] });
+const withRow = (h, collection, id, change) => ({ ...h, [collection]: h[collection].map((row) => (row.id === id ? change(row) : row)) });
+const withLife = (h, collection, id, more) => withRow(h, collection, id, (row) => ({ ...row, life: normalizeLife({ ...row.life, ...more }) }));
+
+export const weightSaid = (grams) => {
+  const ounces = Math.round(grams / 28.3495);
+  return `${Math.floor(ounces / 16)} lb ${ounces % 16} oz`;
+};
+export const hourSaid = (hour) => {
+  const [h, m] = String(hour).split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 5 ? "at night" : h < 12 ? "in the morning" : h < 18 ? "in the afternoon" : "in the evening"}`;
+};
+const birthSaid = (birth) => {
+  const [one] = birth.children;
+  const { lives, stance, partner } = one.life;
+  const named = birth.children.map((child) => child.name).filter(Boolean);
+  const twins = birth.children.length > 1;
+  const told = birth.children.map((child) => `${saidSex(child.life.sex, "a girl", "a boy", "a baby")} at ${hourSaid(child.life.hour)}, ${weightSaid(child.life.grams)}`);
+  const them = lives === "them";
+  return [
+    `${birth.mother} had ${twins ? `twins: ${told.join(", and ")}` : told[0]}.`,
+    lives === "you" ? "You were there." : stance === "there" ? "She rang you before anybody else." : them && stance !== "letgo" ? `${cap(birth.raisedBy || partner || "her partner")} was with her.` : "",
+    named.length === birth.children.length ? `${them ? "They have" : one.life.lives === "you" ? "You have" : "She has"} called ${twins ? "them" : saidSex(one.life.sex, "her", "him", "the baby")} ${and(named)}.` : `${twins ? "They have" : saidSex(one.life.sex, "She has", "He has", "The baby has")} no name yet.`,
+  ].filter(Boolean).join(" ");
+};
+
+// --- A pregnancy's days ---------------------------------------------------------------------------------
+const MONTH = 28;
+// Lived from here on: its seed kept, and where she has a partner, whose he takes it to be.
+const begun = (h, id, date) => {
+  const p = h.pregnancies.find((row) => row.id === id);
+  const { lover, partner } = relationOf(h, p.mother, p);
+  const thought = partner ? thoughtFrom(p.life, lover) : "";
+  const life = { ...p.life, seed: seedOf(p), ...(partner ? { partner, thought, thoughtOn: p.life?.thought === thought ? p.life.thoughtOn : date } : {}) };
+  return withLife(h, "pregnancies", id, life);
+};
+// What he knows, moved on both records at once.
+const knowsNow = (h, collection, record, thought, date) => {
+  const next = withLife(h, collection, record.id, { thought, thoughtOn: date });
+  const partnerKnows = thought === "you" ? "knows" : "suspects";
+  return { ...next, lovers: next.lovers.map((lover) => (same(lover.name, record.mother) && lover.cheatingOn && lover.partnerKnows !== "knows" ? { ...lover, partnerKnows } : lover)) };
+};
+// The Architect's families are his plan, and hold unless he undoes it himself (affairs.js shadowLedgerOf).
+const holds = (lover, life) => lover?.voice === "architect" && !life?.claimed;
+// Half way along, what her partner comes to by himself. The line, or null where nothing changed.
+const wonders = (h, p, date) => {
+  const { lover, partner } = relationOf(h, p.mother, p);
+  const { thought, stance } = p.life;
+  if (!partner || thought === "you") return null;
+  const knows = lover?.partnerKnows || "nothing";
+  const roll = rollOf(p.life.seed, "wonders") * (holds(lover, p.life) ? 4 : 1);
+  const quiet = stance === "quiet";
+  if (knows === "knows") return roll < 0.75 ? [knowsNow(h, "pregnancies", p, "you", date), "hears"] : null;
+  if (knows === "suspects") return roll < (quiet ? 0.25 : 0.5) ? [knowsNow(h, "pregnancies", p, "you", date), "asks"] : null;
+  return roll < (quiet ? 0.1 : 0.3) ? [knowsNow(h, "pregnancies", p, "unsure", date), "wonders"] : null;
+};
+// What is done once he knows: he stays and brings the child up, he goes, or she does. Hers and his to decide; what he offered her
+// weighs with her, and is no promise. The affair goes on as it stood, and where the partner has gone she has none.
+const decides = (h, collection, record, date) => {
+  const { lover, partner } = relationOf(h, record.mother, record);
+  const [stays, goes] = holds(lover, record.life) ? [1, 1] : { there: [0.3, 0.5], quiet: [0.6, 0.85], letgo: [0.8, 0.95] }[record.life.stance] || [0.45, 0.75];
+  const roll = rollOf(record.life.seed, "decides");
+  const does = roll < stays ? "raises" : roll < goes ? "left" : "she left";
+  let next = withLife(h, collection, record.id, { does, doesOn: date, partner });
+  const raisedBy = does === "raises" ? record.raisedBy || partner : record.mother;
+  next = withRow(next, collection, record.id, (row) => ({ ...row, raisedBy, ...(does === "raises" ? {} : collection === "children" ? { secret: false, suspicion: 0, life: { ...row.life, lives: "her", knows: row.life.knows || "always" } } : { kind: "lover" }) }));
+  if (does !== "raises") next = { ...next, lovers: next.lovers.map((row) => (same(row.name, record.mother) && row.cheatingOn ? { ...row, cheatingOn: "", partnerRole: "" } : row)) };
+  return withLine(next, date, "news", say({ raises: "raises", left: "left", "she left": "sheLeft" }[does], { seed: record.life.seed, mother: record.mother, partner, child: collection === "children" ? "child" : "baby" }));
+};
+export const DECIDE_AFTER = 14;
+const decideDay = (record, ready) => (record.life?.thought === "you" && !record.life.does && record.life.partner && record.life.stance !== "letgo" ? Math.max(ready, (gameDateDayNumber(record.life.thoughtOn) ?? ready) + DECIDE_AFTER) : Infinity);
+
+const expectedSaid = (sexes) => (sexes.length > 1 ? (sexes[0] === sexes[1] ? `two ${sexes[0]}s` : "one of each") : `it's a ${sexes[0]}`);
+// The name he chose, where he knows which it is for.
+const chosenName = (p) => {
+  const { sexes, names, twins } = p.life || {};
+  return twins || !names ? "" : (sexes?.length ? names[sexes[0]]?.[0] : "") || names.any || "";
+};
+// One step of it, on its day.
+const stepOn = (world, given, id, step, date) => {
+  let h = begun(given, id, date);
+  let p = h.pregnancies.find((row) => row.id === id);
+  if (step === "scan" && areTwins(p)) h = withLife(h, "pregnancies", id, { twins: true });
+  if (step === "second" && p.life.want === "yes" && !p.life.sexes) h = withLife(h, "pregnancies", id, { sexes: babiesOf(p) });
+  p = h.pregnancies.find((row) => row.id === id);
+  const { home, partner } = relationOf(h, p.mother, p);
+  const { life } = p;
+  const told = list(life.told);
+  const lastTold = told.at(-1)?.on;
+  // Once a month at most, till the last one; and nothing where he has said he will keep out of it, or she has died.
+  const soon = diffGameDays(date, p.due) < MONTH;
+  if (life.stance === "letgo" || isDead(world, p.mother) || told.some((row) => row.k === step) || (lastTold && !soon && diffGameDays(lastTold, date) < MONTH)) return h;
+  const taken = Boolean(partner) && !home;
+  let line = "";
+  let own = "day";
+  const chosen = chosenName(p);
+  if (step === "test") line = told.some((row) => row.k === "tells") ? "" : "test";
+  else if (step === "scan") { line = life.twins ? "twins" : home ? "scanHome" : taken ? "scanTaken" : "scanAway"; own = life.twins ? "news" : "day"; }
+  else if (step === "shows") line = taken ? { partner: "showsPartner", unsure: "showsUnsure", you: "showsYou" }[life.thought] : "shows";
+  else if (step === "kick") line = home ? "kickHome" : "kickAway";
+  else if (step === "second") {
+    const moved = taken ? wonders(h, p, date) : null;
+    if (moved) { [h, line] = moved; own = "news"; } else line = life.want === "yes" ? "secondTold" : life.want === "no" ? "secondWait" : "second";
+  } else if (step === "name") line = taken && !GONE.includes(life.does) ? "nameTaken" : chosen && life.sexes?.length ? "nameChosen" : life.names?.her ? "nameHers" : "name";
+  else if (step === "ready") line = home ? "readyHome" : taken ? "readyTaken" : "readyAway";
+  else line = step;
+  if (!line) return h;
+  h = withLife(h, "pregnancies", id, { told: [...told, { k: step, on: date }] });
+  return withLine(h, date, own, say(line, { seed: life.seed, mother: p.mother, partner, name: chosen, what: life.sexes?.length ? expectedSaid(life.sexes) : "" }));
+};
+
+// --- One nobody has been told of --------------------------------------------------------------------------
+// The day she tells him, by who she is to him: at once where they are together; a lover soon, or once she is sure of herself;
+// a woman with a partner when she has decided what she wants, and now and then not until it shows.
+const tellStep = (seed, { home, partner }) => {
+  const roll = rollOf(seed, "tells");
+  return home ? "test" : partner ? (roll < 0.35 ? "test" : roll < 0.75 ? "scan" : "shows") : roll < 0.7 ? "test" : "scan";
+};
+const waitingOf = (h, entry) => ({ mother: entry.mother, conceived: entry.conceived, due: addGameDays(entry.conceived, h.settings.pregnancyDays), life: { seed: `${foldName(entry.mother)}|${entry.conceived}` } });
+const waitingOn = (world, h, entry, number, date) => {
+  const without = { ...h, expecting: h.expecting.filter((row) => row !== entry) };
+  if (h.pregnancies.some((row) => same(row.mother, entry.mother)) || isDead(world, entry.mother)) return without;
+  const waiting = waitingOf(h, entry);
+  const days = stepDays(waiting);
+  const seed = waiting.life.seed;
+  const relation = relationOf(h, entry.mother);
+  const step = tellStep(seed, relation);
+  if (number >= days[step]) {
+    if (!sceneGate({ ...world, household: h }, [entry.mother], { date: entry.conceived, ageOnly: true }).ok) return without;
+    let next = applyOps(without, [{ kind: "pregnancy", op: "add", resolved: true, fields: { mother: entry.mother, conceived: entry.conceived } }], { date }).household;
+    const { id } = next.pregnancies.find((row) => same(row.mother, entry.mother));
+    next = withLife(next, "pregnancies", id, { seed });
+    next = begun(next, id, date);
+    // (The first scan has been by then, where she waited so long.)
+    const twins = number >= days.scan && areTwins(waiting);
+    next = withLife(next, "pregnancies", id, { told: [{ k: "tells", on: date }, { k: step, on: date }], ...(twins ? { twins: true } : {}) });
+    const p = next.pregnancies.find((row) => row.id === id);
+    const line = say(relation.home ? "tellsHome" : step === "shows" ? "tellsKept" : step === "scan" ? "tellsLater" : "tellsLover", { seed, mother: entry.mother, again: h.children.length ? " again" : "" });
+    const about = !p.life.partner ? "" : p.life.thought === "partner" ? ` ${cap(p.life.partner)} thinks it is his.` : relation.lover?.partnerKnows === "knows" ? ` ${cap(p.life.partner)} knows about the two of you, and nobody has said whose it is.` : ` ${cap(p.life.partner)} has begun to ask questions.`;
+    return withLine(next, date, "news", `${line}${twins ? " There are two of them." : ""}${about}`);
+  }
+  if (number === days.late && relation.home && !entry.late) {
+    const next = { ...h, expecting: h.expecting.map((row) => (row === entry ? { ...row, late: true } : row)) };
+    return withLine(next, date, "day", say("late", { seed, mother: entry.mother }));
+  }
+  return h;
+};
+
+// --- A child's days ---------------------------------------------------------------------------------------
+export const GROWN = 18;
+// How long he has to choose a name before she puts one on the form.
+const NAME_BY = 40;
+const childSteps = (h, child) => {
+  if (!isGameDate(child.born)) return [];
+  const seed = seedOf(child);
+  const letgo = child.life?.stance === "letgo";
+  const them = placeOf(h, child) === "them";
+  const at = (days) => addGameDays(child.born, days);
+  const years = Array.from({ length: GROWN }, (_, index) => index + 1).filter((age) => (letgo ? [1, 5, 10, 18] : them ? [1, 2, 5, 8, 10, 13, 16, 18] : [age]).includes(age));
+  return [
+    ...(child.name || !child.life?.seed ? [] : [["name", at(NAME_BY)]]),
+    ...(them || letgo ? [] : [["smile", at(42 + Math.floor(rollOf(seed, "smile") * 14))], ["word", at(290 + Math.floor(rollOf(seed, "word") * 25))]]),
+    ...(letgo ? [] : [["steps", at(397 + Math.floor(rollOf(seed, "steps") * 50))], ["school", septemberAfter(child.born, 4)], ["big school", septemberAfter(child.born, 11)]]),
+    ...years.map((age) => [age, birthdayOf(child.born, age)]),
+    // Whether one brought up by somebody else is ever told: some are, when they are old enough to ask; one he has said is his, early.
+    ...(them && child.life?.seed && !child.life.knows && !letgo && (child.life.claimed || rollOf(seed, "told") < 0.5)
+      ? [["knows", addGameDays(birthdayOf(child.born, child.life.claimed ? 5 : 9 + Math.floor(rollOf(seed, "told at") * 8)), 100)]] : []),
+  ].map(([k, date]) => ({ k, n: gameDateDayNumber(date) }));
+};
+const BIRTHDAYS = [
+  [1, ["{N} is one today. More cake went on the floor than in anybody.", "{N} is one today, and slept through most of it."]],
+  [4, ["{N} is {age} today, and has told everybody.", "{N} is {age} today. There was a cake, and a great deal of paper."]],
+  [9, ["{N} is {age} today. The house was full of other people's children.", "{N} is {age} today, and was up before anybody."]],
+  [12, ["{N} is {age} today, and too old for a party, and had one.", "{N} is {age} today."]],
+  [17, ["{N} is {age} today, and let you make a fuss for about a minute.", "{N} is {age} today, and nearly as tall as you."]],
+  [18, ["{N} is eighteen today. You are not sure when that happened."]],
+];
+const AGES = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen".split(" ");
+const childStep = (h, id, step, date) => {
+  const child = h.children.find((row) => row.id === id);
+  if (!child) return h;
+  const seed = seedOf(child);
+  const place = placeOf(h, child);
+  const N = child.name ? (place === "them" ? child.name : first(child.name)) : `${child.mother}'s ${saidSex(child.life?.sex, "little girl", "little boy", "baby")}`;
+  const M = child.mother || "Her mother", m = first(child.mother) || "Her mother";
+  const home = place === "you", them = place === "them";
+  const put = (text, own = "day") => withLine(h, date, own, cap(text));
+  if (step === "name") {
+    if (child.name) return h;
+    const name = herName(seed, child.life?.sex || "girl", h.children.map((row) => row.name));
+    return withLine(withRow(h, "children", id, (row) => ({ ...row, name })), date, "news", `${M} has put a name on the form, as the six weeks were nearly up: ${name}. You can still change it.`);
+  }
+  if (step === "smile") return put(home ? `${N} smiled at you today, and meant it.` : `${m} sent you a film of ${N} smiling.`);
+  if (step === "word") return put(home ? `${N} said a first word. ${m} says it was "more".` : `${N} said a first word, and ${m} rang you so that you could hear it.`);
+  if (step === "steps") return put(home ? `${N} walked from ${m} to you, four steps, and sat down very surprised.` : them ? `${m} sent you one photo with no message: ${N}'s first steps.` : `${N} is walking. ${m} rang you before anybody else.`);
+  if (step === "school") return put(home ? `${N} started school today. ${m} managed not to cry until the gate.` : `${N} started school today. ${m} sent you the picture at the front door.`);
+  if (step === "big school") return put(`${N} went up to the big school today, in a blazer with room to grow.`);
+  if (step === "knows") return withLine(withLife(h, "children", id, { knows: date }), date, "news", cap(`${N} knows now that you are ${saidSex(child.life?.sex, "her", "his", "their")} father. ${M} told ${saidSex(child.life?.sex, "her", "him", "them")} on a long walk, and there were a great many questions, most of them about you.`));
+  const age = AGES[step - 1];
+  if (them || (!home && step < 4)) return put(`${N} is ${age} today. ${m} sent you a picture.`);
+  if (!home && step < GROWN) return put(`${N} is ${age} today, and rang you to say so.`);
+  return put(pickOf(seed, `birthday ${step}`, BIRTHDAYS.find(([most]) => step <= most)[1]).replace("{N}", N).replace("{age}", age));
+};
+
+// --- The days of a skip -------------------------------------------------------------------------------------
+// The chronicle is his own to fill: the game's lines on it are the latest of them.
+const OWN_MOST = 200;
+const trimmed = (h) => {
+  let over = h.chronicle.filter((entry) => entry.own).length - OWN_MOST;
+  return over > 0 ? { ...h, chronicle: h.chronicle.filter((entry) => !entry.own || (over -= 1) < 0) } : h;
+};
+// The world after the days from `from` to `to`, and the births in them: { world, births } as birthsDue gives them. A night is
+// looked at on the morning after it, so each is once, however the days are skipped.
+export const settleExpecting = (world, from, to) => {
+  let h = normalizeHousehold(world?.household);
+  const end = gameDateDayNumber(to);
+  const nothing = { world, births: [] };
+  const looks = beginsOf(h.settings) !== "never";
+  if (end === null || (!looks && !h.pregnancies.length && !h.children.length && !h.expecting)) return nothing;
+  const start = Math.min(gameDateDayNumber(from) ?? end, end);
+  const births = [];
+  const before = h;
+  const nights = new Map();
+  if (looks) for (const night of h.log.nights) {
+    const day = gameDateDayNumber(night.date);
+    if (day !== null && day >= start && day < end && isOpen(h, night)) nights.set(day, [...(nights.get(day) || []), night.name]);
+  }
+  // What each has ahead of it: read again only where the records changed.
+  let rows = null, kids = null, planned = null;
+  const plans = () => {
+    if (planned === h.pregnancies) return rows;
+    planned = h.pregnancies;
+    rows = h.pregnancies.flatMap((p) => { const days = stepDays(p); return days ? [{ id: p.id, days, steps: new Map(Object.entries(days).filter(([step]) => step !== "due" && step !== "late").map(([step, day]) => [day, step])), decide: decideDay(p, days.ready) }] : []; });
+    return rows;
+  };
+  let raised = null;
+  const children = () => {
+    if (raised === h.children) return kids;
+    raised = h.children;
+    kids = h.children.map((child) => ({ id: child.id, steps: childSteps(h, child).filter((step) => step.n > start && step.n <= end), decide: decideDay(child, start) })).filter((kid) => kid.steps.length || kid.decide < Infinity);
+    return kids;
+  };
+  // Those due by a day that has already been are born on the first day there is.
+  for (let day = Math.min(start + 1, end); day <= end; day += 1) {
+    let date = "";
+    const today = () => (date ||= dayAt(day));
+    if (day > start) {
+      for (const name of nights.get(day - 1) || []) {
+        const night = dayAt(day - 1);
+        const roll = rollOf(`${foldName(name)}|${night}`, "night");
+        if (roll < chanceWith(world, h, name, night, roll)) h = { ...h, expecting: [...list(h.expecting), { mother: name, conceived: night }] };
+      }
+      for (const entry of list(h.expecting)) h = waitingOn(world, h, entry, day, today());
+      for (const { id, steps, days, decide } of plans()) {
+        // (One due today is born today, and nothing else is said of it.)
+        if (day >= days.due) continue;
+        if (day >= decide) h = decides(h, "pregnancies", h.pregnancies.find((row) => row.id === id), today());
+        if (steps.has(day)) h = stepOn(world, h, id, steps.get(day), today());
+      }
+    }
+    if (plans().some(({ days }) => days.due <= day)) {
+      for (const { id, days } of plans()) if (days.due <= day) {
+        h = begun(h, id, today());
+        const p = h.pregnancies.find((row) => row.id === id);
+        // (One who has left her own partner for him since is no secret of anybody's.)
+        if (relationOf(h, p.mother, p).home) h = withLife(p.kind === "secret" ? withRow(h, "pregnancies", id, (row) => ({ ...row, kind: h.brides.some((bride) => same(bride.name, p.mother)) ? "Bride" : "lover", raisedBy: "" })) : h, "pregnancies", id, { lives: "you" });
+      }
+      const born = birthsDue(h, today(), { say: birthSaid });
+      births.push(...born.births);
+      h = born.household;
+    }
+    if (day > start) for (const { id, steps, decide } of children()) {
+      if (day >= decide) h = decides(h, "children", h.children.find((row) => row.id === id), today());
+      for (const step of steps) if (step.n === day) h = childStep(h, id, step.k, today());
+    }
+  }
+  if (h === before) return nothing;
+  return { world: { ...world, household: normalizeHousehold(trimmed(h)) }, births };
+};
+
+// --- His say --------------------------------------------------------------------------------------------------
+export const TEST_FROM_WEEK = 9;
+const recordOf = (h, id) => { const p = h.pregnancies.find((row) => row.id === id); return p ? ["pregnancies", p] : ["children", h.children.find((row) => row.id === id) || null]; };
+// What he can do now about a pregnancy or a child: [{ do, label, on }].
+export const choicesOf = (household, record, date) => {
+  const h = household;
+  const unborn = !record.born;
+  const life = record.life || {};
+  const { home, partner } = relationOf(h, record.mother, record);
+  if (home || (!unborn && (ageOn(record.born, date) ?? 0) >= GROWN)) return [];
+  const theirs = Boolean(partner);
+  const early = unborn && (weekOf(record, date) ?? 0) < TEST_FROM_WEEK;
+  return [
+    { do: "there", label: "Offer to be there", on: life.stance === "there" },
+    ...(theirs ? [{ do: "quiet", label: "Keep quiet about it", on: life.stance === "quiet" }] : []),
+    { do: "letgo", label: "Keep out of it", on: life.stance === "letgo" },
+    { do: "pay", label: "Pay for it", on: false },
+    ...(theirs && !life.tested && !early ? [{ do: "test", label: "Have a test done", on: false }] : []),
+    ...(theirs && life.thought !== "you" ? [{ do: "claim", label: "Say the child is yours", on: false }] : []),
+  ];
+};
+// One of them done, or a name, or whether he wants to know: { world, problem }. What she answers is hers, and kept.
+export const actExpecting = (world, { id = "", do: what = "", value = null } = {}, { date = "", player = "" } = {}) => {
+  let h = normalizeHousehold(world?.household);
+  const [collection, record] = recordOf(h, id);
+  if (!record || !isGameDate(date)) return { world, problem: "Check the record again." };
+  if (collection === "pregnancies") h = begun(h, id, date);
+  else if (!record.life?.seed) h = withLife(h, collection, id, { seed: seedOf(record), lives: placeOf(h, record) });
+  let row = h[collection].find((entry) => entry.id === id);
+  const { life } = row;
+  const { lover, partner } = relationOf(h, row.mother, row);
+  const mother = row.mother;
+  const done = (next) => ({ world: { ...world, household: normalizeHousehold(next) }, problem: "" });
+  const told = (next, text) => done(withLine(next, date, "day", cap(text)));
+  if (what === "want") {
+    const want = value === "yes" ? "yes" : "no";
+    const now = want === "yes" && !life.sexes && diffGameDays(stepDate(row, "second"), date) >= 0;
+    h = withLife(h, collection, id, { want, ...(now ? { sexes: babiesOf(row) } : {}) });
+    return now ? told(h, `You asked ${mother}, and she told you: ${expectedSaid(babiesOf(row))}.`) : done(h);
+  }
+  if (what === "names") return done(withLife(h, collection, id, { names: value?.her === true ? { her: true } : { girl: value?.girl, boy: value?.boy } }));
+  if (what === "call") {
+    const name = String(value ?? "").trim().slice(0, 80);
+    return name ? done(withRow(h, collection, id, (entry) => ({ ...entry, name }))) : { world, problem: "Write the name first." };
+  }
+  if (!choicesOf(h, row, date).some((choice) => choice.do === what)) return { world, problem: "There is nothing to do about that now." };
+  if (["there", "quiet", "letgo"].includes(what)) {
+    if (life.stance === what) return done(withLife(h, collection, id, { stance: "", answer: "" }));
+    const answer = what === "there" ? (rollOf(life.seed, "answer") < (partner ? 0.55 : 0.85) ? "yes" : "wait") : "";
+    h = withLife(h, collection, id, { stance: what, answer });
+    return told(h, what === "there" ? (answer === "yes" ? `You told ${mother} you will be there. She said she would like that.` : `You told ${mother} you will be there if she wants you. She said: not yet.`)
+      : what === "quiet" ? `You and ${mother} agreed to say nothing to anybody.` : `You told ${mother} you will keep out of it. She said she understood.`);
+  }
+  if (what === "pay") {
+    const amount = Math.round((Number(value) || 0) * 100) / 100;
+    if (!(amount > 0)) return { world, problem: "Say how much." };
+    const out = withMoneyOut(world, player, { amount, text: `For ${mother} and the ${collection === "children" ? "child" : "baby"}`, date });
+    if (!(out.paid >= amount)) return { world, problem: "You don't have that much." };
+    h = withLine(withLife(h, collection, id, { paid: (life.paid || 0) + out.paid }), date, "day", `You paid for what ${mother} and the ${collection === "children" ? "child" : "baby"} need.`);
+    return { world: { ...out.world, household: normalizeHousehold(h) }, problem: "" };
+  }
+  if (what === "test") return told(withLife(h, collection, id, { tested: date }), `The test came back. The child is yours. You and ${mother} are the only ones who have seen it.`);
+  // What her partner does about it is his and hers, in the days after (decides).
+  row = { ...row, mother };
+  h = withLife(knowsNow(h, collection, row, "you", date), collection, id, { claimed: date });
+  return told(h, `You told ${partner} the child is yours. ${lover?.partnerKnows === "knows" ? "He said nothing for a long time." : "He sat down before he answered."}`);
+};
+export const withBirthControl = (household, name, on) => {
+  const h = normalizeHousehold(household);
+  return withRecord(h, "profiles", { ...(h.profiles.find((profile) => same(profile.name, name)) || { name }), control: on ? "yes" : "no" });
+};
+
+// --- What is shown ------------------------------------------------------------------------------------------------
+const STAGES = [[13, "The first three months"], [27, "The middle months"], [37, "The last three months"], [Infinity, "Any day now"]];
+const thoughtSaid = (record, partner) => {
+  const thought = record.life?.thought || (record.suspicion >= 50 ? "unsure" : "partner");
+  return thought === "you" ? `${cap(partner)} knows it is yours.` : thought === "unsure" ? "Nobody is sure whose it is." : `Everybody thinks it is ${partner}'s.`;
+};
+const standsSaid = (h, record) => {
+  const life = record.life || {};
+  const { home, partner } = relationOf(h, record.mother, record);
+  const m = first(record.mother);
+  return [
+    home ? "" : partner ? thoughtSaid(record, partner) : "Yours, and nobody says otherwise.",
+    life.does === "raises" ? `${cap(partner || life.partner)} is bringing the child up as his own.` : life.does === "left" ? `${cap(life.partner)} has left her.` : life.does === "she left" ? `She has left ${life.partner}.` : "",
+    life.stance === "there" ? (life.answer === "yes" ? `You said you will be there, and ${m} is glad.` : `You said you will be there. ${m} said: not yet.`) : life.stance === "quiet" ? "You are both saying nothing." : life.stance === "letgo" ? "You are keeping out of it." : "",
+    life.tested ? "A test says the child is yours." : "",
+  ].filter(Boolean);
+};
+// How many names there are to choose of each: both, until he knows.
+export const namesWanted = (pregnancy) => {
+  const { sexes = [], twins = false } = pregnancy?.life || {};
+  return Object.fromEntries(["girl", "boy"].map((sex) => [sex, sexes.length ? sexes.filter((one) => one === sex).length : twins ? 2 : 1]));
+};
+// { begins, trying: [names], control: [names], women: [names], pregnancies, children }, as GameUI/expecting.jsx draws them.
+// `mother`: only hers.
+export const expectingOf = (world, date, { mother = "" } = {}) => {
+  const h = normalizeHousehold(world?.household);
+  const hers = (row) => !mother || same(row.mother, mother);
+  const cards = normalizeCircle(world?.circle).people;
+  const dead = new Set(cards.filter((person) => person.status === "dead").map((person) => foldName(person.name)));
+  const young = new Set([...cards.filter((person) => { const age = ageOn(person.born, date); return age !== null && age < GROWN; }), ...h.children].map((person) => foldName(person.name)));
+  return {
+    begins: beginsOf(h.settings),
+    trying: h.forms.filter((form) => form.kind === "trying" && form.status === "trying").map((form) => form.name),
+    control: h.profiles.filter((profile) => profile.control === "yes").map((profile) => profile.name),
+    // (His wives, girlfriends and lovers, each of whom the game asked the age of before they were.)
+    women: [...new Map([...h.brides, ...h.girlfriends, ...h.lovers].map((row) => [foldName(row.name), row.name]))].filter(([key]) => !dead.has(key) && !young.has(key)).map(([, name]) => name).sort((a, b) => a.localeCompare(b)),
+    pregnancies: h.pregnancies.filter(hers).map((p) => {
+      const term = termOf(p), week = weekOf(p, date), days = term && isGameDate(date) ? diffGameDays(date, term.due) : null;
+      const sexes = p.life?.sexes || [];
+      return {
+        id: p.id, mother: p.mother, week, part: week === null ? 0 : Math.min(100, Math.round((week / 40) * 100)),
+        stage: week === null ? "" : STAGES.find(([below]) => week < below)[1], due: p.due, days,
+        expecting: sexes.length ? cap(expectedSaid(sexes).replace("it's ", "")) : p.life?.twins ? "Twins" : "",
+        mayAsk: !sexes.length, want: p.life?.want || "", names: p.life?.names || {}, wanted: namesWanted(p), paid: p.life?.paid || 0,
+        stands: standsSaid(h, p), choices: choicesOf(h, p, date), theirs: Boolean(relationOf(h, p.mother, p).partner),
+      };
+    }),
+    children: h.children.filter(hers).map((child) => {
+      const life = child.life || {};
+      const age = ageOn(child.born, date);
+      const { partner } = relationOf(h, child.mother, child);
+      const place = placeOf(h, child), them = place === "them";
+      const by = partnerSaid(child.raisedBy) || partner;
+      return {
+        id: child.id, name: child.name, mother: child.mother, born: child.born, age, sex: life.sex || "", twin: life.twin === true,
+        arrived: life.hour && life.grams ? `${hourSaid(life.hour)}, ${weightSaid(life.grams)}` : "", paid: life.paid || 0,
+        lives: them ? `With ${first(child.mother) || "her"} and ${by || "her family"}` : place === "you" ? "With you" : `With ${first(child.mother) || "her mother"}`,
+        knows: them ? (life.knows ? "Knows you are the father" : "Does not know you are the father") : "",
+        mayName: !child.name && !them, stands: them ? standsSaid(h, child) : [], choices: child.born ? choicesOf(h, child, date) : [],
+      };
+    }),
+  };
+};
+// What of his family falls in the `days` from `today`, for the phone's Calendar: [{ date, title, sub }].
+export const familyDays = (world, today, days = 14) => {
+  if (!world?.household || !isGameDate(today)) return [];
+  const h = normalizeHousehold(world.household);
+  const cards = new Set(normalizeCircle(world.circle).people.filter((person) => person.born).map((person) => foldName(person.name)));
+  const near = (date) => isGameDate(date) && diffGameDays(today, date) >= 0 && diffGameDays(today, date) < days;
+  const on = [];
+  for (const p of h.pregnancies) {
+    const { home, partner } = relationOf(h, p.mother, p);
+    const stance = p.life?.stance;
+    if (stance === "letgo") continue;
+    if (!partner || p.life?.answer === "yes") for (const [step, what] of [["scan", "first scan"], ["second", "second scan"]]) on.push({ date: stepDate(p, step), title: `${p.mother}'s ${what}`, sub: home ? "You are going with her" : "" });
+    on.push({ date: p.due, title: `${p.mother}'s ${p.life?.twins ? "twins are" : "baby is"} due`, sub: "" });
+  }
+  for (const child of h.children) {
+    if (!child.name || cards.has(foldName(child.name)) || child.life?.stance === "letgo") continue;
+    const age = ageOn(child.born, today);
+    if (age === null) continue;
+    for (const turns of [age, age + 1]) if (turns > 0) on.push({ date: birthdayOf(child.born, turns), title: `${child.name}'s birthday`, sub: `Turns ${turns}` });
+  }
+  return on.filter((entry) => near(entry.date)).sort((a, b) => diffGameDays(b.date, a.date));
+};
+// The skip's page (whatChanged.js): the family's lines of its days, what matters most first.
+const RANK = { birth: 0, news: 1, day: 2 };
+export const familyChanged = (before, after, { from = "", to = "" } = {}) => {
+  const had = new Set(list(before?.household?.chronicle).map((entry) => `${entry.date}|${entry.text}`));
+  return list(after?.household?.chronicle).filter((entry) => entry.own && !had.has(`${entry.date}|${entry.text}`) && diffGameDays(from, entry.date) >= 0 && diffGameDays(entry.date, to) >= 0)
+    .map((entry, index) => ({ entry, index })).sort((a, b) => RANK[a.entry.own] - RANK[b.entry.own] || a.index - b.index)
+    .map(({ entry }) => `${formatGameDateReadable(entry.date, "D MMM")}: ${entry.text}`);
+};
