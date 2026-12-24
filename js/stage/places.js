@@ -14,6 +14,6 @@ export const PIECES = {
 const stand = (id, label, x, z, yaw = 0) => ({ id, label, kind: "stand", at: [x, 0, z], yaw });
 export const PLACES = [
   { id: "living", label: "Living room", tint: "#cdbfaa", room: "living", pieces: [["rug", 0, .30, 0], ["sofa", .15, -1.62, 0], ["lamp", -1.55, -1.92, 0], ["armchair", -2.42, -.42, 62], ["table", 1.86, -.10, 0], ["plant", 2.15, -2.02, 0], ["shelf", 3.12, .75, -90], ["pouf", -1.75, 1.05, 20]], spots: [stand("middle", "Middle of the room", 0, .35), stand("window", "At the window", -1.9, -2.12, 180)] },
-  { id: "bedroom", label: "Bedroom", tint: "#a7a89a", room: "bedroom", pieces: [["rugB", 0, .55, 0], ["bed", 0, -1.48, 0], ["bedside", -1.20, -2.28, 0], ["bedsideB", 1.20, -2.28, 0], ["armchair", 2.45, -.35, -58], ["plant", -2.75, -2.05, 40], ["shelf", -3.12, .5, 90], ["pouf", 1.75, 1.25, 0]], spots: [stand("middle", "Middle of the room", 0, .75), stand("window", "At the window", 2.0, -2.1, 180)] },
+  { id: "bedroom", label: "Bedroom", tint: "#a7a89a", room: "bedroom", pieces: [["rugB", 0, .55, 0], ["bed", 0, -1.34, 0], ["bedside", -1.20, -2.28, 0], ["bedsideB", 1.20, -2.28, 0], ["armchair", 2.45, -.35, -58], ["plant", -2.75, -2.05, 40], ["shelf", -3.12, .5, 90], ["pouf", 1.75, 1.25, 0]], spots: [stand("middle", "Middle of the room", 0, .75), stand("window", "At the window", 2.0, -2.1, 180)] },
   { id: "plain", label: "Plain", tint: "#8a8073", room: null, pieces: [], extra: ["sofa", "armchair", "pouf", "table", "bed", "rug", "lamp", "plant"], spots: [stand("middle", "Middle", 0, .2)] },
 ];

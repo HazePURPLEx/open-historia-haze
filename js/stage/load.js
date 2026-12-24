@@ -39,13 +39,13 @@ export const createMaterials = (base, renderer) => {
     solid: () => S({ roughness: .62 }), rug: () => S({ roughness: 1, map: rug, normalMap: knit, normalScale: n(.35), envMapIntensity: .7 }), rugB: () => S({ roughness: 1, map: rugB, normalMap: knit, normalScale: n(.35), envMapIntensity: .7 }),
     shade: () => S({ roughness: .9, side: THREE.DoubleSide, emissive: 0xffc178, emissiveIntensity: .95 }), bulb: () => S({ emissive: 0xffd9a0, emissiveIntensity: 5 }), leaf: () => S({ roughness: .48, side: THREE.DoubleSide }),
     wall: () => S({ roughness: .94, normalMap: wall, normalScale: n(.35), envMapIntensity: .3 }), floor: () => S({ roughness: .46, map: floor, normalMap: floorN, normalScale: n(.6), envMapIntensity: .55 }),
-  }, made = {};
+  }, made = {}, kept = {};
   return {
     get: (kind) => (made[kind] ||= kinds[kind]()),
     // The same for a room's own walls and floor, with the light baked on them.
     lit: (kind, light, top, tint) => { const m = kinds[kind](); m.lightMap = light; m.lightMapIntensity = top * Math.PI; if (tint && kind === "wall") m.color.set(tint); m.envMapIntensity *= .5; return m; },
-    texture: (file) => { const t = loader.load(base + file); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.wrapS = THREE.MirroredRepeatWrapping; all.push(t); return t; },
-    light: (file) => { const t = loader.load(base + file); t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; all.push(t); return t; },
+    texture: (file, then) => (kept[file] ||= (() => { const t = loader.load(base + file, then); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; all.push(t); return t; })()),
+    light: (file, then) => (kept[file] ||= (() => { const t = loader.load(base + file, then); t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; all.push(t); return t; })()),
     ready: () => new Promise((done) => { const look = () => (all.every((t) => !t.isTexture || t.image) ? done() : setTimeout(look, 30)); look(); }),
     dispose: () => { for (const t of all) t.dispose(); },
   };
