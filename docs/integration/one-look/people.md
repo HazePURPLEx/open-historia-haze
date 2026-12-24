@@ -14,6 +14,8 @@ what he said yes to, right is the game, with made-up people. 1366 by 850 and 390
 - **People** takes the place of Inner Circle and Household. Everything either had is on it: Your circle, People you know, Haven't met, Home and
   family, Your followers, Memories, The log, The bedroom (as it was), Settings. On a phone too, where neither was.
 - **One page each**: what they want, how they feel, what is between you, what has happened, what they lead to. Gold names lead there, Back comes back.
+- **How they look** (his word, 24 Dec 00:42: keep "appreance and attraciivness indicator"): the number on every card of somebody rated, its word
+  beside it on their page, and their appearance right under the name.
 - **Haven't met** is read from what the game keeps already. **Somebody new, who fits this** asks his AI, one request a press.
 
 ## Different from the pictures, and why
@@ -33,6 +35,8 @@ what he said yes to, right is the game, with made-up people. 1366 by 850 and 390
   time skip; no search on the long lists; missing people not marked; one person listed twice for an accent; Escape losing an edit. Left: no Back
   from Character or the Week Planner, which come onto the window next.
 - She compared the save after every change, old screens against new: the same records. Power's pictures match dot for dot but one, put right since.
-- 2,894 tests of what this touches: all pass but one that fails on the trunk too, for keys of the world this doesn't add
+- With a stand-in AI in the running game: an answer landing while he writes on another page leaves his writing alone, and waits under Somebody new;
+  a child is refused with no second request; himself is refused; an enemy opens their page.
+- 2,894 tests of what this touches: all pass but one that fails on `feature/one-window` too, for six keys of the world this doesn't add
   (`projection.test.js`). Not the full suite, not the build.
 - **Not tried:** his save, his machine, his real AI (a stand-in answered), a shared game.

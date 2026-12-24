@@ -52,12 +52,13 @@ export const WaysIn = ({ meet = "", knows }) => <Card title="How you could meet"
   {!meet && !knows.length && <p>Through nobody you know, yet.</p>}
 </Card>;
 // The top of anybody's page: who they are, and what he can do.
+export const LOOKS_BIG = Object.freeze({ fontSize: "0.95rem", fontWeight: 800, letterSpacing: 0, padding: "0.12rem 0.65rem", textTransform: "none" });
 // `looks`: how they look, in words, and `rating`, right under the name.
 export function Hero({ one, line, looks = "", rating = 0, children }) {
   return <section className="ohc-card oh-person-hero" aria-label={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }}>
     <Face name={one.name} colour={one.colour} big />
     <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>
-      {(looks || rating > 0) && <p className="oh-person-look">{rating > 0 && <span style={looksBadge(rating)} aria-label={`Attractiveness ${rating} out of 10: ${LOOKS_LABEL[rating]}`}>{rating} {LOOKS_LABEL[rating]}</span>}{looks && <span data-no-translate>{looks}</span>}</p>}{children}</div>
+      {(looks || rating > 0) && <p className="oh-person-look">{rating > 0 && <span style={{ ...looksBadge(rating), ...LOOKS_BIG }} aria-label={`Attractiveness ${rating} out of 10: ${LOOKS_LABEL[rating]}`}>{rating} {LOOKS_LABEL[rating]}</span>}{looks && <span data-no-translate>{looks}</span>}</p>}{children}</div>
   </section>;
 }
 export function Past({ rows, title = "What's happened" }) {

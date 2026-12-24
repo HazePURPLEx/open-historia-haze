@@ -24,7 +24,7 @@ import { followPersonRequests } from "../personOpen.js";
 import { RecordChangesList } from "../recordChanges.jsx";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { HomeTab, LogTab, MemoriesTab } from "./HouseholdTabs.jsx";
-import { Face, PersonPage } from "./PersonPage.jsx";
+import { Face, LOOKS_BIG, PersonPage } from "./PersonPage.jsx";
 import { StrangerPage } from "./StrangerPage.jsx";
 import { lookForSomebody, sayOfFinding, useFinding } from "./finding.js";
 import { GROUPS, TABS, everybody, fold, midLine, narrowings } from "./model.js";
@@ -42,7 +42,7 @@ const START = Object.freeze({ tab: "circle", name: "", who: "" });
 let kept = START, keptIn = "";
 
 // How they look, on every card of somebody rated: the number here, its word on their page.
-const LooksNumber = ({ rating }) => (rating ? <span className="oh-person-looks" title={LOOKS_LABEL[rating]} aria-label={`Attractiveness ${rating} out of 10`} data-no-translate style={looksBadge(rating)}>{rating}</span> : null);
+const LooksNumber = ({ rating }) => (rating ? <span className="oh-person-looks" title={LOOKS_LABEL[rating]} aria-label={`Attractiveness ${rating} out of 10`} data-no-translate style={{ ...looksBadge(rating), ...LOOKS_BIG }}>{rating}</span> : null);
 const Tile = ({ one, line, onOpen }) => <button type="button" className="ohc-card oh-person" data-oh-person={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }} onClick={onOpen}>
   <span className="oh-person-top"><Face name={one.name} colour={one.colour} /><span><b data-no-translate>{one.name}</b><em data-no-translate>{line}</em></span><LooksNumber rating={one.rating || one.card?.rating} /></span>
   {one.wants && <span className="oh-person-wants"><span>Wants</span> <b data-no-translate>{midLine(one.wants)}</b></span>}
@@ -143,16 +143,16 @@ function KnowPage({ rows, open, typed }) {
 const strangerLine = (one) => [clip(one.job, 90), one.age].filter(Boolean).join(", ");
 function NewPage({ strangers, rows, typed, find, onFind, open, locked, onFound }) {
   const { looking, said } = useFinding(), here = useRef(true);
-  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  useEffect(() => { here.current = true; return () => { here.current = false; sayOfFinding(""); }; }, []);
   // One request to his AI, only when he presses this. (Somebody the game has by that very name already is opened, and nothing is asked.)
   const lookFor = async () => {
     const had = typed && [...rows, ...strangers].find((one) => fold(one.name) === fold(typed));
     if (had) { open(had); return; }
     const found = await lookForSomebody(typed);
+    if (!found) return;
+    if (!found.made && ![...rows, ...strangers].some((one) => fold(one.name) === fold(found.name))) { sayOfFinding("Somebody you have already came back. Press it again for somebody else."); return; }
     // Their page opens only if he is still on this list: wherever else he is by then, they wait here, under "Somebody new".
-    if (!found || !here.current) return;
-    if (found.made || [...rows, ...strangers].some((one) => fold(one.name) === fold(found.name))) onFound(found.name);
-    else sayOfFinding("Somebody you have already came back. Press it again for somebody else.");
+    if (here.current) onFound(found.name);
   };
   const known = typed ? rows.filter((one) => one.place !== "new" && fits(one, typed)) : [], found = typed ? strangers.filter((one) => fits(one, typed)) : strangers;
   return <>
