@@ -134,7 +134,7 @@ test("a line of hers that names nobody is the night another's names her on, in a
 });
 
 test("a card given the log's other spelling leaves nobody behind, and one scene with both spellings is one night", () => {
-  const w = world({ pregnancies: [{ id: "p1", mother: "Mia Torres", due: "2016-09-01" }, { id: "p2", mother: "Mia Torrez", due: "2016-09-01" }] });
+  const w = world({ pregnancies: [{ id: "p1", mother: "Mia Torres", due: "2016-09-01" }, { id: "p2", mother: "Mia Torrez", due: "2016-09-01" }], profiles: [{ name: "Mia Torres", age: "28" }, { name: "Mia Torrez", age: "28" }] });
   w.household = scene(scene(w.household, "s1", "2016-03-01", ["Mia Torres"], "Sex 1"), "s2", "2016-03-02", ["Mia Torres", "Mia Torrez"], "Sex 2");
   const after = withRenamed(w, "Mia Torres", "Mia Torrez").household;
   assert.deepEqual([after.lovers.map((lover) => lover.name), after.pregnancies.map((one) => one.mother), after.log.rows.map((row) => [row.name, row.times, row.counts.sex])], [["Mia Torrez"], ["Mia Torrez"], [["Mia Torrez", 2, 3]]]);

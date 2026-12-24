@@ -54,7 +54,7 @@ const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60,
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const oneLine = (value, most) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 // A card's text cut to fit at a clause or a word, never mid-word ("…Oxford University Athl", the Oxford game's Ines
 // Duarte, HazePURPLEx, 2026-12-13).
 const fitLine = (value, most) => {
@@ -67,7 +67,7 @@ const fitLine = (value, most) => {
 };
 const fold = (value) => oneLine(value, 120).toLowerCase();
 // A game date, BC years and long years included (a YYYY-MM-DD pattern lost them: review, 2026-12-10).
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 // Marked quiet by a skip that had no date to give.
 const UNDATED = "undated";
 
@@ -211,7 +211,7 @@ export const keepsCircle = (world) => normalizeCircle(world?.circle).people.leng
 
 // A name without emphasis or the titles before it: "**Ronin**", "General Storm", "Agent Ronin", "Dr. Vex".
 const TITLE = /^(?:general|gen|agent|special agent|dr|doctor|lady|lord|sir|dame|captain|capt|commander|cmdr|colonel|col|major|minister|admiral|lieutenant|lt|sergeant|sgt|professor|prof|mr|mrs|ms|miss|madam|director|chancellor|ambassador|senator|governor|marshal|field marshal|chief|prince|princess|duke|duchess|count|countess|baron|baroness|father|brother|sister|master)\.?\s+/i;
-const plainName = (value) => {
+export const plainName = (value) => {
   let name = oneLine(value, 120).replace(/[*_`"“”]+/g, "").trim();
   for (let step = 0; step < 3 && TITLE.test(name); step += 1) name = name.replace(TITLE, "").trim();
   return name;
@@ -440,6 +440,24 @@ const WORKING = new Set(["active", "wounded", "exposed"]);
 const FAMILY = /\b(mother|father|mum|mom|mam|dad|parent|step-?(mother|father|mum|mom|dad|son|daughter|brother|sister)|brother|sister|sibling|son|daughter|child|wife|husband|spouse|grand(mother|father|ma|pa|mum|dad|son|daughter|child|parent)|nan|nana|gran|granny|aunt|auntie|uncle|cousin|niece|nephew)\b/i;
 // (Once a stage says what they are, that is the answer: an agent who is a "Banker's daughter" is no family of his.)
 export const isFamily = (person) => (person?.stage ? ["family", "wife"].includes(person.stage) : FAMILY.test(`${person?.title ?? ""} ${person?.role ?? ""}`));
+// What someone is of his own family, by what their card gives as who they are to him and nothing else: "blood" ("His mother",
+// "His younger sister, a nurse"; his children by marriage and adoption with them), "family" where it is less sure whose or how
+// ("Sister", which his order calls its own too, "His mother-in-law", "His stepsister"), or "". A whole title or the whole of
+// what is said between them, never a word found inside one: "Banker's daughter" and "Mother of two" are nobody's of his.
+const KIN_WORD = "(?:mother|father|mum|mummy|mom|mommy|mam|mama|dad|daddy|papa|parent|sister|brother|sibling|son|daughter|child|grandmother|grandfather|grandma|grandpa|grandad|granddad|gran|granny|nan|nana|grandparent|grandson|granddaughter|grandchild|aunt|auntie|uncle|niece|nephew|cousin)";
+const OF_BLOOD = new RegExp(`^(?:(?:older|elder|eldest|oldest|big|younger|youngest|little|baby|twin|half|late|estranged|only|birth|biological|real|own|first|second|great|maternal|paternal)[\\s-]+)*${KIN_WORD}$`);
+const CHILD_TOO = /^(?:step|adopted|adoptive|foster)[\s-]?(?:son|daughter|child)$/;
+const BY_MARRIAGE = new RegExp(`^(?:(?:step|adoptive|foster|god)[\\s-]?)?${KIN_WORD}(?:[\\s-]in[\\s-]law)?$`);
+export const kinOf = (person) => {
+  let kin = "";
+  for (const field of ["title", "relationship", "role"]) {
+    const whole = fold(person?.[field]).replace(/[.!]+$/, "");
+    const his = whole.split(/\s*(?:[;,.:()]|\s[–—-]\s)\s*/)[0].match(/^his (.+)$/)?.[1] || "";
+    if (his && (OF_BLOOD.test(his) || CHILD_TOO.test(his))) return "blood";
+    if ((his && BY_MARRIAGE.test(his)) || (field !== "role" && (OF_BLOOD.test(whole) || BY_MARRIAGE.test(whole)))) kin = "family";
+  }
+  return kin;
+};
 // Never one of the People: they live their own lives, and "where" is where he knows them from.
 export const atWork = (person) => Boolean(person) && person.group !== "people" && WORKING.has(person.status) && Boolean(person.where || person.orders)
   && ((person.group !== "friend" && !isFamily(person)) || Boolean(person.orders));
@@ -512,8 +530,8 @@ const stageTold = (p) => {
   return `to him: ${p.hush ? "his SECRET girlfriend (never public)" : STAGE_TOLD[p.stage]}${since ? ` since ${since}` : ""}${p.stage === "ex" && before.length ? `, once his ${before.at(-1) === "dating" ? "date" : before.at(-1)}` : ""}`;
 };
 const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {}) => {
-  // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known.
-  const age = ageOn(p.born, date);
+  // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known. The dead grow no older.
+  const age = p.status === "dead" ? null : ageOn(p.born, date);
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
     p.role,
@@ -528,7 +546,8 @@ const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {
     p.since ? `known since ${p.since}` : "",
     p.relationship && !saysStage(p) ? `between them: ${p.relationship}` : "",
     p.partner ? `their own relationship: with ${p.partner}` : "",
-    p.lastSeen ? `last seen ${p.lastSeen}` : "",
+    // (Not of his wife, whom he goes home to.)
+    p.lastSeen && p.stage !== "wife" ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",

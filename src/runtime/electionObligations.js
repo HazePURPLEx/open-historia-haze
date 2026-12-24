@@ -1,4 +1,5 @@
 /*! Open Historia - native election window and bounded attention planner. */
+import { readingWorld } from "./worldLookups.js";
 import { compareGameDates, isCanonicalGameDate } from "./gameDates.js";
 import { electionObligationOf } from "./electionSchedule.js";
 export { electionDateWindow, electionObligationOf } from "./electionSchedule.js";
@@ -18,7 +19,9 @@ const byIdentity=(a,b)=>a.polity.localeCompare(b.polity)||a.id.localeCompare(b.i
 
 // Bound attention, not truth. Unselected obligations remain present in the
 // canonical government's schedule; never mutate it merely to fit a prompt.
-export const planElectionAttention=(world,{originDate,targetDate,people=[],round=0,segmentIndex=0,limit=ELECTION_ATTENTION_LIMIT,decided=null}={})=>{
+// (Every country's name is looked up in one index of them all, runtime/worldLookups.js, not in one built for each.)
+export const planElectionAttention=(world,options)=>readingWorld(world,()=>electionAttentionOf(world,options));
+const electionAttentionOf=(world,{originDate,targetDate,people=[],round=0,segmentIndex=0,limit=ELECTION_ATTENTION_LIMIT,decided=null}={})=>{
   if(!isCanonicalGameDate(originDate)||!isCanonicalGameDate(targetDate)||compareGameDates(targetDate,originDate)<0)return {selected:[],total:0,waiting:0};
   const seats=new Set(list(people).map(p=>resolveScriptedPolityIdentity(world,p)).filter(Boolean));
   const candidates=[],seen=new Set(),counted=new Set();

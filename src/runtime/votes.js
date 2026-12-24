@@ -32,6 +32,7 @@ import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./stand
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
 import { goesOn, laterVote, LATER_COUNTRIES, wentElse } from "./votesLater.js";
+import { readingWorld } from "./worldLookups.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
 // Of its government's Support, how much moves its side by one point.
@@ -95,7 +96,7 @@ export const VOTES = Object.freeze([{
 }]);
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const clean = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const clean = (value, most = 160) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 const fold = (value) => clean(value).toLowerCase();
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 // The calendar's own, or one of races.js by what is saved of it.
@@ -127,14 +128,15 @@ export const normalizeVotes = (raw) => list(raw).map((entry) => {
 
 // The votes this game has, by their days: those its scenario's calendar holds (`beats`: its scripted events), and any already
 // begun. Each as its calendar tells it, with what is saved of it and its country by its name now ("" where that is gone).
-export const votesOf = (world, beats = []) => {
+// (Every country is looked up by its name in an index of all of them: built once for one reading, runtime/worldLookups.js.)
+export const votesOf = (world, beats = []) => readingWorld(world, () => {
   const kept = normalizeVotes(world?.votes);
   const ids = new Set(list(beats).map((beat) => clean(beat?.id, 200)));
   const calendar = VOTES.filter((vote) => ids.has(vote.beat) || kept.some((one) => one.id === vote.id))
     .map((vote) => ({ ...vote, pushes: [], ...kept.find((one) => one.id === vote.id), country: countryNow(world, vote.country) }));
   const races = racesOf(world, kept, homeNow(world), { calendar: goesOn(beats) });
   return races.length ? [...calendar, ...races].sort((a, b) => compareGameDates(a.date, b.date)) : calendar;
-};
+});
 // Those still to come after `date`. (One whose day had passed before the game had votes went as it really did.) One of the big votes after
 // 2016 that is years off, and that he has had no hand in, is none yet: only from some months before it, or in a period to `to` that reaches them.
 export const openVotes = (world, { date = "", to = "", beats = [] } = {}) => votesOf(world, beats).filter((vote) => vote.country && !vote.result && isGameDate(date) && compareGameDates(vote.date, date) > 0 && !(vote.race?.later && !vote.mine && vote.country !== homeNow(world) && yearsOff(vote, isGameDate(to) ? to : date)));
@@ -580,7 +582,8 @@ export const coloursOf = (vote, world) => {
 // month.
 // [{ id, name, country, date, days, called, sides: [{ name, share, electors }], colours, moved: [{ side, points, what, secret }], won, numbers }].
 // (An election years off is not on it until it is near or he has had a hand in it; `far`: with it, where his own party stands in it.)
-export const voteCards = (world, { date = "", beats = [], far = false } = {}) => {
+export const voteCards = (world, options = {}) => readingWorld(world, () => cardsOf(world, options));
+const cardsOf = (world, { date = "", beats = [], far = false }) => {
   if (!isGameDate(date)) return [];
   const home = homeNow(world);
   const allOf = (vote) => { const count = electorsNow(vote, world); return count ? { seats: Object.values(count).reduce((sum, n) => sum + n, 0) } : {}; };
@@ -599,9 +602,9 @@ export const voteCards = (world, { date = "", beats = [], far = false } = {}) =>
 
 // The same for a calendar (BUGS.md B-69): what is voted on that is his to follow, today or still to come, the next first.
 // [{ id, name, country, date, days, stands, won }], `country` "" at home, `stands` where he is in it himself, `won` for one counted today.
-export const voteDays = (world, { date = "", beats = [] } = {}) => {
+export const voteDays = (world, { date = "", beats = [] } = {}) => readingWorld(world, () => {
   const home = homeNow(world), him = new Set(votesOf(world, beats).filter((vote) => vote.race?.him).map((vote) => vote.id));
   return voteCards(world, { date, beats, far: true }).filter((vote) => vote.called && compareGameDates(vote.date, date) >= 0)
     .map(({ id, name, country, date: on, days, won }) => ({ id, name, country: country === home ? "" : country, date: on, days, stands: him.has(id), won }))
     .sort((a, b) => compareGameDates(a.date, b.date) || a.name.localeCompare(b.name));
-};
+});

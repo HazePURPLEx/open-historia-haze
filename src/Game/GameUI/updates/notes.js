@@ -53,6 +53,67 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // All of the one look together (docs/integration/one-look/plan.md), which reaches him at once: what each part of it is, is in the cards below.
+  {
+    id: "2026-12-six-places",
+    kind: "major",
+    date: "2026-12-24",
+    banners: [{
+      theme: "oneLook",
+      scene: "six",
+      title: "One look",
+      subtitle: "Six places, and everything leads somewhere",
+      lead: "Every screen of your life has been made again, to look and work the same way. You, People, Business, Power, Science and Plan are one bar along the bottom, on a computer and on a phone.",
+      sections: [
+        { heading: "Six places", icon: "map", items: [
+          "People has your circle, whoever you know and those you haven't met, with how attractive each of them is.",
+          "You has who you are and your three lives. Business has your companies, your money and your deals.",
+          "Plan has your week and your Actions. Science has your discoveries, your robots and your projects.",
+        ] },
+        { heading: "Everything leads somewhere", icon: "star", items: [
+          "Press a gold name, a person, a company, a place or a vote, and you're on its page. Back takes you where you were.",
+          "The events, your phone, Rostra and your Advisor have bigger writing and the same names to press.",
+        ] },
+      ],
+    }, {
+      theme: "oneLook",
+      scene: "lives",
+      title: "Three lives",
+      subtitle: "One for each side of you",
+      lead: "The Warlord, the Architect and the Paragon each have an aim now, deeds only that life does, and a count of how far you've come.",
+      sections: [
+        { heading: "An aim for each", icon: "flag", items: [
+          "Take a nation, place a child, give the world something it loves. Write it puts a deed's words in your Actions, for you to change.",
+          "Years to come has every event ahead that you remember, and a way to use each before it happens.",
+        ] },
+        { heading: "A child on the way", icon: "people", items: [
+          "A pregnancy is lived now: scans, the first kick, a name to choose, and a birth with its hour and weight.",
+          "Dick's book adds up: every night is counted once, for the right woman.",
+        ] },
+      ],
+    }, {
+      theme: "oneLook",
+      scene: "years",
+      title: "Five years on",
+      subtitle: "Quicker, and nothing forgotten",
+      lead: "Made-up lives were played from 2016 to the end of 2020, a month at a time, and what went wrong in them is put right. Every line of what's new is behind the logo in the main menu.",
+      sections: [
+        { heading: "What you do counts", icon: "gear", items: [
+          "A discovery does something for good: for your body, your companies, your soldiers and your votes.",
+          "Each business says why it earns or loses, and what would help.",
+        ] },
+        { heading: "Nothing forgotten", icon: "book", items: [
+          "Investors keep their shares and signed deals go on paying, however many come after.",
+          "There's room for four hundred people in your life.",
+        ] },
+        { heading: "Quicker", icon: "sun", items: [
+          "Every window opens sooner, You and Power in half the time or less.",
+          "The game's own part of a month's skip takes a quarter less.",
+        ] },
+      ],
+      button: "Begin",
+    }],
+  },
   // The Advisor's Action cards, a skip that fails, the Events panel's notes, a country's numbers (docs/integration/plain-words/README.md).
   {
     id: "2026-12-plain-words",
@@ -81,6 +142,7 @@ const NEW_UPDATES = [
         "There's room for four hundred people. After a hundred and twenty, whoever you met had no card.",
         "Last seen follows your plans and your nights together, so it no longer stands still for years.",
         "A business that loses people says it's shrinking, and a thing you buy is worth what you paid.",
+        "Your year at university goes up each year, on the day you began.",
       ],
     }],
   },
@@ -97,6 +159,20 @@ const NEW_UPDATES = [
         "Text or ring somebody from their page and Back is their page again. Show a place on the map and Back is Maps.",
         "A contact's card has how attractive they are, what they want, and a child on the way.",
         "Bigger writing, and buttons a thumb can hit.",
+      ],
+    }],
+  },
+  // runtime/worldLookups.js, politicalActors.js, gameState.js, character.js (docs/integration/speed/README.md).
+  {
+    id: "2026-12-quicker",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Quicker",
+      items: [
+        "Every window opens sooner. You and Power open in half the time or less.",
+        "Opening a game takes about a fifth less.",
+        "The game's own part of a time skip takes about a quarter less. How long your AI takes to write is up to your AI.",
       ],
     }],
   },
@@ -179,8 +255,27 @@ const NEW_UPDATES = [
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
         "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
         "Science has what you're working on and when it'll be done, what you've found and what it does for you, your AIs, your robots, the Workshop, your labs and rivals, and your projects. It opens on a phone too.",
+        "Your Advisor has the same look: bigger writing, a little wider, whoever you're talking to at the top, and all your commands in one row. Drag its edge to make it the width you like.",
         "Give a company a new name and it keeps what it owns, its deals, its shares and its Rostra account.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
+      ],
+    }],
+  },
+  // GameUI/scene.jsx, sceneStage.jsx, runtime/sceneMoves.js, src/SceneMaker (docs/integration/scene-ready/README.md).
+  {
+    id: "2026-12-scene-ready",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Moves of your own",
+      items: [
+        "A scene can show the two of you, in moves you make yourself. Press Make a move of your own to open the maker.",
+        "Give a move a name and the words that start it. Type those words, or press its button, and it plays while the scene is written.",
+        "Make somebody in the maker, choose who they are in your game, and they are the one you see.",
+        "Or describe somebody in your own words, and your AI makes them. It asks once, each time you press it.",
+        "End a night, and while it is written up you see it from closer than ever: under the microscope, the race to the egg.",
+        "Until you make a move, a scene looks the way it did, with its picture of the window.",
+        "The scene's extra choices are now in tabs, with the box for your own words higher up.",
       ],
     }],
   },
@@ -214,6 +309,7 @@ const NEW_UPDATES = [
         "Your own followers no longer start again from nothing once you have forty companies.",
         "People who post about your companies know how each is doing.",
         "A company you open abroad speaks from the account of the one it came from.",
+        "It is easier to read, on your phone too. On somebody's profile their name opens their own page, and a company's name opens the company.",
       ],
     }],
   },

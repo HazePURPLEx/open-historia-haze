@@ -46,7 +46,7 @@ export const ROSTRA_LOOK_CSS = `
 [data-rostra-look="newspaper"] .rostra-avatar-face { border-radius: 2px !important; border-color: var(--rs-edge) !important; }
 [data-rostra-look="newspaper"] .rostra-flag { filter: grayscale(1) contrast(1.35) brightness(0.92); mix-blend-mode: multiply; border-color: var(--rs-ink) !important; border-radius: 0 !important; }
 [data-rostra-look="newspaper"] .rostra-btn { border-radius: 2px !important; background: transparent !important; border: 1px solid var(--rs-edge) !important; }
-[data-rostra-look="newspaper"] .rostra-tab-label { font-variant: small-caps; letter-spacing: 0.04em; font-size: 0.7rem !important; }
+[data-rostra-look="newspaper"] .rostra-tab-label { font-variant: small-caps; letter-spacing: 0.04em; font-size: 0.75rem !important; }
 
 [data-rostra-look="scroll"] .rostra-author { font-size: 1.02rem !important; font-weight: 400 !important; }
 [data-rostra-look="scroll"] .rostra-post { position: relative; border-bottom: none !important; padding-bottom: 1.55rem !important; }
@@ -54,10 +54,10 @@ export const ROSTRA_LOOK_CSS = `
 [data-rostra-look="scroll"] .rostra-avatar-face { border: 1.5px double var(--rs-edge) !important; }
 [data-rostra-look="scroll"] .rostra-flag { filter: sepia(0.75) saturate(0.7) contrast(0.95); mix-blend-mode: multiply; border-color: var(--rs-ink-soft) !important; }
 [data-rostra-look="scroll"] .rostra-btn { background: transparent !important; border: 1px solid var(--rs-edge) !important; }
-[data-rostra-look="scroll"] .rostra-tab-label { font-style: italic; font-size: 0.68rem !important; }
+[data-rostra-look="scroll"] .rostra-tab-label { font-style: italic; font-size: 0.75rem !important; }
 
 [data-rostra-look="tablet"] .rostra-author { font-size: 0.8rem !important; letter-spacing: 0.1em; text-transform: uppercase; }
-[data-rostra-look="tablet"] .rostra-byline { color: var(--rs-ink-soft) !important; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.6rem !important; }
+[data-rostra-look="tablet"] .rostra-byline { color: var(--rs-ink-soft) !important; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.72rem !important; }
 [data-rostra-look="tablet"] .rostra-text { letter-spacing: 0.015em; }
 [data-rostra-look="tablet"] .rostra-post { border-bottom: 1px solid rgba(0,0,0,0.22) !important; box-shadow: 0 1px 0 rgba(255,255,255,0.32); }
 [data-rostra-look="tablet"] .rostra-avatar-face { box-shadow: inset 0 2px 3px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.35); border-color: transparent !important; }

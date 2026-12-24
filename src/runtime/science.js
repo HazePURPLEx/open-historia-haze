@@ -94,13 +94,13 @@ export const DEFAULT_SCIENCE_SETTINGS = Object.freeze({
   grantedFrom: 11,
 });
 
-const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
+const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]{2,}|\t/g, " ").trim().slice(0, most).trim();
 const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
 // A name as compared: case, spacing and punctuation aside, and a leading "the" ("The Rose Collider" is the Rose Collider).
 export const foldName = (value) => oneLine(value, 120).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
 const same = (a, b) => Boolean(foldName(a)) && foldName(a) === foldName(b);
 const list = (value) => (Array.isArray(value) ? value : []);
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const yes = (value) => value === true || /^(y|yes|true|1|secret)$/i.test(oneLine(value, 10));
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const round2 = (value) => Math.round(value * 100) / 100;

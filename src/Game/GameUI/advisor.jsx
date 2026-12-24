@@ -58,6 +58,7 @@ import { advisorIntent, executeAdvisorCommand } from "../../runtime/advisorComma
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
 import Markdown, { MarkdownStyleInjector } from "./markdown.jsx";
 import "./advisorDossier.css";
+import "./advisorLook.css";
 import { buildCatchUpNote } from "../AI/conversationCatchUp.js";
 import { publicCharacterEvents } from "../AI/characterConversations.js";
 import { splitAdvisorMemory, stripAdvisorMemory } from "../AI/advisorMemory.js";
@@ -75,6 +76,7 @@ import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
+import { SceneEnding } from "./sceneEnding.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RewindPicker } from "./rewindPicker.jsx";
 import { backTo, canGoBack, rewindNote, withMoment } from "../../runtime/rewind.js";
@@ -132,13 +134,16 @@ const ReportButton = ({ buildIncident, tone = "rgba(255,255,255,0.2)", color = "
         title={loggingOn
             ? "Saves the diagnostics log as a file, with this error's details at the top. Attach the file to your bug report."
             : "Copies this error's details. Diagnostics logging is off — turn it on in Settings → Diagnostics to save the full log instead."}
-        style={{ background: "none", border: `1px solid ${tone}`, borderRadius: "6px", color, cursor: busy ? "default" : "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}
+        style={{ background: "none", border: `1px solid ${tone}`, borderRadius: "6px", color, cursor: busy ? "default" : "pointer", fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}
         >
         {label}
         </button>
     );
 };
 
+const BinIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.9 12.500h9.200L17.500 7M10.300 10.800v5.400M13.700 10.800v5.400" /></svg>
+);
 const RetryIcon = () => (
     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
          strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -178,7 +183,7 @@ const AdvisorErrorDetails = ({ message, diagnostics, onRetry, retrying }) => {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {onRetry && (
             <button type="button" onClick={onRetry} disabled={retrying}
-            style={{ alignItems: "center", background: "rgba(239,68,68,0.14)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: "6px", color: "rgba(254,202,202,0.95)", cursor: retrying ? "default" : "pointer", display: "flex", fontSize: "0.7rem", fontWeight: 700, gap: "0.3rem", opacity: retrying ? 0.6 : 1, padding: "0.2rem 0.55rem" }}>
+            style={{ alignItems: "center", background: "rgba(239,68,68,0.14)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: "6px", color: "rgba(254,202,202,0.95)", cursor: retrying ? "default" : "pointer", display: "flex", fontSize: "0.78rem", fontWeight: 700, gap: "0.3rem", opacity: retrying ? 0.6 : 1, padding: "0.2rem 0.55rem" }}>
             <RetryIcon /> {retrying ? "Retrying…" : "Retry"}
             </button>
         )}
@@ -188,17 +193,17 @@ const AdvisorErrorDetails = ({ message, diagnostics, onRetry, retrying }) => {
         color="rgba(254,202,202,0.95)"
         />
         {hasDetail && (
-            <button type="button" onClick={() => setOpen((value) => !value)} style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
+            <button type="button" onClick={() => setOpen((value) => !value)} style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
             {open ? "Hide details" : "Show details"}
             </button>
         )}
         </div>
         {open && (
             <>
-            <p style={{ margin: "0.4rem 0 0", fontSize: "0.64rem", lineHeight: 1.4, color: "rgba(255,255,255,0.35)" }}>
+            <p style={{ margin: "0.4rem 0 0", fontSize: "0.75rem", lineHeight: 1.4, color: "rgba(255,255,255,0.35)" }}>
             No API key or endpoint is included. The model&apos;s own output is, so this may quote your campaign.
             </p>
-            <pre data-no-translate style={{ margin: "0.35rem 0 0", padding: "0.5rem", background: "rgba(0,0,0,0.35)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", fontSize: "0.64rem", lineHeight: 1.45, maxHeight: "12rem", overflow: "auto", userSelect: "text", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+            <pre data-no-translate style={{ margin: "0.35rem 0 0", padding: "0.5rem", background: "rgba(0,0,0,0.35)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45, maxHeight: "12rem", overflow: "auto", userSelect: "text", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
             {formatReportFields(fields).join("\n")}
             </pre>
             </>
@@ -224,16 +229,16 @@ const AdvisorProjectsCard = ({ items, onOpenProjects }) => {
     return (
         <div style={{ marginTop: "0.75rem", background: "rgba(59,130,246,0.1)", border: "1px solid rgba(59,130,246,0.3)", borderRadius: "10px", padding: "0.65rem 0.8rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-        <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "rgba(191,219,254,0.95)" }}>🎯 Projects {summary}</span>
+        <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "rgba(191,219,254,0.95)" }}>Projects {summary}</span>
         {onOpenProjects && (
-            <button type="button" onClick={onOpenProjects} style={{ background: "none", border: "1px solid rgba(59,130,246,0.5)", borderRadius: "6px", color: "rgba(191,219,254,0.9)", cursor: "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
+            <button type="button" onClick={onOpenProjects} style={{ background: "none", border: "1px solid rgba(59,130,246,0.5)", borderRadius: "6px", color: "rgba(191,219,254,0.9)", cursor: "pointer", fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
             Open Projects
             </button>
         )}
         </div>
         <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem" }}>
         {items.map((item, index) => (
-            <li key={index} data-no-translate style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.75)", lineHeight: 1.5 }}>
+            <li key={index} data-no-translate style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.75)", lineHeight: 1.5 }}>
             {verb[item.change] || "Changed: "}{item.title}
             </li>
         ))}
@@ -267,21 +272,21 @@ const AdvisorProjectsProblem = ({ kind, detail, excerpt, onRetry }) => {
 
     return (
         <div style={{ marginTop: "0.75rem", background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.35)", borderRadius: "10px", padding: "0.65rem 0.8rem" }}>
-        <div style={{ fontSize: "0.76rem", fontWeight: 700, color: "rgba(253,230,138,0.95)" }}>⚠ Board not fully updated</div>
-        <p style={{ margin: "0.3rem 0 0", fontSize: "0.75rem", lineHeight: 1.5, color: "rgba(255,255,255,0.75)" }}>{message}</p>
+        <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "rgba(253,230,138,0.95)" }}>Board not fully updated</div>
+        <p style={{ margin: "0.3rem 0 0", fontSize: "0.8rem", lineHeight: 1.5, color: "rgba(255,255,255,0.75)" }}>{message}</p>
         {detail && (
-            <p data-no-translate style={{ margin: "0.3rem 0 0", fontSize: "0.68rem", lineHeight: 1.45, color: "rgba(255,255,255,0.4)" }}>
+            <p data-no-translate style={{ margin: "0.3rem 0 0", fontSize: "0.75rem", lineHeight: 1.45, color: "rgba(255,255,255,0.4)" }}>
             {detail}
             </p>
         )}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.5rem" }}>
         {onRetry && (
-            <button type="button" onClick={onRetry} style={{ background: "none", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "6px", color: "rgba(253,230,138,0.95)", cursor: "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
+            <button type="button" onClick={onRetry} style={{ background: "none", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "6px", color: "rgba(253,230,138,0.95)", cursor: "pointer", fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
             Retry missing entries
             </button>
         )}
         {excerpt && (
-            <button type="button" onClick={() => setShowExcerpt((value) => !value)} style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
+            <button type="button" onClick={() => setShowExcerpt((value) => !value)} style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
             {showExcerpt ? "Hide" : "Show"} what broke
             </button>
         )}
@@ -298,7 +303,7 @@ const AdvisorProjectsProblem = ({ kind, detail, excerpt, onRetry }) => {
         )}
         </div>
         {excerpt && showExcerpt && (
-            <pre data-no-translate style={{ margin: "0.5rem 0 0", padding: "0.5rem", background: "rgba(0,0,0,0.35)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", fontSize: "0.64rem", lineHeight: 1.45, maxHeight: "9rem", overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+            <pre data-no-translate style={{ margin: "0.5rem 0 0", padding: "0.5rem", background: "rgba(0,0,0,0.35)", borderRadius: "6px", color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45, maxHeight: "9rem", overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
             {excerpt}
             </pre>
         )}
@@ -321,16 +326,16 @@ const AdvisorActionsCard = ({ items, onOpenActions }) => {
     return (
         <div style={{ marginTop: "0.75rem", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", padding: "0.65rem 0.8rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-        <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#f4f4f5" }}>📋 Actions {summary}</span>
+        <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#f4f4f5" }}>Actions {summary}</span>
         {onOpenActions && (
-            <button type="button" onClick={onOpenActions} style={{ background: "none", border: "1px solid rgba(255,255,255,0.25)", borderRadius: "6px", color: "#e4e4e7", cursor: "pointer", fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
+            <button type="button" onClick={onOpenActions} style={{ background: "none", border: "1px solid rgba(255,255,255,0.25)", borderRadius: "6px", color: "#e4e4e7", cursor: "pointer", fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}>
             Open Actions
             </button>
         )}
         </div>
         <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem" }}>
         {items.map((item, index) => (
-            <li key={index} style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.75)", lineHeight: 1.5 }}>
+            <li key={index} style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.75)", lineHeight: 1.5 }}>
             {item.change === "removed" ? "Removed: " : item.change === "updated" ? "Updated: " : "Added: "}{item.title}
             </li>
         ))}
@@ -411,16 +416,16 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
     return (
         <div style={{ marginTop: "0.6rem", background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "9px", padding: "0.6rem 0.7rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-            <strong style={{ fontSize: "0.76rem" }}>📋 {label}</strong>
-            <span aria-live="polite" style={{ fontSize: "0.67rem", color: ["queued", "updated", "removed", "resolved"].includes(state) ? "#86efac" : "#e4e4e7" }}>
+            <strong style={{ fontSize: "0.8rem" }}>{label}</strong>
+            <span aria-live="polite" style={{ fontSize: "0.75rem", color: ["queued", "updated", "removed", "resolved"].includes(state) ? "#86efac" : "#e4e4e7" }}>
                 {statusLabel}
             </span>
         </div>
-        <div style={{ fontSize: "0.78rem", fontWeight: 700, marginTop: "0.4rem" }} data-no-translate>{name}</div>
+        <div style={{ fontSize: "0.84rem", fontWeight: 700, marginTop: "0.4rem" }} data-no-translate>{name}</div>
         {proposal.text && proposal.text !== name && !proposal.happened && (
-            <div data-no-translate style={{ fontSize: "0.73rem", opacity: 0.77, marginTop: "0.3rem" }}>{proposal.text}</div>
+            <div data-no-translate style={{ fontSize: "0.78rem", opacity: 0.77, marginTop: "0.3rem" }}>{proposal.text}</div>
         )}
-        {proposal.fiscalIntent&&<div style={{fontSize:"0.73rem",marginTop:"0.4rem"}}>
+        {proposal.fiscalIntent&&<div style={{fontSize:"0.78rem",marginTop:"0.4rem"}}>
             {proposal.fiscalIntent.metric==="cashDeltaMinor" ? <>
               {BigInt(proposal.fiscalIntent.maxDeltaMinor)<0n?uiString("One-off expenditure"):uiString("One-off income")} · {uiString("Maximum")}: <span data-no-translate>{formatEconomicDisplayMinor(proposal.fiscalIntent.maxDeltaMinor.replace(/^-/,""),currency)}</span>
             </> : <>
@@ -428,12 +433,12 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
             </>}
         </div>}
         {proposal.operation === "edit" && targetAction?.status === "planned" && (
-            <div style={{ marginTop: "0.4rem", fontSize: "0.7rem", color: "#fde68a" }}>
+            <div style={{ marginTop: "0.4rem", fontSize: "0.78rem", color: "#fde68a" }}>
                 This changes an Action already on your list, <strong data-no-translate>{targetAction.title}</strong>. It adds no new one.
             </div>
         )}
         {proposal.targetId && (
-            <div style={{ fontSize: "0.65rem", opacity: 0.55, marginTop: "0.3rem" }}>Existing Action: <span data-no-translate>{proposal.targetId}</span></div>
+            <div style={{ fontSize: "0.75rem", opacity: 0.55, marginTop: "0.3rem" }}>Existing Action: <span data-no-translate>{proposal.targetId}</span></div>
         )}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.4rem", marginTop: "0.6rem", flexWrap: "wrap" }}>
             {canDiscuss && (
@@ -449,10 +454,10 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
                 <button type="button" onClick={onOpenActions} style={{ border: "1px solid rgba(255,255,255,0.22)", borderRadius: "7px", background: "transparent", color: "#e4e4e7", padding: "0.3rem 0.55rem", cursor: "pointer" }}>Open Actions</button>
             )}
         </div>
-        {queued && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "rgba(255,255,255,0.65)" }}>{proposal.happened ? "On your Actions. The next time skip writes it as done, and what follows from it." : "Added to your Actions. It happens in the next time skip."}</div>}
-        {state === "conflict" && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "#fde68a" }}>This Action has changed since. Look at it in your Actions first.</div>}
-        {staleTarget && <div style={{ fontSize: "0.68rem", marginTop: "0.35rem", color: "#fde68a" }}>That Action is no longer on your list. Ask for a new one if you still want it.</div>}
-        {error && <div role="alert" style={{ fontSize: "0.72rem", color: "#fca5a5", marginTop: "0.4rem" }}>{error}</div>}
+        {queued && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "rgba(255,255,255,0.65)" }}>{proposal.happened ? "On your Actions. The next time skip writes it as done, and what follows from it." : "Added to your Actions. It happens in the next time skip."}</div>}
+        {state === "conflict" && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "#fde68a" }}>This Action has changed since. Look at it in your Actions first.</div>}
+        {staleTarget && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "#fde68a" }}>That Action is no longer on your list. Ask for a new one if you still want it.</div>}
+        {error && <div role="alert" style={{ fontSize: "0.78rem", color: "#fca5a5", marginTop: "0.4rem" }}>{error}</div>}
         </div>
     );
 };
@@ -496,13 +501,13 @@ const AdvisorDraftSend = ({ draft, onDraft }) => {
             borderRadius: "8px",
             color: handedOff ? "rgba(167,243,208,0.95)" : "rgba(191,219,254,0.95)",
             cursor: "pointer",
-            fontFamily: "sans-serif", fontSize: "0.76rem", fontWeight: 600, padding: "0.35rem 0.65rem",
+            fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, padding: "0.35rem 0.65rem",
             textAlign: "left",
         }}>
         {handedOff ? (onPhone ? "✓ On your phone. Press send there" : "✓ In Diplomacy — press send there") : onPhone ? `Text ${draft.country}` : `✉️ Draft to ${draft.targetType === "institution-council" ? `Council · ${draft.institutionId}` : draft.targetType === "institution-lifecycle" ? `hearing · ${draft.country || draft.institutionId}` : draft.country}`}
         </button>
         {sentOn && (
-            <div style={{ color: "rgba(253,230,138,0.9)", fontFamily: "sans-serif", fontSize: "0.7rem", marginTop: "0.25rem" }}>
+            <div style={{ color: "rgba(253,230,138,0.9)", fontFamily: "sans-serif", fontSize: "0.78rem", marginTop: "0.25rem" }}>
             Already sent to {draft.country}{sentOn === "earlier" ? "" : ` on ${formatGameDateReadable(sentOn) || sentOn}`}.
             </div>
         )}
@@ -539,15 +544,15 @@ const AdvisorDeployPlace = ({ deployment, placed, onPlace }) => {
             borderRadius: "8px",
             color: status === "placed" ? "rgba(167,243,208,0.95)" : "#f4f4f5",
             cursor: busy ? "default" : "pointer",
-            fontFamily: "sans-serif", fontSize: "0.76rem", fontWeight: 600, padding: "0.35rem 0.65rem",
+            fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, padding: "0.35rem 0.65rem",
         }}>
         {status === "placed"
             ? `✓ ${deployment.name} placed`
             : status === "placing"
                 ? `Placing ${deployment.name}…`
-                : `📍 Place ${deployment.name} here`}
+                : `Place ${deployment.name} here`}
         </button>
-        {error && <span role="alert" style={{ color: "#fca5a5", fontSize: "0.7rem", lineHeight: 1.35 }}>{error}</span>}
+        {error && <span role="alert" style={{ color: "#fca5a5", fontSize: "0.78rem", lineHeight: 1.35 }}>{error}</span>}
         </div>
     );
 };
@@ -593,16 +598,16 @@ const AdvisorInstitutionDraftAction = ({ draft, completed, onExecute }) => {
             borderRadius: "8px",
             color: status === "completed" ? "rgba(167,243,208,0.95)" : "rgba(253,230,138,0.95)",
             cursor: busy ? "default" : "pointer",
-            fontFamily: "sans-serif", fontSize: "0.76rem", fontWeight: 600, padding: "0.35rem 0.65rem",
+            fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, padding: "0.35rem 0.65rem",
             textAlign: "left",
         }}>
         {status === "completed"
             ? `✓ ${institutionDraftButtonLabel(draft)}`
             : status === "working"
                 ? "Applying institution action…"
-                : `🏛️ ${institutionDraftButtonLabel(draft)}`}
+                : `${institutionDraftButtonLabel(draft)}`}
         </button>
-        {error && <span style={{ color: "#fca5a5", fontSize: "0.7rem", lineHeight: 1.35 }}>{error}</span>}
+        {error && <span style={{ color: "#fca5a5", fontSize: "0.78rem", lineHeight: 1.35 }}>{error}</span>}
         </div>
     );
 };
@@ -689,7 +694,7 @@ const AdvisorChart = ({ config }) => {
         {legendItems.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem 0.85rem", marginBottom: "0.5rem" }}>
             {legendItems.map((item, i) => (
-                <span key={i} style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.72rem", color: "rgba(255,255,255,0.5)" }}>
+                <span key={i} style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.5)" }}>
                 <span style={{ width: "8px", height: "8px", borderRadius: "2px", backgroundColor: item.color || "#60a5fa", flexShrink: 0 }} />
                 {item.label}
                 </span>
@@ -898,13 +903,13 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         {/* The world moved on before this question; the advisor was told how
             (the whole note is in the tooltip). */}
         {msg.role === "user" && msg.catchUpLabel && (
-            <span title={msg.catchUp} style={{ alignSelf: "center", color: "rgba(255,255,255,0.38)", fontSize: "0.66rem", marginBottom: "0.45rem" }}>
-            ⏳ {msg.catchUpLabel}
+            <span title={msg.catchUp} style={{ alignSelf: "center", color: "rgba(255,255,255,0.38)", fontSize: "0.75rem", marginBottom: "0.45rem" }}>
+            {msg.catchUpLabel}
             </span>
         )}
         {msg.role !== "user" && (
             <span className="oh-advisor-speaker">
-            {msg.role === "error" ? "⚠️ Error" : `🧭 ${speakerName}`}
+            {msg.role === "error" ? "That didn't work" : speakerName}
             </span>
         )}
         {/* Player-typed text stays verbatim under UI translation. */}
@@ -919,25 +924,25 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
             />
         )}
         {canReviewPublicStatements && !msg.streaming && publicDrafts?.map((draft,index)=>draft&&<PublicStatementCard key={msg.id+":public:"+index} draft={draft} replyId={msg.id} threadId={threadId} index={index} onDiscuss={onDiscussPublicStatement}/>)}
-        {canReviewPublicStatements && !msg.streaming && publicProblems?.length>0 && <div role="status" style={{fontSize:"0.74rem",opacity:0.75}}>{publicProblems.join(" ")}</div>}
+        {canReviewPublicStatements && !msg.streaming && publicProblems?.length>0 && <div role="status" style={{fontSize:"0.8rem",opacity:0.75}}>{publicProblems.join(" ")}</div>}
         {chartConfig && <AdvisorChart config={chartConfig} />}
         {/* Not while streaming: a chart still arriving is not a broken one. */}
         {chartProblem && !msg.streaming && (
-            <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.72rem", marginTop: "0.6rem" }}>
-            📉 The chart could not be drawn: {chartProblem}.
+            <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.78rem", marginTop: "0.6rem" }}>
+            The chart could not be drawn: {chartProblem}.
             </div>
         )}
         {msg.suggestionsNotApplied && !msg.streaming && (
-            <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.72rem", marginTop: "0.6rem" }}>
+            <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.78rem", marginTop: "0.6rem" }}>
             This official's suggested Actions or Projects were not applied. Authorize them through your chief advisor or the relevant panel.
             </div>
         )}
         {msg.actionsSummary &&<AdvisorActionsCard items={msg.actionsSummary} onOpenActions={onOpenActions} />}
         {msg.role === "advisor" && !msg.streaming && msg.requestMode === "action" && msg.typedStatus === "declined" && (
-            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.72rem", opacity: 0.8 }}>{uiString("No Action was added.")}</div>
+            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.78rem", opacity: 0.8 }}>{uiString("No Action was added.")}</div>
         )}
         {Array.isArray(msg.actionsProblems) && msg.actionsProblems.length > 0 && (
-            <div role="alert" style={{ marginTop: "0.5rem", fontSize: "0.72rem", color: "#fca5a5" }}>Some Action proposals could not be reviewed: {msg.actionsProblems.join(" ")}</div>
+            <div role="alert" style={{ marginTop: "0.5rem", fontSize: "0.78rem", color: "#fca5a5" }}>Some Action proposals could not be reviewed: {msg.actionsProblems.join(" ")}</div>
         )}
         {canReviewActions && Array.isArray(msg.actionProposals) && msg.actionProposals.map((proposal) => (
             <AdvisorActionProposalCard
@@ -955,7 +960,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         ))}
         {canReviewPublicStatements && !msg.streaming && (msg.requestMode === "project" || msg.typedProjectDraft?.amendment === true) && msg.typedProjectDraft &&
             <AdvisorTypedProjectCard key={msg.id} draft={msg.typedProjectDraft} threadId={threadId} replyId={msg.id} disabled={retrying} onOpenProjects={onOpenProjects} />}
-        {msg.budgetReviewProblem && !msg.streaming && <div role="status" style={{fontSize:".74rem",opacity:.8}}>{msg.budgetReviewProblem}</div>}
+        {msg.budgetReviewProblem && !msg.streaming && <div role="status" style={{fontSize:"0.8rem",opacity:.8}}>{msg.budgetReviewProblem}</div>}
         {msg.projectsSummary && <AdvisorProjectsCard items={msg.projectsSummary} onOpenProjects={onOpenProjects} />}
         {/* What the reply saved to the household, character sheet or science, with its Undo (recordChanges.jsx). */}
         <RecordChangeLine msg={msg} question={question} latest={latest} />
@@ -974,7 +979,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
             </div>
         )}
         {!msg.streaming && deployProblems?.length > 0 && (
-            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.72rem", opacity: 0.75 }}>{deployProblems.join(" ")}</div>
+            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.78rem", opacity: 0.75 }}>{deployProblems.join(" ")}</div>
         )}
         {canExecute && deployments && deployments.length > 0 && (
             <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
@@ -1021,12 +1026,12 @@ const AdvisorDocumentNotice = ({ notice }) => {
     if (!report) return null;
     return (
         <div style={{ alignItems: "flex-start", display: "flex", flexDirection: "column" }}>
-            <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.7rem", marginBottom: "0.25rem" }}>🧭 Advisor</span>
+            <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.78rem", marginBottom: "0.25rem" }}>Advisor</span>
             <div className="oh-advisor-notice">
                 <div>
-                    📄 A new paper on your desk: <span data-no-translate style={{ fontWeight: 800 }}>{report.title}</span>, {noticeHow(notice)}.
+                    A new paper on your desk: <span data-no-translate style={{ fontWeight: 800 }}>{report.title}</span>, {noticeHow(notice)}.
                 </div>
-                <button type="button" onClick={() => setOpen((value) => !value)} style={{ background: "none", border: "none", color: "#fde68a", cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 700, marginTop: "0.3rem", padding: 0 }}>
+                <button type="button" onClick={() => setOpen((value) => !value)} style={{ background: "none", border: "none", color: "#fde68a", cursor: "pointer", fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, marginTop: "0.3rem", padding: 0 }}>
                     {open ? "Put it away" : "Read it"}
                 </button>
                 {open && (
@@ -1036,7 +1041,7 @@ const AdvisorDocumentNotice = ({ notice }) => {
                 )}
             </div>
             {notice.time && (
-                <span style={{ color: "rgba(255,255,255,0.3)", fontSize: "0.65rem", marginTop: "0.25rem" }}>{formatAdvisorDate(notice.time)}</span>
+                <span style={{ color: "rgba(255,255,255,0.3)", fontSize: "0.75rem", marginTop: "0.25rem" }}>{formatAdvisorDate(notice.time)}</span>
             )}
         </div>
     );
@@ -1110,7 +1115,7 @@ const AdvisorMessageList = React.memo(({ onOpenScene = null, liveSceneId = "", m
         // A card whose scene is no longer the one going on (its end not saved over it) is shown as over.
         ? <SceneChatCard key={msg.id || i} scene={msg.scene.id === liveSceneId ? msg.scene : { ...msg.scene, status: "ended" }} onOpen={onOpenScene} />
         : msg.role === "group-pass"
-        ? <div key={"group-pass-" + i} role="status" style={{ fontSize: "0.76rem", opacity: 0.65, padding: "0.3rem 0.5rem" }}>
+        ? <div key={"group-pass-" + i} role="status" style={{ fontSize: "0.8rem", opacity: 0.65, padding: "0.3rem 0.5rem" }}>
             {uiString("All group members passed on this turn. No answer or execution was recorded.")}
           </div>
         : (
@@ -1129,7 +1134,7 @@ const AdvisorMessageList = React.memo(({ onOpenScene = null, liveSceneId = "", m
     )}
     {isLoading && !(messages[messages.length - 1]?.role === "advisor" && messages[messages.length - 1]?.streaming) && (
         <div style={{ display: "flex", alignItems: "flex-start", flexDirection: "column", gap: "0.25rem" }}>
-        <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.4)" }}>🧭 {speakerName}</span>
+        <span style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.4)" }}>{speakerName}</span>
         <div className="oh-advisor-thinking">
         <ThinkingDots />
         </div>
@@ -1198,6 +1203,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const mutateAdvisorState=fn=>mutatePlayerAdvisorState(fn,actorOptions());
     const mutateActionsState=fn=>mutatePlayerActionsState(fn,actorOptions());
     const saveMessages=(rows,threadId,options)=>saveAdvisorMessages(rows,threadId,options,actorOptions());
+    const oneLook = useRuntimeState("world", usesPhoneForChats), [allCommands, setAllCommands] = useState(false);
     const playerPolity=String(actorGame?.country||"");
     // Only the player's government, as text: the whole world re-rendered this panel on every write a turn made.
     const governmentText = useRuntimeState("world", (world) => JSON.stringify(getPoliticalProfile(world || {}, playerPolity)?.government ?? null), playerPolity);
@@ -1300,7 +1306,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const canUseTypedModes = !recipientLocked && permitsTypedAdvisorRequest(activeThreadId, selectedContact, { sharedGame: sharedSession, meetingMode: Boolean(selectedGroup) });
     const fundingMode=useRuntimeState("world",world=>world?.projectFundingMode);
     useEffect(() => { setRequestMode("chat"); setBudgetAmount(""); setBudgetError(""); }, [activeThreadId, canUseTypedModes]);
-    // On a touch screen the 🗑 sits a thumb's width from the ✕, and one stray
+    // On a touch screen the bin sits a thumb's width from the ✕, and one stray
     // tap would wipe the whole conversation, so there the first tap only asks
     // (the way deleting a chat does, chat.jsx). A mouse keeps the one click.
     const isTouch = useTouchPrimary();
@@ -2216,6 +2222,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const characterRef = useRef(characterNow);
     useEffect(() => { characterRef.current = characterNow; }, [characterNow]);
     const [sceneHidden, setSceneHidden] = useState(false);
+    const [ending, setEnding] = useState(null);
+    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
     const [sceneBusy, setSceneBusy] = useState("");
     const [sceneError, setSceneError] = useState("");
     const [scenePicker, setScenePicker] = useState(null);
@@ -2364,6 +2372,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (sceneBusy) return;
         setSceneBusy("end");
         setSceneError("");
+        // While the night is written up, the cells, where there is an egg to reach (sceneEnding.jsx).
+        setEnding(sceneStored);
         try {
             setSceneDraft({ move: "", text: "" });
             const ended = await endScene({ how, onText: text => setSceneDraft({ move: "", text }) });
@@ -2371,6 +2381,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             await flushSceneCompletion(ended.completion);
             setSceneHidden(false);
         } catch (error) {
+            setEnding(null);
             setSceneError(String(error?.message || error));
         } finally {
             setSceneBusy("");
@@ -2753,17 +2764,61 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     }, [mapRef, updateMessages]);
 
     // Before the panel's first opening: only a scene kept on the world (a save loaded mid-scene) or one asked for.
-    if (!hasOpened) return sceneShown || scenePicker ? (
+    if (!hasOpened) return sceneShown || scenePicker || ending ? (
         <>
+        {endingShown}
         {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} /> : null}
         {scenePicker ? <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
         </>
     ) : null;
 
+    // The scene's, Clear and the way out.
+    const headerButtons = <>
+        {(() => {
+            const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.84rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
+            if (scene) return sceneHidden ? <button type="button" className="oh-tap" style={pill} onClick={() => setSceneHidden(false)}>Continue in the scene</button> : null;
+            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => setScenePicker({ with: [], place: "" })}>Start a scene</button>;
+            return null;
+        })()}
+        <button
+        className="oh-tap"
+        onClick={async () => {
+            if (!hasBootstrapped || loadFailed || saveFailed || contactMutationRef.current || turnInFlightRef.current || sideEffectPendingRef.current || threadSwitchingRef.current) return;
+            if (isTouch && !confirmingClear) { setConfirmingClear(true); return; }
+            setConfirmingClear(false);
+            const threadId = activeThreadIdRef.current;
+            threadSwitchingRef.current = true;
+            try {
+                updateMessages([]);
+                startChat(threadId);
+                await saveMessages([], threadId, { clearNotices: true });
+            } finally {
+                threadSwitchingRef.current = false;
+            }
+        }}
+        disabled={!hasBootstrapped || loadFailed || isLoading || sideEffectsBusy}
+        title={confirmingClear ? "Tap again to clear the chat" : "Clear chat"}
+        aria-label={confirmingClear ? "Confirm clearing the chat" : "Clear chat"}
+        style={confirmingClear
+            ? { background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.55)", borderRadius: "8px", color: "#fca5a5", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1, padding: "0 0.6rem", display: "flex", alignItems: "center" }
+            : { background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: "1.35rem", lineHeight: 1, padding: 0, display: "flex", alignItems: "center" }}
+        >{confirmingClear ? "Clear?" : <BinIcon />}</button>
+        {/* The way out. On a phone the advisor is the whole screen and this ✕
+            (or Back) is all that closes it, so it is finger-sized there. */}
+        {onClose && (
+            <button
+            className="oh-tap"
+            onClick={onClose}
+            title="Close advisor"
+            aria-label="Close advisor"
+            style={{ background: "none", border: "none", color: "rgba(255,255,255,0.55)", cursor: "pointer", fontSize: "1.35rem", lineHeight: 1, padding: "0 0 0 0.5rem", display: "flex", alignItems: "center" }}
+            >✕</button>
+        )}
+    </>;
     return (
         <>
         <MarkdownStyleInjector />
-        <div className="oh-advisor-drawer" style={{
+        <div className="oh-advisor-drawer" data-one-look={oneLook ? "" : undefined} style={{
             // Pinned to the top and the bottom rather than given a height. 100vh
             // is the height a phone shows with its address bar HIDDEN, so while
             // the bar showed, a 100vh drawer anchored at the bottom ran off the
@@ -2828,53 +2883,16 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             </div>
         )}
         {/* Advisor is its own system. Country/Stats lives in the separate flag drawer. */}
-        <div className="oh-advisor-header">
+        {/* (In the one look whoever he talks to is the heading, and these are beside it: advisorLook.css.) */}
+        {!oneLook && <div className="oh-advisor-header">
         <span className="oh-advisor-header-mark" aria-hidden="true">◇</span>
         <span className="oh-advisor-header-title">Advisor</span>
         <div style={{ flex: 1 }} />
-        {(() => {
-            const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.78rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
-            if (scene) return sceneHidden ? <button type="button" className="oh-tap" style={pill} onClick={() => setSceneHidden(false)}>Continue in the scene</button> : null;
-            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => setScenePicker({ with: [], place: "" })}>Start a scene</button>;
-            return null;
-        })()}
-        <button
-        className="oh-tap"
-        onClick={async () => {
-            if (!hasBootstrapped || loadFailed || saveFailed || contactMutationRef.current || turnInFlightRef.current || sideEffectPendingRef.current || threadSwitchingRef.current) return;
-            if (isTouch && !confirmingClear) { setConfirmingClear(true); return; }
-            setConfirmingClear(false);
-            const threadId = activeThreadIdRef.current;
-            threadSwitchingRef.current = true;
-            try {
-                updateMessages([]);
-                startChat(threadId);
-                await saveMessages([], threadId, { clearNotices: true });
-            } finally {
-                threadSwitchingRef.current = false;
-            }
-        }}
-        disabled={!hasBootstrapped || loadFailed || isLoading || sideEffectsBusy}
-        title={confirmingClear ? "Tap again to clear the chat" : "Clear chat"}
-        aria-label={confirmingClear ? "Confirm clearing the chat" : "Clear chat"}
-        style={confirmingClear
-            ? { background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.55)", borderRadius: "8px", color: "#fca5a5", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1, padding: "0 0.6rem", display: "flex", alignItems: "center" }
-            : { background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: "1.35rem", lineHeight: 1, padding: 0, display: "flex", alignItems: "center" }}
-        >{confirmingClear ? "Clear?" : "🗑"}</button>
-        {/* The way out. On a phone the advisor is the whole screen and this ✕
-            (or Back) is all that closes it, so it is finger-sized there. */}
-        {onClose && (
-            <button
-            className="oh-tap"
-            onClick={onClose}
-            title="Close advisor"
-            aria-label="Close advisor"
-            style={{ background: "none", border: "none", color: "rgba(255,255,255,0.55)", cursor: "pointer", fontSize: "1.35rem", lineHeight: 1, padding: "0 0 0 0.5rem", display: "flex", alignItems: "center" }}
-            >✕</button>
-        )}
-        </div>
+        {headerButtons}
+        </div>}
 
         <AdvisorRecipients
+            actions={oneLook ? headerButtons : null}
             contacts={contacts}
             groups={groups}
             activeId={activeThreadId}
@@ -3026,9 +3044,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* Sex plays only on the scene screen: what is heading there is offered to it, or carried on here. */}
         {sexOffer && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? (
             <div role="group" aria-label="Play it on the scene screen" style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: "0 0.6rem 0.45rem", padding: "0.5rem 0.65rem" }}>
-                <span style={{ color: "#fecdd3", flex: "1 1 12rem", fontSize: "0.78rem" }}>Scenes are played on the scene screen, not in this chat.</span>
-                <button type="button" className="oh-tap" disabled={Boolean(sceneBusy)} onClick={playSexOffer} style={{ background: "#fb7185", border: 0, borderRadius: "8px", color: "#1a0b10", cursor: "pointer", fontSize: "0.78rem", fontWeight: 700, padding: "0.35rem 0.7rem" }}>Play it on the scene screen</button>
-                <button type="button" className="oh-tap" onClick={() => setSexOffer(null)} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.78rem", padding: "0.35rem 0.7rem" }}>No, carry on here</button>
+                <span style={{ color: "#fecdd3", flex: "1 1 12rem", fontSize: "0.84rem" }}>Scenes are played on the scene screen, not in this chat.</span>
+                <button type="button" className="oh-tap" disabled={Boolean(sceneBusy)} onClick={playSexOffer} style={{ background: "#fb7185", border: 0, borderRadius: "8px", color: "#1a0b10", cursor: "pointer", fontSize: "0.84rem", fontWeight: 700, padding: "0.35rem 0.7rem" }}>Play it on the scene screen</button>
+                <button type="button" className="oh-tap" onClick={() => setSexOffer(null)} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.84rem", padding: "0.35rem 0.7rem" }}>No, carry on here</button>
             </div>
         ) : null}
         {/* Native event cards (GameUI/nativeEvents): the chief Advisor's thread, the same cards as the timeline's. A click
@@ -3040,7 +3058,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} compact disabled={isLoading}/>}
         {budgetError && <div role="alert" className="oh-advisor-typed-error">{budgetError}</div>}
         {advisorCommands.length > 0 && activeThreadId === CHIEF_ADVISOR_THREAD && (
-            <div data-oh-advisor-commands="" style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", padding: "0 0.6rem 0.35rem" }}>
+            <div className="oh-advisor-commands" data-oh-advisor-commands="" data-all={allCommands ? "" : undefined}>
+            <div>
                 {advisorCommands.map((command) => (
                     <button key={command.label} type="button" title={command.text} disabled={recipientLocked}
                         onClick={() => {
@@ -3049,10 +3068,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                             setTyped(true);
                             inputRef.current?.focus();
                         }}
-                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.72rem", padding: "0.15rem 0.6rem" }}>
+                        className="oh-advisor-command">
                         {command.label}
                     </button>
                 ))}
+            </div>
+                <button type="button" className="oh-advisor-command oh-advisor-command-all" aria-expanded={allCommands} onClick={() => setAllCommands((all) => !all)}>{allCommands ? "Fewer" : "All"}</button>
             </div>
         )}
         <div className="oh-advisor-composer" data-request-toolbar={canUseTypedModes ? "true" : undefined}>
@@ -3102,6 +3123,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow}
             onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} />
         ) : null}
+        {endingShown}
         {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}
         {scenePicker ? (
             <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)}

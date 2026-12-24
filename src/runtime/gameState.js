@@ -4470,7 +4470,9 @@ const withFormerSceneKeyMoved = (world) => {
 
 import { normalizeDomesticPolitics } from "./domesticPolitics.js";
 
-export const normalizeWorldState = (world) => {
+// What the whole of it is read against: the saved world with its polities and its regions' owners in order. For normalizeWorldState, and for the
+// few of its lists that are asked for by themselves below.
+const worldBegun = (world) => {
   // A battlefield saved under a war's id is renamed, and what names it follows
   // (fronts/record.js withWarIdFrontsRenamed), before anything below reads them.
   // (What the Stats pane's Politics tab kept apart, world.politics, is the Political World's now: folded into it
@@ -4497,6 +4499,19 @@ export const normalizeWorldState = (world) => {
       .map(([regionId, ownerCode]) => [normalizeOptionalString(regionId), resolveOwner(ownerCode)])
       .filter(([regionId, ownerCode]) => regionId && ownerCode),
   );
+  return { nextWorld, formerPolitics, polityOverrides, resolveOwner, regionOwnershipOverrides, diplomaticIdentityWorld: { ...nextWorld, polityOverrides, regionOwnershipOverrides } };
+};
+// One list of a world, exactly as normalizeWorldState has it. (A skip asked for its agreements, its wars and its relations some twenty times,
+// and each time every country's politics, every institution and the player's whole life were put in order for it too.)
+export const relationsOfWorld = (world) => { const { nextWorld, diplomaticIdentityWorld } = worldBegun(world); return normalizeWorldRelations(nextWorld.relations, diplomaticIdentityWorld); };
+export const agreementsOfWorld = (world) => { const { nextWorld, diplomaticIdentityWorld } = worldBegun(world); return normalizeWorldAgreements(nextWorld.agreements, diplomaticIdentityWorld); };
+export const warsOfWorld = (world) => { const { nextWorld } = worldBegun(world); return normalizeWorldWars(nextWorld.wars, nextWorld); };
+export const consolidatedHistoryOfWorld = (world) => normalizeConsolidatedHistory(world && typeof world === "object" ? world.consolidatedHistory : undefined);
+// Its polities and whose each region is, and whether it draws its own map.
+export const landsOfWorld = (world) => { const { nextWorld, polityOverrides, regionOwnershipOverrides } = worldBegun(world); return { customRegions: nextWorld.customRegions, polityOverrides, regionOwnershipOverrides }; };
+
+export const normalizeWorldState = (world) => {
+  const { nextWorld, formerPolitics, polityOverrides, resolveOwner, regionOwnershipOverrides, diplomaticIdentityWorld } = worldBegun(world);
 
   const regionClaimants = Object.fromEntries(
     Object.entries(nextWorld.regionClaimants ?? {})
@@ -4602,7 +4617,6 @@ export const normalizeWorldState = (world) => {
   if (Object.hasOwn(nextWorld, "nationalTreasury") && nextWorld.nationalTreasury === undefined) {
     throw new Error("Treasury: explicit undefined baseline");
   }
-  const diplomaticIdentityWorld = { ...nextWorld, polityOverrides, regionOwnershipOverrides };
   const nativeStatsUnallocatedComponents=Object.hasOwn(nextWorld,"nativeStatsUnallocatedComponents")
     ?normalizeNativeUnallocatedTerritory(nextWorld.nativeStatsUnallocatedComponents):undefined;
   assertUnallocatedTerritoryDisjoint({nativeStatsUnallocatedComponents,countryStats});

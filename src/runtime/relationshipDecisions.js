@@ -80,11 +80,12 @@ export function relationshipOf(world,ref,date) {
     status:lover?.status || "", profile:h.profiles.find(mine)};
 }
 
-export function adultsEligible(world,c,date) {
+// `family`: that they are nobody of his family either, for what is only between lovers (his mother may still ask him to lunch).
+export function adultsEligible(world,c,date,{family=false}={}) {
   const born = world.character?.born;
   const age = ageOn(born,date);
   return isGameDate(date) && age >= 18 && (age > 18 || isGameDate(born)) &&
-    sceneGate(world,[c.name],{date}).ok;
+    sceneGate(world,[c.name],{date,family}).ok;
 }
 
 export function venueOf(place) {
@@ -169,7 +170,7 @@ export function classifyEncounter(world,ref,fact) {
   const r = relationshipOf(world,ref,fact?.date);
   if (!r || fact?.kind !== "encounter" || fact.accepted !== true || fact.mutual !== true ||
       fact.completed !== true || fact.withdrawn || fact.refused || r.c.status !== "active" ||
-      !adultsEligible(world,r.c,fact.date)) return null;
+      !adultsEligible(world,r.c,fact.date,{family:true})) return null;
   return {existingId:r.lover?.id || "", existingAffair:r.affair, terms:r.terms,
     partnerBreach:!!r.other && r.terms === "exclusive",
     playerBreaches:r.player.filter(t => t.terms === "exclusive").map(t => t.id)};

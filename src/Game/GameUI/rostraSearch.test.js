@@ -39,7 +39,7 @@ test("a search finds countries and regions, best first, accents and case aside",
 
 test("Search stands where Your country was, and opens on the player's own", () => {
   // Home (For you and Following at its top), then Search, Messages (rostraPeople.js), Mentions and Your posts.
-  assert.match(panel, /const TABS = \[\n {2}\["all", "Home", HomeIcon\],\n {2}\["search", "Explore", SearchIcon\],\n {2}\["messages", "Messages", MailIcon\],\n {2}\["mentions", "Notifications", BellIcon\],\n {2}\["mine", "Profile", PersonIcon\],\n\];/);
+  assert.match(panel, /const TABS = \[\n {2}\["all", "Home", HomeIcon\],\n {2}\["search", "Explore", SearchIcon\],\n {2}\["messages", "Messages", MailIcon\],\n {2}\["mentions", "Alerts", BellIcon\],\n {2}\["mine", "Profile", PersonIcon\],\n\];/);
   assert.doesNotMatch(panel, /"Your country", FlagIcon/);
   assert.match(panel, /exploreView === "explore" \? \([\s\S]{0,260}<RostraSearch/);
   assert.match(search, /const own = useMemo\(\(\) => placeFeedPlace\(\{ polity: country, polityKey: country \}\), \[country\]\);/);

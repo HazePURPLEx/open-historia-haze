@@ -1,0 +1,11 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { answering, cleanWords, shared, tidyWords } from "./words.js";
+const moves = [{ name: "Dance", words: ["dance", "Dance with her"] }, { name: "Hug", words: ["hug", "hold me"] }, { name: "Slow", words: ["DANCE "] }, { name: "Odd" }, null];
+const names = (t) => answering(t, moves).map((m) => m.name);
+test("the words themselves, whatever the capitals, spaces and stop", () => { for (const t of ["hug", "Hug", "  HUG ", "hug.", "hug ...", "Hug!", "hug\u2026"]) assert.deepEqual(names(t), ["Hug"]); assert.deepEqual(names("hold   me"), ["Hug"]); assert.deepEqual(names("dance\nwith her"), ["Dance"]); });
+test("part of a sentence does not count", () => { for (const t of ["give me a hug", "hug me", "dance with", "hu", "dance with her now", "hug, dance"]) assert.deepEqual(names(t), []); });
+test("nothing typed is nothing", () => { for (const t of ["", "   ", ".", "?!", null, undefined]) assert.deepEqual(names(t), []); });
+test("two that share a word both answer, and are told", () => { assert.deepEqual(names("dance"), ["Dance", "Slow"]); assert.deepEqual(Object.keys(shared(moves)), ["dance"]); assert.equal(shared(moves).dance.length, 2); });
+test("one move with the same word twice doesn't clash with itself", () => assert.deepEqual(shared([{ words: ["kiss", "Kiss."] }]), {}));
+test("curly and straight marks are the same", () => assert.equal(tidyWords("let\u2019s dance"), tidyWords("Let's dance.")));
+test("stops inside stay, so does another language", () => { assert.equal(tidyWords("mr. brown"), "mr. brown"); assert.equal(answering("t\u00e4nze\u0301", [{ words: ["T\u00c4NZ\u00c9"] }]).length, 1); });
+test("what he types as words is tidied up", () => { assert.deepEqual(cleanWords([" dance  with her ", "Dance with her.", "", "  ", 5, null]), ["dance with her", "5"]); assert.deepEqual(cleanWords("dance"), []); assert.equal(cleanWords(["x".repeat(500)])[0].length, 80); });

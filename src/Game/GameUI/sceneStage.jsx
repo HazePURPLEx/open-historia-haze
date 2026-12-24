@@ -1,0 +1,47 @@
+/*! Open Historia — the two of them on the scene screen, and the scene maker © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The picture above the story: his own moves (runtime/sceneMoves.js), played by the maker's player. The 3D is only fetched when there is a
+// move of his to show, draws nothing while nothing moves, and is given back whole when the screen shuts. Where it can't run (an old phone, no
+// 3D), the screen is as it was without it. When the night goes further than dancing, kissing and holding, the picture goes to the window.
+import React from "react";
+import { createPortal } from "react-dom";
+import { describeSomebody } from "../AI/gameplayLazy.js";
+import { makerReach } from "../../runtime/makerKeep.js";
+import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+
+const BASE = "/scene-maker/assets/";
+export const SceneStage = ({ move = null, shown = true, him = null, her = null, place = "living" }) => {
+  const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
+  const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
+  React.useEffect(() => {
+    let gone = false;
+    (async () => {
+      try {
+        const { openPlayer } = await import("../../SceneMaker/js/player.js"); if (gone) return;
+        const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled() }); if (gone) { made?.dispose(); return; }
+        player.current = made; setState("ready");
+      } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
+    })();
+    return () => { gone = true; player.current?.dispose(); player.current = null; };
+  }, []);
+  const people = JSON.stringify([him, her]);
+  React.useEffect(() => {
+    const stage = player.current; if (state !== "ready" || !stage) return;
+    stage.away(!shown); if (!shown) { setThere(true); return; }
+    const key = `${move?.key || ""}|${people}`; if (last.current === key) return; last.current = key;
+    void (move ? stage.play(move.shown) : stage.show({ place, people: { him, her } })).catch((error) => console.warn("That move can't be shown.", error)).finally(() => setThere(true));
+  }, [state, move, shown, people, him, her, place]);
+  if (state === "none") return null;
+  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window, and the rain outside" : move ? `The two of them: ${move.name}` : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+};
+
+// The maker itself, over everything, opened from the scene screen.
+export const SceneMakerWindow = ({ onClose }) => {
+  const box = React.useRef(null), close = React.useRef(onClose), [failed, setFailed] = React.useState(false); close.current = onClose;
+  React.useEffect(() => {
+    let made = null, gone = false; const root = box.current;
+    (async () => { const [{ openMaker }] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/style.css")]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, ask: describeSomebody, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
+    return () => { gone = true; made?.dispose(); };
+  }, []);
+  return createPortal(<div className="oh-maker" role="dialog" aria-modal="true" aria-label="Scene maker"><style>{".oh-maker{position:fixed;inset:0;z-index:10060;background:#1a1714}.oh-maker>.maker{position:absolute;inset:0}.oh-maker-none{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#1a1714;color:#f4f1ea;font:16px/1.5 Inter,system-ui,sans-serif}.oh-maker-none p{margin:0;max-width:34ch}"}</style>
+    <div className="maker" ref={box} />{failed ? <div className="oh-maker-none" role="alert"><p>The scene maker needs 3D, and this device or browser can't show it.</p><button type="button" className="oh-scene-btn" onClick={() => close.current()}>Back to the game</button></div> : null}</div>, document.body);
+};

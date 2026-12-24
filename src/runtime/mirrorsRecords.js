@@ -19,9 +19,9 @@ export const MIRROR_FORMS = Object.freeze(["warlord", "architect", "paragon"]);
 export const KNOWS = Object.freeze(["no", "suspects", "yes"]);
 export const PICK_STATUSES = Object.freeze(["picked", "asked", "agreed", "refused", "done"]);
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const oneLine = (value, most) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most).trim();
 const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(value, 10));
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const money = (value) => Math.round(Math.max(0, Number(value) || 0));
 export const knowsOf = (value) => { const said = oneLine(value, 30).toLowerCase(); return KNOWS.includes(said) ? said : /^(does not|doesn'?t|no|not)/.test(said) ? "no" : /suspect/.test(said) ? "suspects" : /^(y|true|convinced|know)/.test(said) ? "yes" : ""; };
 const normalizePick = (raw) => {

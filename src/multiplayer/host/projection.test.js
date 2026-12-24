@@ -552,6 +552,8 @@ const NOT_THE_WORLD = new Map([
   ["json", "world.json, a file name"],
   // Editor/SearchBar.jsx: a list of places.
   ["length", "the Editor's search results"],
+  // runtime/foresight.js: the game's own record beside the world, where a caller passes the two together. No world has it.
+  ["game", "the game beside its world"],
   // Game/Map/seasonTint.js: a colour and how strongly it tints.
   ["rgb", "a season's tint"], ["strength", "a season's tint"],
 ]);

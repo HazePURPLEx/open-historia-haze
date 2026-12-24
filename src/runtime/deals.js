@@ -30,9 +30,9 @@ import { contractCountries, contractSaid, stoppedBetween } from "./stateContract
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 300).toLowerCase();
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const yes = (value) => value === true || /^(yes|true|y|agreed|accepted?)$/i.test(String(value ?? "").trim());
 const numberOf = (value) => {

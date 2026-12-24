@@ -135,7 +135,7 @@ const rememberedText = (fold) => {
     };
 };
 
-const clean = rememberedText((value) => String(value ?? "").replace(/\s+/g, " ").trim());
+const clean = rememberedText((value) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim());
 const lowerKey = rememberedText((text) => text.toLocaleLowerCase());
 
 // A political record is plain data (objects, arrays, strings, numbers), and
@@ -1047,6 +1047,44 @@ export const normalizePoliticalActorRecord = (value, fallbackPolityKey = "") => 
     return out;
 };
 
+// A time skip puts every country's politics in order some hundred times, and between one time and the next nearly every record is as it was. What
+// a country's record came to last is kept beside a copy of what it was made from: the same record again, in every field and in their order, is
+// answered with a copy of that, never the kept one itself, as a record may be changed in place. One that is not plain data, or holds one object
+// twice, is put in order as it comes. (Compared and copied it takes about a third of the time.)
+const LAST_RECORDS_MOST = 600;
+const lastRecords = new Map();
+const isSameData = (a, b) => {
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return Object.is(a, b);
+    if (Array.isArray(a)) {
+        if (!Array.isArray(b) || a.length !== b.length) return false;
+        for (let index = 0; index < a.length; index += 1) if ((index in a) !== (index in b) || !isSameData(a[index], b[index])) return false;
+        return true;
+    }
+    if (Array.isArray(b) || Object.getPrototypeOf(a) !== Object.prototype) return false;
+    const keys = Object.keys(a), others = Object.keys(b);
+    if (keys.length !== others.length) return false;
+    for (let index = 0; index < keys.length; index += 1) if (keys[index] !== others[index] || !isSameData(a[keys[index]], b[keys[index]])) return false;
+    return true;
+};
+const holdsOneTwice = (value, seen = new Set()) => {
+    if (value === null || typeof value !== "object") return false;
+    if (seen.has(value)) return true;
+    seen.add(value);
+    return Object.values(value).some((item) => holdsOneTwice(item, seen));
+};
+const recordInOrder = (raw, key) => {
+    const last = lastRecords.get(key);
+    if (last && isSameData(raw, last.given)) return copyPlainData(last.made, 0);
+    const made = normalizePoliticalActorRecord(raw, key);
+    lastRecords.delete(key);
+    if (!made || Object.getPrototypeOf(raw) !== Object.prototype || holdsOneTwice(made)) return made;
+    const given = copyPlainData(raw, 0), kept = copyPlainData(made, 0);
+    if (given === NOT_PLAIN || kept === NOT_PLAIN) return made;
+    if (lastRecords.size >= LAST_RECORDS_MOST) lastRecords.clear();
+    lastRecords.set(key, isSameData(given, kept) ? { given: kept, made: kept } : { given, made: kept });
+    return made;
+};
+
 export function normalizePoliticalActors(input) {
     const source = input && typeof input === "object" ? input : {};
     const byPolity = {};
@@ -1054,7 +1092,7 @@ export function normalizePoliticalActors(input) {
         for (const [rawKey, rawActor] of Object.entries(source.byPolity)) {
             const key = clean(rawKey);
             if (!key || !rawActor || typeof rawActor !== "object" || Array.isArray(rawActor)) continue;
-            const actor = normalizePoliticalActorRecord(rawActor, key);
+            const actor = recordInOrder(rawActor, key);
             if (actor) byPolity[key] = actor;
         }
     }

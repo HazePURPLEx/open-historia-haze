@@ -54,7 +54,7 @@ const loaded = (() => {
     platform: "node",
     format: "cjs",
     write: false,
-    loader: { ".js": "jsx", ".jsx": "jsx" },
+    loader: { ".js": "jsx", ".jsx": "jsx", ".css": "empty" },
     jsx: "automatic",
     define: { "import.meta.env": JSON.stringify({ BASE_URL: "/", MODE: "test" }) },
     external: ["react", "react-dom"],

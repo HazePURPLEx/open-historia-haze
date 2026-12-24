@@ -11,11 +11,11 @@
 import { fieldIdOf, formIssues } from "../../runtime/startForm.js";
 
 const input = { background: "rgba(0,0,0,0.25)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, boxSizing: "border-box", color: "#fff", font: "inherit", fontSize: "0.82rem", padding: "0.35rem 0.5rem", width: "100%" };
-const small = { color: "rgba(255,255,255,0.6)", fontSize: "0.72rem", lineHeight: 1.4 };
-const label = { display: "grid", gap: "0.15rem", fontSize: "0.74rem", color: "rgba(255,255,255,0.75)" };
+const small = { color: "rgba(255,255,255,0.6)", fontSize: "0.78rem", lineHeight: 1.4 };
+const label = { display: "grid", gap: "0.15rem", fontSize: "0.8rem", color: "rgba(255,255,255,0.75)" };
 const card = { background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 9, display: "grid", gap: "0.45rem", padding: "0.6rem 0.65rem" };
-const tiny = { background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff", cursor: "pointer", font: "inherit", fontSize: "0.72rem", minHeight: 30, minWidth: 30, padding: "0.15rem 0.5rem" };
-const heading = { color: "rgba(255,255,255,0.65)", fontSize: "0.68rem", fontWeight: 800, letterSpacing: "0.07em", margin: "0.4rem 0 0.1rem", textTransform: "uppercase" };
+const tiny = { background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff", cursor: "pointer", font: "inherit", fontSize: "0.78rem", minHeight: 30, minWidth: 30, padding: "0.15rem 0.5rem" };
+const heading = { color: "rgba(255,255,255,0.65)", fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.07em", margin: "0.4rem 0 0.1rem", textTransform: "uppercase" };
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const asText = (lines) => list(lines).join("\n");
@@ -53,7 +53,7 @@ const Options = ({ options, onChange }) => (
         </label>
         <label style={label}>
           <span>Record lines (optional)</span>
-          <textarea rows={2} value={asText(option.lines)} onChange={(event) => onChange(options.map((entry, index) => (index === at ? { ...entry, lines: event.target.value.split("\n") } : entry)))} style={{ ...input, fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: "0.74rem", resize: "vertical" }} placeholder="[STATS] fortune | 5000 | starting money" data-no-translate />
+          <textarea rows={2} value={asText(option.lines)} onChange={(event) => onChange(options.map((entry, index) => (index === at ? { ...entry, lines: event.target.value.split("\n") } : entry)))} style={{ ...input, fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: "0.8rem", resize: "vertical" }} placeholder="[STATS] fortune | 5000 | starting money" data-no-translate />
         </label>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", justifyContent: "flex-end" }}>
           <button type="button" style={tiny} aria-label={`Move option ${at + 1} up`} disabled={at === 0} onClick={() => onChange(moved(options, at, at - 1))}>↑</button>
@@ -112,7 +112,7 @@ const Question = ({ field, at, count, fields, onChange, onMove, onRemove }) => {
       ) : (
         <label style={label}>
           <span>Record lines when answered (optional)</span>
-          <textarea rows={2} value={asText(field.lines)} onChange={(event) => set({ lines: event.target.value.split("\n") })} style={{ ...input, fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: "0.74rem", resize: "vertical" }} placeholder={`e.g. [STATS] fortune | {${field.id || "answer"}} | from the form`} data-no-translate />
+          <textarea rows={2} value={asText(field.lines)} onChange={(event) => set({ lines: event.target.value.split("\n") })} style={{ ...input, fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: "0.8rem", resize: "vertical" }} placeholder={`e.g. [STATS] fortune | {${field.id || "answer"}} | from the form`} data-no-translate />
         </label>
       )}
     </div>
@@ -181,7 +181,7 @@ export default function StartFormBuilder({ value, onChange, stats = [] }) {
 
       <div style={small}>{LINES_HELP}</div>
       {issues.length > 0 && (
-        <div role="alert" style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.35)", borderRadius: 8, color: "#fecaca", display: "grid", fontSize: "0.74rem", gap: "0.15rem", padding: "0.45rem 0.6rem" }}>
+        <div role="alert" style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.35)", borderRadius: 8, color: "#fecaca", display: "grid", fontSize: "0.8rem", gap: "0.15rem", padding: "0.45rem 0.6rem" }}>
           {issues.map((issue) => <span key={issue} data-no-translate>{issue}</span>)}
         </div>
       )}

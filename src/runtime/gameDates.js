@@ -48,7 +48,12 @@ const utcMillis = ({ year, month, day }) => {
 // and a trailing era word (0218-03-01 BC, 218-03-01 BCE), so that a model or
 // an author who spells the date a little differently still lands on the same
 // day. Month and day may be one or two digits. Year zero is not a year.
+// Nearly every date the game reads is its own ("2016-12-31"), and it reads them by the thousand: that spelling goes by the short way.
+const OWN_DATE = /^(\d{4})-(\d\d)-(\d\d)$/;
+const datePartsOf = (year, month, day) => (year === 0 || Math.abs(year) > MAX_ABS_YEAR || month < 1 || month > 12 || day < 1 || day > gameDateDaysInMonth(year, month) ? null : { year, month, day });
 export const parseGameDate = (value) => {
+  const own = typeof value === "string" && value.length === 10 ? OWN_DATE.exec(value) : null;
+  if (own) return datePartsOf(Number(own[1]), Number(own[2]), Number(own[3]));
   let raw = text(value);
   if (!raw) return null;
   let bc = false;
@@ -64,10 +69,7 @@ export const parseGameDate = (value) => {
   const month = Number(match[3]);
   const day = Number(match[4]);
   if (match[1] === "-" || bc) year = -year;
-  if (year === 0 || Math.abs(year) > MAX_ABS_YEAR) return null;
-  if (month < 1 || month > 12) return null;
-  if (day < 1 || day > gameDateDaysInMonth(year, month)) return null;
-  return { year, month, day };
+  return datePartsOf(year, month, day);
 };
 
 export const isGameDate = (value) => parseGameDate(value) !== null;

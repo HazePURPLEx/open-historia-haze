@@ -221,9 +221,9 @@ export const AUTO_UPDATE_DAYS = 14;
 // How many of his companies may supply one.
 const SUPPLIERS_MOST = 6;
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 120).toLowerCase();
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const whole = (value) => Math.max(0, Math.round(Number(value) || 0));
 const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -1585,8 +1585,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
 // The ventures a company owns, however its ending is written ("Ltd", "Limited"), and what they make it a month after
 // their costs: its card's figure and its line's income (GameUI/companyAccount.jsx, character.jsx).
 const firmName = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
-export const companyVentures = (record, company) => normalizeVentures(record).ventures
-  .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
+export const companyVentures = (record, company) => venturesUnder(normalizeVentures(record).ventures, company);
+const venturesUnder = (ventures, company) => ventures.filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
 // What one of them would be worth by itself, by the same rule (companyWorth).
 export const ventureWorth = (venture, date = "") => { const year = companyMonthly([venture]) * 12; return year > 0 ? Number((year * WORTH_YEARS * companyProven([venture], date)).toPrecision(3)) : 0; };
 // What the businesses he owns himself, with no company over them, are to him (BUGS.md B-64, B-65): what a year of them at their size now
@@ -1594,9 +1594,10 @@ export const ventureWorth = (venture, date = "") => { const year = companyMonthl
 // (One whose money goes to a company's account, or to a man he goes by, is theirs. One paid in cash goes in his pocket, not his bank.)
 export const hisOwnBusinesses = (world, player = "", { date = "" } = {}) => {
   const owners = venturesOwners(world, player), routines = routinesOf(world);
-  const under = new Set(list(world?.character?.businesses).flatMap((company) => companyVentures(world?.ventures, company?.name)).map((venture) => venture.id));
+  const kept = normalizeVentures(world?.ventures).ventures;
+  const under = new Set(list(world?.character?.businesses).flatMap((company) => venturesUnder(kept, company?.name)).map((venture) => venture.id));
   const all = { in: 0, out: 0, worth: 0 };
-  for (const saved of normalizeVentures(world?.ventures).ventures) {
+  for (const saved of kept) {
     if (saved.stage === "closed") continue;
     const venture = withAiStaff(saved, routines), payer = payerOf(venture, owners), share = shareOf(venture, owners), boost = boostOf(venture, owners);
     if (payer.identity || share <= 0) continue;
@@ -1746,7 +1747,8 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
     work ? `he planned ${work} session${work === 1 ? "" : "s"} ${owner === "other" ? "helping with" : "of work on"} it this period` : "",
     venture.auto ? `run by ${manager || "its manager"}: the game ships its updates, staffs it and markets it every skip` : "",
     // (By how much is told once, exactly, at the end: skipVenturesReminder. Two figures let the story take its pick.)
-    days && Math.round(grows) ? `the game ${grows > 0 ? "grows" : "shrinks"} it by itself this period, to the figure under Ventures' Numbers` : "",
+    // (Nor of one that stands still: a full cafe five years running "grows this period", by one of its 776.)
+    days && Math.round(grows) && Math.abs(grows) >= (venture.audience >= 100 ? venture.audience / 100 : 0) ? `the game ${grows > 0 ? "grows" : "shrinks"} it by itself this period, to the figure under Ventures' Numbers` : "",
     abroadSaid(venture, all, owners),
   ].filter(Boolean);
   return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? `, ${venture.platform}` : ""}; ${whose}): ${parts.join("; ")}`;

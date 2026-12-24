@@ -204,7 +204,7 @@ export const postDate = (date) => formatGameDateReadable(date, "D MMM YYYY") || 
 export const QuotedPost = ({ post, gone, flags, onOpen = null }) => {
   if (gone || !post) {
     return (
-      <div style={{ border: `1px solid ${LINE}`, borderRadius: "10px", color: INK_FAINT, fontSize: "0.74rem", fontStyle: "italic", marginTop: "0.55rem", padding: "0.55rem 0.7rem" }}>
+      <div style={{ border: `1px solid ${LINE}`, borderRadius: "10px", color: INK_FAINT, fontSize: "0.8rem", fontStyle: "italic", marginTop: "0.55rem", padding: "0.55rem 0.7rem" }}>
         This post is no longer available.
       </div>
     );
@@ -213,11 +213,11 @@ export const QuotedPost = ({ post, gone, flags, onOpen = null }) => {
     <div role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined} onClick={onOpen ? () => onOpen(post) : undefined} onKeyDown={onOpen ? (event) => { if (event.key === "Enter") onOpen(post); } : undefined} style={{ border: `1px solid ${EDGE}`, borderRadius: "10px", cursor: onOpen ? "pointer" : "default", marginTop: "0.55rem", padding: "0.55rem 0.7rem" }}>
       <div style={{ alignItems: "center", display: "flex", gap: "0.45rem", minWidth: 0 }}>
         <Avatar name={post.author} flagUrl={post.as || post.ven || post.co ? "" : flagFor(post.country, flags.custom, flags.polities)} mine={post.kind === "player"} size={1.3} />
-        <span data-no-translate style={{ color: INK, fontSize: "0.76rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>
-        {post.role && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.role}</span>}
-        <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.68rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
+        <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>
+        {post.role && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.78rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.role}</span>}
+        <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.78rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
       </div>
-      <div data-no-translate style={{ color: INK_SOFT, display: "-webkit-box", fontSize: "0.78rem", lineHeight: 1.45, marginTop: "0.3rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 4, whiteSpace: "pre-wrap" }}>
+      <div data-no-translate style={{ color: INK_SOFT, display: "-webkit-box", fontSize: "0.84rem", lineHeight: 1.45, marginTop: "0.3rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 4, whiteSpace: "pre-wrap" }}>
         {post.text || post.photo}
       </div>
     </div>
@@ -262,7 +262,7 @@ export const PhotoCard = ({ words, tall = false, caption = true }) => (
   <figure className="rostra-photo" style={{ aspectRatio: tall ? undefined : "16 / 11", border: `1px solid ${EDGE}`, borderRadius: "14px", height: tall ? "100%" : undefined, margin: tall ? 0 : "0.55rem 0 0", overflow: "hidden", position: "relative" }}>
     <PhotoArt words={words} tall={tall} />
     {caption && (
-      <figcaption data-no-translate style={{ background: "rgba(8,9,11,0.74)", bottom: 0, color: "#f4f4f5", fontSize: "0.74rem", left: 0, lineHeight: 1.4, padding: "0.45rem 0.65rem", position: "absolute", right: 0 }}>{words}</figcaption>
+      <figcaption data-no-translate style={{ background: "rgba(8,9,11,0.74)", bottom: 0, color: "#f4f4f5", fontSize: "0.8rem", left: 0, lineHeight: 1.4, padding: "0.45rem 0.65rem", position: "absolute", right: 0 }}>{words}</figcaption>
     )}
   </figure>
 );
@@ -285,20 +285,20 @@ export const PollCard = ({ poll }) => {
             <div key={choice} style={{ background: WASH, borderRadius: "8px", overflow: "hidden", position: "relative" }}>
               <div aria-hidden="true" style={{ background: won ? ACCENT_BAR : EDGE, bottom: 0, left: 0, position: "absolute", top: 0, width: `${share}%` }} />
               <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between", padding: "0.42rem 0.6rem", position: "relative" }}>
-                <span data-no-translate style={{ color: INK, fontSize: "0.8rem", fontWeight: won ? 800 : 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span data-no-translate style={{ color: INK, fontSize: "0.86rem", fontWeight: won ? 800 : 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {won ? `✓ ${choice}` : choice}
                 </span>
-                <span data-no-translate style={{ color: won ? ACCENT : INK_SOFT, flexShrink: 0, fontSize: "0.78rem", fontWeight: 800 }}>{`${share}%`}</span>
+                <span data-no-translate style={{ color: won ? ACCENT : INK_SOFT, flexShrink: 0, fontSize: "0.84rem", fontWeight: 800 }}>{`${share}%`}</span>
               </div>
             </div>
           ) : (
-            <div key={choice} data-no-translate style={{ border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", color: INK, fontSize: "0.8rem", fontWeight: 650, padding: "0.4rem 0.6rem" }}>
+            <div key={choice} data-no-translate style={{ border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", color: INK, fontSize: "0.86rem", fontWeight: 650, padding: "0.4rem 0.6rem" }}>
               {choice}
             </div>
           );
         })}
       </div>
-      <div style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.68rem", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.45rem" }}>
+      <div style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.78rem", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.45rem" }}>
         {results ? (
           <>
             <span>{votes ? `${votes} votes` : ""}</span>
@@ -309,7 +309,7 @@ export const PollCard = ({ poll }) => {
         )}
       </div>
       {results?.consensus && (
-        <div style={{ background: WASH_FAINT, border: `1px solid ${LINE}`, borderRadius: "8px", color: INK_SOFT, fontSize: "0.74rem", lineHeight: 1.45, marginTop: "0.5rem", padding: "0.45rem 0.55rem" }}>
+        <div style={{ background: WASH_FAINT, border: `1px solid ${LINE}`, borderRadius: "8px", color: INK_SOFT, fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.5rem", padding: "0.45rem 0.55rem" }}>
           <strong style={{ color: INK }}>Public consensus:</strong>{" "}
           <span data-no-translate>{results.consensus}</span>
         </div>
@@ -321,7 +321,7 @@ export const PollCard = ({ poll }) => {
 
 // A person's name and face open their profile (rostraPages.jsx ProfileView), but the player's own.
 export const personButton = { background: "none", border: "none", color: "inherit", cursor: "pointer", font: "inherit", margin: 0, minWidth: 0, padding: 0, textAlign: "left" };
-const actionStyle = (on, able) => ({ alignItems: "center", background: "none", border: "none", color: on ? ACCENT : INK_FAINT, cursor: able ? "pointer" : "default", display: "inline-flex", fontFamily: "inherit", fontSize: "0.72rem", gap: "0.28rem", padding: "0.1rem 0" });
+const actionStyle = (on, able) => ({ alignItems: "center", background: "none", border: "none", color: on ? ACCENT : INK_FAINT, cursor: able ? "pointer" : "default", display: "inline-flex", fontFamily: "inherit", fontSize: "0.8rem", gap: "0.28rem", padding: "0.1rem 0" });
 const Action = ({ icon, count, label, on = false, able = true, onClick }) => (
   <button type="button" className="oh-tap rostra-action" aria-label={label} title={label} aria-pressed={on || undefined} disabled={!able} onClick={(event) => { event.stopPropagation(); onClick?.(); }} style={{ ...actionStyle(on, able), opacity: able ? 1 : 0.75 }}>
     {icon}
@@ -337,7 +337,7 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
   const opens = Boolean(on.profile) && !mine;
   const open = (event) => { event.stopPropagation(); on.profile?.({ author: post.author, role: post.role, country: post.country }); };
   const flag = post.as || post.ven || post.co ? "" : flagFor(post.country, flags.custom, flags.polities);
-  const nameStyle = { color: INK, fontSize: big ? "0.95rem" : "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+  const nameStyle = { color: INK, fontSize: big ? "1rem" : "0.9rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   const byline = bylineOf(post);
   return (
     <article className="rostra-post" data-post={post.id} style={{ borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.65rem", padding: "0.8rem 1rem" }}>
@@ -354,19 +354,19 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
             </button>
           ) : <span data-no-translate className="rostra-author" style={nameStyle}>{post.author}</span>}
           {mine && (
-            <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "999px", color: ACCENT, flexShrink: 0, fontSize: "0.58rem", fontWeight: 800, letterSpacing: "0.06em", padding: "0.05rem 0.4rem", textTransform: "uppercase" }}>
+            <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "999px", color: ACCENT, flexShrink: 0, fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.06em", padding: "0.05rem 0.4rem", textTransform: "uppercase" }}>
               You
             </span>
           )}
-          <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.7rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
+          <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.78rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
         </div>
         {/* Put out by his social media manager (runtime/socialManager.js), not typed by him. */}
-        {mine && post.manager ? <div style={{ color: INK_FAINT, fontSize: "0.66rem", marginTop: "0.05rem" }}>{"Put out by "}<span data-no-translate>{post.manager}</span>{", your social media manager"}</div> : null}
+        {mine && post.manager ? <div style={{ color: INK_FAINT, fontSize: "0.76rem", marginTop: "0.05rem" }}>{"Put out by "}<span data-no-translate>{post.manager}</span>{", your social media manager"}</div> : null}
         {(byline || post.poll) && (
-          <div className="rostra-byline" style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.7rem", gap: "0.35rem", marginTop: "0.05rem", minWidth: 0 }}>
+          <div className="rostra-byline" style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.78rem", gap: "0.35rem", marginTop: "0.05rem", minWidth: 0 }}>
             {/* A poll says so under its author's name, as such apps have it. */}
             {post.poll && (
-              <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "5px", color: ACCENT, flexShrink: 0, fontSize: "0.6rem", fontWeight: 800, padding: "0 0.3rem" }}>
+              <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "5px", color: ACCENT, flexShrink: 0, fontSize: "0.75rem", fontWeight: 800, padding: "0 0.3rem" }}>
                 Poll
               </span>
             )}
@@ -374,7 +374,7 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
           </div>
         )}
         {answering && (
-          <div style={{ color: INK_FAINT, fontSize: "0.7rem", marginTop: "0.15rem" }}>
+          <div style={{ color: INK_FAINT, fontSize: "0.78rem", marginTop: "0.15rem" }}>
             <span>Replying to</span> <span data-no-translate style={{ color: ACCENT }}>{answering}</span>
           </div>
         )}
@@ -388,7 +388,7 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
           style={{ cursor: on.open && !big ? "pointer" : "default" }}
         >
           {post.text && (
-            <div data-no-translate className="rostra-text" style={{ color: INK, fontSize: big ? "0.98rem" : "0.84rem", lineHeight: 1.5, marginTop: "0.35rem", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
+            <div data-no-translate className="rostra-text" style={{ color: INK, fontSize: big ? "1.05rem" : "0.9rem", lineHeight: 1.5, marginTop: "0.35rem", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
               {post.text}
             </div>
           )}
@@ -397,13 +397,13 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
         {post.poll && <PollCard poll={post.poll} />}
         {post.quote && <QuotedPost post={post.quoted} gone={post.quoteGone || !post.quoted} flags={flags} onOpen={on.open} />}
         {big && post.likedBy?.length > 0 && (
-          <div style={{ color: INK_SOFT, fontSize: "0.74rem", marginTop: "0.6rem" }}><span>Liked by</span> <strong data-no-translate style={{ color: INK }}>{post.likedBy.join(", ")}</strong></div>
+          <div style={{ color: INK_SOFT, fontSize: "0.8rem", marginTop: "0.6rem" }}><span>Liked by</span> <strong data-no-translate style={{ color: INK }}>{post.likedBy.join(", ")}</strong></div>
         )}
         {big && mine && post.users > 0 && (
-          <div style={{ color: ACCENT, fontSize: "0.74rem", fontWeight: 700, marginTop: "0.3rem" }}>{`Brought ${compactCount(post.users)} people to your venture`}</div>
+          <div style={{ color: ACCENT, fontSize: "0.8rem", fontWeight: 700, marginTop: "0.3rem" }}>{`Brought ${compactCount(post.users)} people to your venture`}</div>
         )}
         {waiting ? (
-          <div style={{ color: INK_FAINT, fontSize: "0.7rem", fontStyle: "italic", marginTop: "0.55rem" }}>The world answers with the next time skip.</div>
+          <div style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", marginTop: "0.55rem" }}>The world answers with the next time skip.</div>
         ) : (
           <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.5rem", maxWidth: "23rem" }}>
             {on.reply && <Action icon={<ReplyIcon />} count={Math.max(replies, Math.round(engagement.likes * 0.012))} label={canPost ? "Reply" : "You can post again once the time skip has ended."} able={canPost} onClick={() => on.reply(post)} />}
@@ -424,7 +424,7 @@ export const backBar = (label, onBack) => (
     <button type="button" className="oh-tap rostra-btn" onClick={onBack} aria-label="Back" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: "999px", color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", padding: 0, width: "1.9rem" }}>
       <BackIcon />
     </button>
-    <span data-no-translate style={{ color: INK, fontSize: "0.86rem", fontWeight: 800, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+    <span data-no-translate style={{ color: INK, fontSize: "0.92rem", fontWeight: 800, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
   </div>
 );
 export const pillButton = (on) => ({
@@ -434,7 +434,7 @@ export const pillButton = (on) => ({
   color: on ? INK : ON_ACCENT,
   cursor: "pointer",
   fontFamily: FONT,
-  fontSize: "0.74rem",
+  fontSize: "0.8rem",
   fontWeight: 800,
   padding: "0.35rem 0.95rem",
 });

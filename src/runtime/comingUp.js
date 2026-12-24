@@ -10,7 +10,7 @@ import { normalizeHousehold } from "./household.js";
 import { ageOn } from "./ages.js";
 import { birthdayOf } from "./expectingRecords.js";
 import { birthdaysAhead } from "./phoneLife.js";
-import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
+import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
 import { daysLeft, normalizeScience, withKnownTechs } from "./science.js";
 import { normalizeVentures } from "./ventures.js";
 
@@ -30,7 +30,7 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   // (An appearance comes round as his calendar says it does: the next two months of them, and any that begin after that.)
   // (One that comes round more than once a week is said by its next day alone: a daily show filled the page.)
   const said = new Set(), rounds = [];
-  for (let from = 0; from < APPEARANCE_DAYS && schedule.entries.length; from += 7) for (const day of weekPlan(world, addGameDays(today, from))) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); rounds.push({ id: item.id, date: day.date, what: item.what, more: clean(item.where) }); }
+  if (schedule.entries.length) for (const day of weeksPlan(world, today, APPEARANCE_DAYS / 7)) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); rounds.push({ id: item.id, date: day.date, what: item.what, more: clean(item.where) }); }
   for (const one of rounds) { const all = rounds.filter((other) => other.id === one.id); if (all.length <= APPEARANCE_DAYS / 7 + 1 || one === (all.find((other) => diffGameDays(today, other.date) >= 0) || all[0])) add(one.date, "appearance", one.what, { more: one.more }); }
   for (const entry of schedule.entries) if (entry.kind === "appearance" && entry.active && !said.has(entry.id)) add(entry.from, "appearance", entry.what, { more: clean(entry.where) });
   // (One he is on already stands under today.)
