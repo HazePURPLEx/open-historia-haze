@@ -10,15 +10,15 @@ The built game with a stand-in AI.
 
 | Strength | Size | Played | What was done |
 |---|---|---|---|
-| The ring | 1366 by 768 | the start only | The form, every page read |
+| The ring | 1366 by 768 | 1 January to 4 March | The form, every page read; then nine weeks of doing nothing |
 | The genius | 1366 by 768 | 1 January to 5 February, twice | A software studio left unopened, then one launched; the robot, a robot of his own, 50 shares of Haverstock Pryce |
 | Full power | 1920 by 1080 | 1 January to 18 March | Every page read; the roads to Marchbank, a movement, a pitch to a paper, the unit designer, "Meet them" |
 
-Not tried: his own AI, his own save, sixty days with the ring, and what a real AI writes of any of it. The stand-in writes the same few lines, so whether the story is any good can't be told from this.
+Not tried: his own AI, his own save, a unit really made, and what a real AI writes of any of it. The stand-in writes the same few lines, so whether the story is any good can't be told from this.
 
 ## Is there always something to do?
 
-Yes, and the screens say what. With £2,940 he can open a studio (£1,100) or a security firm (£1,800), build a robot (£450), or buy shares. A studio launched on the first day made about £4,300 after tax by 5 February. A movement begun in London had 2,200 behind it at once, and could come out for a side in the Mayor's vote and the referendum.
+Yes, and the screens say what. With £2,940 he can open a studio (£1,100) or a security firm (£1,800), build a robot (£450), or buy shares. A studio launched on the first day took his bank from £2,940 to £5,828 by 5 February, his living paid. Doing nothing costs him £207 a week, so his money lasts about three months. A movement begun in London had 2,200 behind it at once, and could come out for a side in the Mayor's vote and the referendum.
 
 The three roads to Marchbank:
 
