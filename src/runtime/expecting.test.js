@@ -471,3 +471,26 @@ test("small things: her first name past a title, a line said once a day, one bir
   assert.match(advisorHouseholdBlock(known, { filing: false }), /Pregnant: Mia Torres, due 2016-10-07 \|/);
   assert.match(advisorHouseholdBlock(known), /due 2016-10-07 \(girl\)/);
 });
+
+test("where her husband goes over one child, his others by her go on living with her; and with him once she does", () => {
+  const at = (days) => addGameDays(DAY, days);
+  const louis = { id: "louis", name: "Louis Hill", mother: "Sara Hill", born: "2013-12-31", secret: true, raisedBy: "Tom Hill" };
+  let seen = 0;
+  for (let n = 0; n < 60 && seen < 3; n += 1) {
+    const h = taken("knows");
+    h.pregnancies[0].id = `preg-${n}`;
+    const start = world({ ...h, children: [louis] });
+    const done = settleExpecting(start, DAY, at(1100)).world;
+    const [first] = done.household.children, shown = expectingOf(done, at(1100)).children[0];
+    const does = done.household.children.at(-1).life.does;
+    if (!["left", "parted"].includes(does)) { assert.equal(shown.lives, "With Sara and Tom Hill"); continue; }
+    seen += 1;
+    assert.equal(first.life.lives, "her");
+    assert.equal(shown.lives, "With Sara");
+    assert.equal(shown.knows, "Does not know you are the father");
+    assert.ok(!lines(done).some((entry) => /^Louis.* rang you/.test(entry.text)), "he has nobody to ring");
+    const wed = { ...done, household: { ...done.household, brides: [{ name: "Sara Hill" }] } };
+    assert.equal(expectingOf(wed, at(1100)).children[0].lives, "With you");
+  }
+  assert.equal(seen, 3);
+});

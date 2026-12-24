@@ -38,7 +38,7 @@ No calls, and no more words. The game's own lines are never sent. The same three
 Two things can add to it, as they always would: a second child is a second record (up to 116 with twins), and a child who used to stay unnamed now has a name. What the AI does learn, in that room, is whether it is a girl, a boy or twins once he knows, and what her husband knows.
 
 ## Checks
-- 19 tests of its own. About 2,000 made-up lives, each in one long skip and in random short ones with a button pressed on the way: all the same. A married woman followed from the night to the child at school in each of the five ways it can go, and every line read.
+- 20 tests of its own. About 2,000 made-up lives, each in one long skip and in random short ones with a button pressed on the way: all the same. A married woman followed from the night to the child at school in each of the five ways it can go, and every line read.
 - Then broken on purpose by another agent: over 600 households with deaths, the story's own changes and his buttons at random, every press undone, and each AI text measured against the trunk's.
 - **Old saves:** nine Fate scenarios and 1,500 made-up households read by the trunk's code and by this: identical, and the same children born on the same days.
 - **Not tried:** the running game. No build and no browser were allowed on this machine, so the panel was drawn to text only, and **there are no pictures**: look at it at phone width before it goes in. No real skip with an AI. In a skip of many years with daily arrangements the log keeps 2,000 nights, so nights past that are not looked at.

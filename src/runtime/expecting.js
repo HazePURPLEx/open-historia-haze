@@ -59,8 +59,11 @@ const relationOf = (world, h, mother, record = null) => {
 // Where a child lives: with him, with its mother, or with her and whoever is bringing it up as his own.
 const placeOf = (world, h, child) => {
   const kept = child.life?.lives || (child.secret ? "them" : "");
-  return kept === "them" ? kept : relationOf(world, h, child.mother, child).home ? "you" : kept || "her";
+  // (With him once she is, though another man had brought it up till then.)
+  return relationOf(world, h, child.mother, child).home ? "you" : kept || "her";
 };
+// Whether it is kept from the child, or from whoever thinks it his, that it is not: told of him as a friend of its mother's.
+const isKept = (child, place) => place === "them" || (child.secret === true && place !== "you");
 // Whose they take it to be, as the affair's record leaves it: he can only wonder, till he is told.
 const thoughtFrom = (life, lover) => {
   const knows = lover?.partnerKnows || "nothing";
@@ -344,6 +347,8 @@ const decides = (world, h, collection, record, date) => {
   let next = withLife(h, collection, record.id, { does, doesOn: date, partner, ...(collection === "pregnancies" ? { told: [...list(record.life.told), { k: "decides", on: date }] } : {}) });
   const raisedBy = does === "raises" ? record.raisedBy || partner : record.mother;
   next = withRow(next, collection, record.id, (row) => ({ ...row, raisedBy, ...(does === "raises" ? {} : collection === "children" ? { secret: false, suspicion: 0, life: { ...row.life, lives: "her", knows: row.life.knows || date } } : { kind: "lover" }) }));
+  // (The others of hers he has at home with him live with her too from then on, whosever he takes them to be: he has gone, or she has.)
+  if (does !== "raises") next = { ...next, children: next.children.map((child) => (child.id !== record.id && same(child.mother, record.mother) && (child.life?.lives === "them" || (!child.life && child.secret)) ? { ...child, life: normalizeLife({ ...child.life, lives: "her" }) } : child)) };
   if (does !== "raises") next = { ...next, lovers: next.lovers.map((row) => (same(row.name, record.mother) && row.cheatingOn ? { ...row, cheatingOn: "", partnerRole: "" } : row)) };
   return withLine(next, date, "news", say(does, { seed: record.life.seed, mother: record.mother, partner, child: collection === "children" ? "child" : "baby" }));
 };
@@ -434,7 +439,7 @@ const childSteps = (world, h, child) => {
   if (!isGameDate(child.born) || isDead(world, child.name)) return [];
   const seed = seedOf(child);
   const letgo = child.life?.stance === "letgo";
-  const them = placeOf(world, h, child) === "them";
+  const them = isKept(child, placeOf(world, h, child));
   const at = (days) => addGameDays(child.born, days);
   const years = Array.from({ length: GROWN }, (_, index) => index + 1).filter((age) => (letgo ? [1, 5, 10, 18] : them ? [1, 2, 5, 8, 10, 13, 16, 18] : [age]).includes(age));
   return [
@@ -465,11 +470,12 @@ const childStep = (world, h, id, step, date) => {
   const gone = isDead(world, child.mother);
   const older = typeof step === "number" ? step > 1 : /school|knows/.test(step);
   const ours = saidSex(child.life?.sex, older ? "girl" : "little girl", older ? "boy" : "little boy", older ? "child" : "baby");
-  const N = child.name ? (place === "them" ? child.name : first(child.name)) : `${child.mother}'s ${ours}`;
+  const N = child.name ? (isKept(child, place) ? child.name : first(child.name)) : `${child.mother}'s ${ours}`;
   const M = child.mother, m = first(M);
-  const home = place === "you", them = place === "them";
+  const home = place === "you", them = isKept(child, place);
   const its = child.name ? N : `her ${ours}`;
-  const put = (text, own = "day") => withLine(h, date, own, cap(text));
+  // (Twins nobody has named are told of once.)
+  const put = (text, own = "day") => (h.chronicle.some((entry) => entry.own && entry.date === date && entry.text === cap(text)) ? h : withLine(h, date, own, cap(text)));
   if (step === "name") {
     if (child.name || gone) return h;
     const name = herName(seed, child.life.sex, h.children.map((row) => row.name));
@@ -720,7 +726,7 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
         id: child.id, name: child.name, mother: child.mother, born: child.born, age, sex: life.sex || "", twin: life.twin === true,
         arrived: life.hour && life.grams ? `${hourSaid(life.hour)}, ${weightSaid(life.grams)}` : "", paid: life.paid || 0,
         lives: died ? "" : place === "you" ? "With you" : them && by && !late ? `With ${gone ? by : `${first(child.mother)} and ${by}`}` : gone ? "" : `With ${first(child.mother)}`,
-        knows: them && !died ? (life.knows ? "Knows you are the father" : "Does not know you are the father") : "",
+        knows: isKept(child, place) && !died ? (life.knows ? "Knows you are the father" : "Does not know you are the father") : "",
         mayName: !child.name && !them, stands: place === "you" || died ? [] : standsSaid(world, h, child), choices: child.born && !died && !gone ? choicesOf(h, child, date, world) : [],
       };
     }),
