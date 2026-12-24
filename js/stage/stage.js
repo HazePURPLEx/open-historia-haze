@@ -1,0 +1,125 @@
+// The place they are in: a room, its furniture, its light, the camera, and the picture of it all. Nothing here knows about the page.
+//   const stage = await createStage(canvas, { base: "assets/", quality: "auto" })
+import * as THREE from "three";
+import { createGlass } from "./glass.js";
+import { createMaterials, loadRooms } from "./load.js";
+import { PIECES, PLACES } from "./places.js";
+
+const rad = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (a) => new THREE.Vector3(...a);
+const LEVELS = [{ dpr: 1, shadow: 512, rim: false }, { dpr: 1.25, shadow: 1024, rim: false }, { dpr: 2, shadow: 2048, rim: true }];
+
+export const createStage = async (canvas, { base = "assets/", quality = "auto" } = {}) => {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .05, 40), back = new THREE.Color("#15110e"); scene.background = back;
+  const rooms = await loadRooms(base), materials = createMaterials(base, renderer), lights = new THREE.Group(), here = new THREE.Group(); scene.add(lights, here);
+
+  // --- Light -------------------------------------------------------------------------------------------------------------------------
+  const key = new THREE.SpotLight("#ffd3a3", 62, 12, 44 * rad, .85, 2); key.position.set(-2.0, 3.35, 3.5); key.target.position.set(.1, .7, -.1); key.castShadow = true; key.shadow.bias = -.0004; key.shadow.normalBias = .025; key.shadow.radius = 5; key.shadow.camera.near = 1; key.shadow.camera.far = 9;
+  const rim = new THREE.DirectionalLight("#9fc0ff", 1.5); rim.position.set(1.2, 2.7, -4.6); rim.target.position.set(0, .6, .2); Object.assign(rim.shadow.camera, { left: -2.6, right: 2.6, top: 2.4, bottom: -1.6, near: 1, far: 9 }); rim.shadow.bias = -.0006; rim.shadow.normalBias = .03; rim.shadow.radius = 4;
+  const fill = new THREE.HemisphereLight("#cbb8a4", "#5a4030", .55), side = new THREE.DirectionalLight("#ffc48f", .45); side.position.set(3.2, 1.5, 1.6); side.target.position.set(0, 1, 0);
+  lights.add(key, key.target, rim, rim.target, fill, side, side.target); const lamps = [];
+  const pmrem = new THREE.PMREMGenerator(renderer); let around = null;
+
+  // --- The place ------------------------------------------------------------------------------------------------------------------------
+  let place = null, shell = null, glass = null, pieces = new Map(), changed = true; const baked = new Map();
+  const dark = new THREE.PlaneGeometry(1, 1), shadowOf = (b) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { map: { value: b.texture } }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }", fragmentShader: "uniform sampler2D map; varying vec2 u; void main(){ vec2 e = smoothstep(vec2(0.), vec2(.14), u) * smoothstep(vec2(0.), vec2(.14), 1. - u); gl_FragColor = vec4(.045, .028, .018, texture2D(map, u).r * .92 * e.x * e.y); }" }); const [x0, x1, z0, z1] = b.box, p = new THREE.Mesh(dark, m); p.rotation.x = -Math.PI / 2; p.scale.set(x1 - x0, z1 - z0, 1); p.position.set((x0 + x1) / 2, .004, (z0 + z1) / 2); p.renderOrder = 1; return p; };
+  const pieceOf = (id) => { const what = PIECES[id], name = what.as || id; let b = baked.get(name); if (!b) baked.set(name, b = { d: rooms.meta.pieces[name], blob: rooms.blob(rooms.meta.pieces[name]) }); const g = new THREE.Group(), m = rooms.mesh(b.d, materials.get); m.castShadow = !what.flat; m.receiveShadow = true; g.add(m); if (b.blob) g.add(shadowOf(b.blob)); return { id, what, g, box: b.d.box, away: false }; };
+  const settle = (p) => { p.g.position.set(p.x, 0, p.z); p.g.rotation.y = p.yaw * rad; p.g.visible = !p.away; p.g.updateMatrixWorld(); };
+  const lampsOn = () => { for (const l of lamps.splice(0)) lights.remove(l); for (const p of pieces.values()) if (p.what.lamp && !p.away) { const [x, y, z, power, far] = p.what.lamp, l = new THREE.PointLight("#ffb877", power, far, 1.9); l.position.copy(p.g.localToWorld(V([x, y, z]))); lights.add(l); lamps.push(l); } };
+  const studio = () => { const pts = [[-9, 0], [3, 0]], n = 14, prof = [[6, 0], [-2.0, 0]]; for (let i = 1; i <= n; i += 1) { const a = i / n * Math.PI / 2; prof.push([-2.0 - Math.sin(a) * 1.7, 1.7 - Math.cos(a) * 1.7]); } prof.push([-3.7, 6]); void pts; const p = [], ix = []; prof.forEach(([z, y]) => p.push(-9, y, z, 9, y, z)); for (let i = 0; i < prof.length - 1; i += 1) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: "#7d7264", roughness: .95, envMapIntensity: .4 })); m.receiveShadow = true; return m; };
+  const setPlace = (id) => {
+    const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass?.dispose(); glass = null; if (shell && !shell.userData.room) shell.geometry.dispose(); pieces = new Map();
+    if (place.room) {
+      const d = rooms.meta.rooms[place.room], light = materials.light(`light-${place.room}.webp`); shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.userData.room = true; shell.receiveShadow = true;
+      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); key.intensity = place.id === "bedroom" ? 50 : 60; rim.intensity = 1.6; fill.intensity = .38;
+    } else { shell = studio(); here.add(shell); key.intensity = 78; rim.intensity = 1.9; fill.intensity = .75; }
+    for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
+  };
+  const add = (id, x, z, yaw, away) => { const p = Object.assign(pieceOf(id), { x, z, yaw, away }); pieces.set(id, p); here.add(p.g); settle(p); };
+  // What the room itself looks like from its middle is what shines on everybody in it.
+  const light = () => { around?.dispose(); const eyes = [key, rim].map((l) => l.castShadow); key.castShadow = rim.castShadow = false; people.forEach((p) => { p.was = p.root.visible; p.root.visible = false; }); const env = scene.environment; scene.environment = null; around = pmrem.fromScene(scene, .03, .1, 30, { position: V([0, 1.15, .3]) }); scene.environment = around.texture || env; scene.environmentIntensity = place.room ? .55 : .7; people.forEach((p) => { p.root.visible = p.was; }); [key, rim].forEach((l, i) => { l.castShadow = eyes[i]; }); };
+
+  // --- The two of them ----------------------------------------------------------------------------------------------------------------
+  // For what is pressed, and for the soft dark under their feet and wherever they touch the floor.
+  const people = new Map(), foot = new THREE.TextureLoader(); void foot;
+  const soft = (() => { const n = 32, a = new Uint8Array(n * n); for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) a[y * n + x] = 255 * Math.max(0, 1 - Math.hypot(x - 15.5, y - 15.5) / 15.5) ** 1.5; const t = new THREE.DataTexture(a, n, n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+  const TOUCH = [["foot.L", .20, .34], ["foot.R", .20, .34], ["root", .46, .46], ["spine02", .46, .42], ["lowerleg01.L", .22, .30], ["lowerleg01.R", .22, .30]];
+  const setPerson = (who, person) => { const was = people.get(who); if (was) { scene.remove(was.root, ...was.under); people.delete(who); } if (!person) return; const under = TOUCH.map(([bone, w, l]) => { const m = shadowOf({ texture: soft, box: [-w / 2, w / 2, -l / 2, l / 2] }); m.material.fragmentShader = "uniform sampler2D map; uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.04, .025, .016, texture2D(map, u).r * k); }"; m.material.uniforms.k = { value: 0 }; m.userData.bone = bone; scene.add(m); return m; }); scene.add(person.root); people.set(who, { person, root: person.root, under }); person.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; o.frustumCulled = false; } }); changed = true; };
+  const at = new THREE.Vector3(), to = new THREE.Vector3(), under = () => { for (const { person, root, under: list } of people.values()) for (const m of list) { const b = person.bones?.[m.userData.bone]; if (!b || !root.visible) { m.visible = false; continue; } b.getWorldPosition(at); const g = ground(at.x, at.z), up = at.y - g; m.visible = up < .42 && up > -.2; m.position.set(at.x, g + .006, at.z); if (/foot/.test(m.userData.bone)) { to.set(0, 0, .09).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())); m.position.x += to.x; m.position.z += to.z; m.rotation.z = Math.atan2(to.x, to.z); } m.material.uniforms.k.value = .72 * clamp(1 - (up - .06) / .34, 0, 1); } };
+
+  // --- Furniture --------------------------------------------------------------------------------------------------------------------------
+  const inside = (p, x, z) => { const a = -p.yaw * rad, dx = x - p.x, dz = z - p.z, c = Math.cos(a), s = Math.sin(a); return [dx * c + dz * s, -dx * s + dz * c]; };
+  const ground = (x, z) => { let h = 0; for (const p of pieces.values()) { if (p.away || !p.what.top) continue; const [a, b] = inside(p, x, z); for (const [x0, x1, z0, z1, y] of p.what.top) if (a > x0 && a < x1 && b > z0 && b < z1) h = Math.max(h, y); } return h; };
+  const outOf = (p, [x, y, z]) => { const a = p.yaw * rad, c = Math.cos(a), s = Math.sin(a); return [p.x + x * c + z * s, y, p.z - x * s + z * c]; };
+  const spots = () => [...place.spots, ...[...pieces.values()].filter((p) => !p.away).flatMap((p) => p.what.spots.map((s) => ({ ...s, piece: p.id, at: outOf(p, s.at), yaw: s.yaw + p.yaw })))];
+  const furniture = (list) => {
+    if (list === undefined) return [...pieces.values()].map((p) => ({ id: p.id, label: p.what.label, x: +p.x.toFixed(3), z: +p.z.toFixed(3), yaw: Math.round(p.yaw), away: p.away }));
+    if (list === null) { for (const [id, x, z, yaw] of place.pieces) Object.assign(pieces.get(id), { x, z, yaw, away: false }); for (const id of place.extra || []) Object.assign(pieces.get(id), { x: 0, z: 0, yaw: 0, away: true }); } else for (const one of Array.isArray(list) ? list : []) if (pieces.has(one?.id)) move(one.id, one);
+    for (const p of pieces.values()) settle(p); lampsOn(); light(); changed = true; kick(); return furniture();
+  };
+  const move = (id, { x, z, yaw, away } = {}) => { const p = pieces.get(id); if (!p) return; if (Number.isFinite(x)) p.x = clamp(x, -3.1, 3.1); if (Number.isFinite(z)) p.z = clamp(z, -2.3, 3.1); if (Number.isFinite(yaw)) p.yaw = ((yaw % 360) + 360) % 360; if (typeof away === "boolean") p.away = away; settle(p); };
+  const moveFurniture = (id, how) => { move(id, how); lampsOn(); changed = true; kick(); };
+
+  // --- The camera -----------------------------------------------------------------------------------------------------------------------------
+  const view = { yaw: 0, pitch: 5, far: 5.6, on: V([0, .95, 0]) }, want = { yaw: 0, pitch: 5, far: 5.6, on: V([0, .95, 0]) }, insets = { left: 0, right: 0, top: 0, bottom: 0 }; let W = 0, H = 0, easing = 0;
+  const kick = () => { changed = true; };
+  const eye = () => { const y = view.yaw * rad, p = view.pitch * rad; camera.position.set(view.on.x + Math.sin(y) * Math.cos(p) * view.far, Math.max(.12, view.on.y + Math.sin(p) * view.far), view.on.z + Math.cos(y) * Math.cos(p) * view.far); camera.lookAt(view.on); camera.near = .05; if (place?.room) { // from outside the room, the wall between isn't there
+      const o = camera.position, d = to.copy(view.on).sub(o).normalize(); let enter = 0; for (const [a, lo, hi] of [["x", -3.4, 3.4], ["z", -2.6, 3.6]]) { if (o[a] < lo && d[a] > 0) enter = Math.max(enter, (lo - o[a]) / d[a] + .34); if (o[a] > hi && d[a] < 0) enter = Math.max(enter, (hi - o[a]) / d[a] + .34); } camera.near = Math.max(.05, Math.min(enter, view.far - .7)); } camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
+  const ease = (dt) => { const k = 1 - Math.exp(-dt * 7), turn = want.yaw - view.yaw; view.yaw += turn * k; view.pitch += (want.pitch - view.pitch) * k; view.far += (want.far - view.far) * k; view.on.lerp(want.on, k); easing = Math.abs(turn) / 60 + Math.abs(want.pitch - view.pitch) / 60 + Math.abs(want.far - view.far) + view.on.distanceTo(want.on); if (easing < .002) { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); easing = 0; } };
+  const bones = (who) => { const out = []; for (const [w, { person, root }] of people) if ((!who || who === w) && root.visible) for (const n of ["head", "root", "wrist.L", "wrist.R", "foot.L", "foot.R", "spine01", "lowerleg01.L", "lowerleg01.R", "lowerarm01.L", "lowerarm01.R"]) { const b = person.bones?.[n]; if (b) { const p = b.getWorldPosition(new THREE.Vector3()); if (n === "head") p.y += .24; out.push(p); } } return out; };
+  const clear = () => [W - insets.left - insets.right, H - insets.top - insets.bottom];
+  // How far back to stand so that all of `pts` can be seen from this way.
+  const fitTo = (pts, yaw, pitch, [w, h], pad = 1.18) => { const box = new THREE.Box3().setFromPoints(pts), mid = box.getCenter(new THREE.Vector3()), y = yaw * rad, p = pitch * rad, f = V([Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)]), r = V([Math.cos(y), 0, -Math.sin(y)]), u = f.clone().cross(r), th = Math.tan(camera.fov * rad / 2), tw = th * w / Math.max(1, h); let far = 1; let lo = 1e9, hi = -1e9, l = 1e9, rr = -1e9; for (const q of pts) { const d = q.clone().sub(mid), a = d.dot(r), b = d.dot(u); l = Math.min(l, a); rr = Math.max(rr, a); lo = Math.min(lo, b); hi = Math.max(hi, b); } mid.addScaledVector(r, (l + rr) / 2).addScaledVector(u, (lo + hi) / 2); for (const q of pts) { const d = q.clone().sub(mid), z = d.dot(f); far = Math.max(far, (Math.abs(d.dot(r)) + .12) * pad / tw + z, (Math.abs(d.dot(u)) + .06) * pad / th + z); } return { mid, far }; };
+  const short = (y) => { while (y - view.yaw > 180) y -= 360; while (y - view.yaw < -180) y += 360; return y; };
+  const fit = (yaw = want.yaw, pitch = want.pitch, who = "") => { const pts = bones(who); if (!pts.length) return; const { mid, far } = fitTo(pts, yaw, pitch, clear()), full = H / Math.max(80, clear()[1]); want.yaw = short(yaw); want.pitch = pitch; want.on.copy(mid); want.far = clamp(far * full, 1.2, 9); kick(); };
+  const setView = (name) => { if (name === "faces") { const heads = [...people.values()].filter((p) => p.root.visible).map((p) => p.person.bones?.head?.getWorldPosition(new THREE.Vector3())).filter(Boolean); if (!heads.length) return; const mid = heads.reduce((a, b) => a.add(b), new THREE.Vector3()).divideScalar(heads.length); mid.y += .06; let yaw = 0, gap = .25; if (heads.length > 1) { const a = people.get("him")?.person.bones?.head?.getWorldPosition(new THREE.Vector3()), b = people.get("her")?.person.bones?.head?.getWorldPosition(new THREE.Vector3()); if (a && b) { gap = Math.max(.25, a.distanceTo(b)); const n = Math.atan2(-(b.z - a.z), b.x - a.x) / rad; yaw = Math.hypot(b.x - a.x, b.z - a.z) < .05 ? 0 : n; } } while (yaw > 90) yaw -= 180; while (yaw < -90) yaw += 180; const [w, h] = clear(), th = Math.tan(camera.fov * rad / 2); want.yaw = short(yaw); want.pitch = 3; want.on.copy(mid); want.far = clamp(Math.max(.30 / th, (gap / 2 + .22) / (th * w / Math.max(1, h))) * H / Math.max(80, h), .9, 5); kick(); return; } fit({ front: 0, side: 90, left: -90, back: 180, corner: 35 }[name] ?? 0, { corner: 14 }[name] ?? 4); };
+  const lookAt = (p, far, yaw, pitch) => { want.on.set(...p); if (Number.isFinite(far)) want.far = clamp(far, .5, 9); if (Number.isFinite(yaw)) want.yaw = short(yaw); if (Number.isFinite(pitch)) want.pitch = pitch; kick(); };
+  const orbit = (dx, dy) => { want.yaw -= dx * .32; want.pitch = clamp(want.pitch + dy * .25, -12, 78); kick(); }, zoom = (k) => { want.far = clamp(want.far / k, .5, 9); kick(); };
+  const pan = (dx, dy) => { const k = 2 * want.far * Math.tan(camera.fov * rad / 2) / Math.max(1, H), y = view.yaw * rad; want.on.x -= Math.cos(y) * dx * k; want.on.z += Math.sin(y) * dx * k; want.on.y = clamp(want.on.y + dy * k, .1, 2.2); want.on.x = clamp(want.on.x, -3, 3); want.on.z = clamp(want.on.z, -2.4, 3); kick(); };
+  const setInsets = (i) => { Object.assign(insets, i); size(true); kick(); };
+
+  // --- From the screen into the room and back -----------------------------------------------------------------------------------------------
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), aim = (px, py) => { eye(); mouse.set(px / W * 2 - 1, 1 - py / H * 2); ray.setFromCamera(mouse, camera); return ray.ray; };
+  const toScreen = (p) => { eye(); at.set(...p).project(camera); return [(at.x + 1) / 2 * W, (1 - at.y) / 2 * H, at.z]; };
+  const flat = new THREE.Plane(), hitOn = (r) => { const p = r.intersectPlane(flat, new THREE.Vector3()); return p ? p.toArray() : null; };
+  const toWorld = (px, py, through) => { const r = aim(px, py); flat.setFromNormalAndCoplanarPoint(camera.getWorldDirection(to).negate(), at.set(...through)); return hitOn(r); };
+  const toFloor = (px, py) => { const r = aim(px, py); flat.set(to.set(0, 1, 0), 0); return hitOn(r); };
+  const NEXT = { root: "spine04", spine05: "spine04", spine04: "spine03", spine03: "spine02", spine02: "spine01", spine01: "neck01", neck01: "head", "clavicle.L": "upperarm01.L", "upperarm01.L": "lowerarm01.L", "lowerarm01.L": "wrist.L", "wrist.L": "finger3-1.L", "upperleg01.L": "lowerleg01.L", "lowerleg01.L": "foot.L", "foot.L": "toe.L" }; for (const k of Object.keys(NEXT)) if (k.endsWith(".L")) NEXT[k.replace(".L", ".R")] = NEXT[k].replace(".L", ".R");
+  const a1 = new THREE.Vector3(), b1 = new THREE.Vector3(), on = new THREE.Vector3(), near = new THREE.Vector3();
+  const pick = (px, py, { only = "" } = {}) => {
+    const r = aim(px, py); let best = null, dist = 1e9; const from = r.origin;
+    if (only !== "furniture") for (const [who, { person, root }] of people) { if (!root.visible) continue; const test = (bone, radius) => { const d2 = r.distanceSqToSegment(a1, b1, near, on); if (d2 > radius * radius) return; const d = near.distanceTo(from) - Math.sqrt(Math.max(0, radius * radius - d2)); if (d < dist && d > camera.near) { dist = d; best = { who, bone, point: r.at(d, new THREE.Vector3()).toArray() }; } };
+      for (const [bone, next] of Object.entries(NEXT)) { const a = person.bones?.[bone], b = person.bones?.[next]; if (!a || !b) continue; a.getWorldPosition(a1); b.getWorldPosition(b1); test(bone, (person.radii?.[bone] || .07) * 1.05); } const h = person.bones?.head; if (h) { h.getWorldPosition(a1); b1.set(0, .17, .02).applyMatrix4(h.matrixWorld); test("head", .105); } }
+    if (only !== "people") for (const p of pieces.values()) { if (p.away) continue; const m = p.g.matrixWorld.clone().invert(), l = r.clone().applyMatrix4(m), [x0, x1, z0, z1, y0, y1] = p.box, box = new THREE.Box3(V([x0, y0, z0]), V([x1, Math.max(y1, y0 + .02), z1])), q = l.intersectBox(box, near); if (!q) continue; const w = q.clone().applyMatrix4(p.g.matrixWorld), d = w.distanceTo(from) + (p.what.flat ? .05 : 0); if (d < dist && d > camera.near) { dist = d; best = { furniture: p.id, point: w.toArray() }; } }
+    return best;
+  };
+
+  // --- The picture ------------------------------------------------------------------------------------------------------------------------------
+  let level = quality === "auto" ? (Math.min(screen?.width || 1280, screen?.height || 800) < 500 ? 1 : 2) : { low: 0, medium: 1, high: 2 }[quality] ?? 2, lively = false, t = 0, slow = 0, quick = 0, lastAt = 0; const auto = quality === "auto";
+  const setLevel = (n) => { level = clamp(n, 0, 2); const q = LEVELS[level]; for (const l of [key, rim]) { l.shadow.mapSize.set(q.shadow, q.shadow); l.shadow.map?.dispose(); l.shadow.map = null; } rim.castShadow = q.rim; size(true); changed = true; };
+  const size = (force = false) => { const w = canvas.clientWidth || canvas.width || 1, h = canvas.clientHeight || canvas.height || 1; if (!force && w === W && h === H) return; W = w; H = h; renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, LEVELS[level].dpr)); renderer.setSize(W, H, false); camera.aspect = W / H; camera.setViewOffset(W, H, Math.round((insets.right - insets.left) / 2), Math.round((insets.bottom - insets.top) / 2), W, H); camera.updateProjectionMatrix(); changed = true; };
+  // Draws one picture. True while something still moves by itself (the camera easing), so that the page knows when it may stop.
+  const render = (dt = 1 / 60) => {
+    size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, level > 0 ? 1 : .8); renderer.render(scene, camera); changed = false;
+    if (auto && lively) { const now = performance.now(), took = now - lastAt; lastAt = now; if (took > 5 && took < 250) { if (took > 30) slow += 1; else { slow = Math.max(0, slow - .5); quick += 1; } if (slow > 40 && level > 0) { slow = 0; quick = 0; setLevel(level - 1); } } } else lastAt = performance.now();
+    return easing > 0 || changed;
+  };
+  // A small still of them as they are now, without moving the camera he sees.
+  const still = document.createElement("canvas");
+  const picture = (w, h, { who = "", type = "image/webp", yaw = view.yaw, pitch = 5 } = {}) => {
+    if (!place) setPlace("living"); const hide = who ? [...people].filter(([k]) => k !== who).map(([, p]) => p) : [], was = hide.map((p) => p.root.visible); hide.forEach((p) => { p.root.visible = false; p.under.forEach((m) => { m.visible = false; }); }); const pts = bones(who); if (!pts.length) pts.push(V([-.8, 0, 0]), V([.8, 1.8, 0]));
+    const keep = { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.clone() }, dpr = renderer.getPixelRatio(), { mid, far } = fitTo(pts, yaw, pitch, [w, h], 1.12); Object.assign(view, { yaw, pitch, far }); view.on.copy(mid);
+    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.render(scene, camera); still.width = w; still.height = h; const g = still.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
+    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.render(scene, camera); return url;
+  };
+  const dispose = () => { for (const who of [...people.keys()]) setPerson(who, null); glass?.dispose(); around?.dispose(); pmrem.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
+
+  setLevel(level); await materials.ready(); setPlace("living");
+  return {
+    scene, camera, renderer, dispose, render, picture, ground, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, pick,
+    pickAt: pick, setLively: (on2) => { lively = Boolean(on2); slow = 0; }, frame: (pts) => { const { mid, far } = fitTo(pts.map((p) => (p.isVector3 ? p : V(p))), want.yaw, want.pitch, clear()); want.on.copy(mid); want.far = clamp(far, .5, 9); kick(); }, snap: () => { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); kick(); },
+    relight: light, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return ["low", "medium", "high"][level]; }, set level(n) { setLevel({ low: 0, medium: 1, high: 2 }[n] ?? 1); }, get moving() { return easing > 0 || changed; },
+  };
+};
+export { PLACES, PIECES };
