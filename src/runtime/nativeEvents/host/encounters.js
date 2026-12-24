@@ -23,7 +23,7 @@ function invitation(s, p, opportunities, meetingSlots) {
   const { c } = p;
   const since = stageSince(c);
   if (c.stage !== "dating" || !valid(since) || since < c.since || since > s.date ||
-      !adult(c.born, since) || !adult(s.world.character?.born, since) || !adultsEligible(s.world,c,s.date)) return;
+      !adult(c.born, since) || !adult(s.world.character?.born, since) || !adultsEligible(s.world,c,s.date,{family:true})) return;
   const relationship = relationshipOf(s.world, {id:c.id}, s.date);
   if (c.partner || !relationship?.established || relationship.discreet || relationship.other || relationship.player.length ||
       ["paused","ended"].includes(relationship.status)) return;

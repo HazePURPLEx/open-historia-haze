@@ -440,6 +440,24 @@ const WORKING = new Set(["active", "wounded", "exposed"]);
 const FAMILY = /\b(mother|father|mum|mom|mam|dad|parent|step-?(mother|father|mum|mom|dad|son|daughter|brother|sister)|brother|sister|sibling|son|daughter|child|wife|husband|spouse|grand(mother|father|ma|pa|mum|dad|son|daughter|child|parent)|nan|nana|gran|granny|aunt|auntie|uncle|cousin|niece|nephew)\b/i;
 // (Once a stage says what they are, that is the answer: an agent who is a "Banker's daughter" is no family of his.)
 export const isFamily = (person) => (person?.stage ? ["family", "wife"].includes(person.stage) : FAMILY.test(`${person?.title ?? ""} ${person?.role ?? ""}`));
+// What someone is of his own family, by what their card gives as who they are to him and nothing else: "blood" ("His mother",
+// "His younger sister, a nurse"; his children by marriage and adoption with them), "family" where it is less sure whose or how
+// ("Sister", which his order calls its own too, "His mother-in-law", "His stepsister"), or "". A whole title or the whole of
+// what is said between them, never a word found inside one: "Banker's daughter" and "Mother of two" are nobody's of his.
+const KIN_WORD = "(?:mother|father|mum|mummy|mom|mommy|mam|mama|dad|daddy|papa|parent|sister|brother|sibling|son|daughter|child|grandmother|grandfather|grandma|grandpa|grandad|granddad|gran|granny|nan|nana|grandparent|grandson|granddaughter|grandchild|aunt|auntie|uncle|niece|nephew|cousin)";
+const OF_BLOOD = new RegExp(`^(?:(?:older|elder|eldest|oldest|big|younger|youngest|little|baby|twin|half|late|estranged|only|birth|biological|real|own|first|second|great|maternal|paternal)[\\s-]+)*${KIN_WORD}$`);
+const CHILD_TOO = /^(?:step|adopted|adoptive|foster)[\s-]?(?:son|daughter|child)$/;
+const BY_MARRIAGE = new RegExp(`^(?:(?:step|adoptive|foster|god)[\\s-]?)?${KIN_WORD}(?:[\\s-]in[\\s-]law)?$`);
+export const kinOf = (person) => {
+  let kin = "";
+  for (const field of ["title", "relationship", "role"]) {
+    const whole = fold(person?.[field]).replace(/[.!]+$/, "");
+    const his = whole.split(/\s*(?:[;,.:()]|\s[–—-]\s)\s*/)[0].match(/^his (.+)$/)?.[1] || "";
+    if (his && (OF_BLOOD.test(his) || CHILD_TOO.test(his))) return "blood";
+    if ((his && BY_MARRIAGE.test(his)) || (field !== "role" && (OF_BLOOD.test(whole) || BY_MARRIAGE.test(whole)))) kin = "family";
+  }
+  return kin;
+};
 // Never one of the People: they live their own lives, and "where" is where he knows them from.
 export const atWork = (person) => Boolean(person) && person.group !== "people" && WORKING.has(person.status) && Boolean(person.where || person.orders)
   && ((person.group !== "friend" && !isFamily(person)) || Boolean(person.orders));

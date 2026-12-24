@@ -446,7 +446,7 @@ export const withRenamed = (world, from, to) => {
   return {
     ...world,
     ...(world?.circle ? { circle: { ...world.circle, synced: { ...synced, ...(mark && !synced[now] ? { [now]: mark } : {}) } } } : {}),
-    ...(world?.household ? { household: withPersonRenamed(world.household, from, to) } : {}),
+    ...(world?.household ? { household: withPersonRenamed(world.household, from, to, { born: list(world?.circle?.people).find((person) => foldName(person?.name) === was)?.born || "" }) } : {}),
     // Historical memories are indexed by participant name. A card rename
     // must keep those links and pending correspondence attached to the same
     // person; the historical prose itself is never rewritten.
