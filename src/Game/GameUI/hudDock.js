@@ -35,14 +35,14 @@ export const DOCK_GAP_REM = 0.75;
 const DOCK_SLACK_REM = 0.65;
 
 // Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
-// And Character (character.jsx), in a game that keeps the player's character sheet (runtime/character.js).
+// And You and Business (character.jsx), in a game that keeps the player's character sheet (runtime/character.js).
 // And People (people/PeopleScreen.jsx), where the Household and the Inner Circle stood, in a game that keeps either or the character sheet; on
 // a phone too, in a game played as one person.
 // And Government (government.jsx), after Laws, in a game that keeps any institution (runtime/government.js).
 // And Power (power/PowerScreen.jsx) in place of Laws and Government, in a game played as one person.
 // And Science (science.jsx), on every desktop dock.
 // And the Week Planner (weekPlanner.jsx), wherever the player's own screens are.
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "power", "character", "people", "week", "science", "notifications"];
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "you", "people", "business", "power", "week", "science", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
@@ -50,7 +50,7 @@ export const DOCK_MOBILE_GAP_REM = 0.15;
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
 export const dockLaunchers = ({ social = true, laws = true, government = false, character = false, people = false, week = false, science = laws, power = false, diplomacy = true } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (diplomacy || (launcher !== "chat" && launcher !== "notifications")) && (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "power" || power) && (launcher !== "character" || character) && (launcher !== "people" || people) && (launcher !== "week" || week) && (launcher !== "science" || science));
+    DOCK_LAUNCHERS.filter((launcher) => (diplomacy || (launcher !== "chat" && launcher !== "notifications")) && (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "power" || power) && ((launcher !== "you" && launcher !== "business") || character) && (launcher !== "people" || people) && (launcher !== "week" || week) && (launcher !== "science" || science));
 
 // Where he is one person his phone holds every conversation, and there is no Diplomacy panel and no bell beside it ("just
 // disable the diplomacy screen all together so it only uses the phone", HazePURPLEx, 2026-12-16; runtime/phoneChats.js).

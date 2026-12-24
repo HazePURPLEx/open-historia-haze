@@ -34,15 +34,14 @@ import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { Actions } from "./actions";
 import { Social } from "./social.jsx";
 import { Laws } from "./laws.jsx";
-import { Character, CharacterScreen } from "./character.jsx";
+import { SheetScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
-import { PeopleLauncher } from "./people/PeopleLauncher.jsx";
 import { PeopleScreen } from "./people/PeopleScreen.jsx";
 import { WeekPanel, WeekPlanner } from "./weekPlanner.jsx";
 import { Government } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
-import { PowerLauncher } from "./power/PowerLauncher.jsx";
+import { DockButton } from "./window/DockButton.jsx";
 import { Science } from "./science.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
 import { documentsReadableBy, isDocumentExchange } from "../../runtime/reportDelivery.js";
@@ -5857,7 +5856,6 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     const [hoveredActions, setHoveredActions] = useState(false);
     const [hoveredSocial, setHoveredSocial] = useState(false);
     const [hoveredLaws, setHoveredLaws] = useState(false);
-    const [hoveredCharacter, setHoveredCharacter] = useState(false);
     const [hoveredWeek, setHoveredWeek] = useState(false);
     const [hoveredGovernment, setHoveredGovernment] = useState(false);
     const [hoveredScience, setHoveredScience] = useState(false);
@@ -5883,22 +5881,22 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {/* Rostra, the social network (social.jsx), in the slot Projects had. */}
         {/* In a one-person game, his phone in its place (phone.jsx), with Rostra as one of its apps. */}
         {dock.launchers.includes("social") && (dock.phone
-            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} onOpenCharacter={dock.launchers.includes("character") ? null : () => onTogglePanel("character")} rostraOn={dock.rostra} />
+            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} onOpenSheet={dock.launchers.includes("you") ? null : onTogglePanel} rostraOn={dock.rostra} />
             : <Social hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} />)}
         {/* The country's laws (laws.jsx). */}
         {dock.launchers.includes("laws") && <Laws hovered={canHover && hoveredLaws} setHovered={setHoveredLaws} isOpen={activePanel === "laws"} onToggle={() => onTogglePanel("laws")} />}
         {/* His government's institutions (government.jsx). */}
         {dock.launchers.includes("government") && <Government hovered={canHover && hoveredGovernment} setHovered={setHoveredGovernment} isOpen={activePanel === "government"} onToggle={() => onTogglePanel("government")} />}
-        {/* How he stands, who is in power, votes and laws (power/): on a phone it opens from the map. */}
-        {dock.launchers.includes("power") && <PowerLauncher isOpen={activePanel === "power"} onToggle={() => onTogglePanel("power")} />}
-        {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
-        {/* The player's character sheet (character.jsx), in a game that keeps one. */}
-        {dock.launchers.includes("character") && <Character hovered={canHover && hoveredCharacter} setHovered={setHoveredCharacter} isOpen={activePanel === "character"} onToggle={() => onTogglePanel("character")} />}
-        {/* On a phone the dock has no room for Character: in a one-person game it opens from his phone instead. */}
-        {dock.phone && !dock.launchers.includes("character") && <CharacterScreen isOpen={activePanel === "character"} onClose={() => onTogglePanel("character")} />}
+        {/* His sheet, on two windows (character.jsx): on a phone too, in a game played as one person. */}
+        {dock.launchers.includes("you") && <DockButton name="You" open={activePanel === "you"} onPress={() => onTogglePanel("you")} />}
+        {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {/* Everybody in his life, his home and family (people/): on a phone too, in a game played as one person. */}
-        {dock.launchers.includes("people") && <PeopleLauncher isOpen={activePanel === "people"} onToggle={() => onTogglePanel("people")} />}
+        {dock.launchers.includes("people") && <DockButton name="People" open={activePanel === "people"} onPress={() => onTogglePanel("people")} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
+        {dock.launchers.includes("business") && <DockButton name="Business" open={activePanel === "business"} onPress={() => onTogglePanel("business")} />}
+        {/* How he stands, who is in power, votes and laws (power/): on a phone it opens from the map. */}
+        {dock.launchers.includes("power") && <DockButton name="Power" open={activePanel === "power"} onPress={() => onTogglePanel("power")} />}
+        {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
         {/* His Week Planner (weekPlanner.jsx). */}
         {dock.launchers.includes("week") && <WeekPlanner hovered={canHover && hoveredWeek} setHovered={setHoveredWeek} isOpen={activePanel === "week"} onToggle={() => onTogglePanel("week")} />}
         {/* (On a phone it opens from somebody's page, for a plan with them: personOpen.js.) */}

@@ -1,5 +1,5 @@
 /*! Open Historia — his ventures, on the Character sheet © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The player's ventures (runtime/ventures.js) as the Character sheet's Ventures tab: each channel, game, app, podcast,
+// The player's ventures (runtime/ventures.js), each on a page of its own in Business: each channel, game, app, podcast,
 // book or shop he has started, with its audience, what it brings in a month at that size, its releases out and still
 // to come, and how its audience has gone over the last time skips. He can start one, change it, plan a release or
 // close it here; the Advisor and the time skips do the same as the story goes. Every change is entered in the history
@@ -7,10 +7,7 @@
 // game.
 
 import React, { useMemo, useState } from "react";
-import { BusinessPanel } from "./enterprise.jsx";
 import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
-import { companyCashDelta } from "../../runtime/businessAccounts.js";
-import { CompanyDesk } from "./companyDesk.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -19,17 +16,16 @@ import {
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
-import { nextBooks } from "../../runtime/businessDays.js";
 import { withThe } from "../../runtime/hisOffice.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { BasedAt, selectPremises } from "./companyAccount.jsx";
 import { VentureAbroad } from "./ventureAbroad.jsx";
 import { VentureChoices, VentureSentence } from "./ventureStanding.jsx";
-import { FirmsForSale } from "./firmsForSale.jsx";
 import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
+import { action, card, field, pill, soft } from "./window/kit.js";
 
 const selectVentures = (world) => world?.ventures ?? null;
 // Who can own a business (ventures.js venturesOwners): his companies and his identities, as one string so the panel
@@ -38,47 +34,12 @@ const selectOwnerNames = (world) => JSON.stringify(venturesOwners(world, ""));
 // His routines, for the work they put into each (ventures.js routinesOf), as one string for the same reason.
 const selectRoutines = (world) => JSON.stringify(routinesOf(world));
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.55rem", padding: "0.6rem 0.75rem" };
-const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
+const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.7rem 0 0.4rem" }}>{label}</div>;
 const chip = (tone) => ({
   border: `1px solid ${tone}`,
   borderRadius: "999px",
   color: tone,
-  fontSize: "0.65rem",
+  fontSize: "0.8rem",
   fontWeight: 700,
   letterSpacing: "0.05em",
   padding: "0.05rem 0.5rem",
@@ -150,16 +111,16 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
         <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market || place || client ? <span style={soft}> of {count(reachOf(venture))}</span> : null}</div></div>
         {place && <div><div style={soft}>Locations</div><div style={{ fontWeight: 700 }}>{count(venture.sites)}{venture.opening ? <span style={{ color: "#86efac" }}> +{count(venture.opening)}</span> : null}</div></div>}
         <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>
-        <div><div style={soft}>Momentum</div><div style={{ color: venture.momentum === "rising" ? "#86efac" : venture.momentum === "falling" ? "#fca5a5" : "white", fontWeight: 700 }}>{MOMENTUM_WORD[venture.momentum]}</div></div>
-        {buzzWord(venture.buzz) && <div><div style={soft}>What people say</div><div style={{ color: venture.buzz < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{buzzWord(venture.buzz)}</div></div>}
-        {grows !== 0 && <div><div style={soft}>At this pace, a month</div><div style={{ color: grows < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{grows > 0 ? "+" : "−"}{count(Math.abs(grows))}</div></div>}
-        <div><div style={soft}>{where}</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not out yet"}</div></div>
+        <div><div style={soft}>Momentum</div><div style={{ color: venture.momentum === "rising" ? "#86efac" : venture.momentum === "falling" ? "#f28b82" : "white", fontWeight: 700 }}>{MOMENTUM_WORD[venture.momentum]}</div></div>
+        {buzzWord(venture.buzz) && <div><div style={soft}>What people say</div><div style={{ color: venture.buzz < 0 ? "#f28b82" : "#86efac", fontWeight: 700 }}>{buzzWord(venture.buzz)}</div></div>}
+        {grows !== 0 && <div><div style={soft}>At this pace, a month</div><div style={{ color: grows < 0 ? "#f28b82" : "#86efac", fontWeight: 700 }}>{grows > 0 ? "+" : "−"}{count(Math.abs(grows))}</div></div>}
+        <div><div style={soft}>{where}</div><div style={{ color: month < 0 ? "#f28b82" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not out yet"}</div></div>
         {venture.staff !== null && venture.staff !== undefined && <div><div style={soft}>Staff</div><div style={{ fontWeight: 700 }}>{count(venture.staff)}<span style={soft}> · {fmt(venture.wage)} a year each</span></div></div>}
         {venture.orders > 0 && <div><div style={soft}>{place ? "Visits a week" : "Orders a week"}</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{capacity !== Infinity ? <span style={soft}> of {count(capacity)} it can serve</span> : null}</div></div>}
       </div>
       {last && (
         <div style={soft}>
-          Last count: <span style={{ color: venture.earned < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}</span>
+          Last count: <span style={{ color: venture.earned < 0 ? "#f28b82" : "#86efac", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}</span>
           {[
             last.gained ? `${last.gained > 0 ? "+" : "−"}${count(Math.abs(last.gained))} ${unitOf(venture)}` : "",
             last.ads ? `ads ${fmt(last.ads)}` : "",
@@ -188,7 +149,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
       {owner === "other" && last && share < 1 && <div style={soft}>{`At the last count it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches.</div>}
       {/* Bills its payer could not cover last time (ventures.js owed), and those who leave a month (churnOf). */}
-      {venture.owed > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{`Unpaid bills: ${fmt(venture.owed)}. Until they are paid its staff walk out and its quality and momentum fall. Put money in the account that pays for it.`}</div>}
+      {venture.owed > 0 && <div style={{ ...soft, color: "#f28b82" }}>{`Unpaid bills: ${fmt(venture.owed)}. Until they are paid its staff walk out and its quality and momentum fall. Put money in the account that pays for it.`}</div>}
       {churnOf(venture) > 0 && venture.audience > 0 && GROWING_STAGES.includes(venture.stage) && <div style={soft}>{`About ${(churnOf(venture) * 100).toFixed(1)}% of its ${VENTURE_KINDS[venture.kind]?.unit || "audience"} leave a month: better quality keeps more, a higher price loses more.`}</div>}
       {/* Its staffing need (staffNeeded): short of it, it grows slower and its quality slips. */}
       {staffNeeded(venture, boost) > 0 && (staffCover(venture, boost) < 1
@@ -196,7 +157,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
         : <div style={soft}>{`Fully staffed: it needs ${count(staffNeeded(venture, boost))} at this size.`}</div>)}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff{venture.auto ? "" : `, or hand it to ${manager}`}.</div>}
       {venture.cash && owner !== "identity" && <div style={{ ...soft, color: payer.company ? "#fdba74" : undefined }}>{payer.company ? `Paid in cash: its takings go into your pocket, not ${payer.company}'s account. Untick Paid in cash for them to go there.` : "Paid in cash, into the owner's pocket: its costs are paid from it too."}</div>}
-      {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "At the last count the cash ran out" : payer.company ? `At the last count ${payer.company}'s account ran out` : "At the last count your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
+      {last?.short > 0 && <div style={{ ...soft, color: "#f28b82" }}>{venture.cash ? "At the last count the cash ran out" : payer.company ? `At the last count ${payer.company}'s account ran out` : "At the last count your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && !place && !client && venture.audience >= reachOf(venture) && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
       {EARNING_STAGES.includes(venture.stage) && !rateOf(venture) && !venture.sale && !(venture.subscription && venture.paying) && !(venture.orders && venture.price) && <div style={soft}>It makes no money yet: set how it makes money (ads, a price, a subscription or orders).</div>}
     </>
@@ -211,11 +172,11 @@ const Tiers = ({ venture, fmt }) => {
   return (
     <div style={{ margin: "0.4rem 0 0.2rem", maxWidth: "34rem" }}>
       {tierUsers(venture.tiers, venture.audience).map((tier) => (
-        <div key={tier.name} style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.2rem 0.6rem", padding: "0.12rem 0" }}>
+        <div key={tier.name} style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: "0.95rem", gap: "0.2rem 0.6rem", padding: "0.12rem 0" }}>
           <span style={{ flex: "1 1 7rem", fontWeight: 700 }}><span data-no-translate>{tier.name}</span> <span style={soft}>{tier.price ? `${fmt(tier.price, { pence: true })} a month` : tier.name.toLowerCase() === "free" ? "" : "Free"}</span></span>
-          <span style={{ background: "rgba(255,255,255,0.08)", borderRadius: "4px", flex: "2 1 6rem", height: "6px", overflow: "hidden" }} aria-hidden="true"><span style={{ background: tier.price ? "#86efac" : "#38bdf8", display: "block", height: "100%", width: `${Math.max(tier.users ? 1 : 0, tier.share)}%` }} /></span>
+          <span style={{ background: "rgba(244,241,234,0.08)", borderRadius: "4px", flex: "2 1 6rem", height: "6px", overflow: "hidden" }} aria-hidden="true"><span style={{ background: tier.price ? "#86efac" : "#38bdf8", display: "block", height: "100%", width: `${Math.max(tier.users ? 1 : 0, tier.share)}%` }} /></span>
           <span style={{ minWidth: "4rem", textAlign: "right" }}>{count(tier.users)}</span>
-          <span style={{ ...soft, color: change(tier.name) < 0 ? "#fca5a5" : "#86efac", minWidth: "3.5rem", textAlign: "right" }}>{change(tier.name) ? `${change(tier.name) > 0 ? "+" : "−"}${count(Math.abs(change(tier.name)))}` : ""}</span>
+          <span style={{ ...soft, color: change(tier.name) < 0 ? "#f28b82" : "#86efac", minWidth: "3.5rem", textAlign: "right" }}>{change(tier.name) ? `${change(tier.name) > 0 ? "+" : "−"}${count(Math.abs(change(tier.name)))}` : ""}</span>
           <span style={{ ...soft, minWidth: "4.5rem", textAlign: "right" }}>{tier.price ? fmt((tier.users * tier.price * venture.cut) / 100) : ""}</span>
         </div>
       ))}
@@ -409,7 +370,7 @@ const LaunchRow = ({ venture, today, busy, locked, onLaunch }) => {
   const says = held ? (venture.launchHold ? "Launch on hold until:" : "Launch on hold") : venture.launch ? `Launches on ${venture.launch}` : "No launch day. It stays private until you launch it.";
   return (
     <div style={{ alignItems: "center", background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.3)", borderRadius: "8px", display: "flex", flexWrap: "wrap", gap: "0.45rem", margin: "0.4rem 0", padding: "0.4rem 0.6rem" }}>
-      <span style={{ color: "#fbbf24", flex: "1 1 11rem", fontSize: "0.78rem", fontWeight: 650 }}>{says}{held && venture.launchHold ? <> <span data-no-translate>{venture.launchHold}</span></> : null}</span>
+      <span style={{ color: "#fbbf24", flex: "1 1 11rem", fontSize: "0.92rem", fontWeight: 650 }}>{says}{held && venture.launchHold ? <> <span data-no-translate>{venture.launchHold}</span></> : null}</span>
       {!locked && (
         <>
           <button type="button" disabled={busy} style={pill(true)} onClick={() => onLaunch("now")}>Launch now</button>
@@ -423,7 +384,8 @@ const LaunchRow = ({ venture, today, busy, locked, onLaunch }) => {
   );
 };
 
-export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => {
+// Everything his ventures' pages write with, once for the Business window (business/BusinessPages.jsx).
+export const useVentures = (game) => {
   const stored = useRuntimeState("world", selectVentures);
   const ownerNames = useRuntimeState("world", selectOwnerNames);
   const owners = useMemo(() => ({ ...JSON.parse(ownerNames || "{}"), him: [String(game?.country || ""), ...(JSON.parse(ownerNames || "{}").him || [])] }), [ownerNames, game?.country]);
@@ -434,15 +396,9 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const routinesSaid = useRuntimeState("world", selectRoutines);
   const routines = useMemo(() => JSON.parse(routinesSaid || "[]"), [routinesSaid]);
   const date = String(game?.gameDate || "");
-  const [editing, setEditing] = useState(null);
-  const [releasing, setReleasing] = useState("");
-  const [sure, setSure] = useState("");
-  const [showClosed, setShowClosed] = useState(false);
-  const [abroad, setAbroad] = useState("");
-  const [buying, setBuying] = useState(false), [said, setSaid] = useState("");
+  const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
   const writeWorld = async (change) => {
     setBusy(true);
     setError("");
@@ -464,94 +420,91 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
     let note = "";
     if (await writeWorld((world) => { const done = withFirmBought(world, game?.country || "", order, { date }); if (done.problem) throw new Error(done.problem); note = done.note; return done.world; })) setSaid(`${note}.`);
   };
+  // True once it is kept.
   const save = async (values) => {
     // Two of one name cannot be kept: say so, rather than close the form on nothing saved.
     if (ventures.some((venture) => venture.id !== values.id && venture.name.trim().toLowerCase() === String(values.name).trim().replace(/\s+/g, " ").toLowerCase())) {
       setError("You already have a venture of that name.");
-      return;
+      return false;
     }
-    const done = await write((v) => withVenture(v, { ...fromForm(values), started: values.started || date }));
-    if (done) setEditing(null);
+    return write((v) => withVenture(v, { ...fromForm(values), started: values.started || date }));
   };
-
-  const going = ventures.filter((venture) => venture.stage !== "closed");
-  const closed = ventures.filter((venture) => venture.stage === "closed");
   // What comes into his own Fortune: his share of each, and none of what an identity or a company's own account holds.
-  const monthly = going.reduce((sum, venture) => {
+  const monthly = ventures.reduce((sum, venture) => {
     const payer = payerOf(venture, owners);
-    return payer.company || payer.identity ? sum : sum + (monthlyIncome(venture) - venture.costs) * shareOf(venture, owners);
+    return venture.stage === "closed" || payer.company || payer.identity ? sum : sum + (monthlyIncome(venture) - venture.costs) * shareOf(venture, owners);
   }, 0);
-  // One of his companies abroad is a row on the card of the one it came from, and its own card under it when he opens it.
-  const all = showClosed ? ventures : going, from = (venture) => (venture.branchOf ? going.find((one) => one.id === venture.branchOf) : null);
-  const shown = all.filter((venture) => !from(venture)).flatMap((venture) => [venture, ...all.filter((one) => one.id === abroad && from(one) === venture)]);
+  return { record, ventures, owners, manager, routines, home, date, said, busy, error, write, buy, save, monthly, game };
+};
 
+const Part = ({ title, at = 9, children }) => <section className="ohc-card" aria-label={title} style={{ order: at }}><small>{title}</small>{children}</section>;
+// Starting one: what it is, and the form.
+export const NewVenture = ({ desk, fmt, onDone }) => (
+  <>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself, from its quality, momentum, offers and releases; your work, routines and staff make it grow faster, and it never fades for want of them. What it earns is paid to whoever owns it. Customers, staff and money are counted on the 1st, 8th, 15th and 22nd of each month, and on the day something comes out, however you skip.</div>
+    <VentureForm initial={{ started: desk.date }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
+  </>
+);
+export const VentureEdit = ({ desk, venture, fmt, onDone }) => {
+  const { ventures, busy, owners, manager } = desk, save = async (values) => { if (await desk.save(values)) onDone(); };
+  return (
+        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold, country: venture.country, place: venture.place, branchOf: venture.branchOf, openIn: venture.openIn, known: venture.known, suppliedBy: venture.suppliedBy, bought: venture.bought, staffOrder: venture.staffOrder })} onCancel={onDone} />
+  );
+};
+// What he can do with one, at the top of its page.
+export const VentureOrders = ({ desk, venture, fmt, onEdit, onGone }) => {
+  const { write, manager, busy } = desk, [sure, setSure] = useState(false), open = venture.stage !== "closed";
+  if (sure) return <><span>Remove it for good?</span><button type="button" data-danger="" disabled={busy} onClick={async () => { if (await write((v) => withoutVenture(v, venture.id))) onGone(); }}>Remove</button><button type="button" onClick={() => setSure(false)}>Keep it</button></>;
   return (
     <>
-      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <CompanyDesk cashDeltaOf={companyCashDelta} game={game} locked={locked} fmt={fmt} />
-      <BusinessPanel game={game} locked={locked} fmt={fmt} />
-      <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself, from its quality, momentum, offers and releases; your work, routines and staff make it grow faster, and it never fades for want of them. What it earns is paid to whoever owns it. Customers, staff and money are counted on the 1st, 8th, 15th and 22nd of each month, and on the day something comes out, however you skip.</div>
-      {going.length > 0 && (
-        <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
-          <div><div style={soft}>Going</div><div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{going.length}</div></div>
-          <div><div style={soft}>Into your Fortune, a month at this size</div><div style={{ color: monthly < 0 ? "#fca5a5" : "#86efac", fontSize: "1.1rem", fontWeight: 700 }}>{fmt(monthly, { signed: true })}</div></div>
-          <div><div style={soft}>Next count</div><div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{formatGameDateReadable(nextBooks(date))}</div></div>
-        </div>
-      )}
-
-      {!locked && editing === "new" && <VentureForm initial={{ started: date }} others={ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={save} onCancel={() => setEditing(null)} />}
-      {said && <div role="status" data-no-translate style={{ color: "#86efac", fontSize: "0.78rem", marginBottom: "0.5rem" }}>{said}</div>}
-      {!locked && buying && home && <FirmsForSale game={game} fmt={fmt} busy={busy} onBuy={(order) => void buy(order)} onClose={() => setBuying(false)} />}
-      {!locked && editing !== "new" && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}><button type="button" style={pill(true)} onClick={() => setEditing("new")}>+ Start a venture</button>{home && !buying && <button type="button" style={pill(true)} onClick={() => setBuying(true)}>Buy a firm</button>}</div>}
-
-      {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
-
-      {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold, country: venture.country, place: venture.place, branchOf: venture.branchOf, openIn: venture.openIn, known: venture.known, suppliedBy: venture.suppliedBy, bought: venture.bought, staffOrder: venture.staffOrder })} onCancel={() => setEditing(null)} />
-      ) : (
-        <div key={venture.id} style={card}>
-          <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-            <span data-no-translate style={{ fontSize: "0.92rem", fontWeight: 700 }}>{venture.name}</span>
-            <span style={soft}>{VENTURE_KINDS[venture.kind].label}{venture.platform ? <> · <span data-no-translate>{venture.platform}</span></> : null}</span>
-            <span style={chip(STAGE_TONE[venture.stage])}>{capital(venture.stage)}</span>
-            {venture.country && <span style={chip("#fcd34d")} data-no-translate>{polityDisplayName(venture.country)}</span>}
-            {venture.auto && <span style={chip("#93c5fd")}>{`Run by ${manager}`}</span>}
-            <span style={{ flex: 1 }} />
-            {!locked && (sure === venture.id ? (
-              <><span style={soft}>Remove it for good?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((v) => withoutVenture(v, venture.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
-            ) : (
-              <>
-                <button type="button" style={action()} onClick={() => setEditing(venture.id)}>Edit</button>
-                {venture.stage !== "closed" && <button type="button" style={action()} title={venture.auto ? "Run it yourself again" : "Updates, staff and marketing done for you every time skip"} onClick={() => write((v) => withVenture(v, { ...venture, auto: !venture.auto }))}>{venture.auto ? "Take it back" : `Hand it to ${manager}`}</button>}
-                {isPlace(venture) && GROWING_STAGES.includes(venture.stage) && (venture.opening
-                  ? <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, opening: 0 }))}>Cancel the opening</button>
-                  : <button type="button" style={action()} title="It opens at the next count, with its staff, and is paid for then" onClick={() => write((v) => withVenture(v, { ...venture, opening: 1 }))}>{`Open another (${fmt(VENTURE_KINDS[venture.kind].siteCost)})`}</button>)}
-                {venture.stage !== "closed" && <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, stage: "closed" }))}>Close it</button>}
-                <button type="button" style={action("danger")} onClick={() => setSure(venture.id)}>Remove</button>
-              </>
-            ))}
-          </div>
-          {beforeLaunch(venture) && <LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} />}
+      <button type="button" disabled={busy} onClick={onEdit}>Edit</button>
+      {open && <button type="button" disabled={busy} title={venture.auto ? "Run it yourself again" : "Updates, staff and marketing done for you every time skip"} onClick={() => write((v) => withVenture(v, { ...venture, auto: !venture.auto }))}>{venture.auto ? "Take it back" : `Hand it to ${manager}`}</button>}
+      {isPlace(venture) && GROWING_STAGES.includes(venture.stage) && (venture.opening
+        ? <button type="button" disabled={busy} onClick={() => write((v) => withVenture(v, { ...venture, opening: 0 }))}>Cancel the opening</button>
+        : <button type="button" disabled={busy} title="It opens at the next count, with its staff, and is paid for then" onClick={() => write((v) => withVenture(v, { ...venture, opening: 1 }))}>{`Open another (${fmt(VENTURE_KINDS[venture.kind].siteCost)})`}</button>)}
+      {open && <button type="button" disabled={busy} onClick={() => write((v) => withVenture(v, { ...venture, stage: "closed" }))}>Close it</button>}
+      <button type="button" data-danger="" disabled={busy} onClick={() => setSure(true)}>Remove</button>
+    </>
+  );
+};
+// One of them, in the two columns of its page (business/BusinessPages.jsx has its top, what it needs and what it leads to: `first` and `beside`).
+export const VenturePage = ({ desk, venture, fmt, locked, first = null, beside = null }) => {
+  const { record, owners, manager, routines, home, date, busy, write } = desk;
+  const [releasing, setReleasing] = useState("");
+  const [abroad, setAbroad] = useState("");
+  const past = venture.history.length > 1;
+  return (
+    <>
+      <div>
+        <Part title="How it's doing" at={1}>
           <VentureSentence record={record} venture={venture} home={home} />
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
-          <Tiers venture={venture} fmt={fmt} />
+          {past && <Trend history={venture.history} />}
           <PeriodBreakdown venture={venture} fmt={fmt} />
-          <Trend history={venture.history} />
-          <VentureChoices record={record} venture={venture} owners={owners} fmt={fmt} locked={locked} busy={busy} onKnown={(known) => void write((v) => withKnown(v, venture.id, known))} onSupplier={(id, on) => void write((v) => withSupplier(v, venture.id, id, on))} />
-          <VentureAbroad record={record} venture={venture} home={home} owners={owners} fmt={fmt} locked={locked} busy={busy} open={abroad} onOpen={setAbroad} onAsk={(country) => void write((v) => withOpenIn(v, venture.id, country))} onCancel={(country) => void write((v) => withoutOpenIn(v, venture.id, country))} />
-          {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
+        </Part>
+        {venture.tiers?.length > 0 && <Part title="What they pay" at={5}><Tiers venture={venture} fmt={fmt} /></Part>}
+        {(venture.about || venture.soldTo || venture.builtOn || venture.team || venture.notes) && <Part title="What it is" at={6}>
+          {venture.about && <div data-no-translate style={{ color: "#f4f1ea", fontSize: "0.98rem", lineHeight: 1.5, margin: "0.25rem 0", whiteSpace: "pre-line" }}>{venture.about}</div>}
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}
           {venture.builtOn && <div style={soft}>Built on <span data-no-translate>{venture.builtOn}</span>{venture.cameOver > 0 ? `. ${count(venture.cameOver)} came over from it so far.` : beforeLaunch(venture) ? ". Some of its people will come over once this is out." : ""}</div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
           {venture.notes && <div data-no-translate style={{ ...soft, whiteSpace: "pre-line" }}>{venture.notes}</div>}
+        </Part>}
+      </div>
+      <div>
+        {first}
+          {beforeLaunch(venture) && <Part title="Launch" at={2}><LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} /></Part>}
+        {beside}
+        <Part title="Releases and updates" at={7}>
+          {venture.releases.length === 0 && <div style={soft}>None yet.</div>}
           {venture.releases.length > 0 && (
             <div style={{ marginTop: "0.35rem" }}>
               {venture.releases.slice().reverse().slice(0, 8).map((rel) => (
                 <div key={rel.id} style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
                   <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status !== "out" ? "Planned" : rel.test ? "Tested" : beforeLaunch(venture) ? "Built in" : "Released"}</span>
-                  <span data-no-translate style={{ fontSize: "0.78rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}{rel.test ? <> · <span>private test</span></> : null}</span>
+                  <span data-no-translate style={{ fontSize: "0.92rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}{rel.test ? <> · <span>private test</span></> : null}</span>
                   {rel.due && <span style={soft}>You see how it did after the next time skip.</span>}
-                  {rel.did && <span style={{ ...soft, color: rel.did.verdict === "flop" ? "#fca5a5" : "#86efac" }}>{[capital(VERDICTS[rel.did.verdict]), rel.did.users ? `${rel.did.users > 0 ? "+" : "−"}${count(Math.abs(rel.did.users))} ${unitOf(venture)}` : "", rel.did.up ? `${count(rel.did.up)} moved up a tier` : ""].filter(Boolean).join(" · ")}</span>}
+                  {rel.did && <span style={{ ...soft, color: rel.did.verdict === "flop" ? "#f28b82" : "#86efac" }}>{[capital(VERDICTS[rel.did.verdict]), rel.did.users ? `${rel.did.users > 0 ? "+" : "−"}${count(Math.abs(rel.did.users))} ${unitOf(venture)}` : "", rel.did.up ? `${count(rel.did.up)} moved up a tier` : ""].filter(Boolean).join(" · ")}</span>}
                   {!locked && <button type="button" style={action("danger")} onClick={() => write((v) => withoutRelease(v, venture.id, rel.id))} aria-label="Remove release">×</button>}
                 </div>
               ))}
@@ -560,15 +513,21 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           {!locked && venture.stage !== "closed" && (releasing === venture.id
             ? <ReleaseForm busy={busy} kind={venture.kind} today={date} onSave={async (values) => { if (await write((v) => withPlannedRelease(v, venture.id, values, { date }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
             : <button type="button" style={{ ...action(), marginTop: "0.25rem" }} onClick={() => setReleasing(venture.id)}>+ Plan a release or update</button>)}
-        </div>
-      )))}
-      {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
-      {heading("How it works")}
+        </Part>
+        <Part title="Where and with whom" at={8}>
+          <VentureChoices record={record} venture={venture} owners={owners} fmt={fmt} locked={locked} busy={busy} onKnown={(known) => void write((v) => withKnown(v, venture.id, known))} onSupplier={(id, on) => void write((v) => withSupplier(v, venture.id, id, on))} />
+          <VentureAbroad record={record} venture={venture} home={home} owners={owners} fmt={fmt} locked={locked} busy={busy} open={abroad} onOpen={setAbroad} onAsk={(country) => void write((v) => withOpenIn(v, venture.id, country))} onCancel={(country) => void write((v) => withoutOpenIn(v, venture.id, country))} />
+        </Part>
+      </div>
+    </>
+  );
+};
+export const HowVenturesWork = ({ manager }) => (
+    <>
       <div style={soft}>Once out, a venture grows by itself: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>A place (a café, a club, a gym) holds only so many regulars at each location: full, it grows by opening another. Client work (an agency, a security firm) is paid by each client and takes on only as many as its people can handle: it grows by hiring.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, price tiers they pay by the month, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: a fix, an update or a big version. How it goes down depends on its size and how good the thing is. A good one brings people at once, moves some up a tier and gets good press that fades over a few weeks; a bad one loses people.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid at every count. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>
     </>
-  );
-};
+);

@@ -6,6 +6,7 @@ import { AI_JOBS, AI_PERMISSIONS, AI_POWER, AI_SPECIALTIES, AI_TIERS, SPECIALTY_
 import { normalizeVentures } from "../../runtime/ventures.js";
 import { researchForecast } from "../../runtime/capabilities.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { card as kitCard, field as kitField, pill as kitPill, soft } from "./window/kit.js";
 
 // What each permission lets it do, in his words.
 const PERMISSION_LABEL = { research: "Research", manage: "Run things", trade: "Trade", hire: "Hire", spend: "Spend" };
@@ -13,10 +14,9 @@ const selectScience = (world) => world?.science ?? null;
 const selectPerson = (world) => world?.person ?? null;
 const selectGame = (game) => game ?? null;
 
-const soft = { fontSize: "0.8rem", color: "#9ca3af" };
-const card = { border: "1px solid #2a2f3a", borderRadius: 12, padding: "0.7rem", background: "#12151c", marginBottom: "0.6rem", display: "grid", gap: "0.45rem" };
-const field = { background: "#0d1017", border: "1px solid #2a2f3a", borderRadius: 8, color: "#e5e7eb", padding: "0.35rem 0.5rem", fontSize: "0.8rem", minWidth: 0 };
-const pill = { border: "1px solid #374151", background: "#1b1f29", color: "#e5e7eb", borderRadius: 8, padding: "0.35rem 0.7rem", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" };
+const card = { ...kitCard, display: "grid", gap: "0.5rem" };
+const field = { ...kitField, width: "auto", minWidth: 0 };
+const pill = kitPill();
 const row = { display: "flex", flexWrap: "wrap", gap: "0.45rem", alignItems: "center" };
 
 const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, write }) => {
@@ -25,7 +25,7 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
   return (
     <div style={card}>
       <div style={row}>
-        <strong data-no-translate style={{ color: "#7dd3fc", fontSize: "0.95rem" }}>{ai.name}</strong>
+        <strong data-no-translate style={{ color: "#7dd3fc", fontSize: "1.08rem" }}>{ai.name}</strong>
         {ai.good ? <span data-no-translate style={soft}>{ai.good}</span> : null}
         <span style={{ flex: 1 }} />
         <button type="button" disabled={off} style={pill} onClick={() => write((c) => withoutAi(c, ai.id))}>Remove</button>
@@ -39,7 +39,7 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
         <label style={{ ...soft, ...row }}>How many
           <input aria-label="How many" type="number" min="1" value={ai.count} disabled={off} style={{ ...field, width: 90 }} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { count: value })); }} />
         </label>
-        <span data-no-translate style={{ ...soft, color: working < ai.count ? "#fca5a5" : "#86efac" }}>{working < ai.count ? `${working.toLocaleString("en-GB")} at work, ${(ai.count - working).toLocaleString("en-GB")} idle: build more above them` : `All at work · power ${(working * AI_POWER[ai.tier]).toLocaleString("en-GB")}`}</span>
+        <span data-no-translate style={{ ...soft, color: working < ai.count ? "#f28b82" : "#86efac" }}>{working < ai.count ? `${working.toLocaleString("en-GB")} at work, ${(ai.count - working).toLocaleString("en-GB")} idle: build more above them` : `All at work · power ${(working * AI_POWER[ai.tier]).toLocaleString("en-GB")}`}</span>
       </div>
       <div style={row}>
         <label style={{ ...soft, ...row }}>Job
@@ -74,7 +74,7 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
         ))}
         <button type="button" disabled={off} style={pill} onClick={() => write((c) => withAi(c, ai.id, { paused: !ai.paused }))}>{ai.paused ? "Resume" : "Pause"}</button>
       </div>
-      {ai.paused ? <div style={{ ...soft, color: "#fca5a5" }}>Paused: it does nothing, and the work handed to it waits, until you resume it.</div> : null}
+      {ai.paused ? <div style={{ ...soft, color: "#f28b82" }}>Paused: it does nothing, and the work handed to it waits, until you resume it.</div> : null}
       {SPECIALTY_ROLE[ai.specialty] && (ai.job.kind === "company" || ai.job.kind === "everything") ? <div style={soft}>{`Works as the company's ${SPECIALTY_ROLE[ai.specialty].toUpperCase()} at a rating of ${TIER_RATING[ai.tier]} (the best person is 5), paid nothing.`}</div> : null}
       {ai.job.kind ? (
         <input aria-label="What it does in the job" placeholder={ai.job.kind === "company" ? "Its role (optional): CEO, director, support…" : "What it does in the job (optional)"} value={what} disabled={off} style={field}
@@ -100,7 +100,7 @@ const ResearchForecast = ({ sheet }) => {
   if (!faster.length) return null;
   return (
     <div style={{ ...card, marginTop: "0.6rem" }}>
-      <strong style={{ fontSize: "0.85rem" }}>What your AIs do for your research</strong>
+      <strong style={{ fontSize: "1rem" }}>What your AIs do for your research</strong>
       {faster.map((one) => (
         <div key={one.tech} data-no-translate style={soft}>{`${one.tech}: done ${one.boosted.date} instead of ${one.ordinary.date}${one.skip ? `, ${Math.round(one.skip)}% already understood` : ""}.`}</div>
       ))}
@@ -118,7 +118,7 @@ export const AisPanel = ({ sheet, ventures, locked = false, busy = false, write 
   const add = () => { if (!name.trim()) return; write((c) => withNewAi(c, { name, good })); setName(""); setGood(""); };
   return (
     <section aria-label="Your AIs" style={{ marginTop: "1rem" }}>
-      <h3 style={{ margin: "0 0 0.3rem", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "#9ca3af" }}>Your AIs</h3>
+      <h3 style={{ margin: "0 0 0.3rem", fontSize: "0.95rem", color: "#9ca3af" }}>Your AIs</h3>
       <div style={{ ...soft, marginBottom: "0.5rem" }}>AIs you build from what you know, no machine needed. Minor: a decent computer model. Medium: a person. Advanced: a superintelligence. Core: JAX. A Medium runs up to 20 Minor, an Advanced up to 5 Medium, a Core up to 5 Advanced; without enough above them, the rest sit idle. Give each line a job.</div>
       <div style={{ ...row, marginBottom: "0.6rem" }}>
         <input aria-label="AI name" placeholder="Name it" value={name} disabled={locked || busy} style={{ ...field, flex: "1 1 120px" }} onChange={(event) => setName(event.target.value)} />

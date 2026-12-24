@@ -912,7 +912,7 @@ const Main = ({
       }
       // (The map is under them all: window/openSpot.js.)
       if (panel === "map") { setActiveBottomPanel(null); return; }
-      if (!["character", "people", "week", "power"].includes(panel)) return;
+      if (!["you", "people", "business", "week", "power"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);

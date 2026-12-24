@@ -23,8 +23,8 @@ const FINDS = {
   },
   // A company he runs himself, and one of the group's.
   company: (world, link) => {
-    if (theOne(world?.ventures?.ventures, link)) return { screen: "character", tab: "ventures" };
-    return theOne(world?.character?.businesses, link) ? { screen: "character", tab: "corporation" } : null;
+    if (theOne(world?.ventures?.ventures, link)) return { screen: "business", tab: "ventures" };
+    return theOne(world?.character?.businesses, link) ? { screen: "business", tab: "corporation" } : null;
   },
   // A province by its id ("France|Corsica"), a country by its name, or a spot on the globe.
   place: (world, link) => {
@@ -40,10 +40,10 @@ const FINDS = {
   office: (world, link, { date }) => { const one = theOne(castOf(clean(link.country), date), link); return one ? { screen: "power", place: clean(link.country), tab: "politicians", person: one.id } : FINDS.place(world, { country: link.country }); },
   // What one of his people leads to: a plan with them, a deal, one of his cults, a Mirror's own page, his children.
   plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "week" } : null),
-  deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "character", tab: "deals" } : null),
+  deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "business", tab: "deals" } : null),
   cult: (world, link) => (theOne(world?.household?.cults, link) ? { screen: "people", tab: "followers" } : null),
-  mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "character", tab: `hers-${clean(link.id)}` } : null),
-  enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "character", tab: "ledger" } : null),
+  mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "you", tab: `hers-${clean(link.id)}` } : null),
+  enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "you", tab: "ledger" } : null),
   family: () => ({ screen: "people", tab: "home" }),
   // (An event is only ever named by its id: two can have one title.)
   event: (world, link) => (clean(link.id) ? { screen: "events", event: clean(link.id) } : null),

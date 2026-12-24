@@ -84,35 +84,24 @@ const monthMove = (ledger, date) => {
   return ledger.filter((line) => line.date && diffGameDays(from, line.date) > 0 && diffGameDays(line.date, date) >= 0).reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
 };
 
-// --- The header ---------------------------------------------------------------------------------
-export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onClose }) => {
+// --- Who he is ----------------------------------------------------------------------------------
+// The top of his Overview, as the page of anybody he knows begins (people/PersonPage.jsx): till 2026-12-24 the head of the whole screen.
+export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onMoney = null }) => {
   const record = normalizePerson(person);
   const age = ageOn(sheet.born, date);
   const counts = record.stats.filter((stat) => stat.kind === "number" && !/fortune/i.test(stat.key));
   const moved = monthMove(sheet.ledger, date);
   const who = [age !== null ? `${age}` : "", sheet.born ? `born ${formatGameDateReadable(sheet.born)}` : "", home ? `lives in ${home}` : ""].filter(Boolean).join(" · ");
+  const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}</>;
   return (
-    <header className="ohc-header">
-      <span aria-hidden="true" data-no-translate style={{ alignItems: "center", background: ACCENT_SOFT, border: `1px solid ${ACCENT}`, borderRadius: "999px", color: ACCENT, display: "inline-flex", flex: "0 0 auto", fontSize: "1.15rem", fontWeight: 800, height: "3.2rem", justifyContent: "center", letterSpacing: "0.04em", width: "3.2rem" }}>{initialsOf(name)}</span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div data-no-translate style={{ fontSize: "1.35rem", fontWeight: 800, letterSpacing: "-0.01em", lineHeight: 1.15 }}>{name || "Character"}</div>
-        <div data-no-translate style={{ color: SOFT, fontSize: "0.8rem", marginTop: "0.15rem" }}>{who || "What he owns, is and can do, kept by the game."}</div>
-        {counts.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.45rem" }}>
-            {counts.map((stat) => (
-              <span key={stat.key} data-no-translate style={{ background: "rgba(244,241,234,0.05)", border: `1px solid ${LINE}`, borderRadius: "999px", color: SOFT, fontSize: "0.7rem", padding: "0.12rem 0.55rem" }}>
-                {stat.icon ? `${stat.icon} ` : ""}{stat.label} <strong style={{ color: INK }}>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</strong>
-              </span>
-            ))}
-          </div>
-        )}
+    <header className="ohc-card oh-person-hero oh-sheet-hero">
+      <span className="oh-face" data-big="" aria-hidden="true" data-no-translate>{initialsOf(name)}</span>
+      <div>
+        <h3 data-no-translate>{name || "You"}</h3>
+        <p data-no-translate={who ? "" : undefined}>{who || "What you own, are and can do, kept by the game."}</p>
+        {counts.length > 0 && <div className="oh-sheet-counts">{counts.map((stat) => <span key={stat.key} data-no-translate>{stat.icon ? `${stat.icon} ` : ""}{stat.label} <b>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</b></span>)}</div>}
       </div>
-      <div className="ohc-figure">
-        <div style={{ color: FAINT, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>Fortune</div>
-        <div data-no-translate style={{ color: ACCENT, fontSize: "1.55rem", fontWeight: 800 }}>{fortune === undefined ? "—" : fmt(fortune)}</div>
-        {moved !== 0 && <div data-no-translate style={{ color: moved < 0 ? RED : GREEN, fontSize: "0.74rem" }}>{fmt(moved, { signed: true })} this month</div>}
-      </div>
-      <button type="button" className="ohc-close" aria-label="Close" onClick={onClose} style={{ alignSelf: "flex-start", background: "rgba(244,241,234,0.06)", border: "none", borderRadius: "999px", color: SOFT, cursor: "pointer", flex: "0 0 auto", fontSize: "0.9rem", height: "2rem", width: "2rem" }}>✕</button>
+      {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
     </header>
   );
 };
@@ -146,7 +135,7 @@ export const StatBars = ({ person, schedule, science }) => {
           const builders = buildersOf(stat);
           return (
             <div key={stat.key}>
-              <div style={{ alignItems: "baseline", display: "flex", fontSize: "0.76rem", gap: "0.35rem" }}>
+              <div style={{ alignItems: "baseline", display: "flex", fontSize: "0.9rem", gap: "0.35rem" }}>
                 <span aria-hidden="true" style={{ color: stat.color || ACCENT }}>{stat.icon}</span>
                 <span data-no-translate style={{ color: INK, flex: 1, fontWeight: 600 }}>{stat.label}</span>
                 <span data-no-translate style={{ color: SOFT, fontVariantNumeric: "tabular-nums" }}>{Math.round(value)}</span>
@@ -154,8 +143,8 @@ export const StatBars = ({ person, schedule, science }) => {
               <div style={{ background: "rgba(244,241,234,0.08)", borderRadius: "999px", height: "6px", marginTop: "0.25rem", overflow: "hidden" }}>
                 <div style={{ background: stat.color || ACCENT, borderRadius: "999px", height: "6px", width: `${Math.round(share * 100)}%` }} />
               </div>
-              {builders.length > 0 && <div data-no-translate style={{ color: FAINT, fontSize: "0.66rem", marginTop: "0.2rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Built by {builders.slice(0, 3).join(", ")}</div>}
-              {builders.length === 0 && fadesNow(stat) && <div style={{ color: "#d97706", fontSize: "0.66rem", marginTop: "0.2rem" }}>Fading: no routine keeps it up</div>}
+              {builders.length > 0 && <div data-no-translate style={{ color: FAINT, fontSize: "0.8rem", marginTop: "0.2rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Built by {builders.slice(0, 3).join(", ")}</div>}
+              {builders.length === 0 && fadesNow(stat) && <div style={{ color: "#d97706", fontSize: "0.8rem", marginTop: "0.2rem" }}>Fading: no routine keeps it up</div>}
             </div>
           );
         })}
@@ -167,12 +156,12 @@ export const StatBars = ({ person, schedule, science }) => {
 // --- Overview -----------------------------------------------------------------------------------
 const Card = ({ title, children }) => (
   <div className="ohc-card">
-    <div style={{ color: FAINT, fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.07em", marginBottom: "0.45rem", textTransform: "uppercase" }}>{title}</div>
+    <div style={{ color: FAINT, fontSize: "0.8rem", fontWeight: 800, marginBottom: "0.45rem" }}>{title}</div>
     {children}
   </div>
 );
 const Line = ({ left, right, tone }) => (
-  <div style={{ display: "flex", fontSize: "0.78rem", gap: "0.5rem", padding: "0.12rem 0" }}>
+  <div style={{ display: "flex", fontSize: "0.92rem", gap: "0.5rem", padding: "0.12rem 0" }}>
     <span data-no-translate style={{ color: SOFT, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{left}</span>
     {right !== undefined && <span data-no-translate style={{ color: tone || INK, fontWeight: 700 }}>{right}</span>}
   </div>
@@ -205,7 +194,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
           {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
-          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.72rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && <Line left="Not studying or working." />}
@@ -215,7 +204,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Wearing now">
           {!worn.length && <Line left="Nothing marked as worn." />}
           {worn.map((item) => <Line key={item.id} left={item.name} />)}
-          {carried.length > 0 && <div style={{ color: SOFT, fontSize: "0.72rem", marginTop: "0.35rem" }}>On you: <span data-no-translate>{carried.map((item) => item.name).join(", ")}</span></div>}
+          {carried.length > 0 && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>On you: <span data-no-translate>{carried.map((item) => item.name).join(", ")}</span></div>}
         </Card>
         <Card title="Powers">
           {!sheet.powers.length && <Line left="No powers recorded." />}
@@ -227,7 +216,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Health">
           <Line left={sheet.health.condition || "Well"} />
           {sheet.health.injuries.map((injury) => <Line key={injury.id} left={injury.what} right={injury.heals ? `heals ${formatGameDateReadable(injury.heals, "D MMM")}` : undefined} />)}
-          {next && <div style={{ color: SOFT, fontSize: "0.72rem", marginTop: "0.35rem" }}>{`${next.turns} on ${formatGameDateReadable(next.date)}.`}</div>}
+          {next && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>{`${next.turns} on ${formatGameDateReadable(next.date)}.`}</div>}
         </Card>
         <Card title="Money in and out">
           {!sheet.ledger.length && <Line left="Nothing yet." />}
@@ -261,25 +250,25 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
   return (
   <div className="ohc-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
     <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
-      <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
-      {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Wearing</span>}
-      {item.carried && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>On you</span>}
-      {item.home && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Home</span>}
-      {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Secret</span>}
+      <span data-no-translate style={{ flex: 1, fontSize: "1.02rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
+      {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.76rem", fontWeight: 800, padding: "0.08rem 0.45rem" }}>Wearing</span>}
+      {item.carried && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.76rem", fontWeight: 800, padding: "0.08rem 0.45rem" }}>On you</span>}
+      {item.home && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.76rem", fontWeight: 800, padding: "0.08rem 0.45rem" }}>Home</span>}
+      {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.76rem", fontWeight: 800, padding: "0.08rem 0.45rem" }}>Secret</span>}
     </div>
-    {withCategory && <span data-no-translate style={{ color: FAINT, fontSize: "0.68rem" }}>{item.category}</span>}
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 0.9rem", fontSize: "0.74rem" }}>
+    {withCategory && <span data-no-translate style={{ color: FAINT, fontSize: "0.82rem" }}>{item.category}</span>}
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 0.9rem", fontSize: "0.88rem" }}>
       {item.value > 0 && <span data-no-translate style={{ color: INK }}>{item.quantity > 1 ? `${fmt(item.value)} each, ${fmt(worthOf(item))}` : fmt(item.value)}</span>}
       {item.upkeep > 0 && <span data-no-translate style={{ color: RED }}>{`${fmt(item.upkeep)} a year`}</span>}
       {item.slot && <span style={{ color: SOFT }}>{SLOT_LABEL[item.slot]}</span>}
       {item.location && !item.wearing && !item.carried && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
     </div>
-    {history && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem" }}>{history}</div>}
-    {!placed && <div style={{ color: ACCENT, fontSize: "0.72rem", fontWeight: 700 }}>Not on the map yet</div>}
+    {history && <div data-no-translate style={{ color: FAINT, fontSize: "0.86rem" }}>{history}</div>}
+    {!placed && <div style={{ color: ACCENT, fontSize: "0.86rem", fontWeight: 700 }}>Not on the map yet</div>}
     {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
         there and what work has added. */}
     {(item.heldBy || item.usedBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.86rem" }}>
         {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
         {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<span data-no-translate>{item.usedBy}</span>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
         {item.residents && <span style={{ color: SOFT }}>Who lives there: <span data-no-translate>{item.residents}</span></span>}
@@ -289,12 +278,12 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
         {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
       </div>
     ) : null}
-    {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem", lineHeight: 1.4 }}>{item.notes}</div>}
+    {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.86rem", lineHeight: 1.4 }}>{item.notes}</div>}
     {!locked && (
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>
         {sure === item.id ? (
           <>
-            <span style={{ color: SOFT, fontSize: "0.72rem", marginRight: "auto" }}>Remove it?</span>
+            <span style={{ color: SOFT, fontSize: "0.86rem", marginRight: "auto" }}>Remove it?</span>
             <button type="button" onClick={() => { setSure(""); write((c) => withoutCharacterRecord(c, "possessions", item.id)); }} style={smallButton(RED)}>Remove</button>
             <button type="button" onClick={() => setSure("")} style={smallButton(SOFT)}>Keep</button>
           </>
@@ -342,12 +331,12 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
       <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
         <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search his things" aria-label="Search his things"
-          style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
+          style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.95rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
         <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort"
-          style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.8rem", padding: "0.42rem 0.5rem" }}>
+          style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.95rem", padding: "0.42rem 0.5rem" }}>
           {SORTS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
-        <span data-no-translate style={{ color: SOFT, fontSize: "0.76rem" }}>
+        <span data-no-translate style={{ color: SOFT, fontSize: "0.9rem" }}>
           {`${shown.length} thing${shown.length === 1 ? "" : "s"} · worth ${fmt(total)}${upkeep ? ` · ${fmt(upkeep)} a year to keep` : ""}`}
         </span>
       </div>
@@ -359,25 +348,25 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
         return (
           <section key={category} aria-label={category} style={{ marginBottom: "1.1rem" }}>
             <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.55rem", paddingBottom: "0.3rem" }}>
-              <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>{category}</span>
-              <span data-no-translate style={{ color: FAINT, flex: 1, fontSize: "0.72rem" }}>{here.length ? `${here.length} · ${fmt(worth)}${keep ? ` · ${fmt(keep)} a year` : ""}` : ""}</span>
+              <span data-no-translate style={{ color: INK, fontSize: "0.96rem", fontWeight: 800 }}>{category}</span>
+              <span data-no-translate style={{ color: FAINT, flex: 1, fontSize: "0.86rem" }}>{here.length ? `${here.length} · ${fmt(worth)}${keep ? ` · ${fmt(keep)} a year` : ""}` : ""}</span>
               {!locked && <button type="button" onClick={() => setEditing(`new:${category}`)} style={smallButton(ACCENT)}>Add</button>}
             </div>
             <div className="ohc-cards">
               {editing === `new:${category}` && form({ category }, `new:${category}`)}
               {here.map((item) => cardOf(item, false))}
             </div>
-            {!here.length && editing !== `new:${category}` && <div style={{ color: FAINT, fontSize: "0.74rem" }}>Nothing here.</div>}
+            {!here.length && editing !== `new:${category}` && <div style={{ color: FAINT, fontSize: "0.88rem" }}>Nothing here.</div>}
           </section>
         );
       }) : (
         <div className="ohc-cards">
-          {!locked && editing !== "new:" && <button type="button" onClick={() => setEditing("new:")} className="ohc-card" style={{ color: ACCENT, cursor: "pointer", font: "inherit", fontSize: "0.82rem", fontWeight: 700, minHeight: "4rem" }}>Add something</button>}
+          {!locked && editing !== "new:" && <button type="button" onClick={() => setEditing("new:")} className="ohc-card" style={{ color: ACCENT, cursor: "pointer", font: "inherit", fontSize: "0.96rem", fontWeight: 700, minHeight: "4rem" }}>Add something</button>}
           {editing === "new:" && form({ category: categories[0] }, "new:")}
           {shown.map((item) => cardOf(item, true))}
         </div>
       )}
-      {wanted && !shown.length && <div style={{ color: FAINT, fontSize: "0.78rem" }}>Nothing matches.</div>}
+      {wanted && !shown.length && <div style={{ color: FAINT, fontSize: "0.92rem" }}>Nothing matches.</div>}
     </>
   );
 };
@@ -402,8 +391,8 @@ const PROPERTY_FIELDS = [
 
 const Figure = ({ label, value, tone = INK }) => (
   <div className="ohc-card" style={{ display: "grid", gap: "0.15rem", minWidth: 0 }}>
-    <span style={{ color: FAINT, fontSize: "0.64rem", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase" }}>{label}</span>
-    <span data-no-translate style={{ color: tone, fontSize: "0.95rem", fontWeight: 800 }}>{value}</span>
+    <span style={{ color: FAINT, fontSize: "0.8rem", fontWeight: 800 }}>{label}</span>
+    <span data-no-translate style={{ color: tone, fontSize: "1.08rem", fontWeight: 800 }}>{value}</span>
   </div>
 );
 
@@ -417,19 +406,19 @@ const NextHome = ({ kind, category, busy, fmt, fortune, onPlace }) => {
   const next = HOME_KINDS[kind];
   const short = typeof fortune === "number" && fortune < next.cost;
   const buy = (home) => onPlace({ buy: { name: name.trim() || next.label.replace(/^(A|Your own) (.)/, (_, _article, letter) => letter.toUpperCase()), category, price: next.cost, upkeep: next.upkeep, homeKind: kind, home } });
-  const input = { background: "rgba(0,0,0,0.35)", border: `1px solid ${LINE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: "1 1 140px", font: "inherit", fontSize: "0.78rem", minWidth: 0, padding: "0.35rem 0.5rem" };
+  const input = { background: "rgba(0,0,0,0.35)", border: `1px solid ${LINE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: "1 1 140px", font: "inherit", fontSize: "0.92rem", minWidth: 0, padding: "0.35rem 0.5rem" };
   const buyStyle = { ...smallButton(ACCENT), opacity: short ? 0.5 : 1 };
   return (
     <div style={{ borderTop: `1px solid ${LINE}`, marginTop: "0.5rem", paddingTop: "0.5rem" }}>
-      <div style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}><span>Next:</span> <span>{next.label}</span>, <span data-no-translate>{fmt(next.cost)}</span></div>
-      <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[kind]} <span>{`It costs ${fmt(next.upkeep)} a year to run.`}</span></div>
+      <div style={{ color: INK, fontSize: "0.96rem", fontWeight: 700 }}><span>Next:</span> <span>{next.label}</span>, <span data-no-translate>{fmt(next.cost)}</span></div>
+      <div style={{ color: SOFT, fontSize: "0.9rem" }}>{DOES[kind]} <span>{`It costs ${fmt(next.upkeep)} a year to run.`}</span></div>
       {onPlace && (buying ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
           <input aria-label="What you call it" placeholder="What you call it" value={name} onChange={(event) => setName(event.target.value)} style={input} />
           <button type="button" disabled={busy || short} onClick={() => buy(true)} style={buyStyle}>Buy it and move in</button>
           <button type="button" disabled={busy || short} onClick={() => buy(false)} style={buyStyle}>Just buy it</button>
           <button type="button" onClick={() => setBuying(false)} style={smallButton(SOFT)}>Not now</button>
-          <span style={{ color: short ? RED : FAINT, flexBasis: "100%", fontSize: "0.74rem" }}>{short ? "You can't afford it outright. Add it below with a mortgage, tick \"You live here\" and pick what kind of place it is." : "You pick the spot on the map next."}</span>
+          <span style={{ color: short ? RED : FAINT, flexBasis: "100%", fontSize: "0.88rem" }}>{short ? "You can't afford it outright. Add it below with a mortgage, tick \"You live here\" and pick what kind of place it is." : "You pick the spot on the map next."}</span>
         </div>
       ) : <button type="button" onClick={() => setBuying(true)} style={{ ...smallButton(ACCENT), marginTop: "0.45rem" }}>Move up</button>)}
     </div>
@@ -440,9 +429,9 @@ const HomeRise = ({ sheet, category, busy, fmt, fortune, onPlace }) => {
   const next = nextHome(kind);
   return (
     <div className="ohc-card" data-oh-home-rise="" style={{ marginBottom: "0.8rem" }}>
-      <div style={{ color: FAINT, fontSize: "0.64rem", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase" }}>Where you live</div>
-      <div style={{ color: INK, fontSize: "0.95rem", fontWeight: 800 }}>{HOME_KINDS[kind].label}</div>
-      <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[kind]}</div>
+      <div style={{ color: FAINT, fontSize: "0.8rem", fontWeight: 800 }}>Where you live</div>
+      <div style={{ color: INK, fontSize: "1.08rem", fontWeight: 800 }}>{HOME_KINDS[kind].label}</div>
+      <div style={{ color: SOFT, fontSize: "0.9rem" }}>{DOES[kind]}</div>
       {next && <NextHome key={next} kind={next} category={category} busy={busy} fmt={fmt} fortune={fortune} onPlace={onPlace} />}
     </div>
   );
@@ -482,12 +471,12 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
         <Figure label="Mortgages a year" value={fmt(mortgages)} tone={mortgages ? RED : INK} />
       </div>
       {behind.map((item) => (
-        <div key={item.id} style={{ color: RED, fontSize: "0.76rem", marginBottom: "0.5rem" }}>
+        <div key={item.id} style={{ color: RED, fontSize: "0.9rem", marginBottom: "0.5rem" }}>
           <span data-no-translate>{item.name}</span>: {`${item.arrears} month${item.arrears === 1 ? "" : "s"} behind on its mortgage`}
         </div>
       ))}
       <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.55rem", paddingBottom: "0.3rem" }}>
-        <span data-no-translate style={{ color: SOFT, flex: 1, fontSize: "0.74rem" }}>{`${homes.length} propert${homes.length === 1 ? "y" : "ies"}`}</span>
+        <span data-no-translate style={{ color: SOFT, flex: 1, fontSize: "0.88rem" }}>{`${homes.length} propert${homes.length === 1 ? "y" : "ies"}`}</span>
         {!locked && <button type="button" onClick={() => setEditing("new:")} style={smallButton(ACCENT)}>Add a property</button>}
       </div>
       <div className="ohc-cards">
@@ -496,9 +485,9 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
           : <PossessionCard key={item.id} item={item} withCategory={false} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)}
             placed={isPlaced(sheet, item)} onPlace={() => onPlace({ id: item.id })} />))}
       </div>
-      {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.76rem" }}>No property yet. A home he buys or rents, a flat he lets out or land he owns shows here.</div>}
+      {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.9rem" }}>No property yet. A home he buys or rents, a flat he lets out or land he owns shows here.</div>}
     </>
   );
 };
 
-const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.7rem", fontWeight: 700, padding: "0.18rem 0.6rem" });
+const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.84rem", fontWeight: 700, padding: "0.18rem 0.6rem" });

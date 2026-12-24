@@ -19,48 +19,14 @@ import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { personStatRow } from "../../runtime/person.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { StandingOrders } from "./standingOrders.jsx";
+import { action, card, field, pill, soft } from "./window/kit.js";
 
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
 // His own stats (runtime/person.js), to name a stat a routine builds as his sheet does.
 const selectPerson = (world) => world?.person ?? null;
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
-const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
+const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.7rem 0 0.4rem" }}>{label}</div>;
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 // Counted from a known Monday, as runtime/schedule.js does: Date cannot read a BC year ("-0218-03-01") and gave none
@@ -128,17 +94,17 @@ const RoutinesSummary = ({ schedule, person }) => {
           return (
             <div key={key}>
               <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
-                <span data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700 }}>{build.stat}</span>
+                <span data-no-translate style={{ fontSize: "0.95rem", fontWeight: 700 }}>{build.stat}</span>
                 <span data-no-translate style={soft}>{share}% {toward < 0 ? "toward the next point down" : "toward the next point"}</span>
               </div>
-              <div aria-hidden="true" style={{ background: "rgba(255,255,255,0.08)", borderRadius: "4px", height: "6px", marginTop: "0.2rem", overflow: "hidden" }}>
+              <div aria-hidden="true" style={{ background: "rgba(244,241,234,0.08)", borderRadius: "4px", height: "6px", marginTop: "0.2rem", overflow: "hidden" }}>
                 <div style={{ background: rising ? "#4ade80" : "#f87171", height: "6px", width: `${share}%` }} />
               </div>
             </div>
           );
         })}
         {schedule.kept.length > 0 && <div data-no-translate style={soft}><span>Last time skip:</span> {schedule.kept.map((row) => `${row.what} ${row.sessions} of ${row.of}`).join(" · ")}</div>}
-        {schedule.gains.length > 0 && <div data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)" }}><span>Moved:</span> {schedule.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}</div>}
+        {schedule.gains.length > 0 && <div data-no-translate style={{ ...soft, color: "rgba(244,241,234,0.8)" }}><span>Moved:</span> {schedule.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}</div>}
       </div>
     </>
   );
@@ -188,7 +154,7 @@ export const ScheduleTab = ({ game, locked }) => {
   return (
     <>
       <NativeReminders />
-      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div>}
       <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the ones agreed on the log in People.</div>
 
       {heading("This week")}
@@ -196,8 +162,8 @@ export const ScheduleTab = ({ game, locked }) => {
       {week.map((day) => (
         <div key={day.date} style={{ ...card, padding: "0.4rem 0.7rem" }}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-            <span style={{ fontSize: "0.8rem", fontWeight: 700, minWidth: "8.5rem" }}>{weekdayOf(day.date)} {day.date}</span>
-            <span data-no-translate style={{ fontSize: "0.8rem" }}>{day.away ? `Away${day.where && day.where !== "away" ? `: ${day.where}` : ""}` : day.where || "No place set"}</span>
+            <span style={{ fontSize: "0.95rem", fontWeight: 700, minWidth: "8.5rem" }}>{weekdayOf(day.date)} {day.date}</span>
+            <span data-no-translate style={{ fontSize: "0.95rem" }}>{day.away ? `Away${day.where && day.where !== "away" ? `: ${day.where}` : ""}` : day.where || "No place set"}</span>
           </div>
           {[...day.items.map((item) => `${KIND_WORD[item.kind] || "Work"}: ${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`),
             ...(day.nights.length ? [`Night: ${day.nights.join(", ")}`] : []),
@@ -241,7 +207,7 @@ export const ScheduleTab = ({ game, locked }) => {
             {rows.map((entry) => (
               <div key={entry.id} style={{ ...card, opacity: entry.active ? 1 : 0.6 }}>
                 <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-                  <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{entry.what}</span>
+                  <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{entry.what}</span>
                   {removeButtons(entry.id, () => write((s) => withoutScheduleEntry(s, entry.id)), (<>
                     <button type="button" style={action()} onClick={() => write((s) => withScheduleEntry(s, { ...entry, active: !entry.active }))}>{entry.active ? "Pause" : "Resume"}</button>
                     <button type="button" style={action()} onClick={() => setEditing(entry)}>Edit</button>
@@ -265,7 +231,7 @@ export const ScheduleTab = ({ game, locked }) => {
       {schedule.away.slice().reverse().slice(0, 40).map((away) => (
         <div key={away.id} style={card}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-            <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{away.date}{away.until ? ` to ${away.until}` : ""}{away.where ? `: ${away.where}` : ""}</span>
+            <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{away.date}{away.until ? ` to ${away.until}` : ""}{away.where ? `: ${away.where}` : ""}</span>
             {removeButtons(away.id, () => write((s) => withoutAwayDay(s, away.id)), <button type="button" style={action()} onClick={() => setEditing({ ...away, kind: "away" })}>Edit</button>)}
           </div>
           <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{[away.why, `by ${away.source}`].filter(Boolean).join(" · ")}</div>
@@ -275,8 +241,8 @@ export const ScheduleTab = ({ game, locked }) => {
       {heading("Diary")}
       {diary.length === 0 && <div style={soft}>The days a time skip covers are recorded here.</div>}
       {diary.map((day) => (
-        <div key={day.date} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "0.25rem 0" }}>
-          <span style={{ color: day.status === "clash" ? "#fca5a5" : day.status === "away" ? "#fcd34d" : "rgba(255,255,255,0.8)", fontWeight: 600 }}>{day.month ? monthSaid(day.month) : day.date}</span>
+        <div key={day.date} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(244,241,234,0.06)", padding: "0.25rem 0" }}>
+          <span style={{ color: day.status === "clash" ? "#f28b82" : day.status === "away" ? "#fcd34d" : "rgba(244,241,234,0.8)", fontWeight: 600 }}>{day.month ? monthSaid(day.month) : day.date}</span>
           {" "}{day.where || "no place set"}
           {day.items.length ? ` · ${day.items.join("; ")}` : ""}
           {day.nights.length ? ` · night: ${day.nights.join(", ")}` : ""}

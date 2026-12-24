@@ -3,12 +3,10 @@
 // 2026-12-18): each suit drawn as a body with a slot at each part; a slot takes something he built in the Workshop.
 import React from "react";
 import { fittableBuilds, SUIT_SLOTS, suitsOf, withFitted, withNewSuit, withSuitOn, withSuitRemoved, withSuitRenamed } from "../../runtime/suits.js";
+import { card, field as kitField, pill, soft } from "./window/kit.js";
 
 const GOLD = "#f5c451";
-const soft = { fontSize: "0.8rem", color: "#9ca3af" };
-const card = { border: "1px solid #2a2f3a", borderRadius: 12, padding: "0.8rem", background: "#12151c", marginBottom: "0.7rem" };
-const pill = (on = false) => ({ border: `1px solid ${on ? GOLD : "#374151"}`, background: on ? "#3a2f10" : "#1b1f29", color: on ? "#fde68a" : "#e5e7eb", borderRadius: 8, padding: "0.35rem 0.7rem", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" });
-const field = { background: "#0d1017", border: "1px solid #2a2f3a", borderRadius: 8, color: "#e5e7eb", padding: "0.35rem 0.5rem", fontSize: "0.8rem", minWidth: 0 };
+const field = { ...kitField, width: "auto", minWidth: 0 };
 
 // Where each slot sits around the figure (the grid's areas).
 const AREAS = { helmet: "helmet", chest: "chest", leftArm: "larm", rightArm: "rarm", hands: "hands", legs: "legs", back: "back", core: "core" };
@@ -37,13 +35,13 @@ const Slot = ({ suit, slot, label, character, locked, busy, write }) => {
   const build = (character.builds || []).find((one) => one.name === fitted);
   return (
     <div style={{ gridArea: AREAS[slot], border: `1px solid ${fitted ? "#5b4a1a" : "#2a2f3a"}`, borderRadius: 10, padding: "0.4rem 0.5rem", background: "#0f1218", minWidth: 0 }}>
-      <div style={{ fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: fitted ? GOLD : "#6b7280", fontWeight: 700 }}>{label}</div>
+      <div style={{ fontSize: "0.84rem", color: fitted ? GOLD : "#6b7280", fontWeight: 700 }}>{label}</div>
       <select aria-label={label} value={fitted} disabled={locked || busy} style={{ ...field, width: "100%", marginTop: 4 }}
         onChange={(event) => { const value = event.target.value; write((c) => withFitted(c, suit.id, slot, value)); }}>
         <option value="">Empty</option>
         {options.map((one) => <option key={one.id || one.name} value={one.name}>{one.name}</option>)}
       </select>
-      {build?.does ? <div data-no-translate style={{ ...soft, fontSize: "0.72rem", marginTop: 4 }}>{build.does}</div> : null}
+      {build?.does ? <div data-no-translate style={{ ...soft, fontSize: "0.86rem", marginTop: 4 }}>{build.does}</div> : null}
     </div>
   );
 };
@@ -55,7 +53,7 @@ const SuitCard = ({ suit, character, locked, busy, write }) => {
   return (
     <div style={{ ...card, borderColor: worn ? GOLD : "#2a2f3a" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center", marginBottom: "0.6rem" }}>
-        <input aria-label="Suit name" value={name} disabled={locked || busy} style={{ ...field, fontWeight: 700, fontSize: "0.95rem", flex: "1 1 140px" }}
+        <input aria-label="Suit name" value={name} disabled={locked || busy} style={{ ...field, fontWeight: 700, fontSize: "1.08rem", flex: "1 1 140px" }}
           onChange={(event) => setName(event.target.value)} onBlur={() => { if (name.trim() && name !== suit.name) write((c) => withSuitRenamed(c, suit.id, name)); }} />
         <button type="button" disabled={locked || busy} style={pill(worn)} onClick={() => write((c) => withSuitOn(c, worn ? "" : suit.id))}>{worn ? "Wearing it · Take it off" : "Put it on"}</button>
         {removing ? (
@@ -84,7 +82,7 @@ export const SuitsPanel = ({ sheet, locked = false, busy = false, write }) => {
         @media (max-width:560px){.oh-suit-grid{grid-template-columns:1fr 1fr;grid-template-areas:"fig fig" "helmet back" "larm rarm" "chest core" "hands legs"}}
       `}</style>
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.4rem" }}>
-        <h3 style={{ margin: 0, fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "#9ca3af" }}>Suits</h3>
+        <h3 style={{ margin: 0, fontSize: "0.95rem", color: "#9ca3af" }}>Suits</h3>
         <button type="button" disabled={locked || busy} style={pill()} onClick={() => write((c) => withNewSuit(c, ""))}>+ New suit</button>
       </div>
       <div style={{ ...soft, marginBottom: "0.6rem" }}>

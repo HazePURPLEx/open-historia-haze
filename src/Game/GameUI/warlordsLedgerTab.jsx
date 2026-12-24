@@ -10,21 +10,15 @@ import { Command } from "./pathOrders.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { turfMonthly } from "../../runtime/warlordsLedger.js";
 import { LEDGER_VOICES, PAY_PERIODS, RIVAL_STATUSES, TURF_STATUSES, withStage } from "../../runtime/warlordsLedgerRecords.js";
+import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
 
 const RED = "#ef4444";
 const INK = "#f4f1ea";
-const soft = { color: "rgba(244,241,234,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
-const faint = { color: "rgba(244,241,234,0.42)" };
 const LINE = "rgba(244,241,234,0.09)";
-const card = { background: "rgba(244,241,234,0.035)", border: `1px solid ${LINE}`, borderRadius: "12px", padding: "0.75rem 0.85rem" };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.55rem", width: "100%" };
-const action = (tone = "plain") => ({
-  background: "transparent", border: "none", color: tone === "danger" ? "#fca5a5" : tone === "war" ? "#fca5a5" : tone === "go" ? "#86efac" : "rgba(244,241,234,0.72)",
-  cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, padding: "0.15rem 0.35rem",
-});
+const card = { ...kitCard, marginBottom: 0 };
 const pill = (active = false) => ({
-  background: active ? "rgba(239,68,68,0.18)" : "transparent", border: `1px solid ${active ? "rgba(239,68,68,0.55)" : "rgba(255,255,255,0.14)"}`, borderRadius: "999px",
-  color: active ? INK : "rgba(244,241,234,0.75)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 700, padding: "0.3rem 0.8rem", whiteSpace: "nowrap",
+  background: active ? "rgba(239,68,68,0.18)" : "transparent", border: `1px solid ${active ? "rgba(239,68,68,0.55)" : "rgba(244,241,234,0.14)"}`, borderRadius: "999px",
+  color: active ? INK : "rgba(244,241,234,0.75)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 700, padding: "0.3rem 0.8rem", whiteSpace: "nowrap",
 });
 
 const TONE = {
@@ -39,7 +33,7 @@ const VOICE_LABEL = { warlord: "Warlord", architect: "Architect", paragon: "Para
 const VOICE_TONE = { warlord: RED, architect: "#2dd4bf", paragon: "#93c5fd" };
 
 const Tag = ({ tone, children }) => (
-  <span style={{ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{children}</span>
+  <span style={{ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{children}</span>
 );
 const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>{label}: </span>{value}</div> : null);
 
@@ -126,7 +120,7 @@ const LedgerCard = ({ kind, record, sheet, date, fmt, locked, busy, write }) => 
   return (
     <div style={{ ...card, display: "flex", flexDirection: "column", gap: "0.1rem" }} data-oh-ledger-card={kind}>
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-        <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{record.name}</span>
+        <span data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{record.name}</span>
         <Tag tone={TONE[record.status]}>{LABEL[record.status]}</Tag>
         {kind === "rival" && record.voice !== "warlord" ? <Tag tone={VOICE_TONE[record.voice]}>{VOICE_LABEL[record.voice]}</Tag> : null}
       </div>
@@ -178,7 +172,7 @@ const Half = ({ kind, title, records, empty, adding, setAdding, sheet, date, fmt
   return (
     <section aria-label={title} style={{ marginBottom: "1.2rem" }}>
       <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.6rem", paddingBottom: "0.3rem" }}>
-        <span style={{ color: INK, flex: 1, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase" }}>{title}</span>
+        <span style={{ color: INK, flex: 1, fontSize: "0.96rem", fontWeight: 800 }}>{title}</span>
         {!locked && adding !== kind && <button type="button" onClick={() => setAdding(kind)} style={pill(false)}>{kind === "rival" ? "Add an enemy" : "Add turf"}</button>}
       </div>
       <div className="ohc-cards">
@@ -205,10 +199,10 @@ export const WarlordsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
       <Command />
       <div style={{ ...card, alignItems: "center", background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
         <div style={{ flex: "1 1 14rem" }}>
-          <div style={{ color: "#fca5a5", fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The Warlord's Ledger</div>
+          <div style={{ color: "#f28b82", fontSize: "0.96rem", fontWeight: 800 }}>The Warlord's Ledger</div>
           <div style={soft}>Kept by the Warlord: who has crossed him, and what he holds.</div>
         </div>
-        <div><div style={soft}>Enemies</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{sheet.rivals.length}{atWar ? <span style={{ color: RED, fontSize: "0.75rem" }}>{` · ${atWar} at war`}</span> : null}</div></div>
+        <div><div style={soft}>Enemies</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{sheet.rivals.length}{atWar ? <span style={{ color: RED, fontSize: "0.88rem" }}>{` · ${atWar} at war`}</span> : null}</div></div>
         <div><div style={soft}>Turf held</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{held}</div></div>
         <div><div style={soft}>Turf brings a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(monthly)}</div></div>
       </div>

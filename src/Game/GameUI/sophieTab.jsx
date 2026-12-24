@@ -26,9 +26,9 @@ const styleOf = (form) => {
   const line = `rgba(${look.rgb},0.22)`;
   return {
     look, line,
-    soft: { color: `rgba(${look.softRgb},0.66)`, fontSize: "0.78rem", lineHeight: 1.5 },
+    soft: { color: `rgba(${look.softRgb},0.66)`, fontSize: "0.92rem", lineHeight: 1.5 },
     card: { background: `rgba(${look.rgb},0.05)`, border: `1px solid ${line}`, borderRadius: "14px", padding: "0.85rem 0.95rem" },
-    button: (strong = false) => ({ background: strong ? look.accent : "transparent", border: `1px solid ${look.accent}`, borderRadius: "999px", color: strong ? look.ink : look.cream, cursor: "pointer", fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 700, minHeight: "2rem", padding: "0.3rem 0.95rem" }),
+    button: (strong = false) => ({ background: strong ? look.accent : "transparent", border: `1px solid ${look.accent}`, borderRadius: "999px", color: strong ? look.ink : look.cream, cursor: "pointer", fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, minHeight: "2rem", padding: "0.3rem 0.95rem" }),
     title: { color: look.cream, fontSize: "0.92rem", fontWeight: 800, marginBottom: "0.35rem" },
   };
 };
@@ -118,7 +118,7 @@ export const MirrorTab = ({ form = "", date = "", fmt }) => {
             <div style={{ ...soft, marginBottom: "0.4rem" }}>Press one to say it. Only the two of you know what it means.</div>
             {her.code.map((line) => (
               <button key={line.says} type="button" disabled={!known} onClick={() => askAdvisor(`I say to ${first}, where others can hear: "${line.says}"`)} style={{ background: "transparent", border: "none", borderTop: `1px solid ${LINE}`, cursor: known ? "pointer" : "default", display: "block", fontFamily: "inherit", padding: "0.4rem 0", textAlign: "left", width: "100%" }}>
-                <span data-no-translate style={{ color: CREAM, display: "block", fontSize: "0.82rem", fontWeight: 700 }}>{`“${line.says}”`}</span>
+                <span data-no-translate style={{ color: CREAM, display: "block", fontSize: "0.96rem", fontWeight: 700 }}>{`“${line.says}”`}</span>
                 <span data-no-translate style={soft}>{line.means}</span>
               </button>
             ))}
@@ -136,7 +136,7 @@ export const MirrorTab = ({ form = "", date = "", fmt }) => {
           <div style={soft}>{known ? "She finds them, asks them plainly, and each decides for herself. You return the favour." : "She used to find them for the two of you, as you did for her. Once she knows you, she will again."}</div>
           {(her.picks || []).slice().reverse().map((pick) => (
             <div key={pick.name} style={{ borderTop: `1px solid ${LINE}`, marginTop: "0.45rem", paddingTop: "0.45rem" }} data-oh-pick="">
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem 0.6rem", justifyContent: "space-between" }}><span data-no-translate style={{ color: CREAM, fontSize: "0.84rem", fontWeight: 700 }}>{pick.name}</span><span style={{ color: PICK_TONE[pick.status], fontSize: "0.72rem", fontWeight: 700 }}>{PICK_LABEL[pick.status]}</span></div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem 0.6rem", justifyContent: "space-between" }}><span data-no-translate style={{ color: CREAM, fontSize: "0.84rem", fontWeight: 700 }}>{pick.name}</span><span style={{ color: PICK_TONE[pick.status], fontSize: "0.86rem", fontWeight: 700 }}>{PICK_LABEL[pick.status]}</span></div>
               {pick.about && <div data-no-translate style={soft}>{pick.about}</div>}
               {pick.said && <div data-no-translate style={soft}>{`“${pick.said}”`}</div>}
               {["agreed", "done"].includes(pick.status) && <button type="button" style={{ ...button(), marginTop: "0.35rem" }} onClick={() => askAdvisor(`SEX > ${her.name} and ${pick.name}`)}>The three of you</button>}

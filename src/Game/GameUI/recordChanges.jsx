@@ -19,23 +19,23 @@ import { checkChangeId, recordCheckRunning, subscribeRecordChecks } from "../AI/
 import { DEFAULT_HOUSEHOLD_SETTINGS, applyOps, mentionOf, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", lineHeight: 1.45 };
 const linkButton = (tone = "plain") => ({
   background: "transparent",
   border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.75)",
+  color: tone === "danger" ? "#f28b82" : "rgba(244,241,234,0.75)",
   cursor: "pointer",
   fontFamily: "inherit",
-  fontSize: "0.72rem",
+  fontSize: "0.86rem",
   fontWeight: 600,
   padding: "0.1rem 0.3rem",
   textDecoration: "underline",
   textUnderlineOffset: "2px",
 });
 const box = {
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "rgba(244,241,234,0.03)",
+  border: "1px solid rgba(244,241,234,0.08)",
   borderRadius: "8px",
   marginTop: "0.5rem",
   padding: "0.4rem 0.55rem",
@@ -120,7 +120,7 @@ const UndoButton = ({ entry, changes }) => {
         {busy ? "Undoing…" : later ? `Undo (and ${later} later)` : "Undo"}
       </button>
       {plan.blocked && <span style={{ ...soft, marginLeft: "0.3rem" }}>{plan.blocked}</span>}
-      {error && <span role="alert" style={{ ...soft, color: "#fca5a5", marginLeft: "0.3rem" }}>{error}</span>}
+      {error && <span role="alert" style={{ ...soft, color: "#f28b82", marginLeft: "0.3rem" }}>{error}</span>}
     </span>
   );
 };
@@ -162,7 +162,7 @@ const CheckForRecords = ({ msg, question, again = false }) => {
   if (lines) {
     return (
       <div style={{ ...box }} data-oh-record-check="">
-        <div style={{ ...soft, color: "rgba(255,255,255,0.8)", fontWeight: 700, marginBottom: "0.25rem" }}>Found in this message: tick what to save</div>
+        <div style={{ ...soft, color: "rgba(244,241,234,0.8)", fontWeight: 700, marginBottom: "0.25rem" }}>Found in this message: tick what to save</div>
         {lines.map((line, index) => (
           <label key={line} style={{ ...soft, alignItems: "flex-start", display: "flex", gap: "0.4rem", marginBottom: "0.15rem" }}>
             <input type="checkbox" checked={ticked.has(index)} onChange={() => setTicked((current) => { const next = new Set(current); if (next.has(index)) next.delete(index); else next.add(index); return next; })} />
@@ -189,7 +189,7 @@ const CheckForRecords = ({ msg, question, again = false }) => {
       </div>
     );
   }
-  if (checking) return <span style={{ ...soft, color: "rgba(255,255,255,0.5)" }}>Checking this message for records…</span>;
+  if (checking) return <span style={{ ...soft, color: "rgba(244,241,234,0.5)" }}>Checking this message for records…</span>;
   return (
     <span>
       <button
@@ -210,7 +210,7 @@ const CheckForRecords = ({ msg, question, again = false }) => {
             setBusy(false);
           }
         }}
-        style={{ ...linkButton(), color: "rgba(255,255,255,0.5)" }}
+        style={{ ...linkButton(), color: "rgba(244,241,234,0.5)" }}
       >
         {busy ? "Checking…" : again ? "Check for anything missed" : "Check this message for records"}
       </button>
@@ -274,7 +274,7 @@ const NewPeople = ({ msg }) => {
           }
         }}><span data-no-translate>{`+ ${name}`}</span></button>
       ))}
-      {error && <span role="alert" style={{ ...soft, color: "#fca5a5", marginLeft: "0.3rem" }}>{error}</span>}
+      {error && <span role="alert" style={{ ...soft, color: "#f28b82", marginLeft: "0.3rem" }}>{error}</span>}
     </div>
   );
 };
@@ -297,8 +297,8 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
   return (
     <>
       {entries.map((entry) => (
-        <div key={entry.id} role="status" style={{ ...box, ...soft, color: "rgba(255,255,255,0.7)" }} data-oh-record-change="">
-          <strong style={{ color: "rgba(255,255,255,0.85)" }}>{entry.undone ? "Was saved, now undone:" : "Saved to your records:"}</strong>{" "}
+        <div key={entry.id} role="status" style={{ ...box, ...soft, color: "rgba(244,241,234,0.7)" }} data-oh-record-change="">
+          <strong style={{ color: "rgba(244,241,234,0.85)" }}>{entry.undone ? "Was saved, now undone:" : "Saved to your records:"}</strong>{" "}
           <Notes notes={entry.notes} /> <UndoButton entry={entry} changes={changes} />
         </div>
       ))}
@@ -338,12 +338,12 @@ export const RecordChangesList = ({ sections = [] }) => {
       {entries.slice(0, limit).map((entry) => (
         <div key={entry.id} style={{ ...box, marginTop: 0, marginBottom: "0.4rem", opacity: entry.undone ? 0.55 : 1 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "white" }} data-no-translate="">{entry.source}</span>
+            <span style={{ fontSize: "0.92rem", fontWeight: 700, color: "#f4f1ea" }} data-no-translate="">{entry.source}</span>
             <span style={soft}>
               {[entry.date, entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
             </span>
           </div>
-          <div style={{ ...soft, color: "rgba(255,255,255,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /></div>
+          <div style={{ ...soft, color: "rgba(244,241,234,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /></div>
           <div style={{ marginTop: "0.2rem" }}><UndoButton entry={entry} changes={changes} /></div>
         </div>
       ))}
