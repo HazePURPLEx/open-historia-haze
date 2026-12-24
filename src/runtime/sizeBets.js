@@ -55,7 +55,7 @@ export const owedWith = (household, scene, name) => {
 // the more she likes his size.
 export const getsThere = (scene, household, name, { pace = "steady" } = {}) => {
   const bar = list(list(scene?.beats).at(-1)?.women).find((woman) => same(woman?.name, name))?.pct ?? 0;
-  const chance = 45 + Math.round(bar / 5) + (pace === "slow" ? 10 : 0) + ({ loves: 12, likes: 6 }[profileOf(household, name)?.size] || 0);
+  const chance = 45 + Math.round(bar / 5) + (["slow", "gentle"].includes(pace) ? 10 : 0) + ({ loves: 12, likes: 6 }[profileOf(household, name)?.size] || 0);
   return seedOf(`${scene?.id}|${list(scene?.beats).length}|${name}`) % 100 < Math.min(90, chance);
 };
 

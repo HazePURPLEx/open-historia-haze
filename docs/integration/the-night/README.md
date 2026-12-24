@@ -141,6 +141,15 @@ Another's file: don't touch it; write what you need from them at the end of this
 
 (add here: what wasn't settled, and what was chosen)
 
+- (4) **The lover's `tie`** goes only with a partner: no `cheatingOn`, no tie. `partnerTieOf(lover)` (household.js) gives it: "", or dating where nothing is said, or engaged, married.
+- (4) **What a night's row in the log may carry** (household.js keeps these and drops anything else): `fill` (0 to 100, how full she was when it ended; 0 is written, no `fill` at all means "as today") and `older: true` (an older woman's, two towards his next stage however the stages are counted; with several, on the older one's row).
+- (4) **Undo** puts `world.sceneKeeps` back whole with the night's own entry; it is private to him in a shared game, and moves with a woman who is renamed.
+- (4) **Held back** counts for his best by `how.held`, or a move that starts "Hold back": once a beat.
+
 ## Asked for
 
 (what one agent needs from another: who asks, whom, what)
+
+- (4 asks 1) `bedroom.js` normalizePractice to keep `favours` ("him", "her", "both"): the Bedroom's page has the choice already, and it is dropped until then.
+- (4 asks 1 or 2, whichever writes the night's end) `fill` and `older` on each woman's row of the night, by the names above, beside `came`.
+- (4 asks 1) one function that says how a woman stands on a day between nights (her fill after draining, how last time left her and whether that was the last night she had, what is found out), from `sceneKeeps` alone, for her page to show the same numbers as the screen.

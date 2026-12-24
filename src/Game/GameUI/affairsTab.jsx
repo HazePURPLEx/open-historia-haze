@@ -8,7 +8,7 @@
 import React, { useMemo, useState } from "react";
 import { DateInput } from "./dateInput.jsx";
 import { affairsOf, ageAt } from "../../runtime/affairs.js";
-import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord, withoutRecord } from "../../runtime/household.js";
+import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, PARTNER_TIES, partnerTieOf, withAffairStatus, withRecord, withoutRecord } from "../../runtime/household.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { action, card, faint, field, nameLink, pill, soft, tag } from "./window/kit.js";
@@ -19,6 +19,7 @@ const STATUS_LABEL = { ongoing: "Ongoing", paused: "Paused", ended: "Ended", "fo
 const VOICE_TONE = { warlord: "#f87171", architect: "#2dd4bf", paragon: "#93c5fd" };
 const VOICE_LABEL = { warlord: "Warlord", architect: "Architect", paragon: "Paragon" };
 const KNOWS_LABEL = { nothing: "knows nothing", suspects: "suspects", knows: "knows" };
+const TIE_LABEL = { dating: "Dating", engaged: "Engaged", married: "Married" };
 export const REACH_LABEL = { money: "Money", politics: "Politics", police: "Police", media: "Media", business: "Business", crime: "Crime" };
 
 const Tag = ({ tone, children }) => (
@@ -41,7 +42,7 @@ export const ChildRow = ({ child, date, fmt }) => (
 
 // `adding`: a new affair, with her name to give.
 const AffairForm = ({ lover, identities, busy, onSave, onCancel, adding = false }) => {
-  const [values, setValues] = useState(() => ({ ...lover, allowanceEvery: lover.allowanceEvery || "month", reach: (lover.reach || []).join(", "), why: "" }));
+  const [values, setValues] = useState(() => ({ ...lover, allowanceEvery: lover.allowanceEvery || "month", tie: partnerTieOf(lover) || "dating", reach: (lover.reach || []).join(", "), why: "" }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const text = (key, label, wide = false) => (
     <label style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: wide ? "1 / -1" : "auto" }}>
@@ -68,6 +69,7 @@ const AffairForm = ({ lover, identities, busy, onSave, onCancel, adding = false 
       {choice("voice", "The voice it answers to", [["", "None yet"], ...AFFAIR_VOICES.map((voice) => [voice, VOICE_LABEL[voice]])])}
       {text("cheatingOn", "Her partner")}
       {text("partnerRole", "Who he is")}
+      {choice("tie", "They are", PARTNER_TIES.map((tie) => [tie, TIE_LABEL[tie]]))}
       {choice("partnerKnows", "What he knows", PARTNER_KNOWS.map((knows) => [knows, KNOWS_LABEL[knows]]))}
       {text("deceiving", "Kept from (your own women)")}
       {text("meets", "Where they meet")}
@@ -116,6 +118,7 @@ const AffairCard = ({ affair, date, fmt, locked, busy, write, identities, onOpen
       </div>
       <Line label="Met" value={lover.met} />
       <Line label="Her partner" value={lover.cheatingOn ? `${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole}` : ""} (${KNOWS_LABEL[lover.partnerKnows]})` : ""} />
+      {lover.cheatingOn ? <div style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>They are: </span>{TIE_LABEL[partnerTieOf(lover)]}</div> : null}
       <Line label="Kept from" value={lover.deceiving} />
       <Line label="They meet" value={lover.meets} />
       <Line label="Kept quiet by" value={lover.cover} />

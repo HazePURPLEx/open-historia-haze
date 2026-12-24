@@ -29,6 +29,7 @@
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { stageOf } from "./household.js";
 import { normalizeCharacter } from "./character.js";
+import { leftWith } from "./afterHim.js";
 import { ageOn } from "./ages.js";
 import { paceOf } from "./nightSums.js";
 import { moveAlone } from "./scene.js";
@@ -390,7 +391,7 @@ export const nextTurn = (world, scene, move, { date = "", discretion = null, pac
     name: name.split(" ")[0], likes: [profile?.likes,personal?.preference].filter(Boolean).join("; "), spot: profile?.spot, place: scene?.place, discretion,
     // (Where the Bedroom says nothing of his body, there is nothing to be used to: scene.js sceneTonight.)
     ...(clean(world?.household?.bedroom?.body) ? { ease: easeOf(profile) } : {}), experience: Object.hasOwn(EXPERIENCE, profile?.experience || "") ? profile.experience : "",
-    older: isOlder(world, name, date || scene?.started), after: keptOf(world, name)?.after || "",
+    older: isOlder(world, name, date || scene?.started), after: leftWith(world, name, date || scene?.started)?.after || "",
     valuesTime: VALUES_TIME.test(words) || list(world?.household?.brides).some((row) => sameName(row?.name, name)),
     previous: drive.turns, again: other < 0 ? before.length : other, beatIndex: list(scene?.beats).length, sceneId: scene?.id, pace: paceOf(pace) || scene?.pace, strengths: drive.strengths,
   });
@@ -523,7 +524,7 @@ export const lastEncounterText = (world, name, { date = "", except = "" } = {}) 
   const days = isGameDate(last.date) && isGameDate(date) ? diffGameDays(last.date, date) : null;
   const when = days === null ? "last time" : days === 0 ? "earlier today" : days === 1 ? "yesterday" : `${days} days ago`;
   if (hers.stopped) return `${name} remembers ${when}: they stopped when one of them asked to, and that was respected. She brings it up only if he does, and won't assume tonight goes further.`;
-  const left = LEFT_HER[keptOf(world, name)?.after];
+  const left = LEFT_HER[leftWith(world, name, date)?.after];
   return `${name} remembers ${when}${hers.highlight ? `, and one thing in particular that went well: "${hers.highlight}"` : ""}. It ${left ? left : hers.satisfaction >= 70 ? "left her wanting more" : hers.satisfaction >= 50 ? "was good" : "was so-so for her"}.`;
 };
 

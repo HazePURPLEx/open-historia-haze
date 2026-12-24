@@ -536,7 +536,7 @@ import { betForBeat, betText, owedText } from "../../runtime/sizeBets.js";
 import { hisDeeds, hisDoingBlock, lifeMostFor, hadHisSay, notHisChoice, withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { openerText } from "../../runtime/sceneOpeners.js";
 import { finishesOf, withScene } from "../../runtime/sexRecords.js";
-import { herAfterText } from "../../runtime/afterHim.js";
+import { herAfterText, leftWithText } from "../../runtime/afterHim.js";
 import { lovedCloseness, lovedPace, spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
@@ -15115,6 +15115,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
+    leftWithText(world, author, normalizeString(bundle.game?.gameDate)),
     // (Only one who has had him as that man: what he wears now is not seen in a text.)
     (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",

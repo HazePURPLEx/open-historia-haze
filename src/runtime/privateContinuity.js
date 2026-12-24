@@ -97,8 +97,10 @@ export const rememberEncounter = (world,scene) => {
     const blocked = (single && interrupted(scene)) || matches([profile.limits,r.limit].join(";"),acts.join(", "));
     const likes = [profile.likes,r.preference].join(";").split(/[,;\n]/).map(fold).filter(Boolean);
     const favourite=single ? acts.find(act=>likes.includes(act)) || "" : "";
-    const attentive=single && scene.beats.some(b=>/^(check in with|check in about|let her lead|pause and ask)|pace: slow/i.test(b.asked));
-    const choice=single && scene.beats.some(b=>/pace: slow/i.test(b.asked)) ? "slow" : "";
+    // (A beat keeps its own pace since the night was rebuilt, `how`; one from before says it in the move.)
+    const gentle=single && scene.beats.some(b=>b.how?.pace==="gentle" || /pace: slow/i.test(b.asked));
+    const attentive=gentle || (single && scene.beats.some(b=>/^(check in with|check in about|let her lead|pause and ask)/i.test(b.asked)));
+    const choice=gentle ? "slow" : "";
     const satisfied=single && scene.beats.some(b=>b.liked && (b.acts||[]).some(x=>fold(x)===fold(b.liked)));
     const e={id:scene.id,date:scene.started,favourite,choice,satisfied,attentive,blocked,
       matched:!!favourite,bonus:capabilities(world.character),result:blocked ? "Boundary recorded" : ""};
