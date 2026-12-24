@@ -5,6 +5,9 @@ import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
 import { boastsOf } from "./dicksBook.js";
+import { applyOps, normalizeHousehold } from "./household.js";
+import { notHis, refusedByHand } from "./notHis.js";
+import { prepareHouseholdFiling } from "../Game/AI/householdFiling.js";
 import { lifeOf } from "./lives.js";
 import { buildScenarioCountryOptions } from "./newGameWorld.js";
 import { normalizeStartForm, startFormFiledNote, startFormMessage, withoutFiledNote } from "./startForm.js";
@@ -45,4 +48,20 @@ test("B-97: a night with two is one on the Warlord's page, as in Dick's book", (
   const also = Object.fromEntries(lifeOf({ household }, "warlord", { date: "2016-02-10" }).also);
   assert.deepEqual([also.nights, also.month, also.women], [1, 1, 2]);
   assert.equal(boastsOf(household).nights, 1);
+});
+
+test("B-101: no night, agreed night or affair with his family, by hand or by the Advisor, nor on a day to come", async () => {
+  const card = (name, more) => ({ id: name, name, status: "active", born: "1985-04-01", ...more });
+  const world = { character: { name: "Rowan Marsh", born: "1990-01-01" }, person: { home: "United Kingdom" }, household: normalizeHousehold({}),
+    circle: { people: [card("Ada Example", { group: "people" }), card("Lorraine Marsh", { group: "circle", stage: "family", title: "His mother", born: "1966-10-02" })] } };
+  const by = (op, fields, date = "2016-01-20") => refusedByHand(world, world.household, applyOps(world.household, [{ kind: op, op: "add", fields }], { date }).household, "2016-01-31");
+  assert.equal(by("night", { name: "Ada Example", date: "2016-01-20", __byHand: true }), "");
+  assert.match(by("night", { name: "Lorraine Marsh", date: "2016-01-20", __byHand: true }), /family/);
+  assert.match(by("arrangement", { with: "Ada Example, Lorraine Marsh", every: "Friday" }), /family/);
+  assert.match(by("lover", { name: "Lorraine Marsh" }), /family/);
+  assert.equal(by("night", { name: "Ada Example", date: "2017-05-05", __byHand: true }, "2017-05-05"), "That day hasn't come yet.");
+  assert.equal(notHis(world, "Somebody New", "2016-01-20"), "", "whose age isn't known is let through, as it was");
+  const said = async (text) => (await prepareHouseholdFiling(text, { advisor: true }, { gameDate: "2016-01-31", round: 1, country: "Rowan Marsh" }))(world).world.household.log.rows.map((row) => row.name);
+  assert.deepEqual(await said("[HOUSEHOLD] night add | name: Lorraine Marsh | date: 2016-01-20"), []);
+  assert.deepEqual(await said("[HOUSEHOLD] night add | name: Ada Example | date: 2016-01-20"), ["Ada Example"]);
 });

@@ -1290,12 +1290,12 @@ const bandUpAfterNight = (h, names) => {
 // one is not filed, and a night with others is theirs alone. The name is read first as the records know people, so "Sara" is still Sara
 // Lindgren where a robot is called Sara. A child or a cult may have the name.
 const OF_A_PERSON = new Set(["bride", "girlfriend", "lover", "contact", "profile", "sister", "member", "spoke", "night", "suspicion", "arrangement", "pregnancy"]);
-// (`young`: nor a night, a lover or an arrangement of somebody the world's own records say is under 18.)
-const NOT_YOUNG = new Set(["night", "lover", "arrangement"]);
+// (`young`: nor a night, a lover or an arrangement of somebody the world's own records say is under 18, or of his family: notHis.js.)
+const NOT_YOUNG = new Set(["night", "lover", "arrangement", "pregnancy"]);
 const withoutYoung = (h, op, young) => {
   if (!young || !op || op.op === "remove" || !NOT_YOUNG.has(op.kind) || !op.fields) return op;
   const known = peopleIn(h), one = (name) => Boolean(oneLine(name)) && young(nameIn(known, name)), others = nightWith(op.fields.with), kept = others.filter((name) => !one(name));
-  if (one(op.fields.name) || (op.kind === "arrangement" && kept.length < others.length)) return null;
+  if (one(op.fields.name) || one(op.fields.mother) || (op.kind === "arrangement" && kept.length < others.length)) return null;
   return kept.length === others.length ? op : { ...op, fields: { ...op.fields, with: kept } };
 };
 const withoutRobots = (h, op, robot) => {

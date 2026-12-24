@@ -16,7 +16,7 @@ import { proposalsOf, heldNote, marksAsked, orderLinesIn, vetAdvisorReply, withP
 import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
 import { robotNamed } from "../../runtime/robotPeople.js";
-import { saidUnderAge } from "../../runtime/sceneGate.js";
+import { notHis } from "../../runtime/notHis.js";
 import { mutateWorldState, readEventsState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -138,8 +138,8 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
     let shown = text, notes = [];
     // (A record that would make a person of a robot he built is not filed, and the reply says so: runtime/robotPeople.js.)
     const robots = new Set(), robot = (name) => { const one = robotNamed(world, name); if (one) robots.add(one.name); return Boolean(one); };
-    // (Nor a night, a lover or an arrangement of somebody under 18.)
-    const young = (name) => saidUnderAge(world, name, date);
+    // (Nor a night, a lover or an arrangement of somebody under 18, of his family, or of anybody who truly lives: runtime/notHis.js.)
+    const young = (name) => Boolean(notHis(world, name, date));
     const told = (filed) => [filed, ...[...robots].map((name) => `${name} is a robot you built, so nobody was added. If it's somebody else, give their surname too.`)].filter(Boolean).join("\n\n");
       // Only the keepers the records name, and the Advisor, write to them; a cult's channel its own members alone (its
       // head announces a promotion there).
