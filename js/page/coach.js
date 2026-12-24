@@ -3,7 +3,7 @@ import { button, el } from "./ui.js";
 import { note } from "./keep.js"; import { thing } from "./scene.js";
 export const createCoach = (app) => {
   const box = el("div", { class: "coach", role: "status", hidden: true }), words = el("span"), skip = button("Hide tips", () => end(), { class: "quiet" }); box.append(words, skip); let step = null, base = 0;
-  const seen = () => thing(note.read("maker-seen")) || {}, clear = () => app.root.style.setProperty("--clear", box.hidden ? "0px" : "54px"), end = () => { step = null; box.hidden = true; clear(); note.write("maker-seen", { ...seen(), coach: 1 }); };
+  const seen = () => thing(note.read("maker-seen")) || {}, clear = () => { app.clearTop = box.hidden ? 0 : 54; app.root.style.setProperty("--clear", `${app.clearTop}px`); }, end = () => { step = null; box.hidden = true; clear(); note.write("maker-seen", { ...seen(), coach: 1 }); };
   // Each: what to say, and how it is known that it's done.
   const STEPS = [
     [() => `This is ${app.move.name}. Press Stop, then change anything you like.`, () => !app.playing],

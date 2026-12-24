@@ -1,5 +1,5 @@
 // Run: node --test js/page/others.test.js
-import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { MOST, addOne, asKept, bringFront, everybody, idsOf, inRoom, moveOf, poseKept, poseOf, putWith, reframe, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { MOST, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
 const scene = () => soundScene({ name: "A", place: "living", people: {}, moves: [{ name: "One", poses: [blankPose(), blankPose()] }] }), near = (a, b, e = 1e-6) => assert.ok(Math.hypot(...a.map((v, i) => v - b[i])) < e, `${a} ${b}`);
 test("up to six, each where there is room, and nobody else is changed", () => {
   const s = scene(), was = JSON.stringify(s.people); let n = 2; while (addOne(s, n % 2 ? "him" : "her", { name: `N${n}` }, blankPose())) n += 1; assert.equal(n, MOST); assert.equal(everybody(s).length, MOST); assert.equal(JSON.stringify(s.people), was);
@@ -17,4 +17,20 @@ test("somebody alone is put with one of another pair, who stays where he is and 
 test("taken out, they are gone from every pose; the last one stays; and a file brings them all back", () => {
   const s = scene(), id = addOne(s, "him", { name: "N" }, blankPose()), back = soundScene(JSON.parse(JSON.stringify(s))); assert.equal(back.more[id].people.him.name, "N"); assert.equal(back.more[id].people.her.away, true); assert.ok(back.moves[0].poses[0].more[id].him); bringFront(s, id); takeOut(s, id, "him"); assert.equal(s.on, "1"); assert.deepEqual(s.more, {}); for (const p of s.moves[0].poses) assert.equal(p.more[id], undefined); takeOut(s, "1", "him"); assert.equal(takeOut(s, "1", "her"), false);
   assert.ok(soundScene({ ...JSON.parse(JSON.stringify(back)), more: { x: 1, 2: { people: null }, 3: null } }));
+});
+test("somebody who only stood for another comes back where there is room, not on top of them", () => {
+  const s = scene(), id = addOne(s, "him", { name: "N" }, blankPose()); takeOut(s, "1", "him"); assert.ok(putWith(s, "1", "her", [id, "him"])); for (const p of s.moves[0].poses) p.links = [{ key: "hold", who: "her", part: "handR" }];
+  assert.ok(bringBack(s, "him")); assert.equal(s.people.him.away, undefined); assert.equal(s.people.him.as, undefined); for (const p of s.moves[0].poses) { const him = inRoom(p, "him"); assert.deepEqual(p.links, []); for (const [i, w] of [["1", "her"], [id, "him"]]) assert.ok(Math.hypot(...inRoom(poseOf(s, p, i), w).map((v, k) => v - him[k])) > .5); assert.ok(Math.abs(p.him.footL.x - p.him.hips.x) < .5); }
+});
+test("somebody taken out and brought back stands where they stood", () => { const s = scene(), was = JSON.stringify(s.moves[0].poses.map((p) => p.him)); takeOut(s, "1", "him"); assert.ok(bringBack(s, "him")); assert.equal(JSON.stringify(s.moves[0].poses.map((p) => p.him)), was); assert.equal(bringBack(s, "him"), false); });
+test("nobody twice moves nobody away, and nobody holds somebody who has left", () => {
+  const s = scene(), id = addOne(s, "her", {}, blankPose()); putWith(s, id, "her", ["1", "him"]); const q = poseOf(s, s.moves[0].poses[0], id); q.links = [{ key: "hold", who: "her", part: "handR" }]; takeOut(s, "1", "him"); assert.deepEqual(q.links, []); bringBack(s, "him"); putWith(s, id, "her", ["1", "him"]); putWith(s, id, "her", null); const x = q.him.hips.x; assert.equal(putWith(s, id, "her", null), false); assert.equal(q.him.hips.x, x);
+});
+test("a move from another scene knows exactly the people of this one, and is for two who are both there", () => {
+  const s = scene(), a = addOne(s, "her", { name: "A" }, blankPose()), b = addOne(s, "him", { name: "B" }, blankPose()), made = { name: "Hug", poses: [{ ...blankPose(), more: { 7: blankPose() } }, blankPose()] }; made.poses[0].him.hips.x = -.3; bringFront(s, b); const m = fitMove(s, made, s.moves[0].poses[0]);
+  for (const p of m.poses) assert.deepEqual(Object.keys(p.more).sort(), ["1", a]); assert.equal(m.poses[0].more["1"].him.hips.x, -.3); assert.deepEqual(m.poses[0].him, s.moves[0].poses[0].him); s.moves.push(m); const back = soundScene(JSON.parse(JSON.stringify(asKept(s)))); assert.equal(everybody(back).length, 4); assert.equal(made.poses[0].more[7] !== undefined, true);
+});
+test("with both of the first pair out, somebody who is there is in front; and nobody comes back as a seventh", () => {
+  const s = scene(), id = addOne(s, "her", {}, blankPose()); takeOut(s, "1", "him"); takeOut(s, "1", "her"); someoneInFront(s); assert.equal(s.on, id); assert.ok(!s.people.her.away); const back = someoneInFront(soundScene(JSON.parse(JSON.stringify(asKept(s))))); assert.equal(back.on, id); assert.equal(everybody(back).length, 1);
+  bringFront(s, "1"); while (addOne(s, "him", {}, blankPose())); assert.equal(everybody(s).length, MOST); assert.equal(bringBack(s, "him"), false); assert.equal(everybody(s).length, MOST);
 });
