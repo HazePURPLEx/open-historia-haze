@@ -3,6 +3,8 @@
 // what is kept elsewhere: their texts on his phone, a plan with them in his week. Each request waits until the panel takes it, as
 // the phone's do (phoneOpen.js), so the press that first mounts the panel is not lost.
 
+import { goTo } from "./window/trail.js";
+
 const waiting = { people: null, plan: null };
 const listeners = { people: new Set(), plan: new Set() };
 
@@ -34,8 +36,8 @@ export const followPersonRequests = (panel, open) => {
 // (people/strangers.js).
 export const openPeople = ({ tab = "", name = "", who = "" } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who) });
 export const openPersonPage = (name) => { if (clean(name)) openPeople({ name }); };
-// His week on Plan, waiting for him to pick when he sees them: { what, kind, with }.
-export const openPlanWith = (plan) => { if (clean(plan?.with)) ask("plan", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
+// His week on Plan, waiting for him to pick when he sees them: { what, kind, with }. (By the trail, so that Back is their page again.)
+export const openPlanWith = (plan) => { if (!clean(plan?.with)) return; goTo({ screen: "plan", tab: "week" }); ask("plan", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
 // Their conversation on his phone (phone.jsx listens, and opens the phone on it), with what is already written for him
 // to send, and the Advisor's draft it came from. `call`: ringing them instead.
 export const openTextsWith = (person) => {

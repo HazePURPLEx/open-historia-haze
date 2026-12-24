@@ -397,6 +397,8 @@ export const SheetScreen = ({ which, onClose }) => {
   useEffect(() => {
     if (!canBrowsePolitics && placeOfTab(tab).page === "politics") setAt({ tab: "overview", one: "" });
   }, [canBrowsePolitics, tab]);
+  // (Nor has a man who remembers nothing of the years to come a page of them: kept from another game, or asked for by its name.)
+  useEffect(() => { if (tab === "years" && remembers === false) setAt({ tab: "ledger", one: "" }); }, [tab, remembers]);
   // A page of the other window opens that one, with a Back to this.
   const openTab = (key) => (placeOfTab(key).screen === which ? setTab(key) : goTo({ screen: placeOfTab(key).screen, tab: key, one: "" }));
   const [busy, setBusy] = useState(false);

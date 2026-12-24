@@ -15,6 +15,8 @@ import { COUNTRIES_WITH_A_CAST } from "./inPower/index.js";
 import { countriesHeLeads, leaderOf } from "./leadersChanged.js";
 import { mirrorsOf } from "./mirrors.js";
 import { pathsOf } from "./pathOrders.js";
+import { withoutFamily } from "./people.js";
+import { withThe } from "./hisOffice.js";
 import { historyOfCountry } from "./regions/his/historyChanged.js";
 import { sceneGate } from "./sceneGate.js";
 import { conquestsOf, doubleLifeOf } from "./threeForms.js";
@@ -78,7 +80,8 @@ const paragon = (world) => {
 };
 
 // { life, count, word, next: { word, at } | null, share (0 to 100, to the next step), also: [[key, number]], lately: [{ date, what, say, to }], her }
-export const lifeOf = (world, life, { date = "", player = "" } = {}) => {
+export const lifeOf = (has, life, { date = "", player = "" } = {}) => {
+  const world = has || {};
   const own = (life === "warlord" ? warlord : life === "architect" ? architect : paragon)(world, { date, player });
   const her = mirrorsOf(world).find((mirror) => mirror.form === life) || null;
   return { life, ...own, ...farOn(life, own.count), her,
@@ -90,9 +93,12 @@ export const lifeOf = (world, life, { date = "", player = "" } = {}) => {
 // or `to(value)`, a page where it is done. One with nothing to choose from has no `pick` to press. (The words are the player's, sent as an
 // Action exactly as he leaves them.)
 const REACH_SAID = Object.freeze({ money: "the banks", politics: "politics", police: "the police", media: "the papers and television", business: "the big companies", crime: "the underworld" });
-export const deedsOf = (world, life, { date = "", player = "" } = {}) => {
+export const deedsOf = (has, life, { date = "", player = "" } = {}) => {
+  const world = has || {};
   const now = lifeOf(world, life, { date, player }), her = now.her?.back && now.her.knows === "yes" ? now.her.name : "";
-  const women = () => knownWomen(world?.household).filter((name) => sceneGate(world, [name], { date }).ok).map((name) => [name, name]);
+  // (By their records, for every deed that is with somebody or about an affair: grown, nobody who truly lives, nobody of his family.)
+  const may = (name) => sceneGate(world, [name], { date }).ok;
+  const women = () => withoutFamily(knownWomen(world?.household), world?.circle).filter(may).map((name) => [name, name]);
   // (Where he lives and the countries the game keeps whole first, then the rest by name.)
   const nations = () => {
     const holds = world?.regionOwnershipOverrides ? new Set(Object.values(world.regionOwnershipOverrides)) : null, first = [clean(world?.person?.home), ...COUNTRIES_WITH_A_CAST];
@@ -109,12 +115,12 @@ export const deedsOf = (world, life, { date = "", player = "" } = {}) => {
     { key: "door", pick: women(), and: now.missing.map((kind) => [kind, REACH_SAID[kind]]), words: (name, kind) => `I ask ${name} to bring me somebody in ${REACH_SAID[kind]} who will listen to me. ${her ? `${her} looks into them first, and nobody` : "Nobody"} is to know it was my idea.` },
     { key: "place", pick: now.children.filter((child) => child.name && !child.path).map((child) => [child.name, child.name]), and: REACHES.map((kind) => [kind, REACH_SAID[kind]]),
       words: (name, kind) => `I see to it that ${name} grows up among the right people, and one day belongs in ${REACH_SAID[kind]}.` },
-    { key: "seat", pick: now.houses.map((lover) => [lover.name, lover.name]), and: REACHES.map((kind) => [kind, REACH_SAID[kind]]), words: (name, kind) => `I help ${name} up in ${REACH_SAID[kind]}, quietly, one favour at a time, until there is a place there that is hers.` },
+    { key: "seat", pick: now.houses.filter((lover) => may(lover.name)).map((lover) => [lover.name, lover.name]), and: REACHES.map((kind) => [kind, REACH_SAID[kind]]), words: (name, kind) => `I help ${name} up in ${REACH_SAID[kind]}, quietly, one favour at a time, until there is a place there that is hers.` },
   ];
   return [
     { key: "give", pick: list(world?.character?.gifts).filter((gift) => gift.status === "made").map((gift) => [gift.name, gift.name]), words: (name) => `I give ${name} to the world, free, and the cameras are there when I do it.` },
-    { key: "seen", pick: nations(), words: (country) => `I go to ${country} and do some good where everybody can see it.${her ? ` ${her} is beside me, smiling.` : ""}` },
-    { key: "bury", pick: now.hidden.map((one, at) => [String(at), one.kind === "cult" ? one.name : one.kind === "child" ? `${one.name}, brought up by ${one.what}` : one.kind === "money" ? `${one.name}'s money` : one.name]),
+    { key: "seen", pick: nations(), words: (country) => `I go to ${withThe(country)} and do some good where everybody can see it.${her ? ` ${her} is beside me, smiling.` : ""}` },
+    { key: "bury", pick: now.hidden.map((one, at) => (["word", "affair"].includes(one.kind) && !may(one.name) ? null : [String(at), one.kind === "cult" ? one.name : one.kind === "child" ? `${one.name}, brought up by ${one.what}` : one.kind === "money" ? `${one.name}'s money` : one.name])).filter(Boolean),
       words: (at) => { const one = now.hidden[Number(at)]; return one ? `${her ? `${her} and I make` : "I make"} sure nobody ever finds out about ${one.kind === "cult" ? one.name : one.kind === "child" ? `${one.name}, whom ${one.what} is bringing up` : one.kind === "money" ? `the money ${one.name === her ? "she" : one.name} is putting away` : `${one.name} and me`}.` : ""; } },
   ];
 };
