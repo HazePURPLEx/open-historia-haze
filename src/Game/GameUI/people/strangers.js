@@ -6,7 +6,7 @@
 // for himself (foundPeople.js). Nothing else is stored. Pure.
 import { ageOn } from "../../../runtime/ages.js";
 import { foundOf } from "../../../runtime/foundPeople.js";
-import { normalizeCircle } from "../../../runtime/circle.js";
+import { normalizeCircle, plainName } from "../../../runtime/circle.js";
 import { normalizeHousehold } from "../../../runtime/household.js";
 import { peopleInPower } from "../../../runtime/inPower/known.js";
 import { clip, ofYou } from "./text.js";
@@ -14,6 +14,8 @@ import { fold } from "./model.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+// One man with and without his title: "Sir Julian Marchbank" on his own card is the "Julian Marchbank" his wife's card names.
+const who = (name) => fold(plainName(name)) || fold(name);
 // Whether what a record has where a name goes is written as one, a first name and a surname, and not "her husband" or "nobody yet": by its
 // form alone. (A script with no capitals says nothing of it.)
 const capital = (word) => word[0] !== word[0].toLowerCase() || word[0].toLowerCase() === word[0].toUpperCase();
@@ -27,16 +29,16 @@ export const strangersOf = (world, rows, { date = "", beats = [], player = "", n
   const h = normalizeHousehold(world?.household), people = normalizeCircle(world?.circle).people, home = clean(world?.person?.home);
   // (What isn't a person he could meet: himself and who he goes by, his children, his companies and what he built, a country.)
   const his = world?.character || {}, own = [...list(his.identities), ...list(his.businesses), ...list(his.builds), ...list(his.ais), ...list(world?.ventures?.ventures)].map((one) => one?.name);
-  const taken = new Set([fold(player), ...own.map(fold), ...Object.keys(world?.politicalActors?.byPolity || {}).map(fold), ...rows.filter((one) => one.place !== "new").map((one) => fold(one.name)), ...h.children.map((child) => fold(child.name))]), all = [];
+  const taken = new Set([who(player), ...own.map(who), ...Object.keys(world?.politicalActors?.byPolity || {}).map(who), ...rows.filter((one) => one.place !== "new").map((one) => who(one.name)), ...h.children.map((child) => who(child.name))]), all = [];
   const put = (one) => {
-    if (!clean(one.name) || taken.has(fold(one.name))) return;
-    taken.add(fold(one.name));
+    if (!clean(one.name) || taken.has(who(one.name))) return;
+    taken.add(who(one.name));
     all.push({ job: "", age: null, heard: "", said: "", country: "", card: null, office: null, knows: [], good: "", ...one, name: clean(one.name) });
   };
   // Whoever he knows that is with them: how he could get to them.
   const known = new Map();
-  for (const one of people) { const who = fold(clean(one.partner).split(",")[0]); if (who) known.set(who, [...(known.get(who) || []), { name: one.name, how: clean(one.partner).split(",").slice(1).join(",").trim() }]); }
-  const knows = (name) => known.get(fold(name)) || [];
+  for (const one of people) { const with_ = who(clean(one.partner).split(",")[0]); if (with_) known.set(with_, [...(known.get(with_) || []), { name: one.name, how: clean(one.partner).split(",").slice(1).join(",").trim() }]); }
+  const knows = (name) => known.get(who(name)) || [];
 
   for (const one of rows) if (one.place === "new") put({ key: `card:${one.card.id}`, name: one.name, job: one.job, age: one.age, group: one.card.talent ? "gift" : near.has(fold(one.name)) ? "near" : "heard", colour: one.colour, heard: ofYou(clean(one.card.notes || one.card.where)), card: one.card, office: one.office, rating: one.rating, knows: knows(one.name), good: clean(one.card.talent) });
   // Whoever he asked his AI for, till he has met them (foundPeople.js); on his cards already, their way in is said on theirs.

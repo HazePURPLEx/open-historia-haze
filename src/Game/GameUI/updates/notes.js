@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-first-days",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "The first days",
+      items: [
+        "Shares you own count in what you're worth, and a share's price has its pence.",
+        "What you can't afford says what it costs and what you have.",
+        "A business you haven't opened says so: it pays its staff and earns nothing until you launch it.",
+        "Powers that are asleep are listed apart on your Overview.",
+        "Somebody with a title is one person: Sir Julian Marchbank is no longer a stranger as well.",
+        "The start form has the room there is.",
+      ],
+    }],
+  },
   // scenarios/Fate-Rise-to-Power-1.0-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
