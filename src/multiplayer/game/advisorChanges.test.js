@@ -97,5 +97,5 @@ test("a save that changes nothing the host keeps asks nothing", () => {
 
 test("what is malformed is refused with the reason, and nothing is written", () => {
   assert.throws(() => withAdvisorChanges(base, { threads: [{ thread: "advisor-nobody-1", keep: 0, messages: [said("Hello?")], clear: false }] }), /unknown Advisor conversation/);
-  assert.throws(() => withAdvisorChanges(base, { receipts: [{ thread: "chief", message: "nope", proposal: "proposal-1", receipt: { status: "queued", actionId: "a" } }] }), /no longer available/);
+  assert.throws(() => withAdvisorChanges(base, { receipts: [{ thread: "chief", message: "nope", proposal: "proposal-1", receipt: { status: "queued", actionId: "a" } }] }), /no longer there/);
 });

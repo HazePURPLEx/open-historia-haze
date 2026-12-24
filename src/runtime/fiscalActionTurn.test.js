@@ -51,7 +51,7 @@ test("ordinary Proceed is sole approval; queue persistence, same-ID retry and ca
  assert.equal(fiscalActionPrompt({...actions[0],status:"resolved"}),"");
  assert.match(orderEditBlock(actions[0]),/Cancel this fiscal Action/);
  assert.equal(rewordAction(actions[0],{text:"Different terms"}).fiscalIntent,undefined);
- assert.throws(()=>planApprovedAdvisorAction([{...actions[0],fiscalIntent:{...proposal.fiscalIntent,maxDeltaMinor:"-91"}}],proposal,normalizeActionEntry),/different contents/);
+ assert.throws(()=>planApprovedAdvisorAction([{...actions[0],fiscalIntent:{...proposal.fiscalIntent,maxDeltaMinor:"-91"}}],proposal,normalizeActionEntry),/in other words/);
 });
 test("actual partial changes in all four directions use the same native daily payment clock",()=>{
  for(const [metric,limit,actual,expectedRevenue,expectedExpenditure] of [
