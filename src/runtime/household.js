@@ -2736,6 +2736,8 @@ export const withRecord = (household, collection, record) => {
   if (!HOUSEHOLD_COLLECTIONS.includes(collection) || !record) return h;
   const at = record.id ? h[collection].findIndex((entry) => entry.id === record.id) : -1;
   const next = at < 0 ? [...h[collection], { ...record, id: record.id || "" }] : h[collection].map((entry, index) => (index === at ? { ...entry, ...record } : entry));
+  // (A pregnancy with the day it began and no due date has one worked out, as the Advisor's has.)
+  if (collection === "pregnancies") { const one = next.at(at), began = dateOf(one.conceived); if (began && !dateOf(one.due)) next[at < 0 ? next.length - 1 : at] = { ...one, due: addGameDays(began, h.settings.pregnancyDays) || "" }; }
   // (A line of the game's own he has written over is his, and told like any other.)
   if (at >= 0 && next[at].own && next[at].text !== h.chronicle[at].text) { const { own: _own, told: _told, ...his } = next[at]; next[at] = his; }
   return normalizeHousehold({ ...h, [collection]: next });

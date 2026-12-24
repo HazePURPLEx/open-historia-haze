@@ -511,8 +511,11 @@ export const settleExpecting = (world, from, to) => {
   const looks = beginsOf(h.settings) !== "never";
   if (end === null || (!looks && !h.pregnancies.length && !h.children.length && !h.expecting)) return nothing;
   const start = Math.min(gameDateDayNumber(from) ?? end, end);
-  const births = [];
   const before = h;
+  // One written by hand with no due date stood still for ever: she was never told of, never showed and never had it (B-104, 2026-12-24). It is
+  // counted from the day it began, as the Advisor's are; from now where no day was given.
+  if (h.pregnancies.some((row) => !row.due)) h = { ...h, pregnancies: h.pregnancies.map((row) => { if (row.due) return row; const conceived = row.conceived || dayAt(start); return { ...row, conceived, due: addGameDays(conceived, h.settings.pregnancyDays) || "" }; }) };
+  const births = [];
   const nights = new Map();
   if (looks) for (const night of h.log.nights) {
     const day = gameDateDayNumber(night.date);

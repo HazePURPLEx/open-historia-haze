@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
+import { settleExpecting } from "./expecting.js";
 import { boastsOf } from "./dicksBook.js";
-import { applyOps, normalizeHousehold, togetherWith, withLogRow } from "./household.js";
+import { applyOps, normalizeHousehold, togetherWith, withLogRow, withRecord } from "./household.js";
 import { notHis, refusedByHand } from "./notHis.js";
 import { prepareHouseholdFiling } from "../Game/AI/householdFiling.js";
 import { lifeOf } from "./lives.js";
@@ -75,4 +76,11 @@ test("B-103: fewer times typed in the log take her latest nights with them, and 
   const none = withLogRow(h, { ...row, times: 0 });
   assert.deepEqual([none.log.rows, none.log.nights, none.lovers, boastsOf(none).women], [[], [], [], 0]);
   assert.equal(boastsOf(withLogRow(h, { ...row, times: 5 })).nights, 3, "more times than nights is as it was: a night can be more than one");
+});
+
+test("B-104: a pregnancy written by hand with no due date is lived, and born", () => {
+  const world = (record) => ({ character: { name: "Rowan Marsh", born: "1990-01-01" }, circle: { people: [{ id: "a", name: "Ada Example", group: "people", status: "active", born: "1991-04-01" }] }, household: withRecord(normalizeHousehold({}), "pregnancies", { mother: "Ada Example", kind: "lover", ...record }) });
+  assert.equal(world({ conceived: "2015-12-20" }).household.pregnancies[0].due, "2016-09-25");
+  assert.deepEqual(settleExpecting(world({ conceived: "2015-12-20" }), "2016-01-01", "2016-10-01").births.map((birth) => birth.born), ["2016-09-25"]);
+  const undated = settleExpecting(world({}), "2016-01-01", "2016-01-08").world; assert.deepEqual([undated.household.pregnancies[0].conceived, undated.household.pregnancies[0].due], ["2016-01-01", "2016-10-07"]);
 });
