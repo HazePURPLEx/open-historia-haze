@@ -28,7 +28,10 @@ test("once he has met them their card is given what it says nothing of, their wa
   const texting = { ...found, circle: { people: [card({ stage: "talking", met: "" })] } };
   assert.equal(settleFound(texting), texting, "a text is no meeting");
   const met = settleFound({ ...found, circle: { people: [card({ role: "Baker", notes: "" })] } });
-  assert.deepEqual([met.foundPeople, met.circle.people[0].role, met.circle.people[0].wants, met.circle.people[0].where, met.circle.people[0].born], [undefined, "Baker", "Her own name over the door", "Paris", "1985"]);
+  assert.deepEqual([met.foundPeople.map((one) => [one.met, one.card]), met.circle.people[0].role, met.circle.people[0].wants, met.circle.people[0].where, met.circle.people[0].born], [[[true, "p"]], "Baker", "Her own name over the door", "Paris", "1985"]);
+  // Put by, and back to somebody he hasn't met where the meeting is undone; a new name on her card is still her.
+  assert.equal(settleFound(met), met); assert.deepEqual(settleFound({ ...met, circle: { people: [] } }).foundPeople, found.foundPeople);
+  const renamed = { ...met, circle: { people: [{ ...met.circle.people[0], name: "Inès Marsh" }] } }; assert.equal(settleFound(renamed), renamed);
   assert.equal(settleFound({ ...found, circle: { people: [card({ noWants: true })] } }).circle.people[0].wants, undefined);
   assert.equal(syncPeople({ ...found, circle: { people: [card({})] } }).circle.people[0].wants, "Her own name over the door", "whatever puts them on his cards");
 });
@@ -38,6 +41,7 @@ test("a real person has a public life here and no other", () => {
   assert.ok(isRealPerson(real, "inès garnier") && isRealPerson({}, "Theresa May") && !isRealPerson({}, "Denise Okafor"));
   const met = settleFound({ ...real, circle: { people: [card({ stage: "dating", born: "1985" })] } });
   assert.match(sceneGate(met, ["Inès Garnier"], { date: DATE }).problem, /real person: only their public life/);
+  assert.ok(isRealPerson({ ...met, circle: { people: [{ ...met.circle.people[0], name: "Inès Marsh" }] } }, "Inès Marsh"), "by any name");
   const made = settleFound({ ...withSomebodyNew(born, ines, { date: DATE }).world, circle: { people: [card({ stage: "dating", born: "1985" })] } });
   assert.equal(sceneGate(made, ["Inès Garnier"], { date: DATE }).ok, true);
 });

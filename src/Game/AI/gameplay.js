@@ -15277,7 +15277,7 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
   assertNoTurnRunning();
   const campaign = activeCampaignId(), bundle = await readGameStateBundle({ force: true }), world = normalizeWorldState(bundle.world), date = normalizeString(bundle.game?.gameDate);
   const day = dayPlan(world, date), where = normalizeString(day?.away ? day.away.where : homeOf(world)) || normalizeString(world.person?.home), home = normalizeString(world.person?.home);
-  const known = normalizeCircle(world.circle).people.map((person) => person.name).reverse(), told = [...foundOf(world).map((one) => one.name).reverse(), ...known].slice(0, TAKEN_MOST);
+  const known = normalizeCircle(world.circle).people.map((person) => person.name).reverse(), told = [...foundOf(world).filter((one) => !one.met).map((one) => one.name).reverse(), ...known].slice(0, TAKEN_MOST);
   const { payload } = await runJsonTask("newPerson", {
     signal,
     userMessage: normalizeString(words) ? `Somebody who fits this: ${normalizeString(words).slice(0, ASKED_MOST)}` : "Anybody he might come across.",
