@@ -1,7 +1,7 @@
 // The small pieces every part of the page is built from: elements, icons, sliders, choices, little menus, messages and questions.
 export const el = (tag, set = {}, ...kids) => {
   const node = document.createElement(tag); if (tag === "button") node.type = "button";
-  for (const [k, v] of Object.entries(set)) { if (v === undefined || v === null || v === false) continue; if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else if (k in node && typeof v !== "object" && !k.startsWith("aria")) node[k] = v; else node.setAttribute(k, v === true ? "" : v); }
+  for (const [k, v] of Object.entries(set)) { if (v === undefined || v === null || v === false) continue; if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else if (k in node && k !== "list" && typeof v !== "object" && !k.startsWith("aria")) node[k] = v; else node.setAttribute(k, v === true ? "" : v); }
   node.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false)); return node;
 };
 const PATHS = {

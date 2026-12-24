@@ -68,6 +68,7 @@ import {
 import { chatLanguageDirective, languageDirective } from "../../runtime/i18n.js";
 import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
+import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -3156,11 +3157,13 @@ export async function callAI(systemPrompt, history, opts = {}) {
     }
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
+        // And what he has said can and can't be generated (runtime/generationLimits.js), after that line: nothing where he said nothing.
+        const limited = withGenerationLimits({ systemPrompt, taskKey: providerOpts.taskKey, world: await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), staticPrefixEnd: providerOpts.staticPrefixEnd ?? null });
         const led = withDifficultyPriority({
-            systemPrompt,
+            systemPrompt: limited.systemPrompt,
             taskKey: providerOpts.taskKey,
             difficulty: savedGame?.difficulty,
-            staticPrefixEnd: providerOpts.staticPrefixEnd ?? null,
+            staticPrefixEnd: limited.staticPrefixEnd,
         });
         // The lead goes in front of everything, so the shared boundary moves by as much.
         const lead = led.systemPrompt.length - systemPrompt.length;
@@ -5731,7 +5734,8 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
     // A batched task opens with the difficulty's priority line like any other (callAI).
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
-        const led = withDifficultyPriority({ systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd });
+        const limited = withGenerationLimits({ systemPrompt, taskKey, world: await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), staticPrefixEnd });
+        const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
         systemPrompt = led.systemPrompt;
         staticPrefixEnd = led.staticPrefixEnd;
     } catch {

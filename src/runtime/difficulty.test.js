@@ -144,6 +144,8 @@ test("the tasks that decide nothing for the player are told nothing of the diffi
     // A chronicle describes recorded history without deciding outcomes.
     "campaignChronicle",
     "projectFinanceReview", "newPerson",
+    // How somebody he describes in the scene maker looks.
+    "makerPerson",
   ].sort());
   for (const taskKey of TASKS_WITHOUT_DIFFICULTY) {
     const led = withDifficultyPriority({ systemPrompt: "The template.", taskKey, difficulty: "impossible", staticPrefixEnd: 5 });
@@ -208,12 +210,12 @@ test("every call the game sends is led in callAI, and a batched one in submitAIB
   const callAI = main.slice(main.indexOf("export async function callAI("), main.indexOf("async function ensurePromptsLoaded()"));
   const led = callAI.indexOf("const led = withDifficultyPriority({");
   assert.ok(led > 0, "callAI leads the prompt");
-  assert.match(callAI.slice(led, led + 400), /taskKey: providerOpts\.taskKey,\s+difficulty: savedGame\?\.difficulty,\s+staticPrefixEnd: providerOpts\.staticPrefixEnd \?\? null,/);
+  assert.match(callAI.slice(led, led + 400), /taskKey: providerOpts\.taskKey,\s+difficulty: savedGame\?\.difficulty,\s+staticPrefixEnd: limited\.staticPrefixEnd,/);
   assert.ok(callAI.includes("providerOpts.staticPrefixEnd = led.staticPrefixEnd;"), "the cacheable prefix moves with it");
   // In front of everything else callAI adds: the language directive goes at the end.
   assert.ok(led < callAI.indexOf("systemPrompt = `${systemPrompt}\\n\\n${directive}`;"));
   const batch = main.slice(main.indexOf("export async function submitAIBatch("), main.indexOf("export function restoreAIBatch("));
-  assert.ok(batch.includes("const led = withDifficultyPriority({ systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd });"));
+  assert.ok(batch.includes("const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });"));
   assert.ok(batch.includes("systemPrompt = led.systemPrompt;"));
   // The advisor and a leader go out through callAI with their task named.
   assert.match(main, /taskKey: "advisor"/);

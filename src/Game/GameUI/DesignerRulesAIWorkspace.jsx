@@ -10,6 +10,8 @@ import {saveTextToDisk} from "../../runtime/saveFile.js";
 import {acceptFor} from "../../runtime/fileAccept.js";
 import {uiString} from "../../runtime/translator.js";
 import {documentOutline} from "../../runtime/documentOutline.js";
+import {generationBlock} from "../../runtime/generationLimits.js";
+import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
 import "./designerRulesAI.css";
 
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
@@ -18,11 +20,18 @@ const RULE_SEGMENT={id:"rules",label:"Scenario-wide guidance",hint:"Describe the
 // skips and the world's other tasks are not sent them.
 const CHAT_RULES={key:"chatRules",label:"Chat-only Rules",description:"Read only by the Advisor and the channels People's settings keep private, after the Simulation Rules. Time skips and every other task never see them."};
 const CHAT_RULE_SEGMENT={id:"rules",label:"The Advisor and private channels",hint:"What only those chats need: how they speak, their commands, their own rules."};
-const sections=[RULES,CHAT_RULES,...PROMPT_EDITOR_SECTIONS];
-// The two documents saved with the world, not passages of the prompt pack.
-const isDocument=section=>section===RULES||section===CHAT_RULES;
+// What the AI can and can't make up, in the player's own words: two fields of the world (runtime/generationLimits.js).
+const LIMITS={key:"generationLimits",label:"What can be generated",description:"Your AI reads these before it makes anything up for this game: events, people, companies, news, messages and scenes. What the player does himself always happens as he wrote it."};
+const LIMIT_SEGMENTS=[{id:"can",field:"canGenerate",label:"Can be generated",hint:"One thing a line, in your own words: startups, street festivals, strange inventions. Anything you don't list is still allowed, unless you write \"only\"."},{id:"cannot",field:"cannotGenerate",label:"Can't be generated",hint:"One thing a line, in your own words: zombies, pandemics, car crashes, anybody called Dave. If both lists name something, this one wins."}];
+// The scene maker's Describe somebody: the preset rules it gives the AI, his to change (SceneMaker/js/page/describe.js).
+const PEOPLE={key:"makerRules",label:"People you describe",description:"The rules your AI is given when you describe somebody in the scene maker and press Generate. Change them as you like."};
+const PEOPLE_SEGMENT={id:"rules",label:"Preset rules",hint:"One rule a line. Your two lists of what can and can't be generated are sent along with these.",preset:PRESET};
+const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,...PROMPT_EDITOR_SECTIONS];
+// The documents saved with the world, not passages of the prompt pack.
+const isDocument=section=>section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE;
+const fieldOf=(section,segment)=>segment.field??section.key;
 const bucket=(tree,section)=>section.type==="root"?tree?.[section.key]??{}:tree?.tasks?.[section.key]??{};
-const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:guidanceSegmentsFor(section.key);
+const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:guidanceSegmentsFor(section.key);
 const buttonClass="oh-ad-back";
 const EMPTY_PACK=Object.freeze({});
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
@@ -115,12 +124,12 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
  useEffect(()=>()=>{transferToken.current=null;},[]);
  const section=sections.find(s=>s.key===sectionKey)??RULES,segments=segmentsFor(section),segment=segments.find(s=>s.id===segmentId)??segments[0];
  const english=bucket(PROMPT_GUIDANCE_DEFAULTS,section),defaults=bucket(localizedGuidanceDefaults(),section),edits=bucket(pack.guidance,section);
- const current=isDocument(section)?form[section.key]??"":typeof edits[segment.id]==="string"?edits[segment.id]:defaults[segment.id]??"";
+ const current=isDocument(section)?(form[fieldOf(section,segment)]||segment.preset)??"":typeof edits[segment.id]==="string"?edits[segment.id]:defaults[segment.id]??"";
  const isEdited=s=>typeof edits[s.id]==="string"&&edits[s.id].trim()!==(defaults[s.id]??"").trim()&&edits[s.id].trim()!==(english[s.id]??"").trim();
- const edited=isDocument(section)?!!current.trim():isEdited(segment);
+ const edited=isDocument(section)?!!String(form[fieldOf(section,segment)]??"").trim():isEdited(segment);
  const over=overLimitEdits(pack.guidance,bypass),limit=isDocument(section)?null:guidanceLimitFor(section.key,segment.id),count=promptCharCount(current);
  const invalid=limit!==null&&!bypass&&count>limit;
- const update=(value,options)=>{if(busy||transferring)return;isDocument(section)?onChange(section.key,value,options):onChange("prompts",patchPromptGuidance(pack,section,segment.id,value),options);};
+ const update=(value,options)=>{if(busy||transferring)return;isDocument(section)?onChange(fieldOf(section,segment),value===segment.preset?"":value,options):onChange("prompts",patchPromptGuidance(pack,section,segment.id,value),options);};
  const choose=s=>{setSectionKey(s.key);setSegmentId(segmentsFor(s)[0].id);};
  const importPack=async event=>{
   const selected=event.target.files?.[0];event.target.value="";
@@ -151,7 +160,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
    </aside>
    <DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>
-     {!isDocument(section)&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":isEdited(s)?" *":""}</button>)}</div>}
+     {segments.length>1&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":(section===LIMITS?String(form[s.field]??"").trim():isEdited(s))?" *":""}</button>)}</div>}
      <div className="oh-rules-passage-heading"><strong>{segment.label}</strong><small>{segment.hint}</small></div>
      {over.length>0&&<div role="alert" className="oh-ad-error">Some prompt passages exceed their limits. Shorten or reset them before saving or exporting.</div>}
     </>}
@@ -159,6 +168,8 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
      {!isDocument(section)&&<div className="oh-rules-actions oh-rules-reset"><button type="button" className={buttonClass} disabled={disabled||typeof edits[segment.id]!=="string"} onClick={()=>update(null)}>Reset to default</button><button type="button" className={buttonClass} disabled={disabled||!segments.some(s=>typeof edits[s.id]==="string")} onClick={()=>onChange("prompts",patchPromptGuidance(pack,section,null,null))}>Reset every passage in this section</button></div>}
     </>}/>
    <aside className="oh-context-inspector oh-rules-inspector">
+    {section===LIMITS&&<section className="oh-world-tools"><strong>Exactly what is sent</strong><p>This is the whole of it, word for word, in front of each request that makes something up. The words around your lists only tell the AI how to use them.</p>{generationBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{generationBlock(form)}</pre>:<p>Both lists are empty, so nothing is sent.</p>}<p>Keep them short: they go with every one of those requests. The AI debug console shows every request in full.</p></section>}
+    {section===PEOPLE&&<section className="oh-world-tools"><strong>What else is sent</strong><p>{ALWAYS.join(" ")}</p><p>That is the only fixed rule. The rest is the lists to choose from: sliders, hair, clothes and colours. Press "See the rules it's given" beside Generate in the scene maker to read all of it.</p><button type="button" className={buttonClass} disabled={disabled||!form.makerRules} onClick={()=>update("")}>Reset to default</button></section>}
     <WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>
     <section className="oh-world-tools oh-rules-contract"><strong>Application-owned contracts</strong><p>Only author guidance is editable. Technical prompts, output schemas and map rules stay current with the app. Each editable passage has its existing native character limit.</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>
     <section className="oh-world-tools"><strong>Prompt pack</strong><p>Import or export editable guidance only. The Simulation Rules and Chat-only Rules are saved with the world, not in this pack.</p><button type="button" className={buttonClass} disabled={disabled||over.length>0} onClick={exportPack}>Export all prompts</button><button type="button" className={buttonClass} disabled={disabled} onClick={()=>file.current?.click()}>Import all prompts</button><input ref={file} type="file" hidden accept={acceptFor(".json,application/json")} onChange={importPack}/>

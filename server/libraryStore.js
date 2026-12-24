@@ -598,6 +598,10 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "simulationRules",
   // Rules only the Advisor and the private channels read (AI/promptContext.js chatOnlyRules).
   "chatRules",
+  // What the AI can and can't make up, in the player's own words (runtime/generationLimits.js).
+  "canGenerate",
+  "cannotGenerate",
+  "makerRules",
   "startingTimelineText",
   "startingStatBaselines",
   // The scenario's pre-history (src/runtime/scenarioPrehistory.js): applied by

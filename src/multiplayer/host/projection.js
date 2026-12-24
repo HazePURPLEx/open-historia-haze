@@ -132,6 +132,10 @@ export const PUBLIC_WORLD_KEYS = Object.freeze([
 export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   // The scenario's chat-only rules: the host's Advisor and private channels read them, no other view.
   "chatRules",
+  // What can and can't be generated: read by the host's own requests alone.
+  "canGenerate",
+  "cannotGenerate",
+  "makerRules",
   // Native event cards: one player's private choices and memories (runtime/nativeEvents; refused in a shared game).
   "nativeEvents",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",
