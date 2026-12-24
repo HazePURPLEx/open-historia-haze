@@ -1023,6 +1023,9 @@ const RequestsTodayCaption = () => {
     );
 };
 
+// (A skip further down the list asks at the top of it: brought to where he can see it, or his press seems to do nothing.)
+const bringIntoView = (node) => node?.scrollIntoView?.({ block: "nearest" });
+
 const JumpNode = ({ isLoading, opt, onJump }) => {
     const [hovered, setHovered] = useState(false);
 
@@ -1694,7 +1697,7 @@ const TimelineSkipPanel = ({
         ) : (
         <>
         {asking && !blocked && (
-            <div role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
+            <div ref={bringIntoView} role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
             <div style={{ fontWeight: 700 }}>You have a plan first</div>
             <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}{meeting.time ? `, ${timeLabel(meeting.time)}` : ""}</div>
             <div>Skipping past it lets the AI play it for you.</div>

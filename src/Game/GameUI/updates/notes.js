@@ -188,6 +188,7 @@ const NEW_UPDATES = [
       items: [
         "Every window opens sooner. You and Power open in half the time or less.",
         "Opening a game takes about a fifth less.",
+        "When you skip past somebody you are meeting, the game's question about it comes into sight. It could be off the top of the list, so the skip seemed to do nothing.",
         "The game's own part of a time skip takes about a quarter less. How long your AI takes to write is up to your AI.",
       ],
     }],
