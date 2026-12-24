@@ -10,8 +10,9 @@ import { readWorldState } from "../../runtime/gameState.js";
 import { peopleOfHisLife } from "../../runtime/phoneTexts.js";
 import { makerReach } from "../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { wearIn, wideView } from "../../runtime/smallScenes.js";
 
-const BASE = "/scene-maker/assets/";
+const BASE = "/scene-maker/assets/", VEIL = 320;
 export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living" }) => {
   const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
@@ -37,22 +38,34 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
   return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window, and the rain outside" : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
 };
 
-// The small moving picture beside the story (runtime/smallScenes.js says which): fetched once the screen is open, drawn thirty times a second, given back when
-// it shuts. Where 3D can't run there is none, and the screen is as it was.
+// The small moving picture (runtime/smallScenes.js says which), across the top of the scene screen: fetched once the screen is open, drawn thirty times a
+// second at the size it is shown, given back when it shuts. Where 3D can't run there is none, and the screen has a plain top.
 export const SmallPicture = ({ picture, him = null, her = null }) => {
   const box = React.useRef(null), small = React.useRef(null), [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
-  const people = JSON.stringify([him, her]), first = React.useRef(people);
+  const people = JSON.stringify([him, her]), first = React.useRef(people), shown = React.useRef(picture); shown.current = picture;
+  const dressed = (key, both) => { const [one, two] = JSON.parse(both); return { him: wearIn(key, "him", one), her: wearIn(key, "her", two) }; };
   React.useEffect(() => {
-    let gone = false; const canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block"; box.current.append(canvas); const [one, two] = JSON.parse(first.current);
-    (async () => { const { openSmall } = await import("../../SceneMaker/js/small/index.js"); if (gone) return; const made = await openSmall(canvas, { base: BASE, still: reduceMotionEnabled(), people: { him: one || {}, her: two || {} } }); if (gone) { made.dispose(); return; } small.current = made; setState("ready"); })().catch((error) => { console.warn("The scene's small picture can't be shown here.", error); if (!gone) setState("none"); });
-    return () => { gone = true; small.current?.dispose(); small.current = null; canvas.remove(); };
+    let gone = false, wide = null; const canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block"; box.current.append(canvas); const still = reduceMotionEnabled();
+    (async () => {
+      const { openSmall } = await import("../../SceneMaker/js/small/index.js"); if (gone) return; const made = await openSmall(canvas, { base: BASE, still, people: dressed(shown.current, first.current) }); if (gone) { made.dispose(); return; }
+      // Seen from where it suits a picture of this shape, whenever the window changes too.
+      made.look = () => { const at = made.list.find((one) => one.key === made.key); if (!at) return; made.stage.lookAt(...wideView(at.key, at.view, canvas.clientWidth / Math.max(1, canvas.clientHeight))); made.stage.snap(); if (still) made.step(0); };
+      wide = globalThis.ResizeObserver ? new ResizeObserver(() => made.look()) : null; wide?.observe(canvas); small.current = made; setState("ready");
+    })().catch((error) => { console.warn("The scene's small picture can't be shown here.", error); if (!gone) setState("none"); });
+    return () => { gone = true; wide?.disconnect(); small.current?.dispose(); small.current = null; canvas.remove(); };
   }, []);
+  // From one picture to the next behind a plain veil that comes and goes softly: they change what they wear on the way.
   React.useEffect(() => {
-    const made = small.current; if (state !== "ready" || !made) return; if (first.current !== people) { first.current = people; const [one, two] = JSON.parse(people); made.people({ him: one || {}, her: two || {} }); }
-    void made.show(picture).catch((error) => console.warn("That picture can't be shown.", error)).finally(() => setThere(true));
+    const made = small.current; if (state !== "ready" || !made) return undefined; first.current = people; let left = false; const soft = there && !reduceMotionEnabled(); setThere(false);
+    const timer = setTimeout(() => {
+      if (left) return; made.people(dressed(picture, people));
+      void made.show(picture).then((done) => { if (done) made.look(); }).catch((error) => console.warn("That picture can't be shown.", error)).finally(() => { if (!left) setThere(true); });
+    }, soft ? VEIL : 0);
+    return () => { left = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `there` is what the veil was as the picture changed, never a reason to change it
   }, [state, picture, people]);
   if (state === "none") return null;
-  return <div className="oh-scene-stage" role="img" aria-label="A small moving picture of the scene" data-picture={picture} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+  return <div className="oh-scene-stage" role="img" aria-label="A small moving picture of the scene" data-picture={picture} data-loading={!there || undefined}><div ref={box} /><span className="veil" data-gone={there || undefined}>{state === "loading" ? "Getting the room ready…" : ""}</span></div>;
 };
 
 // The maker itself, over everything, opened from the scene screen.

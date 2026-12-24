@@ -145,6 +145,21 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (4) **What a night's row in the log may carry** (household.js keeps these and drops anything else): `fill` (0 to 100, how full she was when it ended; 0 is written, no `fill` at all means "as today") and `older: true` (an older woman's, two towards his next stage however the stages are counted; with several, on the older one's row).
 - (4) **Undo** puts `world.sceneKeeps` back whole with the night's own entry; it is private to him in a shared game, and moves with a woman who is renamed.
 - (4) **Held back** counts for his best by `how.held`, or a move that starts "Hold back": once a beat.
+
+- (2) **How far the AI may move a bar: not at all.** The number the answer gives for one is not read (sceneNight.js). It can still have her stop, say no, pause or talk, and then no bar moves; and his own words can finish him.
+- (2) **A scene starts** at tease and steady, with no position picked, as on the page he approved. The old words: slow is gentle, intense is hard.
+- (2) **`asked` keeps the pace and protection only**, as before; closeness and position are in `how` and in the night's own line. The story so far is told his moves without their brackets, which is where the room for the voices came from.
+- (2) **His own words that take them to another position** (the answer names one, and he hasn't just picked one) take the setting with them.
+- (2) **She asks him to slow down, and he does:** where her turn is "slows" and he has it at hard or rough, the beat is played at steady and the setting shows it. Written again, it is asked for as he had it.
+- (2) **Somebody new to it, or not used to him yet** (B-63: experience "none" and no night with him, or used to him under 40) slows a rough start: hard or rough, or a button that says so, in the first three beats of contact.
+- (2) **Worn out** (B-63): she rests till her stamina is 40 again, two beats or so. Resting gives her 15 a beat.
+- (2) **An older woman leads** as soon as it has been two beats since she last did.
+- (2) **Guilty:** the night's first turn is hers, to talk. No contact in that beat, and it goes on from there.
+- (2) **How drawn to him she is** is his looks and Magnetism, and what their nights have added (`drawn`). How many nights and how the last one went used to move it as well: gone, or it would have moved more than what is shown.
+- (2) **A shower** is their time together: no contact, no bar.
+- (2) **Last night's in her counts tonight too:** the chance on her night goes by the whole bar as it is shown, not by tonight's part of it.
+- (2) **The write-up comes after the night is saved.** It holds nothing up: he can start another scene meanwhile. If he undoes the night before it arrives, it is dropped. If it fails or he leaves, the plain card stands.
+- (2) **A voice's line** is 160 letters at most, two a beat, and only from a voice the Bedroom has, by its exact name.
 **The engine (1).** All of it is in `SUMS`, at the top of `sceneNight.js`, or said beside it.
 
 - **Tuned:** her `base` is 8.5. Her pace counts 0.85, 1, 1.1, 1.2 (his .6 to 1.6): with his numbers a rough night beat one that found what she loves. Each time after her first tonight takes a quarter longer, as his rounds do: without it she finished three or four times to his one.
@@ -182,6 +197,13 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (2) **Last night's in her counts tonight too:** the chance on her night goes by the whole bar as it is shown, not by tonight's part of it.
 - (2) **The write-up comes after the night is saved.** It holds nothing up: he can start another scene meanwhile. If he undoes the night before it arrives, it is dropped. If it fails or he leaves, the plain card stands.
 - (2) **A voice's line** is 160 letters at most, two a beat, and only from a voice the Bedroom has, by its exact name.
+- (3) **What shows on the right** goes by the bar: the edge is his bar at 100; from a finish of his it is Afterwards; where she peaks and he hasn't, the step above says The peak and he carries on as he was. Take her to bed opens Together with "Choose a position" lit, as no position is picked for him.
+- (3) **Before they are together** the first moves are on top, as on his page, with today's Pace, Hold back, the two harder buttons and what fits now still under them, since they are there from the first beat today. The positions, his size and the rest work from the start too: his page had them greyed until Together, which would be a new limit.
+- (3) **At the peak** End scene, Cancel, Back to chat, his own typing box and Stop here stay beside Hold back and Let go. Where he finishes is asked only there (it used to be offered from 85).
+- (3) **The voices** at the peak: his opens Let go, hers is Hold back, as on his page. Everywhere else a press sends "Follow <its name>: <its line>". His is called by its card, hers "Her voice".
+- (3) **Protection** is None, Condom or Pill. A condom is the night's own; the pill is her own record, the one on her page, and stays from one night to the next.
+- (3) **The picture** is seen from nearer when it is wide. Lying under the covers together they wear what the others in bed do; on the edge of the bed there are no covers, so only the top half is off (he keeps his jeans, she a bra and hers). A change of picture goes behind a plain veil for a third of a second.
+- (3) **The ending** stays until he presses Done, and he can press it before the write-up is there. The cells, where they show, are over it first and go by themselves or by Skip.
 
 ## Asked for
 
@@ -190,6 +212,13 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (4 asks 1) `bedroom.js` normalizePractice to keep `favours` ("him", "her", "both"): the Bedroom's page has the choice already, and it is dropped until then.
 - (4 asks 1 or 2, whichever writes the night's end) `fill` and `older` on each woman's row of the night, by the names above, beside `came`.
 - (4 asks 1) one function that says how a woman stands on a day between nights (her fill after draining, how last time left her and whether that was the last night she had, what is found out), from `sceneKeeps` alone, for her page to show the same numbers as the screen.
+- (2 asks 4) `advisor.jsx`: don't send the pending summary to the chat by itself while `sceneBusy === "end"` (one condition in the effect on `pendingSceneCompletion`, and `sceneBusy` among what it watches). The night is saved with a plain card first and the written one takes its place under the same id, so without it the plain card shows in the chat for as long as the AI writes. And clear it (`flushSceneCompletion`) only where its `at` is the one sent, not its id alone, so a written card is never cleared unsent.
+- (2 asks 4) `theNight.test.js`: its pretend write-up reads `store.world.scene.with`, but the scene is off the world by then, so every write-up there fails quietly. Take the names from the request or the test.
+- (2 asks 3) `playSceneBeat({ move, how: { closeness, pace, position, whom, gift }, protection })`. Leave out of `how` what he hasn't touched. Let go is `Finish: <the practice's name>`, the shower is `Take a shower together`, and Hold back, Slow down, Speed up and the gift's own words are read from the move. A beat has `voices: [{ by, text }]`, and `runOfScene` gives closeness, pace and position.
+- (2 asks 3) Nothing may end the night by itself: `NIGHT_OVER` and what sends it go (`nightLimit().over` is always false now).
+- (2 asks 3) The end's card has it all in `completion.scene.ends[name]` (sceneNight.js nightEnds: after, why, from, to, fill, risk). `endScene({ onCounted })` is called with the card once everything is saved, before the write-up.
+- (2 asks 1) `olderThanHim` (sceneNight.js) and `isOlder` (sceneDrive.js) are the same rule: use mine, as yours can't be imported here without going round in a circle.
+- (2 asks 1) What last night left her with stops counting once a night a time skip told has come since: `leftWith` (afterHim.js) says so. The tension and hooked's start read `keep.after` by itself.
 - (1 asks 2) `scene.js`: keep `how` on a beat with `howOf` and the scene's `closeness`, `pace`, `position` with `closenessOf`, `paceOf`, all from `nightSums.js` (import sceneNight.js there and it goes round in a circle).
 - (1 asks 2) `gameplay.js`: `nightAhead(world, scene, { asked, how, date, turn })` with her turn, `ahead.line` in place of `barsText`, `withNight(answered, ahead, { world, scene, date })` in place of both `withBarsPushed` and `withBarsHeld` (it leaves a beat without contact alone by itself), and `spotText(scene, household, move, { closeness: ahead.how.closeness })`. His finishing no longer ends the night.
 - (1 asks 2) the night's end: `nightEnds` for the last screen, before `nightKeeps`; `nightKeeps` once, after the night is filed, beside `withNightCame`. It writes `fill` and `older` on the rows.
@@ -204,3 +233,5 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (2 asks 3) The end's card has it all in `completion.scene.ends[name]` (sceneNight.js nightEnds: after, why, from, to, fill, risk). `endScene({ onCounted })` is called with the card once everything is saved, before the write-up.
 - (2 asks 1) `olderThanHim` (sceneNight.js) and `isOlder` (sceneDrive.js) are the same rule: use mine, as yours can't be imported here without going round in a circle.
 - (2 asks 1) What last night left her with stops counting once a night a time skip told has come since: `leftWith` (afterHim.js) says so. The tension and hooked's start read `keep.after` by itself.
+- (3 asks 4) `advisor.jsx`: give the ending what is being written, `<SceneEnding text={sceneDraft.text} … />` (it works without: the write-up comes in whole when it is saved). And `setSceneHidden(false)` in `finishScene` is fine as it is.
+- (3 asks 2) the voices on the edge (his bar at 100): have his want to let go and hers ask him to wait, as that is what pressing them does there.
