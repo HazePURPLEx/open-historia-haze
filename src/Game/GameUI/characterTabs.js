@@ -8,7 +8,8 @@ import { usesPhoneForChats } from "./hudDock.js";
 import { POLITICS_GROUP, POLITICS_TABS } from "./politics/model.js";
 import { openPlan } from "./plan/plan.js";
 import { openPower } from "./power/openPower.js";
-export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["ledger", "Warlord"], ["shadow", "Architect"], ["paragon", "Paragon"], ["years", "Years to come"], ["identities", "Identities"], ["settings", "Settings"], ...POLITICS_TABS];
+import { openScience } from "./science/openScience.js";
+export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["powers", "Powers"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["ledger", "Warlord"], ["shadow", "Architect"], ["paragon", "Paragon"], ["years", "Years to come"], ["identities", "Identities"], ["settings", "Settings"], ...POLITICS_TABS];
 // The windows those pages are on (docs/integration/one-look/plan.md: "You" and "Business" on the bar, each on the one window), as { "<window>": [its
 // name, [[page, name, [the pages of the sheet on it, the first first]]]] }. A page of more than one has them along its top.
 export const WINDOWS = Object.freeze({
@@ -18,7 +19,7 @@ export const WINDOWS = Object.freeze({
     POLITICS_GROUP, ["settings", "Settings", ["settings"]],
   ]],
   business: ["Business", [
-    ["companies", "Your companies", ["corporation", "ventures"]], ["market", "The market", ["market"]], ["money", "Money", ["wealth"]], ["deals", "Deals", ["deals", "investors"]], ["press", "Press", ["press"]], ["making", "What you make", ["workshop", "robots"]],
+    ["companies", "Your companies", ["corporation", "ventures"]], ["market", "The market", ["market"]], ["money", "Money", ["wealth"]], ["deals", "Deals", ["deals", "investors"]], ["press", "Press", ["press"]],
   ]],
 });
 // Where a page of the sheet is: { screen, page, tabs }, the You window's first for one that is nowhere.
@@ -27,7 +28,7 @@ export const placeOfTab = (tab) => {
   return { screen: "you", page: "overview", tabs: ["overview"] };
 };
 // Where a link to a page of the sheet leads, by any name it has had (window/trail.js): with a Back, as openCharacterTab has none.
-export const spotOfTab = (tab) => (Object.hasOwn(TO_PLAN, tab) ? { screen: "plan", tab: TO_PLAN[tab] } : { screen: placeOfTab(tab).screen, tab });
+export const spotOfTab = (tab) => (Object.hasOwn(TO_PLAN, tab) ? { screen: "plan", tab: TO_PLAN[tab] } : TO_SCIENCE.includes(tab) ? { screen: "science", tab } : { screen: placeOfTab(tab).screen, tab });
 // Each Mirror with a page of her own (sophieTab.jsx MirrorTab) has a tab by her form, named by her first name. A
 // page asked for by its old name opens the Paragon's.
 export const mirrorFormOf = (tab) => (String(tab).startsWith("hers-") ? String(tab).slice(5) : "");
@@ -42,11 +43,14 @@ const TO_POWER = Object.freeze({ politics: "standing", career: "standing", netwo
 export const powerTabOf = (tab, world) => (usesPhoneForChats(world) && Object.hasOwn(TO_POWER, tab) ? TO_POWER[tab] : "");
 // And his days, his storylines and what he has settled, to Plan.
 const TO_PLAN = Object.freeze({ schedule: "days", storylines: "promised", decisions: "promised" });
+// And his workshop and his robots, to Science.
+const TO_SCIENCE = Object.freeze(["workshop", "robots"]);
 // `one`: a company of the Business window by its key (business/model.js), for its own page.
 export const openCharacterTab = (tab, one = "") => {
   const onPower = powerTabOf(tab, getRuntimeValue("world"));
   if (onPower) { openPower({ tab: onPower }); return; }
   if (Object.hasOwn(TO_PLAN, tab)) { openPlan(TO_PLAN[tab]); return; }
+  if (TO_SCIENCE.includes(tab)) { openScience(tab); return; }
   wanted = { tab: tab === "hers" ? "hers-paragon" : TABS.some(([key]) => key === tab) ? tab : "overview", one };
   window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: placeOfTab(wanted.tab).screen } }));
   window.dispatchEvent(new Event(EVENT));

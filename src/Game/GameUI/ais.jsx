@@ -4,6 +4,7 @@
 import React from "react";
 import { AI_JOBS, AI_PERMISSIONS, AI_POWER, AI_SPECIALTIES, AI_TIERS, SPECIALTY_ROLE, TIER_RATING, aisAtWork, aisOf, withAi, withNewAi, withoutAi } from "../../runtime/ais.js";
 import { normalizeVentures } from "../../runtime/ventures.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { researchForecast } from "../../runtime/capabilities.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { card as kitCard, field as kitField, pill as kitPill, soft } from "./window/kit.js";
@@ -14,6 +15,7 @@ const selectScience = (world) => world?.science ?? null;
 const selectPerson = (world) => world?.person ?? null;
 const selectGame = (game) => game ?? null;
 
+const daySaid = (date) => (date && formatGameDateReadable(date, "D MMM YYYY")) || date;
 const card = { ...kitCard, display: "grid", gap: "0.5rem" };
 const field = { ...kitField, width: "auto", minWidth: 0 };
 const pill = kitPill();
@@ -102,7 +104,7 @@ const ResearchForecast = ({ sheet }) => {
     <div style={{ ...card, marginTop: "0.6rem" }}>
       <strong style={{ fontSize: "1rem" }}>What your AIs do for your research</strong>
       {faster.map((one) => (
-        <div key={one.tech} data-no-translate style={soft}>{`${one.tech}: done ${one.boosted.date} instead of ${one.ordinary.date}${one.skip ? `, ${Math.round(one.skip)}% already understood` : ""}.`}</div>
+        <div key={one.tech} data-no-translate style={soft}>{`${one.tech}: done ${daySaid(one.boosted.date)} instead of ${daySaid(one.ordinary.date)}${one.skip ? `, ${Math.round(one.skip)}% already understood` : ""}.`}</div>
       ))}
     </div>
   );

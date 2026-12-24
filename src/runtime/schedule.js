@@ -24,6 +24,7 @@ import { normalizeBusinessRecap } from "./recapShape.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, scheduleOf } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
+import { withTechOnStat } from "./techAtWork.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work", "routine"]);
 export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, plans: 300 });
@@ -796,7 +797,8 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
     if (!sessions || !month) continue;
     for (const build of buildsOf(entry.builds)) {
       const key = progressKey(world, build.stat);
-      progress[key] = (progress[key] || 0) + (build.change * sessions) / month;
+      // (With what he has found of training, of people and of staying hidden: techAtWork.js.)
+      progress[key] = (progress[key] || 0) + withTechOnStat(world, personStatRow(world?.person, build.stat), (build.change * sessions) / month);
     }
   }
   let next = world;

@@ -20,6 +20,7 @@ import { fortuneOf, holderFirmOf, normalizeCharacter, withGroupWorths, withMoney
 import { EARNING_STAGES, companyVentures, normalizeVentures, ownerOf, payerOf, venturesOwners, ventureWorth } from "./ventures.js";
 import { personStatValue } from "./person.js";
 import { resolveBusinessOffer } from "./businessOffers.js";
+import { techAtWork } from "./techAtWork.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -110,7 +111,8 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
   const { offers, floats, seeking } = kept(world);
   const open = (name) => offers.some((offer) => offer.status === "offered" && fold(offer.what) === fold(name) && !(offer.until && diffGameDays(offer.until, to) > 0));
   const sought = (name) => seeking.some((one) => fold(one) === fold(name));
-  const known = 1 + fame(world) / 50;
+  // (More from each with what he has found of investing: techAtWork.js.)
+  const known = 1 + fame(world) / 50, more = techAtWork(world, { date: from }).offers;
   const coming = [];
   const add = (kind, what, every, hot, build) => {
     const seed = `${from}|${kind}|${fold(what)}`;
@@ -125,13 +127,13 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
     const hot = Math.max(0, ...companyVentures(world.ventures, company.name).map((venture) => Number(venture.buzz) || 0));
     add("slice", company.name, sought(company.name) ? 10 : 50, hot, (roll) => {
       const percent = Math.min(company.stake, (company.value < 1e6 ? 10 : 5) + 5 * Math.floor(roll("part") * (company.value < 2e7 ? 3 : 2)));
-      return { percent, money: nice(((company.value * percent) / 100) * (0.85 + roll("price") * 0.5 + hot * 0.1)) };
+      return { percent, money: nice(((company.value * percent) / 100) * (0.85 + roll("price") * 0.5 + hot * 0.1) * more) };
     });
   }
   for (const venture of hisVentures(world, leader)) {
     const worth = ventureWorth(venture, from);
     const hot = Math.max(0, Number(venture.buzz) || 0);
-    if (worth >= WHOLE_FROM) add("whole", venture.name, sought(venture.name) ? 20 : 120, hot, (roll) => ({ percent: 100, money: nice(worth * (0.9 + roll("price") * 0.8 + hot * 0.2)) }));
+    if (worth >= WHOLE_FROM) add("whole", venture.name, sought(venture.name) ? 20 : 120, hot, (roll) => ({ percent: 100, money: nice(worth * (0.9 + roll("price") * 0.8 + hot * 0.2) * more) }));
   }
   // One of each at the most, the first to come.
   return ["slice", "whole"].flatMap((kind) => coming.filter((offer) => offer.kind === kind).sort((a, b) => a.day - b.day).slice(0, 1)).map(({ day: _day, ...offer }) => offer);

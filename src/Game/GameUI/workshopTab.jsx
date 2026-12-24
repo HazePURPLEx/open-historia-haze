@@ -3,13 +3,16 @@
 // the game, improved mark by mark, and made into a product to sell on the Ventures tab. Each change is the Advisor's own
 // record line (character.js `build`), so the money moves as it does for one.
 
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { Link } from "./window/Link.jsx";
 import { ShowOff } from "./press.jsx";
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
-import { BUILD_SIZES, COUNT_MOST, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
+import { BUILD_SIZES, COUNT_MOST, buildTakes, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
 import { withVenture } from "../../runtime/ventures.js";
+import { techAtWork } from "../../runtime/techAtWork.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { card, field, pill as kitPill, soft } from "./window/kit.js";
 
 const button = kitPill();
@@ -17,6 +20,7 @@ const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
+const selectKnown = (world) => { const { workshop, parts } = techAtWork(world); return { workshop, parts }; };
 export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
   const [showing, setShowing] = useState("");
   const [draft, setDraft] = useState({ name: "", does: "", size: "robot", quantity: "1" });
@@ -29,7 +33,9 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   const taken = builds.some((build) => build.name.toLowerCase() === draft.name.trim().toLowerCase());
   // So many of one design are a squad (runtime/workers.js), their parts paid for each.
   const many = Math.max(1, Math.min(COUNT_MOST, Math.trunc(Number(draft.quantity)) || 1));
-  const cost = buildTerms(draft.size).cost * many;
+  // (Faster and cheaper with what he has discovered: runtime/techAtWork.js.)
+  const known = useRuntimeState("world", selectKnown);
+  const cost = buildTerms(draft.size, known).cost * many;
   const start = async (event) => {
     event.preventDefault();
     // i18n-ignore: a record line or command, read by the game.
@@ -55,12 +61,12 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   return (
     <>
       <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
-        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else in your Possessions.</div>
+        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else among your Things.</div>
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
           <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, maxWidth: "100%", width: "auto" }}>
-            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${size.takes}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
+            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${buildTakes(key, known)}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
           </select>
           <label style={{ ...soft, alignItems: "center", display: "inline-flex", gap: "0.35rem" }}><span>How many</span>
             <input type="number" min="1" max={COUNT_MOST} inputMode="numeric" value={draft.quantity} onChange={(event) => setDraft((now) => ({ ...now, quantity: event.target.value }))} style={{ ...field, width: "5rem" }} /></label>
@@ -72,12 +78,12 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
       {note ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.5rem" }}>{note}</div> : null}
       {made.length === 0 ? <div style={soft}>Nothing built yet.</div> : null}
       {made.map((build) => {
-        const each = buildTerms(build.size, { next: true }), next = { ...each, cost: each.cost * countOf(build) };
+        const each = buildTerms(build.size, { next: true, ...known }), next = { ...each, cost: each.cost * countOf(build) };
         return (
           <div key={build.id} data-oh-build={build.name} style={card}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
               <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{buildTitle(build)}{countOf(build) > 1 ? ` ×${countOf(build)}` : ""}</span>
-              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${build.ready}` : "Ready"}</span>
+              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${formatGameDateReadable(build.ready, "D MMM") || build.ready}` : "Ready"}</span>
             </div>
             <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{build.does}</div>
             {build.status === "ready" && !locked ? (better.id === build.id ? (

@@ -29,7 +29,6 @@ import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { MapBack } from "./window/MapBack.jsx";
-import { openPlan } from "./plan/plan.js";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
@@ -40,6 +39,8 @@ import { MAP_CARD_OPENED, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "../../runti
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, WAR_ROOM_BUTTON_REM, useDockGeometry, usesPhoneForChats } from "./hudDock.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { openPower } from "./power/openPower.js";
+import { openPlan } from "./plan/plan.js";
+import { openScience } from "./science/openScience.js";
 import { showEveryTroop } from "../Map/troopDetail.js";
 import { dismissRegionPopup } from "../Selection/Regions.jsx";
 import { dismissUnitPopup } from "../Selection/Units.jsx";
@@ -423,7 +424,8 @@ const Main = ({
   const playedCountry = useRuntimeState("game", selectPlayedCountry);
   const flat = useFlatMap();
   // In his kind of game a country is on its card on the map and on the Power screen, and what the flag button opened is there.
-  const powered = useRuntimeState("world", usesPhoneForChats) && flat.can;
+  // (Where his Actions are on Plan and his Projects on Science: hudDock.js.)
+  const joined = useRuntimeState("world", usesPhoneForChats), powered = joined && flat.can;
   const playerActorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
   const liveGameDate = useRuntimeState("game", selectPlayedDate);
   const liveGameStartDate = useRuntimeState("game", selectPlayedStartDate);
@@ -883,11 +885,11 @@ const Main = ({
     const openFinance=()=>{
       if(!gameEntered||mainMenuOpen||sharedRole||!activeGame?.id||!playedCountry)return;
       setActionsTab({tab:"projects",finance:true,campaignId:activeGame.id,country:playedCountry,actorEpoch:playerActorEpoch});
-      setActiveBottomPanel("actions");
+      if(joined)openScience("projects");else setActiveBottomPanel("actions");
     };
     window.addEventListener("oh:open-government-finances",openFinance);
     return ()=>window.removeEventListener("oh:open-government-finances",openFinance);
-  },[gameEntered,mainMenuOpen,sharedRole,activeGame?.id,playedCountry,playerActorEpoch]);
+  },[gameEntered,mainMenuOpen,sharedRole,activeGame?.id,playedCountry,playerActorEpoch,joined]);
 
   useEffect(() => {
     const openCountryStats = (event) => {
@@ -915,15 +917,12 @@ const Main = ({
       }
       // (The map is under them all: window/openSpot.js. On a phone the drawers are over the whole of it too.)
       if (panel === "map") { setActiveBottomPanel(null); if (isMobile) { setIsAdvisorOpen(false); setIsCountryOpen(false); } return; }
-      // (Projects, from Plan's Actions: the panel they have always been in.)
-      if (panel === "projects") { setActionsTab({ tab: "projects" }); setActiveBottomPanel("actions"); return; }
-      if (!["you", "people", "business", "plan", "power"].includes(panel)) return;
+      if (!["you", "people", "business", "plan", "power", "science"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);
     return () => window.removeEventListener("oh:open-panel", openPanel);
   }, [isMobile]);
-  const onBar = useRuntimeState("world", usesPhoneForChats);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
   useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
@@ -1000,7 +999,7 @@ const Main = ({
               embeddedHost={forceHost}
             />
             {/* (Played as one person, it is on the bar: chat.jsx Toolbar.) */}
-            {!onBar && <AdvisorButton
+            {!joined && <AdvisorButton
               isAdvisorOpen={isAdvisorOpen}
               isMobile={isMobile}
               dockStyle={advisorDockStyle}
@@ -1038,8 +1037,8 @@ const Main = ({
             onResizeEnd={handleAdvisorResizeEnd}
             // A phone's advisor covers the screen, so it steps aside for the
             // panel it opens.
-            onOpenActions={() => { if (onBar) openPlan("actions"); else { setActionsTab({ tab: "actions" }); setActiveBottomPanel("actions"); } if (isMobile) setIsAdvisorOpen(false); }}
-            onOpenProjects={() => { setActionsTab({ tab: "projects" }); setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenActions={() => { setActionsTab({ tab: "actions" }); if (joined) openPlan("actions"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenProjects={() => { setActionsTab({ tab: "projects" }); if (joined) openScience("projects"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
             requestedPrompt={pendingAdvisorPrompt}
             onConsumeRequest={() => setPendingAdvisorPrompt("")}
           />

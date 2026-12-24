@@ -91,7 +91,7 @@ test("the Inner Circle and the Household are one screen, on the one window, on a
   const screen = read("./PeopleScreen.jsx"), dock = read("../hudDock.js"), bar = read("../chat.jsx");
   assert.match(screen, /<OneWindow /);
   for (const [key] of TABS) assert.ok(screen.includes(`"${key}"`) || key === "settings", key);
-  assert.match(dock, /people: mobile \? power : /);
+  assert.match(dock, /if \(power\) return \{ launchers: \["advisor", "social", \.\.\.BAR_SCREENS\]/);
   assert.match(bar, /activePanel === "people" && <PeopleScreen /);
   assert.match(bar, /activePanel === "plan" && <PlanScreen /);
   for (const file of ["./people.css", "../window/window.css", "../window/kit.js"]) assert.doesNotMatch(read(file), /gradient\(/, file);

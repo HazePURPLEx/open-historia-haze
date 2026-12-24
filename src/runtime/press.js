@@ -14,7 +14,7 @@
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { personStatValue, withPersonStat } from "./person.js";
+import { movePersonStat, personStatValue } from "./person.js";
 import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { buildTitle, productOf } from "./workshopRecords.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
@@ -274,12 +274,12 @@ export const settlePress = (world, to, { before = world, player = "" } = {}) => 
     const joined = app && (users || buzz) ? withJoined(next.ventures, app.id, users, { buzz, date: to }) : null;
     if (joined) next = { ...next, ventures: joined.ventures };
     const now = personStatValue(next, PROFILE);
-    const raised = fame > 0 && now !== null ? withPersonStat(next, PROFILE, Number(now) + fame) : null;
+    const raised = fame > 0 && now !== null ? movePersonStat(next, PROFILE, fame) : null;
     if (raised?.stat) next = raised.world;
     const rose = raised?.stat ? Math.round(raised.after - raised.before) : 0;
     // A party brings him people to know, where his life keeps count of them.
     const knows = connections ? personStatValue(next, "Connections") : null;
-    if (knows !== null) { const met = withPersonStat(next, "Connections", Number(knows) + connections); if (met.stat) next = met.world; }
+    if (knows !== null) { const met = movePersonStat(next, "Connections", connections); if (met.stat) next = met.world; }
     next = withPress(next, pressOf(next).map((one) => (one.id === entry.id ? { ...one, status: "out", verdict, users: joined?.gained || 0, fame: rose } : one)));
     notes.push(`${pressTitle(entry)} ${wentSaid(entry, verdict)}${joined?.gained ? `, ${joined.gained > 0 ? "+" : ""}${count(joined.gained)} for ${app.name}` : ""}${rose ? `, ${PROFILE} +${rose}` : ""}`);
   }

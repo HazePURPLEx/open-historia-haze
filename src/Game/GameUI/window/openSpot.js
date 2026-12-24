@@ -5,6 +5,7 @@ import { openCharacterTab } from "../characterTabs.js";
 import { openPeople, openPhoneAt } from "../personOpen.js";
 import { openPlan } from "../plan/plan.js";
 import { openPower } from "../power/openPower.js";
+import { openScience } from "../science/openScience.js";
 import { showEventOnTimeline } from "../turnReveal.js";
 import { onTheMap, showOnMap } from "../../PoliticalMap/store.js";
 import { setDoors } from "./trail.js";
@@ -18,6 +19,7 @@ export const DOORS = Object.freeze({
   plan: ({ tab }) => openPlan(tab),
   // His phone, on one of its apps, or on what he and somebody have said.
   phone: ({ app, who }) => openPhoneAt({ app, who }),
+  science: ({ tab }) => openScience(tab),
   // (An event has another id once its turn is written, and is gone with a turn undone: the events are opened all the same.)
   events: ({ event }) => showEventOnTimeline(event, { open: true }),
   // The map is under every window: they are shut, and what was asked for is opened on it. Back there finds what he had open, on the map he had.

@@ -37,7 +37,7 @@ import { useVentures } from "./ventures.jsx";
 import "./people/people.css";
 import "./sheet.css";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
-import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, takeWantedTab } from "./characterTabs.js";
+import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, spotOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
@@ -65,10 +65,7 @@ import { usesPhoneForChats } from "./hudDock.js";
 import { politicsView } from "./politics/model.js";
 import { PoliticsPage } from "./politics/PoliticsPage.jsx";
 import { askAdvisor } from "../../runtime/quickCommands.js";
-import { WorkshopTab } from "./workshopTab.jsx";
-import { RobotsTab } from "./robotsTab.jsx";
 import { SuitsPanel } from "./suits.jsx";
-import { AisPanel } from "./ais.jsx";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -402,7 +399,8 @@ export const SheetScreen = ({ which, onClose }) => {
   // (Nor has a man who remembers nothing of the years to come a page of them: kept from another game, or asked for by its name.)
   useEffect(() => { if (tab === "years" && remembers === false) setAt({ tab: "ledger", one: "" }); }, [tab, remembers]);
   // A page of the other window opens that one, with a Back to this.
-  const openTab = (key) => (placeOfTab(key).screen === which ? setTab(key) : goTo({ screen: placeOfTab(key).screen, tab: key, one: "" }));
+  // (spotOfTab: the workshop and the robots are on Science now, his days on Plan.)
+  const openTab = (key) => { const spot = spotOfTab(key); if (spot.screen === which) setTab(key); else goTo({ ...spot, one: "" }); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), hush = useRef(null);
   const locked = inSharedGame();
@@ -471,8 +469,8 @@ export const SheetScreen = ({ which, onClose }) => {
   const seenBy = seenText(sheet).replace(/^[^:]*:\s*/, "");
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.9rem 0 0.45rem" }}>{label}</div>;
   // Which of the sheet's pages there are in this game, and what each is called.
-  const makes = Boolean(sheet.builds?.length || sheet.powers.some((power) => power.act === "build")), form = mirrorFormOf;
-  const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : key === "workshop" || key === "robots" ? makes : placeOfTab(key).page !== "politics" || canBrowsePolitics);
+  const form = mirrorFormOf;
+  const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : placeOfTab(key).page !== "politics" || canBrowsePolitics);
   const nameOf = (key) => (form(key) ? hers[form(key)] : key === "book" ? hisVoice : TABS.find(([one]) => one === key)?.[1] || "");
   const [windowName, all] = WINDOWS[which], pages = all.map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
   const { page } = placeOfTab(tab), along = pages.find(([one]) => one === page)?.[2] || [];
@@ -594,16 +592,6 @@ export const SheetScreen = ({ which, onClose }) => {
           <RecordList collection="studies" records={sheet.studies} empty="Not studying. A school, college, university, course or apprenticeship shows here when you start one." defaults={{ kind: "university", status: "attending" }} {...common} />
           {heading("Work")}
           <RecordList collection="jobs" records={sheet.jobs} empty="No job. One you work pays its wages into your Fortune each time skip." defaults={{ status: "working" }} {...common} />
-        </>)}
-        {tab === "workshop" && (<>
-          {heading("Workshop")}
-          <WorkshopTab character={sheet} builds={sheet.builds || []} fortune={fortune} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} date={game?.gameDate || ""} game={game} />
-          {/* His AIs and their jobs (ais.jsx). */}
-          <AisPanel sheet={sheet} ventures={ventures} locked={locked} busy={busy} write={write} />
-        </>)}
-        {tab === "robots" && (<>
-          {heading("Robots")}
-          <RobotsTab sheet={sheet} locked={locked} busy={busy} fileLine={fileLine} write={write} date={game?.gameDate || ""} onWorkshop={() => openTab("workshop")} onClose={onClose} />
         </>)}
         {tab === "powers" && (<>
           {heading("Powers")}

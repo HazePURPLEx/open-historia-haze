@@ -12,6 +12,7 @@
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { keepLive } from "./keepLive.js";
+import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { toldOnce } from "./toldOnce.js";
 import { isHisOrder } from "./hisActionLines.js";
@@ -726,7 +727,8 @@ export const venturesOwners = (world, player = "") => {
   // (And which countries are doing well, for those that trade there: goodTimes.js.)
   const times = goodTimesOf(world);
   const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
-  return { ...known, accounts, boosts, ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
+  const tech = techAtWork(world), knows = helpsCompanies(tech);
+  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -735,11 +737,13 @@ export const boostOf = (venture, owners = null) => {
   // (A bigger country finds what is online more people; a café has its street, a firm its clients.)
   const size = venture?.country ? marketOf(venture.country) : owners?.market;
   const market = size > 1 && !VENTURE_KINDS[venture?.kind]?.type ? size : 1;
+  // (What he has discovered of running a business is at work in all that is his: techAtWork.js.)
   const helped = (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
   const supplied = owners?.supplied?.[venture?.id] || 0, more = moreFor(venture, owners);
   const cheaper = supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
   // (Good times where it trades: so many more customers.)
-  return more ? { ...cheaper, times: 1 + more } : cheaper;
+  const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind), kind: venture?.kind === "music" ? "music" : venture?.kind === "book" ? "books" : isClientWork(venture) ? "clients" : "" }) : cheaper;
+  return more ? { ...known, times: 1 + more } : known;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {

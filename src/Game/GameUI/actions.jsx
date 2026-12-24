@@ -1847,8 +1847,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
     );
 };
 
-// (`button` false: on the bar of six Actions are Plan's, and this is its Projects, opened from there.)
-const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHovered, isOpen, onToggle, button = true }) => {
+const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHovered, isOpen, onToggle }) => {
     const actorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
     const [hasOpened, setHasOpened] = React.useState(false);
 
@@ -1870,7 +1869,7 @@ const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHover
             requestedTab={requestedTab}
             />
         )}
-        {button && <button
+        <button
         type="button"
         title="Actions and Projects"
         style={{
@@ -1900,7 +1899,7 @@ const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHover
         onClick={onToggle}
         >
         <SparkleIcon />
-        </button>}
+        </button>
         </>
     );
 };

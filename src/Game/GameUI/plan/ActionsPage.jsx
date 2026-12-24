@@ -74,7 +74,5 @@ export function ActionsPage(panel) {
       </article>)}
     </section>
     <section className="oh-acts-goal"><StandingGoal country={game.country} round={game.round} gameDate={game.gameDate} isOpen open={goal} onToggle={() => setGoal((was) => !was)} /></section>
-    {/* (Its board, where it has always been: actions.jsx.) */}
-    <section className="oh-win-top" aria-label="Projects"><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "projects" } }))}>Projects and operations</button></section>
   </div>;
 }

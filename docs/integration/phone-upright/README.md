@@ -11,8 +11,8 @@ and tested together. Two things: the bar the one look promised, and a walk of ev
 
 - **You · People · Business · Power · Science · Plan,** with their names, gold for the open one. On a wide screen the Advisor and the phone come first on the same bar;
   under 1,040 wide (a tablet held upright) they are closer together and smaller. On a phone the six are along the bottom, those two stand over the map, and a screen fills all the rest.
-- **You, Business, Power and Science open on a phone held upright** as the others do. Science had no way in at all. (It is its old panel till Claude C's is on the window.)
-- **Actions** have left the bar: they are Plan's. **Projects and operations** opens from there, in the panel it has always been in, till Science has it.
+- **You, Business, Power and Science open on a phone held upright** as the others do. Science had no way in at all.
+- **Actions** have left the bar: they are Plan's. **Projects and operations** are a page of Science.
 - **Only in a game played as one person.** A country's or a group's bar is as it was.
 
 **Different from the picture, and why:** 64 high, not 78, so that every panel over it stays where it is. Search stands beside it. On a phone the map keeps its own

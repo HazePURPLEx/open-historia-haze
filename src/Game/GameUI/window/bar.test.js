@@ -29,7 +29,7 @@ test("what stands beside it begins where it ends, and every screen on it opens",
   assert.equal(dockGeometry(8, 0, BAR_SMALL_REM).width, "30rem");
   const toolbar = await readFile(new URL("../chat.jsx", import.meta.url), "utf8"), main = await readFile(new URL("../main.jsx", import.meta.url), "utf8");
   for (const panel of BAR_SCREENS) assert.ok(toolbar.includes(`"${panel}"]`), `${panel} is on the bar`);
-  // The Advisor is on it, so his own button at the bottom right isn't there as well; and Projects open from Plan.
-  assert.match(main, /!onBar && <AdvisorButton/);
-  assert.match(main, /panel === "projects"/);
+  // The Advisor is on it, so his own button at the bottom right isn't there as well; and Projects are Science's.
+  assert.match(main, /!joined && <AdvisorButton/);
+  assert.match(main, /if \(joined\) openScience\("projects"\)/);
 });

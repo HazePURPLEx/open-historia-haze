@@ -8,6 +8,7 @@ const ICONS = {
   People: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19.5c.6-3.6 3-5.5 6-5.5s5.4 1.900 6 5.500" /><circle cx="17.3" cy="9" r="2.4" /><path d="M17.600 14.300c2 .2 3.200 1.500 3.600 3.700" /></>,
   Business: <><path d="M4 20V9.500L12 5l8 4.500V20" /><path d="M3 20h18M10 20v-4.500h4V20M8 12h.01M12 12h.01M16 12h.01" /></>,
   Plan: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3" /></>,
+  Science: <><path d="M9 3h6M10 3v6.500L4.800 18.400A1.700 1.700 0 0 0 6.300 21h11.400a1.700 1.700 0 0 0 1.500-2.600L14 9.500V3" /><path d="M7.500 15h9" /></>,
   Power: <><path d="M4 9.500 12 4l8 5.500" /><path d="M5 20h14M7 17v-6M12 17v-6M17 17v-6" /></>,
 };
 export function DockButton({ name, open, onPress }) {

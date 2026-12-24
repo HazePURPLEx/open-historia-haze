@@ -10,6 +10,7 @@ import { aisOf, powerAtWork } from "./ais.js";
 import { applyMarketLines, dividendPerShare, findIssuer, isListedOn, nextDividendDate, picksOf, priceOn, readMarketLines, registryOf, sectorDemand, SECTORS, withRegistry } from "./marketRegistry.js";
 import { futureKnowledgeOf } from "./foresight.js";
 import { aiMay, aisAtWork } from "./ais.js";
+import { techAtWork } from "./techAtWork.js";
 
 const requireThat = (ok, message) => { if (!ok) throw new Error(message); };
 const amount = (n, min = 0) => {
@@ -571,6 +572,8 @@ function managePeriod(w,e,f,date) {
 }
 export function productionPlan(w,f) {
   const boost=companyBoost([...(company(w,f)?.directors||[]),...(f.arrears?[]:f.executives)]);
+  // (What he has discovered of making things: techAtWork.js.)
+  const {making,companies}=techAtWork(w);
   // His own choice of operator stands; left as the default, a powered AI he set to run this firm runs its line.
   const ai=productionAI(w,f).find(a=>a.id===f.automation) || (!f.automationSet && f.automation==="JAX" ? productionAI(w,f).find(a=>a.job.kind==="company") : null);
   const specialist=ai && /production|manufacturing|robotics/i.test(ai.good);
@@ -579,9 +582,9 @@ export function productionPlan(w,f) {
   // Preserve the introductory supplier quote for the first quarter.
   const cycles=f.cycles||0;
   const index=cycles<3 ? 100 : 95+seed(f.id+"-supplier-"+cycles)%11;
-  return {operator,defects,capacity:Math.floor(f.capacity*boost.capacity),
-    unitCost:Math.round(4000*index*boost.costs),compute:ai?50000:0,
-    demand:Math.round(440*boost.growth*boost.promo)};
+  return {operator,defects,capacity:Math.floor(f.capacity*boost.capacity*making.capacity),
+    unitCost:Math.round(4000*index*boost.costs*making.cost),compute:ai?50000:0,
+    demand:Math.round(440*boost.growth*boost.promo*companies.growth)};
 }
 
 // Prices and costs are in minor units. Dated simulated quotes use no provider calls.

@@ -92,7 +92,7 @@ test("plans are undoable and told in the history of changes", () => {
 test("the dock shows Plan, with the week on it, wherever the personal screens are", () => {
   const dock = readFileSync(new URL("../Game/GameUI/hudDock.js", import.meta.url), "utf8");
   assert.match(dock, /"power", "plan", "science"/);
-  assert.match(dock, /plan: mobile \? power : character \|\| personal/);
+  assert.match(dock, /plan: !mobile && \(character \|\| personal\)/);
 });
 
 test("an auto skip that stops early answers only the plans of the days it reached", () => {

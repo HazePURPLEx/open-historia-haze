@@ -23,8 +23,8 @@ function useCredit(session) {
   return drawn && !over;
 }
 
-// `away`: another map is on show, and the button goes to the one the streets are on. `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone).
-export default function AtlasControl({ compact = false, alone = false, away = false, onAway = null }) {
+// `away`: another map is on show, and the button goes to the one the streets are on. `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone); `over`: above that button, not beside it.
+export default function AtlasControl({ compact = false, alone = false, over = false, away = false, onAway = null }) {
   const session = useAtlasSession();
   const credit = useCredit(session);
   if (!session) return null;
@@ -38,7 +38,7 @@ export default function AtlasControl({ compact = false, alone = false, away = fa
       {message ? <div role="status">{message}</div> : <AtlasCredits />}
     </div>}
     <button type="button" onClick={press} aria-pressed={enabled} aria-label="Living Atlas" title="Living Atlas"
-      style={{ ...(alone && { marginRight: BESIDE_BUTTONS, minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
+      style={{ ...(alone && { marginRight: over ? 0 : BESIDE_BUTTONS, minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
         background: enabled ? "#16495c" : alone ? "var(--oh-ui-glass-pill, var(--oh-hud-bg))" : "transparent", color: enabled ? "#ffdc84" : "white",
         border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, display: "flex", gap: 5,
         alignItems: "center", padding: compact ? "0.35rem 0.5rem" : "0.35rem 0.65rem" }}>

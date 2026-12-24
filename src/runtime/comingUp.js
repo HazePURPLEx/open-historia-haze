@@ -53,12 +53,12 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   for (const line of household?.chronicle || []) if (line.date !== today && !planned(line)) add(line.date, "promise", line.text);
   const character = normalizeCharacter(world?.character);
   for (const study of character.studies) if (study.status === "attending") add(study.ends, "study", study.name);
-  for (const build of character.builds || []) add(build.ready, "build", build.name);
+  for (const build of character.builds || []) add(build.ready, "build", build.name, { to: { kind: "build", id: build.id, name: build.name } });
   if (world?.science) {
     const science = withKnownTechs(world.science, { world, player });
     for (const project of science.research) {
       const left = project.stalled ? null : daysLeft(science, project, { world, player });
-      if (Number.isFinite(left)) add(addGameDays(today, Math.max(0, left)), "research", project.tech, { more: clean(project.lab) });
+      if (Number.isFinite(left)) add(addGameDays(today, Math.max(0, left)), "research", project.tech, { more: clean(project.lab), to: { kind: "research", name: project.tech } });
     }
   }
   for (const venture of normalizeVentures(world?.ventures).ventures) for (const release of venture.releases || []) if (release.status === "planned") add(release.date, "release", release.what, { more: venture.name, to: { kind: "company", id: venture.id, name: venture.name } });

@@ -45,6 +45,7 @@ import { parseAmount } from "./character.js";
 import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { powerEffectsOf } from "./powerEffects.js";
+import { techAtWork } from "./techAtWork.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
@@ -533,10 +534,13 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   // His own powers, where he is one person with a sheet ("learning ×2", runtime/powerEffects.js); a nation has none.
   const learning = powerEffectsOf(world?.character).learning;
   if (learning !== 1) factors.powers = learning;
+  // What he has found of how to learn (techAtWork.js).
+  const found = techAtWork(world).learning;
+  if (found !== 1) factors.found = found;
   // His AIs on research and what he already knows of how it turns out (ais.js researchBoostOf), read from his save.
   const boost = researchBoostOf(world?.character, world);
   if (boost.factor !== 1) factors.ai = boost.factor;
-  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * boost.factor;
+  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * found * boost.factor;
   return { perDay: Math.round(perDay * 1000) / 1000, factors };
 };
 export const yearlyCostOf = (science, project) => {
@@ -544,9 +548,12 @@ export const yearlyCostOf = (science, project) => {
   const tier = s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1;
   return round2(s.settings.yearlyCost[tier - 1] * s.settings.costScale * (FUNDING[project.funding]?.cost ?? 1));
 };
+// (With what he already knows of it skipped, where the next time skip will skip it: settleResearch below.)
 export const daysLeft = (science, project, options) => {
   const { perDay } = paceOf(science, project, options);
-  return perDay > 0 ? Math.ceil((100 - project.progress) / perDay) : null;
+  const skips = !project.foresight && researchBoostOf(options?.world?.character, options?.world).foresight;
+  const from = skips ? Math.max(project.progress, FORESIGHT_SKIP) : project.progress;
+  return perDay > 0 ? Math.ceil((100 - from) / perDay) : null;
 };
 
 // The world after a period from `from` to `to`: each project that can go on (its needs discovered, paid for) moves
