@@ -26,15 +26,17 @@ const FINDS = {
     if (theOne(world?.ventures?.ventures, link)) return { screen: "character", tab: "ventures" };
     return theOne(world?.character?.businesses, link) ? { screen: "character", tab: "corporation" } : null;
   },
-  // A province by its id ("France|Corsica"), a country by its name, or a spot on the globe.
+  // A province by its id ("France|Corsica"), or by its name in a country it was made in; a country by its name, or the one it has now, while it
+  // holds land; or a spot on the globe.
   place: (world, link) => {
-    const province = tableProvince(clean(link.id));
+    const country = clean(link.country), name = clean(link.name), province = tableProvince(clean(link.id)) || (country && name ? tableProvince(`${country}|${name}`) : null);
     if (province) return { screen: "map", province: province.id };
-    if (Number.isFinite(link.lng) && Number.isFinite(link.lat)) return { screen: "map", lng: link.lng, lat: link.lat };
-    const country = clean(link.country || link.name), kept = Object.keys(world?.politicalActors?.byPolity || {}).find((one) => fold(one) === fold(country));
-    return kept ? { screen: "map", country: kept } : null;
+    if (Math.abs(link.lng) <= 180 && Math.abs(link.lat) <= 90 && [link.lng, link.lat].every(Number.isFinite)) return { screen: "map", lng: link.lng, lat: link.lat };
+    const said = fold(name || country), held = world?.regionOwnershipOverrides;
+    const kept = said && Object.keys(world?.politicalActors?.byPolity || {}).find((one) => fold(one) === said || fold(world?.polityOverrides?.[one]?.name) === said);
+    return kept && (!held || Object.values(held).includes(kept)) ? { screen: "map", country: kept } : null;
   },
-  law: (world, link) => (clean(link.country) && theOne(lawsOf(world?.laws || [], link.country), link) ? { screen: "power", place: clean(link.country), tab: "votes" } : null),
+  law: (world, link) => { const law = clean(link.country) && theOne(lawsOf(world?.laws || [], link.country), link); return law ? { screen: "power", place: law.country, tab: "votes" } : null; },
   vote: (world, link, { beats }) => { const vote = theOne(votesOf(world, beats), link); return vote?.country ? { screen: "power", place: vote.country, tab: "votes" } : null; },
   // Somebody in power, as they are on Power, whoever he knows them as.
   office: (world, link, { date }) => { const one = theOne(castOf(clean(link.country), date), link); return one ? { screen: "power", place: clean(link.country), tab: "politicians", person: one.id } : FINDS.place(world, { country: link.country }); },
@@ -45,8 +47,8 @@ const FINDS = {
   mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "character", tab: `hers-${clean(link.id)}` } : null),
   enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "character", tab: "ledger" } : null),
   family: () => ({ screen: "people", tab: "home" }),
-  // (An event is only ever named by its id: two can have one title.)
-  event: (world, link) => (clean(link.id) ? { screen: "events", event: clean(link.id) } : null),
+  // (An event is only ever named by its id: two can have one title. `events`: those the game keeps.)
+  event: (world, link, { events }) => (clean(link.id) && list(events).some((one) => clean(one?.id) === clean(link.id)) ? { screen: "events", event: clean(link.id) } : null),
 };
 export const LINK_KINDS = Object.freeze(Object.keys(FINDS));
-export const spotOf = (world, link, { date = "", beats = [] } = {}) => (Object.hasOwn(FINDS, link?.kind ?? "") ? FINDS[link.kind](world, link, { date, beats }) : null);
+export const spotOf = (world, link, { date = "", beats = [], events = [] } = {}) => (Object.hasOwn(FINDS, link?.kind ?? "") ? FINDS[link.kind](world, link, { date, beats, events }) : null);

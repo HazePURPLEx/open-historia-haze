@@ -32,7 +32,7 @@ import { openHis } from "./openHis.js";
 import { PALETTE, shadeOf, UNKNOWN } from "./paint.js";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { Player } from "./Player.jsx";
-import { flyFlat, onFlyFlat, onShowOnFlat, onStrikeFlat, takeShown } from "./store.js";
+import { flyFlat, onFlyFlat, onShowOnFlat, onStrikeFlat, setFlatHas, takeShown } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
 import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
@@ -274,12 +274,17 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   useEffect(() => {
     if (!ready) return undefined;
     const take = () => {
-      const { province = "", country = "", lng, lat } = takeShown() || {}, holder = model.province.get(province)?.holder;
+      const what = takeShown();
+      if (!what) return;
+      const { province = "", country = "", lng, lat } = what, holder = model.province.get(province)?.holder;
       if (holder) flyFlat({ province }); else if (model.country.has(country)) choose({ land: country, pick: null }); else if (Number.isFinite(lng)) flyFlat({ lng, lat, zoom: 6, open: true });
+      // (Back to the map as it was, with nothing open; or it is gone, and another's card would be taken for its own.)
+      else { asked.current = null; setOpen(NOTHING_OPEN); }
     };
     take();
     return onShowOnFlat(take);
   }, [ready, model, choose]);
+  useEffect(() => setFlatHas(() => (pick ? { province: pick } : land ? { country: land } : {})), [land, pick]);
 
   const view = useMemo(() => (!world || !land ? null : pick ? provinceView(world, pick, when) : countryView2(world, land, when) || { ...EMPTY, name: land, country: land, holder: land }), [world, land, pick, when]);
   const within = useMemo(() => (land ? model.country.get(land).provinces.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) : []), [land, model]);
@@ -295,8 +300,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
     <div className="oh-flat-top" ref={top}>
-      {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}
-      <h1>Political</h1>
+      <div className="oh-flat-title"><h1>Political</h1>
+        {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}</div>
       {!pick && !watch && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
       {spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" role="group" aria-label="Colour the map by">
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => choose({ layer: key })}>{name}</button>)}

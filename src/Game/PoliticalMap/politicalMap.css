@@ -16,8 +16,10 @@
 .oh-flat-top { align-items: flex-start; display: flex; flex-direction: column; gap: 12px; left: calc(.75rem + env(safe-area-inset-left, 0px)); max-width: min(56rem, calc(100vw - 30rem - var(--oh-right-drawer-safe-offset, 0px))); pointer-events: none; position: fixed; top: calc(4.6rem + env(safe-area-inset-top, 0px)); z-index: 9990; }
 .oh-flat-top h1 { font-size: 26px; font-weight: 800; line-height: 1.1; margin: 0; }
 .oh-flat-top h1 { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
-/* Back, beside the title: to the page whose link brought him here. */
-.oh-flat .oh-flat-back { left: 7.4rem; max-width: 14rem; overflow: hidden; pointer-events: auto; position: absolute; text-overflow: ellipsis; top: -.45rem; white-space: nowrap; }
+/* Back, beside the title, however long that is in his language: to the page whose link brought him here. It takes no room of its own below. */
+.oh-flat-title { align-items: center; display: flex; gap: .9rem; max-width: 100%; }
+.oh-flat-title h1 { flex: none; }
+.oh-flat .oh-flat-back { flex: 0 1 auto; margin: -.6rem 0; max-width: 14rem; min-width: 0; overflow: hidden; pointer-events: auto; position: relative; text-overflow: ellipsis; white-space: nowrap; }
 .oh-flat-top > p:not(.oh-flat-key) { background: rgba(16, 22, 27, .82); border-radius: 8px; color: var(--ink); margin: -4px 0 0 -8px; padding: 1px 8px; }
 .oh-flat-layers { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
 .oh-flat .oh-flat-key { align-items: center; background: var(--card); border-radius: 999px; color: var(--ink); display: flex; font-size: 14px; gap: 14px; list-style: none; margin: 0; padding: 5px 14px; text-shadow: none; }
@@ -96,8 +98,8 @@
   .oh-flat-top h1 { margin-left: 3.6rem; }
   .oh-flat-top > p:not(.oh-flat-key) { margin-left: calc(3.6rem - 8px); }
   .oh-flat-top h1 { font-size: 22px; }
-  .oh-flat .oh-flat-back { left: 9.6rem; max-width: 12rem; top: -.65rem; }
-  .oh-flat-top h1 + :is(.oh-flat-layers, .oh-flat-key, .oh-flat-player) { margin-top: 14px; }
+  .oh-flat .oh-flat-back { max-width: 12rem; }
+  .oh-flat-title + :is(.oh-flat-layers, .oh-flat-key, .oh-flat-player) { margin-top: 14px; }
   .oh-flat-top .oh-flat-watch { border-radius: 22px; white-space: normal; }
   .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; width: 100%; }
   .oh-flat-layers button { flex: none; }
