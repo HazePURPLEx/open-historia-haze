@@ -20,7 +20,7 @@
 import { ageNumber, ageOn } from "./ages.js";
 import { summaryLabelsOf } from "./bedroom.js";
 import { withMoneyOut } from "./character.js";
-import { findPerson, normalizeCircle } from "./circle.js";
+import { normalizeCircle } from "./circle.js";
 import {
   areTwins, babiesOf, beginsOf, birthdayOf, chanceOn, herName, normalizeLife, pickOf, rollOf, saidSex, seedOf, septemberAfter, stepDate, stepDays, termOf, weekOf,
 } from "./expectingRecords.js";
@@ -46,7 +46,9 @@ const relationOf = (h, mother, record = null) => {
   // (A girlfriend can be another man's wife: her affair's record says so, and it is that she is.)
   const home = h.brides.some((row) => same(row.name, mother)) || (h.girlfriends.some((row) => same(row.name, mother)) && !lover?.cheatingOn);
   const gone = GONE.includes(record?.life?.does);
-  const partner = home || gone ? "" : partnerSaid(record?.life?.partner || lover?.cheatingOn) || (record?.kind === "secret" || record?.secret ? partnerSaid(record.raisedBy) || "her partner" : "");
+  // As the records have it today, so what the story or he changes there is followed; a child's only where another man has it as his.
+  const secret = record?.kind === "secret" || record?.secret === true;
+  const partner = home || gone ? "" : (record?.born ? "" : partnerSaid(lover?.cheatingOn)) || (secret ? partnerSaid(record.raisedBy) || record.life?.partner || "her partner" : "");
   return { home, lover, partner };
 };
 // Where a child lives: with him, with its mother, or with her and whoever is bringing it up as his own.
@@ -60,7 +62,15 @@ const thoughtFrom = (life, lover) => {
   if (life?.thought && life.thought !== "partner") return life.thought;
   return knows === "nothing" ? "partner" : "unsure";
 };
-const isDead = (world, name) => findPerson(world?.circle, name, { loose: false })?.status === "dead";
+// Everybody's card by name, read once for a circle (a year of days asks after the same few hundred times).
+const READ = new WeakMap();
+const cardOf = (world, name) => {
+  const circle = world?.circle;
+  if (!circle || typeof circle !== "object") return null;
+  if (!READ.has(circle)) READ.set(circle, new Map(normalizeCircle(circle).people.map((person) => [foldName(person.name), person])));
+  return READ.get(circle).get(foldName(name)) || null;
+};
+const isDead = (world, name) => cardOf(world, name)?.status === "dead";
 
 // --- What a night came to -----------------------------------------------------------------------------
 // The night's record keeps it as the scene ends. By exact records alone: what he set on the screen, whether he finished, and
@@ -97,9 +107,10 @@ export const chanceWith = (world, h, name, date, than = 0) => {
   if (begins === "never" || (begins === "trying" && !trying) || onBirthControl(h, name)) return 0;
   if ([...h.pregnancies, ...list(h.expecting)].some((entry) => same(entry.mother, name))) return 0;
   if (h.children.some((child) => same(child.mother, name) && child.born && Math.abs(diffGameDays(child.born, date)) < AFTER_BIRTH)) return 0;
-  const age = ageOn(findPerson(world?.circle, name, { loose: false })?.born, date) ?? ageNumber([...h.brides, ...h.girlfriends, ...h.profiles].find((row) => row.age && same(row.name, name))?.age);
   const chance = Math.min(0.4, chanceOn(name, date) * (trying ? TRYING_MORE : 1));
-  if (chance <= than || (age !== null && age > LAST_AGE) || isDead(world, name)) return 0;
+  if (chance <= than) return 0;
+  const age = ageOn(cardOf(world, name)?.born, date) ?? ageNumber([...h.brides, ...h.girlfriends, ...h.profiles].find((row) => row.age && same(row.name, name))?.age);
+  if ((age !== null && age > LAST_AGE) || isDead(world, name)) return 0;
   return sceneGate({ ...world, household: h }, [name], { date, ageOnly: true }).ok ? chance : 0;
 };
 
@@ -529,7 +540,7 @@ export const choicesOf = (household, record, date) => {
     { do: "there", label: "Offer to be there", on: life.stance === "there" },
     ...(theirs ? [{ do: "quiet", label: "Keep quiet about it", on: life.stance === "quiet" }] : []),
     { do: "letgo", label: "Keep out of it", on: life.stance === "letgo" },
-    { do: "pay", label: "Pay for it", on: false },
+    { do: "pay", label: unborn ? "Pay for it" : "Send money", on: false },
     ...(theirs && !life.tested && !early ? [{ do: "test", label: "Have a test done", on: false }] : []),
     ...(theirs && life.thought !== "you" ? [{ do: "claim", label: "Say the child is yours", on: false }] : []),
   ];

@@ -120,6 +120,12 @@ test("her partner: what he takes it to be follows what her affair's record says 
     assert.equal(child.affair, "lover-Sara", "still under her affair");
   }
   for (const [what, times] of Object.entries(seen)) assert.ok(times > 3, `${what}: ${times}`);
+  // What the story changes on her records is followed: she is with nobody now, so the child is brought up by nobody else.
+  const start = settleExpecting(world(taken()), DAY, addGameDays(DAY, 60)).world.household;
+  const alone = applyOps(withRecord(start, "lovers", { id: "lover-Sara", cheatingOn: "" }), [{ kind: "pregnancy", op: "update", fields: { mother: "Sara Hill", kind: "lover" } }], { date: addGameDays(DAY, 60) }).household;
+  const hers = settleExpecting(world(alone), addGameDays(DAY, 60), addGameDays(DAY, 280)).world;
+  assert.equal(hers.household.children[0].life.lives, "her");
+  assert.ok(lines(hers).slice(lines({ household: alone }).length).every((entry) => !entry.text.includes("Tom")));
   // A family the Architect is building holds, unless he undoes it.
   for (let n = 0; n < 30; n += 1) {
     const h = taken("knows", { voice: "architect" });
