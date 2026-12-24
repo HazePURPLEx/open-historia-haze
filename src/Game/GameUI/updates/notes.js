@@ -221,6 +221,8 @@ const NEW_UPDATES = [
         "A real event you've stopped stays stopped. The story can say it didn't happen here, and why.",
         "The story remembers your private past, in a short paragraph for each year. It never becomes news.",
         "A very long skip tells more, so real history no longer crowds out your own life.",
+        "Bills you can't pay weigh on you by the month. Going day by day no longer sends your stress to 100 in a few weeks.",
+        "An Advisor's answer that gets cut off says so, and no half-written line of it is saved.",
         "Your AI reads less at every skip: what was left of the old way countries were run is out of it.",
       ],
     }],
