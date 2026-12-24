@@ -12,7 +12,7 @@
 //   depthCap(household, name)                           how deep he can be in her tonight, 0 to 100 (sizeImpact.js)
 //
 // Every number here is a starting point he can ask to change. Pure, and runs in bare node.
-import { AFTER_FINISH_MOST, normalizeScene } from "./scene.js";
+import { AFTER_FINISH_MOST, finishAsked, normalizeScene } from "./scene.js";
 import { stageOf } from "./household.js";
 import { profileOf, takesOf } from "./sizeImpact.js";
 import { normalizeCharacter } from "./character.js";
@@ -107,9 +107,10 @@ export const barsAhead = (scene, household, character, { asked = "" } = {}) => {
   if (!s || !s.beats.length) return null;
   const last = s.beats.at(-1);
   const rises = risesOf(s, household, character, { asked, depth: last.depth ?? 0 });
-  const himAt = bounded(himNow(last) + rises.him);
+  // (Pressing where he finishes is finishing, wherever his bar stood.)
+  const finish = Boolean(finishAsked(asked)), himAt = finish ? 100 : bounded(himNow(last) + rises.him);
   return {
-    him: { at: himAt, peak: !rises.hold && !rises.justFinished && himAt >= 100, rest: rises.hold || rises.justFinished },
+    him: { at: himAt, peak: finish || (!rises.hold && !rises.justFinished && himAt >= 100), rest: !finish && (rises.hold || rises.justFinished) },
     ...(s.with.length > 1 ? { group: true } : {}),
     women: s.with.filter((name) => !hasStopped(s, name)).map((name) => { const at = bounded(herNow(last, name) + rises.women[name]); return { name, at, peak: at >= 100 }; }),
   };
