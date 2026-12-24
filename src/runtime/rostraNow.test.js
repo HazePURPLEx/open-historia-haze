@@ -55,6 +55,13 @@ test("an office held under another name is that man's, and nothing links the two
   assert.match(rostraLifeRules(w, period), /Rowan Marsh, whom the player plays, is one private person/);
 });
 
+test("a seat he holds is on his account too, and makes him better known, though not to everybody", () => {
+  const seat = { polity: UK, careers: [{ id: "c", stage: "serving", officeId: "parliament", name: ME, constituency: "Hackney South" }] }, w = world({ domesticPolitics: { countries: [seat] } }), [own] = rostraAccounts(w, ME);
+  assert.equal(own.role, "MP, Hackney South");
+  assert.ok(own.followers > rostraAccounts(world(), ME)[0].followers * 5);
+  assert.match(rostraLifeRules(w, period), /never heard of him/);
+});
+
 test("who has lost an office is a former one: in what is posted, on their page, and in what the request is told", () => {
   const w = led(asPM(), US, actor("Bernie Sanders", "President", { system: "presidential_republic" }));
   assert.deepEqual(w.rostra.left.map((one) => [one.name, one.title, one.country]), [["David Cameron", "Prime Minister", UK], ["Barack Obama", "President", US]]);
