@@ -332,7 +332,7 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
       const quote = quoteOf(ready, id, date);
       if (!quote?.tradable) throw new Error("It cannot be traded today.");
       const next = businessCommand(ready, player, date, { type: "market", id: `desk-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`, issuer: quote.id, side, units: count, date, price: quote.price, limit: quote.price });
-      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count} ${quote.name} at ${fmt(quote.price / 100)}.` };
+      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count} ${quote.name} at ${fmt(quote.price / 100, { pence: true })}.` };
     }, "Market");
   };
   return (
@@ -346,10 +346,10 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
             <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
               <strong data-no-translate style={{ fontSize: "0.96rem" }}>{row.name}</strong>
               <span data-no-translate style={soft}>{`${row.ticker} · ${row.location || "UK"}`}</span>
-              <span style={{ fontWeight: 700, fontSize: "0.96rem", marginLeft: "auto" }}>{fmt(quote.price / 100)}</span>
+              <span style={{ fontWeight: 700, fontSize: "0.96rem", marginLeft: "auto" }}>{fmt(quote.price / 100, { pence: true })}</span>
             </div>
             {quote.drivers.length ? <div data-no-translate style={soft}>{quote.drivers.map((driver) => `${driver.label} (${driver.effect > 0 ? "+" : ""}${driver.effect}%)`).join("; ")}</div> : null}
-            {quote.held ? <div style={soft}>{`You hold ${quote.held.toLocaleString("en-GB")}: ${Math.round(stakeOf(enterpriseOf(preview), row.id) * 1000) / 10}% of it${boardRoleOf(stakeOf(enterpriseOf(preview), row.id)) ? `, with ${ROLE_LABEL[boardRoleOf(stakeOf(enterpriseOf(preview), row.id))]}` : ""}.`}</div> : null}
+            {quote.held ? <div style={soft}>{`You hold ${quote.held.toLocaleString("en-GB")}: ${stakeOf(enterpriseOf(preview), row.id) < 0.001 ? "less than 0.1" : Math.round(stakeOf(enterpriseOf(preview), row.id) * 1000) / 10}% of it${boardRoleOf(stakeOf(enterpriseOf(preview), row.id)) ? `, with ${ROLE_LABEL[boardRoleOf(stakeOf(enterpriseOf(preview), row.id))]}` : ""}.`}</div> : null}
             {!locked && quote.tradable ? (
               <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
                 <input aria-label={`Stake in ${row.name}, percent`} type="number" min="1" max="49" placeholder="%" value={stakes[row.id] || ""} onChange={(event) => { const value = event.target.value; setStakes((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 70 }} />

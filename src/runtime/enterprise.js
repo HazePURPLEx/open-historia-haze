@@ -9,6 +9,7 @@ import { whereSaid } from "./regions/whereSaid.js";
 import { aisOf, powerAtWork } from "./ais.js";
 import { applyMarketLines, dividendPerShare, findIssuer, isListedOn, nextDividendDate, picksOf, priceOn, readMarketLines, registryOf, sectorDemand, SECTORS, withRegistry } from "./marketRegistry.js";
 import { futureKnowledgeOf } from "./foresight.js";
+import { personStatRow } from "./person.js";
 import { aiMay, aisAtWork } from "./ais.js";
 import { techAtWork } from "./techAtWork.js";
 
@@ -46,9 +47,14 @@ const save=(w,e)=>{
   return {...w,...(businesses?{character:{...w.character,businesses}}:{}),
     ventures:{...normalizeVentures(w.ventures),enterprise:e}};
 };
+const held=w=>{ const e=w?.ventures ? enterpriseOf(w) : null; return [...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0); };
+// What the shares he holds are worth, in his money.
+export const sharesHeld=w=>held(w)/100;
+// What something costs him that he hasn't the money for, and what he has: it was "Insufficient cleared funds.", with no price anywhere.
+const short=(w,e,cost)=>{ const sheet=normalizeCharacter(w.character), row=personStatRow(w.person,sheet.settings.fortuneStat), said=n=>(row?.prefix||"")+Math.round(n).toLocaleString("en-GB")+(row?.suffix||""); return "That costs "+said(cost/100)+", and you have "+said(fortuneOf(w,e.player)||0)+"."; };
 export function portfolio(w,player,date="") {
   const e=enterpriseOf(w);
-  const external=[...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0);
+  const external=held(w);
   let total=Math.round(worthOf(w,player,{date}).total*100)+external;
   const shares=new Map([...sharesAmong(normalizeCharacter(w.character).businesses.filter(b=>!["closed","sold"].includes(b.status)))].map(([b,share])=>[b.id,share]));
   for (const f of e?.firms||[]) {
@@ -86,7 +92,7 @@ const move = (w,e,f,sum,text,date,taxable=false) => {
   const result = (sum > 0 ? withMoneyIn : withMoneyOut)(input,e.player,{
     amount:Math.abs(sum)/100,company:f?.name || "",text,date,taxable
   });
-  requireThat(penny(result.paid) === Math.abs(sum),"Insufficient cleared funds.");
+  requireThat(penny(result.paid) === Math.abs(sum),f ? "There isn't enough in its account for that." : short(w,e,Math.abs(sum)));
   const before=f ? cash(w,f) : Math.round(fortuneOf(w,e.player)*100);
   const after=f ? cash(result.world,f) : Math.round(fortuneOf(result.world,e.player)*100);
   requireThat(after-before===sum,"The account cannot post the exact amount.");
@@ -800,7 +806,7 @@ function investmentCommand(w,e,cmd,date) {
     const block=more-open;
     const blockPrice=Math.round(price*(1+BLOCK_PREMIUM*negotiator(w)));
     const cost=open*price+block*blockPrice;
-    requireThat(Math.round(fortuneOf(w,e.player)*100)>=cost,"Insufficient cleared funds.");
+    requireThat(Math.round(fortuneOf(w,e.player)*100)>=cost,short(w,e,cost));
     w=move(w,e,null,-cost,issuer.name+" stake",date);
     m.basis+=cost; m.units+=more; m.outstanding=Math.max(m.outstanding,m.units);
     m.last={date,side:"buy",units:more,value:cost,fee:0,block};
@@ -817,7 +823,7 @@ function investmentCommand(w,e,cmd,date) {
   const parent=cmd.company ? normalizeCharacter(w.character).businesses.find(b=>b.account&&key(b.name)===key(cmd.company)) : null;
   requireThat(!cmd.company || parent,"Choose one of your companies with an account.");
   if (parent) { const firm={id:parent.id,name:parent.name}; requireThat(cash(w,firm)>=cost,parent.name+" cannot pay "+(cost/100)+"."); w=move(w,e,firm,-cost,"Takeover of "+issuer.name,date); }
-  else { requireThat(Math.round(fortuneOf(w,e.player)*100)>=cost,"Insufficient cleared funds."); w=move(w,e,null,-cost,"Takeover of "+issuer.name,date); }
+  else { requireThat(Math.round(fortuneOf(w,e.player)*100)>=cost,short(w,e,cost)); w=move(w,e,null,-cost,"Takeover of "+issuer.name,date); }
   const id="acq-"+issuer.id;
   const value=issuer.shares*price/100;
   const earnings=Math.round(issuer.revenue*issuer.margin);
