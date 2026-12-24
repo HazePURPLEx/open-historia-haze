@@ -179,10 +179,16 @@ test("a trade he owns from end to end is a hold over a country, and so is one no
   const farm = (n) => ({ id: `farm-${n}`, name: `Farm ${n}`, kind: "business", stage: "growing", audience: 50, price: 200, orders: 1 });
   const whole = world([cafe({ ...big, suppliedBy: ["farm-1", "farm-2"] }), farm(1), farm(2)]), part = world([cafe({ ...big, suppliedBy: ["farm-1"] }), farm(1)]);
   assert.equal(industryHold(normalizeVentures(whole.ventures), UK, UK)[0].worth, 8);
-  assert.deepEqual(industryHold(normalizeVentures(part.ventures), UK, UK), []);
+  // (With one supplier it isn't his from end to end: over half of the trade there is still his, which is worth less.)
+  assert.deepEqual(industryHold(normalizeVentures(part.ventures), UK, UK), [{ what: "Zed's Coffee has over half of its trade", worth: 5 }]);
   const hold = (w) => gripOf(w, UK, { date, player, people: [] }).rows.find((row) => row.key === "hold").got;
-  assert.equal(hold(whole) - hold(part), 8);
-  assert.match(industryHold(record(cafe({ ...big, known: "feared" })), UK, UK)[0].what, /careful of Zed's Coffee/);
+  assert.equal(hold(whole) - hold(part), 3);
+  assert.ok(industryHold(record(cafe({ ...big, known: "feared" })), UK, UK).some(({ what }) => /careful of Zed's Coffee/.test(what)));
+  // One that leads its trade counts for something, a smaller one for nothing, and two of his in one trade count for it once.
+  const at = (part, extra = {}) => cafe({ audience: Math.round(tradeOf("cafe", UK) * part), sites: 1400, staff: 8400, ...extra }), holds = (...all) => industryHold(record(...all), UK, UK).map(({ what, worth }) => [what, worth]);
+  assert.deepEqual(holds(at(0.25)), [["Zed's Coffee leads its trade", 2]]);
+  assert.deepEqual(holds(at(0.1)), []);
+  assert.deepEqual(holds(at(0.3), at(0.25, { id: "tea", name: "Zed's Tea" })), [["Zed's Coffee has over half of its trade", 5]]);
   // Loved where he hires: the same people count for more.
   const jobs = (known) => gripOf(world([cafe({ ...big, known })]), UK, { date, player, people: [] }).rows.find((row) => row.key === "business").got;
   assert.ok(jobs("good") > jobs(""));

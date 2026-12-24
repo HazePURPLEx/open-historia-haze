@@ -372,6 +372,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readRostraWaveDeliveries, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
+import { publicOffice, roleNow } from "../../runtime/rostraNow.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { barsAhead, barsText, withBarsHeld, withBarsPushed } from "../../runtime/sceneBars.js";
 import { aiTakings } from "../../runtime/ais.js";
@@ -890,10 +891,10 @@ import {
 } from "./simulationStatus.js";
 import { settleAges } from "../../runtime/people.js";
 
-// The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home }.
+// The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home, office }.
 const rostraPersonsOf = (world, game) => humanCountriesOf(game)
   .filter((country) => playerIsPerson(world, country))
-  .map((country) => ({ name: toCountryName(country) || country, home: homeOf(world) || "" }));
+  .map((country) => ({ name: toCountryName(country) || country, home: homeOf(world) || "", office: publicOffice(world, toCountryName(country) || country)?.role || "" }));
 
 // The names of his accounts, which nobody else posts from (runtime/rostraNetwork.js), in one person's game.
 const ownAccountNames = (world, game) => (playerIsPerson(world, normalizeString(game?.country)) ? rostraAccounts(world, normalizeString(game?.country)).map((account) => account.name) : []);
@@ -11195,6 +11196,7 @@ const applySimulationResult = async ({
       knownNames: knownPolityNames(worldWithImpacts),
       persons: rostraPersonsOf(worldWithImpacts, nextGame),
       own: ownAccountNames(worldWithImpacts, nextGame),
+      now: (person) => roleNow(worldWithImpacts, person),
     });
     worldWithImpacts = { ...worldWithImpacts, socialFeed: withSkipPosts(worldWithImpacts.socialFeed, posts) };
     if (posts.length < normalizeArray(result.socialPosts).length) {
@@ -14667,13 +14669,13 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) });
+  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game), now: (person) => roleNow(latest, person) });
   const { payload } = await runJsonTask("rostraFeed", {
     signal,
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
     variables: {
       ...variables,
-      rostraFeedSituation: playerIsPerson(world, normalizeString(bundle.game?.country)) ? "This is a life simulation: the player is one private person, and the network is everybody's. Nothing has been posted yet: write the first posts." : "Nothing has been posted yet: write the first posts.",
+      rostraFeedSituation: playerIsPerson(world, normalizeString(bundle.game?.country)) ? "This is a life simulation: the player is one person, and the network is everybody's. Nothing has been posted yet: write the first posts." : "Nothing has been posted yet: write the first posts.",
       rostraFeedRules: playerIsPerson(world, normalizeString(bundle.game?.country)) ? rostraLifeRules(world, { country: normalizeString(bundle.game?.country), from: isGameDate(gameDate) ? addGameDays(gameDate, -7) : "", to: gameDate, round }) : rostraRefreshRules({
         players: humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country),
         persons: rostraPersonsOf(world, bundle.game),
@@ -14874,7 +14876,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     const apart = rostraWrittenApart(world, bundle.game);
     const mine = normalizeString(bundle.game?.country);
     const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) });
+    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game), now: (person) => roleNow(latest, person) });
     const readDeliveries = (candidate, latest) => {
       const managers = apart ? managersOf(latest, rostraAccounts(latest, mine), { player: rostraAccounts(latest, mine)[0]?.name || mine }) : [];
       return readRostraWaveDeliveries({
@@ -14889,7 +14891,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
       userMessage: apart ? "A time skip has just ended. Write what was posted on Rostra during it, and how his own posts went." : "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
       variables: {
         ...variables,
-        rostraFeedSituation: apart ? "This is a life simulation: the player is one private person, and the network is everybody's. A time skip has just ended: write what was posted during it." : "A time skip has just ended: write the rest of what was posted during it.",
+        rostraFeedSituation: apart ? "This is a life simulation: the player is one person, and the network is everybody's. A time skip has just ended: write what was posted during it." : "A time skip has just ended: write the rest of what was posted during it.",
         rostraFeedRules: apart ? rostraLifeRules(world, {
           country: mine,
           from: period.from,
@@ -14982,9 +14984,13 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
   const thread = threadWith(world.rostra, author);
   const leader = playerAccount(world, countryName).author || countryName;
   const profile = profileOf(socialFeedView(world.socialFeed, { tab: "all" }), author);
+  // (As they are now: one who has lost an office since they last posted answers as whoever they are without it.)
+  const now = roleNow(world, { author, role: normalizeString(person?.role) || profile?.role || "", country: normalizeString(person?.country) || profile?.country || "", reach: profile?.reach || "" });
+  // What he holds himself, for all to see, under the name he writes in.
+  const office = playerIsPerson(world, country) ? publicOffice(world, countryName, leader)?.role || "" : "";
   const who = [
-    `${author}${person?.role || profile?.role ? `, ${normalizeString(person?.role) || profile.role}` : ""}${person?.country || profile?.country ? ` (${normalizeString(person?.country) || profile.country})` : ""}.`,
-    profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
+    `${author}${now.role ? `, ${now.role}` : ""}${now.country ? ` (${now.country})` : ""}.`,
+    profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, office ? ROSTRA_PROFILE_POSTS - 1 : ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
   ].join("\n");
   // Someone writing to him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage", eventsKnownBy: author });
@@ -14994,8 +15000,8 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
     variables: {
       ...variables,
       rostraMessageAuthor: author,
-      rostraMessageRole: normalizeString(person?.role || profile?.role) ? `, ${normalizeString(person?.role || profile?.role)}` : "",
-      rostraMessageFrom: playerIsPerson(world, country) ? leader : `${leader}, leader of ${countryName}`,
+      rostraMessageRole: now.role ? `, ${now.role}` : "",
+      rostraMessageFrom: playerIsPerson(world, country) ? `${leader}${office ? `, ${office}` : ""}` : `${leader}, leader of ${countryName}`,
       rostraMessageProfile: who,
       rostraMessageThread: threadPromptLines(thread, { player: leader }),
       rostraMessageLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),

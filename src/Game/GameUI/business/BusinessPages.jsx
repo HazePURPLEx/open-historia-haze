@@ -24,7 +24,7 @@ import { STAGE_SAID, leadsFrom } from "./model.js";
 
 const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
 const percent = (value) => `${Math.round(value * 100) / 100}%`;
-const BOTTLENECK = { cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand" };
+const BOTTLENECK = { cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand", early: "Making a loss" };
 const Money = ({ value, fmt, signed = true }) => <span style={signed && value !== 0 ? { color: value < 0 ? "#f28b82" : "#86efac" } : undefined}>{fmt(value, { signed })}</span>;
 
 const madeSaid = (row, fmt) => (row.kind === "company" ? (row.year ? `${fmt(row.year, { signed: true })} a year` : "") : ["idea", "building"].includes(row.stage) ? "Not out yet" : row.month ? `${fmt(row.month, { signed: true })} a month` : "");
@@ -49,7 +49,7 @@ export function CompaniesPage({ game, world, rows, desk, fmt, locked, show, onSh
     {start.error && <p role="alert" className="oh-people-error">{start.error}</p>}
     {(start.message || desk.said) && <p role="status" data-no-translate style={{ color: "#86efac" }}>{start.message || desk.said}</p>}
     {asking.length > 0 && <article className="ohc-card" aria-label="Waiting for you"><small>Waiting for you</small>{asking.map((row) => <button type="button" className="oh-win-row" key={row.key} onClick={() => onOpen(row.key)}><span data-no-translate>{row.name}</span><em data-no-translate>{row.needs[0]}</em></button>)}</article>}
-    {!locked && (starting === "business" ? <StartForm world={world} game={game} locked={locked} desk={start} onDone={() => setStarting("")} />
+    {!locked && (starting === "business" ? <StartForm world={world} game={game} locked={locked} desk={start} fmt={fmt} onDone={() => setStarting("")} />
       : starting === "venture" ? <NewVenture desk={desk} fmt={fmt} onDone={made} />
       : starting === "record" ? addRecord(() => setStarting(""))
       : <div className="oh-person-press oh-business-starts"><button type="button" data-strong="" onClick={() => setStarting("business")}>Start a business</button><button type="button" onClick={() => setStarting("venture")}>Start a venture</button><button type="button" onClick={onMarket}>Buy a firm</button><button type="button" onClick={() => setStarting("record")}>Write one in by hand</button></div>)}

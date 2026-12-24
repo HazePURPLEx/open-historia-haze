@@ -426,7 +426,7 @@ test("a player who is one person is never a country on Rostra", async () => {
   const persons = [{ name: "Zed", home: "United Kingdom" }];
   for (const text of [rostraRefreshRules({ players: ["Zed"], persons, date: "2016-01-08" }), rostraPeriodRules({ players: ["Zed"], persons, from: "2016-01-01", to: "2016-01-08" })]) {
     assert.match(text, /Zed, whom the player plays, is one private person, not a country/);
-    assert.match(text, /people of United Kingdom, where Zed lives/);
+    assert.match(text, /people of the United Kingdom, where Zed lives/);
     assert.doesNotMatch(text, /leader of Zed/);
   }
   assert.match(socialFeedPromptBlock({ players: ["Zed"], persons }), /Posts by Zed are the player's own words/);

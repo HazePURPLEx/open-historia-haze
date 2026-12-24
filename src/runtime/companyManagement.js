@@ -1,6 +1,6 @@
 /*! Open Historia — one management allowance per company and time window. AGPL-3.0-or-later. */
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { boostOf, businessTrade, EARNING_STAGES, GROWING_STAGES, marketingOf, shareOf, staffNeeded, VENTURE_KINDS } from "./ventures.js";
+import { boostOf, businessTrade, EARNING_STAGES, GROWING_STAGES, marketingOf, shareOf, staffNeeded, staffWanted, VENTURE_KINDS } from "./ventures.js";
 
 const pennies = amount => Math.round(amount * 100);
 const amount = pence => pence / 100;
@@ -146,7 +146,9 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
       next = { ...next, staff: target, managerHired: v.managerHired - cuts.get(v.id), letGo: to };
     } else if (allowed) {
       const waits = isGameDate(v.letGo) && diffGameDays(v.letGo, to) <= Math.max(STAFF_SHORT_DAYS, days);
-      const wanted = waits ? before : Math.max(before, staffNeeded(operating, boostOf(v, owners)));
+      // (A client firm's manager hires ahead of the work here as anywhere: with only the people its clients need, it was full for ever.)
+      const { needed, ahead } = staffWanted(operating, { from, to, boost: boostOf(v, owners) });
+      const wanted = waits ? before : Math.max(before, needed);
       const costOf = (staff) => Math.max(0, forecast({ ...operating, staff }, owners, days).base - fixed.base);
       // Short of the whole team, as many as it can go on paying. (The whole team where he approved it himself.)
       const most = lasting();
@@ -161,7 +163,7 @@ export function planCompany({ ventures, policy, owners, manager, autoName, from,
       if (decision.ok) { remaining -= kept(hired + cost) - kept(hired); hired += cost; }
       locks.staff = { by: decision.by, target: decision.ok ? target : before };
       // (Those he approved himself are his.)
-      if (decision.ok && target > before) next = { ...next, staff: target, ...(decision.by === "player" ? {} : { managerHired: (v.managerHired || 0) + target - before }) };
+      if (decision.ok && target > before) next = { ...next, staff: target, ...(ahead ? { hiredOn: to } : {}), ...(decision.by === "player" ? {} : { managerHired: (v.managerHired || 0) + target - before }) };
     }
 
     if (manual) {

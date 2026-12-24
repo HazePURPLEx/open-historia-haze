@@ -11,6 +11,8 @@
 //   trends    { round, list: [{ topic, posts, about }] }, the newest period's
 //   marks     what happened that no post tells: [{ n, round, date, kind, account, who, post, count }]
 //   seen      the newest notification he has looked at
+//   left      who has stopped leading a country in this game: [{ name, title, country }] (leadersChanged.js), so nobody goes on
+//             posting as its Prime Minister (rostraNow.js)
 //
 // The request after a skip says how each post of his went, in one word (WENT), and who followed him; every number is the
 // game's (settleNetwork): views from his followers and how it went, likes and followers from the views, users for the
@@ -30,7 +32,8 @@ export const seededLuck = (text) => {
   return (hash >>> 0) / 4294967296;
 };
 
-const MOST = Object.freeze({ accounts: 40, marked: 400, marks: 120, trends: 8, fans: 80 });
+// (`accounts`: he may have sixty businesses, their companies and the men he goes by.)
+const MOST = Object.freeze({ accounts: 160, marked: 400, marks: 120, trends: 8, fans: 80, left: 60 });
 export const BIO_MOST = 160;
 export const WENT = Object.freeze(["ignored", "quiet", "liked", "big", "viral", "backlash"]);
 const MARK_KINDS = new Set(["follow", "like", "gain", "big", "viral", "backlash"]);
@@ -54,13 +57,16 @@ export const networkOf = (raw) => {
   })).slice(-MOST.marks);
   const likes = ids(raw?.likes);
   const reposts = ids(raw?.reposts);
+  const left = list(raw?.left).map((one) => ({ name: clip(one?.name, 60), title: clip(one?.title, 90), country: clip(one?.country, 80) })).filter((one) => one.name && one.country).slice(-MOST.left);
   return {
-    ...(accounts.length ? { accounts: accounts.slice(-MOST.accounts) } : {}),
+    // (His own is the first there is and the last to go: at forty accounts it was dropped, and he began again from nobody.)
+    ...(accounts.length ? { accounts: accounts.length > MOST.accounts ? [...accounts.filter((one) => one.key === ""), ...accounts.filter((one) => one.key !== "").slice(1 - MOST.accounts)] : accounts } : {}),
     ...(likes.length ? { likes } : {}),
     ...(reposts.length ? { reposts } : {}),
     ...(trends.length ? { trends: { round: whole(raw.trends.round), list: trends } } : {}),
     ...(marks.length ? { marks } : {}),
     ...(Number(raw?.seen) > 0 ? { seen: Number(raw.seen) } : {}),
+    ...(left.length ? { left } : {}),
   };
 };
 
@@ -85,7 +91,7 @@ export const accountsOf = (world, { person = true, author = "", role = "", fame 
   };
   return [
     made("", author, role, person ? followersForFame(fame) : 2.2e7, { fame }),
-    ...(person ? list(identities).filter((one) => one?.name && one.status !== "burned").map((one) => made(`as:${clean(one.id) || fold(one.name)}`, one.name, "", followersForFame(one.fame), { as: one.name, asId: clean(one.id), fame: Number(one.fame) || 0 })) : []),
+    ...(person ? list(identities).filter((one) => one?.name && one.status !== "burned").map((one) => made(`as:${clean(one.id) || fold(one.name)}`, one.name, one.role, followersForFame(one.fame), { as: one.name, asId: clean(one.id), fame: Number(one.fame) || 0 })) : []),
     // (A company's official account draws on all that it owns.)
     ...(person ? list(companies).filter((one) => clean(one?.name)).map((one) => made(`co:${fold(one.name)}`, one.name, "", 20 + (Number(one.audience) || 0) * 0.1, { co: clean(one.name), audience: Number(one.audience) || 0 })) : []),
     ...(person ? list(ventures).filter((one) => one?.id && !["idea", "building", "closed"].includes(one.stage)).map((one) => made(`v:${one.id}`, one.name, "", 20 + (Number(one.audience) || 0) * 0.15, { ven: one.id, audience: Number(one.audience) || 0 })) : []),

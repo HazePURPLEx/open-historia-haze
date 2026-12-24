@@ -65,6 +65,7 @@ import { useRostraLook } from "../../runtime/gameFeatures.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { mainPosts, notificationsOf, repliesTo, storiesUp, unseenNotifications, withAccountsKept, withBio, withMarked } from "../../runtime/rostraNetwork.js";
 import { rostraAccounts, rostraPeopleOf } from "../../runtime/rostraLife.js";
+import { roleNow } from "../../runtime/rostraNow.js";
 import { wornIdentity } from "../../runtime/character.js";
 import { DM_MAX_CHARS, followingPosts, normalizeRostra, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
 import { answerRostraMessage } from "./rostraMessage.js";
@@ -338,6 +339,8 @@ const selectCircle = (world) => world?.circle;
 const selectVentures = (world) => world?.ventures;
 const selectGroups = (world) => world?.groups;
 const selectActors = (world) => world?.politicalActors;
+const selectVotes = (world) => world?.votes;
+const selectCareers = (world) => world?.domesticPolitics;
 // The stories looked at since the game was opened, by post id.
 const seenStories = new Set();
 // The player's account, as a pair of strings, so a world write elsewhere does
@@ -473,10 +476,14 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   const ventures = useRuntimeState("world", selectVentures);
   const groups = useRuntimeState("world", selectGroups);
   const politicalActors = useRuntimeState("world", selectActors);
+  const votes = useRuntimeState("world", selectVotes);
+  const domesticPolitics = useRuntimeState("world", selectCareers);
+  // Anybody as the country's record has them today: whoever has lost an office is a former one, whatever they last posted as.
+  const personNow = useCallback((someone) => roleNow({ politicalActors, rostra }, someone), [politicalActors, rostra]);
   const lastSkip = useRuntimeState("world", lastSkipOf);
   const life = useMemo(() => playerIsPerson({ groups }, country), [groups, country]);
-  const accounts = useMemo(() => rostraAccounts({ person, character, ventures, groups, rostra, politicalActors }, country).map((account, index) => (index ? account : { ...account, name: character?.wearing ? account.name : author || account.name })),
-    [person, character, ventures, groups, rostra, politicalActors, country, author]);
+  const accounts = useMemo(() => rostraAccounts({ person, character, ventures, groups, rostra, politicalActors, votes, domesticPolitics, socialFeed: feed }, country).map((account, index) => (index ? account : { ...account, name: character?.wearing ? account.name : author || account.name })),
+    [person, character, ventures, groups, rostra, politicalActors, votes, domesticPolitics, feed, country, author]);
   const worn = useMemo(() => (life && character?.wearing ? wornIdentity(character) : null), [life, character]);
   const account = accounts.find((entry) => entry.key === (pickedAccount ?? (worn ? `as:${worn.id}` : ""))) || accounts[0];
   const ownNames = useMemo(() => accounts.map((entry) => entry.name), [accounts]);
@@ -979,6 +986,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
             <ProfileView
               key={profile.author}
               person={profile}
+              now={personNow}
               posts={everyPost}
               rostra={rostra}
               accounts={accounts}
@@ -1013,7 +1021,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           ) : tab === "search" ? (<>
             <Tabs name="Explore" tabs={[["explore", "Explore"], ["places", "Places"]]} value={exploreView} onChange={setExploreView} />
             {exploreView === "explore" ? (
-              <ExplorePage posts={everyPost} rostra={rostra} people={people} flags={flags} canAct={canAct} onPerson={openProfile} onFollow={follow} renderPost={card} />
+              <ExplorePage posts={everyPost} now={personNow} rostra={rostra} people={people} flags={flags} canAct={canAct} onPerson={openProfile} onFollow={follow} renderPost={card} />
             ) : (
               <RostraSearch shown={isOpen} opened={opened} country={life ? person?.home || country : country} feed={feed} renderPost={card} />
             )}
