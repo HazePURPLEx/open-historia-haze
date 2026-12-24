@@ -23,5 +23,5 @@ export const savePropertyAt = async (mode, { lng, lat, atSea }) => {
   const spot = { lng, lat, atSea, town: nearestTown(getWorldPlaceIndex().cities, { lng, lat }) };
   await mutateWorldState((world) => withRecordChange(world,
     mode.kind === "property-buy" ? withPropertyBought(world, mode.buy, spot, { player, date }) : withPropertyAt(world, mode.id, spot),
-    { source: "You (Character sheet)", date, round: Number(game?.round) || 0, player }));
+    { source: "You (Your page)", date, round: Number(game?.round) || 0, player }));
 };

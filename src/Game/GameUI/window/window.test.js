@@ -27,7 +27,7 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   const { person, ...lepen } = to({ kind: "person", name: "Marine Le Pen", country: "France" });
   assert.deepEqual([lepen, Boolean(person)], [{ screen: "power", place: "France", tab: "politicians" }, true]);
   assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "people", "one he knows has a page of their own first");
-  assert.deepEqual([to({ kind: "company", id: "v-1" }).tab, to({ kind: "company", name: "Marsh Holdings" }).tab, to({ kind: "company", name: "Marsh" })], ["ventures", "corporation", null]);
+  assert.deepEqual([to({ kind: "company", id: "v-1" }).one, to({ kind: "company", name: "Marsh Holdings" }).one, to({ kind: "company", name: "Marsh" })], ["venture:v-1", "company:Marsh Holdings", null]);
   assert.deepEqual(to({ kind: "place", id: "France|Corsica" }), { screen: "map", province: "France|Corsica" });
   assert.deepEqual([to({ kind: "place", name: "france" }), to({ kind: "place", lng: 1, lat: 2 }), to({ kind: "place", name: "Narnia" })], [{ screen: "map", country: "France" }, { screen: "map", lng: 1, lat: 2 }, null]);
   assert.deepEqual(to({ kind: "place", country: "France", name: "Corsica" }), { screen: "map", province: "France|Corsica" }, "a province by its name isn't its country");

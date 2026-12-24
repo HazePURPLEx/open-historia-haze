@@ -33,7 +33,7 @@ export const DatingApp = ({ phone, adult, onMatch, onHome }) => {
   return (
     <>
       <AppBar title="Dating" onHome={onHome} />
-      {!adult ? <Empty>This app is for adults. Your Character screen has to say you're 18 or over.</Empty> : <>
+      {!adult ? <Empty>This app is for adults. Your date of birth, on the You screen, has to say you're 18 or over.</Empty> : <>
         <Tabs at={dating.looking} onPick={(looking) => void write((world) => ({ ...world, phone: withLooking(normalizePhone(world.phone), looking) }))} tabs={DATING_LOOKING.map((key) => [key, LOOKING_LABEL[key]])} />
         <Scroll>
           {said && <div role="status" data-no-translate style={{ color: INK_FAINT, fontSize: "0.74rem", padding: "0.5rem 0.95rem 0", textAlign: "center" }}>{said}</div>}

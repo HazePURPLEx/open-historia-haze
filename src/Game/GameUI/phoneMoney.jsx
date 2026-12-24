@@ -133,7 +133,8 @@ export const GiftsApp = ({ world, fmt, fortune, start = "", onHome, onGiven }) =
 // --- Business ------------------------------------------------------------------------------------------
 
 const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
-export const BusinessApp = ({ world, player, fmt, onHome }) => {
+// `onOpen`: opens the whole Business screen, on a phone, where the bottom bar has no button for it.
+export const BusinessApp = ({ world, player, fmt, onHome, onOpen = null }) => {
   const rows = useMemo(() => businessesOf(world, player), [world, player]);
   const accounts = useMemo(() => companyAccounts(world), [world]);
   const month = rows.reduce((sum, row) => sum + row.month, 0);
@@ -141,7 +142,8 @@ export const BusinessApp = ({ world, player, fmt, onHome }) => {
     <>
       <AppBar title="Business" onHome={onHome} />
       <Scroll>
-        {!rows.length && !accounts.length && <Empty>No businesses yet. Start one from your Character screen, or tell the Advisor.</Empty>}
+        {onOpen && <button type="button" className="oh-tap" onClick={onOpen} style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", color: INK, cursor: "pointer", display: "block", font: "inherit", fontSize: "0.9rem", fontWeight: 700, margin: "0.6rem 0.8rem", minHeight: "2.75rem", width: "calc(100% - 1.6rem)" }}>All your businesses</button>}
+        {!rows.length && !accounts.length && <Empty>No businesses yet. Start one on the Business screen, or tell the Advisor.</Empty>}
         {rows.length > 0 && <Balance label="A month, all told" value={<span style={{ color: month < 0 ? BAD : GOOD }}>{fmt(Math.round(month), { signed: true })}</span>} />}
         {rows.map((row) => (
           <section key={row.venture.id} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", margin: "0.4rem 0.8rem 0.7rem", padding: "0.7rem 0.8rem" }}>

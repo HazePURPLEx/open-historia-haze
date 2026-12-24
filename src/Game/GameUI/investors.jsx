@@ -13,15 +13,14 @@ import { askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeIn
 import { holderFirmOf } from "../../runtime/character.js";
 import { EARNING_STAGES, normalizeVentures, ventureWorth } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { card, field as kitField, pill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const selectKept = (world) => JSON.stringify({ offers: world?.deals?.offers || [], floats: world?.deals?.floats || [], seeking: world?.deals?.seeking || [], gifts: world?.deals?.gifts || [] });
 const selectVentures = (world) => world?.ventures ?? null;
-const soft = { color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.4rem 0.55rem" };
-const pill = (active = false) => ({ background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))", borderRadius: "999px", color: active ? "white" : "rgba(255,255,255,0.8)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 600, padding: "0.38rem 0.85rem", whiteSpace: "nowrap" });
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.55rem", padding: "0.65rem 0.75rem" };
+const field = { ...kitField, width: "auto", minWidth: 0 };
 const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" };
-const heading = { ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" };
+const heading = { ...soft, fontWeight: 700, margin: "0.9rem 0 0.45rem" };
 const numberIn = (value) => Number(String(value ?? "").replace(/[^\d.]/g, "")) || 0;
 const ENDED = { accepted: "You took it", refused: "You said no", gone: "It ran out" };
 // Why a yes or a no changed nothing (businessOffers.js resolveBusinessOffer's reasons).
@@ -65,8 +64,8 @@ const OfferCard = ({ offer, company, companies, holder, gifts, offers, busy, loc
   const preview = !whole && company ? offerPreview({ character: { businesses: companies }, deals: { offers, gifts } }, offer.id, { into }) : null;
   return (
     <div style={card} data-oh-offer="">
-      <div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{offer.who}</div>
-      <div style={{ fontSize: "0.84rem", margin: "0.15rem 0" }}><b data-no-translate style={{ color: "#86efac" }}>{fmt(offer.money)}</b> <span>{whole ? "to buy" : `for ${offer.percent}% of`}</span> <b data-no-translate>{offer.what}</b>{whole ? <span>, all of it</span> : null}</div>
+      <div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{offer.who}</div>
+      <div style={{ fontSize: "0.84rem", margin: "0.15rem 0" }}><b data-no-translate style={{ color: "#86efac" }}>{fmt(offer.money)}</b> <span>{whole ? "to buy" : `for ${offer.percent}% of`}</span> <Link to={{ kind: "company", name: offer.what }}>{offer.what}</Link>{whole ? <span>, all of it</span> : null}</div>
       <div style={soft}>{!whole && company ? `At that price ${company.name} is worth ${fmt((offer.money / offer.percent) * 100)}. ` : whole ? "Its users and income go with it. " : ""}{offer.until ? `Open until ${offer.until}.` : ""}{offer.final ? " That's their last word." : ""}</div>
       {!locked && doing === "" && (
         <div style={{ ...row, marginTop: "0.5rem" }}>
@@ -103,7 +102,7 @@ const PriceLine = ({ history }) => {
   const low = Math.min(...prices);
   const high = Math.max(...prices);
   const points = prices.map((price, index) => `${((index / (prices.length - 1)) * 100).toFixed(1)},${(34 - ((price - low) / (high - low || 1)) * 30).toFixed(1)}`).join(" ");
-  return <svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", height: "46px", margin: "0.35rem 0", width: "100%" }}><polyline points={points} fill="none" stroke={prices.at(-1) >= prices[0] ? "#4ade80" : "#fca5a5"} strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>;
+  return <svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", height: "46px", margin: "0.35rem 0", width: "100%" }}><polyline points={points} fill="none" stroke={prices.at(-1) >= prices[0] ? "#4ade80" : "#f28b82"} strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>;
 };
 
 const CompanyCard = ({ company, holder, free, float, seeking, busy, locked, fmt, fortune, write, context }) => {
@@ -122,12 +121,12 @@ const CompanyCard = ({ company, holder, free, float, seeking, busy, locked, fmt,
   return (
     <div style={card} data-oh-owned="">
       <div style={row}>
-        <span data-no-translate style={{ flex: 1, fontSize: "0.9rem", fontWeight: 700 }}>{company.name}</span>
-        <span style={{ fontSize: "0.8rem" }}>{company.parent ? `${company.parent} owns ${company.stake}%` : `You own ${company.stake}%`}</span>
+        <b style={{ flex: 1, fontSize: "1.05rem" }}><Link to={{ kind: "company", name: company.name }}>{company.name}</Link></b>
+        <span style={{ fontSize: "0.95rem" }}>{company.parent ? `${company.parent} owns ${company.stake}%` : `You own ${company.stake}%`}</span>
       </div>
       <div style={soft}>{company.parent ? `Worth ${fmt(company.value)}. ${company.parent}'s part: ${fmt((company.value * company.stake) / 100)}.` : `Worth ${fmt(company.value)}. Your part: ${fmt((company.value * company.stake) / 100)}.`}</div>
       {float && (<>
-        <div style={{ fontSize: "0.95rem", fontWeight: 800, marginTop: "0.3rem" }}><span data-no-translate>{fmt(float.price, { pence: true })}</span> <span style={soft}>a share</span>{moved ? <span data-no-translate style={{ color: moved > 0 ? "#4ade80" : "#fca5a5", fontSize: "0.8rem" }}>{` ${moved > 0 ? "▲" : "▼"} ${Math.abs(moved)}%`}</span> : null}</div>
+        <div style={{ fontSize: "1.08rem", fontWeight: 800, marginTop: "0.3rem" }}><span data-no-translate>{fmt(float.price, { pence: true })}</span> <span style={soft}>a share</span>{moved ? <span data-no-translate style={{ color: moved > 0 ? "#4ade80" : "#f28b82", fontSize: "0.95rem" }}>{` ${moved > 0 ? "▲" : "▼"} ${Math.abs(moved)}%`}</span> : null}</div>
         <PriceLine history={float.history} />
         <div style={soft}>{`On the stock market since ${float.since}. The price moves every time skip, with its profits, its news and the mood of the market.`}</div>
       </>)}
@@ -194,7 +193,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
   const over = offers.filter((offer) => offer.status !== "offered").reverse().slice(0, 12);
   return (
     <>
-      {error ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div> : null}
+      {error ? <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div> : null}
       <div style={{ ...soft, marginBottom: "0.5rem" }}>When your company is worth enough, people offer money for a slice of it, or to buy one of your apps outright. Offers come with time skips, and only you can say yes.</div>
       <div style={heading}>Offers</div>
       {open.length === 0 && <div style={soft}>Nobody has made an offer yet.</div>}
@@ -205,7 +204,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       {ventures.length > 0 && <div style={heading}>Sell one of your apps or businesses</div>}
       {ventures.map((venture) => (
         <div key={venture.name} style={{ ...card, ...row }}>
-          <span style={{ flex: 1, fontSize: "0.82rem" }}><b data-no-translate>{venture.name}</b> <span style={soft}>{`worth about ${fmt(venture.worth)}`}</span></span>
+          <span style={{ flex: 1, fontSize: "0.96rem" }}><Link to={{ kind: "company", name: venture.name }}>{venture.name}</Link> <span style={soft}>{`worth about ${fmt(venture.worth)}`}</span></span>
           {!locked && <button type="button" disabled={busy} style={pill(sought(venture.name))} onClick={() => void write((world) => seekOffers(world, venture.name, !sought(venture.name)))}>{sought(venture.name) ? "Up for sale ✓" : "Put it up for sale"}</button>}
         </div>
       ))}

@@ -1025,7 +1025,10 @@ const PanelResizeHandle = ({ panelRef, height, onCommit, touch, shown = true }) 
 
 // `requestedTab`: { tab } from outside (the advisor's board card opens the
 // Projects tab); a new object each time, so the same tab can be asked for twice.
-const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = null }) => {
+// `Page`: what draws it in place of this panel, on the Plan window (plan/ActionsPage.jsx): the same orders by the same handlers.
+// What he was writing there is kept while the game is open, as the panel, which is never taken down, keeps it by itself.
+let unsent = "";
+const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = null, Page = null }) => {
     const [tab, setTab] = React.useState("actions");
     // The board is drawn from the first time its tab is opened and then kept,
     // so its search and its ticked tags survive a look at the orders.
@@ -1038,7 +1041,8 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
         if (tab === "projects") setBoardOpened(true);
     }, [tab]);
     const [actions, setActions] = React.useState([]);
-    const [inputValue, setInputValue] = React.useState("");
+    const [inputValue, setInputValue] = React.useState(() => (Page ? unsent : ""));
+    React.useEffect(() => { if (Page) unsent = inputValue; }, [Page, inputValue]);
     // "It happened": what is typed is something that already happened, for the time skip to write as done.
     const [happened, setHappened] = React.useState(false);
     const [fiscalDraft,setFiscalDraft]=React.useState(null);
@@ -1414,6 +1418,11 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
     // One name whatever it is doing: the spinner beside it says it is working.
     const suggestionButtonLabel = "AI Suggestions";
 
+    if (Page) return <Page {...{ game, sharedGame, isTouch, turnRunning, onOpenAdvisor, saveError, inputRef, inputValue, handleKeyDown, handleSubmit, isSubmitting, handleImprove, handleStopImprove, isImproving, improveFailure,
+        handleDelete, handleEdit, handleQueueSuggestion, refreshSuggestions, isSuggesting, hasRequestedSuggestions, suggestionError, suggestionFallback, suggestions: shownSuggestions, queued: queuedSuggestionIds, refused: refusedOrders }}
+        write={(text) => { setInputValue(text); setFiscalDraft(null); }} happened={happened || Boolean(happenedOrder(inputValue))} setHappened={setHappened}
+        fiscalNote={fiscalDraft ? fiscalTermsLabel(fiscalDraft.intent, game.economicDisplayCurrency) : ""} fellBack={suggestionsFellBack(suggestions)}
+        orders={submittedActions.map(({ normalized, originalIndex }) => ({ order: normalized, index: originalIndex, locked: turnRunning && movesUnit(normalized), block: orderEditBlock(normalized, { turnRunning, sharedGame, roundPhase }), terms: normalized.fiscalIntent ? fiscalTermsLabel(normalized.fiscalIntent, game.economicDisplayCurrency) : "" }))} />;
     return (
         <div
         ref={panelRef}
@@ -1891,4 +1900,4 @@ const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHover
     );
 };
 
-export { Actions };
+export { Actions, ActionsPanel, ActionEditor, StandingGoal, AiFailureNote, aiFailureIncident };

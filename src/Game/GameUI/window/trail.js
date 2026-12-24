@@ -7,7 +7,7 @@ import { useEffect, useSyncExternalStore } from "react";
 const MOST = 20;
 const MAP = Object.freeze({ screen: "map", said: "The map" });
 // What a Back to a screen says where its spot has no name: it doesn't stand on the window yet, or he had left it before it could say.
-const NAMES = Object.freeze({ power: "Power", character: "Character", people: "People", week: "Week Planner", events: "Events", map: MAP.said });
+const NAMES = Object.freeze({ power: "Power", you: "You", business: "Business", people: "People", plan: "Plan", events: "Events", map: MAP.said });
 // A spot is { screen, …, said }: `said` is what it is called on a Back that leads to it.
 // `now`: where he is, or is on his way to, null while nothing has said; `behind`: where he was, the last at the end.
 let state = Object.freeze({ now: null, behind: Object.freeze([]) });

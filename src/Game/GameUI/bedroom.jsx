@@ -344,7 +344,7 @@ export const BedroomTab = ({ household, circle = null, date = "", locked, busy, 
       <div style={{ ...soft, marginBottom: "0.3rem" }}>Your own rules for sex.</div>
       <Summary summary={summary} />
       <Stages household={household} stage={summary.stage} locked={locked} busy={busy} write={write} />
-      <TextPart label="His body" help="His body as it matters in bed. The Advisor always has it, and so do the women's own chats. His look for everyone else stays on the Character sheet's Body." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
+      <TextPart label="His body" help="His body as it matters in bed. The Advisor always has it, and so do the women's own chats. His look for everyone else stays on the You screen, under Body and looks." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
       <label style={{ ...soft, alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.7rem" }}>
         <span>How long he is, in inches, for the scene screen to show how much she takes</span>
         <input key={b.inches} type="number" min="0" max="20" step="0.5" defaultValue={b.inches || ""} disabled={locked || busy} aria-label="How long he is, in inches" onBlur={(event) => { const inches = Number(event.target.value) || 0; if (inches !== b.inches) void write((h) => ({ ...h, bedroom: withBedroomInches(h.bedroom, inches) })); }} style={{ ...field, width: "5rem" }} />

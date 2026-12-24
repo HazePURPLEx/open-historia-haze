@@ -3,6 +3,7 @@
 // that leads to it has to change.)
 import { openCharacterTab } from "../characterTabs.js";
 import { openPeople } from "../personOpen.js";
+import { openPlan } from "../plan/plan.js";
 import { openPower } from "../power/openPower.js";
 import { showEventOnTimeline } from "../turnReveal.js";
 import { onTheMap, showOnMap } from "../../PoliticalMap/store.js";
@@ -11,9 +12,10 @@ import { setDoors } from "./trail.js";
 const shut = () => window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "map" } }));
 export const DOORS = Object.freeze({
   power: ({ place, tab, person }) => openPower({ place, tab, person }),
-  character: ({ tab }) => openCharacterTab(tab),
+  you: ({ tab }) => openCharacterTab(tab),
+  business: ({ tab, one }) => openCharacterTab(tab, one),
   people: ({ tab, name, who }) => openPeople({ tab, name, who }),
-  week: () => window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "week" } })),
+  plan: ({ tab }) => openPlan(tab),
   events: ({ event }) => showEventOnTimeline(event),
   // The map is under every window: they are shut, and what was asked for is opened on it. Back there finds what he had open, on the map he had.
   map: (spot) => { shut(); showOnMap(spot); },

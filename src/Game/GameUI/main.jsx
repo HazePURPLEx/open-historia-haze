@@ -913,7 +913,7 @@ const Main = ({
       }
       // (The map is under them all: window/openSpot.js. On a phone the drawers are over the whole of it too.)
       if (panel === "map") { setActiveBottomPanel(null); if (isMobile) { setIsAdvisorOpen(false); setIsCountryOpen(false); } return; }
-      if (!["character", "people", "week", "power"].includes(panel)) return;
+      if (!["you", "people", "business", "plan", "power"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);

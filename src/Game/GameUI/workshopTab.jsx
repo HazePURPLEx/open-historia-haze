@@ -9,11 +9,9 @@ import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { BUILD_SIZES, COUNT_MOST, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
 import { withVenture } from "../../runtime/ventures.js";
+import { card, field, pill as kitPill, soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.55rem", width: "100%" };
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
-const button = { background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, color: "#e5e7eb", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 600, padding: "0.35rem 0.7rem" };
+const button = kitPill();
 const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
@@ -68,7 +66,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
           <span style={{ ...soft, flex: 1 }}>{`Parts: ${fmt(cost)}`}</span>
           <button type="submit" disabled={off || !draft.name.trim() || !draft.does.trim() || taken || short(cost)} style={{ ...main, opacity: off || !draft.name.trim() || !draft.does.trim() || taken || short(cost) ? 0.5 : 1 }}>Build it</button>
         </div>
-        {short(cost) ? <div style={{ ...soft, color: "#fca5a5" }}>You can't afford the parts yet.</div> : taken ? <div style={soft}>You have one of that name. Improve it below, or tell your Advisor how many more you want.</div> : null}
+        {short(cost) ? <div style={{ ...soft, color: "#f28b82" }}>You can't afford the parts yet.</div> : taken ? <div style={soft}>You have one of that name. Improve it below, or tell your Advisor how many more you want.</div> : null}
       </form>
       {note ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.5rem" }}>{note}</div> : null}
       {made.length === 0 ? <div style={soft}>Nothing built yet.</div> : null}
@@ -77,7 +75,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
         return (
           <div key={build.id} data-oh-build={build.name} style={card}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-              <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{buildTitle(build)}{countOf(build) > 1 ? ` ×${countOf(build)}` : ""}</span>
+              <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{buildTitle(build)}{countOf(build) > 1 ? ` ×${countOf(build)}` : ""}</span>
               <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${build.ready}` : "Ready"}</span>
             </div>
             <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{build.does}</div>

@@ -9,11 +9,11 @@ import { normalizeSchedule, whenInDay } from "../../runtime/schedule.js";
 import { ACCENT, ACCENT_SOFT, FAINT, INK, LINE, RED, SOFT } from "./characterColors.js";
 
 export const SLOT_LABEL = { coat: "Coat or layer", top: "Top", suit: "Suit or dress", bottoms: "Bottoms", shoes: "Shoes", accessory: "Accessories", scent: "Scent" };
-const chip = (on = false) => ({ background: on ? ACCENT_SOFT : "transparent", border: `1px solid ${on ? "rgba(214,165,75,0.5)" : LINE}`, borderRadius: "999px", color: on ? INK : SOFT, cursor: "pointer", font: "inherit", fontSize: "0.74rem", fontWeight: 600, padding: "0.28rem 0.7rem" });
-const box = { background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.76rem", minWidth: 0, padding: "0.35rem 0.5rem" };
+const chip = (on = false) => ({ background: on ? ACCENT_SOFT : "transparent", border: `1px solid ${on ? "rgba(214,165,75,0.5)" : LINE}`, borderRadius: "999px", color: on ? INK : SOFT, cursor: "pointer", font: "inherit", fontSize: "0.88rem", fontWeight: 600, padding: "0.28rem 0.7rem" });
+const box = { background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.9rem", minWidth: 0, padding: "0.35rem 0.5rem" };
 const Row = ({ label, children }) => (
   <div style={{ alignItems: "center", borderTop: `1px solid ${LINE}`, display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.7rem", paddingTop: "0.65rem" }}>
-    <span style={{ color: FAINT, flex: "0 0 5.2rem", fontSize: "0.72rem", fontWeight: 700 }}>{label}</span>
+    <span style={{ color: FAINT, flex: "0 0 5.2rem", fontSize: "0.86rem", fontWeight: 700 }}>{label}</span>
     {children}
   </div>
 );
@@ -38,12 +38,12 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
   return (
     <section aria-label="You" data-oh-worn="" className="ohc-card" style={{ marginBottom: "1rem" }}>
       <div style={{ alignItems: "baseline", display: "flex", gap: "0.6rem", marginBottom: "0.6rem" }}>
-        <span style={{ color: INK, fontSize: "0.95rem", fontWeight: 800 }}>You</span>
-        <span style={{ color: FAINT, fontSize: "0.72rem" }}>{locked ? "" : "Press a place to change what's in it"}</span>
+        <span style={{ color: INK, fontSize: "1.08rem", fontWeight: 800 }}>You</span>
+        <span style={{ color: FAINT, fontSize: "0.86rem" }}>{locked ? "" : "Press a place to change what's in it"}</span>
       </div>
       {todays && !isWearingOutfit(sheet, todays) && (
         <div style={{ alignItems: "center", background: ACCENT_SOFT, borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.7rem", padding: "0.5rem 0.75rem" }}>
-          <span data-no-translate style={{ color: INK, flex: 1, fontSize: "0.78rem" }}>{`${today.what}${whenInDay(today) ? ` · ${whenInDay(today)}` : ""} · ${todays.name}`}</span>
+          <span data-no-translate style={{ color: INK, flex: 1, fontSize: "0.92rem" }}>{`${today.what}${whenInDay(today) ? ` · ${whenInDay(today)}` : ""} · ${todays.name}`}</span>
           <button type="button" disabled={off} onClick={() => change((c) => withOutfitOn(c, todays.id, { date }))} style={{ ...chip(true), color: ACCENT }}>Get dressed</button>
         </div>
       )}
@@ -53,10 +53,10 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
           return (
             <button key={slot} type="button" data-oh-slot={slot} disabled={locked} aria-expanded={open === slot} onClick={() => setOpen((was) => (was === slot ? "" : slot))}
               style={{ background: on.length ? "rgba(214,165,75,0.08)" : "rgba(0,0,0,0.18)", border: `1px ${on.length ? "solid" : "dashed"} ${open === slot ? ACCENT : on.length ? "rgba(214,165,75,0.35)" : LINE}`, borderRadius: "10px", color: INK, cursor: locked ? "default" : "pointer", font: "inherit", display: "flex", flexDirection: "column", minHeight: "4rem", minWidth: 0, overflowWrap: "anywhere", padding: "0.5rem 0.6rem", textAlign: "left" }}>
-              <span style={{ color: FAINT, display: "block", fontSize: "0.66rem", fontWeight: 700, marginBottom: "0.2rem" }}>{SLOT_LABEL[slot]}</span>
+              <span style={{ color: FAINT, display: "block", fontSize: "0.8rem", fontWeight: 700, marginBottom: "0.2rem" }}>{SLOT_LABEL[slot]}</span>
               {on.length ? on.map((item) => (
-                <span key={item.id} style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, lineHeight: 1.3 }}><span data-no-translate>{item.name}</span>{item.secret ? <span style={{ color: RED, fontSize: "0.66rem" }}> Hidden</span> : null}</span>
-              )) : <span style={{ color: FAINT, fontSize: "0.76rem" }}>Nothing</span>}
+                <span key={item.id} style={{ display: "block", fontSize: "0.92rem", fontWeight: 600, lineHeight: 1.3 }}><span data-no-translate>{item.name}</span>{item.secret ? <span style={{ color: RED, fontSize: "0.8rem" }}> Hidden</span> : null}</span>
+              )) : <span style={{ color: FAINT, fontSize: "0.9rem" }}>Nothing</span>}
             </button>
           );
         })}
@@ -64,7 +64,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
       {open && !locked && (
         <div style={{ background: "rgba(0,0,0,0.2)", borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.5rem", padding: "0.6rem 0.7rem" }}>
           {inSlot(open).map((item) => <button key={item.id} type="button" disabled={busy} aria-pressed={item.wearing} onClick={() => put(item, item.wearing ? "away" : "worn")} style={chip(item.wearing)}><span data-no-translate>{item.name}</span></button>)}
-          {!inSlot(open).length && <span style={{ color: FAINT, fontSize: "0.74rem" }}>You own nothing for this yet.</span>}
+          {!inSlot(open).length && <span style={{ color: FAINT, fontSize: "0.88rem" }}>You own nothing for this yet.</span>}
         </div>
       )}
       {/* Dressed, but not sorted into places yet: said, so the places above do not read as bare. */}
@@ -77,7 +77,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
       <Row label="On you">
         {carried.map((item) => (locked ? <span key={item.id} data-no-translate style={{ ...chip(true), cursor: "default" }}>{item.name}</span>
           : <button key={item.id} type="button" disabled={busy} title="Leave it at home" aria-label={`Leave ${item.name} at home`} onClick={() => put(item, "away")} style={chip(true)}><span data-no-translate>{item.name}</span><span aria-hidden="true" style={{ color: FAINT, marginLeft: "0.4rem" }}>✕</span></button>))}
-        {!carried.length && <span style={{ color: FAINT, fontSize: "0.74rem" }}>Nothing in your pockets</span>}
+        {!carried.length && <span style={{ color: FAINT, fontSize: "0.88rem" }}>Nothing in your pockets</span>}
         {!locked && <select value="" disabled={busy} aria-label="Take something with you" onChange={(event) => { const item = items.find((entry) => entry.id === event.target.value); if (item) void put(item, "carried"); }} style={{ ...box, maxWidth: "12rem" }}>
           <option value="">Take with you…</option>
           {items.filter((item) => !item.carried && !item.wearing).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -111,11 +111,11 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
       {!locked && unsorted.length > 0 && (
         <Row label="No place yet">
           <button type="button" aria-expanded={sorting} onClick={() => setSorting((was) => !was)} style={chip(sorting)}>{`Sort ${unsorted.length} thing${unsorted.length === 1 ? "" : "s"}`}</button>
-          <span style={{ color: FAINT, flex: 1, fontSize: "0.72rem", minWidth: "12rem" }}>Say where each is worn, or leave it: your Advisor sorts them as you talk.</span>
+          <span style={{ color: FAINT, flex: 1, fontSize: "0.86rem", minWidth: "12rem" }}>Say where each is worn, or leave it: your Advisor sorts them as you talk.</span>
           {sorting && (
             <div style={{ display: "grid", flexBasis: "100%", gap: "0.4rem 1rem", gridTemplateColumns: "repeat(auto-fill, minmax(17rem, 1fr))", marginTop: "0.3rem" }}>
               {unsorted.map((item) => (
-                <label key={item.id} style={{ alignItems: "center", color: INK, display: "flex", fontSize: "0.76rem", gap: "0.5rem" }}>
+                <label key={item.id} style={{ alignItems: "center", color: INK, display: "flex", fontSize: "0.9rem", gap: "0.5rem" }}>
                   <span data-no-translate style={{ flex: 1, minWidth: 0 }}>{item.name}</span>
                   <select value="" disabled={busy} onChange={(event) => { const slot = event.target.value; if (slot) void change((c) => withSlot(c, item.id, slot)); }} style={box}>
                     <option value="">Worn as…</option>

@@ -119,16 +119,12 @@ function Firm({world,f,run,money}) {
   </article>;
 }
 
-export function BusinessPanel({game,locked,fmt}) {
+// What both of them write with.
+const useBusiness=(game,locked)=>{
   const world=useRuntimeState("world",selectWorld);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const date=game.gameDate, player=game.country;
-  if (!world || !Number.isFinite(fortuneOf(world,player))) return null;
-  const e=enterpriseOf(world);
-  const money=n=>fmt(n/100);
-  const wealth=portfolio(world,player,date);
-  const privateFirm=e?.privateHoldings?.[0]||privateIssuer();
   const run=async cmd=>{
     if (locked || busy) return;
     setBusy(true);
@@ -143,12 +139,30 @@ export function BusinessPanel({game,locked,fmt}) {
     } catch(err) { setMessage(err.message); }
     finally {setBusy(false);}
   };
+  return {world,busy,message,run,date,player};
+};
+// A company that makes and sells what it builds: its orders, its people and its books, on its own page.
+export function FirmDesk({id,game,locked,fmt}) {
+  const {world,busy,message,run,player}=useBusiness(game,locked);
+  const money=n=>fmt(n/100);
+  const f=world && Number.isFinite(fortuneOf(world,player)) && enterpriseOf(world)?.firms.find(one=>one.id===id);
+  if (!f) return null;
+  return <section className="ohc-card" aria-label="Production" style={{order:4}}><small>Production</small><fieldset className="companyDesk" disabled={locked||busy}>
+    <div role="status">{message}</div>
+    <Firm {...{world,f,run,money}}/>
+  </fieldset></section>;
+}
+// The shares he can trade by hand, on the market's page.
+export function SharesPanel({game,locked,fmt}) {
+  const {world,busy,message,run,date,player}=useBusiness(game,locked);
+  if (!world || !Number.isFinite(fortuneOf(world,player))) return null;
+  const e=enterpriseOf(world);
+  const money=n=>fmt(n/100);
+  const wealth=portfolio(world,player,date);
+  const privateFirm=e?.privateHoldings?.[0]||privateIssuer();
   return <fieldset className="companyDesk" disabled={locked||busy}>
-    <legend>Companies</legend>
     <p>Net worth {money(wealth.total)} · External shares {money(wealth.external)}</p>
     <div role="status">{message}</div>
-    {e?.firms.map(f=><Firm key={f.id} {...{world,f,run,money}}/>)}
-    {/* A robotics company is started from Start a business above (companyDesk.jsx), with every other kind. */}
     <details><summary>Simulated shares · Personal cash {money(Math.round(fortuneOf(world,player)*100))}</summary>
       {(e?.market.length?e.market:marketAt(date)).map(m=><article key={m.id}>
         <header><strong>{m.name}</strong><span>{money(m.price)} · {m.date}</span></header>

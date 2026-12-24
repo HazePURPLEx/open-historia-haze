@@ -8,30 +8,10 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
 import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
+import { field as kitField, pill as kitPill, soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.35rem 0.5rem",
-  width: "7rem",
-};
-const pill = {
-  background: "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: "rgba(255,255,255,0.85)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-};
+const field = { ...kitField, width: "7rem" };
+const pill = kitPill();
 const selectVentures = (world) => world?.ventures ?? null;
 // The roles a director can be given here: a plain Director, the five that help what the company owns (ventures.js
 // DIRECTOR_ROLES: "hiring a CEO improves all profit x amount", HazePURPLEx, 2026-12-16), or any other title.
@@ -70,7 +50,7 @@ const DirectorEffect = ({ director, account, locked, rate, help }) => {
       <span style={soft}>
         {" · "}
         {locked ? `${ratingOf(director.rating)}/5` : (
-          <select value={ratingOf(director.rating)} onChange={(event) => rate(event.target.value)} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, fontSize: "0.7rem", padding: "0 0.2rem", width: "3.4rem" }}>
+          <select value={ratingOf(director.rating)} onChange={(event) => rate(event.target.value)} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, fontSize: "0.84rem", padding: "0 0.2rem", width: "3.4rem" }}>
             {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
           </select>
         )}
@@ -80,7 +60,7 @@ const DirectorEffect = ({ director, account, locked, rate, help }) => {
   }
   const effect = directorEffect(director);
   const choice = !locked && director.name !== "him" && !directorRoleOf(director.role) && !isSocialManager(director)
-    ? <HelpsChoice value={director.helps} onChange={help} style={{ ...field, fontSize: "0.7rem", marginLeft: "0.35rem", padding: "0 0.2rem", width: "auto" }} /> : null;
+    ? <HelpsChoice value={director.helps} onChange={help} style={{ ...field, fontSize: "0.84rem", marginLeft: "0.35rem", padding: "0 0.2rem", width: "auto" }} /> : null;
   if (!effect) return choice;
   const why = director.name === "him" ? "you own it, so no bonus" : !account ? "no account to pay them, so no bonus" : !(director.salary > 0) ? "unpaid, so no bonus" : effect.text;
   return (
@@ -90,7 +70,7 @@ const DirectorEffect = ({ director, account, locked, rate, help }) => {
       {locked || director.name === "him"
         ? `${ratingOf(director.rating)}/5`
         : (
-          <select value={ratingOf(director.rating)} onChange={(event) => rate(event.target.value)} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, fontSize: "0.7rem", padding: "0 0.2rem", width: "3.4rem" }}>
+          <select value={ratingOf(director.rating)} onChange={(event) => rate(event.target.value)} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, fontSize: "0.84rem", padding: "0 0.2rem", width: "3.4rem" }}>
             {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
           </select>
         )}
@@ -116,7 +96,7 @@ const ManagerSettings = ({ director, company, locked, fileLine }) => {
   const on = (value) => chosen.some((one) => fold(one) === fold(value));
   const save = (field, value) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | ${field}: ${value}`);
   const flip = (value) => { const next = on(value) ? chosen.filter((one) => fold(one) !== fold(value)) : [...chosen, value]; if (next.length) void save("posts on", next.join(", ")); };
-  const chip = (active) => ({ ...pill, background: active ? "rgba(96,165,250,0.18)" : "transparent", borderColor: active ? "rgba(96,165,250,0.6)" : "rgba(255,255,255,0.15)", color: active ? "white" : "rgba(255,255,255,0.6)", fontSize: "0.68rem", padding: "0.15rem 0.55rem" });
+  const chip = (active) => ({ ...pill, background: active ? "rgba(96,165,250,0.18)" : "transparent", borderColor: active ? "rgba(96,165,250,0.6)" : "rgba(244,241,234,0.15)", color: active ? "white" : "rgba(244,241,234,0.6)", fontSize: "0.82rem", padding: "0.15rem 0.55rem" });
   return (
     <div data-oh-social-manager="" style={{ borderLeft: "2px solid rgba(96,165,250,0.35)", display: "grid", gap: "0.3rem", margin: "0.15rem 0 0.4rem 0.2rem", paddingLeft: "0.55rem" }}>
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
@@ -129,17 +109,17 @@ const ManagerSettings = ({ director, company, locked, fileLine }) => {
       </div>
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
         <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.3rem" }}><span>How often</span>
-          <select value={director.often || "regular"} disabled={locked} onChange={(event) => void save("often", event.target.value)} style={{ ...field, fontSize: "0.7rem", padding: "0.1rem 0.3rem", width: "auto" }}>
+          <select value={director.often || "regular"} disabled={locked} onChange={(event) => void save("often", event.target.value)} style={{ ...field, fontSize: "0.84rem", padding: "0.1rem 0.3rem", width: "auto" }}>
             {Object.entries(OFTEN).map(([key, perWeek]) => <option key={key} value={key}>{`${key[0].toUpperCase()}${key.slice(1)}, about ${perWeek} a week`}</option>)}
           </select>
         </label>
         <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.3rem" }}><span>Tone</span>
-          <select value={director.tone || "professional"} disabled={locked} onChange={(event) => void save("tone", event.target.value)} style={{ ...field, fontSize: "0.7rem", padding: "0.1rem 0.3rem", width: "auto" }}>
+          <select value={director.tone || "professional"} disabled={locked} onChange={(event) => void save("tone", event.target.value)} style={{ ...field, fontSize: "0.84rem", padding: "0.1rem 0.3rem", width: "auto" }}>
             {TONES.map((tone) => <option key={tone} value={tone}>{`${tone[0].toUpperCase()}${tone.slice(1)}`}</option>)}
           </select>
         </label>
       </div>
-      <div style={{ ...soft, fontSize: "0.68rem" }}>Their posts go straight out as yours after every time skip. Never your secret identities, your private life, or anything against what you have decided.</div>
+      <div style={{ ...soft, fontSize: "0.82rem" }}>Their posts go straight out as yours after every time skip. Never your secret identities, your private life, or anything against what you have decided.</div>
     </div>
   );
 };
@@ -184,13 +164,13 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
     if (await fileLine(line)) setAmount("");
   };
   return (
-    <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", marginTop: "0.45rem", paddingTop: "0.45rem" }}>
+    <div style={{ borderTop: "1px solid rgba(244,241,234,0.08)", marginTop: "0.45rem", paddingTop: "0.45rem" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem" }}>
         <div><div style={soft}>{company.account ? "Business account" : "Left in its closed account"}</div><div style={{ fontWeight: 700 }}>{fmt(company.bank)}</div></div>
-        {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
+        {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#f28b82" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
         {/* Its corporation tax a month at this rate (character.js settleTaxes): on what it makes less its directors' pay. */}
-        {taxRate > 0 && month - payroll / 12 > 0 && <div><div style={soft}>{`Tax a month (${taxRate}% of its profit)`}</div><div style={{ color: "#fca5a5", fontWeight: 700 }}>{fmt(-Math.round(((month - payroll / 12) * taxRate) / 100))}</div></div>}
-        {company.taxOwed > 0 && <div><div style={soft}>Tax it could not pay</div><div style={{ color: "#fca5a5", fontWeight: 700 }}>{fmt(company.taxOwed)}</div></div>}
+        {taxRate > 0 && month - payroll / 12 > 0 && <div><div style={soft}>{`Tax a month (${taxRate}% of its profit)`}</div><div style={{ color: "#f28b82", fontWeight: 700 }}>{fmt(-Math.round(((month - payroll / 12) * taxRate) / 100))}</div></div>}
+        {company.taxOwed > 0 && <div><div style={soft}>Tax it could not pay</div><div style={{ color: "#f28b82", fontWeight: 700 }}>{fmt(company.taxOwed)}</div></div>}
       </div>
       {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
       {month > 0 && companyProven(owned, date) < 1 && <div style={soft}>Its worth is five years of its profit, and builds up to that over its first year of trading.</div>}
@@ -200,7 +180,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
           <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>
           {directors.map((director) => (
             <React.Fragment key={director.name}>
-            <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
+            <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.95rem" }}>
               <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span>
                 <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} help={(word) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | helps: ${word || "nothing"}`)} />
               </span>
@@ -217,7 +197,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
                   {director.salary ? `${fmt(director.salary)} a year` : "unpaid"} ✎
                 </button>
               )}
-              {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
+              {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#f28b82", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
             </div>
             {isSocialManager(director) && director.name !== "him" ? <ManagerSettings director={director} company={company} locked={locked || busy} fileLine={fileLine} /> : null}
             </React.Fragment>
@@ -261,7 +241,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
             <div key={`${line.date}-${index}`} style={{ ...soft, display: "flex", gap: "0.5rem" }}>
               <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
               <span data-no-translate style={{ flex: 1 }}>{line.text}</span>
-              <span style={{ color: line.amount < 0 ? "#fca5a5" : "#86efac" }}>{fmt(line.amount, { signed: true })}</span>
+              <span style={{ color: line.amount < 0 ? "#f28b82" : "#86efac" }}>{fmt(line.amount, { signed: true })}</span>
             </div>
           ))}
         </div>

@@ -10,19 +10,15 @@ import { identityHoldings, normalizeCharacter, withCharacterFields, wornIdentity
 import { withItemState } from "../../runtime/belongings.js";
 import { IdentityList, openChatAs } from "./identityCards.jsx";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { card, pill as kitPill, soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.55rem", padding: "0.6rem 0.75rem" };
 const worn = { ...card, background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.5)" };
-const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.35rem", textTransform: "uppercase" }}>{label}</div>;
+const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.7rem 0 0.35rem" }}>{label}</div>;
 const figure = (label, value) => (
   <div><div style={soft}>{label}</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{value}</div></div>
 );
-const button = (strong) => ({
-  background: strong ? "#f59e0b" : "transparent", border: strong ? "none" : "1px solid rgba(245,158,11,0.6)", borderRadius: "8px",
-  color: strong ? "#1c1204" : "#fbbf24", cursor: "pointer", fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 800, padding: "0.4rem 0.9rem",
-});
-const small = { background: "transparent", border: "none", color: "#fbbf24", cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 700, padding: "0.1rem 0.3rem" };
+const button = kitPill;
+const small = { background: "transparent", border: "none", color: "#fbbf24", cursor: "pointer", fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 700, padding: "0.1rem 0.3rem" };
 const fold = (value) => String(value ?? "").toLowerCase();
 const names = (text, name) => Boolean(name) && fold(text).includes(fold(name));
 
@@ -38,13 +34,13 @@ const Dashboard = ({ sheet, identity, fmt, locked, busy, write }) => {
   return (
     <div style={worn} data-oh-identity-dashboard="">
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
-        <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.65rem", fontWeight: 800, padding: "0.1rem 0.55rem" }}>You are him now</span>
+        <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.8rem", fontWeight: 800, padding: "0.1rem 0.55rem" }}>You are him now</span>
         <span data-no-translate style={{ fontSize: "1.15rem", fontWeight: 800 }}>{identity.name}</span>
         <span style={{ flex: 1 }} />
         {!locked && !inSharedGame() && <button type="button" style={button(false)} onClick={() => openChatAs(identity)}>His chat</button>}
         {!locked && <button type="button" disabled={busy} style={button(false)} onClick={() => write((c) => withCharacterFields(c, { wearing: "" }))}>Be yourself</button>}
       </div>
-      {identity.cover ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.78rem", fontStyle: "italic", marginTop: "0.2rem" }}>{identity.cover}</div> : null}
+      {identity.cover ? <div data-no-translate style={{ color: "rgba(244,241,234,0.8)", fontSize: "0.92rem", fontStyle: "italic", marginTop: "0.2rem" }}>{identity.cover}</div> : null}
       <div style={{ ...soft, marginTop: "0.25rem" }}>Everyone sees and hears him, not you. What you buy, spend and earn now is his: his bank, his cash, his gear.</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.2rem", marginTop: "0.55rem" }}>
         {figure("His bank", fmt(identity.fortune))}
@@ -56,7 +52,7 @@ const Dashboard = ({ sheet, identity, fmt, locked, busy, write }) => {
       {gear.length === 0 && <div style={soft}>Nothing in his name yet. What you get while you are him is his.</div>}
       {gear.map((item) => (
         <div key={item.id || item.name} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", padding: "0.15rem 0" }}>
-          <span data-no-translate style={{ fontSize: "0.8rem", fontWeight: 600 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
+          <span data-no-translate style={{ fontSize: "0.95rem", fontWeight: 600 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
           <span style={soft}>{[item.category, item.location].filter(Boolean).join(" · ")}</span>
           <span style={{ flex: 1 }} />
           {item.wearing && <span style={{ ...soft, color: "#fde68a" }}>Wearing</span>}
@@ -72,7 +68,7 @@ const Dashboard = ({ sheet, identity, fmt, locked, busy, write }) => {
       ))}
       {heading("Who hates him")}
       {enemies.length === 0 ? <div style={soft}>Nobody yet.</div> : enemies.map((rival) => (
-        <div key={rival.id || rival.name} data-no-translate style={soft}><span style={{ color: "#fca5a5", fontWeight: 700 }}>{rival.name}</span>{rival.who ? `, ${rival.who}` : ""}{rival.wronged ? `: ${rival.wronged}` : ""} ({rival.status})</div>
+        <div key={rival.id || rival.name} data-no-translate style={soft}><span style={{ color: "#f28b82", fontWeight: 700 }}>{rival.name}</span>{rival.who ? `, ${rival.who}` : ""}{rival.wronged ? `: ${rival.wronged}` : ""} ({rival.status})</div>
       ))}
       {heading("Who knows of him")}
       <div data-no-translate style={soft}>Has met him: {identity.people || "nobody yet"}</div>

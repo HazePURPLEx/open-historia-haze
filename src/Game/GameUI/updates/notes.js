@@ -75,12 +75,13 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-24",
     banners: [{
-      title: "Everybody in one place",
+      title: "Everything in one place",
       items: [
         "People takes the place of Inner Circle and Household: your circle, the people you know and those you haven't met, in the look of Power. It opens on a phone too.",
         "Everybody has one page: what they want, how they feel, what's between you, what has happened, and what they lead to. Press a gold name to go there, and Back to come back.",
-        "Haven't met has whoever is near you, in the news or in power, and how you could get to them.",
-        "Somebody new, who fits this: say what you're after, or nothing, and your AI finds one person for you to meet. It asks once each time you press it.",
+        "Haven't met has whoever is near you, in the news or in power, and how you could get to them. Somebody new, who fits this asks your AI for one person to meet, once each time you press it.",
+        "You and Business take the place of Character: who you are, what you have and your days in one, your companies and your money in the other.",
+        "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],
     }],

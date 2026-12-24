@@ -20,7 +20,7 @@ export const APPS = [
   { key: "memories", name: "Memories", tone: "#0e7490", Glyph: tileGlyph(<><rect x="3.5" y="5" width="17" height="14" rx="1.8" /><circle cx="9" cy="10" r="1.600" /><path d="M4 17l4.500-4 3 2.600 3.500-3.600 5 5" /></>) },
   { key: "dating", name: "Dating", tone: "#9f1239", Glyph: tileGlyph(<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z" />) },
   { key: "settings", name: "Settings", tone: "#3f3f46", Glyph: SettingsGlyph },
-  { key: "character", name: "Character", tone: "#a16207", Glyph: tileGlyph(<><circle cx="12" cy="8" r="3.4" /><path d="M5 20c.8-4 3.6-6.2 7-6.2s6.2 2.2 7 6.2" /><path d="M16.5 4.5l2 2" /></>) },
+  { key: "you", name: "You", tone: "#a16207", Glyph: tileGlyph(<><circle cx="12" cy="8" r="3.4" /><path d="M5 20c.8-4 3.6-6.2 7-6.2s6.2 2.2 7 6.2" /><path d="M16.5 4.5l2 2" /></>) },
 ];
 
 // The world's headlines, and those about him and his companies (phoneLife.js storiesAboutHim). Any of them can be sent to

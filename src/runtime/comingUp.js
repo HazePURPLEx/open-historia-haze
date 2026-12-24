@@ -1,0 +1,51 @@
+/*! Open Historia — what is coming up in his life © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Plan's "Coming up" (GameUI/plan/, docs/integration/one-look/plan.md): every day ahead that his records already give, in one list. His plans
+// and appearances, the days away, votes, birthdays, a baby due, research and a build nearly done, a course that ends, a launch he has
+// planned, a deal's next step. Nothing is reckoned here that the game doesn't reckon elsewhere, nothing is saved, and the AI is told none of
+// it. Pure.
+import { compareGameDates, addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { normalizeCharacter } from "./character.js";
+import { normalizeDeals } from "./deals.js";
+import { normalizeHousehold } from "./household.js";
+import { birthdaysAhead } from "./phoneLife.js";
+import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
+import { daysLeft, normalizeScience, withKnownTechs } from "./science.js";
+import { normalizeVentures } from "./ventures.js";
+
+export const AHEAD_DAYS = 366;
+const APPEARANCE_DAYS = 56;
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+
+// [{ date, kind, what, more, to }], soonest first. `what`: what it is, in the records' own words where they have some, and `more` what stands
+// beside it; `say`: the game's own words for what has none. `to`: where its name leads (GameUI/window/spots.js). `votes`: votes.js voteDays.
+export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_DAYS } = {}) => {
+  if (!isGameDate(today)) return [];
+  const rows = [], add = (date, kind, what, more = {}) => { if (isGameDate(date) && clean(what) && diffGameDays(today, date) >= 0 && diffGameDays(today, date) <= days) rows.push({ date, kind, what: clean(what), ...more }); };
+  const schedule = normalizeSchedule(world?.schedule);
+  for (const plan of schedule.plans) if (plan.status === "planned") add(plan.date, "plan", plan.what, { id: plan.id, more: [clean(plan.where), whenInDay(plan)].filter(Boolean).join(", "), with: clean(plan.with) });
+  // (An appearance comes round as his calendar says it does: the next two months of them, and any that begin after that.)
+  const said = new Set();
+  for (let from = 0; from < APPEARANCE_DAYS && schedule.entries.length; from += 7) for (const day of weekPlan(world, addGameDays(today, from))) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); add(day.date, "appearance", item.what, { more: clean(item.where) }); }
+  for (const entry of schedule.entries) if (entry.kind === "appearance" && entry.active && !said.has(entry.id)) add(entry.from, "appearance", entry.what, { more: clean(entry.where) });
+  for (const away of schedule.away) add(away.date, "away", away.where || away.why || "Away", { until: away.until });
+  for (const vote of votes) add(vote.date, "vote", vote.name, { more: clean(vote.country), to: { kind: "vote", id: vote.id, name: vote.name }, stands: vote.stands === true });
+  for (const { name, date, turns } of birthdaysAhead(world?.circle, today, days)) add(date, "birthday", name, { more: String(turns ?? ""), to: { kind: "person", name } });
+  for (const baby of world?.household ? normalizeHousehold(world.household).pregnancies : []) add(baby.due, "baby", baby.mother, { to: { kind: "person", name: baby.mother } });
+  const character = normalizeCharacter(world?.character);
+  for (const study of character.studies) if (study.status === "attending") add(study.ends, "study", study.name);
+  for (const build of character.builds || []) add(build.ready, "build", build.name);
+  if (world?.science) {
+    const science = withKnownTechs(world.science, { world, player });
+    for (const project of science.research) {
+      const left = project.stalled ? null : daysLeft(science, project, { world, player });
+      if (Number.isFinite(left)) add(addGameDays(today, Math.max(0, left)), "research", project.tech, { more: clean(project.lab) });
+    }
+  }
+  for (const venture of normalizeVentures(world?.ventures).ventures) for (const release of venture.releases || []) if (release.status === "planned") add(release.date, "release", release.what, { more: venture.name, to: { kind: "company", id: venture.id, name: venture.name } });
+  for (const deal of normalizeDeals(world?.deals).deals) {
+    if (deal.next && !["declined", "ended", "off"].includes(deal.status)) add(deal.next.date, "deal", deal.next.what || deal.about || deal.with, { more: deal.with, to: { kind: "deal", id: deal.id, name: deal.with } });
+    if (deal.status === "accepted") add(deal.ends, "deal-ends", deal.about || deal.with, { more: deal.with, to: { kind: "deal", id: deal.id, name: deal.with } });
+  }
+  return rows.sort((a, b) => compareGameDates(a.date, b.date) || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.what.localeCompare(b.what));
+};
+const KIND_ORDER = ["vote", "plan", "appearance", "deal", "release", "away", "baby", "birthday", "research", "build", "study", "deal-ends"];

@@ -16,6 +16,8 @@ import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "../../
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
+import { action, card, field, pill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const selectDeals = (world) => world?.deals ?? null;
 // The accounts a deal can be paid into and the ventures it can be about, as one string so the tab draws again only when
@@ -25,19 +27,10 @@ const selectChoices = (world) => {
   return JSON.stringify({ kept: normalizeVentures(world?.ventures).ventures.map(({ name, kind, quality, sale, subscription, paying, price }) => ({ name, kind, quality, sale, subscription, paying, price })), waiting: normalizeVentures(world?.ventures).ventures.filter(beforeLaunch).map((venture) => venture.name), into: [...new Set([...owners.him, ...owners.identities])], payers: Object.fromEntries(normalizeVentures(world?.ventures).ventures.map((venture) => { const { company, identity } = payerOf(venture, owners); return [venture.name.toLowerCase(), company || identity || ""]; })), ventures: normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name) });
 };
 
-const soft = { color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.4rem 0.55rem", width: "100%" };
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))", borderRadius: "999px", color: active ? "white" : "rgba(255,255,255,0.8)",
-  cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 600, padding: "0.38rem 0.85rem", whiteSpace: "nowrap",
-});
-const action = (tone = "plain") => ({ background: "transparent", border: "none", color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, padding: "0.25rem 0.35rem" });
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.55rem", padding: "0.65rem 0.75rem" };
-const chip = (tone) => ({ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.05em", padding: "0.05rem 0.5rem", textTransform: "uppercase" });
+const chip = (tone) => ({ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.8rem", fontWeight: 700, padding: "0.05rem 0.5rem" });
 const APART = "#fbbf24";
 const standing = (deal) => ({
-  accepted: ["Signed", "#4ade80"], declined: ["You walked away", "#94a3b8"], off: ["They pulled out", "#fca5a5"], ended: ["Ended", "#94a3b8"],
+  accepted: ["Signed", "#4ade80"], declined: ["You walked away", "#94a3b8"], off: ["They pulled out", "#f28b82"], ended: ["Ended", "#94a3b8"],
 }[deal.status] || (deal.ready ? ["They said yes", "#4ade80"] : deal.turn === "him" ? ["Your move", APART] : ["Their move", "#38bdf8"]));
 const different = (a, b) => Boolean(a && b && a.trim().toLowerCase() !== b.trim().toLowerCase());
 const EVERY_WORD = { week: "a week", month: "a month", quarter: "a quarter", year: "a year" };
@@ -57,7 +50,7 @@ const Money = ({ offer, fmt }) => (offer ? (
 ) : <span style={soft}>Not said</span>);
 
 const Row = ({ point, his, theirs, apart, agreed = false }) => (
-  <div style={{ borderTop: "1px solid rgba(255,255,255,0.07)", display: "grid", fontSize: "0.78rem", gap: "0.2rem 0.6rem", gridTemplateColumns: agreed ? "minmax(70px, 0.6fr) minmax(0, 2fr)" : "minmax(64px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr)", lineHeight: 1.4, overflowWrap: "anywhere", padding: "0.35rem 0" }}>
+  <div style={{ borderTop: "1px solid rgba(244,241,234,0.07)", display: "grid", fontSize: "0.92rem", gap: "0.2rem 0.6rem", gridTemplateColumns: agreed ? "minmax(70px, 0.6fr) minmax(0, 2fr)" : "minmax(64px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr)", lineHeight: 1.4, overflowWrap: "anywhere", padding: "0.35rem 0" }}>
     <div style={{ ...soft, fontWeight: 700 }}>{point}{apart && <span aria-label="Not agreed" title="Not agreed" style={{ color: APART }}> ●</span>}</div>
     <div>{his || <span style={soft}>Not said</span>}</div>
     {!agreed && <div style={{ color: apart ? APART : "inherit" }}>{theirs || <span style={soft}>Not said</span>}</div>}
@@ -153,7 +146,7 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
       </div>
       <div style={{ ...soft, fontWeight: 700, marginTop: "0.6rem" }}>{signed ? "What was agreed" : "Terms: what you want, and what they want"}</div>
       {terms.map((one, index) => (
-        <div key={index} style={{ ...row, borderTop: index ? "1px solid rgba(255,255,255,0.07)" : "none", flexWrap: "wrap", padding: "0.3rem 0" }}>
+        <div key={index} style={{ ...row, borderTop: index ? "1px solid rgba(244,241,234,0.07)" : "none", flexWrap: "wrap", padding: "0.3rem 0" }}>
           <input aria-label="Point" placeholder="Length, market, exclusive" value={one.point} onChange={term(index, "point")} style={{ ...field, flex: "1 1 110px", width: "auto" }} data-no-translate />
           <input aria-label={signed ? "Agreed" : "You want"} placeholder={signed ? "Agreed" : "You want"} value={one.his} onChange={term(index, "his")} style={{ ...field, flex: "2 1 130px", width: "auto" }} data-no-translate />
           {!signed && <input aria-label="They want" placeholder="They want" value={one.theirs} onChange={term(index, "theirs")} style={{ ...field, flex: "2 1 130px", width: "auto" }} data-no-translate />}
@@ -191,7 +184,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
   return (
     <div style={card} data-oh-deal="">
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-        <span data-no-translate style={{ fontSize: "0.92rem", fontWeight: 700 }}>{deal.with}</span>
+        <b style={{ fontSize: "1.05rem" }}><Link to={{ kind: "person", name: deal.with }}>{deal.with}</Link></b>
         <span style={chip(tone)}>{word}</span>
         <span style={{ flex: 1 }} />
         {!locked && <button type="button" style={action()} onClick={onEdit}>Edit</button>}
@@ -199,10 +192,10 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
           ? <><button type="button" style={action("danger")} onClick={() => void done((record) => withoutDeal(record, deal.id))}>Remove it for good</button><button type="button" style={action()} onClick={() => setAsking("")}>Keep it</button></>
           : <button type="button" style={action("danger")} onClick={() => setAsking("remove")}>Remove</button>)}
       </div>
-      {(deal.about || deal.venture) && <div data-no-translate style={soft}>{[deal.about, deal.venture && !deal.about.includes(deal.venture) ? deal.venture : ""].filter(Boolean).join(" · ")}</div>}
-      {deal.state && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}><b>{deal.state.does === "loan" ? "A loan to a government" : "For a government"}</b>: <span data-no-translate>{deal.state.country}</span>. <span>{deal.state.does === "loan" ? "" : FOR[deal.state.does]}</span>{deal.state.does === "loan" ? "" : ". "}<span>{SIZE_SAID[deal.state.size]}</span>.{open || deal.status === "accepted" ? <> <span>{deal.state.does === "loan" ? "They're better off for it, and while they owe you, they listen." : "They're better off for it, and they need you, for as long as it runs."}</span></> : null}</div>}
+      {(deal.about || deal.venture) && <div data-no-translate style={soft}>{deal.about}{deal.about && deal.venture ? " · " : ""}{deal.venture && <Link to={{ kind: "company", name: deal.venture }}>{deal.venture}</Link>}</div>}
+      {deal.state && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}><b>{deal.state.does === "loan" ? "A loan to a government" : "For a government"}</b>: <span data-no-translate>{deal.state.country}</span>. <span>{deal.state.does === "loan" ? "" : FOR[deal.state.does]}</span>{deal.state.does === "loan" ? "" : ". "}<span>{SIZE_SAID[deal.state.size]}</span>.{open || deal.status === "accepted" ? <> <span>{deal.state.does === "loan" ? "They're better off for it, and while they owe you, they listen." : "They're better off for it, and they need you, for as long as it runs."}</span></> : null}</div>}
       {deal.next && open && (
-        <div style={{ fontSize: "0.78rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[deal.next.date, deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
+        <div style={{ fontSize: "0.92rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[deal.next.date, deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
       )}
       <div style={{ marginTop: "0.4rem" }}>
         {open && <div style={{ ...soft, display: "grid", gap: "0.6rem", gridTemplateColumns: "minmax(64px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr)", paddingBottom: "0.2rem" }}><span /><b>You want</b><b>They want</b></div>}
@@ -211,15 +204,15 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
         {!open && deal.pay && <Row agreed point={deal.pay.out ? "You pay" : "You get"} his={<Money offer={deal.pay} fmt={fmt} />} />}
       </div>
       {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : account ? <>Paid by the game every time skip, into <span data-no-translate>{account}</span>.</> : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${deal.ends}.` : ""}</div>}
-      {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
+      {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
       {waiting && <div style={{ ...soft, color: APART }}>{`Each one counts once ${deal.venture} is out. It isn't launched yet.`}</div>}
       {deal.notes && <div data-no-translate style={soft}>{deal.notes}</div>}
-      {deal.offerId && open && <div style={{ ...soft, color: "rgba(255,255,255,0.8)" }}>This is their offer on your Investors tab. Take it there; walking away here refuses it on both.</div>}
+      {deal.offerId && open && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}>This is their offer on your Investors tab. Take it there; walking away here refuses it on both.</div>}
       {!deal.offerId && open && needsSchedule({ deals: [deal] }, deal.id) && <div style={{ ...soft, color: APART }}>How often this money is paid hasn't been said. Edit it, or ask, before you sign.</div>}
       {!locked && open && asking === "counter" && <CounterForm deal={deal} busy={busy} onCancel={() => setAsking("")} onSend={(said) => void done((record) => counterDeal(record, deal.id, { ...said, date: today }))} />}
       {!locked && open && asking === "sign" && (
         <div style={{ marginTop: "0.5rem" }}>
-          <div style={{ fontSize: "0.8rem" }}>{deal.ready ? "Sign it on your terms? They have said yes to them." : "Sign it on their terms, as they stand above?"}</div>
+          <div style={{ fontSize: "0.95rem" }}>{deal.ready ? "Sign it on your terms? They have said yes to them." : "Sign it on their terms, as they stand above?"}</div>
           {taken && <div style={{ ...soft, marginTop: "0.2rem" }}>{taken.out ? "You pay:" : "You get:"} <Money offer={taken} fmt={fmt} /></div>}
           <div style={{ ...row, marginTop: "0.4rem" }}>
             <button type="button" disabled={busy} style={pill(true)} onClick={() => void done((record) => acceptDeal(record, deal.id, { date: today }))}>Sign it</button>
@@ -272,7 +265,7 @@ const useDeals = (game, source) => {
   };
   return { record, busy, error, date, write };
 };
-const Problem = ({ error }) => (error ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div> : null);
+const Problem = ({ error }) => (error ? <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div> : null);
 
 export const DealsTab = ({ game, locked, fmt: whole = count }) => {
   // (With its pence: a price each is often under a pound.)
@@ -336,7 +329,7 @@ export const DecisionsTab = ({ game, locked }) => {
         : (
           <div key={entry.id} style={{ ...card, alignItems: "baseline", display: "flex", gap: "0.5rem", padding: "0.45rem 0.65rem" }}>
             <span style={{ ...soft, minWidth: "1.2rem" }}>{index + 1}</span>
-            <span data-no-translate style={{ flex: 1, fontSize: "0.82rem", minWidth: 0, overflowWrap: "anywhere" }}>{entry.what}</span>
+            <span data-no-translate style={{ flex: 1, fontSize: "0.96rem", minWidth: 0, overflowWrap: "anywhere" }}>{entry.what}</span>
             {!locked && <button type="button" style={action()} onClick={() => setEditing(entry.id)}>Edit</button>}
             {!locked && <button type="button" disabled={busy} aria-label="Remove this decision" style={action("danger")} onClick={() => void write((now) => withoutDecision(now, entry.id))}>×</button>}
           </div>

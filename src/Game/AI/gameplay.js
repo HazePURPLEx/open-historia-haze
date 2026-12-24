@@ -15223,7 +15223,7 @@ export const findDates = async ({ signal } = {}) => {
   const date = normalizeString(bundle.game?.gameDate);
   const character = normalizeCharacter(world.character);
   const age = ageOn(character.born, date);
-  if (!(age >= 18)) throw new Error("The dating app is for adults: your Character screen has to say you're 18 or over.");
+  if (!(age >= 18)) throw new Error("The dating app is for adults: your date of birth, on the You screen, has to say you're 18 or over.");
   const known = [...peopleOfHisLife(world).map((person) => person.name), ...workersOf(character).map((robot) => robot.name), ...normalizeDating(world.phone?.dating).profiles.map((entry) => entry.name)];
   const looking = normalizeDating(world.phone?.dating).looking;
   const { him, variables } = await phoneVariables(bundle);
