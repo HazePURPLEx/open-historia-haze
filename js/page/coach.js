@@ -14,6 +14,6 @@ export const createCoach = (app) => {
     [() => "Press Play to watch it.", () => app.playing],
     [() => "That's a move of your own. Save keeps it, and Words is where you choose what sets it off.", () => app.id],
   ];
-  const look = () => { if (step === null || app.closed) return; while (step < STEPS.length && STEPS[step][1]()) { step += 1; if (step === 3) base = app.move.poses.length; } if (step >= STEPS.length) { end(); return; } const say = STEPS[step][0](); if (words.textContent !== say) words.textContent = say; box.hidden = app.fitting; clear(); };
+  const look = () => { if (step === null || app.closed) return; while (step < STEPS.length && STEPS[step][1]()) { step += 1; if (step === 3) base = app.move.poses.length; } if (step >= STEPS.length) { end(); return; } const say = STEPS[step][0](); if (words.textContent !== say) words.textContent = say; box.hidden = app.fitting || Boolean(app.colours?.on); clear(); };
   return { box, look, get on() { return step !== null; }, begin() { if (seen().coach || step !== null) return; step = app.playing ? 0 : 1; base = app.move.poses.length; look(); }, end };
 };

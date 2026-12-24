@@ -7,7 +7,7 @@
 //   width in metres; angle in degrees (0: round the body; 90: along it); soft 0..1; colour "#rrggbb".
 // No three.js in here: the page and the tests read it as it is.
 export const SLOTS = ["hair", "skin", "top", "bottom", "onepiece", "shoes", "under"], MOST = 8;
-export const SLIDERS = [["width", "Width", .01, .4, .05], ["angle", "Direction", -90, 90, 0], ["soft", "Softness", 0, 1, .1]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
+export const SLIDERS = [["width", "Width", .01, .6, .05], ["angle", "Direction", -90, 90, 0], ["soft", "Softness", 0, 1, .1]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
 // name: [whose cloth and skin it may colour (0 the trunk and head, 1 left arm, 2 right arm, 3 left leg, 4 right leg), from this bone, to that one]
 const PARTS = { low: [0, "foot", "upperleg01"], trunk: [0, "upperleg01", "neck01"], head: [0, "neck01", "head", true] };
 for (const [i, q] of ["L", "R"].entries()) Object.assign(PARTS, { [`upperarm.${q}`]: [1 + i, `upperarm01.${q}`, `lowerarm01.${q}`], [`forearm.${q}`]: [1 + i, `lowerarm01.${q}`, `wrist.${q}`], [`hand.${q}`]: [1 + i, `wrist.${q}`, `finger3-1.${q}`], [`thigh.${q}`]: [3 + i, `upperleg01.${q}`, `lowerleg01.${q}`], [`shin.${q}`]: [3 + i, `lowerleg01.${q}`, `foot.${q}`], [`foot.${q}`]: [3 + i, `foot.${q}`, `toe.${q}`] });
