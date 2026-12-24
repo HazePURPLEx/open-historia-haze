@@ -51,7 +51,8 @@ test("the scene is the run of the Advisor's newest beats, and its step follows t
 });
 
 test("what he picks is sent with his settings, and her records say what the screen shows of her", () => {
-  assert.equal(sceneMessage("Kiss her", { pace: "slow", protection: "used" }), "Kiss her (pace: slow; protection: used)");
+  assert.equal(sceneMessage("Kiss her", { pace: "slow", protection: "used" }), "Kiss her (pace: gentle; protection: used)", "the old three words are still understood");
+  assert.equal(sceneMessage("Kiss her", { pace: "rough" }), "Kiss her (pace: rough)");
   assert.equal(sceneMessage("Kiss her"), "Kiss her");
   const household = {
     profiles: [{ name: "Joanne Kettering", likes: "missionary, spooning", limits: "anything in public", notes: "on the pill" }],
@@ -151,7 +152,7 @@ test("a scene played on its own screen: started from SEX > or the picker, each b
   assert.equal(run.beats[1].herMoveBy, "Clemency");
   assert.deepEqual(sceneWomen(run), [{ name: "Joanne", pct: 55 }, { name: "Clemency", pct: 92 }]);
   assert.equal(nightStep(run), "peak");
-  assert.match(sceneTranscript(scene, { him: "Zandar" }), /Zandar: Focus on Clemency \(pace: slow\)\n\[Next\.\]/);
+  assert.match(sceneTranscript(scene, { him: "Zandar" }), /Zandar: Focus on Clemency\n\[Next\.\]/);
   assert.equal(normalizeScene({ ...scene, ended: true }), null);
   assert.equal(normalizeScene({ with: [] }), null);
 });
@@ -163,8 +164,8 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   assert.match(advisor, /const sceneAsk = requestMode === "chat" && .*imagine.* && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const night = sceneNightReport\(scene, latest\.household/);
-  assert.match(gameplay, /prepareHouseholdFiling\(\[night, report\][\s\S]{0,160}sceneId: scene\.id/);
-  assert.match(gameplay, /withRecordChange\(beforeNight, filed\.world, \{ id: journalId, source: "Scene"/);
+  assert.match(gameplay, /prepareHouseholdFiling\(\[night, \.\.\.keptTonight\(scene\)[\s\S]{0,200}sceneId: scene\.id/);
+  assert.match(gameplay, /withRecordChange\(beforeNight, next, \{ id: journalId, source: "Scene"/);
   assert.match(gameplay, /return \{ \.\.\.next, pendingSceneCompletion: completion \}/);
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
@@ -297,18 +298,18 @@ test("stages: each says the most times a night; played scenes count a new partne
   assert.equal(stageOf(normalizeHousehold({ ...same, settings: { ...same.settings, samePartner: 1 } })).count, 4);
 });
 
-test("tonight: his stage and its rule, his finishes of the most, his break, her band and attraction, where he can finish; the night ends at the most", async () => {
+test("tonight: his stage and its rule, his finishes of the most, his break, her band and attraction, where he can finish; the night goes on past the most (24 Dec 2026)", async () => {
   const m = await import("./scene.js");
   let scene = m.newScene({ with: ["Mia Hart"], date: "2016-03-26" });
   const first = m.sceneTonight(scene, FATE_LIKE);
   assert.match(first, /His stamina stage: Virgin Phase \(0 played scenes so far\)\. The Bedroom's rules for it: Virgin Phase \(up to 5\): very sensitive, his bar climbs fast/);
-  assert.match(first, /Tonight he has finished 0 of the 3 times he can; the night ends when he reaches 3\./);
-  assert.match(first, /Mia Hart: band Virgin \(Virgin \(usually under 20\): nervous or curious; short and intense; she sets the pace\.\)\. It decides, in this beat too, how sure of herself she is, who leads, the pace she needs and what surprises her; how she shows it is her own, never how another woman in that band would; her first night with him; attraction 9\/10: he finds her stunning: holding back is much harder and his bar climbs much faster\./);
-  assert.match(first, /Where he can finish, by the Bedroom's names: Inside her, On her tongue, Down her throat\. Once his bar is near the top \(85 or more\), his choices are where to finish/);
+  assert.doesNotMatch(first, /Tonight he has finished/);
+  assert.match(first, /Mia Hart: band Virgin \(Virgin \(usually under 20\): nervous or curious; short and intense; she sets the pace\.\)\. It decides, in this beat too, how sure of herself she is, who leads, the pace she needs and what surprises her; how she shows it is her own, never how another woman in that band would; her first night with him; attraction 9\/10: he finds her stunning, and holding back is much harder\./);
+  assert.match(first, /Where he can finish, by the Bedroom's names: Inside her, On her tongue, Down her throat\. He finishes only where his move says so/);
   assert.doesNotMatch(first, /just finished/);
   // He finishes: the next beat is his break, his bar back near the bottom whatever the model says.
   scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "a", him: 100, acts: ["Cowgirl", "Inside her"], came: ["him"], choices: [] }));
-  assert.match(m.sceneTonight(scene, FATE_LIKE), /finished 1 of the 3[\s\S]*He has just finished: this beat is his break\. His bar starts again from near the bottom \(20 at most\)/);
+  assert.match(m.sceneTonight(scene, FATE_LIKE), /finished once\.[\s\S]*He has just finished: this beat is his break\./);
   scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "b", him: 70, choices: [] }));
   assert.equal(m.normalizeScene(scene).beats.at(-1).him, 20);
   assert.doesNotMatch(m.sceneTonight(scene, FATE_LIKE), /just finished/);
@@ -316,16 +317,14 @@ test("tonight: his stage and its rule, his finishes of the most, his break, her 
   scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "d", him: 10, choices: [] }));
   assert.deepEqual(m.nightLimit(scene, FATE_LIKE), { most: 3, done: 2, over: false });
   scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "e", him: 100, acts: ["Down her throat"], came: ["him"], choices: [] }));
-  assert.deepEqual(m.nightLimit(scene, FATE_LIKE), { most: 3, done: 3, over: true });
+  assert.deepEqual(m.nightLimit(scene, FATE_LIKE), { most: 3, done: 3, over: false });
+  assert.match(m.sceneTonight(scene, FATE_LIKE), /finished 3 times and has nothing left to give, though he can go on\./);
   // The report: the position once, each finish every time, in its column, the two swallowed ones together.
   const report = m.sceneNightReport(scene, FATE_LIKE, { date: "2016-03-26" });
   assert.match(report, /Acts: Cowgirl 1, cum inside 1, cum swallow 2, orgasm 1/);
-  // The screen's own end and the beat refused past the most.
-  const screen = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/scene.jsx", import.meta.url), "utf8");
-  assert.match(screen, /onEnd\(NIGHT_OVER\)/);
-  assert.match(screen, /He's close: where he finishes/);
+  // Nothing ends it but him.
   const gameplay = (await import("node:fs")).readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /nightLimit\(scene, bundle\.world\?\.household\)\.over\) throw new Error/);
+  assert.doesNotMatch(gameplay, /nightLimit\(/);
   assert.match(gameplay, /sceneTonight: \[[\s\S]{0,400}sceneTonight\(scene, world\.household\),\n\s*scenePowersText\(world\.character/);
   const prompts = JSON.parse((await import("node:fs")).readFileSync(new URL("../Game/AI/defaultPrompts.json", import.meta.url), "utf8"));
   assert.match(prompts.tasks.sceneBeat, /\[Tonight\]\n\$\{sceneTonight\}/);
@@ -443,7 +442,7 @@ test("a night is filed only where something happened; a beat can be taken back",
   assert.equal(m.normalizeScene(start).plan, "plan-1");
   const two = beat(beat(start, { text: "first" }), {});
   assert.deepEqual(m.withoutLastBeat(two).beats.map((entry) => entry.text), ["first"], "the last beat taken back");
-  assert.equal(m.normalizeScene({ ...two, pace: "slow", protection: "used" }).pace, "slow");
+  assert.equal(m.normalizeScene({ ...two, pace: "slow", protection: "used" }).pace, "gentle");
 });
 
 test("what starts a scene: a plain ask, for someone he knows", async () => {
@@ -473,7 +472,7 @@ test("a band he picks is his, changes what every beat is told, and is the Adviso
 test("a beat with a field too many is kept without it, not written again (HazePURPLEx, 2026-12-17)", async () => {
   const { validateGameplayPayload } = await import("../Game/AI/gameplaySchemas.js");
   const { salvageTaskAnswer } = await import("../Game/AI/answerImpactOps.js");
-  const beat = { text: "She laughs.", him: 5, her: 5, women: [], own: 0, herMove: "", herMoveBy: "", choices: ["Talk"], acts: [], came: [], liked: "", went: "on", betTaken: false, kept: [] };
+  const beat = { text: "She laughs.", him: 5, her: 5, women: [], own: 0, herMove: "", herMoveBy: "", choices: ["Talk"], acts: [], came: [], liked: "", went: "on", betTaken: false, kept: [], voices: [] };
   const check = (value) => validateGameplayPayload("sceneBeat", value);
   assert.equal(check({ ...beat, herMoveByImplement: "" }).error, "$.herMoveByImplement is not allowed.");
   const kept = salvageTaskAnswer("sceneBeat", { ...beat, herMoveByImplement: "" }, check);

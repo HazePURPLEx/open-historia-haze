@@ -3991,8 +3991,8 @@ const SCENE_BEAT_SCHEMA = {
   description: "The next beat of the scene.",
   properties: {
     text: { type: "string", description: "The beat itself, as the Bedroom's rules play a scene: what happens, how she reacts and what she says." },
-    him: { type: "integer", description: "His bar, 0 to 100: how near he is to his peak." },
-    her: { type: "integer", description: "Her bar, 0 to 100: how near she is to her peak (the first woman's, with several)." },
+    him: { type: "integer", description: "His bar, 0 to 100." },
+    her: { type: "integer", description: "Her bar, 0 to 100 (the first woman's, with several)." },
     women: {
       type: "array",
       description: "Each woman in the scene, by name, with her bar, 0 to 100.",
@@ -4004,7 +4004,7 @@ const SCENE_BEAT_SCHEMA = {
       },
     },
     own: { type: "integer", description: "His own bar, 0 to 100, when the Bedroom names one; 0 otherwise." },
-    depth: { type: "integer", description: "How much of his length is inside her right now, 0 to 100; 0 when he is not inside her." },
+    voices: { type: "array", items: { type: "object", properties: { by: { type: "string" }, text: { type: "string" } }, required: ["by", "text"], additionalProperties: false } },
     herMove: { type: "string", description: "When she takes the lead or asks for something: what, in a few words; empty otherwise." },
     herMoveBy: { type: "string", description: "Whose move it is (her name); empty when none." },
     choices: { type: "array", description: "Three to five things he could do next, each a few words as he would do them.", items: { type: "string" } },
@@ -4015,7 +4015,7 @@ const SCENE_BEAT_SCHEMA = {
     betTaken: { type: "boolean", description: "Whether she has just taken a bet he offered in this beat, as Tonight says; false otherwise." },
     kept: { type: "array", description: "A photo, video or training he asked for that this beat settles, one line each as Tonight says; empty otherwise.", items: { type: "string" } },
   },
-  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "went", "betTaken", "kept"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "went", "betTaken", "kept", "voices"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
@@ -6223,8 +6223,8 @@ export const normalizeGameplayPayload = (taskKey, value) => {
     return { ...value, women: value.women.map((woman) => (isPlainRecord(woman) ? { ...Object.fromEntries(["feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "fantasy", "nextText"].map((key) => [key, ""])), ...woman } : woman)) };
   }
   // (Nothing kept is nothing said: a beat without the list is whole.)
-  if (taskKey === "sceneBeat" && isPlainRecord(value) && (!Array.isArray(value.kept) || typeof value.betTaken !== "boolean" || !SCENE_WENT.includes(value.went))) return { ...value, went: SCENE_WENT.includes(String(value.went ?? "").trim().toLowerCase()) ? String(value.went).trim().toLowerCase() : "on", kept: Array.isArray(value.kept) ? value.kept : [], betTaken: value.betTaken === true || value.betTaken === "true" };
-  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", went: "on", betTaken: false, kept: [] };
+  if (taskKey === "sceneBeat" && isPlainRecord(value) && (!Array.isArray(value.kept) || !Array.isArray(value.voices) || typeof value.betTaken !== "boolean" || !SCENE_WENT.includes(value.went))) return { ...value, went: SCENE_WENT.includes(String(value.went ?? "").trim().toLowerCase()) ? String(value.went).trim().toLowerCase() : "on", kept: Array.isArray(value.kept) ? value.kept : [], voices: Array.isArray(value.voices) ? value.voices : [], betTaken: value.betTaken === true || value.betTaken === "true" };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", went: "on", betTaken: false, kept: [], voices: [] };
   if (taskKey === "rostraFeed") {
     // A post's words as a list of lines (DeepSeek, 2026-12-18: "$.posts[1].text must be string; received array", a second
     // request each time): the lines, one under another.

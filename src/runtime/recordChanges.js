@@ -41,7 +41,7 @@ import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -58,7 +58,9 @@ const NORMALIZE = {
   votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace,
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
-  paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {} };
+  paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {},
+  // What the last night left them with (sceneNight.js nightKeeps): put back whole with the night's Undo, and gone again where there was none before it.
+  sceneKeeps: value => (value && typeof value === "object" && !Array.isArray(value) ? value : {}) };
 // Journal existing contact metadata independently from messages, unread state,
 // and phone settings. The scene-ending operation changes only this field.
 const phoneContactKey = thread => String(thread?.author ?? "").trim().toLocaleLowerCase();
@@ -109,7 +111,7 @@ const RESTORE = {
   laws: (_now, was) => normalizeLaws(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
-  phone: restorePhoneContacts, sceneNights: (_now, was) => normalizeNights(was), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
+  phone: restorePhoneContacts, sceneNights: (_now, was) => normalizeNights(was), sceneKeeps: (_now, was) => (Object.keys(was || {}).length ? was : undefined), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
 // A section as an entry keeps it: only its parts the change moved ({ __parts: { log, lovers } }), not the whole record a
 // dozen times over, which was a sixth of a save and of every rollback point with it (HazePURPLEx's save, 2026-12-17). An
@@ -574,7 +576,7 @@ const NOTES_OF = {
       ...was.filter((name) => !among(now, name)).map((name) => `Storyline taken up again: ${name}`),
     ];
   },
-  sceneDrive: () => ["Drive and meeting history updated"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
+  sceneDrive: () => ["Drive and meeting history updated"], sceneKeeps: () => ["What the last night left changed"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {
