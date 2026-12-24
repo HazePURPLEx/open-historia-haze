@@ -4,7 +4,8 @@
 // wants kids with Sophie really and the other mirrors too". Nothing new is kept for it: the household's children and pregnancies are read as they
 // stand, each in one ledger and no more, so claiming a child, hiding it or keeping out of it moves it by itself.
 //
-//   shadow       raised by another man in one of the Architect's families (affairs.js shadowLedgerOf)
+//   shadow       raised by another man as his, or kept from him: in one of the Architect's families (affairs.js shadowLedgerOf) or any other,
+//                unless the affair is set to the Warlord's voice
 //   legitimate   his, and known to be: by a wife or a girlfriend of his, or one he said was his or offered to be there for
 //   bastards     every other child of his
 //
@@ -27,20 +28,24 @@ const isOpenlyHis = (h, row) => {
   return isHome(h, row.mother) || life.stance === "there" || life.thought === "you";
 };
 
-// { shadow, legitimate, bastards }: each { children, coming }, the oldest child first and the soonest due first.
+// { shadow, legitimate, bastards }: each { children, coming }, the oldest child first and the soonest due first. shadow.elsewhere: those in none of the Architect's families.
 export const childrenByLedger = (household, { date = "" } = {}) => {
   const h = household && typeof household === "object" ? household : {};
   const families = shadowLedgerOf(h, { date }).families;
   const placed = new Set(families.flatMap((family) => family.seeded.map(keyOf)));
   const seeded = new Set(families.flatMap((family) => family.pregnancies.map(keyOf)));
   const out = { shadow: { children: [], coming: [] }, legitimate: { children: [], coming: [] }, bastards: { children: [], coming: [] } };
-  const ledgerOf = (row, his) => (his.has(keyOf(row)) ? "shadow" : isOpenlyHis(h, row) ? "legitimate" : "bastards");
+  const warlords = (row) => list(h.lovers).some((lover) => same(lover.name, row.mother) && lover.voice === "warlord");
+  const raisedByAnother = (row) => (row.secret === true || row.kind === "secret" || Boolean(row.raisedBy)) && !isHome(h, row.mother) && !warlords(row);
+  const ledgerOf = (row, his) => (his.has(keyOf(row)) || raisedByAnother(row) ? "shadow" : isOpenlyHis(h, row) ? "legitimate" : "bastards");
   for (const child of list(h.children)) out[ledgerOf(child, placed)].children.push(child);
   for (const pregnancy of list(h.pregnancies)) out[ledgerOf(pregnancy, seeded)].coming.push(pregnancy);
   for (const { children, coming } of Object.values(out)) {
     children.sort((a, b) => String(a.born || "9").localeCompare(String(b.born || "9")));
     coming.sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
   }
+  // Those the Architect's families have on their own cards already; the rest are shown under them.
+  out.shadow.elsewhere = { children: out.shadow.children.filter((row) => !placed.has(keyOf(row))), coming: out.shadow.coming.filter((row) => !seeded.has(keyOf(row))) };
   return out;
 };
 

@@ -6,18 +6,20 @@
 import React from "react";
 import { childrenByLedger, legacyWith } from "../../runtime/hisChildren.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ChildRow } from "./affairsTab.jsx";
 import { card as kitCard, faint, soft } from "./window/kit.js";
 
 const INK = "#f4f1ea";
 const LINE = "rgba(244,241,234,0.09)";
+const day = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 const selectHousehold = (world) => world?.household ?? null;
 
 const Part = ({ title, count, name, children }) => (
   <section aria-label={title} data-oh-his-children={name} style={{ marginBottom: "1.2rem" }}>
     <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.6rem", paddingBottom: "0.3rem" }}>
       <span style={{ color: INK, flex: 1, fontSize: "0.96rem", fontWeight: 800 }}>{title}</span>
-      <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{count}</span>
+      {count ? <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{count}</span> : null}
     </div>
     {children}
   </section>
@@ -32,7 +34,7 @@ const Cards = ({ rows, date, fmt }) => (
     ))}
     {rows.coming.map((row) => (
       <div key={row.id || row.mother} style={{ ...kitCard, marginBottom: 0 }}>
-        <div style={{ color: "#f9a8d4", fontSize: "0.95rem", fontWeight: 700 }}>A child on the way{row.due ? <>, due <span data-no-translate>{row.due}</span></> : null}</div>
+        <div style={{ color: "#f9a8d4", fontSize: "0.95rem", fontWeight: 700 }}>A child on the way{row.due ? <>, due <span data-no-translate>{day(row.due)}</span></> : null}</div>
         <div style={{ ...soft, marginTop: "0.2rem" }}>Mother: <span data-no-translate>{row.mother}</span></div>
       </div>
     ))}
@@ -71,4 +73,12 @@ export const Legitimate = ({ date = "", fmt }) => {
       ) : null}
     </Part>
   );
+};
+
+// On the Shadow Ledger, under the Architect's families: the ones other men raise outside them.
+export const RaisedByOthers = ({ date = "", fmt }) => {
+  const household = useRuntimeState("world", selectHousehold);
+  const { children, coming } = React.useMemo(() => childrenByLedger(household, { date }), [household, date]).shadow.elsewhere;
+  if (!children.length && !coming.length) return null;
+  return <div style={{ marginTop: "1.2rem" }}><Part title="Raised by other men" name="shadow" count={children.length}><Cards rows={{ children, coming }} date={date} fmt={fmt} /></Part></div>;
 };

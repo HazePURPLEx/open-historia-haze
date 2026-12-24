@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "The Warlord's Ledger now counts your bastards: any child of yours that nobody has claimed.",
         "The Paragon's Ledger keeps your legitimate children, the ones by a wife or girlfriend, or that you've said are yours. It also shows which of the Mirrors you know he'd like a child with.",
-        "The Architect's Shadow Ledger keeps the ones raised by other men, as before. Every child is in one ledger only, and moves by itself when you claim it, hide it or keep out of it.",
+        "The Architect's Shadow Ledger keeps the ones raised by other men, now with any whose affair you never gave a voice. Every child is in one ledger only, and moves by itself when you claim it, hide it or keep out of it.",
       ],
     }],
   },

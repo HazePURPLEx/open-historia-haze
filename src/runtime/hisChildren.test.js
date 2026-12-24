@@ -22,7 +22,7 @@ test("every child is in one ledger and no more", () => {
   const by = childrenByLedger(household(), { date: DATE });
   assert.deepEqual(names(by.shadow.children), ["Hugo"]);
   assert.deepEqual(names(by.legitimate.children), ["Grace", "Ivy"]);
-  // (A child another man raises, but not in a family of the Architect's, and one nobody has spoken for.)
+  // (One by an affair set to the Warlord's voice, and one nobody has spoken for.)
   assert.deepEqual(names(by.bastards.children), ["Nell", "Jack"]);
   assert.equal(by.shadow.children.length + by.legitimate.children.length + by.bastards.children.length, 5);
 });
@@ -33,7 +33,7 @@ test("a child moves by what he does about it", () => {
   assert.equal(at({ stance: "there" }), "legitimate");
   assert.equal(at({ thought: "you" }), "legitimate");
   assert.equal(at({ stance: "letgo" }), "bastards");
-  assert.equal(at({ stance: "there" }, { secret: true, raisedBy: "Somebody Else" }), "bastards");
+  assert.equal(at({ stance: "there" }, { secret: true, raisedBy: "Somebody Else" }), "bastards"); // (Ruth's is the Warlord's affair.)
 });
 
 test("the game's own buttons move it: offered to be there, then kept out of it", () => {
@@ -61,4 +61,13 @@ test("nothing on record is nothing in the ledgers", () => {
     assert.equal(by.shadow.children.length + by.legitimate.children.length + by.bastards.children.length + by.bastards.coming.length, 0);
   }
   assert.deepEqual(legacyWith(null), []);
+});
+
+test("a child another man raises is the Architect's, whether or not the affair was given a voice", () => {
+  const by = childrenByLedger(household({ lovers: [{ id: "l1", name: "Claire Dunn", cheatingOn: "Mark Dunn" }], children: [{ id: "c9", name: "Tess", mother: "Claire Dunn", secret: true, raisedBy: "Mark Dunn", born: "2017-01-01" }],
+    pregnancies: [{ id: "p9", mother: "Claire Dunn", kind: "secret", raisedBy: "Mark Dunn", conceived: "2017-04-20", due: "2018-01-25", life: { seed: "x", stance: "there", answer: "wait" } }] }), { date: DATE });
+  assert.deepEqual(names(by.shadow.elsewhere.children), ["Tess"]);
+  assert.deepEqual(names(by.shadow.elsewhere.coming), ["Claire Dunn"]);
+  assert.equal(by.bastards.children.length + by.legitimate.coming.length, 0);
+  assert.equal(childrenByLedger(household(), { date: DATE }).shadow.elsewhere.children.length, 0);
 });
