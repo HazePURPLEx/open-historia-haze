@@ -89,6 +89,6 @@ Claude B has the other half: leaders and elections abroad (1 and 2 above), and l
 ## Checked
 - The same months played before and after: the same prompt, but for what is said above, and the same world.
 - One long skip and the same days in short ones come to the same numbers. Votes left alone still go as they really did.
-- Tests of their own for every fix, each failing before it. The full suite: 14,762 pass, 23 fail, every one a language pack.
+- Tests of their own for every fix, each failing before it. The full suite, after his own story was added: 14,771 pass, 23 fail, every one a language pack.
 - Old saves open as they did. The seven countries begin at the first skip.
 - No money moves by any of this but one thing that can only help: a business abroad follows that country's good times.
