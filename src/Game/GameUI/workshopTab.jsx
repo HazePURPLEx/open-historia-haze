@@ -58,12 +58,12 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   };
   return (
     <>
-      <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem" }}>
+      <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
         <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else in your Possessions.</div>
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, width: "auto" }}>
+          <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, maxWidth: "100%", width: "auto" }}>
             {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${buildTakes(key, known)}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
           </select>
           <label style={{ ...soft, alignItems: "center", display: "inline-flex", gap: "0.35rem" }}><span>How many</span>

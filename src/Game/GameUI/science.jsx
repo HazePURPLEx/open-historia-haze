@@ -3,6 +3,7 @@
 // settings (which stat pays, how long and how dear each tier is, the fields and their stats).
 
 import React, { useState } from "react";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { SCIENTIST_STATUSES, TIERS, effectsText, withScienceRecord, withScienceSettings, withoutScienceRecord } from "../../runtime/science.js";
 import { techDoes } from "../../runtime/techAtWork.js";
 import { action, card, field, pill, soft } from "./window/kit.js";
@@ -16,13 +17,14 @@ const FIELDS = {
   discoveries: [["name", "Discovery"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["date", "Date", "date"], ["stolenFrom", "Stolen from"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   rivals: [["country", "Power"], ["name", "Breakthrough"], ["field", "Field", "field"], ["date", "Date", "date"], ["stolenFromUs", "Stolen from us", "check"], ["notes", "Notes"]],
 };
+const daySaid = (date) => (date && formatGameDateReadable(date, "D MMM YYYY")) || date;
 const TITLE = { tree: (r) => r.name, labs: (r) => r.name, scientists: (r) => r.name, discoveries: (r) => r.name, rivals: (r) => `${r.country}: ${r.name}` };
 const LINE = {
   tree: (r) => [r.field, `tier ${r.tier}`, r.requires.length ? `needs ${r.requires.join(", ")}` : "", r.unlocks.length ? `unlocks ${r.unlocks.join(", ")}` : "", r.effects?.length ? effectsText(r.effects) : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   labs: (r) => [r.field, `quality ${r.quality}`, r.location, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   scientists: (r) => [r.field, r.lab, `skill ${r.skill}`, r.status].filter(Boolean).join(" · "),
-  discoveries: (r) => [r.field, `tier ${r.tier}`, r.date, r.stolenFrom ? `stolen from ${r.stolenFrom}` : "", r.manifested ? "manifested" : "", r.boost ? `+${r.boost} to its stat` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
-  rivals: (r) => [r.field, r.date, r.stolenFromUs ? "stolen from us" : ""].filter(Boolean).join(" · "),
+  discoveries: (r) => [r.field, `tier ${r.tier}`, daySaid(r.date), r.stolenFrom ? `stolen from ${r.stolenFrom}` : "", r.manifested ? "manifested" : "", r.boost ? `+${r.boost} to its stat` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  rivals: (r) => [r.field, daySaid(r.date), r.stolenFromUs ? "stolen from us" : ""].filter(Boolean).join(" · "),
 };
 
 const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) => {
@@ -70,20 +72,20 @@ export const RecordList = ({ collection, records, science, locked, busy, write, 
         <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} science={science} busy={busy} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((s) => withScienceRecord(s, collection, values))) setEditing(null); }} />
       ) : !locked && adds ? (
-        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
+        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), justifySelf: "start", marginBottom: "0.6rem" }}>Add</button>
       ) : null}
       {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
       {records.map((record) => (
         <div key={record.id} style={card}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
             <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{TITLE[collection](record)}</span>
-            {extra ? extra(record) : null}
             {!locked && (sure === record.id ? (
               <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((s) => withoutScienceRecord(s, collection, record.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
             ) : (
               <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
             ))}
           </div>
+          {extra ? <div className="oh-sci-more">{extra(record)}</div> : null}
           {LINE[collection](record) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record)}</div> : null}
           {record.description ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.description}</div> : null}
           {record.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}

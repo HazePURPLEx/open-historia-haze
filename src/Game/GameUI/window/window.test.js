@@ -42,7 +42,7 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   assert.deepEqual([to({ kind: "robot", name: "JAX" }), to(null)], [null, null]);
   assert.deepEqual([to({ kind: "office", id: lepen && person, country: "France" }).person, to({ kind: "office", name: "Emmanuel Macron", country: "France" }).screen], [person, "power"], "an office, whoever he knows them as");
   assert.deepEqual([to({ kind: "plan", id: "pl-1" }), to({ kind: "cult", id: "c-9" }), to({ kind: "mirror", id: "paragon" }), to({ kind: "enemy", id: "r" })], [null, null, null, null]);
-  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "office", "plan", "deal", "cult", "mirror", "enemy", "identity", "property", "family", "event"]);
+  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "office", "plan", "research", "build", "deal", "cult", "mirror", "enemy", "identity", "property", "family", "event"]);
 });
 
 test("Back goes where he pressed the name, as far back as he came, and what he opens himself begins afresh", () => {

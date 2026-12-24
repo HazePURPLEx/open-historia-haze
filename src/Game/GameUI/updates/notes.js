@@ -99,6 +99,7 @@ const NEW_UPDATES = [
         "You and Business take the place of Character: who you are and what you have in one, your companies and your money in the other.",
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
         "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
+        "Science has what you're working on and when it'll be done, what you've found and what it does for you, your AIs, your robots, the Workshop, your labs and rivals, and your projects. It opens on a phone too.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],
     }],
@@ -150,6 +151,9 @@ const NEW_UPDATES = [
         "Buy out a rival from your business's own page. Its places, people and customers become yours. Apps and games have rivals too.",
         "Lead a trade in a country and it counts in your standing there. Own over half of it and it counts for more.",
         "A security firm or an agency under one of your companies wins new clients again, and unpaid bills stop at three months' worth.",
+      ],
+    }],
+  },
   // What his discoveries do in play (runtime/techAtWork.js; docs/integration/science-that-counts/README.md).
   {
     id: "2026-12-science-that-counts",
@@ -162,7 +166,7 @@ const NEW_UPDATES = [
         "Craft builds faster in the Workshop, makes more in your factories and makes your robots fight better. Shadow keeps suspicion down. The Vault makes all your soldiers stronger.",
         "Many have something of their own. Persuasion counts in a vote, Community Organising grows your movements, Firearms Training makes your guards better, a second language helps your companies abroad, Investing brings better offers for them, Advanced Combat keeps your soldiers fresh longer.",
         "Big ones do more: Robotics, Energy Weapons, Lattice Warden Armour, Product Manufacturing, Lobbying. The Science screen says what under each one.",
-        "Share a discovery with a country, on Science under Discoveries. Its people live better by it, and it comes to depend on you, which counts when you want to be listened to there, or to take it over. Share a weapon and its army fights better too, unless your own soldiers face it.",
+        "Share a discovery with a country, on Science under Found. Its people live better by it, and it comes to depend on you, which counts when you want to be listened to there, or to take it over. Share a weapon and its army fights better too, unless your own soldiers face it.",
       ],
     }],
   },
