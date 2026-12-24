@@ -174,7 +174,7 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   const context = read("../Game/AI/promptContext.js");
   assert.match(context, /privateReader \|\| !isPrivateChannelChat\(entry, bundle\.world\?\.household\)/);
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /birthsDue\(before, nextGame\.gameDate\)/);
+  assert.match(gameplay, /settleExpecting\(worldWithImpacts, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\)\)/);
   assert.match(gameplay, /\.\.\.normalizeArray\(result\.outreach\), \.\.\.householdLetters/);
   assert.equal((gameplay.match(/withoutPrivateChats\(bundle/g) || []).length, 5);
   assert.match(read("../multiplayer/host/projection.js"), /"household",/);

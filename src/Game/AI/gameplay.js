@@ -363,7 +363,8 @@ import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
-import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -11601,8 +11602,10 @@ const applySimulationResult = async ({
       if (past.notes.length) logDebugEvent("turn", `Mirrors: ${past.notes.join("; ")}.`, undefined, { verbose: true });
     }
     const before = normalizeHousehold(worldWithImpacts.household);
-    const born = birthsDue(before, nextGame.gameDate);
-    if (born.births.length) worldWithImpacts = { ...worldWithImpacts, household: born.household };
+    // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
+    const lived = settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    worldWithImpacts = lived.world;
+    const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };
     worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country));
     const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));
     const fresh = dueSoon(born.household, nextGame.gameDate)
@@ -11620,7 +11623,7 @@ const applySimulationResult = async ({
         countries: [keeper],
         speaker: keeper,
         openingMessage: [
-          ...born.births.map((birth) => `A birth: ${birth.mother}'s child arrived on ${birth.born}${birth.secret ? `, and ${birth.raisedBy || "her partner"} believes it is his` : ""}. What shall we name the baby?`),
+          ...born.births.map((birth) => `A birth: ${birth.mother}'s ${birth.children.length > 1 ? "twins" : "child"} arrived on ${birth.born}${birth.secret && !["you", "unsure"].includes(birth.children[0].life?.thought) ? `, and ${birth.raisedBy || "her partner"} believes it is his` : ""}. ${birth.children.every((child) => child.name) ? `Named ${birth.children.map((child) => child.name).join(" and ")}.` : "What shall we name the baby?"}`),
           ...(fresh.length ? [`Coming up: ${fresh.map((item) => `${item.text} (${item.date})`).join("; ")}.`] : []),
           ...(news.length ? [`Household news: ${news.map((item) => `${item.text} (${item.date})`).join("; ")}.`] : []),
         ].join("\n"),
@@ -15619,6 +15622,8 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       }, liveGame);
       if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || signal?.aborted) return null;
       const filed = apply(planned);
+      // And whether a child could come of it (runtime/expecting.js), kept on the night for the days after.
+      filed.world = withNightCame(filed.world, scene);
       // Accepted beats already project this meeting into drive. Undo must
       // restore the history before this meeting, not its in-progress copy.
       const beforeNight = latest.sceneDrive ? withoutEncounter(latest, scene.id) : latest;

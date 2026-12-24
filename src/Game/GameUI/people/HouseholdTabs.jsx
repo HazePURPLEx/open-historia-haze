@@ -7,6 +7,7 @@ import { normalizeCharacter } from "../../../runtime/character.js";
 import { ageOn } from "../../../runtime/ages.js";
 import { residentsOf } from "../../../runtime/property.js";
 import { AffairsTab } from "../affairsTab.jsx";
+import { Expecting } from "../expecting.jsx";
 import { HomeLife } from "../HomeLife.jsx";
 import { BlackCards, ChronicleList, GiveCard, LogTable, RecordList } from "../household.jsx";
 import { card, field, pill } from "../window/kit.js";
@@ -32,8 +33,11 @@ export function HomeTab({ world, people, date, open }) {
         <div className="pol-line"><span>Children</span><b data-no-translate>{household.children.length || "None"}</b></div>
       </Part>
     </div>
-    <Part title="On the way"><RecordList collection="pregnancies" records={household.pregnancies} empty="No pregnancies." {...list} /></Part>
-    <Part title="Your children"><RecordList collection="children" records={household.children} empty="No children yet." {...list} household={null} onOpen={null} /></Part>
+    <Part title="Your children, and on the way"><Expecting /></Part>
+    <details className="ohc-card oh-fold"><summary>Change the records by hand</summary>
+      <small>On the way</small><RecordList collection="pregnancies" records={household.pregnancies} empty="No pregnancies." {...list} />
+      <small>Your children</small><RecordList collection="children" records={household.children} empty="No children yet." {...list} household={null} onOpen={null} />
+    </details>
     {!locked && <Part title="Your time at home"><HomeLife household={household} schedule={world?.schedule} character={world?.character} circle={circle} busy={busy} styles={{ field, card, pill }} send={people.routine} /></Part>}
   </>;
 }
