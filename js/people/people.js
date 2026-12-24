@@ -14,7 +14,7 @@ const attr = (a, k, norm) => new BufferAttribute(a, k, norm);
 class Person {
   constructor(lib, who, data) {
     this.lib = lib; this.who = who; this.version = 0; this.figure = new Figure(data);
-    const { meta } = data, root = this.root = new Group(); root.name = who;
+    const { meta } = data, root = this.root = new Group(); root.name = who; root.visible = false;
     this.bones = {}; const list = meta.bones.map((n) => { const b = new Bone(); b.name = n; return this.bones[n] = b; });
     meta.parents.forEach((p, i) => (p < 0 ? root : list[p]).add(list[i]));
     this.skeleton = new PeopleSkeleton(list, list.map(() => new Matrix4()));
@@ -74,13 +74,16 @@ class Person {
     const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours } };
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     const want = { ...L.wear, hair: L.hair }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
-    const turn = this.turn = {};
-    return this.settled = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? null : this.lib.garment(this.who, key).then((g) => [slot, key, g], (e) => { console.warn(e); return null; }))).then((got) => {
-      if (this.turn !== turn || this.gone) return;
-      const next = new Map(got.filter(Boolean).map((x) => [x[0], x]));
-      for (const [slot, w] of Object.entries(this.worn)) if (next.get(slot)?.[1] !== w.key) this.#off(slot);
-      for (const [slot, key, g] of next.values()) if (!this.worn[slot]) this.#on(slot, key, g);
+    const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then((g) => [slot, key, g]).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
+    return this.settled = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then((got) => {
+      if (this.gone || this.turn !== turn) return this.settled;
+      for (const [slot, key, g] of got) {
+        if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
+        if (this.worn[slot]?.key === key) continue;
+        this.#off(slot); if (g) this.#on(slot, key, g);
+      }
       this.#colour(); this.#cover();
+      if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
     });
   }
   #on(slot, key, g) {
@@ -88,7 +91,7 @@ class Person {
     const tri = onPoints(d.I, d.V), nor = normals(d.pos, tri, new Float32Array(d.pos.length));
     const tie = g.tie ??= new Tie(f, d.pos, nor, g.data.meta.tie), sk = g.bones ??= tie.bones(f);
     geo.setIndex(attr(n < 65536 ? Uint16Array.from(d.I) : d.I, 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(new Float32Array(n * 3), 3));
-    geo.setAttribute("uv", attr(d.uv, 2, true)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
+    geo.setAttribute("uv", attr(Float32Array.from(d.uv, (v) => v / 32767), 2)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
     geo.setAttribute("skinIndex", attr(spread(sk.I, d.V, 4, new Uint8Array(n * 4)), 4)); geo.setAttribute("skinWeight", attr(spread(sk.W, d.V, 4, new Uint8Array(n * 4)), 4, true));
     const mat = clothMaterial(g.map, this.lib.weave), u = mat.userData.u, [k, rough, fuzz] = FABRICS[d.meta.fabric] ?? FABRICS.cotton;
     u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = d.meta.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = d.meta.tile ?? 12; u.detail.value = d.meta.detail ?? .6;
@@ -110,6 +113,13 @@ class Person {
     for (const w of Object.values(this.worn)) { const c = w.data.cover; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7))) hide[i] = 1; }
     const out = []; for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) out.push(all[i]);
     this.body.geometry.setIndex(attr(Uint16Array.from(out), 1));
+    // what is well under a jumper's hem is not drawn either, so trousers never come through a top
+    const { top, bottom } = this.worn;
+    if (bottom) {
+      const d2 = bottom.data, from = top ? top.data.meta.low + .035 : 9, I = this.light ? d2.L : d2.I, keep = []; let covered = top && top.data.meta.over !== false;
+      for (let i = 0; i < I.length; i += 3) if (!covered || Math.min(d2.pos[d2.V[I[i]] * 3 + 1], d2.pos[d2.V[I[i + 1]] * 3 + 1], d2.pos[d2.V[I[i + 2]] * 3 + 1]) < from) keep.push(I[i], I[i + 1], I[i + 2]);
+      bottom.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1));
+    }
     const under = this.worn.under; if (under) under.mesh.visible = !(this.worn.onepiece || (this.worn.bottom && this.worn.top));
   }
   setFace(face) {
@@ -130,7 +140,7 @@ class People {
     const eye = this.eye = new SphereGeometry(1, 28, 20); eye.rotateX(Math.PI / 2);
     const p = eye.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z > 0 && r < .5) p.setZ(i, z + .055 * (1 - (r / .5) ** 2)); } eye.computeVertexNormals();
     const a = this.#tex(flat(128, 128, 0, 0)), b = this.#tex(flat(128, 128, 255, 90)); this.skin = { him: { a, b }, her: { a, b } };
-    this.weave = this.#tex(flat(128, 128, 128, 255));
+    const w = await openQuads(HERE + "weave.webp", count); this.weave = this.#tex(picture(w.data, w.size));
     return this;
   }
   #tex(t) { this.textures.push(t); return t; }

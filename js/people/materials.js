@@ -79,7 +79,7 @@ export const clothMaterial = (map, weave) => {
     head: "varying float vPart; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
     colour: /* glsl */`
       cM = texture2D(clothMap, vP); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
-      { vec2 t = fract(vP * tile) * .5 * .96 + .01; wV = textureGrad(weave, t * .5 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
+      { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); fuzzC = c;
