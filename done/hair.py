@@ -80,7 +80,7 @@ def ear_r(H,X,m=0.):
 def off_ear(H,P,m=.004):
     """stops a lock before it runs onto the ear"""
     r,_=ear_r(H,P,m); return cut(P,(r>1)|(np.cumsum(r<1,1)<1))
-def over_ear(H,P,m=.0055,rounds=5):
+def over_ear(H,P,m=.0095,rounds=5):
     """leads combed-back hair over the top of the ear"""
     y,z,a,b=EAR[H.who]; q0,_=H.skull(P); P=P.copy()
     for k in range(rounds):
@@ -156,6 +156,12 @@ def cap(H,pole=None,K=108,rows=9,thick=.0032,flow=None,edge_h=.0009,vlen=.24,low
     q,g=H.skin(X.reshape(-1,3)); q=q.reshape(h.shape); X=X+g.reshape(X.shape)*np.maximum(h-q,0)[...,None]*(q>-.02)[...,None]
     tri=np.abs((np.arange(K+1)/3)%2-1)[:,None]*np.ones((1,len(r))); u=(5.5+(tri-.5)*.94)/8; v=np.clip(s/vlen,0,.93); T=(np.gradient(X,axis=1) if flow is None else flow(X)); T=nrm(flat(T,n)); m=len(r); I=np.arange((K+1)*m).reshape(K+1,m); A,B,C,D_=I[:-1,:-1].ravel(),I[1:,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(); F=np.r_[np.stack([A,B,C],1),np.stack([B,D_,C],1)]
     N=(K+1)*m; return dict(V=X.reshape(-1,3),N=n.reshape(-1,3),T=T.reshape(-1,3),uv=np.stack([u,v],2).reshape(-1,2),F=F,loose=np.zeros(N),rand=np.full(N,.42),dmin=dmin)
+def above(H,P,want):
+    """lifts every point to at least want above the skull and the skin, so that nothing sinks into the smooth base"""
+    P=P.copy()
+    for _ in range(2):
+        q,d=H.skull(P); m=ear_r(H,P,.0)[0]>1; P=P+d*(np.maximum(want-q,0)*m)[...,None]; s=P.shape; q,g=H.skin(P.reshape(-1,3)); P=P+g.reshape(s)*np.maximum(want-q.reshape(s[:-1]),0)[...,None]*(q.reshape(s[:-1])>-.02)[...,None]
+    return P
 def edge_dist(H,X):
     if not hasattr(H,'_e'): H._e=cKDTree(H.edge(np.arange(-180,180,1.)))
     return H._e.query(X)[0]

@@ -4,7 +4,8 @@ Needs numpy, scipy, opencv-python, Pillow and gcc. The heads are read from the f
 import sys,os,time; from hair import *; from studio import *; from styles import STYLES; import strips
 OUT=os.path.dirname(os.path.abspath(__file__)); LIMIT=22000
 TITLE={'her-waves':'long loose waves','her-straight':'long and straight','her-curtain':'soft curtain fringe','her-blowdry':'shoulder-length blow-dry','her-bob':'sleek bob','her-ponytail':'high ponytail','her-bun':'low bun, loose strands','her-halfup':'half-up','her-pixie':'pixie cut','her-curls':'natural curls','her-braids':'box braids','him-crop':'textured crop','him-sidepart':'side part','him-slicked':'slicked back','him-swept':'medium swept','him-buzz':'buzz cut','him-curls':'natural curls','him-tied':'tied back'}
-FRAME={'her-'+k:'bust' for k in('straight','waves','braids','curtain','ponytail','halfup','curls','blowdry')}; SHIFT={'her-ponytail':.055,'him-tied':.03,'her-halfup':.02,'her-bun':.02}
+FRAME={'her-'+k:'bust' for k in('straight','waves','braids','curtain','ponytail','halfup','curls','blowdry')}; SHIFT={'her-ponytail':.055,'him-tied':.035,'her-halfup':.02,'her-bun':.02}
+ZOOM={'him-tied':.84}
 def check(H,k,m):
     """the promises of HAIR.md"""
     V,F=m['V'],m['F']; assert len(F)<=LIMIT,(k,len(F),'too many triangles')
@@ -20,7 +21,7 @@ def build(k,H,s):
     for a in('V','N','T','uv','loose','rand','depth'): m[a]=m[a][used>0]
     check(H,k,m); f=lambda a:a.astype(np.float32); np.savez_compressed(os.path.join(OUT,k+'.npz'),V=f(m['V']),N=f(m['N']),T=f(m['T']),uv=f(m['uv']),F=m['F'].astype(np.int32),loose=f(m['loose']),depth=f(m['depth']),rand=f(m['rand'])); return m['_skin']
 def row(k,s,ao,W=400,passes=64):
-    m=dict(np.load(os.path.join(OUT,k+'.npz'))); im=np.concatenate([shoot(s,m,v,W,W*5//4,passes,ao=ao,frame=FRAME.get(k,'head'),shift=SHIFT.get(k,0.)) for v in VIEW],1); im=np.ascontiguousarray(im); cv2.putText(im,TITLE[k],(16,W*5//4-18),cv2.FONT_HERSHEY_DUPLEX,.72,(245,245,245),1,cv2.LINE_AA); return im
+    m=dict(np.load(os.path.join(OUT,k+'.npz'))); im=np.concatenate([shoot(s,m,v,W,W*5//4,passes,ao=ao,frame=FRAME.get(k,'head'),shift=SHIFT.get(k,0.),zoom=ZOOM.get(k,1.)) for v in VIEW],1); im=np.ascontiguousarray(im); cv2.putText(im,TITLE[k],(16,W*5//4-18),cv2.FONT_HERSHEY_DUPLEX,.72,(245,245,245),1,cv2.LINE_AA); return im
 if __name__=='__main__':
     t0=time.time(); only=sys.argv[1:]; tex=strips.make(); strips.save(tex,os.path.join(OUT,'strips.webp')); set_tex(tex); rows={}
     for who in('her','him'):

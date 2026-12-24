@@ -68,4 +68,4 @@ def make():
     sh=Sheet(); lock(sh,0,1,1,212,.62,1.,1.,620,wob=4,root=.06); lock(sh,1,2,3,222,.66,.80,1.,620,root=.09); lock(sh,2,3,5,232,.72,.66,1.,520,stray=.06,wob=7,root=.14); lock(sh,3,4,2,150,.70,.86,1.,360,stray=.05,wob=6,root=.11); lock(sh,4,5,9,200,.35,.45,1.,34,stray=.5,wob=11,root=.10,rad=(.9,1.4)); sheet(sh,5,6); tufts(sh); plait(sh); ringlet(sh)
     return np.round(np.clip(sh.done(),0,1)*255).astype(np.uint8)
 def save(t,f): Image.fromarray(t,'RGBA').save(f,lossless=True,exact=True,quality=60,method=4)
-if __name__=='__main__': t=make(); save(t,os.path.join(HERE,'strips.webp')); np.save('/tmp/strips.npy',t)
+if __name__=='__main__': t=make(); save(t,os.path.join(HERE,'strips.webp'))
