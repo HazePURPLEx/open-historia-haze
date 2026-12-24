@@ -48,9 +48,9 @@ export const KINDS = {
       kidneys: { name: "Kidneys", says: "They clean all of your blood about forty times a day.", colour: "#8d3f35", clear: .05, parts: sides("kidney") },
       ureters: { name: "Ureters", says: "The two tubes from the kidneys down to the bladder.", colour: "#c9a067", clear: 0, parts: ["ureters"] },
       cava: { name: "Great vein", says: "The vena cava: it brings the blood back to the heart.", colour: "#4f6d96", clear: 0, parts: ["cava"] },
-      veins: { name: "Veins", says: "They carry blood back to the heart. It is dark red, never blue: they are only drawn so.", colour: "#4f6d96", clear: 0, parts: ["veins"] },
+      veins: { name: "Veins", says: "They carry blood back to the heart. It is dark red, never blue: they are only drawn so.", colour: "#4f6d96", clear: 0, parts: ["veins"], course: "veins" },
       aorta: { name: "Aorta", says: "The largest artery, as wide as a garden hose, straight out of the heart.", colour: "#b8392f", clear: 0, parts: ["aorta"], beats: .35 },
-      arteries: { name: "Arteries", says: "They carry blood from the heart to everywhere else.", colour: "#b8392f", clear: 0, parts: ["arteries"] },
+      arteries: { name: "Arteries", says: "They carry blood from the heart to everywhere else.", colour: "#b8392f", clear: 0, parts: ["arteries"], course: "arteries" },
       gullet: { name: "Gullet", says: "It squeezes food down in about eight seconds, even upside down.", colour: "#c98a7c", clear: 0, parts: ["gullet"] },
       windpipe: { name: "Windpipe", says: "Held open by rings of cartilage; it parts into one branch for each lung.", colour: "#d8cdb6", clear: 0, parts: ["windpipe"] },
       pulmonary: { name: "Lung vessels", says: "They take the blood to the lungs for air and bring it back.", colour: "#8a5470", clear: .1, parts: ["pulmonary_artery", "pulmonary_vein"] },
@@ -69,6 +69,21 @@ export const KINDS = {
     },
   },
 };
+
+// The atlas's vessels stop at the shoulder, the groin and half way up the neck. From there these carry them on by the way they are known to run: points of
+// the atlas's own body (its left side; the right is its mirror), each with the piece it lies beside, and how thick the vessel is there.
+const LIMB = { arteries: [
+  [["arteries", .017, 1.375, .107, .0030], ["C5", .021, 1.410, .104, .0030], ["C3", .024, 1.448, .097, .0028], ["skull", .026, 1.478, .078, .0022]],
+  [["arteries", .083, 1.349, .101, .0036], ["scapula", .122, 1.330, .096, .0034], ["scapula", .152, 1.292, .086, .0032], ["humerus", .172, 1.235, .082, .0029], ["humerus", .184, 1.15, .078, .0027], ["humerus", .198, 1.08, .084, .0025], ["ulna", .214, 1.040, .090, .0023], ["radius", .238, .985, .098, .0019], ["radius", .254, .90, .114, .0017], ["radius", .264, .835, .131, .0016], ["carpals", .268, .800, .140, .0014], ["metacarpal3", .258, .772, .138, .0012], ["metacarpal4", .243, .776, .137, .0012], ["carpals", .240, .802, .135, .0014], ["ulna", .232, .84, .128, .0016], ["ulna", .226, .90, .112, .0017], ["ulna", .222, .98, .094, .0019], ["ulna", .214, 1.040, .090, .0021]],
+  [["arteries", .053, .830, .154, .0042], ["hip", .064, .800, .142, .0042], ["femur", .076, .74, .122, .0040], ["femur", .070, .64, .104, .0038], ["femur", .060, .54, .082, .0036], ["femur", .064, .48, .048, .0034], ["femur", .072, .43, .034, .0033], ["tibia", .078, .375, .040, .0030], ["tibia", .074, .30, .048, .0025], ["tibia", .062, .20, .046, .0023], ["tibia", .050, .10, .034, .0021], ["foot", .050, .045, .050, .0020], ["foot", .072, .012, .095, .0017]],
+  [["tibia", .078, .375, .040, .0026], ["tibia", .096, .345, .070, .0022], ["tibia", .094, .24, .090, .0021], ["tibia", .084, .12, .090, .0019], ["foot", .078, .068, .098, .0018], ["foot", .076, .048, .135, .0016]],
+], veins: [
+  [["veins", .027, 1.383, .115, .0040], ["C5", .031, 1.412, .108, .0040], ["C3", .034, 1.450, .094, .0036], ["skull", .034, 1.480, .068, .0028]],
+  [["veins", .088, 1.343, .110, .0044], ["scapula", .126, 1.322, .104, .0041], ["scapula", .150, 1.284, .094, .0038], ["humerus", .165, 1.23, .088, .0032], ["humerus", .176, 1.15, .084, .0030], ["humerus", .188, 1.075, .088, .0027], ["ulna", .204, 1.030, .096, .0024], ["ulna", .212, .96, .102, .0021], ["ulna", .222, .88, .118, .0019], ["carpals", .232, .806, .130, .0016]],
+  [["veins", .038, .830, .147, .0048], ["hip", .052, .800, .138, .0048], ["femur", .066, .74, .114, .0046], ["femur", .062, .64, .096, .0043], ["femur", .054, .54, .074, .0040], ["femur", .068, .48, .040, .0038], ["femur", .080, .43, .028, .0036], ["tibia", .086, .37, .034, .0033], ["tibia", .080, .29, .042, .0028], ["tibia", .070, .19, .038, .0025], ["tibia", .058, .10, .028, .0022], ["foot", .056, .045, .046, .0019]],
+  [["femur", .052, .72, .124, .0026], ["femur", .036, .60, .108, .0024], ["femur", .030, .47, .062, .0023], ["tibia", .036, .38, .060, .0022], ["tibia", .050, .25, .086, .0020], ["tibia", .046, .10, .078, .0018], ["foot", .052, .060, .092, .0017]],
+] };
+const ONE = new Set(["arteries", "veins", "skull", "C3", "C5"]);
 
 // --- Fitting ---------------------------------------------------------------------------------------------------------------------------------
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -136,7 +151,7 @@ const fit = (person, meta) => {
   for (const n of ["sternum", "cartilage.L", "cartilage.R", "diaphragm", "lung_ul", "lung_ll", "lung_ur", "lung_mr", "lung_lr", "heart", "heart_vessels", "pulmonary_artery", "pulmonary_vein"]) put(n, trunk, each(chestAt));
   for (const n of ["aorta", "arteries", "cava", "veins", "gullet", "windpipe", "hyoid"]) put(n, neck, each(chestAt));
   for (const n of ["liver", "gallbladder", "stomach", "spleen", "pancreas", "kidney.L", "kidney.R", "ureters", "small_bowel", "large_bowel", "bladder"]) put(n, trunk, (x, y, z) => { if (y < .87) return [["root", 1]]; const w = []; spine(up(y), w); const t = soft(.95, .87, y); if (t) { for (const p of w) p[1] *= 1 - t; w.push(["root", t]); } return w; });
-  for (const n of ["skull", "teeth_up", "brain", "cerebellum", "brainstem", "eyes"]) put(n, skull, only("head"));
+  for (const n of ["skull", "teeth_up", "brain", "cerebellum", "brainstem"]) put(n, skull, only("head")); put("eyes", (x, y, z, o) => { skull(x, y, z, o); o.z -= .0045 * k; return o; }, only("head"));
   for (const n of ["jaw", "teeth_low"]) put(n, skull, only("jaw"));
   const hinge = skull(0, 1.505, .088, new Vector3());
   // --- arms and legs: from joint to joint
@@ -282,7 +297,8 @@ class Inside {
   }
   #geometry(list, F, parts) {
     const { pos, nor, open, tri } = this.lib.data, index = this.skeleton.index, all = list.flatMap(([key, o]) => (o.places || [{}]).flatMap((place) => o.parts.map((n) => ({ key, o, place, part: parts[n], how: F.out[n] })).filter((a) => a.part && a.how)));
-    const n = all.reduce((a, b) => a + b.part[2], 0), t = all.reduce((a, b) => a + b.part[4], 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(t * 3), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), C = new Uint8Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n), Mid = new Float32Array(n * 3), keys = [], v = new Vector3(), v2 = new Vector3(), c = new Color();
+    const one = list.length === 1 && list[0][1], tubes = one?.course && !(one.places && !one.places.length) && LIMB[one.course], rings = tubes ? tubes.reduce((s, p) => s + ((p.length - 1) * 5 + 1) * 2, 0) : 0;
+    const n = all.reduce((a, b) => a + b.part[2], 0) + rings * 6, t = all.reduce((a, b) => a + b.part[4], 0) + (tubes ? (rings - tubes.length * 2) * 12 : 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(t * 3), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), C = new Uint8Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n), Mid = new Float32Array(n * 3), keys = [], v = new Vector3(), v2 = new Vector3(), c = new Color();
     let a = 0, f = 0; const box = new Vector3(), load = new Map();
     for (const { key, o, place, part: [name, from, count, tf, tn], how } of all) {
       c.set(o.colour || BONE); const col = [c.r, c.g, c.b].map((x) => Math.round(255 * Math.sqrt(x))), start = a, mid = new Vector3(), size = place.size || 1, thin = F.her && /^(rib|skull|humerus|radius|ulna|fibula|tibia|femur|clavicle)/.test(name) ? .0005 : 0;
@@ -298,9 +314,25 @@ class Inside {
       if (size !== 1 || place.at) for (let i = start; i < a; i++) for (let h = 0; h < 3; h++) P[i * 3 + h] = mid.getComponent(h) + (P[i * 3 + h] - mid.getComponent(h)) * size + (place.at?.[h] || 0);
       for (let i = 0; i < tn * 3; i++) I[f + i] = tri[tf * 3 + i] - from + start; keys.push([f / 3, key]); f += tn * 3;
     }
+    if (tubes) this.#course(tubes, F, { P, N, I, SI, SW, C, index }, a, f, keys);
     // a normal bent by the thigh of the fit is made whole again; and what beats beats about the heart's own middle
     const g = new BufferGeometry(), put = (k, arr, s, norm) => g.setAttribute(k, new BufferAttribute(arr, s, norm)); g.setIndex(new BufferAttribute(I, 1)); put("position", P, 3); put("normal", N, 3); put("skinIndex", SI, 4); put("skinWeight", SW, 4); put("tint", C, 4, true); put("air", A, 3); put("beat", B, 1); put("middle", Mid, 3);
     g.userData = { keys, at: box.divideScalar(n || 1), w: [...load].sort((x, y) => y[1] - x[1])[0]?.[0] || "root" }; return g;
+  }
+  /** The vessels of the arms, the legs and the neck, run along the bones they lie beside. */
+  #course(tubes, F, { P, N, I, SI, SW, C, index }, a, f, keys) {
+    const c = new Color(), u = new Vector3(), s1 = new Vector3(), s2 = new Vector3(), key = tubes === LIMB.veins ? "veins" : "arteries"; c.set(this.kind.organs[key]?.colour || "#b8392f"); keys.push([f / 3, key]);
+    for (const path of tubes) for (const [q, m] of [["L", 1], ["R", -1]]) {
+      const at = path.map(([n, x, y, z, r]) => { const how = F.out[ONE.has(n) ? n : `${n}.${q}`], w = how.on(x * m, y, z); return { p: how.to(x * m, y, z, new Vector3()), w: w.map(([b, v]) => [index[b] ?? 0, v]), r: r * F.k }; }), g = (i) => at[clamp(i, 0, at.length - 1)], pts = [];
+      for (let i = 0; i < at.length - 1; i++) for (let j = 0; j < (i === at.length - 2 ? 6 : 5); j++) {
+        const t = j / 5, [p0, p1, p2, p3] = [g(i - 1).p, g(i).p, g(i + 1).p, g(i + 2).p], h = (e) => .5 * (2 * p1[e] + (p2[e] - p0[e]) * t + (2 * p0[e] - 5 * p1[e] + 4 * p2[e] - p3[e]) * t * t + (3 * p1[e] - p0[e] - 3 * p2[e] + p3[e]) * t * t * t), w = new Map(), k = t * t * (3 - 2 * t);
+        for (const [l, v] of [[g(i).w, 1 - k], [g(i + 1).w, k]]) for (const [b, x] of l) w.set(b, (w.get(b) || 0) + x * v); const four = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = four.reduce((x, y) => x + y[1], 0); pts.push({ p: new Vector3(h("x"), h("y"), h("z")), r: mix(g(i).r, g(i + 1).r, t), w: four.map(([b, v]) => [b, v / sum]) });
+      }
+      s1.set(.3, .1, 1); pts.forEach((o, i) => {
+        u.copy(pts[Math.min(i + 1, pts.length - 1)].p).sub(pts[Math.max(i - 1, 0)].p).normalize(); s1.addScaledVector(u, -s1.dot(u)).normalize(); s2.crossVectors(u, s1);
+        for (let e = 0; e < 6; e++, a++) { const h = e / 6 * Math.PI * 2; for (let d = 0; d < 3; d++) { const v = s1.getComponent(d) * Math.cos(h) + s2.getComponent(d) * Math.sin(h); N[a * 3 + d] = v; P[a * 3 + d] = o.p.getComponent(d) + v * o.r; } o.w.forEach(([b, v], d) => { SI[a * 4 + d] = b; SW[a * 4 + d] = v; }); C.set([c.r, c.g, c.b].map((x) => Math.round(255 * Math.sqrt(x))), a * 4); C[a * 4 + 3] = 235; if (i) { const A = a - 6, B = a - e + (e + 1) % 6, D = B - 6; I[f++] = A; I[f++] = D; I[f++] = a; I[f++] = D; I[f++] = B; I[f++] = a; } }
+      });
+    }
   }
   /** How a point moves as they breathe in, in metres: ribs up and out, the breastbone forward, the diaphragm down and the belly with it. */
   #air(name, x, y, z, k, A, i) {

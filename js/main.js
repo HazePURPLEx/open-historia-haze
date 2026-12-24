@@ -3,7 +3,7 @@
 import { createMover, ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, blankPose, blankAnimation, copyPose, mend, mendAnimation } from "./move/move.js";
 import { createLoading, startPage } from "./page/page.js";
 import { loadPeople, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE } from "./people/people.js";
-import { createExtras, KINDS as EXTRAS, MOST as EXTRAS_MOST, SLIDERS as EXTRA_SLIDERS, SPOTS as EXTRA_SPOTS, mendAll as mendExtras } from "./parts/parts.js";
+import { createExtras, joinExtras, KINDS as EXTRAS, MOST as EXTRAS_MOST, SLIDERS as EXTRA_SLIDERS, SPOTS as EXTRA_SPOTS, mendAll as mendExtras } from "./parts/parts.js";
 import { createPieces, mendPieces, PIECES, PIECES_MOST, PIECE_SLIDERS } from "./parts/pieces.js";
 import { createStage } from "./stage/stage.js";
 
@@ -20,7 +20,7 @@ export const openMaker = async (root, { base = "assets/", ask = null, reach, bac
     [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
     const people = { him: cast.create("him"), her: cast.create("her") }; for (const who of ["him", "her"]) stage.setPerson(who, people[who]);
     mover = createMover({ ground: stage.ground, places: () => stage.places }); mover.attach("him", people.him); mover.attach("her", people.her);
-    const worn = (who) => createExtras(people[who], { skin: () => people[who].skinHex || "#c99b7d", hair: () => people[who].hairHex || "#4a3022" }); extras = { him: worn("him"), her: worn("her") }; pieces = createPieces(people);
+    const worn = (who) => createExtras(people[who], { skin: () => people[who].skinHex || "#c99b7d", hair: () => people[who].hairHex || "#4a3022" }); extras = { him: worn("him"), her: worn("her"), join: () => joinExtras(extras.him, extras.her) }; pieces = createPieces(people);
     page = startPage({ root, canvas, stage, people, mover, extras, pieces, lists, ask, back, ...(reach ? { reach } : {}) }); loading.done();
   } catch (e) { console.error(e); dispose(); loading.failed(/webgl/i.test(String(e?.message)) ? "This browser can't show 3D. Try Chrome, Edge or Safari." : "Something didn't load. Check your connection and try again.", () => location.reload()); return null; }
   return { dispose, stage, mover, get people() { return cast; }, page };

@@ -111,7 +111,7 @@ export const startPage = ({ root, canvas, stage, people, mover, extras = null, p
   const see = () => { if (!view) return; stage.setView?.(view); if (view === "faces" || app.fitting || !stage.frame) return; const pts = []; try { const c = whole(); for (let i = 0; i < 12; i += 1) { const s = c.sample((c.length || 1) * i / 12)?.parts; for (const w of WHO) for (const [k, q] of Object.entries(s?.[w] || {})) pts.push(k === "head" ? [q[0], q[1] + .16, q[2]] : q); } } catch (e) { console.error(e); } if (!app.playing) repose(); if (pts.length) stage.frame(pts); };
   app.look = (name) => { view = name; see(); viewSeg?.show(); app.wake(900); }; let view = "front", viewSeg = null; app.looked = () => { if (view) { view = ""; viewSeg?.show(); } app.wake(400); };
 
-  const calmly_ = () => { for (const w of WHO) { people[w].update?.(0); extras?.[w]?.update(0, false); } pieces?.update(); };
+  const calmly_ = () => { extras?.join?.(); for (const w of WHO) { people[w].update?.(0); extras?.[w]?.update(0, false); } pieces?.update(); };
   // --- Small pictures ------------------------------------------------------------------------------------------------------------------------------
   const PIC = [192, 172], keyOf = (pose) => { const { time, hold: h, ease, ...rest } = pose; void time; void h; void ease; return hash(JSON.stringify([rest, app.scene.people.him.shape, app.scene.people.him.look, app.scene.people.her.shape, app.scene.people.her.look, app.scene.place, app.scene.furniture])); };
   const keepPicture = (key, pic) => { if (pictures.size > 500) pictures.delete(pictures.keys().next().value); pictures.set(key, pic); };
@@ -173,7 +173,7 @@ export const startPage = ({ root, canvas, stage, people, mover, extras = null, p
     raf = 0; if (app.closed || document.hidden) return;
     // Sixty pictures a second at most, thirty where the machine is slow.
     if (ms > last && ms - last < (stage.level === "low" ? 33 : 16.6) - 4) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)) || .016; last = ms; let busy = false; if (hidden) return;
-    try { if (app.playing) { forward(dt); busy = true; if (now() - moved > 2200) root.classList.add("quiet-now"); } else if (hold.step()) busy = true; if (mover.update?.(dt)) busy = true; for (const w of WHO) if (people[w].root.visible) { people[w].update?.(still_ && !app.playing ? 0 : dt); if (extras?.[w]?.update(still_ && !app.playing ? 0 : dt, app.playing)) busy = true; } pieces?.update(); still_ = false; if (stage.render(dt)) busy = true; hold.place(app.parts); } catch (e) { console.error(e); if (app.playing) app.play(false); }
+    try { if (app.playing) { forward(dt); busy = true; if (now() - moved > 2200) root.classList.add("quiet-now"); } else if (hold.step()) busy = true; if (mover.update?.(dt)) busy = true; extras?.join?.(); for (const w of WHO) if (people[w].root.visible) { people[w].update?.(still_ && !app.playing ? 0 : dt); if (extras?.[w]?.update(still_ && !app.playing ? 0 : dt, app.playing)) busy = true; } pieces?.update(); still_ = false; if (stage.render(dt)) busy = true; hold.place(app.parts); } catch (e) { console.error(e); if (app.playing) app.play(false); }
     if (busy || hold.held || now() < awake) raf = requestAnimationFrame(frame);
   };
   app.wake = (long = 250) => { awake = Math.max(awake, now() + long); if (!raf && !app.closed) { last = now() - 34; raf = requestAnimationFrame(frame); } };

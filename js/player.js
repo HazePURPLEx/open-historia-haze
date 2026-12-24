@@ -7,7 +7,7 @@
 //   player.dispose()
 // Nothing is drawn while the page is hidden, the element can't be seen, or nothing moves. `still`: for Reduce motion, the first picture of a move.
 import { createMover, blankAnimation, mendAnimation } from "./move/move.js";
-import { createExtras, mendAll } from "./parts/parts.js";
+import { createExtras, joinExtras, mendAll } from "./parts/parts.js";
 import { createPieces } from "./parts/pieces.js";
 import { DEFAULT_LOOK, loadPeople } from "./people/people.js";
 import { createStage } from "./stage/stage.js";
@@ -19,7 +19,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   const dispose = () => { gone = true; cancelAnimationFrame(raf); eye?.disconnect(); document.removeEventListener("visibilitychange", wake); mover?.dispose(); pieces?.dispose(); extras?.him.dispose(); extras?.her.dispose(); cast?.dispose(); stage?.dispose(); canvas.remove(); };
   const wake = () => { if (!gone && !raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
   const eye = globalThis.IntersectionObserver ? new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }) : null;
-  const people = {}, loose = (dt) => { let on = false; for (const w of ["him", "her"]) { people[w].update(dt); on = extras[w].update(dt, Boolean(doing)) || on; } pieces.update(); return on; };
+  const people = {}, loose = (dt) => { let on = false; joinExtras(extras.him, extras.her); for (const w of ["him", "her"]) { people[w].update(dt); on = extras[w].update(dt, Boolean(doing)) || on; } pieces.update(); return on; };
   // At most sixty pictures a second, thirty where the machine is slow: two in a row later than that halve it.
   const tick = (ms) => {
     raf = 0; if (gone || !seen || document.hidden) return; const dt = last ? Math.min(.05, (ms - last) / 1000) : 1 / 60; if (gap && last && ms - last < gap - 4) { raf = requestAnimationFrame(tick); return; } last = ms;
