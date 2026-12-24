@@ -231,8 +231,8 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         if (forms.changed) { after = forms.world; household2 = null; }
       }
       if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [] };
-      // Ages as their cards keep them, brought up to today (runtime/people.js settleAges).
-      const next = settleAges(withHouseholdStats(household2 ? { ...after, household: household2 } : after, player), date);
+      // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
+      const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);
       return { world: next, reply: told(restored(shown)), notes };
   };
 };

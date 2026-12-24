@@ -26,7 +26,7 @@
 // A card he removed is not made again from her contact (circle.synced marks it gone) until a card of that name is
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
 import { withRobotTexts } from "./robotPeople.js";
-import { foldName, normalizeHousehold, withPersonRenamed, withStageRecord } from "./household.js";
+import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
 import { ageNumber, ageOn, bornFromAge } from "./ages.js";
 
@@ -404,11 +404,15 @@ export const settleAges = (world, date) => {
     });
     if (next.some((record, index) => record !== records[index])) household[key] = next;
   }
-  if (!cardsChanged && !householdChanged) return synced;
+  // And what a death or a parting ends of the household's (withPartings).
+  const kept = householdChanged ? household : synced.household;
+  const parted = people.flatMap((person) => (person?.status === "dead" ? [{ name: person.name, died: true }] : person?.stage === "ex" ? [{ name: person.name, since: stageSince(person) }] : []));
+  const settled = withPartings(kept, parted, { date });
+  if (!cardsChanged && !householdChanged && settled === kept) return synced;
   return {
     ...synced,
     ...(cardsChanged ? { circle: { ...synced.circle, people } } : {}),
-    ...(householdChanged ? { household } : {}),
+    ...(householdChanged || settled !== kept ? { household: settled } : {}),
   };
 };
 

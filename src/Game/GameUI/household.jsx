@@ -119,12 +119,12 @@ const PERSON_OF = { brides: (r) => r.name, girlfriends: (r) => r.name, lovers: (
 // A woman's rank, from her first cult.
 const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
-  brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
-  girlfriends: (r, h) => [r.secret ? `SECRET from ${r.deceiving || "everyone"}` : "", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : "", r.foundOut ? `found out${r.foundBy ? ` by ${r.foundBy}` : ""} ${r.foundOut}` : "", r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
+  brides: (r, h) => [r.died && "died", r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
+  girlfriends: (r, h) => [r.died && "died", r.secret ? `SECRET from ${r.deceiving || "everyone"}` : "", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : "", r.foundOut ? `found out${r.foundBy ? ` by ${r.foundBy}` : ""} ${r.foundOut}` : "", r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
   pregnancies: (r) => [r.kind, r.due && `due ${r.due}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
   children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${r.born}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
   chronicle: (r) => r.text,
-  lovers: (r, h) => [r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
+  lovers: (r, h) => [r.died && "died", r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
   order: (r, h) => [r.rank, r.bloomed && `since ${r.bloomed}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
   contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${r.lastSpoke}`].filter(Boolean).join(" · "),
   profiles: (r) => [r.age, r.job, r.personality].filter(Boolean).join(" · "),
