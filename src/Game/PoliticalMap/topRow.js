@@ -25,10 +25,12 @@ export const useTopRow = (rowRef, { phone = false, key = "" } = {}) => {
     const again = () => { place(); window.clearTimeout(later); later = window.setTimeout(place, 420); };
     again();
     const sizes = new ResizeObserver(again), marks = new MutationObserver(again);
-    document.querySelectorAll("[data-oh-top]").forEach((box) => sizes.observe(box));
+    // (And while the date is moved by the Advisor opening: the colours were left under it, B-91.)
+    const boxes = [...document.querySelectorAll("[data-oh-top]")];
+    boxes.forEach((box) => { sizes.observe(box); marks.observe(box, { attributes: true, attributeFilter: ["style", "class"] }); box.addEventListener("transitionend", place); });
     sizes.observe(one);
     marks.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
     window.addEventListener("resize", again);
-    return () => { window.clearTimeout(later); sizes.disconnect(); marks.disconnect(); window.removeEventListener("resize", again); };
+    return () => { window.clearTimeout(later); boxes.forEach((box) => box.removeEventListener("transitionend", place)); sizes.disconnect(); marks.disconnect(); window.removeEventListener("resize", again); };
   }, [rowRef, phone, key]);
 };

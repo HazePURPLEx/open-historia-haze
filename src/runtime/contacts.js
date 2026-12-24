@@ -65,6 +65,10 @@ export const isPersonContact = (world, name) => {
   return !channelKindOf(world, name) && !channelKindOf(world, found.polity.name || found.key);
 };
 
+// Whether a name the world keeps among its powers is somebody he writes to and not a country: JAX was offered as a home country and
+// as "Another country" on Power (B-90, HazePURPLEx, 2026-12-24).
+export const isContactNotCountry = (world, name) => Boolean(channelKindOf(world, name)) || isPersonContact(world, name);
+
 // The polity in `world` that a name already is (by its key, its name or one of its aliases), or null.
 export const findPolityNamed = (world, name) => {
   const wanted = fold(name);

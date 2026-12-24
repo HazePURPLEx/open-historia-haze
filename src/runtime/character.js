@@ -1418,7 +1418,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       else if (verb === "lose") { const { taken } = takeCash(holder, sum, how ? `Lost: ${how}` : "Cash lost"); if (!taken) { warn("cash: none on him to lose"); continue; } }
       else if (verb === "set") {
         if (walletOf(holder) || (!holder && c.ledger.some((entry) => entry.cash))) { warn("cash is moved by what he spends and earns, never set"); continue; }
-        withWallet(holder, sum, "Cash on him");
+        withWallet(holder, sum, "Cash on you");
       } else withWallet(holder, sum, how ? `Cash: ${how}` : "Cash in hand");
       notes.push(`${holder ? `${holder.name}'s ` : ""}cash: ${verb} ${money(sum)}`);
       continue;
