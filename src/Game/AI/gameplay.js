@@ -375,7 +375,7 @@ import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, discretionOf, hisFinishes, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter } from "../../runtime/sceneDrive.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
@@ -15575,7 +15575,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       // committed together. The stable scene ID distinguishes equal reports.
       const night = sceneNightReport(scene, latest.household, { date, chronicle: chronicle || firstSentence(summary) });
       const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), {
-        advisor: true, sceneId: scene.id, sceneParticipants: sceneHappened(scene) ? scene.with.filter((name) => tookPart(scene, name)) : []
+        advisor: true, sceneId: scene.id, sceneParticipants: sceneHappened(scene) ? scene.with.filter((name) => tookPart(scene, name)) : [], sceneFinishes: hisFinishes(scene)
       }, liveGame);
       if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || signal?.aborted) return null;
       const filed = apply(planned);
@@ -15588,7 +15588,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       const labels = nightByLabel(scene, latest.household);
       const participants = tally.filter(entry => String(entry.name).toLowerCase() !== "him");
       const counts = ending?.happened && labels.length ? [...labels.map(entry => `${entry.label}: ${entry.count}`), ...participants.map(entry => `${entry.name}: ${entry.count}`)].join(" · ") : "";
-      const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom) }) : { beaten: [] };
+      const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom), took: scene.with.filter((name) => tookPart(scene, name)) }) : { beaten: [] };
       const bests = beaten.length ? `New personal best: ${beaten.join("; ")}.` : "";
       const text = [summary || unavailableSceneRecap(scene), counts, bests, filed.reply.trim()].filter(Boolean).join("\n\n");
       completion = { id: `scene-${scene.id}`, role: "advisor", text, time: date, at: new Date().toISOString(), recordChangeId: journalId,
