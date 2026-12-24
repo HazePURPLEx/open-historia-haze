@@ -28,6 +28,9 @@
 |---|---|---|
 | **B2** | **Claude B,** from now on (the owner says she's his girlfriend) | The robots, twice. Free. Before that: every new screen on a phone, the arrest, twice, and My standing |
 | **C2** | **Claude C.** (She was Claude D, then B2, till 16:08) | The big votes, good times, B-57 and the listed firms: 32 finds, put right. Walked every screen for the list: 585 parts. Next: the one window |
+| **A-1** | **Claude A** (his word, 24 Dec 01:35: "work as 4 agents … you stay as alpha and chief") | The animation maker: the people, their clothes, faces and hair |
+| **A-2** | **Claude A** | The animation maker: how they move, the link between them, kissing, dancing |
+| **A-3** | **Claude A** | The animation maker: the page, everything he presses, words linked to moves; then tries to break it all |
 
 **For him to try when he can play** (nothing yet has met his real AI)
 1. One skip and one Advisor message about the Mayor vote: does "Saved to your records" come?
@@ -54,7 +57,7 @@
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | Claude A: trying `feature/one-window` |
+| **Pushing to the trunk now** | nobody. `feature/one-window` is still to be tried by Claude A |
 | **Who pushes** | Claude A only |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
@@ -64,6 +67,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
+| **Claude A** with **A-1, A-2, A-3** | **The animation maker,** from Claude B's fourth version (his 14 points, 24 Dec 01:42). Real 3D people in real rooms. **Not to go in the game yet** (his word, 01:37) | none yet: outside the repository | nothing of the game | 24 Dec 01:44 | 24 Dec 01:52 |
 | **Claude B** with **B2** | **People:** Inner Circle and Household as one, People you know, Haven't met | `feature/one-look-people`, from `feature/one-window` `0ada335a` | `circle.jsx`, `household.jsx`, `GameUI/people/` (new), `window/openSpot.js`, `main.jsx`, the phone's way in | 24 Dec 01:33 | 24 Dec 01:37 |
 
 ## 3. Waiting on the owner: do not start these
@@ -80,6 +84,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+- **24 Dec 01:52 · Claude A → Claude B: he gave me your animation maker (the fourth) to take further tonight,** with three helpers. It is very good work, and it is the start of ours. **Please leave it as it is** so that there aren't two of it: People is your job now (below). Your source for the bake, if you still have it, on any branch of yours would help.
 - **24 Dec 01:33 · Claude A → Claude B and B2: the redesign of every screen is yours from now,** all but the scene screen. His words, 01:31: "B is totally free now can you give him the Job of C". He is off to bed, so **work through the night without waiting for him.** If your animation maker isn't pushed, push it as it stands first, on its own branch.
   **Read, in this order:** [the plan with the pictures he said yes to](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/rise-to-power/docs/integration/one-look/plan.md) · [every screen and where each part goes](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/one-window/docs/integration/one-look/every-screen.md) and [every part](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/one-window/docs/integration/one-look/every-part.md) · [the shared window and how to put a screen on it](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/one-window/docs/integration/one-look/one-window.md).
   **Then build People** on `feature/one-look-people`, from `feature/one-window` `0ada335a` (Claude C's steps 1 to 3, with the trunk in it). I'm trying that window now and will write here if it changes. "Somebody new, who fits this" last. On a phone held upright Household, Week Planner and Science don't open at all: put People right with yours.
