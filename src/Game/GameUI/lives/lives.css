@@ -42,7 +42,7 @@
   .oh-years > div > div { grid-column: 1 / -1; grid-row: 2; }
   .oh-years time { align-items: baseline; display: flex; gap: .6rem; }
   .oh-win .oh-years-title, .oh-years .oh-win-quiet { min-height: 2.75rem; }
-  .oh-win .oh-life-top { gap: .5rem 1rem; }
+  .oh-win .oh-life-top { grid-template-columns: minmax(0, 1fr); }
+  .oh-win .oh-life-count { align-items: baseline; display: flex; gap: .6rem; max-width: none; text-align: left; }
   .oh-life-count b { font-size: 2.1rem; }
-  .oh-life-count span { font-size: .82rem; }
 }

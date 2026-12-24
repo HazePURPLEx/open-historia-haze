@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/lives.js, GameUI/lives/ (docs/integration/three-lives/README.md).
+  {
+    id: "2026-12-three-lives",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Three lives, each with an aim",
+      items: [
+        "The Warlord, the Architect and the Paragon each have a page under You, Your three lives, that says how far you are: nations yours, kinds of power in reach, countries that love something of yours.",
+        "Each has deeds only that life does: take a nation, open a door, place a child, give something to the world, bury what they must not find out. Write it puts the words in your Actions for you to change.",
+        "The woman of each life is in it with you once she is yours again.",
+        "Years to come has what you remember: every event ahead, the votes among them, and a way to use each before it happens.",
+        "Below it is what you have changed so far, country by country. The ledgers are all still there, under each life.",
+      ],
+    }],
+  },
   // Game/GameUI/time.jsx, eventsWorkspace.css, whatChanged.jsx, YourWeek.jsx (docs/integration/one-look/events.md).
   {
     id: "2026-12-events-one-look",
