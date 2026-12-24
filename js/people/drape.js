@@ -39,7 +39,7 @@ export function drape(hair, surfaces, top, lies = null) {
 
 /** Every push becomes that of all the hair around it. */
 function spreadOut(hair, push, top) {
-  const at = new Map(), put = (m, k, x, y, z, w) => { const v = m.get(k); if (v) { v[0] += x * w; v[1] += y * w; v[2] += z * w; v[3] += w; } else m.set(k, [x * w, y * w, z * w, w]); };
+  const at = new Map(), put = (m, k, x, y, z, w) => { if (!(w > 0)) return; const v = m.get(k); if (v) { v[0] += x * w; v[1] += y * w; v[2] += z * w; v[3] += w; } else m.set(k, [x * w, y * w, z * w, w]); };
   const each = (i, f) => { const X = hair[i] / WIDE, Y = hair[i + 1] / WIDE, Z = hair[i + 2] / WIDE, a = Math.floor(X), b = Math.floor(Y), e = Math.floor(Z); for (let k = 0; k < 8; k++) { const u = k & 1, v = k >> 1 & 1, w = k >> 2; f(key(a + u, b + v, e + w), (u ? X - a : 1 - X + a) * (v ? Y - b : 1 - Y + b) * (w ? Z - e : 1 - Z + e)); } };
   for (let i = 0; i < hair.length; i += 3) if (hair[i + 1] < top + WIDE * 3) each(i, (k, w) => put(at, k, push[i], push[i + 1], push[i + 2], w));
   let g = at; for (let r = 0; r < 2; r++) { const n = new Map(); for (const [k, v] of g) for (const [s, w] of [[0, 2], [1, 1], [-1, 1], [1024, 1], [-1024, 1], [1048576, 1], [-1048576, 1]]) if (g.has(k + s)) { const q = g.get(k + s); put(n, k, q[0] / q[3], q[1] / q[3], q[2] / q[3], w * Math.min(1, q[3])); } for (const v of n.values()) { const t = v[3] || 1; v[0] /= t; v[1] /= t; v[2] /= t; v[3] = 1; } g = n; }

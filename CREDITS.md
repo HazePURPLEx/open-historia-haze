@@ -15,3 +15,7 @@ What this scene maker uses that others made.
   colours; how it is drawn; and all the words.
 
 Line to show beside the X-ray: *Anatomy: BodyParts3D, © 2008 Life Science Integrated Database Center, CC BY-SA 2.1 JP (changed).*
+
+## The hairstyles
+
+Original work, grown, combed and painted by our own code. No outside pictures, models, scans or hair packs were used.
