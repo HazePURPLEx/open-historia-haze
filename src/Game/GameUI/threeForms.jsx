@@ -115,7 +115,7 @@ const AskForm = ({ voice, kind, records, date, label, placeholder = "", button =
     <form onSubmit={(event) => { event.preventDefault(); if (ready) void ask(); }} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.55rem" }} aria-label={label}>
       <Who women={records.women} value={name} onChange={setName} />
       {options
-        ? <select value={what} onChange={(event) => setWhat(event.target.value)} aria-label={label} style={{ ...field, flex: "1 1 8rem", width: "auto" }}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
+        ? <select value={what} onChange={(event) => setWhat(event.target.value)} aria-label={label} style={{ ...field, flex: "1 1 8rem", minWidth: 0, width: "auto" }}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
         : kind !== "trying" && <input value={what} onChange={(event) => setWhat(event.target.value)} placeholder={placeholder} aria-label={label} style={{ ...field, flex: "3 1 12rem", width: "auto" }} data-no-translate />}
       <button type="submit" disabled={!ready} style={{ ...pill(voice), opacity: ready ? 1 : 0.5 }}>{button}</button>
     </form>

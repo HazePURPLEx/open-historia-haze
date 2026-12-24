@@ -8,13 +8,13 @@ import { usesPhoneForChats } from "./hudDock.js";
 import { POLITICS_GROUP, POLITICS_TABS } from "./politics/model.js";
 import { openPlan } from "./plan/plan.js";
 import { openPower } from "./power/openPower.js";
-export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["settings", "Settings"], ...POLITICS_TABS];
+export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["ledger", "Warlord"], ["shadow", "Architect"], ["paragon", "Paragon"], ["years", "Years to come"], ["identities", "Identities"], ["settings", "Settings"], ...POLITICS_TABS];
 // The windows those pages are on (docs/integration/one-look/plan.md: "You" and "Business" on the bar, each on the one window), as { "<window>": [its
 // name, [[page, name, [the pages of the sheet on it, the first first]]]] }. A page of more than one has them along its top.
 export const WINDOWS = Object.freeze({
   you: ["You", [
     ["overview", "Overview", ["overview"]], ["body", "Body and looks", ["body"]], ["powers", "Powers", ["powers"]], ["things", "Things", ["possessions", "properties"]], ["work", "Work and study", ["work"]],
-    ["identities", "Who you are", ["identities"]], ["mirrors", "The Mirrors", ["mirrors", "hers-warlord", "hers-architect", "hers-paragon"]], ["ledgers", "The ledgers", ["ledger", "shadow", "paragon", "book"]],
+    ["identities", "Who you are", ["identities"]], ["mirrors", "The Mirrors", ["mirrors", "hers-warlord", "hers-architect", "hers-paragon"]], ["ledgers", "Your three lives", ["ledger", "shadow", "paragon", "years", "book"]],
     POLITICS_GROUP, ["settings", "Settings", ["settings"]],
   ]],
   business: ["Business", [
@@ -26,6 +26,8 @@ export const placeOfTab = (tab) => {
   for (const [screen, [, pages]] of Object.entries(WINDOWS)) for (const [page, , tabs] of pages) if (tabs.includes(tab)) return { screen, page, tabs };
   return { screen: "you", page: "overview", tabs: ["overview"] };
 };
+// Where a link to a page of the sheet leads, by any name it has had (window/trail.js): with a Back, as openCharacterTab has none.
+export const spotOfTab = (tab) => (Object.hasOwn(TO_PLAN, tab) ? { screen: "plan", tab: TO_PLAN[tab] } : { screen: placeOfTab(tab).screen, tab });
 // Each Mirror with a page of her own (sophieTab.jsx MirrorTab) has a tab by her form, named by her first name. A
 // page asked for by its old name opens the Paragon's.
 export const mirrorFormOf = (tab) => (String(tab).startsWith("hers-") ? String(tab).slice(5) : "");

@@ -1,8 +1,7 @@
 /*! Open Historia — portions (defensive date rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EARTH_RETURN_MS, getMapBody, setMapBody } from "../../runtime/mapBody.js";
-import { flyFlat } from "../PoliticalMap/store.js";
-import "./eventsWorkspace.css";
+import { flyFlat, onTheMap } from "../PoliticalMap/store.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import dayjs from "dayjs";
@@ -60,6 +59,8 @@ import { normalizeEventQuote } from "../../runtime/eventQuote.js";
 import { playerFacingJumpError } from "./jumpErrorCopy.js";
 import { Link } from "./window/Link.jsx";
 import { afresh, goTo, standAt, useWayBack } from "./window/trail.js";
+// (After the window's own, window.css, which it stands on: Link.jsx has asked for that.)
+import "./eventsWorkspace.css";
 import { filedFateLabel, normalizeFiledEvents } from "../../runtime/filedEvents.js";
 import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { isMainMenuOpen, useMainMenuOpen } from "./libraryBar";
@@ -2170,7 +2171,9 @@ const TimelineHistoryPanel = ({
         return () => clearTimeout(timer);
     }, [markedEventId]);
 
-    const back = useWayBack(isOpen ? { screen: "events", event: focusId || visibleEvents[0]?.id || "", said: "Events" } : null);
+    // (Where he is in them: the event asked for, while it is in the turn he looks at, or the turn itself. A name on a card says which: EventCard.)
+    const here = { screen: "events", event: archiveMode || focusInRecord ? focusId : pastTurn ? record?.events?.[0]?.id || "" : "", said: "Events" };
+    const back = useWayBack(isOpen ? here : null);
     // (Opened from the bar after a name in them led him off: no Back from the events to the events.)
     useEffect(() => { if (isOpen) afresh("events"); }, [isOpen]);
     const changedCard = !live && !hasMoreEvents && !archiveMode ? <WhatChanged parts={changed} /> : null;
@@ -2208,7 +2211,7 @@ const TimelineHistoryPanel = ({
         {/* The shared markdown sheet: tables in an event body or a document. */}
         <MarkdownStyleInjector />
         {archiveMode && <OlderEventsBrowser key={focusRequest?.seq ?? 0} events={archiveEvents} lookups={lookups} focusRequest={focusRequest} mode={mode} />}
-        <div style={{ display: archiveMode ? "none" : "contents" }}>
+        <div style={{ display: archiveMode ? "none" : "contents" }} onClickCapture={() => standAt({ ...here, event: pastTurn ? here.event : "" })}>
         {!readingOn && changedCard}
         {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
         {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
@@ -2332,7 +2335,7 @@ const TimelineHistoryPanel = ({
                         </span>
                         <div className="oh-events-presses">
                             <button type="button" className="oh-events-press oh-tap-row" data-strong="" onClick={handleInterveneClick}><span>Stop here</span></button>
-                            <button type="button" className="oh-events-press oh-tap-row" onClick={() => setInterveneState({ recordId: record.id, state: "idle" })}><span>Keep going</span></button>
+                            <button type="button" autoFocus className="oh-events-press oh-tap-row" onClick={() => setInterveneState({ recordId: record.id, state: "idle" })}><span>Keep going</span></button>
                         </div>
                     </div>
                 ) : (<>
@@ -3335,12 +3338,12 @@ const DateWidget = ({
     useEffect(() => { if (skipInFlight) setArchiveOpen(false); }, [skipInFlight]);
     useEffect(() => {
         putAwayRef.current = () => setPanel(null);
-        showEventRef.current = (eventId) => {
+        showEventRef.current = (eventId, open = false) => {
             // As « does: while something runs, only a skip being watched opens it.
             if (isLoading && !skipInFlight) return;
             const index = findTurnIndexOfEvent(timelineHistory, eventId);
             if (index < 0) {
-                if (skipInFlight || !uniqueLedgerEvent(archiveEvents, eventId)) return;
+                if (skipInFlight || !uniqueLedgerEvent(archiveEvents, eventId)) { if (open) setPanel("history"); return; }
                 setArchiveOpen(true);
                 setPanel("history");
                 setFocusRequest(previous => ({ eventId, seq: previous.seq + 1 }));
@@ -3362,7 +3365,7 @@ const DateWidget = ({
         };
     });
     useEffect(() => {
-        const onShowEvent = (event) => showEventRef.current?.(String(event?.detail?.eventId ?? "").trim());
+        const onShowEvent = (event) => showEventRef.current?.(String(event?.detail?.eventId ?? "").trim(), event?.detail?.open === true);
         window.addEventListener(SHOW_EVENT_ON_TIMELINE, onShowEvent);
         return () => window.removeEventListener(SHOW_EVENT_ON_TIMELINE, onShowEvent);
     }, []);
@@ -3650,7 +3653,7 @@ const DateWidget = ({
             unitName: unitNameById,
         }),
         // (On a phone they lie over the whole map: they are put away first, and the map's Back brings them back.)
-        focusLink: (bounds) => { if (isMobile && goTo({ screen: "map" })) putAwayRef.current?.(); focusMapOnBounds(mapRef, bounds, { asked: true }); },
+        focusLink: (bounds) => { const { world } = onTheMap(); if (isMobile && goTo({ screen: "map", ...(world ? { world } : {}) })) putAwayRef.current?.(); focusMapOnBounds(mapRef, bounds, { asked: true }); },
         eventDocuments: (event) => documentsForEvent(documentReports, event?.id, documentPlayer),
         eventStrikes: (event) => strikesOfEvent(worldStrikes, event?.id),
         watchStrikes: (event) => {

@@ -52,3 +52,15 @@ test("a year ahead at most, an empty life has nothing, and a game without a date
   assert.ok(!said(comingUp(w, today)).some((row) => /Far off/.test(row)));
   assert.deepEqual([comingUp({}, today), comingUp(world(), ""), comingUp(null, today)], [[], [], []]);
 });
+
+test("a day is told as it goes, one thing once, and what he is away on already is today's", () => {
+  const plan = (id, more) => ({ id, date: "2016-01-09", status: "planned", ...more });
+  const w = { schedule: { plans: [plan("a", { part: "night", what: "A late film" }), plan("b", { part: "morning", what: "Zoo" }), plan("c", { time: "13:30", what: "Lunch with Maya Osei", with: "Maya Osei" })], away: [{ id: "w", date: "2016-01-05", until: "2016-01-08", where: "Geneva" }] },
+    household: { people: [{ name: "Maya Osei" }], chronicle: [{ date: "2016-01-09", text: "Lunch with Maya Osei" }] } };
+  assert.deepEqual(said(comingUp(w, today)), ["2016-01-07 away Geneva", "2016-01-09 plan Zoo", "2016-01-09 plan Lunch with Maya Osei", "2016-01-09 plan A late film"]);
+});
+
+test("a birthday this month that has gone comes round next year, not on the 28th", () => {
+  const w = { circle: { people: [{ id: "a", name: "Ada Winter", born: "1990-01-02" }, { id: "b", name: "Leap Day", born: "1992-02-29" }] } };
+  assert.deepEqual(comingUp(w, today).map((row) => `${row.date} ${row.what} ${row.more}`), ["2016-02-29 Leap Day 24", "2017-01-02 Ada Winter 27"]);
+});

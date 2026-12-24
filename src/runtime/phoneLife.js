@@ -36,7 +36,7 @@ export const birthdaysAhead = (circle, today, days = 60) => {
     const born = normalizeBorn(person.born).match(/^-?\d+-(\d{2})-(\d{2})$/);
     if (!born) return null;
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
-    const day = [year, year + 1].flatMap((on) => [`${on}-${born[1]}-${born[2]}`, `${on}-${born[1]}-28`]).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
+    const day = [year, year + 1].map((on) => `${on}-${born[1]}-${born[2]}`).map((date) => (isGameDate(date) ? date : date.replace(/\d\d$/, "28"))).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
     const away = day ? diffGameDays(today, day) : Infinity;
     return away <= days ? { name: person.name, date: day, turns: ageOn(person.born, day), days: away } : null;
   }).filter(Boolean).sort((a, b) => a.days - b.days);

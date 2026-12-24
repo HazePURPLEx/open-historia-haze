@@ -2,12 +2,13 @@
 // What he does on the next skip, in his words and in order, and a box for the next one (docs/integration/one-look/plan.md). The orders, and
 // all that is done with them, are the Actions panel's (actions.jsx ActionsPanel, which draws this in place of itself): they happen exactly as
 // they are written.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { filedFateLabel } from "../../../runtime/filedEvents.js";
 import { buildActionDisplayText } from "../../../runtime/gameState.js";
 import { uiString } from "../../../runtime/translator.js";
 import { ORDER_MAX_CHARS } from "../../../multiplayer/game/messages.js";
 import { TURN_RUNNING_NOTE } from "../../AI/simulationStatus.js";
+import { onWantedPlan, takeDraft } from "./plan.js";
 import { ActionEditor, AiFailureNote, StandingGoal, aiFailureIncident } from "../actions.jsx";
 
 const LONG = 260;
@@ -35,6 +36,8 @@ function Order({ row, at, refusal, shared, onEdit, onRemove }) {
 export function ActionsPage(panel) {
   const { game, sharedGame, isTouch, orders, refused, inputRef, inputValue, write, handleKeyDown, handleSubmit, isSubmitting, handleImprove, handleStopImprove, isImproving, improveFailure, happened, setHappened, fiscalNote, saveError,
     handleDelete, handleEdit, onOpenAdvisor, refreshSuggestions, isSuggesting, hasRequestedSuggestions, suggestionError, suggestionFallback, fellBack, suggestions, queued, handleQueueSuggestion } = panel;
+  // (Words from another page, his three lives or the years to come: after whatever he had begun himself, and not twice.)
+  useEffect(() => { const take = () => { const words = takeDraft(); if (words) { const had = inputRef.current?.value ?? ""; if (!had.trim()) write(words); else if (!had.includes(words.trim())) write(`${had.trim()}\n${words}`); inputRef.current?.focus(); } }; take(); return onWantedPlan(take); }, [write, inputRef]);
   const [goal, setGoal] = useState(true), empty = !inputValue.trim();
   return <div className="oh-plan-parts oh-acts">
     <section className="ohc-card" aria-label="On your next skip">
