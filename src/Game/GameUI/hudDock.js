@@ -35,22 +35,22 @@ export const DOCK_GAP_REM = 0.75;
 const DOCK_SLACK_REM = 0.65;
 
 // Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
-// Household (household.jsx) after it, in a game that keeps the household's records (runtime/household.js).
 // And Character (character.jsx), in a game that keeps the player's character sheet (runtime/character.js).
-// And the Inner Circle (circle.jsx), in a game that keeps one or keeps the character sheet (runtime/circle.js).
+// And People (people/PeopleScreen.jsx), where the Household and the Inner Circle stood, in a game that keeps either or the character sheet; on
+// a phone too, in a game played as one person.
 // And Government (government.jsx), after Laws, in a game that keeps any institution (runtime/government.js).
 // And Power (power/PowerScreen.jsx) in place of Laws and Government, in a game played as one person.
 // And Science (science.jsx), on every desktop dock.
 // And the Week Planner (weekPlanner.jsx), wherever the player's own screens are.
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "power", "household", "character", "circle", "week", "science", "notifications"];
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "power", "character", "people", "week", "science", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
-export const dockLaunchers = ({ social = true, laws = true, government = false, household = false, character = false, circle = false, week = false, science = laws, power = false, diplomacy = true } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (diplomacy || (launcher !== "chat" && launcher !== "notifications")) && (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "power" || power) && (launcher !== "household" || household) && (launcher !== "character" || character) && (launcher !== "circle" || circle) && (launcher !== "week" || week) && (launcher !== "science" || science));
+export const dockLaunchers = ({ social = true, laws = true, government = false, character = false, people = false, week = false, science = laws, power = false, diplomacy = true } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (diplomacy || (launcher !== "chat" && launcher !== "notifications")) && (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "power" || power) && (launcher !== "character" || character) && (launcher !== "people" || people) && (launcher !== "week" || week) && (launcher !== "science" || science));
 
 // Where he is one person his phone holds every conversation, and there is no Diplomacy panel and no bell beside it ("just
 // disable the diplomacy screen all together so it only uses the phone", HazePURPLEx, 2026-12-16; runtime/phoneChats.js).
@@ -114,7 +114,7 @@ export const useDockGeometry = () => {
     const diplomacy = !useRuntimeState("world", usesPhoneForChats);
     // ("One Power button on the bar replaces Government and Laws": politics-rework/plan.md, which he said yes to on 2026-12-22.)
     const power = useRuntimeState("world", usesPhoneForChats);
-    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile && !power, power: !mobile && power, science: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile, week: personal && !mobile, government: (government || personal) && !mobile && !power });
+    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile && !power, power: !mobile && power, science: !mobile, character: (character || personal) && !mobile, people: mobile ? power : household || circle || personal, week: personal && !mobile, government: (government || personal) && !mobile && !power });
     return { launchers, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

@@ -130,7 +130,7 @@ export const EVENT_KNOWLEDGE = Object.freeze({
   his: Object.freeze(["actions", "autoJumpForward", "descriptionToAction", "gameMaster", "goalProgress", "interactiveCreation", "interactiveExecutor", "interactiveSummary", "jumpForward", "projectPlan", "projects", "sceneBeat", "sceneEnd", "structureDirector", "territoryDirector", "timelineCurator", "unitDirector", "warRoom"]),
   // (The skip's world repairs write the world's events, which need nothing of his private life: worldBreadthRepair,
   // worldMotionRepair.)
-  world: Object.freeze(["chatActions", "countryBriefing", "countryStatSheet", "datingProfiles", "demandCheck", "eventConsolidator", "idleDiplomacy", "intelligenceAssessment", "placeFeed", "politicalLandscape", "phoneGroup", "pregameHistory", "rostraFeed", "spyIntercept", "worldBreadthRepair", "worldMotionRepair"]),
+  world: Object.freeze(["chatActions", "countryBriefing", "countryStatSheet", "datingProfiles", "demandCheck", "eventConsolidator", "idleDiplomacy", "intelligenceAssessment", "newPerson", "placeFeed", "politicalLandscape", "phoneGroup", "pregameHistory", "rostraFeed", "spyIntercept", "worldBreadthRepair", "worldMotionRepair"]),
   person: Object.freeze(["phoneText", "rostraMessage"]),
 });
 // What a task's prompt may read: undefined everything (his own task), "" the public events, or the person's name.

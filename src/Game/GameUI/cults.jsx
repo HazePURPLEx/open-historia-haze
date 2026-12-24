@@ -15,44 +15,9 @@ import { withContact } from "../../runtime/contacts.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { requestDiplomaticChat } from "./chat.jsx";
+import { action, card, field, nameLink, pill, soft, tag } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-const area = { ...field, lineHeight: 1.45, minHeight: "7rem", resize: "vertical" };
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.6rem", padding: "0.6rem 0.75rem" };
-const nameLink = { background: "transparent", border: "none", color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, padding: 0, textAlign: "left", textDecoration: "underline", textDecorationColor: "rgba(255,255,255,0.25)", textUnderlineOffset: "3px" };
+const area = { ...field, lineHeight: 1.5, minHeight: "7rem", resize: "vertical" };
 
 const CultForm = ({ initial, busy, onSave, onCancel }) => {
   const [values, setValues] = useState(() => ({ secret: true, ...(initial || {}) }));
@@ -67,7 +32,7 @@ const CultForm = ({ initial, busy, onSave, onCancel }) => {
   const text = (key, label, help) => (
     <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
       <span>{label}</span>
-      <span style={{ fontSize: "0.7rem" }}>{help}</span>
+      <span style={{ fontSize: "0.88rem" }}>{help}</span>
       <textarea value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={area} data-no-translate />
     </label>
   );
@@ -153,7 +118,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
     <div style={card}>
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
         <span data-no-translate style={{ fontSize: "0.95rem", fontWeight: 700 }}>{cult.name}</span>
-        {cult.secret && <span style={{ border: "1px solid rgba(251,191,36,0.6)", borderRadius: "999px", color: "#fcd34d", fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>Hidden</span>}
+        {cult.secret && <span style={tag("#fcd34d")}>Hidden</span>}
         <span style={{ flex: 1 }} />
         {!locked && <button type="button" style={action()} onClick={openChannel}>Open its channel</button>}
         {!locked && <button type="button" style={action()} onClick={() => setEditing(true)}>Edit</button>}
@@ -161,7 +126,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
           <><span style={soft}>Disband it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withoutCult(h, cult.id)); }}>Disband</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
         ) : <button type="button" style={action("danger")} onClick={() => setSure("cult")}>Disband</button>)}
       </div>
-      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem" }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem" }}>{error}</div>}
       <div style={{ ...soft, marginTop: "0.15rem" }}>
         {cult.head ? <><span>Led by</span> <span data-no-translate>{cult.head}</span>. </> : null}
         {ranks.length ? <><span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${cult.members.filter((entry) => rankAt(entry.rank) === ranks.indexOf(rank)).length}`).join(" · ")}</span></> : <span>{cult.members.length} members</span>}
@@ -180,7 +145,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
         {sorted.map((entry) => (member?.id === entry.id ? (
           <MemberForm key={entry.id} initial={entry} ranks={ranks} busy={busy} onCancel={() => setMember(null)} onSave={async (values) => { if (await write((h) => withCultMember(h, cult.id, { ...values, id: entry.id }))) setMember(null); }} />
         ) : (
-          <div key={entry.id} style={{ alignItems: "baseline", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", flexWrap: "wrap", gap: "0.45rem", padding: "0.25rem 0" }}>
+          <div key={entry.id} style={{ alignItems: "baseline", borderTop: "1px solid rgba(244,241,234,0.06)", display: "flex", flexWrap: "wrap", gap: "0.45rem", padding: "0.25rem 0" }}>
             <button type="button" style={nameLink} onClick={() => onOpen(entry.name)} data-no-translate>{entry.name}</button>
             <span data-no-translate style={soft}>{[entry.rank, entry.betrayed ? "turned on you" : `${devotionWord(entry.devotion)} ${entry.devotion}/100`, entry.joined && `since ${entry.joined}`, household.brides.some((bride) => bride.name.toLowerCase() === entry.name.toLowerCase()) ? "Bride" : "", entry.notes].filter(Boolean).join(" · ")}</span>
             <span style={{ flex: 1 }} />

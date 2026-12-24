@@ -1,51 +1,17 @@
 /*! Open Historia — the Household's Bedroom tab © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The player's own rules for sex (runtime/bedroom.js): how it works, how a scene is played out, who else talks, and
 // what is done (positions among them). All of it his own words; the game writes none of it. Written through the
-// Household panel's own write, so each change enters the history of changes with its Undo.
+// People screen's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
 import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { bedroomSummary, knownWomen, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
 import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
+import { action, card, field, pill, soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-const area = { ...field, lineHeight: 1.45, minHeight: "9rem", resize: "vertical" };
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
-const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.35rem", textTransform: "uppercase" }}>{label}</div>;
+const area = { ...field, lineHeight: 1.5, minHeight: "9rem", resize: "vertical" };
+const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.9rem 0 0.4rem" }}>{label}</div>;
 
 // A long text of the Bedroom, saved with its own button.
 const TextPart = ({ label, help, part, value, most, locked, busy, write }) => {
@@ -137,7 +103,7 @@ const Cards = ({ label, help, collection, fields, cards, most, locked, busy, wri
     <>
       {heading(label)}
       <div style={{ ...soft, marginBottom: "0.35rem" }}>{help}</div>
-      {editing && clash ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem", marginBottom: "0.3rem" }}><span>Another card already has this name:</span> <span data-no-translate>{clash}</span></div> : null}
+      {editing && clash ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.88rem", marginBottom: "0.3rem" }}><span>Another card already has this name:</span> <span data-no-translate>{clash}</span></div> : null}
       {editing ? (
         <CardForm key={editing.id || "new"} fields={fields} initial={editing} busy={busy} onSave={save} onCancel={() => { setClash(""); setEditing(null); }} labels={summaryLabelsOf(bedroom)} />
       ) : !locked && cards.length < most ? (
@@ -146,7 +112,7 @@ const Cards = ({ label, help, collection, fields, cards, most, locked, busy, wri
       {cards.map((entry) => (
         <div key={entry.id} style={card}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-            <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{entry.name}</span>
+            <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{entry.name}</span>
             {!locked && (sure === entry.id ? (
               <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => ({ ...h, bedroom: withoutBedroomCard(h.bedroom, collection, entry.id) })); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
             ) : (
@@ -162,13 +128,13 @@ const Cards = ({ label, help, collection, fields, cards, most, locked, busy, wri
 
 // The summary at the top: nights, partners, his stage and what is done most, all counted by the game from the log.
 const tile = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", minWidth: 0, padding: "0.5rem 0.6rem" };
-const tileLabel = { ...soft, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
+const tileLabel = { ...soft, fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
 const Summary = ({ summary }) => (
   <div style={{ display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fit, minmax(7rem, 1fr))", margin: "0.2rem 0 0.4rem" }}>
     <div style={tile}><div style={tileLabel}>Nights</div><div data-no-translate style={{ fontSize: "1.25rem", fontWeight: 800 }}>{summary.nights}</div></div>
     <div style={tile}><div style={tileLabel}>Partners</div><div data-no-translate style={{ color: "#fb7185", fontSize: "1.25rem", fontWeight: 800 }}>{summary.partners}</div></div>
     <div style={tile}><div style={tileLabel}>Stage</div><div data-no-translate style={{ color: "#fbbf24", fontSize: "0.95rem", fontWeight: 800, marginTop: "0.25rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.stage.tier || "—"}</div></div>
-    <div style={tile}><div style={tileLabel}>Most often</div><div data-no-translate style={{ fontSize: "0.85rem", fontWeight: 700, marginTop: "0.3rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.mostOften ? `${summary.mostOften.name} · ${summary.mostOften.count}` : "—"}</div></div>
+    <div style={tile}><div style={tileLabel}>Most often</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700, marginTop: "0.3rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.mostOften ? `${summary.mostOften.name} · ${summary.mostOften.count}` : "—"}</div></div>
   </div>
 );
 
@@ -193,7 +159,7 @@ const Stages = ({ household, stage, locked, busy, write }) => {
       {heading("Stamina stage")}
       {stage.tiers.length ? (
         <div style={card}>
-          <div data-no-translate style={{ fontSize: "0.85rem", marginBottom: "0.45rem" }}>
+          <div data-no-translate style={{ fontSize: "1rem", marginBottom: "0.45rem" }}>
             <strong style={{ color: "#fbbf24" }}>{stage.tier || "—"}</strong>, {unit} {stage.count}{stage.next ? ` · ${stage.next.name} after ${unit} ${stage.next.from}` : ""}
           </div>
           <div aria-hidden="true" style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" ") }}>
@@ -205,7 +171,7 @@ const Stages = ({ household, stage, locked, busy, write }) => {
           </div>
           <div style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" "), marginTop: "0.3rem" }}>
             {spans.map((s, at) => (
-              <div key={at} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.65rem", minWidth: 0, overflow: "hidden" }}>
+              <div key={at} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.8rem", minWidth: 0, overflow: "hidden" }}>
                 {s.name}<br />{s.end === undefined ? `${s.from + 1}+` : `${s.from + 1}–${s.end}`}
               </div>
             ))}
@@ -316,7 +282,7 @@ const WhoIsInWhich = ({ household, circle, date, locked, busy, write }) => {
         const rule = band ? bandRule(household.bedroom, band) : "";
         return (
           <div key={name} data-oh-band={name} style={{ borderTop: "1px solid rgba(255,255,255,0.08)", display: "grid", gap: "0.2rem 0.6rem", gridTemplateColumns: "minmax(0, 1fr) minmax(8rem, 11rem)", padding: "0.45rem 0" }}>
-            <span style={{ alignSelf: "center", fontSize: "0.82rem", fontWeight: 600 }}><span data-no-translate>{name}</span>{band && profile?.bandBy !== "you" ? <span style={{ ...soft, fontWeight: 400 }}> · set by your Advisor</span> : null}</span>
+            <span style={{ alignSelf: "center", fontSize: "0.95rem", fontWeight: 600 }}><span data-no-translate>{name}</span>{band && profile?.bandBy !== "you" ? <span style={{ ...soft, fontWeight: 400 }}> · set by your Advisor</span> : null}</span>
             <select aria-label={`Band for ${name}`} value={band} disabled={locked || busy} onChange={(event) => { const picked = event.target.value; void write((h) => withBand(h, name, picked)); }} style={field}>
               <option value="">Let your Advisor decide</option>
               {[...bands, ...(band && !bands.includes(band) ? [band] : [])].map((known) => <option key={known} value={known}>{known}</option>)}

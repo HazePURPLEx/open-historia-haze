@@ -179,7 +179,7 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   assert.equal((gameplay.match(/withoutPrivateChats\(bundle/g) || []).length, 5);
   assert.match(read("../multiplayer/host/projection.js"), /"household",/);
   assert.match(read("./gameState.js"), /household: normalizeHousehold\(nextWorld\.household\)/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "power", "household", "character", "circle", "week", "science", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "power", "character", "people", "week", "science", "notifications"/);
 });
 
 test("the order keeps its own list, seeded from the ranks the records carried, and its lines and reports change it", async () => {
@@ -647,7 +647,7 @@ test("review: schedules read as written", async () => {
   assert.deepEqual(scheduleOf("Mon, Thu"), { weekdays: [0, 3] });
   const form = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/household.jsx", import.meta.url), "utf8");
   assert.match(form, /\["written", "As written"\]/);
-  assert.match(form, /round: Number\(game\?\.round\) \|\| 0 \}\);/);
+  assert.match((await import("node:fs")).readFileSync(new URL("../Game/GameUI/people/PeopleScreen.jsx", import.meta.url), "utf8"), /round: Number\(game\?\.round\) \|\| 0 \}\);/);
   assert.match(form, /<LogNumber label="Times"/);
   assert.match(form, /__byHand: true/);
 });

@@ -6,10 +6,11 @@ import { addGameDays } from "../../runtime/gameDates.js";
 
 const stack = { display:"grid", gap:"0.55rem", minWidth:0, overflowWrap:"anywhere" };
 const row = { display:"flex", flexWrap:"wrap", gap:"0.45rem", alignItems:"center" };
-export function PersonalLife({ circle, household, date, act, busy, styles, world }) {
+// `only`: whose, on a page of their own (people/PersonPage.jsx), where what you remember together stands with everything else that happened.
+export function PersonalLife({ circle, household, date, act, busy, styles, world, only = null }) {
   const [id,setId] = useState("");
   const people = circle.people.filter(p => p.status === "active");
-  const person = people.find(p => p.id === id) || people.find(p => lifeOf(household,p).projects.length) || people[0];
+  const person = only || people.find(p => p.id === id) || people.find(p => lifeOf(household,p).projects.length) || people[0];
   const { field, card, pill } = styles;
   if (!person) return <p>Add someone to your circle to make plans together.</p>;
   const r = lifeOf(household,person);
@@ -20,14 +21,14 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
     send({ type, ...Object.fromEntries(new FormData(e.currentTarget)) });
   };
   return <fieldset disabled={busy} style={{ ...stack, border:0, padding:0 }}>
-    <label style={stack}>Whose plans?
+    {!only && <label style={stack}>Whose plans?
       <select style={field} value={person.id} onChange={e => setId(e.target.value)}>
         {people.map(p => <option key={p.id} value={p.id}>{p.name} · {p.title || p.stage || p.group}</option>)}
       </select>
-    </label>
+    </label>}
     <div key={person.id} style={stack}>
       <div style={row}><span>Trust gained · {r.trust}</span><span>Affection gained · {r.affection}</span><span>Plans kept · {r.kept}</span></div>
-      {person.loyalty && <div>Loyalty · {person.loyalty}</div>}
+      {!only && person.loyalty && <div>Loyalty · {person.loyalty}</div>}
       {assignments.length > 0 && <section style={stack}>
         <strong>Private reports</strong>
         {assignments.slice(-12).reverse().map(a=><article style={{...card,...stack}} key={a.id}>
@@ -49,17 +50,17 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
             <label style={stack}>Optional workshop places at 25 each from your personal funds
               <input required type="number" min="1" step="1" name="places" style={field}/>
             </label>
-            <button style={pill(false)}>Pay for places</button>
+            <button style={{...pill(false),justifySelf:"start"}}>Pay for places</button>
           </form>)}
         {!p.answer && !p.result && <div style={row}>
-          <button style={pill(true)} onClick={() => send({type:"join",key:p.key})}>Join in the afternoon</button>
-          <button style={pill(false)} onClick={() => send({type:"pass",key:p.key})}>Pass</button>
+          <button style={{...pill(true),justifySelf:"start"}} onClick={() => send({type:"join",key:p.key})}>Join in the afternoon</button>
+          <button style={{...pill(false),justifySelf:"start"}} onClick={() => send({type:"pass",key:p.key})}>Pass</button>
         </div>}
       </article>)}
       <form style={stack} onSubmit={submit("invite")}>
         <label style={stack}>Invite them to an activity<input required style={field} name="title" maxLength={100}/></label>
         <label style={stack}>Afternoon of<input required style={field} type="date" name="due" min={addGameDays(date,1)} defaultValue={addGameDays(date,2)}/></label>
-        <button style={pill(true)}>Send invitation</button>
+        <button style={{...pill(true),justifySelf:"start"}}>Send invitation</button>
       </form>
       <details><summary>What you know about them</summary>
         <form style={stack} onSubmit={submit("facts")}>
@@ -67,12 +68,12 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
           <label style={stack}>Your interest they remember<input name="interest" style={field} defaultValue={r.interest}/></label>
           <label style={stack}>Activity they decline<input name="boundary" style={field} defaultValue={r.boundary}/></label>
           <label style={stack}>Busy through<input name="busyUntil" type="date" style={field} defaultValue={r.busyUntil}/></label>
-          <button style={pill(true)}>Save what you learned</button>
+          <button style={{...pill(true),justifySelf:"start"}}>Save what you learned</button>
         </form>
       </details>
       <PrivateHistory {...{ world,person,r,date,styles }} send={a => send({...a,private:true})} />
-      <h4>Shared memories</h4>
-      <div aria-live="polite">{r.memories.slice().reverse().map((m,i) => <div key={i} style={card}>{m.date} · {m.text}</div>)}</div>
+      {!only && <><h4>Shared memories</h4>
+      <div aria-live="polite">{r.memories.slice().reverse().map((m,i) => <div key={i} style={card}>{m.date} · {m.text}</div>)}</div></>}
     </div>
   </fieldset>;
 }
@@ -107,18 +108,18 @@ function PrivateHistory({ world,person,r,date,styles,send }) {
         <label style={stack}>Location<input style={field} name="location" maxLength={60} defaultValue={current?.location}/></label>
         {owner==="player" && <label style={stack}>Private meaning<input name="meaning" style={field} defaultValue={current?.meaning}/></label>}
         <label><input type="checkbox" name="visible" defaultChecked={current?.visible}/> Visible in this outfit</label>
-        <button style={pill(false)}>Save appearance</button>
+        <button style={{...pill(false),justifySelf:"start"}}>Save appearance</button>
       </form>
-      {owner==="player" && current?.visible && !seen && <button style={pill(true)} onClick={() => send({type:"observe",label:mark})}>They see it in person</button>}
+      {owner==="player" && current?.visible && !seen && <button style={{...pill(true),justifySelf:"start"}} onClick={() => send({type:"observe",label:mark})}>They see it in person</button>}
       {seen && <p>{seen.date} · {seen.reaction} · {seen.meaning || "Meaning unknown"}</p>}
-      {seen && current?.meaning && current.meaning !== seen.meaning && <button style={pill(true)} onClick={() => send({type:"explain",label:mark})}>Explain its meaning</button>}
+      {seen && current?.meaning && current.meaning !== seen.meaning && <button style={{...pill(true),justifySelf:"start"}} onClick={() => send({type:"explain",label:mark})}>Explain its meaning</button>}
     </details>
     {eligible(world,person,date) && <details><summary>Private preferences and shared history</summary>
       <form style={stack} key={String(r.paused)} onSubmit={submit("preferences")}>
         <label style={stack}>Preferences they shared<input style={field} name="preference" defaultValue={r.preference}/></label>
         <label style={stack}>Their boundaries<input style={field} name="limit" defaultValue={r.limit}/></label>
         <label><input name="paused" type="checkbox" defaultChecked={r.paused}/> They declined further intimacy</label>
-        <button style={pill(false)}>Save boundaries</button>
+        <button style={{...pill(false),justifySelf:"start"}}>Save boundaries</button>
       </form>
       <p>Familiarity · {r.familiarity} / Confidence · {r.confidence} / Rapport · {r.rapport} / Positive responses · {r.satisfaction}</p>
       {r.encounters.slice().reverse().map(e => <div style={card} key={e.id}>
@@ -126,7 +127,7 @@ function PrivateHistory({ world,person,r,date,styles,send }) {
         {!e.result && !r.paused && <form style={stack} onSubmit={submit("confirm")}>
           <input type="hidden" name="source" value={e.id}/>
           <label><input type="checkbox" name="mutual" required/> Both adults consented throughout this encounter</label>
-          <button style={pill(true)}>Confirm this encounter</button>
+          <button style={{...pill(true),justifySelf:"start"}}>Confirm this encounter</button>
           <button type="button" style={pill(false)} onClick={() => send({type:"refuse",source:e.id})}>Record refusal</button>
         </form>}
       </div>)}

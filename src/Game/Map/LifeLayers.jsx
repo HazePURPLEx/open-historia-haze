@@ -2,7 +2,7 @@
 // "how can we make the player feel more alive on the map" / "1 AND 3 sound good" (HazePURPLEx, 2026-12-13): where he
 // is today, as a marker with his initial, and where his homes, cars, businesses, studies, work and people are, as
 // badges (lifeIcons.js), counted together where the map is too far out to part them. All of it read from what the
-// game keeps (runtime/lifeOnMap.js); a click on him opens his character screen, on one of his people his circle, on
+// game keeps (runtime/lifeOnMap.js); a click on him opens his character screen, on one of his people their page, on
 // anything else his sheet. The map flies to him once when a game opens away from him, and whenever Find me is pressed
 // (whereHeIs.js, GameUI/MapModeSelector.jsx).
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -10,6 +10,7 @@ import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { useLibraryState } from "../../runtime/library.js";
 import { lifeFeatures, lifeOnMap, placeFinder } from "../../runtime/lifeOnMap.js";
+import { openPersonPage } from "../GameUI/personOpen.js";
 import { CLUSTER_SOURCES, LIFE_LAYERS, LIFE_LAYER_IDS, NEAR_FROM_ZOOM, lifeSources } from "./lifeLayerStyle.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -140,7 +141,7 @@ const LifeLayers = () => {
   }, [map, any]);
   useLayerOrder(map, LIFE_LAYER_IDS, any);
 
-  // A click: on a count, closer in to part it; on him, his character screen; on one of his people, his circle; on a
+  // A click: on a count, closer in to part it; on him, his character screen; on one of his people, their page; on a
   // thing of his, his sheet. The pointer says each can be clicked.
   useEffect(() => {
     if (!map || !any) return undefined;
@@ -167,7 +168,8 @@ const LifeLayers = () => {
         return;
       }
       if (layer === "life-him") { open("character"); return; }
-      open(CIRCLE_KINDS.has(hit.properties?.kind) ? "circle" : "character");
+      if (CIRCLE_KINDS.has(hit.properties?.kind)) openPersonPage(hit.properties.name);
+      else open("character");
     };
     const enter = () => { map.getCanvas().style.cursor = "pointer"; };
     const leave = () => { map.getCanvas().style.cursor = ""; };

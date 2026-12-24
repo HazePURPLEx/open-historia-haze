@@ -91,7 +91,7 @@ test("plans are undoable and told in the history of changes", () => {
 
 test("the dock shows the Week Planner wherever the personal screens are", () => {
   const dock = readFileSync(new URL("../Game/GameUI/hudDock.js", import.meta.url), "utf8");
-  assert.match(dock, /"circle", "week", "science"/);
+  assert.match(dock, /"people", "week", "science"/);
   assert.match(dock, /week: personal && !mobile/);
 });
 

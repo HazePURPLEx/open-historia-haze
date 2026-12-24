@@ -69,6 +69,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // GameUI/people/, runtime/foundPeople.js (docs/integration/one-look/people.md). The other screens of the one look join this card.
+  {
+    id: "2026-12-one-look",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Everybody in one place",
+      items: [
+        "People takes the place of Inner Circle and Household: your circle, the people you know and those you haven't met, in the look of Power. It opens on a phone too.",
+        "Everybody has one page: what they want, how they feel, what's between you, what has happened, and what they lead to. Press a gold name to go there, and Back to come back.",
+        "Haven't met has whoever is near you, in the news or in power, and how you could get to them.",
+        "Somebody new, who fits this: say what you're after, or nothing, and your AI finds one person for you to meet. It asks once each time you press it.",
+        "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",

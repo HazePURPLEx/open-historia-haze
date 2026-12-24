@@ -665,7 +665,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                     {run.acts.map((act) => <span key={act.name} className="oh-scene-chip" style={{ cursor: "default", minHeight: 28 }}>{act.name} <strong style={{ color: "#fbbf24" }}>{act.count}</strong></span>)}
                   </div>
                 ) : null}
-                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>Counted as you play. End scene writes the night up in the Advisor's chat and files it on the Household log, her card and your sheet.</p>
+                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>Counted as you play. End scene writes the night up in the Advisor's chat and files it on the log in People, her page and your sheet.</p>
               </section>
             ) : null}
           </aside>

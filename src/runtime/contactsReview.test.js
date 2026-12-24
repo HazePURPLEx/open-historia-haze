@@ -21,7 +21,7 @@ test("a woman written to by her whole name dates her own record, and is not made
 
 test("the panels open their channels with the kind they are", () => {
   assert.match(read("../Game/GameUI/government.jsx"), /kind: "institution"/);
-  assert.match(read("../Game/GameUI/circle.jsx"), /kind: "circle"/);
+  assert.match(read("../Game/GameUI/people/usePeople.js"), /kind: "circle"/);
   const cults = read("../Game/GameUI/cults.jsx");
   assert.match(cults, /withContact\(world, \{ name: cult\.name, player, kind: "cult" \}\)/);
   assert.doesNotMatch(cults, /a secret " : ""\}cult of his/);

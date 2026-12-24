@@ -85,7 +85,7 @@ test("wired in: his other chats hear the everyday voices, the tab is in the Hous
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../Game/AI/main.jsx"), /everydayVoicesBlock\(worldData\?\.household\?\.bedroom/);
   assert.match(read("../Game/AI/gameplay.js"), /everydayVoicesBlock\(bundle\.world\?\.household\?\.bedroom/);
-  assert.match(read("../Game/GameUI/household.jsx"), /\["bedroom", "Bedroom"\]/);
+  assert.match(read("../Game/GameUI/people/model.js"), /\["bedroom", "The bedroom"\]/);
 });
 
 test("a scenario that retires its log's keeper: one keeper keeps all of it, and [NIGHT LOG] files as [FOR SCARLET] did", async () => {

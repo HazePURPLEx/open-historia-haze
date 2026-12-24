@@ -1,41 +1,8 @@
 /*! Open Historia — what the Inner Circle's parts share © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The looks and words of the Inner Circle's list, pages and form (circle.jsx, circleForm.jsx), and the two records of
-// the household it reads with a card: her profile, and her girlfriend or Bride record. Never purple, never a gradient.
+// The words of a person's page and form (people/PersonPage.jsx, circleForm.jsx) and of the phone's Contacts, and the two records of the
+// household read with a card: her profile, and her girlfriend or Bride record. Never purple, never a gradient.
 
-export const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-export const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-export const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-export const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
+export { action, field, pill, soft } from "./window/kit.js";
 export const badge = (tone, extra = {}) => ({ background: "rgba(255,255,255,0.05)", border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.64rem", fontWeight: 700, padding: "0.08rem 0.5rem", whiteSpace: "nowrap", ...extra });
 
 // A status's word and colour: the well, the hurt, the gone.

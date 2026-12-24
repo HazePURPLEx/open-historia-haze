@@ -33,7 +33,7 @@ The turns (‹ ›), Standard, Expanded and Compact, search, the kinds, the inde
 ## For the builder
 - `time.jsx` (the card, the frame, the turns), `eventsWorkspace.css` (the look, on `window/window.css`), `whatChanged.jsx`, `YourWeek.jsx`.
 - `window/spots.js`: somebody in power is found by their whole name alone (`inPowerWhere`). `window/trail.js`: `afresh`.
-- `whatChanged.jsx` opens a `people` door when there is one, and the Inner Circle till then: People needs only to give one.
+- `whatChanged.jsx` has where each part leads (`PAGES`); "Family", new from `feature/expecting`, is in it.
 - It no longer takes the colours of the game's interface themes, as Power doesn't.
 - Nothing is saved, and the AI is sent nothing more.
 

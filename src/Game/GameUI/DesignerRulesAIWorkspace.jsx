@@ -16,7 +16,7 @@ const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenari
 const RULE_SEGMENT={id:"rules",label:"Scenario-wide guidance",hint:"Describe the intended simulation, not new engine mechanics."};
 // Rules only the Advisor and the household's private channels read (AI/promptContext.js chatOnlyRules), so the time
 // skips and the world's other tasks are not sent them.
-const CHAT_RULES={key:"chatRules",label:"Chat-only Rules",description:"Read only by the Advisor and the channels the Household tab keeps private, after the Simulation Rules. Time skips and every other task never see them."};
+const CHAT_RULES={key:"chatRules",label:"Chat-only Rules",description:"Read only by the Advisor and the channels People's settings keep private, after the Simulation Rules. Time skips and every other task never see them."};
 const CHAT_RULE_SEGMENT={id:"rules",label:"The Advisor and private channels",hint:"What only those chats need: how they speak, their commands, their own rules."};
 const sections=[RULES,CHAT_RULES,...PROMPT_EDITOR_SECTIONS];
 // The two documents saved with the world, not passages of the prompt pack.
