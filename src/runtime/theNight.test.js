@@ -399,3 +399,14 @@ test("a night with an older woman counts as two towards his next stage, and its 
   undo(completion.recordChangeId);
   assert.deepEqual([stageOf(home()).count, home().log.nights.length, store.world.sceneKeeps], [0, 0, undefined]);
 });
+
+test("nothing of a night leaves his own game: not to another seat, nor in a scenario made from it", async () => {
+  const { projectWorld } = await import("../multiplayer/host/projection.js"), { scenarioRecordSeed } = await import("../../server/scenarioRecords.js");
+  const before = Object.keys(projectWorld(store.world, "France", { host: HIM }));
+  await ordinary();
+  const sent = projectWorld(store.world, "France", { host: HIM });
+  assert.deepEqual(Object.keys(sent).filter((key) => !before.includes(key)), []);
+  assert.ok(!JSON.stringify(sent).includes("Nadia"));
+  const { log, chronicle } = scenarioRecordSeed("household", store.world.household);
+  assert.deepEqual([log.nights, log.rows, chronicle], [[], [], undefined]);
+});
