@@ -246,5 +246,5 @@ test("cancelled: nothing of it is kept", async () => {
 
 test("his stage goes up by the older woman's two", () => {
   const nights = [{ name: OTHER, date: "2016-03-01", sceneId: "a", report: "a", older: true }];
-  assert.ok([1, 2].includes(stageOf(normalizeHousehold({ settings: { tiersBy: "scenes", tiers: "Early 0" }, log: { nights } })).count), "two once household.js keeps `older` (night/links)");
+  assert.equal(stageOf(normalizeHousehold({ settings: { tiersBy: "scenes", tiers: "Early 0" }, log: { nights } })).count, 2);
 });
