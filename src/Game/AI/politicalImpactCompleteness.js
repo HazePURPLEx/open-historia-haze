@@ -5,7 +5,7 @@ import { previewPoliticalRenames } from "../../runtime/politicalEventPreview.js"
 import { isUnknownPolity } from "../../runtime/polityFounding.js";
 import { basisMovesTheMap, normalizeTerritoryBasis } from "../../runtime/territoryBasis.js";
 import { scriptedImpactsOf } from "./scriptedEventImpacts.js";
-import { normalizeElectionSchedule } from "../../runtime/electionSchedule.js";
+import { electionObligationOf, normalizeElectionSchedule } from "../../runtime/electionSchedule.js";
 import { PUBLIC_POLICY_FIELDS } from "./politicalContinuityReview.js";
 
 // Whether a timeline event that changes a polity's government, leader, parties,
@@ -611,7 +611,9 @@ const structuredPoliticalImpactCompletenessIssue = (event, { world = null, claim
       const requiresSeats = actor?.politicalSystem?.representation === "electoral"
         && Number(actor?.government?.legislatureSeats) > 0;
       const hasGovernmentOutcome = polityEntries.some(governmentOutcomeWrite);
-      if (missingLegislativeElectionResult(actor,polityEntries)) {
+      // (A vote for a president or a premier alone is told by who holds the office: it has no seats to write.)
+      const voted = { "head-of-state": "headOfState", "head-of-government": "headOfGovernment" }[electionObligationOf(actor?.government)?.kind];
+      if (!(voted && polityEntries.some((entry) => officeWrite(entry, voted))) && missingLegislativeElectionResult(actor,polityEntries)) {
         return {
           kind: "election-result",
           expected: [requiresSeats ? "party seat result" : "quantified political landscape"],

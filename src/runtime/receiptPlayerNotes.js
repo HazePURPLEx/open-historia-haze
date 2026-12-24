@@ -67,7 +67,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   controlNoRegion: "The change of control over {{region}} was not applied: no region on the map matches that name.",
   dissolutionRefusedOne: "{{country}} was not dissolved: 1 of its regions was given to no one.",
   dissolutionRefusedMany: "{{country}} was not dissolved: {{count}} of its regions were given to no one.",
-  politicalRefused: "A change to a government, party or leader was not applied: the game's political records refused it.",
+  politicalRefused: "The event stands, but its change to a government, party or leader couldn't be recorded from what the AI wrote.",
   institutionRefused: "A change to an institution or its membership was not applied: the institution's rules refused it.",
   chatNotOpened: "The conversation \"{{title}}\" was not opened: none of its participants is a country on this map.",
   untitledChatNotOpened: "A conversation was not opened: none of its participants is a country on this map.",
@@ -89,6 +89,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   schemaTruncatedOne: "1 item beyond the allowed length was left out of the answer.",
   schemaTruncatedMany: "{{count}} items beyond the allowed length were left out of the answer.",
   schemaMalformed: "A malformed part of the answer was left out.",
+  schemaPartLost: "The AI wrote this part of it in a way the game couldn't read, so it was left out: {{part}}.",
   placedNowhere: "{{name}} could not be placed where the event said and was left off the map.",
   unnamedPlacedNowhere: "A unit or structure could not be placed where the event said and was left off the map.",
 
@@ -241,7 +242,22 @@ export const placementNote = (outcome, { name = "", region = "", owner = "", eve
   return receiptPlayerNote(keys[outcome], { name: clean(name), region: clean(region), owner: clean(owner) }, eventTitle);
 };
 
-// A part of the answer the schema could not accept (schemaSalvage.js). The
+// What each part of an answer that does something is, in his words. Any other part (a tag, a place's kind, a field nobody has) does nothing
+// he could miss, so its loss is the AI's to know and the log's.
+const PARTS_LOST = Object.freeze({
+  regionTransfers: "land changing hands", regionControlOps: "land changing hands", regionClaims: "a claim to land", strikes: "a strike",
+  groupOps: "a change to a group", polityChanges: "a change to a country", politicalActorOps: "a change to a government, party or leader",
+  officeChanges: "who now holds an office", institutionLifecycleOps: "a change to an institution", unitOps: "a unit's orders",
+  markerOps: "something built on the map", spyOps: "a spy's orders", projectOps: "a change to a project", createdChats: "a new conversation",
+  reports: "a report", actionIds: "which of your orders it carries out", characterUpdates: "a change to somebody's life",
+  storylineUpdates: "a change to a storyline", scienceUpdates: "a discovery", diplomaticOutreach: "a message to you",
+});
+const partLost = (path) => {
+  const names = clean(path).split(/[.[\]]+/).filter((part) => part && part !== "$" && !/^\d+$/.test(part));
+  return names.map((name) => (Object.hasOwn(PARTS_LOST, name) ? PARTS_LOST[name] : "")).find(Boolean) || "";
+};
+
+// A part of the answer the schema could not accept (schemaSalvage.js). Null for one that does nothing. The
 // caller's label is an event's title in quotes, or a position ("event 3"),
 // which is the model's and is not shown.
 export const schemaRemovalNote = (removal) => {
@@ -249,7 +265,9 @@ export const schemaRemovalNote = (removal) => {
   const quoted = /^"(.+)"$/.exec(label);
   const event = quoted ? quoted[1] : "";
   if (removal?.kind === "truncate") return one(removal.removedCount, "schemaTruncatedOne", "schemaTruncatedMany", {}, event);
-  return receiptPlayerNote("schemaMalformed", {}, event);
+  if (!clean(removal?.path)) return receiptPlayerNote("schemaMalformed", {}, event);
+  const part = partLost(removal.path);
+  return part ? receiptPlayerNote("schemaPartLost", { part }, event) : null;
 };
 
 // A dissolution the engine refuses (gameState.js dissolvedPolityLand): the

@@ -349,6 +349,15 @@ test("the player sees the same notes, grouped under headings of their own", () =
   assert.equal(Object.keys(RECEIPT_KIND_PLAYER_TITLES).sort().join(), [...RECEIPT_NOTE_KINDS].sort().join(), "every kind has a heading");
 });
 
+test("in one person's life only what was written for him is shown", () => {
+  const receipt = createApplicationReceipt();
+  noteReceipt(receipt, "dropped", "Malformed political claim left out: line 1.");
+  assert.equal(describeReceiptForPlayer(receipt, { life: true }), null);
+  noteReceipt(receipt, "dropped", "The project named nothing.", receiptPlayerNote("projectUnnamed", {}, "A new workshop"));
+  assert.equal(describeReceiptForPlayer(receipt, { life: true }).count, 1);
+  assert.equal(describeReceiptForPlayer(receipt).count, 2);
+});
+
 test("a receipt with nothing to explain shows nothing", () => {
   const receipt = createApplicationReceipt();
   receipt.applied.events = 5;

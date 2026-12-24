@@ -175,6 +175,8 @@ const NEW_UPDATES = [
         "The Political map's buttons are one small row at the top, beside the date, and no longer lie over the map.",
         "A vote counted today says so under Coming up, and who won.",
         "Business talks nobody touches for a year go quiet. They stay in your Deals as they stood: take one up again there, or tell your Advisor.",
+        "A vote abroad is recorded when it's told: whoever wins Taiwan's or Portugal's presidency holds it, and nobody says that country still has to vote.",
+        "What the game changed, under a time skip, tells you only what you'd miss, once, and says what it was.",
       ],
     }],
   },

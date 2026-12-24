@@ -101,6 +101,9 @@ test("a placement names the unit, or says a unit or structure when it has no nam
 
 test("a schema removal shows the event only when the label is its title", () => {
   assert.deepEqual(schemaRemovalNote({ kind: "item", label: "\"Fall of Kassala\"" }), { text: "A malformed part of the answer was left out.", event: "Fall of Kassala" });
+  // By name where it did something; a label's loss is the AI's to know, not his.
+  assert.deepEqual(schemaRemovalNote({ kind: "item", path: "$.events[1].impacts.politicalActorOps[0]", label: "\"New Hampshire votes\"" }), { text: "The AI wrote this part of it in a way the game couldn't read, so it was left out: a change to a government, party or leader.", event: "New Hampshire votes" });
+  assert.equal(schemaRemovalNote({ kind: "property", path: "$.events[1].tone", label: "\"New Hampshire votes\"" }), null);
   assert.equal(schemaRemovalNote({ kind: "property", label: "event 3" }).event, "", "a position is the model's, not a name");
   assert.equal(schemaRemovalNote({ kind: "truncate", removedCount: 4 }).text, "4 items beyond the allowed length were left out of the answer.");
 });

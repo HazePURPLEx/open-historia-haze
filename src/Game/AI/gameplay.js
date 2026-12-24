@@ -5532,7 +5532,7 @@ const runJsonTask = async (taskKey, {
           parsed = salvaged.value;
           removedThisAttempt = [...markerOpsLeftOut, ...salvaged.removed];
           validation = { valid: true };
-          logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: ${salvaged.removed.length} malformed part(s) left out instead of asking again.`, salvaged.removed, { verbose: true });
+          logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: ${salvaged.removed.length} malformed part(s) left out instead of asking again.`, salvaged.removed.map(describeSchemaRemoval));
         }
       }
       if (taskKey === "countryStatSheet" && !customFullStatSheet && !scopedStandard) {
@@ -8735,7 +8735,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
   }
   // Who now holds an office, typed (runtime/officeChanges.js): the record's own operations before any check reads them.
   for (const row of withOfficeChanges(politicalWorld, containers.map(({ event, impacts }) => ({ ...event, impacts })))) {
-    noteReceipt(receipt, "withheld", `${row.title}: an office change was left out: it ${row.reason}.`, receiptPlayerNote("politicalRefused", {}, row.title));
+    noteReceipt(receipt, "dropped", `${row.title}: an office change was left out: it ${row.reason}.`, receiptPlayerNote("politicalRefused", {}, row.title));
   }
   const politicalValidationSource = typeof structuredClone === "function"
     ? structuredClone(politicalWorld || {})
@@ -8757,6 +8757,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
       const authored=scriptedBeats.find(beat=>beatIsWritten(beat,[event]));
       const settled=settleGeneratedPoliticalEvent(politicalValidationWorld,event,{
         authoredChanges:authored?scriptedImpactsOf(authored).polityChanges:[],
+        asMeant:true,
         scriptedNativeOutcomes,
       });
       politicalValidationWorld=settled.world;
@@ -8831,7 +8832,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
     for(const issue of politicalIssues){
       const event=candidate.events?.[issue.index];
       if(event)event.politicalOutcomeIncomplete=true;
-      noteReceipt(receipt,"withheld",issue.message,receiptPlayerNote("politicalRefused",{},issue.title));
+      noteReceipt(receipt,"dropped",issue.message,receiptPlayerNote("politicalRefused",{},issue.title));
     }
   }else{
     if (politicalIssues.length && strict) return politicalIssues[0].message;
@@ -12147,7 +12148,9 @@ const applySimulationResult = async ({
   fiscal?.verifyEvents(dedupeEventLog(normalizeEvents(nextEvents)));
   verifyElectionResolutionSources(freshEvents, dedupeEventLog(normalizeEvents(nextEvents)));
   if (receipt && ["jump", "auto"].includes(result.mode)) {
-    refreshElectionCoverageReceipt(receipt, result.electionAttention, nextWorld, nextGame.gameDate);
+    refreshElectionCoverageReceipt(receipt, result.electionAttention, nextWorld, nextGame.gameDate, { life: lifeFocusOn(nextWorld, normalizeString(nextGame.country)) });
+    const toTheAI = receipt.notes.filter((note) => !note.player).map((note) => note.text);
+    if (toTheAI.length) logDebugEvent("turn", `What the AI is told of its answer: ${toTheAI.length} note(s).`, toTheAI);
     // The impact normalizer cloned the earlier receipt; publish the final one.
     if (nextWorld.simulationHistory?.length) nextWorld = { ...nextWorld, simulationHistory: [
       { ...nextWorld.simulationHistory[0], receipt }, ...nextWorld.simulationHistory.slice(1),
@@ -21329,7 +21332,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
                 + (eventCount < minEvents
                   ? "A period that long holds more than that: cover the wider world as well as the player's own front."
                   : "Fewer, weightier events serve a period better than a long list of small ones."),
-              eventCountNote({ count: eventCount, min: minEvents, max: maxEvents }),
+              state.life ? null : eventCountNote({ count: eventCount, min: minEvents, max: maxEvents }),
             );
           }
           // The world's share, a scenario author's setting the engine counts
@@ -21346,14 +21349,14 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           const shareShortfall = worldShareShortfall(candidate?.events, segmentVariables.lifeMix ? 0 : segmentShares.world, {
             playerNames: focusContext.playerNames,
           });
-          if (shareShortfall) noteReceipt(draft, "short", shareShortfall.text, worldShareNote(shareShortfall));
+          if (shareShortfall) noteReceipt(draft, "short", shareShortfall.text, state.life ? null : worldShareNote(shareShortfall));
           const focusShortfall = playerFocusShortfall(candidate?.events, {
             focus: focusContext.focus,
             isPlayerEvent: focusContext.isPlayerEvent,
             material: playerMaterial,
             playerName: focusContext.playerName,
           });
-          if (focusShortfall) noteReceipt(draft, "short", focusShortfall.text, focusShareNote({ ...focusShortfall, total: eventCount }));
+          if (focusShortfall) noteReceipt(draft, "short", focusShortfall.text, state.life ? null : focusShareNote({ ...focusShortfall, total: eventCount }));
           // Each segment is checked against ITS OWN span, so an event dated outside
           // the segment is caught while the model can still fix it rather than at the
           // end of the whole round.
