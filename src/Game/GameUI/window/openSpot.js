@@ -14,7 +14,8 @@ export const DOORS = Object.freeze({
   character: ({ tab }) => openCharacterTab(tab),
   people: ({ tab, name, who }) => openPeople({ tab, name, who }),
   week: () => window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "week" } })),
-  events: ({ event }) => showEventOnTimeline(event),
+  // (An event has another id once its turn is written, and is gone with a turn undone: the events are opened all the same.)
+  events: ({ event }) => showEventOnTimeline(event, { open: true }),
   // The map is under every window: they are shut, and what was asked for is opened on it. Back there finds what he had open, on the map he had.
   map: (spot) => { shut(); showOnMap(spot); },
 });

@@ -10,25 +10,27 @@ import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { openCharacterTab } from "./characterTabs.js";
 
-// Where each part of it is kept. (The Character screen sends what is on Power now there: characterTabs.js.)
+// Where each part of it is kept: his country's pages on Power, by name, or it opens on whichever country he looked at last.
 const PAGES = Object.freeze({
   business: { screen: "character", tab: "ventures" },
   family: { screen: "people", tab: "home" },
   people: { screen: "people", tab: "circle" },
-  politics: { screen: "character", tab: "politics" },
-  country: { screen: "character", tab: "country" },
-  places: { screen: "character", tab: "politics" },
-  wars: { screen: "character", tab: "wars" },
+  politics: { screen: "power", tab: "standing" },
+  country: { screen: "power", tab: "country" },
+  places: { screen: "power", tab: "standing" },
+  wars: { screen: "power", tab: "wars" },
 });
+const homeOf = (world) => String(world?.person?.home ?? "").trim();
+const lead = (system, home) => { const page = PAGES[system]; if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
 
 const WhatChanged = ({ parts }) => {
-  const personal = useRuntimeState("world", usesPhoneForChats);
+  const personal = useRuntimeState("world", usesPhoneForChats), home = useRuntimeState("world", homeOf);
   if (!parts.length) return null;
   return <section className="oh-events-changed" aria-label="What changed" data-oh-what-changed="">
     <h3>What changed for you</h3>
     <div>
       {parts.map(({ system, title, lines }) => <div key={system}>
-        {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => { if (!goTo(PAGES[system])) openCharacterTab(PAGES[system].tab); }}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
+        {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => lead(system, home)}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
         {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
