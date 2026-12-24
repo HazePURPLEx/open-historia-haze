@@ -37,7 +37,7 @@ import { useVentures } from "./ventures.jsx";
 import "./people/people.css";
 import "./sheet.css";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
-import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, takeWantedTab } from "./characterTabs.js";
+import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, spotOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
@@ -399,7 +399,8 @@ export const SheetScreen = ({ which, onClose }) => {
   // (Nor has a man who remembers nothing of the years to come a page of them: kept from another game, or asked for by its name.)
   useEffect(() => { if (tab === "years" && remembers === false) setAt({ tab: "ledger", one: "" }); }, [tab, remembers]);
   // A page of the other window opens that one, with a Back to this.
-  const openTab = (key) => (placeOfTab(key).screen === which ? setTab(key) : goTo({ screen: placeOfTab(key).screen, tab: key, one: "" }));
+  // (spotOfTab: the workshop and the robots are on Science now, his days on Plan.)
+  const openTab = (key) => { const spot = spotOfTab(key); if (spot.screen === which) setTab(key); else goTo({ ...spot, one: "" }); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), hush = useRef(null);
   const locked = inSharedGame();

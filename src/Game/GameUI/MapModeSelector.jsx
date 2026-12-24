@@ -15,6 +15,8 @@ import { useFlatMap } from "../PoliticalMap/store.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
 const SEARCH_ROOM_REM = 3.6;
+// (Of which this much is the gap after it.)
+const SEARCH_GAP_REM = 0.4;
 
 const MAP_MODE_LABELS = Object.freeze({
   showLegend: "Show legend",
@@ -90,9 +92,11 @@ const useMapModeKeptPerGame = (mapMode) => {
   }, [mapMode]);
 };
 
+// The advisor's button beside the streets' on a phone, with its gap (Map/atlas/host/AtlasControl.jsx).
+const BESIDE_ADVISOR_REM = 4.5;
 // Whether there is no room for the words on its buttons: with a drawer open on a narrow window it had slid under the
 // search button (BUGS.md B-22). `bar`: its box, measured with the words on, as they are longer in some languages.
-const useNarrow = ({ bar, drawerWidth, besideWarRoom, mobile }) => {
+const useNarrow = ({ bar, streets, drawerWidth, besideWarRoom, mobile }) => {
   const dock = useDockGeometry();
   const [full, setFull] = useState(0);
   const [wide, setWide] = useState(() => window.innerWidth);
@@ -109,13 +113,29 @@ const useNarrow = ({ bar, drawerWidth, besideWarRoom, mobile }) => {
     const now = narrow ? 0 : bar.current?.offsetWidth || 0;
     if (now && now !== full) setFull(now);
   });
-  return narrow;
+  // On a phone: whether the bar, with Search beside it, reaches under the map's own buttons: the switch, or the streets and Find me beside
+  // the advisor's button. With Science the fourth on the bar, Search lay over Political and World at 320, 360 and 375.
+  const [most, setMost] = useState(0);
+  useEffect(() => {
+    if (!mobile || !bar.current || !streets.current) return undefined;
+    // (Watched, as the streets come when the map is ready, and Find me when the map knows where he is.)
+    const measure = () => {
+      const alone = [...(streets.current?.querySelectorAll("button") || [])].reduce((sum, button) => sum + button.offsetWidth + 0.4 * rem, 0);
+      setMost(Math.ceil(Math.max(bar.current?.offsetWidth || 0, alone && alone + BESIDE_ADVISOR_REM * rem)));
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(bar.current); watch.observe(streets.current);
+    return () => watch.disconnect();
+  }, [mobile, bar, streets, rem]);
+  const under = mobile && most > 0 && wide - 0.5 * rem - most < taken - SEARCH_GAP_REM * rem;
+  return { narrow, under };
 };
 
 export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE, drawerWidth = 0, besideWarRoom = false }) {
   const isMobile = useIsMobile();
   const bar = useRef(null);
-  const wordless = useNarrow({ bar, drawerWidth, besideWarRoom, mobile: isMobile }) || isMobile;
+  const streets = useRef(null);
+  const { narrow, under } = useNarrow({ bar, streets, drawerWidth, besideWarRoom, mobile: isMobile }), wordless = narrow || isMobile;
   const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
   useMapModeKeptPerGame(mapMode);
   const { legendOpen } = useDiplomaticMapState();
@@ -176,7 +196,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           bar is open (search.jsx: 5rem up, 3rem tall); on a wider screen it rides over the switch, beside the
           advisor's and the country's buttons. */}
       {legendShown && isMobile && (
-        <div style={{ position: "fixed", right: `calc(0.5rem + ${SAFE_RIGHT})`, bottom: `calc(8.4rem + ${SAFE_BOTTOM})`, zIndex: 9997 }}>
+        <div style={{ position: "fixed", right: `calc(0.5rem + ${SAFE_RIGHT})`, bottom: `calc(${under ? "12.8rem" : "8.4rem"} + ${SAFE_BOTTOM})`, zIndex: 9997 }}>
           <DiplomaticLegend isMobile />
         </div>
       )}
@@ -187,7 +207,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           position: "fixed",
           // At the foot of the right-hand stack, under the advisor's button and the country's (main.jsx AdvisorButton,
           // other.jsx), which stand above it: "have the map switch be under the advisor button" (the owner).
-          bottom: `calc(0.5rem + ${SAFE_BOTTOM})`,
+          // (On a phone where the bar and Search reach this far, over that button instead: 3.6rem up, 3.2rem tall.)
+          bottom: `calc(${under ? "7.2rem" : "0.5rem"} + ${SAFE_BOTTOM})`,
           zIndex: 9997,
           display: "flex",
           flexDirection: "column",
@@ -205,9 +226,9 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
 
         {/* On a phone the Living Atlas stands above the bar, beside the advisor's button: one more in the bar put its
             first under search. */}
-        {isMobile && <div style={{ display: "flex", gap: "0.4rem" }}>
+        {isMobile && <div ref={streets} style={{ display: "flex", gap: "0.4rem" }}>
           {apart && findMe}
-          <AtlasControl alone away={flat && !isWorld} onAway={() => setMode("world")} />
+          <AtlasControl alone over={under} away={flat && !isWorld} onAway={() => setMode("world")} />
         </div>}
 
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}

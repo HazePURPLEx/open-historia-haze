@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SCIENCE_TABS, openScience, takeWantedScience } from "./openScience.js";
 import { TABS, WINDOWS, openCharacterTab, spotOfTab } from "../characterTabs.js";
-import { dockLaunchers } from "../hudDock.js";
+import { DOCK_MOBILE_GAP_REM, dockGeometry, dockLaunchers } from "../hudDock.js";
 import { spotOf } from "../window/spots.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
@@ -50,4 +50,35 @@ test("something being researched or built is found by the name the records keep"
   const world = { science: { research: [{ tech: "Self-Defence" }] }, character: { builds: [{ id: "b-1", name: "Sentinel" }] } };
   assert.deepEqual(spotOf(world, { kind: "research", name: "self-defence" }), { screen: "science", tab: "working" });
   assert.deepEqual([spotOf(world, { kind: "research", name: "Robotics" }), spotOf(world, { kind: "build", id: "b-1" })], [null, { screen: "science", tab: "workshop" }]);
+});
+
+test("a link on You to the workshop, the robots or his days leads to where they are now", () => {
+  const you = read("../character.jsx");
+  assert.match(you, /const openTab = \(key\) => \{ const spot = spotOfTab\(key\);/);
+  assert.doesNotMatch(you, /goTo\(\{ screen: placeOfTab\(/, "a page that is nowhere on You or Business opened an empty one");
+});
+
+test("Science opens where it was left: Projects only when it is asked for", () => {
+  assert.match(read("./ScienceScreen.jsx"), /useState\(\(\) => takeWantedScience\(\) \|\| kept\)/);
+  assert.match(read("../main.jsx"), /finance:true[^\n]*\n\s*if\(joined\)openScience\("projects"\)/);
+});
+
+test("a new record is saved as its form shows it, and a paused project says so", () => {
+  const form = read("../science.jsx"), working = read("./WorkingOn.jsx");
+  assert.match(form, /filter\(\(\[, , type\]\) => options\[type\]\)\.map\(\(\[key, , type\]\) => \[key, options\[type\]\[0\]\]\)/);
+  assert.match(read("./ScienceScreen.jsx"), /collection="tree" begin=\{\{ field: shown \}\}/);
+  assert.match(working, /project\.funding === "paused" \? "Paused"/);
+});
+
+test("on a phone the bar with four on it, and Search beside it, lies over none of the map's buttons", () => {
+  const map = read("../MapModeSelector.jsx"), streets = read("../../Map/atlas/host/AtlasControl.jsx"), rem = 16;
+  assert.match(map, /const under = mobile && most > 0 && wide - 0\.5 \* rem - most < taken - SEARCH_GAP_REM \* rem;/);
+  assert.match(map, /under \? "7\.2rem" : "0\.5rem"/); assert.match(map, /<AtlasControl alone over=\{under\}/);
+  assert.match(streets, /marginRight: over \? 0 : BESIDE_BUTTONS/);
+  // Over the advisor's button on a phone, not on it.
+  const [, up, tall] = read("../main.jsx").match(/isMobile \? "([\d.]+)rem" : "3rem"[\s\S]*?height: isMobile \? "([\d.]+)rem"/).map(Number);
+  assert.ok(7.2 >= up + tall, `${up} + ${tall}`);
+  // Political and World are some 77 px wide: with Search beside four buttons there is no room for them at the foot at 360.
+  const four = dockGeometry(4, DOCK_MOBILE_GAP_REM), search = (parseFloat(four.besideDockLeft) + 3.2) * rem;
+  assert.ok(360 - 0.5 * rem - 77 < search && 390 - 0.5 * rem - 77 >= search, String(search));
 });

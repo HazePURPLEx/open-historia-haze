@@ -674,3 +674,17 @@ test("a technology a person manifests raises his own field stat and moves his ow
   assert.equal(made.world.person.values.stress, 26);
   assert.deepEqual(made.world.countryStats.Zandar.customStats, {}, "nothing written onto a country's sheet");
 });
+
+test("days left are the days a time skip takes, where he already knows part of it", () => {
+  const from = "2016-01-01", sheet = { character: { powers: [{ name: "Memory", effects: "foresight" }] } };
+  for (const funding of ["low", "standard", "crash"]) for (const progress of [0, 10, 70]) {
+    const s = withScienceRecord(tree(), "research", { tech: "Superconductors", funding, progress, started: from });
+    const w = { ...world(s), ...sheet }, left = daysLeft(s, s.research[0], { world: w, player: P });
+    const day = (days) => new Date(Date.parse(from) + days * 864e5).toISOString().slice(0, 10);
+    const found = (days) => settleResearch(w, P, from, day(days), { round: 2 }).discovered.length;
+    assert.deepEqual([found(left - 1), found(left)], [0, 1], `${funding} from ${progress}%: ${left} days`);
+  }
+  // What was skipped once is not skipped again.
+  const s = normalizeScience({ ...tree(), research: [{ tech: "Superconductors", funding: "standard", progress: 10, foresight: true }] });
+  assert.ok(daysLeft(s, s.research[0], { world: { ...world(s), ...sheet }, player: P }) > daysLeft(s, { ...s.research[0], foresight: false }, { world: { ...world(s), ...sheet }, player: P }));
+});

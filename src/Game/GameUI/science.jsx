@@ -27,12 +27,16 @@ const LINE = {
   rivals: (r) => [r.field, daySaid(r.date), r.stolenFromUs ? "stolen from us" : ""].filter(Boolean).join(" · "),
 };
 
-const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) => {
-  const [values, setValues] = useState(() => ({ ...(initial || {}), requires: (initial?.requires || []).join(", "), unlocks: (initial?.unlocks || []).join(", "), effects: effectsText(initial?.effects) }));
+// `begin`: what a new one starts with ({ field }: the field he is looking at). A new one starts with what its lists show, so what is saved is
+// what he saw: a field he left alone was saved as the last one on the list.
+const RecordForm = ({ collection, initial, begin = null, science, busy, onSave, onCancel }) => {
+  const options = { field: science.settings.fields.map((entry) => entry.name), tier: TIERS.map(String), status: SCIENTIST_STATUSES, lab: ["", ...science.labs.map((lab) => lab.name)] };
+  const [values, setValues] = useState(() => ({ ...(initial || { ...Object.fromEntries(FIELDS[collection].filter(([, , type]) => options[type]).map(([key, , type]) => [key, options[type][0]])), ...begin }), requires: (initial?.requires || []).join(", "), unlocks: (initial?.unlocks || []).join(", "), effects: effectsText(initial?.effects) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
-  const options = { field: science.settings.fields.map((entry) => entry.name), tier: TIERS.map(String), status: SCIENTIST_STATUSES, lab: ["", ...science.labs.map((lab) => lab.name)] };
+  // (One kept with none, or with one that is gone, shows that and not the first of the list.)
+  const choices = (type, value) => (options[type].includes(value) ? options[type] : [value, ...options[type]]);
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[collection].map(([key, label, type]) => (
@@ -40,7 +44,7 @@ const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) =>
           <span>{label}</span>
           {options[type] ? (
             <select value={String(values[key] ?? options[type][0])} onChange={(event) => set(key, event.target.value)} style={field}>
-              {options[type].map((choice) => <option key={choice} value={choice}>{choice || "—"}</option>)}
+              {choices(type, String(values[key] ?? options[type][0])).map((choice) => <option key={choice} value={choice}>{choice || "—"}</option>)}
             </select>
           ) : type === "check" ? (
             <input type="checkbox" checked={values[key] === true} onChange={(event) => set(key, event.target.checked)} />
@@ -63,13 +67,13 @@ export const TechDoes = ({ science, tech }) => {
   return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}</span></span>;
 };
 
-export const RecordList = ({ collection, records, science, locked, busy, write, empty, extra = null, adds = true }) => {
+export const RecordList = ({ collection, records, science, locked, busy, write, empty, begin = null, extra = null, adds = true }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
     <>
       {editing ? (
-        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} science={science} busy={busy} onCancel={() => setEditing(null)}
+        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} begin={begin} science={science} busy={busy} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((s) => withScienceRecord(s, collection, values))) setEditing(null); }} />
       ) : !locked && adds ? (
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), justifySelf: "start", marginBottom: "0.6rem" }}>Add</button>

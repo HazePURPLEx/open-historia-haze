@@ -39,7 +39,7 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
   // (Projects are here where the Actions panel isn't on the bar any more: hudDock.js.)
   const makes = life && Boolean(sheet.builds?.length || sheet.powers.some((power) => power.act === "build")), powered = useRuntimeState("world", usesPhoneForChats);
   const has = { ais: life, robots: makes, workshop: makes, projects: powered }, tabs = SCIENCE_TABS.filter(([key]) => has[key] ?? true);
-  const [at, setAt] = useState(() => takeWantedScience() || (financeRequest ? "projects" : kept)), tab = tabs.some(([key]) => key === at) ? at : "working";
+  const [at, setAt] = useState(() => takeWantedScience() || kept), tab = tabs.some(([key]) => key === at) ? at : "working";
   useEffect(() => onWantedScience(() => { const wanted = takeWantedScience(); if (wanted) setAt(wanted); }), []);
   useEffect(() => { kept = tab; }, [tab]);
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
@@ -73,7 +73,7 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
     {tab === "tree" && <div className="oh-sci">
       <div className="oh-win-top" role="group" aria-label="Field">{fields.map((name) => <button type="button" key={name} aria-pressed={name === shown} onClick={() => setField(name)} data-no-translate>{name}</button>)}</div>
       {locks.length > 0 && <section className="ohc-card" aria-label="Units you can't field yet"><small>Units you can't field yet</small>{locks.map((lock) => <p key={lock.unit} className="pol-line"><span data-no-translate>{lock.unit}</span><b data-no-translate>{lock.tech}</b></p>)}</section>}
-      <RecordList key={shown} collection="tree" records={science.tree.filter((tech) => tech.field === shown).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name))} empty="The tree is empty." {...common} extra={(tech) => {
+      <RecordList key={shown} collection="tree" begin={{ field: shown }} records={science.tree.filter((tech) => tech.field === shown).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name))} empty="The tree is empty." {...common} extra={(tech) => {
         const status = techStatus(view, tech), granted = ["available", "locked"].includes(status) && onlyGranted(view, tech);
         return <>
           <span style={{ color: granted ? STATUS_COLOUR.locked : STATUS_COLOUR[status], fontSize: "0.84rem", fontWeight: 700 }}>{granted ? "Only by your grant" : SAID[status]}</span>

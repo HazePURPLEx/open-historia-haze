@@ -548,9 +548,12 @@ export const yearlyCostOf = (science, project) => {
   const tier = s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1;
   return round2(s.settings.yearlyCost[tier - 1] * s.settings.costScale * (FUNDING[project.funding]?.cost ?? 1));
 };
+// (With what he already knows of it skipped, where the next time skip will skip it: settleResearch below.)
 export const daysLeft = (science, project, options) => {
   const { perDay } = paceOf(science, project, options);
-  return perDay > 0 ? Math.ceil((100 - project.progress) / perDay) : null;
+  const skips = !project.foresight && researchBoostOf(options?.world?.character, options?.world).foresight;
+  const from = skips ? Math.max(project.progress, FORESIGHT_SKIP) : project.progress;
+  return perDay > 0 ? Math.ceil((100 - from) / perDay) : null;
 };
 
 // The world after a period from `from` to `to`: each project that can go on (its needs discovered, paid for) moves
