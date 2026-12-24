@@ -76,9 +76,9 @@ export class Pair {
   }
   // Turning the head to what they look at; the eyes do the rest (see `sight`).
   looks() { for (let b = 0; b < 2; b += 1) { const o = (this.lookAdds ||= [[0, 0], [0, 0]])[b]; this.lookOf(b, o); } for (let b = 0; b < 2; b += 1) { const x = this.b[b].x, o = this.lookAdds[b]; x[NT] += o[0]; x[NN] += o[1]; this.b[b].trunk(); } }
-  lookOf(b, out) { const L = this.look[b], B = this.b[b], O = this.b[1 - b]; let yaw = 0, pitch = 0; const to = (w, p) => { if (w <= 0) return; sub(t2, p, B.eye); const l = len(t2), near = soft((l - .1) / .3); unspin(t2, B.Q[5], t2); norm(t2, t2); const flat = Math.hypot(t2[0], t2[2]); yaw += w * near * limit(Math.atan2(t2[0], t2[2]) * .84, 72 * RAD) * soft(flat * 2); pitch += w * near * limit(-Math.atan2(t2[1], flat) * .72, 40 * RAD); };
+  lookOf(b, out) { const L = this.look[b], B = this.b[b], O = this.b[1 - b]; let yaw = 0, pitch = 0; const to = (w, p) => { if (w <= 0) return; sub(t2, p, B.eye); const l = len(t2), near = soft((l - .1) / .3); unspin(t2, B.Q[5], t2); norm(t2, t2); const flat = Math.hypot(t2[0], t2[2]), round = Math.atan2(t2[0], t2[2]), seen = 1 - soft((Math.abs(round) - 95 * RAD) / (65 * RAD)); yaw += w * near * seen * limit(round * .84, 72 * RAD) * soft(flat * 2); pitch += w * near * limit(-Math.atan2(t2[1], flat) * .72, 40 * RAD); };
     to(L.eyes, O.eye); to(L.lips, O.lips); if (L.hands > 0) { O.handGoal(t5, 0); O.handGoal(t6, 1); to(L.hands, lerp(t3, t5, t6, .5)); } to(L.camera, this.camera); pitch += L.down * 24 * RAD; sub(t2, O.eye, B.eye); unspin(t2, B.Q[5], t2); yaw -= L.away * (t2[0] >= 0 ? 1 : -1) * 34 * RAD; pitch += L.away * 6 * RAD; out[0] = yaw; out[1] = pitch; return out; }
-  sight(b) { const L = this.look[b], B = this.b[b], O = this.b[1 - b], e = this.eyes[b]; let x = 0, y = 0; const to = (w, p) => { if (w <= 0) return; sub(t2, p, B.eye); const l = len(t2), near = soft((l - .07) / .2); unspin(t2, B.Q[9], t2); norm(t2, t2); x += w * near * Math.atan2(t2[0], Math.max(.2, t2[2])); y += w * near * Math.asin(clamp(t2[1], -1, 1)); }; to(L.eyes, O.eye); to(L.lips, O.lips); to(L.hands, lerp(t3, O.wrist[0], O.wrist[1], .5)); to(L.camera, this.camera); y -= L.down * .3; e[0] = clamp(x / .5, -1, 1); e[1] = clamp(y / .42, -.85, 1); }
+  sight(b) { const L = this.look[b], B = this.b[b], O = this.b[1 - b], e = this.eyes[b]; let x = 0, y = 0; const to = (w, p) => { if (w <= 0) return; sub(t2, p, B.eye); const l = len(t2), near = soft((l - .07) / .2); unspin(t2, B.Q[9], t2); norm(t2, t2); x += w * near * Math.atan2(t2[0], Math.max(.2, t2[2])) * soft((t2[2] + .75) / .6); y += w * near * Math.asin(clamp(t2[1], -1, 1)); }; to(L.eyes, O.eye); to(L.lips, O.lips); to(L.hands, lerp(t3, O.wrist[0], O.wrist[1], .5)); to(L.camera, this.camera); y -= L.down * .3; e[0] = clamp(x / .5, -1, 1); e[1] = clamp(y / .42, -.85, 1); }
 
   // What a link asks of the hips, backs and heads of both.
   link(id, l) {
@@ -112,7 +112,7 @@ export class Pair {
   // Bodies push each other away where one would be inside the other: the least that gets them out, a little softly, as cloth and flesh give.
   bodies() {
     const [A, B] = this.b, skip = this.heads; for (let i = 0; i < 8; i += 1) { const a = A.solids[i]; for (let j = 0; j < 8; j += 1) { const b = B.solids[j]; sub(t2, a.c, b.c); const d2 = dot(t2, t2), most = Math.max(a.a, a.b, a.v) + Math.max(b.a, b.b, b.v); if (d2 > most * most) continue; const d = Math.sqrt(d2) || 1e-4; mul(t2, t2, 1 / d); let need = radius(A, a, t2) + radius(B, b, t2); if ((i >= 4 && i < 6) && (j >= 4 && j < 6)) need *= mix(.97, .86, skip); else if (i >= 4 || j >= 4) need *= mix(.97, .86, skip); else need *= .955; const p = need - d, r = hinge(p, .008); if (r <= 0) continue;
-      const s = hingeSlope(p, .008); J.fill(0); this.place(0, a.c, a.share, a.neck, t2, -s); this.place(1, b.c, b.share, b.neck, t2, s); this.row(r, this.known ? 1 / .03 : 1 / .0045); } }
+      const s = hingeSlope(p, .008); J.fill(0); this.place(0, a.c, a.share, a.neck, t2, -s); this.place(1, b.c, b.share, b.neck, t2, s); this.row(r, this.known ? 1 / .08 : 1 / .0045); } }
   }
 
   // ── hands ──

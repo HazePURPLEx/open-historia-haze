@@ -57,6 +57,7 @@
 //   clip.sample(t)              both people as they are at t seconds. Any t, in any order; past the end it goes round if it loops → SHOWN-like parts
 //   mover.blend(from, animation, seconds)       → a clip that flows out of a pose, or out of { clip, t }, into the animation
 //   mover.toPoses(animation, i) → a new animation in which what pose i goes on doing (a dance, a talk) has become ordinary poses, one a beat
+//   mover.pace(from, to) → seconds it would take, unhurried, to get from one pose to another: a good `time` until he changes it himself
 //   mover.start(key, { place }) → a starting animation for the two as they are and the furniture as it stands
 //   mover.play(clip, { from, speed, onEnd }) / mover.stop() / mover.playing / mover.time
 //   mover.update(dt)            call every frame → true if anything moved, false when there is nothing to draw
