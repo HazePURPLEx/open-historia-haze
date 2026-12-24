@@ -35,6 +35,8 @@ export class Figure {
     this.shapes = shapesOf(m.who); this.radii = m.radii.slice(); this.girth = {};
     this.set({});
   }
+  /** Points that are never drawn (under the underwear) have no triangles; which way is out there comes with the file. */
+  guided(nor) { const { guide, guideN } = this.data; if (guide) for (let i = 0; i < guide.length; i++) for (let c = 0; c < 3; c++) nor[guide[i] * 3 + c] = guideN[i * 3 + c] / 127; return nor; }
   /** k: how far each end of each slider is pulled. Height is last: found so that the crown is just as high as asked. */
   set(shape) {
     const { data, meta, k, move, n } = this, want = {};
@@ -69,7 +71,7 @@ export class Figure {
     this.mouth = Object.fromEntries(Object.entries(meta.land).map(([n, l]) => [n, at(l)]));
     this.eyes = { left: at(meta.eyes.left), right: at(meta.eyes.right) };
     this.eyeSize = { left: mix(meta.eyes.left.r, (i) => meta.eyes.left.ends[i][3]), right: mix(meta.eyes.right.r, (i) => meta.eyes.right.ends[i][3]) };
-    normals(this.pos, this.tri, this.nor);
+    normals(this.pos, this.tri, this.nor); this.guided(this.nor);
     this.want = want; this.own = { mouth: this.mouth, eyes: this.eyes, eyeSize: this.eyeSize, head: h.slice() }; this.ride();
   }
   /** The eyes, and the places of the face that things are put on or that meet somebody, go with the skin round them where that was shaped by hand. */
@@ -83,8 +85,10 @@ export class Figure {
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
   constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
-    const B = figure.data.pos, BN = figure.restNor ??= normals(B, figure.tri, new Float32Array(B.length)), n = pos.length / 3, m = B.length / 3, cell = .03;
-    const grid = figure.grid ??= (() => { const g = new Map(); for (let i = 0; i < m; i++) { if (figure.skip?.[i]) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
+    const B = figure.data.pos, BN = figure.restNor ??= figure.guided(normals(B, figure.tri, new Float32Array(B.length))), n = pos.length / 3, m = B.length / 3, cell = .03;
+    // Cloth follows points about a centimetre apart, all over: where the skin is drawn much finer (hands, wrists, feet), only some of them count, or each thread would go its own way.
+    const far = figure.data.guide ? 1.1e-4 : 0, grid = figure.grid ??= (() => { const g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
+      for (let i = 0; i < m; i++) { if (figure.skip?.[i] || (far && near(i))) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
     function key(x, y, z) { return (Math.floor(x / cell) + 100) * 1e6 + (Math.floor(y / cell) + 100) * 1e3 + Math.floor(z / cell) + 100; }
     this.start = new Uint32Array(n + 1); const ix = [], we = [], cand = [];
     /** Fills `cand` with the body points round a place: how far, which, how squarely they face it. Gives the nearest distance, and the nearest of any facing. */
@@ -126,13 +130,31 @@ export class Tie {
       const o = i * 3; to[o] = from[o] + x; to[o + 1] = from[o + 1] + y; to[o + 2] = from[o + 2] + z;
     }
   }
+  /** The same, evened out along the cloth: over a bust or a belly that has grown it is drawn straight, and does not wrinkle where the skin under it moved less. It never
+      comes nearer to the skin than it was. */
+  ease(from, to, out, tri, times = 22) {
+    const n = this.n, D = new Float32Array(n * 3), S = new Float32Array(n * 3), many = this.many ??= (() => { const m = new Uint16Array(n); for (const p of tri) m[p] += 2; return m; })(); let any = 0;
+    for (let i = 0; i < D.length; i++) any = Math.max(any, Math.abs(D[i] = to[i] - from[i])); if (any < 1e-4) return;
+    let A = Float32Array.from(D), B = S;
+    for (let k = 0; k < times; k++) {
+      B.fill(0); for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3; for (let e = 0; e < 3; e++) { const x = A[a + e], y = A[b + e], z = A[c + e]; B[a + e] += y + z; B[b + e] += x + z; B[c + e] += x + y; } }
+      for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) B[o] = many[i] ? A[o] * .4 + B[o] / many[i] * .6 : A[o];
+      [A, B] = [B, A];
+    }
+    // how much further out it has to be to stay clear: spread wide and evened out too, so that it makes no ridge
+    let s = new Float32Array(n), q = new Float32Array(n); for (let i = 0; i < n; i++) { const o = i * 3; s[i] = Math.max(0, (D[o] - A[o]) * out[o] + (D[o + 1] - A[o + 1]) * out[o + 1] + (D[o + 2] - A[o + 2]) * out[o + 2]); }
+    for (let k = 0; k < 4; k++) { q.set(s); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2], m = Math.max(s[a], s[b], s[c]); if (m > q[a]) q[a] = m; if (m > q[b]) q[b] = m; if (m > q[c]) q[c] = m; } [s, q] = [q, s]; }
+    for (let k = 0; k < 8; k++) { q.fill(0); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; q[a] += s[b] + s[c]; q[b] += s[a] + s[c]; q[c] += s[a] + s[b]; } for (let i = 0; i < n; i++) q[i] = many[i] ? s[i] * .4 + q[i] / many[i] * .6 : s[i]; [s, q] = [q, s]; }
+    for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) to[o] = from[o] + A[o] + out[o] * s[i];
+  }
   /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
-  lap(figure, pos, nor, from, tri, mid) {
+  lap(figure, pos, nor, from, tri, mid, lift = 0) {
     const B = figure.pos, N = figure.nor, out = new Float32Array(this.n * 4);
     for (let i = 0; i < this.n; i++) {
       let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
       for (let j = this.start[i]; j < this.start[i + 1]; j++) { const p = this.ix[j] * 3, w = this.we[j]; x += B[p] * w; y += B[p + 1] * w; z += B[p + 2] * w; a += N[p] * w; b += N[p + 1] * w; c += N[p + 2] * w; }
       const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.018 + .34 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, ((pos[o + 2] - mid) / (Math.hypot(pos[o], pos[o + 2] - mid) || 1) + .35) / .6)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
+      if (lift) { const k = lift * g / len; out[i * 4] = a * k; out[i * 4 + 1] = b * k; out[i * 4 + 2] = c * k; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5)); continue; }   // (a top is only moved in or out, all its layers alike)
       out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
     }
     // evened out over the cloth, and the pleats let down flat, so that it lies whole over the lap
@@ -143,22 +165,49 @@ export class Tie {
         for (let i = 0; i < this.n; i++) if (many[i]) for (let c = 0; c < 3; c++) A[i * w + c] = A[i * w + c] * (1 - m) + sum[i * 3 + c] / many[i] * m;
       }
     };
-    const flat = Float32Array.from(pos); even(flat, 3, .6, 16); even(out, 4, .6, 20);
+    if (lift) { even(out, 4, .6, 6); return out; } const flat = Float32Array.from(pos); even(flat, 3, .6, 16); even(out, 4, .6, 20);
     for (let i = 0; i < this.n; i++) { const o = i * 3, g = Math.min(1, Math.max(0, (from - pos[o + 1]) / .12)); out[i * 4] += (flat[o] - pos[o]) * g; out[i * 4 + 2] += (flat[o + 2] - pos[o + 2]) * g; }
     return out;
   }
-  /** The bones each point follows: the four strongest of its body points. */
-  bones(figure, rule) {
-    const { si, sw } = figure.data, I = new Uint8Array(this.n * 4), W = new Uint8Array(this.n * 4), sum = new Float32Array(80);
-    for (let i = 0; i < this.n; i++) {
-      sum.fill(0);
+  /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
+      the same way and nothing tears. The four strongest are kept. */
+  bones(figure, rule, tri = null, times = 14) {
+    const { si, sw } = figure.data, nb = figure.meta.bones.length, n = this.n, I = new Uint8Array(n * 4), W = new Uint8Array(n * 4); let all = new Float32Array(n * nb);
+    for (let i = 0; i < n; i++) {
+      const sum = all.subarray(i * nb, (i + 1) * nb);
       for (let j = this.start[i]; j < this.start[i + 1]; j++) for (let k = 0, p = this.ix[j] * 4; k < 4; k++) sum[si[p + k]] += sw[p + k] * this.we[j];
       rule?.(i, sum);
-      let left = 255; const top = [];
-      for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < 80; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
+    }
+    if (tri) {
+      const many = new Uint16Array(n), on = Array.from({ length: nb }, (_, b) => { for (let i = b; i < all.length; i += nb) if (all[i]) return b; return -1; }).filter((b) => b >= 0); for (let t = 0; t < tri.length; t++) many[tri[t]] += 2;
+      let next = new Float32Array(n * nb); const arms = on.filter((b) => /arm|shoulder|clavicle|wrist/.test(figure.meta.bones[b]));   // (most of it where a sleeve meets the trunk; a hem stays with the legs it lies on)
+      for (let k = 0; k < times; k++) {
+        next.fill(0);
+        for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * nb, b = tri[t + 1] * nb, c = tri[t + 2] * nb; for (const q of on) { const x = all[a + q], y = all[b + q], z = all[c + q]; if (x || y || z) { next[a + q] += y + z; next[b + q] += x + z; next[c + q] += x + y; } } }
+        for (let i = 0; i < n; i++) { let much = k < 3 ? 1 : 0; if (!much) for (const q of arms) much += all[i * nb + q] / 255 * 8; if (!(much > .02)) { for (const q of on) next[i * nb + q] = all[i * nb + q]; continue; } for (const q of on) { const o = i * nb + q; next[o] = many[i] ? all[o] * .4 + next[o] / many[i] * .6 : all[o]; } }
+        [all, next] = [next, all];
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const sum = all.subarray(i * nb, (i + 1) * nb); let left = 255; const top = [];
+      for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < nb; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
       const t = top.reduce((a, q) => a + Math.max(0, q[1]), 0) || 1;
       top.forEach(([b, v], k) => { const w = k ? Math.round(Math.max(0, v) / t * 255) : 0; I[i * 4 + k] = b; W[i * 4 + k] = w; left -= w; }); W[i * 4] = left;
     }
     return { I, W };
+  }
+  /** The strip folded under each hem goes wherever the cloth in front of it goes: `d.behind` has [its point, three points of that cloth], `d.behindW` how much of each. */
+  static behind(d, bones) {
+    const B = d.behind, w = d.behindW; if (!B) return bones; const { I, W } = bones;
+    for (let i = 0, m = w.length / 3; i < m; i++) {
+      const sum = new Map(), p = B[i * 4]; for (let c = 0; c < 3; c++) { const q = B[i * 4 + 1 + c], k = w[i * 3 + c]; if (k) for (let e = 0; e < 4; e++) { const v = W[q * 4 + e] * k; if (v) sum.set(I[q * 4 + e], (sum.get(I[q * 4 + e]) || 0) + v); } }
+      const top = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4), all = top.reduce((a, q) => a + q[1], 0) || 1; let left = 255; for (let e = 0; e < 4; e++) { const v = e && top[e] ? Math.round(top[e][1] / all * 255) : 0; I[p * 4 + e] = top[e]?.[0] ?? 0; W[p * 4 + e] = v; left -= v; } W[p * 4] = left;
+    }
+    return bones;
+  }
+  /** The same for any numbers, `k` for each point; `rest`: how those were to begin with, so that each keeps its own way off. */
+  static follow(d, a, k, rest = null) {
+    const B = d.behind, w = d.behindW; if (!B) return;
+    for (let i = 0, m = w.length / 3; i < m; i++) { const p = B[i * 4] * k, t = w[i * 3] + w[i * 3 + 1] + w[i * 3 + 2]; for (let e = 0; e < k; e++) { let v = rest ? rest[p + e] : 0; for (let c = 0; c < 3; c++) { const q = B[i * 4 + 1 + c] * k + e; v += (a[q] - (rest ? rest[q] : 0)) * w[i * 3 + c] / t; } a[p + e] = v; } }
   }
 }
