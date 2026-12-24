@@ -72,6 +72,7 @@ export const CREAM_STAGES = Object.freeze(["", "Wet", "Soaked", "Creamy", "Every
 export const SHOWER_MOVE = "Take a shower together";
 const TENSE_OPENERS = Object.freeze(["door", "car", "dare", "quiet"]);
 // Where a piercing of hers is felt (sceneLedger.js says it in words), by the positions' exact names.
+// i18n-ignore: the Bedroom's names, folded, never shown
 const TONGUE_IN = new Set(["blowjob", "69", "double blowjob"]);
 const NIPPLES_IN = new Set(["missionary", "legs over shoulders", "cowgirl", "reverse cowgirl", "lotus", "spooning", "edge of the bed", "standing/against the wall"]);
 const HOOD_IN = new Set(["missionary", "cowgirl", "reverse cowgirl", "lotus", "going down on her", "69"]);

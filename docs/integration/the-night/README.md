@@ -173,5 +173,5 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (1 asks 2) the night's end: `nightEnds` for the last screen, before `nightKeeps`; `nightKeeps` once, after the night is filed, beside `withNightCame`. It writes `fill` and `older` on the rows.
 - (1 asks 2) `expecting.js`: for a night whose row has `fill`, roll `riskPct(chance, fill) / 100` (nightSums.js) in place of the chance.
 - (1 asks 2) `sceneDrive.js`: `olderThanHim` for whose turn it is. B-63 (3) and (4), a first-timer who slows a rough start and a rest that lasts, are hers to decide there.
-- (1 asks 3) draw `last.why` (every reason, for a tap on the line), `last.moments` (spot, lasted, early, together) and `women[].his` and `.hers` (both scores). `SHOWER_MOVE` is the shower's exact move.
+- (1 asks 3) draw `last.why` (every reason, for a tap on the line), `last.moments` (spot, lasted, early, together) and `women[].his` and `.hers` (both scores). `SHOWER_MOVE` is the shower's exact move. And three words for the catalog, from `nightSums.js`: Tease, All in, Gentle (i18nCatalog.test.js waits for them).
 - (1 asks 4) `standsOn(world, name, date)` and `loadNow(world, date)` are the ones for her page. On the Bedroom's page, show `favoursOf(practice)` where nothing is set, not "both the same", and add a choice of `where` for a finish.
