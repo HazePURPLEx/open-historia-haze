@@ -197,6 +197,9 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (4) **Her page** says what he has found she loves, and never that there is something he hasn't.
 - (2) **What a beat counts for** is its own `how`: the position it was in, at Tease too, and where he finished. Another of the Bedroom's practices the answer names in the same beat isn't counted. A finish inside her with no position picked is sex once.
 
+- (2) **"Play the rest of the night"** (B-96, `restOfNight.js`) is settled by the game before it is told, and counted like any beats: in the position they are in, each of them with him who hasn't yet tonight finishes, then he does, once. Where he has finished with her tonight already, else inside her where the position is one of sex; never where she turned it down tonight or it is among her limits. Protection stays as he has it. Nothing goes on after a stop, a no, a rest, a talk or his own finish, and the write-up is told so.
+- (2) **One who only watched** is none of the most women at once, nor of the night in the log.
+
 ## Asked for
 
 (what one agent needs from another: who asks, whom, what)

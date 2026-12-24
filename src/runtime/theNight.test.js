@@ -41,6 +41,7 @@ const { normalizeHousehold, togetherWith, nightsCount, stageOf, actTotals } = aw
 const { affairsOf } = await import("./affairs.js");
 const { boastsOf, moodOf } = await import("./dicksBook.js");
 const { undoRecordChange } = await import("./recordChanges.js");
+const { PLAY_THE_REST } = await import("./restOfNight.js");
 const { conquestsOf } = await import("./threeForms.js");
 const { nightEnds, nightOf, standsOn } = await import("./sceneNight.js");
 const { rollOf } = await import("./expectingRecords.js");
@@ -431,7 +432,7 @@ test("her no wins in the real thing too: a position she declines is not gone on 
   assert.deepEqual([again.turn.sexual, again.how.position, again.how.closeness], [true, "Doggy", "all"]);
   await beat("", { went: "no" }, { again: true });
   calls.length = 0;
-  await game.endScene({ how: "The rest of the night plays out to its natural end, as the scene was going." });
+  await game.endScene({ how: PLAY_THE_REST });
   assert.match(calls.find((call) => call.task === "sceneEnd").prompt, /She has said no tonight to: Doggy, All in\./);
   assert.ok(!home().log.columns.includes("doggy"));
 });
@@ -474,4 +475,26 @@ test("a night with no place given says nothing of one, where they met too; one g
   await beat("Missionary", {}, { position: "Missionary" });
   await end();
   assert.equal(home().lovers.find((one) => one.name === NADIA).met, "The flat");
+});
+
+test("the rest of the night played out: what the write-up is told is on the log, his bests, her page and the card, and one Undo takes it back", async () => {
+  begin([NADIA], { place: "" });
+  await beat();
+  await beat("Missionary", {}, { position: "Missionary", closeness: "all" });
+  const was = store.world.scene.beats.length;
+  calls.length = 0;
+  const { completion } = await game.endScene({ how: PLAY_THE_REST });
+  const { prompt } = calls.find((call) => call.task === "sceneEnd"), row = home().log.rows[0];
+  assert.match(prompt, /The rest plays out: he finishes once \(inside her\), and she does too\./);
+  assert.deepEqual([row.counts.sex, row.counts["cum inside (vaginal)"], row.counts.orgasm], [1, 1, 1]);
+  assert.deepEqual([home().bests.records.his.count, home().bests.records.hers.count], [1, 1]);
+  assert.match(completion.text, /Cum inside \(vaginal\): 1 .*Nadia Vale: 1/);
+  assert.equal(home().log.nights[0].fill, completion.scene.ends[NADIA].fill);
+  assert.ok(home().log.nights[0].fill > 0);
+  // It is what he played that the write-up has read, not a beat nobody wrote.
+  assert.equal(was, 2);
+  assert.doesNotMatch(prompt, /\n…\n/);
+  const undone = undoRecordChange(store.world, completion.recordChangeId).world;
+  assert.equal(nightsCount(normalizeHousehold(undone.household)), 0);
+  assert.equal(normalizeHousehold(undone.household).bests.records.his, undefined);
 });

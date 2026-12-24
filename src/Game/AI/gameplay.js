@@ -378,6 +378,7 @@ import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, wi
 import { publicOffice, roleNow } from "../../runtime/rostraNow.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { CLOSENESS_LABEL } from "../../runtime/nightSums.js";
+import { PLAY_THE_REST, withRestPlayed } from "../../runtime/restOfNight.js";
 import { nightAhead, nightEnds, nightKeeps, nightOf, refusedText, withNight } from "../../runtime/sceneNight.js";
 import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
@@ -15623,8 +15624,11 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
     const gameUrl = String(JSON_URLS.game || "");
     const stillHere = () => revision === getCampaignRevision() && !leftCampaign(campaign) && String(JSON_URLS.game || "") === gameUrl && !signal?.aborted;
     const bundle = await readGameStateBundle({ force: true });
-    const scene = normalizeScene(bundle.world?.scene);
-    if (!scene || !stillHere()) return null;
+    const played = normalizeScene(bundle.world?.scene);
+    if (!played || !stillHere()) return null;
+    // ("Play the rest of the night" settles what that comes to, so everything counted holds it, and what the write-up is told is that: runtime/restOfNight.js.)
+    const rest = how === PLAY_THE_REST ? withRestPlayed(bundle.world, played, { date: normalizeString(bundle.game?.gameDate) }) : null, scene = rest?.scene || played;
+    how = rest?.how || how;
     if (bundle.world?.pendingSceneCompletion) throw new Error("The previous scene's saved summary is still waiting to reach the Advisor.");
     const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
     if (!gate.ok) throw new Error(gate.problem);
@@ -15650,7 +15654,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       assertActorStamp(scope, liveGame);
       if (!stillHere() || latest.pendingSceneCompletion) return null;
       const now = normalizeScene(latest.scene);
-      if (!sceneSnapshotMatches(scene, now) || sceneBasis(bundle.world, scene) !== sceneBasis(latest, scene)) return null;
+      if (!sceneSnapshotMatches(played, now) || sceneBasis(bundle.world, played) !== sceneBasis(latest, played)) return null;
       date = normalizeString(liveGame.gameDate);
       if (!sceneGate(latest, now.with, { date }).ok) return null;
       // (Nor can he go back past it: runtime/rewind.js.)
@@ -15660,14 +15664,15 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       // remembered too: they were together, and it went no further).
       const used = [...new Set(scene.beats.flatMap((beat) => beat.powers || []))];
       ends = happened ? nightEnds(latest, scene, { date }) : null;
-      const rest = scene.beats.length ? {
+      const remembered = scene.beats.length ? {
         ...rested,
         sceneNights: withNightKept(rested.sceneNights, nightToKeep(scene, { nights: rested.sceneNights, marks: marksOf(scene, ends), encounter: (rested.sceneDrive?.encounters || []).find((row) => row?.scene === scene.id) })),
         ...(used.length && happened ? { character: withPowersUsed(rested.character, used, { date: scene.started, note: `with ${scene.with.join(" and ")}` }) } : {}),
       } : rested;
       if (mutualParticipant && closingParticipant(latest,scene) !== mutualParticipant) return null;
-      const closing = {...scene, mutualParticipant, beforeHousehold:latest.household};
-      const ended = scene.beats.length ? withSceneLeft(rest, closing, [], { happened }) : rest;
+      // (What she is used to, and what the two of them remember, goes by what he played; his bests by all of it.)
+      const closing = {...played, mutualParticipant, beforeHousehold:latest.household, counted: scene};
+      const ended = scene.beats.length ? withSceneLeft(remembered, closing, [], { happened }) : remembered;
       const kept = happened ? withHeatSpent(ended, took) : ended;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
@@ -15696,17 +15701,17 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       labels = nightByLabel(scene, latest.household);
       const participants = tally.filter(entry => String(entry.name).toLowerCase() !== "him");
       const counts = ending?.happened && labels.length ? [...labels.map(entry => `${entry.label}: ${entry.count}`), ...participants.map(entry => `${entry.name}: ${entry.count}`)].join(" · ") : "";
-      const { beaten } = happened ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom) }) : { beaten: [] };
+      const { beaten } = happened ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom), took }) : { beaten: [] };
       const bests = beaten.length ? `New personal best: ${beaten.join("; ")}.` : "";
       said = [counts, bests].filter(Boolean).join("\n\n");
-      completion = { id: `scene-${scene.id}`, role: "advisor", text: [unavailableSceneRecap(scene), said, filed.reply.trim()].filter(Boolean).join("\n\n"), time: date, at: new Date().toISOString(), recordChangeId: journalId,
+      completion = { id: `scene-${scene.id}`, role: "advisor", text: [unavailableSceneRecap(played), said, filed.reply.trim()].filter(Boolean).join("\n\n"), time: date, at: new Date().toISOString(), recordChangeId: journalId,
         scene: { id: scene.id, with: scene.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labels.length ? { labels } : {}), ...(ends ? { ends: ends.women } : {}) } };
       // Durable outbox: the private chat is a separate document. Retry its
       // idempotent upsert from the world on reopen until the save is confirmed.
       return { ...next, pendingSceneCompletion: completion };
     }, writeOptions);
     if (!saved || !completion) return null;
-    logDebugEvent("action", `Scene ended after ${scene.beats.length} beats; records saved.`);
+    logDebugEvent("action", `Scene ended after ${played.beats.length} beats; records saved.`);
     letGo();
     if (!stillHere() || !scene.beats.length) return { completion };
     if (typeof onCounted === "function") onCounted(completion);
@@ -15714,7 +15719,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
     // Its words.
     let payload = null;
     try {
-      const variables = await sceneVariables(bundle, scene, { move: happened ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40, leaves: leavesText(ends) });
+      const variables = await sceneVariables(bundle, played, { move: happened ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40, leaves: leavesText(ends) });
       if (!stillHere()) return { completion };
       ({ payload } = await runJsonTask("sceneEnd", {
         signal,
@@ -15744,7 +15749,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       const night = sceneNightReport(scene, beforeNight.household, { date, chronicle });
       const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), { advisor: true, sceneId: scene.id, sceneParticipants: happened ? took : [] }, { ...liveGame, gameDate: date });
       if (!stillHere()) return null;
-      const worded = withWordsOf(latest, scene, told, { before: beforeNight.household });
+      const worded = withWordsOf(latest, played, told, { before: beforeNight.household });
       const plan = scene.plan && normalizeSchedule(worded.schedule).plans.find((row) => row.id === scene.plan && row.status === "done" && !row.outcome);
       const filed = apply({ ...worded, sceneNights: withNightWords(worded.sceneNights, scene.id, { summary: chronicle, next: textsForNextDay(scene, told) }), ...(plan ? { schedule: withPlan(worded.schedule, { ...plan, outcome: chronicle }) } : {}) });
       const player = normalizeString(liveGame.country);
