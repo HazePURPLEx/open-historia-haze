@@ -42,7 +42,7 @@ import { PlanScreen } from "./plan/PlanScreen.jsx";
 import { Government } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
 import { DockButton } from "./window/DockButton.jsx";
-import { Science } from "./science.jsx";
+import { ScienceScreen } from "./science/ScienceScreen.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
 import { documentsReadableBy, isDocumentExchange } from "../../runtime/reportDelivery.js";
 import { Presence } from "./presence.jsx";
@@ -5857,7 +5857,6 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     const [hoveredSocial, setHoveredSocial] = useState(false);
     const [hoveredLaws, setHoveredLaws] = useState(false);
     const [hoveredGovernment, setHoveredGovernment] = useState(false);
-    const [hoveredScience, setHoveredScience] = useState(false);
     const [notificationDockTarget, setNotificationDockTarget] = useState(null);
     // A tap fires mouseenter, and on a touch screen nothing fires mouseleave
     // after it, so a launcher tapped once stayed lit and raised as if the
@@ -5876,7 +5875,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         <Chat key={actorEpoch} onPhone={!dock.launchers.includes("chat")} hovered={canHover && hoveredChat} setHovered={setHoveredChat} isOpen={activePanel === "chat"} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={activePanel === "notifications"} onToggleNotifications={() => onTogglePanel("notifications")} notificationDockTarget={notificationDockTarget} />
         {/* Projects & Operations is the Actions panel's second tab (actions.jsx);
             the advisor opens it there with actionsTab. */}
-        <Actions onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} requestedTab={actionsTab} hovered={canHover && hoveredActions} setHovered={setHoveredActions} isOpen={activePanel === "actions"} onToggle={() => onTogglePanel("actions")} />
+        {dock.launchers.includes("actions") && <Actions onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} requestedTab={actionsTab} hovered={canHover && hoveredActions} setHovered={setHoveredActions} isOpen={activePanel === "actions"} onToggle={() => onTogglePanel("actions")} />}
         {/* Rostra, the social network (social.jsx), in the slot Projects had. */}
         {/* In a one-person game, his phone in its place (phone.jsx), with Rostra as one of its apps. */}
         {dock.launchers.includes("social") && (dock.phone
@@ -5899,8 +5898,9 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {/* The week, his Actions, what he has promised and what is coming (plan/): on a phone too, in a game played as one person. */}
         {dock.launchers.includes("plan") && <DockButton name="Plan" open={activePanel === "plan"} onPress={() => onTogglePanel("plan")} />}
         {activePanel === "plan" && <PlanScreen onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
-        {/* The player's science (science.jsx). */}
-        {dock.launchers.includes("science") && <Science hovered={canHover && hoveredScience} setHovered={setHoveredScience} isOpen={activePanel === "science"} onToggle={() => onTogglePanel("science")} />}
+        {/* What he is finding out, his AIs, robots and workshop, his labs and rivals, his projects (science/): on a phone too, in a game played as one person. */}
+        {dock.launchers.includes("science") && <DockButton name="Science" open={activePanel === "science"} onPress={() => onTogglePanel("science")} />}
+        {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
         {/* DOM and keyboard order follow the visual dock order. The notification
             state stays owned by Chat; the target itself adds no flex item. */}
         <span ref={setNotificationDockTarget} style={{ display: "contents" }} />

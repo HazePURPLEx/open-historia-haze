@@ -38,6 +38,8 @@ import { MAP_CARD_OPENED, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "../../runti
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, WAR_ROOM_BUTTON_REM, useDockGeometry, usesPhoneForChats } from "./hudDock.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { openPower } from "./power/openPower.js";
+import { openPlan } from "./plan/plan.js";
+import { openScience } from "./science/openScience.js";
 import { showEveryTroop } from "../Map/troopDetail.js";
 import { dismissRegionPopup } from "../Selection/Regions.jsx";
 import { dismissUnitPopup } from "../Selection/Units.jsx";
@@ -881,11 +883,11 @@ const Main = ({
     const openFinance=()=>{
       if(!gameEntered||mainMenuOpen||sharedRole||!activeGame?.id||!playedCountry)return;
       setActionsTab({tab:"projects",finance:true,campaignId:activeGame.id,country:playedCountry,actorEpoch:playerActorEpoch});
-      setActiveBottomPanel("actions");
+      if(powered)openScience("projects");else setActiveBottomPanel("actions");
     };
     window.addEventListener("oh:open-government-finances",openFinance);
     return ()=>window.removeEventListener("oh:open-government-finances",openFinance);
-  },[gameEntered,mainMenuOpen,sharedRole,activeGame?.id,playedCountry,playerActorEpoch]);
+  },[gameEntered,mainMenuOpen,sharedRole,activeGame?.id,playedCountry,playerActorEpoch,powered]);
 
   useEffect(() => {
     const openCountryStats = (event) => {
@@ -913,7 +915,7 @@ const Main = ({
       }
       // (The map is under them all: window/openSpot.js. On a phone the drawers are over the whole of it too.)
       if (panel === "map") { setActiveBottomPanel(null); if (isMobile) { setIsAdvisorOpen(false); setIsCountryOpen(false); } return; }
-      if (!["you", "people", "business", "plan", "power"].includes(panel)) return;
+      if (!["you", "people", "business", "plan", "power", "science"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);
@@ -1032,8 +1034,8 @@ const Main = ({
             onResizeEnd={handleAdvisorResizeEnd}
             // A phone's advisor covers the screen, so it steps aside for the
             // panel it opens.
-            onOpenActions={() => { setActionsTab({ tab: "actions" }); setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
-            onOpenProjects={() => { setActionsTab({ tab: "projects" }); setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenActions={() => { setActionsTab({ tab: "actions" }); if (powered) openPlan("actions"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenProjects={() => { setActionsTab({ tab: "projects" }); if (powered) openScience("projects"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
             requestedPrompt={pendingAdvisorPrompt}
             onConsumeRequest={() => setPendingAdvisorPrompt("")}
           />

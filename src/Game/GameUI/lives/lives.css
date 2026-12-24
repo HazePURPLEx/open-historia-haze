@@ -31,7 +31,7 @@
 .oh-years > div:first-child { border-top: none; }
 .oh-years time b { color: var(--ink); font-size: .92rem; }
 .oh-years > div > span { align-items: baseline; display: inline-flex; gap: 1.1rem; }
-.oh-win .oh-years-title { background: none; border: none; color: var(--ink); cursor: pointer; font: 700 .95rem inherit; font-family: inherit; min-height: 1.9rem; padding: 0; text-align: left; }
+.oh-win .oh-years-title { background: none; border: none; color: var(--ink); cursor: pointer; font-family: inherit; font-size: .95rem; font-weight: 700; min-height: 1.9rem; padding: 0; text-align: left; }
 .oh-years-title:hover { color: var(--gold); }
 .oh-years .oh-win-quiet { min-height: 1.9rem; padding: 0; }
 

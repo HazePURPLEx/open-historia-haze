@@ -45,7 +45,7 @@
 .oh-people-screen .oh-people-note { margin: 0 0 .6rem; }
 .oh-people-changes, .oh-people-changes * { font-size: .88rem !important; }
 .oh-people-find { display: grid; }
-.oh-people-find :is(input, select) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .22); border-radius: 10px; box-sizing: border-box; color: var(--ink); font: 500 1rem inherit; font-family: inherit; min-height: 2.9rem; padding: .5rem .9rem; width: 100%; }
+.oh-people-find :is(input, select) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .22); border-radius: 10px; box-sizing: border-box; color: var(--ink); font-family: inherit; font-size: 1rem; font-weight: 500; min-height: 2.9rem; padding: .5rem .9rem; width: 100%; }
 .oh-people-find input::placeholder { color: rgba(244, 241, 234, .55); }
 
 @media (max-width: 760px) {

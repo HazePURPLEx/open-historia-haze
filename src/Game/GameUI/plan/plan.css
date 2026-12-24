@@ -15,7 +15,7 @@
 .oh-plan :is(.oh-plan-line, .oh-plan-days > div) .oh-win-quiet { min-height: 1.9rem; padding: 0; }
 .oh-plan [data-danger] { color: #f28b82 !important; }
 .oh-plan-line[data-status=missed] em { color: #f28b82; }
-.oh-plan select { background: transparent; border: none; color: var(--gold); cursor: pointer; font: 600 .88rem inherit; font-family: inherit; max-width: 12rem; min-height: 1.9rem; padding: 0; }
+.oh-plan select { background: transparent; border: none; color: var(--gold); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 600; max-width: 12rem; min-height: 1.9rem; padding: 0; }
 .oh-plan .oh-plan-wrong { color: #f28b82; }
 .oh-plan .oh-plan-asked { align-items: center; background: rgba(214, 165, 75, .1); border-color: rgba(214, 165, 75, .5); display: flex; gap: 1rem; justify-content: space-between; }
 .oh-plan-whole > span { align-self: center; color: var(--soft); font-size: .9rem; }
@@ -29,7 +29,7 @@
 .oh-plan-ideas .oh-win-top .oh-win-quiet { border: none; color: var(--gold); padding: 0 .5rem; }
 .oh-plan-picker input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); color-scheme: dark; font: inherit; font-size: .95rem; min-height: var(--tap); min-width: 0; padding: .4rem .7rem; }
 .oh-plan-picker form { display: grid; gap: .5rem; grid-template-columns: 2fr 1fr 1fr auto; }
-.oh-plan .oh-plan-do, .oh-plan form .oh-plan-do { background: var(--gold); border: none; border-radius: 999px; color: #14181c; cursor: pointer; font: 700 .92rem inherit; font-family: inherit; justify-self: start; min-height: var(--tap); padding: .4rem 1.3rem; }
+.oh-plan .oh-plan-do, .oh-plan form .oh-plan-do { background: var(--gold); border: none; border-radius: 999px; color: #14181c; cursor: pointer; font-family: inherit; font-size: .92rem; font-weight: 700; justify-self: start; min-height: var(--tap); padding: .4rem 1.3rem; }
 .oh-plan .oh-plan-do:disabled { cursor: default; opacity: .45; }
 
 /* On a phone a day has its name and "+ Plan" on a line of their own, and what is on it below, as wide as the page. */

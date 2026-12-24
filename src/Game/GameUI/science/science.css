@@ -1,0 +1,28 @@
+/*! Open Historia — the Science screen. AGPL-3.0-or-later. */
+.oh-sci { display: grid; gap: 1rem; }
+.oh-win .oh-found { border-left: 4px solid var(--gold); }
+.oh-found .oh-face { background: rgba(214, 165, 75, .16); border-color: var(--gold); color: var(--ink); }
+.oh-found .oh-person-top b, .oh-found-next > span > span { color: var(--ink); }
+.oh-found-bar { background: rgba(244, 241, 234, .1); border-radius: 999px; height: .4rem; margin: .2rem 0 .5rem; overflow: hidden; }
+.oh-found-bar i { background: var(--gold); display: block; height: 100%; }
+.oh-found-press { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.oh-science :is(.oh-found-press, .ohc-card, .oh-sci) select { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; color: var(--ink); flex: 1 1 8rem; font: inherit; font-size: .9rem; max-width: 100%; min-height: var(--tap); min-width: 0; padding: .3rem .6rem; }
+.oh-found-next { align-items: baseline; border-top: 1px solid var(--line); display: grid; gap: .2rem 1.2rem; grid-template-columns: minmax(0, 1fr) auto 4.8rem; padding: .5rem 0; }
+.oh-science small + .oh-found-next { border-top: none; }
+.oh-found-next > b { color: var(--ink); font-size: .92rem; }
+.oh-science .oh-found-next .oh-win-quiet { min-height: 1.9rem; padding: 0; text-align: right; }
+.oh-win .oh-found-choice { align-items: center; cursor: pointer; display: flex; gap: .9rem; }
+.oh-found-choice b { color: var(--ink); }
+.oh-science [data-danger] { color: #f28b82 !important; }
+.oh-win .oh-sci-wrong { color: #f28b82; margin-bottom: .8rem; }
+.oh-sci-line { color: var(--soft); flex-basis: 100%; font-size: .88rem; }
+.oh-sci-shared { align-items: center; flex-basis: 100%; }
+.oh-sci-shared > span { color: var(--soft); font-size: .88rem; }
+/* (The board of Projects scrolls by itself, in the whole height of the page.) */
+.oh-sci-projects { display: flex; flex-direction: column; height: 100%; min-height: 26rem; }
+
+@media (max-width: 760px) {
+  .oh-found-next { grid-template-columns: minmax(0, 1fr) auto; }
+  .oh-found-next > button { grid-column: 2; grid-row: 2; }
+  .oh-science .oh-found-next .oh-win-quiet { min-height: 2.75rem; }
+}

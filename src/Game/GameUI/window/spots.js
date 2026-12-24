@@ -43,6 +43,8 @@ const FINDS = {
   office: (world, link, { date }) => { const one = theOne(castOf(clean(link.country), date), link); return one ? { screen: "power", place: clean(link.country), tab: "politicians", person: one.id } : FINDS.place(world, { country: link.country }); },
   // What one of his people leads to: a plan with them, a deal, one of his cults, a Mirror's own page, his children.
   plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "plan", tab: "week" } : null),
+  research: (world, link) => (list(world?.science?.research).some((one) => fold(one?.tech) === fold(link.name)) ? { screen: "science", tab: "working" } : null),
+  build: (world, link) => (theOne(world?.character?.builds, link) ? { screen: "science", tab: "workshop" } : null),
   deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "business", tab: "deals" } : null),
   cult: (world, link) => (theOne(world?.household?.cults, link) ? { screen: "people", tab: "followers" } : null),
   mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "you", tab: `hers-${clean(link.id)}` } : null),
