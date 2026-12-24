@@ -1,6 +1,6 @@
 // Horns, ears, tails, wings and anything he draws himself: choosing them, where they go, how big and what colour. Kept with the person.
-import { button, choice, el, icon, slider } from "./ui.js"; import { copy } from "./scene.js"; import { newId } from "./keep.js";
-const BACK = 165, VIEW = { crown: ["head", 1, 20], forehead: ["head", .8, 12], temples: ["head", .85, 30], ears: ["head", .85, 35], cheeks: ["head", .75, 20], chin: ["head", .75, 15], nape: ["head", 1.1, BACK], shoulders: ["chest", 1.6, 25], upperback: ["chest", 2.6, 150], spine: ["chest", 1.8, 140], lowerback: ["hips", 2.6, 140], upperarms: ["chest", 1.7, 30], forearms: ["hips", 1.8, 30], hands: ["hips", 1.7, 25], shins: ["knees", 1.7, 30], heels: ["feet", 1.2, 150] };
+import { button, el, icon, tile } from "./ui.js"; import { copy } from "./scene.js"; import { newId } from "./keep.js";
+const BACK = 165; export const VIEW = { crown: ["head", 1, 20], forehead: ["head", .8, 12], temples: ["head", .85, 30], ears: ["head", .85, 35], cheeks: ["head", .75, 20], chin: ["head", .75, 15], nape: ["head", 1.1, BACK], shoulders: ["chest", 1.6, 25], upperback: ["chest", 2.6, 150], spine: ["chest", 1.8, 140], lowerback: ["hips", 2.6, 140], upperarms: ["chest", 1.7, 30], forearms: ["hips", 1.8, 30], hands: ["hips", 1.7, 25], shins: ["knees", 1.7, 30], heels: ["feet", 1.2, 150] };
 const PAD = 1.4; // the drawing pad: this wide and high, 0,0 in the middle of its bottom edge
 
 // Only as many points as the line needs.
@@ -21,10 +21,10 @@ export const createExtrasPanel = (app) => {
     box.addEventListener("pointermove", (e) => { if (hold !== null) { pts[hold] = at(e); draw(); live(r.id, { shape: pts }); } else if (path) { path.push(at(e)); draw(); } });
     const up = () => { if (path) { const made = outline(path); path = null; if (made) { pts = made; live(r.id, { shape: pts }); } else over.say("Draw one line all the way round the shape."); } else if (hold === null) return; hold = null; draw(); app.done(); }; box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up); draw(); return box;
   };
-  const view = ({ both, group, chips, slide, colours, show }) => {
+  const view = ({ both, group, chips, slide, colours, show, sheet }) => {
     const all = list(), r = all.find((x) => x.id === chosen) || null; if (!r) chosen = null; const full = all.length >= app.EXTRAS_MOST;
     const add = (k) => { const id = newId("x"), spot = k.place; change((l) => { l.push({ id, kind: k.key, place: spot, both: k.both, colour: k.colour, ...(k.key === "drawn" ? { shape: [[-.4, 0], [-.3, .55], [0, .95], [.3, .55], [.4, 0]] } : {}) }); }); chosen = id; adding = false; show(); };
-    const kinds = () => group(all.length ? "Add another" : "Add something", full ? el("p", {}, `That's ${app.EXTRAS_MOST}, as many as one person can have.`) : el("div", { class: "chips" }, app.EXTRAS.map((k) => button(k.label, () => add(k), k.key === "drawn" ? { icon: "pen" } : {}))));
+    const kinds = () => group(all.length ? "Add another" : "Add something", full ? el("p", {}, `That's ${app.EXTRAS_MOST}, as many as one person can have.`) : el("div", { class: "tiles" }, app.EXTRAS.map((k) => el("button", { onclick: () => add(k) }, tile(sheet, k.key) || el("i", { class: "tile none" }, icon(k.key === "drawn" ? "pen" : "extras", 26)), el("span", {}, k.label)))));
     app.fitArea(r ? VIEW[r.place] || ["whole", 0, 20] : ["whole", 0, 20]);
     if (!all.length) return [both(() => { chosen = null; show(); }), kinds()];
     const rows = el("div", { class: "worn" }, all.map((x) => el("button", { "aria-pressed": String(x.id === chosen), onclick: () => { chosen = x.id === chosen ? null : x.id; adding = false; show(); } }, el("span", {}, name(x)), el("small", {}, spotOf(x)?.label))));
@@ -35,5 +35,5 @@ export const createExtrasPanel = (app) => {
       el("div", { class: "pair" }, button("Copy", () => { const id = newId("x"); change((l) => { l.push({ ...copy(r), id }); }); chosen = id; show(); }, { icon: "copy", disabled: full }), button("Take off", () => { change((l) => { l.splice(l.findIndex((x) => x.id === r.id), 1); }); chosen = null; show(); over.say(`${name(r)} taken off.`, { label: "Undo", act: app.undo }); }, { icon: "bin" }))];
     return [both(() => { chosen = null; show(); }), group(app.who === "him" ? "He has" : "She has", rows), ...(one || []), !r || adding ? kinds() : button("Add another", () => { chosen = null; show(); }, { icon: "plus", class: "wide" })].flat();
   };
-  void choice; void icon; void slider; return { view, forget() { chosen = null; } };
+  return { view, forget() { chosen = null; } };
 };
