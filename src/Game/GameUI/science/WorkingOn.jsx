@@ -8,7 +8,7 @@ import { techDoes } from "../../../runtime/techAtWork.js";
 const FEW = 8, money = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value)).toLocaleString("en-GB") : "—");
 const FUNDED = { paused: "Paused", low: "On a little money", standard: "Paid for as usual", crash: "Everything thrown at it" };
 const initials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("");
-const about = (days) => (days === null ? "" : days < 14 ? `About ${days} days` : days < 60 ? `About ${Math.round(days / 7)} weeks` : days < 700 ? `About ${Math.round(days / 30.4)} months` : `About ${Math.round(days / 365.25)} years`);
+const about = (days) => (days === null ? "" : days <= 1 ? "About a day" : days < 14 ? `About ${days} days` : days < 60 ? `About ${Math.round(days / 7)} weeks` : days < 700 ? `About ${Math.round(days / 30.4)} months` : `About ${Math.round(days / 365.25)} years`);
 
 // `science`: as it is kept; `view`: with what his standing knows already (runtime/science.js withKnownTechs). `does`: whether what a technology
 // does is his to see: a game of one person's life (techAtWork.js).

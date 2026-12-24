@@ -38,4 +38,6 @@ In `feature/science-that-counts` the panel read a world with only the countries'
 - Stands on `feature/three-lives`, `feature/one-look-plan`, `feature/one-look-events` and Claude B's `feature/one-look-you`.
 
 ## Tried
-Every page at both sizes; starting, paying for, moving and stopping research, sharing and taking back, a lab, an AI, a build, a project, and Back from Plan, in the running game. 2,191 tests around it.
+It is on **the bar of six** now (Claude B's `feature/phone-upright`, joined here), and **Projects and operations** open from it. Every page at both sizes; starting, paying for, moving and stopping research, sharing and taking back, a lab, an AI, a build, a project, and Back from Plan, in the running game. 3,254 tests around the two together.
+
+C2 tried to break it: seven faults, all put right. The worst: links on You to the workshop opened an empty page; "Done by" was days later than a time skip when he remembers the years to come; a new record left alone was saved under another field than its form showed.

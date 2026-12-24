@@ -3,6 +3,7 @@
 // the game, improved mark by mark, and made into a product to sell on the Ventures tab. Each change is the Advisor's own
 // record line (character.js `build`), so the money moves as it does for one.
 
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { Link } from "./window/Link.jsx";
 import { ShowOff } from "./press.jsx";
@@ -60,7 +61,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   return (
     <>
       <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
-        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else in your Possessions.</div>
+        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else among your Things.</div>
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -82,7 +83,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
           <div key={build.id} data-oh-build={build.name} style={card}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
               <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{buildTitle(build)}{countOf(build) > 1 ? ` ×${countOf(build)}` : ""}</span>
-              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${build.ready}` : "Ready"}</span>
+              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${formatGameDateReadable(build.ready, "D MMM") || build.ready}` : "Ready"}</span>
             </div>
             <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{build.does}</div>
             {build.status === "ready" && !locked ? (better.id === build.id ? (
