@@ -24,16 +24,17 @@ import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionM
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useMade } from "../../runtime/makerKeep.js";
 import { madeFor, moveFor, movesFrom, othersFor, ownPicture, saidFor, shownWith } from "../../runtime/sceneMoves.js";
+import { paceOf } from "../../runtime/nightSums.js";
+import { nightOf } from "../../runtime/sceneNight.js";
 import { pictureFor } from "../../runtime/smallScenes.js";
-import { HIM, contextChoices, driveOfScene, herAttractionOf, lastTimeOf, tiredWord, wantWord, youWantWord } from "../../runtime/sceneDrive.js";
+import { HIM, contextChoices, driveOfScene, lastTimeOf, tiredWord, wantWord, youWantWord } from "../../runtime/sceneDrive.js";
 import { SceneMakerWindow, SceneStage, SmallPicture } from "./sceneStage.jsx";
 import { Board } from "./night/Board.jsx";
 import { Controls } from "./night/Controls.jsx";
 import { Hero } from "./night/Hero.jsx";
 import { Story } from "./night/Story.jsx";
-import { nightOf } from "./night/nightNow.js";
 import { NIGHT_CSS } from "./night/nightStyles.js";
-import { STEPS, paceOf, voicesOf, whereOf, wholeNight } from "./night/nightView.js";
+import { CLOSENESS, PACES, STEPS, partOf, voicesOf, wholeNight } from "./night/nightView.js";
 
 const selectWorld = (world) => world ?? null;
 // Each woman's colour in a group scene: rose first, as with one; never purple.
@@ -80,10 +81,8 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const participant = React.useMemo(() => (world?.scene ? closingParticipant(world, world.scene) : ""), [world]);
   const cue = participant && comfortChoice(run, household, world?.circle);
   const night = React.useMemo(() => wholeNight(run ? nightOf(world, scene, { date }) : null, run?.with), [world, scene, date, run]);
-  // How close, how fast and which position: as the last beat was asked for, and his to change before the next.
-  const kept = `${run?.start}|${run?.beats?.length}|${night.closeness}|${night.pace}|${night.position}`, asKept = () => ({ closeness: night.closeness || "tease", pace: paceOf(night.pace), position: night.position || "" });
-  const [how, setHow] = React.useState(asKept), keptWas = React.useRef(kept);
-  React.useEffect(() => { if (keptWas.current !== kept) { keptWas.current = kept; setHow(asKept()); } });
+  // How close and how fast: as the last beat had them, but for what he has changed since (`touched`), which goes with his next move.
+  const [touched, setTouched] = React.useState({}), how = { closeness: night.closeness, pace: night.pace, position: night.position, ...touched };
   const [protection, setProtection] = React.useState(run?.protection || "");
   const [cancelling, setCancelling] = React.useState(false), [asking, setAsking] = React.useState(false);
   const [input, setInput] = React.useState(""), [picked, setPicked] = React.useState(""), [likedAdded, setLikedAdded] = React.useState("");
@@ -91,18 +90,17 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   // His own moves and the people he has made (the scene maker, runtime/sceneMoves.js), and which of them is being shown.
   const scenes = useMade("scenes"), made = useMade("people"), moves = React.useMemo(() => movesFrom(scenes), [scenes]);
   const [showing, setShowing] = React.useState(""), [making, setMaking] = React.useState(false);
-  React.useEffect(() => { setAsking(false); }, [run?.beats?.length]);
+  React.useEffect(() => { setAsking(false); setTouched({}); }, [run?.beats]);
   const alone = scene?.with?.length === 1 ? scene.with[0] : "";
   const drive = React.useMemo(() => (alone ? driveOfScene(world, scene, { date }) : null), [world, scene, alone, date]);
   const last = React.useMemo(() => (alone ? lastTimeOf(world, alone, { date: scene.started || date, except: scene.id }) : null), [world, scene, alone, date]);
   if (!run) return null;
   // With the positions for as many women as are there (runtime/sceneLedger.js).
   const bedroom = bedroomForNight(normalizeBedroom(household?.bedroom), (run.with || []).length || sceneWomen(run).length || 1);
-  const beat = run.beats.at(-1) || {}, waiting = Boolean(run.waiting), step = night.step, first = (name) => name.split(" ")[0];
-  // The women of the scene (one, or several in a group scene); the one her side shows: his pick, else the hottest.
+  const beat = run.beats.at(-1) || {}, waiting = Boolean(run.waiting), part = partOf(night, run.asked), edge = part === "edge", step = part === "after" || (part === "together" && night.step === "close") ? part : night.step, first = (name) => name.split(" ")[0];
+  // The women of the scene (one, or several in a group scene); the one her side shows: his pick, else the one he is with.
   const women = night.women.map((woman) => ({ ...woman, name: herOnRecord(household, woman.name) })), group = women.length > 1;
-  const hottest = [...women].sort((a, b) => (b.at ?? -1) - (a.at ?? -1))[0]?.name || "";
-  const herName = group ? (women.some((woman) => woman.name === picked) ? picked : hottest) : women[0]?.name || "";
+  const herName = (group && [picked, herOnRecord(household, night.whom)].find((name) => women.some((woman) => woman.name === name))) || women[0]?.name || "", herNight = women.find((woman) => woman.name === herName);
   const colourOf = (name) => WOMAN_COLOURS[Math.max(0, women.findIndex((woman) => woman.name === name)) % WOMAN_COLOURS.length];
   const names = andList(women.map((woman) => first(woman.name))), title = group ? `A night with ${names}` : herName ? `A night with ${herName}` : "The scene";
   const moveBy = beat.herMoveBy ? herOnRecord(household, beat.herMoveBy) : group ? "" : herName;
@@ -110,16 +108,17 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const likes = [...new Set([profileLikes.likes, personal?.preference].filter(Boolean))].join("; "), limits = [...new Set([profileLikes.limits, personal?.limit].filter(Boolean))].join("; ");
   // Her band and how attractive he finds her (her profile, household.js), as every beat is told them.
   const profile = (Array.isArray(household?.profiles) ? household.profiles : []).find((one) => herOnRecord(household, one?.name) === herName || String(one?.name || "").toLowerCase() === String(herName || "").toLowerCase()) || null;
-  const spotNow = spotState(bedroom, profile), spot = night.spot.found && night.spot.position ? { ...spotNow, found: night.spot.position } : spotNow;
-  const finishes = bedroom.practices.filter((practice) => practice.finish).map((practice) => ({ name: practice.name, move: `Finish: ${practice.name}`, where: whereOf(practice) }));
+  // (What is known of what she loves is hers whom he is with; for the others, what is on their page.)
+  const spotNow = spotState(bedroom, profile), about = !group || herOnRecord(household, night.whom) === herName, word = (words, key) => words.find(([one]) => one === key)?.[1] || "";
+  const spot = about ? { found: night.spot.position || spotNow.found, closeness: word(CLOSENESS, night.spot.closeness), loves: [word(PACES, night.spot.pace), word(CLOSENESS, night.spot.closeness)].filter(Boolean).join(", "), tried: Math.max(night.spot.tried, spotNow.tried), of: spotNow.of } : spotNow;
+  const finishes = bedroom.practices.filter((practice) => practice.finish).map((practice) => ({ name: practice.name, move: `Finish: ${practice.name}` }));
   const positions = bedroom.practices.filter((practice) => !practice.finish), stage = stageOf(household);
 
-  // His move, with what it sets (`change`) laid over what is set already.
+  // His move, with what he has changed since the last (`change`: what this button sets). The words of a button say the rest (sceneNight.js).
   const send = (move, change = {}, bet = null) => {
     if (!String(move || "").trim() || busy) return;
-    const next = { ...how, ...change }, { closeness, pace, position } = next;
-    setHow({ closeness, pace, position }); setShowing("");
-    onSend(move, { how: { ...next, whom: herName }, protection, ...(bet ? { bet } : {}) });
+    const next = { ...touched, ...change }; setTouched(next); setShowing(""); setAsking(false);
+    onSend(move, { how: { ...next, ...(group && picked ? { whom: picked } : {}) }, ...(protection ? { protection } : {}), ...(bet ? { bet } : {}) });
   };
   // One of his own: it is shown, and the story is told what it is. One request, as any move is.
   const play = (move) => { if (busy) return; send(saidFor(move)); setShowing(move.id); };
@@ -133,19 +132,19 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   // One picture at a time, and none while the scene maker is open or the night is being ended: a move of his own while it is shown, then his own
   // version of the picture for where the night is, or the ready one.
   const him = madeFor(made, player, "him"), her = madeFor(made, group ? women[0].name : herName, "her"), others = group ? othersFor(made, women.slice(1).map((woman) => woman.name)) : [], now = moves.find((move) => move.id === showing) || null;
-  const picture = pictureFor({ step, position: step === "together" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = group ? madeFor(made, herName, "her") : her, own = ownPicture(scenes, picture, { him, her: herNow });
+  const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = group ? madeFor(made, herName, "her") : her, own = ownPicture(scenes, picture, { him, her: herNow });
   const shown = making || busy === "end" ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
   // The two voices: at the peak his wants to let go and hers to wait, and pressing one does that; otherwise he follows what it says.
-  const said = voicesOf(scene?.beats?.at(-1), bedroom), follow = (voice) => send(`Follow ${voice.follow}: ${voice.says}`);
-  const voices = [said.his ? { key: "his", ...said.his, does: step === "peak" ? "Let go" : `Follow ${said.his.name}`, go: () => (step === "peak" ? setAsking(true) : follow(said.his)) } : null,
-    said.hers ? { key: "hers", ...said.hers, does: step === "peak" ? "Hold back" : "Follow her voice", go: () => (step === "peak" ? send("Hold back", { held: true }) : follow(said.hers)) } : null].filter(Boolean);
+  const said = voicesOf(beat, bedroom), follow = (voice) => send(`Follow ${voice.by}: ${voice.says}`);
+  const voices = [said.his ? { key: "his", ...said.his, does: edge ? "Let go" : `Follow ${said.his.name}`, go: () => (edge ? setAsking(true) : follow(said.his)) } : null,
+    said.hers ? { key: "hers", ...said.hers, does: edge ? "Hold back" : "Follow her voice", go: () => (edge ? send("Hold back") : follow(said.hers)) } : null].filter(Boolean);
   // What she did with his last move and why, and how they both are, as the game decided it (runtime/sceneDrive.js).
   const turn = drive?.turns.at(-1), herNowIs = drive?.now?.[alone], himNow = drive?.now?.[HIM];
   const driveSaid = !group && drive ? <>
     {turn ? <p data-oh-her-turn>{turn.action.replace(/[.!]$/, "")}, because {turn.reason}.{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
     {herNowIs && himNow ? <p>{first(alone)} {wantWord(herNowIs.desire)}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
-  const choices = group ? [{ key: "checkin", label: "Check in with her", move: "Check in with her" }, { key: "lead", label: "Let her lead", move: "Let her lead" }, { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace === "gentle" ? "slow" : "steady" }, { date }) : [];
-  const peak = step === "peak", quiet = !busy && !waiting && (onAgain || onTakeBack);
+  const choices = group ? [{ key: "checkin", label: "Check in with her", move: "Check in with her" }, { key: "lead", label: "Let her lead", move: "Let her lead" }, { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace }, { date }) : [];
+  const quiet = !busy && !waiting && (onAgain || onTakeBack);
   return (
     <div className={`oh-night${reduceMotionEnabled() ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{NIGHT_CSS}</style>
@@ -171,10 +170,10 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           {busy === "beat" && onStop ? <div className="oh-night-quiet"><button type="button" onClick={onStop}>Stop</button></div> : null}
           {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}
           {error ? <div role="alert" className="oh-night-note bad"><p>{error}</p>{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
-          {beat.herMove && !peak ? <div className="oh-night-hers" role="group" aria-label="Her move"><p>{`${group && moveBy ? `${first(moveBy)}'s move` : "Her move"}: ${beat.herMove}`}</p>
+          {beat.herMove && !edge ? <div className="oh-night-hers" role="group" aria-label="Her move"><p>{`${group && moveBy ? `${first(moveBy)}'s move` : "Her move"}: ${beat.herMove}`}</p>
             <button type="button" disabled={Boolean(busy)} onClick={() => send("Go along with her")}>Go along</button>
             <button type="button" disabled={Boolean(busy)} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button></div> : null}
-          {run.liked && onAddLike && !busy && !peak && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? <div className="oh-night-note" role="group" aria-label="She loved that"><p>{`She loved that: ${run.liked}.`}</p>
+          {run.liked && onAddLike && !busy && !edge && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? <div className="oh-night-note" role="group" aria-label="She loved that"><p>{`She loved that: ${run.liked}.`}</p>
             <button type="button" onClick={() => { onAddLike(herName, run.liked); setLikedAdded(`${herName}|${run.liked}`); }}>Add to what she likes</button></div> : null}
           <form className="oh-night-own" onSubmit={sendOwn}>
             <label htmlFor="oh-scene-own" className="hide">Your own move or words</label>
@@ -184,17 +183,17 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           {quiet ? <div className="oh-night-quiet">
             {onAgain ? <button type="button" onClick={onAgain}>Write that again</button> : null}
             {onTakeBack && run.beats.length > 1 ? <button type="button" onClick={onTakeBack}>Take that back</button> : null}</div> : null}
-          {beat.choices?.length && !peak ? <><h4 id="oh-night-does">What he does</h4><div className="oh-night-chips" role="group" aria-labelledby="oh-night-does">
+          {beat.choices?.length && !edge ? <><h4 id="oh-night-does">What he does</h4><div className="oh-night-chips" role="group" aria-labelledby="oh-night-does">
             {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} disabled={Boolean(busy)} onClick={() => send(choice)}>{choice}</button>)}</div></> : null}
-          {cue && !waiting && !group && !peak ? <div className="oh-night-quiet"><button type="button" disabled={Boolean(busy)} onClick={() => send(cue.move, cue.pace ? { pace: paceOf(cue.pace) } : {})}>{cue.move}</button></div> : null}
+          {cue && !waiting && !group && !edge ? <div className="oh-night-quiet"><button type="button" disabled={Boolean(busy)} onClick={() => send(cue.move, cue.pace ? { pace: paceOf(cue.pace) } : {})}>{cue.move}</button></div> : null}
         </section>
-        <Controls night={night} how={how} set={(change) => setHow((was) => ({ ...was, ...change }))} send={send} busy={busy} waiting={waiting} women={women} group={group} colourOf={colourOf} whom={herName} pickWhom={setPicked} finishes={finishes} asking={asking} setAsking={setAsking}
+        <Controls night={night} part={part} how={how} set={(change) => setTouched((was) => ({ ...was, ...change }))} send={send} busy={busy} waiting={waiting} women={women} group={group} colourOf={colourOf} whom={herName} pickWhom={setPicked} finishes={finishes} asking={asking} setAsking={setAsking}
           positions={positions} spotFound={spot.found} toPositions={() => positionsRef.current?.scrollIntoView({ behavior: reduceMotionEnabled() ? "auto" : "smooth", block: "start" })} choices={waiting ? [] : choices} drive={driveSaid} onEndNight={() => onEnd(END_SCENE)} beats={run.beats.length} />
-        {peak ? null : <Board positionsRef={positionsRef} bedroom={bedroom} household={household} run={run} beat={beat} busy={busy} waiting={waiting} group={group} women={women} herName={herName} pick={setPicked} colourOf={colourOf} how={how} send={send}
+        {edge ? null : <Board positionsRef={positionsRef} bedroom={bedroom} household={household} run={run} beat={beat} busy={busy} waiting={waiting} group={group} women={women} herName={herName} pick={setPicked} colourOf={colourOf} how={how} send={send}
           moves={moves} showing={showing} play={play} make={() => setMaking(true)} gifts={giftsTonight(household, herName)} asks={asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] })}
           voices={bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman")} withMirrors={mirrorMoves({ household }, (run.with || []).length ? run.with : [herName])} spot={spot}
           chance={pregnancyChance(household, herName, { protection, date })} protection={protection} setProtection={setProtection} discretion={discretionOf(household, herName)} moments={herMoments(household, herName)} likes={likes} limits={limits} profile={profile}
-          attraction={{ his: profile?.attraction || 0, hers: herName ? Math.round(herAttractionOf(world, herName, { except: scene?.id }) / 10) : 0 }} stage={stage} most={stage.most ?? null} finished={night.him.finishes} holds={holdBacksIn(run)} world={world} />}
+          attraction={{ his: herNight?.his || 0, hers: herNight?.hers || 0 }} stage={stage} most={stage.most ?? null} finished={night.him.finishes} holds={holdBacksIn(run)} load={night.load} world={world} />}
       </main>
       {making ? <SceneMakerWindow you={player} onClose={() => setMaking(false)} /> : null}
     </div>

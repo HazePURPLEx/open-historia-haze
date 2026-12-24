@@ -1,7 +1,8 @@
 /*! Open Historia — what the scene screen shows of a night, in its words © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Between the night's sums (runtime/sceneNight.js, which work out every number) and the screen's parts (this folder), which only draw them. The words here
 // are the screen's own: plain, never the story's. Pure, and runs in bare node.
-import { herOnRecord } from "../../../runtime/scene.js";
+import { herOnRecord, moveAlone } from "../../../runtime/scene.js";
+import { CLOSENESS_AT, CLOSENESS_LABEL, NIGHT_PACES, PACE_LABEL, CLOSENESS as HOW_CLOSE } from "../../../runtime/nightSums.js";
 import { stageOf } from "../../../runtime/household.js";
 import { easeOf } from "../../../runtime/sceneEase.js";
 import { inchesOf, takesOf } from "../../../runtime/sizeImpact.js";
@@ -11,26 +12,27 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim(), fold =
 const whole = (value) => Math.round(Number(value) || 0);
 
 export const STEPS = Object.freeze([["mood", "Setting the mood"], ["close", "Getting close"], ["together", "Together"], ["peak", "The peak"], ["after", "Afterwards"]]);
-export const CLOSENESS = Object.freeze([["tease", "Tease"], ["close", "Close"], ["all", "All in"]]);
-export const PACES = Object.freeze([["gentle", "Gentle"], ["steady", "Steady"], ["hard", "Hard"], ["rough", "Rough"]]);
+export const CLOSENESS = Object.freeze(HOW_CLOSE.map((key) => [key, CLOSENESS_LABEL[key]]));
+export const PACES = Object.freeze(NIGHT_PACES.map((key) => [key, PACE_LABEL[key]]));
 export const FAVOURS = Object.freeze({ him: "favours him", her: "favours her", both: "favours both" });
-export const paceAt = (pace) => Math.max(0, PACES.findIndex(([key]) => key === pace));
-// One step quicker or slower, never past either end.
-export const paceBy = (pace, by) => PACES[Math.min(PACES.length - 1, Math.max(0, paceAt(pace) + by))][0];
-// The words another part of the game has for a pace, in these four.
-export const paceOf = (pace) => ({ slow: "gentle", intense: "hard" }[pace] || (PACES.some(([key]) => key === pace) ? pace : "steady"));
+export const paceAt = (pace) => Math.max(0, NIGHT_PACES.indexOf(pace));
+export const pastHer = (closeness, comfort) => (CLOSENESS_AT[closeness] || 0) > (Number(comfort?.at) || 0);
+// Which of the right-hand side's choices fit: the first moves, together, the edge (he is at the top, and lets go or doesn't), or after a finish of his. The
+// night's own step says "The peak" for hers as well, where he goes on as he was. `asked`: his moves so far: from the one below they are together, even
+// before he has picked a position.
+export const BED_MOVE = "Take her to bed";
+export const partOf = (night, asked = []) => {
+  if (night.him.at >= 100) return "edge";
+  if (night.step === "after" || night.last.finish) return "after";
+  return ["mood", "close"].includes(night.step) && !asked.some((move) => moveAlone(move) === BED_MOVE) ? night.step : "together";
+};
 
-// Where a finish of the Bedroom's is, by its night label or what it counts as, exactly as they are written: "inside", "anal", "swallowed", else "elsewhere".
-const WHERE = Object.freeze({ "cum inside (vaginal)": "inside", "cum inside": "inside", "inside her": "inside", "cum inside (anal)": "anal", "cum inside anal": "anal", "inside her (anal)": "anal", "swallowed cum": "swallowed", "cum swallow": "swallowed" });
-export const whereOf = (finish) => WHERE[fold(finish?.label)] || WHERE[fold(finish?.counts)] || WHERE[fold(finish?.name)] || "elsewhere";
-
-// The two voices of the newest beat, his and hers: { name, says }, either of them null where it said nothing. His is called what the Bedroom's card calls it.
-const saysOf = (raw) => clean(typeof raw === "string" ? raw : raw?.says ?? raw?.line ?? raw?.text).replace(/^["“”']+|["“”']+$/g, "");
+// The two voices of the newest beat, his and hers: { name, by, says }, either of them null where it said nothing. His is called what the Bedroom's card calls it.
 export const voicesOf = (beat, bedroom) => {
-  const said = beat?.voices, two = Array.isArray(said) ? said : said && typeof said === "object" ? [said.his ?? said.him, said.hers ?? said.her] : [];
-  const cards = list(bedroom?.voices), his = cards.find((voice) => voice.when === "always") || cards[0], her = cards.find((voice) => voice.when !== "always" && voice !== his);
-  const one = (raw, name, card) => (saysOf(raw) ? { name, says: saysOf(raw), follow: card?.name || name } : null);
-  return { his: one(two[0], his?.name || "His voice", his), hers: one(two[1], "Her voice", her) };
+  const cards = list(bedroom?.voices), said = list(beat?.voices).filter((voice) => clean(voice?.text)), when = (voice) => cards.find((card) => fold(card.name) === fold(voice.by))?.when;
+  const his = said.find((voice) => when(voice) === "always") || (said.length > 1 ? said[0] : null), her = said.find((voice) => voice !== his) || null;
+  const one = (voice, name) => (voice ? { name, by: clean(voice.by), says: clean(voice.text).replace(/^["“”]+|["“”]+$/g, "") } : null);
+  return { his: one(his, clean(his?.by)), hers: one(her, "Her voice") };
 };
 
 // A night with nothing in it yet, and one with a part missing (an old save, or somebody the sums know nothing of): every part is there to draw.
@@ -43,7 +45,7 @@ export const wholeNight = (night, names = []) => {
 };
 
 // "25%, pregnancy risk 17%", or why there is none.
-const NO_RISK = Object.freeze({ condom: "he's wearing a condom, so it stays empty", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting" });
+const NO_RISK = Object.freeze({ condom: "he's wearing a condom, so it stays empty", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting", days: "it isn't one of her days, so there's no risk" });
 export const fillSaid = (fill) => {
   const at = whole(fill?.at), why = NO_RISK[fill?.why] || "";
   return !at ? "Empty" : `${at}%, ${why || `pregnancy risk ${whole(fill?.risk)}%`}`;
@@ -51,31 +53,30 @@ export const fillSaid = (fill) => {
 export const fillWhy = (fill) => (!whole(fill?.at) && NO_RISK[fill?.why] ? `${NO_RISK[fill.why][0].toUpperCase()}${NO_RISK[fill.why].slice(1)}.` : "");
 
 const AFTER = Object.freeze({ guilty: "She feels guilty", glowing: "She's glowing", hooked: "She's hooked" });
-const times = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+const times = (n) => (n === 1 ? "Once" : n === 2 ? "Twice" : `${n} times`), capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const profileIn = (household, name) => list(household?.profiles).find((one) => fold(one?.name) === fold(herOnRecord(household, name))) || null;
-// What a night changed, as rows of [what, said]: from the night as it stood when he ended it, and his world before and after it was saved.
-export const nightChanged = (night, { before = null, after = null, names = [], inches = 0 } = {}) => {
-  const n = wholeNight(night, names), several = n.women.length > 1, rows = [["He finished", n.him.finishes ? times(n.him.finishes) : "Not tonight"]];
+// What a night changed, as rows of [what, said], the first empty where the second says why: from the night as it stood when he ended it, how it left each of them
+// (sceneNight.js nightEnds, null where nothing passed between them), and his world before and after it was saved.
+export const nightChanged = (night, ends, { before = null, after = null, inches = 0 } = {}) => {
+  if (!ends) return [["Tonight", "Nothing happened between them"]];
+  const n = wholeNight(night), several = n.women.length > 1, rows = [["He finished", n.him.finishes ? times(n.him.finishes) : "Not tonight"]];
   for (const woman of n.women) {
-    const who = woman.name.split(" ")[0], of = (she, her) => (several ? her : she), kept = after?.sceneKeeps?.women?.[woman.name], fill = n.fill[woman.name];
-    rows.push([of("She finished", `${who} finished`), woman.finishes ? times(woman.finishes) : "Not tonight"]);
-    rows.push([of("Her fill bar", `${who}'s fill bar`), whole(fill?.at) ? `${whole(fill.at)}%` : "Empty"]);
-    rows.push([of("Pregnancy risk", `${who}, pregnancy risk`), `${whole(fill?.risk)}%`]);
-    if (fill?.why && NO_RISK[fill.why]) rows.push(["", `${NO_RISK[fill.why][0].toUpperCase()}${NO_RISK[fill.why].slice(1)}.`]);
+    const who = woman.name.split(" ")[0], end = ends.women[woman.name], of = (alone, among) => (several ? among : alone); if (!end) continue;
+    rows.push([of("She finished", `${who} finished`), end.finishes ? times(end.finishes) : "Not tonight"], [of("Her fill bar", `${who}'s fill bar`), end.fill ? `${end.fill}%` : "Empty"], [of("Pregnancy risk", `${who}, pregnancy risk`), `${end.risk}%`]);
+    if (NO_RISK[end.riskWhy]) rows.push(["", `${capital(NO_RISK[end.riskWhy])}.`]);
     if (whole(n.swallowed[woman.name])) rows.push([of("Swallowed", `${who}, swallowed`), `${whole(n.swallowed[woman.name])}%`]);
     if (whole(n.anal[woman.name])) rows.push([of("Anal", `${who}, anal`), `${whole(n.anal[woman.name])}%`]);
-    if (AFTER[kept?.after]) rows.push([of("How it left her", `How it left ${who}`), `${AFTER[kept.after]}${kept.why ? `, ${clean(kept.why)}` : ""}`]);
-    const was = profileIn(before?.household, woman.name), now = profileIn(after?.household, woman.name);
-    if (after && now) {
-      if (easeOf(now) !== easeOf(was)) rows.push([of("How used to you", `${who}, how used to you`), `${easeOf(was)} to ${easeOf(now)} of 100`]);
-      if (takesOf(now) !== takesOf(was)) rows.push([of("She can take", `${who} can take`), inchesOf(now, inches) ? `${inchesOf(now, inches)} of your ${inches} inches` : `${takesOf(was)}% to ${takesOf(now)}%`]);
-      if (now.spot && !was?.spot) rows.push([of("Her spot", `${who}'s spot`), `★ ${now.spot}`]);
-    }
+    if (AFTER[end.after]) rows.push([of("How it left her", `How it left ${who}`), AFTER[end.after]], ["", end.why]);
+    rows.push([of("Her attraction to you", `${who}'s attraction to you`), end.to > end.from ? `${end.from} to ${end.to} of 10` : `${end.to} of 10`]);
+    rows.push([of("Her sweet spot", `${who}'s sweet spot`), !end.found && !n.spot.found ? "Still hidden" : end.found ? "Found, and she'll remember" : "She remembered"]);
+    if (end.lasted) rows.push(["", `The first time you've lasted like that with ${several ? who : "her"}. She'll remember it.`]);
+    const was = profileIn(before?.household, woman.name), now = after ? profileIn(after.household, woman.name) : null; if (!now) continue;
+    if (easeOf(now) !== easeOf(was)) rows.push([of("How used to you she is", `${who}, how used to you`), `${easeOf(was)} to ${easeOf(now)} of 100`]);
+    if (takesOf(now) !== takesOf(was)) rows.push([of("She can take", `${who} can take`), inchesOf(now, inches) ? `${inchesOf(now, inches)} of your ${inches} inches` : `${takesOf(was)}% to ${takesOf(now)}%`]);
   }
-  rows.push(["Tension", `${whole(n.tension.at)}%`]);
-  if (n.creamer.on || n.creamer.stage) rows.push(["The Creamer", n.creamer.stage || "None"]);
-  if (!several) rows.push(["Her sweet spot", n.spot.found ? "Found, and she'll remember" : "Still hidden"]);
+  if (n.creamer.on) rows.push(["The Creamer", n.creamer.stage || "None"]);
   rows.push(["His load", n.load.empty ? "Empty" : `${whole(n.load.at)}%`]);
+  if (ends.him.emptied && ends.him.most > (n.load.most || 100)) rows.push(["", `You emptied it, so you hold more from now on: ${ends.him.most}% of what you began with.`]);
   if (after) { const was = stageOf(before?.household), now = stageOf(after.household); if (now.count !== was.count || now.tier !== was.tier) rows.push(["Stage", `${now.tier || "No stage yet"}, ${now.count}${now.next ? ` of ${now.next.from}` : ""}`]); }
   return rows;
 };

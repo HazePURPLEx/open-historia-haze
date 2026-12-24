@@ -17,7 +17,7 @@ const Part = ({ title, label = title, children, at = null }) => <section ref={at
 const Chips = ({ children, ...more }) => <div className="oh-night-chips" {...more}>{children}</div>;
 const Fact = ({ name, wide = false, children }) => <div className={wide ? "wide" : undefined}><dt>{name}</dt><dd>{children}</dd></div>;
 
-export const Board = ({ positionsRef, bedroom, household, run, beat, busy, waiting, group, women, herName, pick, colourOf, how, send, moves, showing, play, make, gifts, asks, voices, withMirrors, spot, chance, protection, setProtection, discretion, moments, likes, limits, profile, attraction, stage, most, finished, holds, world }) => {
+export const Board = ({ positionsRef, bedroom, household, run, beat, busy, waiting, group, women, herName, pick, colourOf, how, send, moves, showing, play, make, gifts, asks, voices, withMirrors, spot, chance, protection, setProtection, discretion, moments, likes, limits, profile, attraction, stage, most, finished, holds, load, world }) => {
   const off = Boolean(busy), first = herName.split(" ")[0], two = bedroom.practices.filter((one) => !one.finish && !(one.women > 1)), many = bedroom.practices.filter((one) => one.women > 1 && !one.finish);
   return <div className="oh-night-board">
     {two.length ? <Part title="Change position" at={positionsRef}>
@@ -33,7 +33,7 @@ export const Board = ({ positionsRef, bedroom, household, run, beat, busy, waiti
     <ScenePowers busy={busy} />
     {voices.length ? <Part title="His voices" label="His voices"><p>Tap one to follow it.</p><Chips>{voices.map((voice) => <button type="button" key={voice.id} disabled={off} onClick={() => send(`Follow ${voice.name}`)} data-no-translate>{voice.name}</button>)}</Chips></Part> : null}
     {/* What he has given her, at hand tonight (runtime/sceneOpeners.js). */}
-    {gifts.length && !waiting ? <Part title={group ? `Things you gave ${first}` : "Things you gave her"} label="Things you gave her"><Chips>{gifts.map((gift) => <button type="button" key={gift.item} disabled={off} onClick={() => send(gift.move, { gift: gift.item })} data-no-translate>{gift.item}</button>)}</Chips></Part> : null}
+    {gifts.length && !waiting ? <Part title={group ? `Things you gave ${first}` : "Things you gave her"} label="Things you gave her"><Chips>{gifts.map((gift) => <button type="button" key={gift.item} disabled={off} onClick={() => send(gift.move)} data-no-translate>{gift.item}</button>)}</Chips></Part> : null}
     {/* For his ledgers: a photo, a video, training, asked here and kept with the night (runtime/sceneLedger.js). */}
     {asks.length && !waiting ? <Part title={group ? `Ask ${first} for` : "Ask her for"} label="Ask her for"><Chips>{asks.map((ask) => <button type="button" key={ask.key} disabled={off} onClick={() => send(ask.move)}>{ask.label}</button>)}</Chips></Part> : null}
     {/* A bet on how much of him she takes, a prize for each of them (runtime/sizeBets.js). */}
@@ -59,7 +59,8 @@ export const Board = ({ positionsRef, bedroom, household, run, beat, busy, waiti
         <Fact name="What she likes">{likes || "Not known yet."}</Fact>
         <Fact name="What she won't do">{limits || "Not known yet."}</Fact>
         {/* The one position where he fits her best, and how close she loves it, found by trying (runtime/herSpot.js). */}
-        {spot.of > 1 && herName ? <Fact name="Her spot">{spot.found ? `★ ${spot.found}` : `Not found yet. ${spot.tried} of ${spot.of} positions tried.`}</Fact> : null}
+        {spot.of > 1 && herName ? <Fact name="Her spot">{spot.found ? `★ ${spot.found}${spot.closeness ? `, ${spot.closeness}` : ""}` : `Not found yet. ${spot.tried} of ${spot.of} positions tried.`}</Fact> : null}
+        {spot.loves ? <Fact name="What she loves">{spot.loves}</Fact> : null}
         {profile?.band ? <Fact name="Her band">{profile.band}</Fact> : null}
         {attraction.his || attraction.hers ? <Fact name="Attraction">{[attraction.his ? `Yours for her ${attraction.his}/10` : "", attraction.hers ? `hers for you ${attraction.hers}/10` : ""].filter(Boolean).join(", ")}</Fact> : null}
         {/* How much of him she takes, the night she first took it all, and how used to him she is, where the Bedroom says what his body is. */}
@@ -79,6 +80,8 @@ export const Board = ({ positionsRef, bedroom, household, run, beat, busy, waiti
         {/* How many times he has finished tonight, and his stage's rounds (household.js tiersOf): what one of them takes from his load. */}
         <Fact name="Tonight">{most !== null ? `${finished} of ${most}` : `Finished ${finished} ${finished === 1 ? "time" : "times"}`}</Fact>
         <Fact name="Held back">{holds ? `${holds} ${holds === 1 ? "time" : "times"} tonight` : "Not yet tonight"}</Fact>
+        {/* Each night he empties it he holds a little more for good (sceneNight.js). */}
+        {load.most > 100 ? <Fact name="The most you hold">{`${load.most}% of what you began with`}</Fact> : null}
       </dl>
       {stage.next ? <Meter small label="To the next stage" at={(stage.count / Math.max(1, stage.next.from)) * 100} colour="#f0b46a" said={`${stage.count} of ${stage.next.from}`} /> : null}
       {!group && herName ? <DriveRow label="Your drive" person={HIM} world={world} busy={busy} /> : null}

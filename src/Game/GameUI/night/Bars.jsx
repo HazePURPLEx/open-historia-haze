@@ -19,7 +19,7 @@ export const Tension = ({ tension, creamer, pace, on, beats }) => {
   React.useEffect(() => { bar.current?.set({ tension: tension.at / 100, creamer: creamer.at / 100, pace: paceAt(pace), on }); if (beats > had.current) bar.current?.hit(); had.current = beats; }, [tension.at, creamer.at, pace, on, beats]);
   return <div><div className="oh-night-head"><span>Tension</span><span>{`${whole(tension.at)}%`}</span></div>
     <canvas ref={box} className="tension" role="img" aria-label={`Tension: ${whole(tension.at)}%${creamer.stage ? `. The Creamer: ${creamer.stage}` : ""}`} />
-    {tension.why.length ? <p className="oh-night-small">{tension.why.join(", ")}</p> : null}</div>;
+    {tension.why.length ? <p className="oh-night-small">{`${tension.why.join(". ")}.`}</p> : null}</div>;
 };
 export const Fill = ({ label, fill }) => {
   const box = React.useRef(null), bar = React.useRef(null), said = fillSaid(fill), why = fillWhy(fill);

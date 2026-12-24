@@ -33,6 +33,7 @@ export const NIGHT_CSS = `
 .oh-night-chat p{white-space:pre-line;overflow-wrap:anywhere}.oh-night-chat .old{font:18px/1.55 Georgia,serif;color:var(--mu);margin:0 0 20px}
 .oh-night-chat .you{font-size:15px;font-weight:600;color:#9ccaf3;margin:0 0 8px}
 .oh-night-chat .new{font:24px/1.5 Georgia,serif}.oh-night-chat .new.long{font-size:20px;line-height:1.6}
+.oh-night-chat .opened{min-height:calc(100% + 22px)}
 .oh-night-chat .wait{color:var(--mu)}.oh-night-why{margin-top:8px!important;color:#ffb39a;font-weight:500}
 .oh-night-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.oh-night-tags span{font-size:14px;background:var(--cr);color:#4a1f2c;border-radius:99px;padding:2px 12px;font-weight:500}
 .oh-night-hers{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;background:#b3265a;border-radius:14px;padding:10px 16px}
@@ -49,7 +50,7 @@ export const NIGHT_CSS = `
 .oh-night-meter{margin:0 0 14px;min-width:0}.oh-night-meter .bar{height:24px;border-radius:12px;background:#3b1a26;overflow:hidden;margin-top:4px}.oh-night-meter i{display:block;height:100%;border-radius:12px;transition:width .8s}
 .oh-night-meter.small .bar{height:14px}.oh-night-meter.small{margin-bottom:10px;font-size:15px}
 .oh-night-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.oh-night-head>*{font-weight:500}.oh-night-head>:last-child{text-align:right}
-.oh-night-lab{color:var(--mu);font-size:15px;margin:16px 0 6px}
+.oh-night-lab{font-weight:400;color:var(--mu);font-size:15px;margin:16px 0 6px}
 .oh-night-small{color:var(--mu);font-size:14px;margin-top:5px!important}
 .oh-night canvas.tension{display:block;width:100%;height:110px;margin-top:4px}.oh-night canvas.fill{display:block;width:100%;height:84px;margin-top:4px}
 .oh-night-row{display:grid;gap:8px}.oh-night-row.two{grid-template-columns:1fr 1fr}.oh-night-row.three{grid-template-columns:repeat(3,1fr)}.oh-night-row.four{grid-template-columns:repeat(4,1fr)}.oh-night-row button{padding:4px 8px}
@@ -68,7 +69,7 @@ export const NIGHT_CSS = `
 .oh-night .hide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .oh-night.still *{animation:none!important;transition:none!important}
 @media(max-width:860px){
-.oh-night-page{grid-template-columns:minmax(0,1fr);gap:20px;padding:0 14px 20px}.oh-night-hero{margin:0 -14px;height:auto}.oh-night-pic{position:relative;inset:auto;aspect-ratio:1000/620}
+.oh-night-page{grid-template-columns:minmax(0,1fr);gap:20px;padding:0 14px 20px}.oh-night-hero{margin:0 -14px;height:auto;background:none}.oh-night-pic{position:relative;inset:auto;aspect-ratio:1000/620}
 .oh-night-voices{position:static;margin:12px 14px 0;gap:10px;align-items:stretch}.oh-night button.oh-night-voice{max-width:none;flex:1;font-size:16px;padding:10px 14px}.oh-night button.oh-night-voice.hers{margin-left:0}
 .oh-night-top{position:static;max-width:none;padding:10px 14px;justify-content:flex-start;gap:6px}.oh-night-top button,.oh-night-top span{font-size:14px;min-height:44px;padding:0 11px;background:var(--btn)}
 .oh-night-name,.oh-night-name.long{left:14px;top:12px;font-size:32px;max-width:calc(100% - 28px)}
