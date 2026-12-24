@@ -73,13 +73,13 @@ test("a turn moves every country's weariness: those at war by what the turn did 
   const after = turn([{ country: "Aland", value: 12 }, { country: "Neutralia", value: 9 }]);
   const month = (WEARINESS_A_YEAR * 30) / 365;
   // Aland called up 1% net and took two regions (a tenth of what it held).
-  near(wearinessOf(after, "Aland"), Math.round((12 + month + WEARINESS_PER_SHARE_CALLED * 0.01 - WEARINESS_GROUND_TAKEN * 0.1) * 10) / 10, "Aland");
+  near(wearinessOf(after, "Aland"), Math.round((12 + month + WEARINESS_PER_SHARE_CALLED * 0.01 - WEARINESS_GROUND_TAKEN * 0.1) * 1000) / 1000, "Aland");
   // Borduria sent more men home than it called, lost a fifth of its ground and is blockaded.
-  near(wearinessOf(after, "borduria"), Math.round((month + WEARINESS_ALL_GROUND_LOST * 0.2 + (WEARINESS_BLOCKADE_A_YEAR * 0.6 * 30) / 365) * 10) / 10, "Borduria");
+  near(wearinessOf(after, "borduria"), Math.round((month + WEARINESS_ALL_GROUND_LOST * 0.2 + (WEARINESS_BLOCKADE_A_YEAR * 0.6 * 30) / 365) * 1000) / 1000, "Borduria");
   // Cisland's people are not known: nothing is charged for its men, only the month.
-  near(wearinessOf(after, "Cisland"), Math.round(month * 10) / 10, "Cisland");
+  near(wearinessOf(after, "Cisland"), Math.round(month * 1000) / 1000, "Cisland");
   // Neutralia is at peace, and its old weariness is going.
-  near(wearinessOf(after, "Neutralia"), Math.round((9 - (WEARINESS_PEACE_A_YEAR * 30) / 365) * 10) / 10, "Neutralia");
+  near(wearinessOf(after, "Neutralia"), Math.round((9 - (WEARINESS_PEACE_A_YEAR * 30) / 365) * 1000) / 1000, "Neutralia");
   assert.deepEqual(after.map((entry) => entry.country), ["Aland", "Neutralia", "Borduria", "Cisland"]);
   // The same turn from the same world is the same figures.
   assert.deepEqual(turn([{ country: "Aland", value: 12 }, { country: "Neutralia", value: 9 }]), after);
@@ -104,7 +104,7 @@ test("a country that goes to war with no weariness in the game goes as weary as 
   assert.deepEqual(wearinessGoingIn([{ country: "Aland", value: 12 }], { wars: [WAR] }), [{ country: "Aland", value: 12 }]);
   assert.deepEqual(wearinessGoingIn(undefined, { wars: [WAR], startOf: () => "x" }), []);
   // The period is counted from there.
-  near(wearinessOf(withTurnWeariness(going, { days: 30, wars: [WAR] }), "Borduria"), Math.round((70 + (WEARINESS_A_YEAR * 30) / 365) * 10) / 10);
+  near(wearinessOf(withTurnWeariness(going, { days: 30, wars: [WAR] }), "Borduria"), Math.round((70 + (WEARINESS_A_YEAR * 30) / 365) * 1000) / 1000);
 });
 
 test("what the world keeps is a country once, a figure from 0 to 100, and nothing at nothing", () => {
@@ -133,4 +133,10 @@ test("past a half it tells on a country's armies, and stands beside a blockade w
   assert.equal(shortagesTogether(7, -2), 1);
   // And it has a word, for whoever reads the game.
   assert.deepEqual([0, 19, 20, 45, 60, 85].map(wearinessWord), ["", "", "uneasy", "strained", "war-weary", "exhausted"]);
+});
+
+test("a war skipped day by day wearies as much as the same war in one skip", () => {
+  const days = (n, by) => { let kept = []; for (let day = 0; day < n; day += by) kept = withTurnWeariness(kept, { days: by, wars: [WAR] }); return wearinessOf(kept, "Aland"); };
+  assert.ok(days(60, 1) > 1);
+  assert.ok(Math.abs(days(60, 1) - days(60, 60)) < 0.05);
 });

@@ -326,12 +326,23 @@ const liftOwnFields = (payload, moved) => {
   return { ...payload, events, ...(characterUpdates !== undefined ? { characterUpdates } : {}) };
 };
 
+// An answer that ends in nothing (a null, an empty event) is the answer without it: one such refused the whole skip. Only at the end, as its records
+// count its events by number. And his lines all given over again, the whole list twice, are given once: money moved twice by it.
+const withoutStutter = (given) => {
+  let events = given.events;
+  while (events.length > 1 && (!isRecord(events.at(-1)) || !Object.keys(events.at(-1)).length)) events = events.slice(0, -1);
+  const said = given.characterUpdates, lines = (Array.isArray(said) ? said.flatMap((line) => (typeof line === "string" ? line.split(/\r?\n/) : [line])) : typeof said === "string" ? said.split(/\r?\n/) : []).filter((line) => typeof line !== "string" || line.trim());
+  const half = lines.length / 2, twice = half >= 2 && Number.isInteger(half) && lines.every((line) => typeof line === "string") && lines.slice(0, half).every((line, at) => line.trim() === lines[half + at].trim());
+  if (events === given.events && !twice) return given;
+  return { ...given, events, ...(twice ? { characterUpdates: Array.isArray(said) ? lines.slice(0, half) : lines.slice(0, half).join("\n") } : {}) };
+};
+
 // { payload, moved: [{ event, field, to }] }: the answer with every misplaced part where it belongs (a new object
 // where anything moved; the same one where nothing did).
 export const reshelveJumpAnswer = (given) => {
   if (!isRecord(given) || !Array.isArray(given.events)) return { payload: given, moved: [] };
   const moved = [];
-  const payload = liftOwnFields(liftHisShelves(given, moved), moved);
+  const payload = liftOwnFields(liftHisShelves(withoutStutter(given), moved), moved);
   const ledgers = {};
   const localClaims = [];
   const lifted = (key, value, event, index) => {
