@@ -67,7 +67,7 @@ const ownership = (event) => {
 
 // A route added later falls back to the safe reading: not on the record.
 export const describeFiledRoute = (route) => {
-  const [fate, note] = ROUTES[clean(route)] || [FILED_FATES.notRecorded, "Kept off the timeline by the engine's checks"];
+  const [fate, note] = ROUTES[clean(route)] || [FILED_FATES.notRecorded, "Kept off the timeline by the game"];
   return { fate, note };
 };
 

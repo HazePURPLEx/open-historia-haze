@@ -387,11 +387,11 @@ export const CampaignLorePanel = ({
             </div>
             {!plan?.fits && (
               <div style={mutedStyle}>
-                The selected record exceeds the AI input limit. Narrow the dates or deselect optional sections. Your native export is not limited.
+                That is more than the AI can read at once. Choose fewer days or fewer sections. What you save as a file has no limit.
               </div>
             )}
             <div style={mutedStyle}>
-              <span>AI input size:</span> <span data-no-translate>{Math.ceil((plan?.bytes || 0) / 1024)} / {CHRONICLE_MAX_INPUT_BYTES / 1024} KiB</span>
+              <span>How much the AI reads:</span> <span data-no-translate>{Math.ceil((plan?.bytes || 0) / 1024)} / {CHRONICLE_MAX_INPUT_BYTES / 1024} KiB</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
               <button type="button" disabled={disabled || chronicleBusy || !plan?.fits} onClick={runChronicle} style={buttonStyle}>
@@ -413,7 +413,7 @@ export const CampaignLorePanel = ({
                   </section>
                 ))}
                 <details>
-                  <summary>Source reference index</summary>
+                  <summary>Where each thing comes from</summary>
                   <ul style={mutedStyle}>
                     {chronicle.sources.map((source) => (
                       <li key={source.ref} data-no-translate>{source.ref}: {source.title} {source.titleDate || ""} {source.sourceId || ""}</li>

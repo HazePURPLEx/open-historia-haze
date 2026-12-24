@@ -1001,7 +1001,7 @@ const Main = ({
               active={isCountryOpen}
               onToggle={toggleCountry}
             />}
-            <Search mapRef={mapRef} besideWarRoom={hasFronts} />
+            <Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} />
             <ForcesPanel
               key={activeGame?.id}
               mapRef={mapRef}

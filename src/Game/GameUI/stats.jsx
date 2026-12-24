@@ -1226,7 +1226,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
             );
         }) : (
             <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.68rem", padding: "0.7rem 0.15rem" }}>
-            No canonical formal agreements involving this polity.
+            No formal agreements with this country.
             </div>
         )}
         </section>
@@ -1279,7 +1279,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
             );
         }) : (
             <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.68rem", padding: "0.7rem 0.15rem" }}>
-            No active or ceasefire canonical conflicts involving this polity.
+            No wars or ceasefires with this country.
             </div>
         )}
         </section>
@@ -2765,7 +2765,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
         : "";
     const capitaScope = hasOtherTerritories && Number.isFinite(corePerCapita)
         ? `Whole polity · Core/integrated ${formatDollarPerCapita(corePerCapita)}`
-        : Number.isFinite(wholePerCapita) ? "Whole polity" : "Core/integrated";
+        : Number.isFinite(wholePerCapita) ? "Whole country" : "Core/integrated";
 
     return (
         <div style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
@@ -2863,7 +2863,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 style={refreshMenuButtonStyle}
                 >Refresh</button>
                 <div style={refreshMenuHintStyle}>
-                "Uses a request only if relevant canonical evidence has changed since the last assessment."
+                "Uses a request only if something that matters has changed since the last reading."
                 </div>
                 </div>
                 {refreshMenuStep === "open" && (
@@ -2873,7 +2873,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                     className="oh-tap-row"
                     onClick={() => setRefreshMenu({ target: targetCountry, step: "confirm" })}
                     style={refreshMenuButtonStyle}
-                    >Rebuild baseline from scratch</button>
+                    >Read it again from scratch</button>
                     <div style={refreshMenuHintStyle}>
                     Uses 1 request and replaces the current numbers with a fresh assessment of the country as it stands now.
                     </div>
@@ -2882,7 +2882,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 {refreshMenuStep === "confirm" && (
                     <div>
                     <div style={{ color: "rgba(255,255,255,0.82)", fontSize: "0.74rem", lineHeight: 1.45 }}>
-                    Rebuild this country's baseline from scratch? It uses 1 request and replaces the current numbers.
+                    Read this country again from scratch? It uses 1 request and replaces the numbers it has.
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.45rem" }}>
                     <button
@@ -2893,7 +2893,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                         loadSheet({ force: true, forceReassess: true });
                     }}
                     style={{ ...refreshMenuButtonStyle, borderColor: "rgba(248,113,113,0.45)", color: "#fca5a5" }}
-                    >Rebuild baseline</button>
+                    >Read it again</button>
                     <button
                     type="button"
                     className="oh-tap-row"
@@ -2980,12 +2980,12 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 }}>
                     {statSheetDefinition.custom ? (
                         <>
-                            <span>Territory changed: automatic progression is paused until a mapped baseline is approved.</span>
+                            <span>Its land has changed. Its numbers wait until you approve new ones.</span>
                             {nativeStatsCalibrationAllowed(sheet, statSheetDefinition, { own: isPlayer, shared: sharedGame }) && (
                                 <button type="button" className="oh-tap-row" style={{ ...refreshMenuButtonStyle, marginTop: "0.5rem", display: "block" }} onClick={() => setAdvancedOpen(true)}>Review mapped native baseline</button>
                             )}
                         </>
-                    ) : "Territory changed: refresh this country's Stats to update its geographic baseline before automatic progression resumes."}
+                    ) : "Its land has changed. Refresh this country's numbers, and they go on from there."}
                 </div>
             )}
             {statsView === "politics" && isPerson && (

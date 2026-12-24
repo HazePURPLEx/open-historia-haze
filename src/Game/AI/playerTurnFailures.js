@@ -57,7 +57,7 @@ export const collectPlayerTurnFailures = ({ filedEvents = [], actions = [], sett
         if (eventId ? ackIds.has(eventId) : ackTitles.has(fold(title))) continue;
         if (entry.fate !== "not-recorded" && !actionIds.length) continue;
         seen.add(eventId || fold(title));
-        events.push({ title, reason: asText(entry.note) || "Kept off the timeline by the engine's checks", actionIds, ...(eventId ? { eventId } : {}) });
+        events.push({ title, reason: asText(entry.note) || "Kept off the timeline by the game", actionIds, ...(eventId ? { eventId } : {}) });
     }
     const orders = settled === false ? [] : asArray(actions)
         .filter((action) => asText(action?.status) === "planned" && action?.overdue === true && asText(action?.id))

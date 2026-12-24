@@ -50,8 +50,8 @@ test("a sentence is filled in English, and the event beside it", () => {
     { text: "The conversation \"Talks in Minsk\" was not opened: none of its participants is a country on this map.", event: "Ceasefire" },
   );
   assert.equal(receiptPlayerNote("no-such-key"), null);
-  assert.equal(countedNote(1, "overdueOrdersOne", "overdueOrdersMany").text, "1 of your orders got no outcome in this time skip and stays queued as overdue.");
-  assert.equal(countedNote(3, "overdueOrdersOne", "overdueOrdersMany").text, "3 of your orders got no outcome in this time skip and stay queued as overdue.");
+  assert.equal(countedNote(1, "overdueOrdersOne", "overdueOrdersMany").text, "1 of your orders got no outcome in this time skip and stays on your list.");
+  assert.equal(countedNote(3, "overdueOrdersOne", "overdueOrdersMany").text, "3 of your orders got no outcome in this time skip and stay on your list.");
 });
 
 test("a withheld event says why, by its route", () => {
@@ -60,7 +60,7 @@ test("a withheld event says why, by its route", () => {
     event: "Treaty signed",
   });
   assert.equal(withheldEventNote({ route: "PLAYER_AGENCY_AUTHORITY", event: { title: "Kyiv mobilizes" } }).event, "Kyiv mobilizes");
-  assert.equal(withheldEventNote({ route: "SOMETHING_NEW", reason: "the curator's own words" }).text, "Kept off the timeline by the engine's checks.");
+  assert.equal(withheldEventNote({ route: "SOMETHING_NEW", reason: "the curator's own words" }).text, "Kept off the timeline by the game.");
 });
 
 test("a stop names where the player stopped, in readable dates, BC included", () => {
@@ -109,4 +109,10 @@ test("the shortfalls count as the model's notes do, in the player's words", () =
   assert.equal(eventCountNote({ count: 1, min: 6, max: 12 }).text, "The time skip wrote 1 event for a period that called for 6 to 12.");
   assert.equal(worldShareNote({ world: 2, total: 9, needed: 4 }).text, "2 of the 9 events were about the world beyond your country; this scenario asks for at least 4.");
   assert.equal(focusShareNote({ have: 1, total: 8, needed: 3 }).text, "1 of the 8 events involved your country; your focus setting asks for at least 3.");
+});
+
+test("a vote nothing was told of has words for him, and the AI's own beside them", async () => {
+  const { electionOwedNote } = await import("./receiptPlayerNotes.js");
+  assert.equal(electionOwedNote({ polity: "Taiwan", earliestDate: "2016-01-16", latestDate: "2016-01-16" }).text, "Taiwan should have voted on 16 January 2016, and nothing was told of it. A later time skip still can.");
+  assert.equal(electionOwedNote({ polity: "Peru", earliestDate: "2016-04-01", latestDate: "2016-06-30" }).text, "Peru should have voted by 30 June 2016, and nothing was told of it. A later time skip still can.");
 });

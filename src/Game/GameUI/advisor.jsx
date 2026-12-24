@@ -366,7 +366,7 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const currency=useSyncExternalStore(subscribeEconomicDisplayCurrency,getActiveEconomicDisplayCurrency);
-    const name = proposal.title || proposal.text || (proposal.operation === "remove" ? "Remove queued Action" : "Change queued Action");
+    const name = proposal.title || proposal.text || (proposal.operation === "remove" ? "Remove this Action" : "Change this Action");
     const label = proposal.happened ? "It happened" : proposal.operation === "remove" ? "Remove proposed Action"
         : proposal.operation === "edit" ? "Proposed Action change" : "Proposed Action";
     const state = advisorActionCardState(proposal, receipt, queueAction, targetAction);
@@ -375,10 +375,10 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
     const canProceed = state === "proposed" || (state === "cancelled" && proposal.operation === "create");
     const canDiscuss = !proposal.happened && !["updated", "removed"].includes(state);
     const statusLabel = {
-        queued: "Queued", cancelled: "Cancelled", resolved: "Resolved",
+        queued: "On your list", cancelled: "Cancelled", resolved: "Carried out",
         updated: "Updated", removed: "Removed", conflict: "Review Actions",
-        "no-longer-queued": "No longer queued", "target-unavailable": "Target unavailable",
-        "target-resolved": "Target resolved", proposed: "Proposed",
+        "no-longer-queued": "No longer in your Actions", "target-unavailable": "No longer there",
+        "target-resolved": "Carried out already", proposed: "Proposed",
     }[state] || "Proposed";
 
     const doAction = async (handler, fallback) => {
@@ -407,7 +407,7 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
     const discuss = async () => {
         if (busy || disabled || !onDiscuss) return;
         if (queued) {
-            const cancelled = await doAction(onCancel, "The Action could not be removed from the queue.");
+            const cancelled = await doAction(onCancel, "The Action could not be taken off your list.");
             if (!cancelled) return;
         }
         onDiscuss(staleTarget);
@@ -434,7 +434,7 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
         </div>}
         {proposal.operation === "edit" && targetAction?.status === "planned" && (
             <div style={{ marginTop: "0.4rem", fontSize: "0.78rem", color: "#fde68a" }}>
-                This updates the existing queued Action <strong data-no-translate>{targetAction.title}</strong>. It will not create a separate Action.
+                This changes an Action already on your list, <strong data-no-translate>{targetAction.title}</strong>. It adds no new one.
             </div>
         )}
         {proposal.targetId && (
@@ -445,18 +445,18 @@ const AdvisorActionProposalCard = ({ proposal, receipt, queueAction, targetActio
                 <button type="button" disabled={busy || disabled} onClick={discuss} style={{ border: "1px solid rgba(255,255,255,0.25)", borderRadius: "7px", background: "transparent", color: "#e4e4e7", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>Discuss</button>
             )}
             {queued && (
-                <button type="button" disabled={busy || disabled} onClick={() => doAction(onCancel, "The Action could not be removed from the queue.")} style={{ border: "1px solid rgba(251,191,36,0.4)", borderRadius: "7px", background: "rgba(251,191,36,0.08)", color: "#fde68a", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Cancelling…" : proposal.happened ? "Undo" : "Cancel"}</button>
+                <button type="button" disabled={busy || disabled} onClick={() => doAction(onCancel, "The Action could not be taken off your list.")} style={{ border: "1px solid rgba(251,191,36,0.4)", borderRadius: "7px", background: "rgba(251,191,36,0.08)", color: "#fde68a", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Cancelling…" : proposal.happened ? "Undo" : "Cancel"}</button>
             )}
             {canProceed && (
-                <button type="button" disabled={busy || disabled} onClick={() => doAction(onProceed, "The Action was not queued.")} style={{ border: "1px solid rgba(147,197,253,0.6)", borderRadius: "7px", background: "rgba(59,130,246,0.22)", color: "#dbeafe", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Processing…" : proposal.operation === "remove" ? "Proceed / Remove" : proposal.operation === "edit" ? "Proceed / Update" : proposal.happened ? "Put it on my Actions" : "Proceed / Queue"}</button>
+                <button type="button" disabled={busy || disabled} onClick={() => doAction(onProceed, "The Action was not added.")} style={{ border: "1px solid rgba(147,197,253,0.6)", borderRadius: "7px", background: "rgba(59,130,246,0.22)", color: "#dbeafe", padding: "0.3rem 0.55rem", cursor: busy || disabled ? "default" : "pointer" }}>{busy ? "Processing…" : proposal.operation === "remove" ? "Proceed / Remove" : proposal.operation === "edit" ? "Proceed / Update" : proposal.happened ? "Put it on my Actions" : "Add to my Actions"}</button>
             )}
             {["resolved", "updated", "removed", "conflict", "no-longer-queued", "target-unavailable", "target-resolved"].includes(state) && onOpenActions && (
                 <button type="button" onClick={onOpenActions} style={{ border: "1px solid rgba(255,255,255,0.22)", borderRadius: "7px", background: "transparent", color: "#e4e4e7", padding: "0.3rem 0.55rem", cursor: "pointer" }}>Open Actions</button>
             )}
         </div>
-        {queued && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "rgba(255,255,255,0.65)" }}>{proposal.happened ? "On your Actions. The next time skip writes it as done, and what follows from it." : "Queued on the Actions board. It will resolve when game time advances."}</div>}
-        {state === "conflict" && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "#fde68a" }}>This Action ID now refers to different contents. Review the Actions board before proceeding.</div>}
-        {staleTarget && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "#fde68a" }}>The referenced Action is no longer queued. Discuss a new Action if further work is needed.</div>}
+        {queued && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "rgba(255,255,255,0.65)" }}>{proposal.happened ? "On your Actions. The next time skip writes it as done, and what follows from it." : "Added to your Actions. It happens in the next time skip."}</div>}
+        {state === "conflict" && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "#fde68a" }}>This Action has changed since. Look at it in your Actions first.</div>}
+        {staleTarget && <div style={{ fontSize: "0.75rem", marginTop: "0.35rem", color: "#fde68a" }}>That Action is no longer on your list. Ask for a new one if you still want it.</div>}
         {error && <div role="alert" style={{ fontSize: "0.78rem", color: "#fca5a5", marginTop: "0.4rem" }}>{error}</div>}
         </div>
     );
@@ -939,7 +939,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         )}
         {msg.actionsSummary &&<AdvisorActionsCard items={msg.actionsSummary} onOpenActions={onOpenActions} />}
         {msg.role === "advisor" && !msg.streaming && msg.requestMode === "action" && msg.typedStatus === "declined" && (
-            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.78rem", opacity: 0.8 }}>{uiString("No Action was queued.")}</div>
+            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.78rem", opacity: 0.8 }}>{uiString("No Action was added.")}</div>
         )}
         {Array.isArray(msg.actionsProblems) && msg.actionsProblems.length > 0 && (
             <div role="alert" style={{ marginTop: "0.5rem", fontSize: "0.78rem", color: "#fca5a5" }}>Some Action proposals could not be reviewed: {msg.actionsProblems.join(" ")}</div>
@@ -1834,7 +1834,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     return next;
                 });
                 const speakerComplete = async (record) => {
-                    if (leftCampaign()) throw new Error("Campaign changed during group chat.");
+                    if (leftCampaign()) throw new Error("Another game was opened during the group chat.");
                     // Re-read the canonical roster after generation: a member may
                     // have been retired by another panel while the AI was thinking.
                     const latest = await readAdvisorMessages({ force: true });
@@ -1862,7 +1862,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                         ...(record.recordChangeId ? { recordChangeId: record.recordChangeId } : {}),
                         time: askedOn, at: new Date().toISOString(),
                     };
-                    if (leftCampaign()) throw new Error("Campaign changed before saving group reply.");
+                    if (leftCampaign()) throw new Error("Another game was opened before the reply was saved.");
                     const next = updateMessages((prev) => {
                         const rows = prev.slice();
                         const last = rows[rows.length - 1];
@@ -1881,7 +1881,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     return completed;
                 };
                 const batchComplete = async (rawRecords) => {
-                    if (leftCampaign()) throw new Error("Campaign changed during group chat.");
+                    if (leftCampaign()) throw new Error("Another game was opened during the group chat.");
                     const latest = await readAdvisorMessages({ force: true });
                     const currentGroup = advisorGroupForReply(latest, threadId);
                     const members = advisorContacts(latest);
@@ -1910,12 +1910,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     const completed = staged.map(({ projectOps, ...record }) => {
                         return { ...record, time: askedOn, at, ...(projectOps?.length ? { suggestionsNotApplied: true } : {}) };
                     });
-                    if (leftCampaign()) throw new Error("Campaign changed before saving group replies.");
+                    if (leftCampaign()) throw new Error("Another game was opened before the replies were saved.");
                     const next = updateMessages((prev) => [...prev, ...completed]);
                     // All speakers in a shared provider response are persisted
                     // together, never one at a time while validating peers.
                     if (!(await saveMessages(next, threadId))) {
-                        throw new Error("The group batch was not saved; its participation decisions cannot be treated as complete.");
+                        throw new Error("The group's replies were not saved. Try again.");
                     }
                     return completed;
                 };
@@ -2020,10 +2020,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             if (budgetProposal && !typedRequest && permitsTypedAdvisorRequest(threadId, recipient, {sharedGame:isSharedMultiplayerSession()})) {
                 try {
                     const game = await readJson(JSON_URLS.game, { force: true });
-                    if (game.gameDate !== gameDate || game.round !== gameRound || leftCampaign()) throw new Error("Campaign changed before Project approval.");
+                    if (game.gameDate !== gameDate || game.round !== gameRound || leftCampaign()) throw new Error("Another game was opened before the Project was approved.");
                     const world = await readWorldStateView({force:true});
                     const definition = await loadStatSheetDefinition();
-                    if (leftCampaign() || isSimulationBusy()) throw new Error("Campaign changed before Project approval.");
+                    if (leftCampaign() || isSimulationBusy()) throw new Error("Another game was opened before the Project was approved.");
                     budgetDraft = reviewAdvisorBudgetRecommendation(budgetProposal,{world,game,statDefinition:definition});
                 } catch(error) { budgetReviewProblem=String(error.message||error); }
             }
@@ -2223,8 +2223,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     useEffect(() => { characterRef.current = characterNow; }, [characterNow]);
     const [sceneHidden, setSceneHidden] = useState(false);
     const [ending, setEnding] = useState(null);
-    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
     const [sceneBusy, setSceneBusy] = useState("");
+    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
     const [sceneError, setSceneError] = useState("");
     const [scenePicker, setScenePicker] = useState(null);
     // The offer to carry on, on the scene screen, what a reply played in the chat after all ({ id }); null for none.
@@ -2503,7 +2503,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         try {
             assertNoTurnRunning();
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
-                throw new Error("The campaign changed before the Action could be cancelled.");
+                throw new Error("Another game was opened before the Action could be cancelled.");
             }
             const receipt = await cancelApprovedAdvisorAction({
                 threadId, messageId, proposalId,
@@ -2514,7 +2514,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 assertReady: assertNoTurnRunning,
             });
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
-                throw new Error("The campaign changed while the Action was being cancelled. Reopen the correct game.");
+                throw new Error("Another game was opened while the Action was being cancelled. Open the right one again.");
             }
             updateMessages((previous) => mergeAdvisorActionReceiptIntoView(previous, threadId, messageId, proposalId, receipt));
             logDebugEvent("advisor", "Player cancelled Advisor Action proposal " + proposalId + ".", {
@@ -2545,7 +2545,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             assertNoTurnRunning();
             const { round } = await readJson(JSON_URLS.game, { defaultValue: { round: 0 }, force: true });
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
-                throw new Error("The campaign changed before the Action could be queued.");
+                throw new Error("Another game was opened before the Action could be added.");
             }
             const receipt = await approveAdvisorAction({
                 threadId, messageId, proposalId,
@@ -2557,7 +2557,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 requestFromHost,
                 assertReady: ()=>{
                     assertNoTurnRunning();
-                    if(campaignChanged(campaignId,getLibraryState()?.activeGameId))throw new Error("The campaign changed before the Action could be queued.");
+                    if(campaignChanged(campaignId,getLibraryState()?.activeGameId))throw new Error("Another game was opened before the Action could be added.");
                 },
                 assertFiscalAvailable: async()=>{
                     const [world,game]=await Promise.all([readWorldStateView(),readJson(JSON_URLS.game,{force:true})]);
@@ -2568,7 +2568,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 },
             });
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
-                throw new Error("The campaign changed while the Action was being reviewed. Reopen the correct game.");
+                throw new Error("Another game was opened while you were looking at the Action. Open the right one again.");
             }
             updateMessages((previous) => mergeAdvisorActionReceiptIntoView(previous, threadId, messageId, proposalId, receipt));
             logDebugEvent("advisor", `Player confirmed Advisor Action proposal ${proposalId}: ${receipt.status}.`, {
@@ -2628,7 +2628,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             const playerCountry = String(game?.country || "").trim();
             const date = String(game?.gameDate || "").trim();
             const expectedGameId = String(getLibraryState()?.activeGameId || "").trim();
-            if (!playerCountry) throw new Error("No player polity is active.");
+            if (!playerCountry) throw new Error("No game is open.");
 
             if (draft.type === "table-proposal") {
                 await commitInstitutionalPlayerProposal({

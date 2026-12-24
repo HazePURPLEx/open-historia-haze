@@ -109,6 +109,7 @@
 .oh-events-filed-note { background:rgba(244,241,234,.07); color:var(--ink); font-size:.86rem; line-height:1.4; overflow-wrap:anywhere; padding:.5rem 1.1rem; }
 .oh-events-notes { color:var(--soft); display:grid; font-size:.92rem; gap:.7rem; line-height:1.45; }
 .oh-events-notes b,.oh-events-notes li > div:first-child:not(:last-child) { color:var(--ink); font-weight:600; }
+.oh-events-notes summary { cursor:pointer; min-height:2.5rem; padding:.5rem 0; }
 .oh-events-notes ul { display:grid; gap:.35rem; margin:.25rem 0 0; padding-left:1.1rem; }
 .oh-events-offer { align-items:center; background:rgba(214,165,75,.12); border:1px solid var(--gold); border-radius:12px; display:flex; flex-wrap:wrap; gap:.6rem; padding:.8rem .95rem; }
 .oh-events-offer > div { flex:1 1 14rem; min-width:0; }

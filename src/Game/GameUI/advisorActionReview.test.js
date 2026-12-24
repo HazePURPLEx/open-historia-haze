@@ -49,7 +49,7 @@ test("Proceed plans exactly one native Action with stable id and repeat is no-op
   assert.equal(second.changed, false);
   assert.deepEqual(second.next, first.next);
   assert.deepEqual(second.receipt, first.receipt);
-  assert.throws(() => planApprovedAdvisorAction([{ ...first.next[0], text: "Tampered" }], pending, normalize), /different contents/);
+  assert.throws(() => planApprovedAdvisorAction([{ ...first.next[0], text: "Tampered" }], pending, normalize), /in other words/);
 });
 
 test("one of several proposals can be queued without changing the others", () => {
@@ -71,8 +71,8 @@ test("update/remove requires an existing, pending Action; never silently inserts
   const removed = planApprovedAdvisorAction([prior], remove, normalize);
   assert.equal(removed.receipt.status, "removed");
   assert.deepEqual(removed.next, []);
-  assert.throws(() => planApprovedAdvisorAction([], remove, normalize), /missing/);
-  assert.throws(() => planApprovedAdvisorAction([{ ...prior, status: "resolved" }], edit, normalize), /no longer awaiting/);
+  assert.throws(() => planApprovedAdvisorAction([], remove, normalize), /gone or has been carried out/);
+  assert.throws(() => planApprovedAdvisorAction([{ ...prior, status: "resolved" }], edit, normalize), /gone or has been carried out/);
   assert.throws(() => planApprovedAdvisorAction([{ ...prior, unitRevert: { id: "unit" } }], remove, normalize), /Actions panel/);
 });
 
@@ -97,7 +97,7 @@ test("receipts update only the exact original message and thread", () => {
   assert.equal(changed[2], saved[2]);
   assert.equal(changed[3], saved[3]);
   assert.deepEqual(recordAdvisorActionReceipt(changed, "advisor-minister-1", messageId, p.id, receipt), changed);
-  assert.throws(() => recordAdvisorActionReceipt(changed, "advisor-minister-2", messageId, p.id, receipt), /no longer available/);
+  assert.throws(() => recordAdvisorActionReceipt(changed, "advisor-minister-2", messageId, p.id, receipt), /no longer there/);
   assert.throws(() => recordAdvisorActionReceipt(changed, "advisor-minister-1", messageId, p.id, { ...receipt, actionId: "wrong" }), /different/);
 });
 

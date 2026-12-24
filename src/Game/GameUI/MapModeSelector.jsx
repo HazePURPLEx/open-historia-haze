@@ -217,6 +217,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
       {isDiplo && <DiplomaticTooltip />}
       <div
         data-oh-over-map=""
+        data-oh-map-switch=""
         style={{
           ...dockStyle,
           position: "fixed",

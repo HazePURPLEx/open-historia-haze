@@ -109,7 +109,7 @@ test("Cancel cannot remove an already resolved, edited, missing, unit-backed or 
     assert.equal(ctx.advisor[0].actionReceipts[proposal.id].status, "queued");
   }
   ctx.setActions([]);
-  await assert.rejects(cancelApprovedAdvisorAction(ctx.api), /no longer queued/i);
+  await assert.rejects(cancelApprovedAdvisorAction(ctx.api), /no longer on your list/i);
   assert.equal(ctx.advisor[0].actionReceipts[proposal.id].status, "queued");
 });
 
@@ -118,11 +118,11 @@ test("Cancelled creates are not a loophole for forged proposals, shared-game wri
   await approveAdvisorAction(ctx.api);
   // In a shared game the queue is the host's alone: with no way to ask it, nothing is written here.
   await assert.rejects(cancelApprovedAdvisorAction({ ...ctx.api, sharedGame: true }), /shared game's queue could not be reached/i);
-  await assert.rejects(cancelApprovedAdvisorAction({ ...ctx.api, proposalId: "proposal-3" }), /missing/i);
+  await assert.rejects(cancelApprovedAdvisorAction({ ...ctx.api, proposalId: "proposal-3" }), /could not be found/i);
   const wrongThread = { ...ctx.api, threadId: "advisor-unavailable" };
   await assert.rejects(cancelApprovedAdvisorAction(wrongThread), /active domestic/i);
   const edit = actionProposalsFromReply([{ id: "existing", title: "Edit" }], messageId).proposals[0];
-  assert.throws(() => planCancelApprovedAdvisorAction(ctx.actions, edit), /newly queued/i);
+  assert.throws(() => planCancelApprovedAdvisorAction(ctx.actions, edit), /just added/i);
   assert.equal(ctx.actions.length, 1);
 });
 
@@ -141,7 +141,7 @@ test("a malformed queue and a substituted same-ID order fail closed", () => {
   assert.throws(() => planCancelApprovedAdvisorAction(null, proposal), /could not be read/);
   assert.throws(() => planApprovedAdvisorAction([
     normalize({ id: proposal.actionId, title: proposal.title, text: proposal.text, source: "player" }),
-  ], proposal, normalize), /provenance/);
+  ], proposal, normalize), /on your list already/);
   const initial = normalize({ id: proposal.actionId, title: proposal.title, text: proposal.text });
   assert.throws(() => planCancelApprovedAdvisorAction([initial, initial], proposal), /Duplicate Action IDs/);
 });
@@ -171,15 +171,15 @@ test("Edit/Remove cards are actionable only while their exact canonical target r
   }
   assert.equal(advisorActionCardState(edit, { status: "updated" }, undefined, undefined), "updated");
   assert.equal(advisorActionCardState(remove, { status: "removed" }, undefined, undefined), "removed");
-  assert.throws(() => planApprovedAdvisorAction([{ ...plannedTarget, status: "resolved" }], edit, normalize), /no longer awaiting/);
+  assert.throws(() => planApprovedAdvisorAction([{ ...plannedTarget, status: "resolved" }], edit, normalize), /gone or has been carried out/);
 });
 
 test("edit confirmation identifies the existing queued Action and cannot masquerade as a new queue", () => {
   const jsx = readFileSync(new URL("./advisor.jsx", import.meta.url), "utf8");
   assert.match(jsx, /proposal\.operation === "edit" \? "Proceed \/ Update"/);
-  assert.match(jsx, /This updates the existing queued Action/);
+  assert.match(jsx, /This changes an Action already on your list/);
   assert.match(jsx, /targetAction\.title/);
-  assert.match(jsx, /It will not create a separate Action/);
+  assert.match(jsx, /It adds no new one/);
 });
 
 test("the UI observes Edit/Remove target IDs and never exposes Proceed on unavailable targets", () => {
@@ -189,5 +189,5 @@ test("the UI observes Edit/Remove target IDs and never exposes Proceed on unavai
   assert.match(jsx, /target-unavailable/);
   assert.match(jsx, /target-resolved/);
   assert.match(jsx, /state === "proposed"/);
-  assert.match(jsx, /The referenced Action is no longer queued/);
+  assert.match(jsx, /That Action is no longer on your list/);
 });

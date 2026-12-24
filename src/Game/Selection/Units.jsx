@@ -495,7 +495,7 @@ const UnitPopup = () => {
               />
               <div style={{ display: "flex", gap: "5px", marginTop: "6px" }}>
                 <ActionButton
-                  label={requestState === "queued" ? "✓ Queued" : requestState === "sending" ? "Queueing…" : "Request orders"}
+                  label={requestState === "queued" ? "✓ Added" : requestState === "sending" ? "Adding…" : "Request orders"}
                   tone="primary"
                   disabled={requestState !== "idle" || !request.trim()}
                   onClick={sendRequest}
@@ -519,7 +519,7 @@ const UnitPopup = () => {
               )}
               {requestState === "queued" && (
                 <div style={{ marginTop: "5px", fontSize: "10px", color: "rgba(255,255,255,0.45)", textAlign: "center" }}>
-                  Added to your actions for this round.
+                  Added to your Actions.
                 </div>
               )}
             </>

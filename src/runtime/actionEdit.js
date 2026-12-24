@@ -83,7 +83,7 @@ export const rewordAction = (action, { title, text, chatStarter } = {}) => {
 //     the game has begun. `roundPhase` is the host's round's (host/round.js).
 export const ORDER_CARRIED_OUT_NOTE = "A time skip carried this order out, so it can no longer be edited.";
 export const ORDER_EDIT_TURN_NOTE = "A time skip is running. Orders can be edited once it ends.";
-export const ORDER_EDIT_ROUND_NOTE = "The round is being resolved. Orders can be edited once it lands.";
+export const ORDER_EDIT_ROUND_NOTE = "A time skip is being told. You can change your Actions once it ends.";
 
 const ROUND_PHASES_TAKING_ORDERS = new Set(["planning", "countdown", "revealing"]);
 export const roundTakesOrderChanges = (phase) => ROUND_PHASES_TAKING_ORDERS.has(clean(phase));
@@ -110,7 +110,7 @@ export const orderEditBlock = (action, { turnRunning = false, sharedGame = false
 // Each returns { next, outcome }: `next` the list to write, or null to write
 // nothing; `outcome` "" when done, or why not, in the player's words.
 const idOf = (action) => String(action?.id ?? "");
-export const ORDER_GONE_NOTE = "This order is no longer queued.";
+export const ORDER_GONE_NOTE = "This Action is no longer on your list.";
 
 // Queues `order` at the end, unless an order with its id is queued already.
 // What the player pasted from an Advisor's [EVENT SUMMARY] (the tag, then a headline, then a paragraph): something that

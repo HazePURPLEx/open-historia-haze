@@ -75,7 +75,7 @@ export const actionProposalsFromReply = (operations, messageId) => {
 // resolve between generation and the player's click.
 export const reviewAdvisorActionProposals = (operations, messageId, currentActions, { round } = {}) => {
   if (!Array.isArray(currentActions)) {
-    throw new Error("Current Actions could not be verified for Advisor proposal review.");
+    throw new Error("Your Actions could not be read, so nothing was changed.");
   }
   const { proposals, problems } = actionProposalsFromReply(operations, messageId);
   const valid = [];
@@ -94,7 +94,7 @@ export const reviewAdvisorActionProposals = (operations, messageId, currentActio
     }
     const matches = currentActions.filter((action) => action?.id === item.targetId);
     if (matches.length !== 1 || matches[0].status !== "planned") {
-      rejected.push(`Action proposal ${Number(item.id.slice("proposal-".length)) + 1} was not offered: only an existing queued Action can be edited or removed. A resolved or missing order is historical; new work requires a separate Action proposal and your approval.`);
+      rejected.push(`Action proposal ${Number(item.id.slice("proposal-".length)) + 1} was not offered: the Action it would change is no longer on your list. Ask for a new one if you still want it.`);
       continue;
     }
     valid.push(item);
@@ -141,21 +141,21 @@ export const planApprovedAdvisorAction = (actions, proposal, normalizeAction, { 
     const prior = current.find((order) => order.id === item.actionId);
     if (prior) {
       if (prior.source !== "advisor") {
-        throw new Error("An order with this proposal ID already exists with different provenance.");
+        throw new Error("An Action like this is on your list already.");
       }
       if (prior.status !== "planned") {
-        throw new Error("This Advisor Action has already been resolved and cannot be queued again.");
+        throw new Error("This Action has been carried out already.");
       }
       if (prior.title !== (item.title || item.text) || prior.text !== (item.text || item.title)
           || prior.kind !== item.kind || !sameFiscalIntent(prior.fiscalIntent,item.fiscalIntent)) {
-        throw new Error("An order with this proposal ID already exists with different contents.");
+        throw new Error("This Action is on your list already, in other words.");
       }
       return { next: current, changed: false, receipt: { status: "queued", actionId: prior.id, title: prior.title } };
     }
   } else {
     const target = current.find((order) => order.id === item.targetId);
     if (!target || target.status !== "planned") {
-      throw new Error("The referenced order is missing or no longer awaiting execution. Review the Actions board.");
+      throw new Error("That Action is gone or has been carried out. Look at your Actions.");
     }
     if(item.operation==="edit"&&target.fiscalIntent)throw new Error("Cancel this fiscal Action and propose new terms to change its approved financial limit.");
   }
@@ -172,7 +172,7 @@ export const planApprovedAdvisorAction = (actions, proposal, normalizeAction, { 
     ...(item.happened === true ? { happened: true } : {}),
   }), { repeatOf });
   if (plan.problems.length || plan.items.length !== 1) {
-    throw new Error(plan.problems.join(" ") || "The requested Action could not be queued.");
+    throw new Error(plan.problems.join(" ") || "The Action could not be added.");
   }
   if (plan.reverts.length) {
     // Deleting pending deployments is not just an Actions JSON edit: it requires
@@ -202,7 +202,7 @@ export const recordAdvisorActionReceipt = (entries, threadId, messageId, proposa
   const matching = entries.filter((entry) => entry?.role === "advisor"
     && (entry.threadId || "chief") === threadId && entry.id === messageId);
   if (matching.length !== 1 || !matching[0].actionProposals?.some((proposal) => proposal.id === proposalId)) {
-    throw new Error("The original Advisor Action proposal is no longer available.");
+    throw new Error("The Advisor's Action is no longer there. Ask for it again.");
   }
   const previous = matching[0].actionReceipts?.[proposalId];
   if (previous) {
@@ -260,24 +260,24 @@ export const advisorActionCardState = (proposal, receipt, action, targetAction) 
 export const planCancelApprovedAdvisorAction = (actions, proposal) => {
   const item = validateProposal(proposal);
   if (item.operation !== "create") {
-    throw new Error("Only a newly queued Advisor Action can be cancelled from its proposal card.");
+    throw new Error("Only an Action just added can be cancelled from here.");
   }
-  if (!Array.isArray(actions)) throw new Error("The Actions queue could not be read for cancellation.");
+  if (!Array.isArray(actions)) throw new Error("Your Actions could not be read, so nothing was cancelled.");
   const current = actions;
   const matches = current.filter((order) => order?.id === item.actionId);
-  if (matches.length === 0) throw new Error("This Action is no longer queued. Check the Actions panel.");
+  if (matches.length === 0) throw new Error("This Action is no longer on your list. Look at your Actions.");
   if (matches.length !== 1) throw new Error("Duplicate Action IDs prevent safe cancellation.");
   const order = matches[0];
-  if (order.status !== "planned") throw new Error("An already resolved Action cannot be cancelled.");
+  if (order.status !== "planned") throw new Error("This Action has been carried out, so it can't be cancelled.");
   if (!matchesProposedOrder(item, order)) {
-    throw new Error("The queued Action was changed after approval. Review it in the Actions panel.");
+    throw new Error("This Action has been changed since. Look at it in your Actions.");
   }
   if (order.unitRevert) {
     throw new Error("This Action also controls a placed unit. Remove it through the Actions panel.");
   }
   const plan = planAdvisorActionEdits(current, [{ id: item.actionId, remove: true }], () => null);
   if (plan.problems.length || plan.items.length !== 1 || plan.reverts.length) {
-    throw new Error(plan.problems.join(" ") || "The queued Action could not be safely cancelled.");
+    throw new Error(plan.problems.join(" ") || "The Action could not be cancelled.");
   }
   return {
     next: plan.next,

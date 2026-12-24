@@ -145,6 +145,21 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // The Advisor's Action cards, a skip that fails, the Events panel's notes, a country's numbers (docs/integration/plain-words/README.md).
+  {
+    id: "2026-12-plain-words",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Plainer words",
+      items: [
+        "An Action you approve is \"added to your Actions\", not \"queued\", and when one can't be added the message says what to do.",
+        "When a time skip goes wrong, it says so without the machinery.",
+        "What the game changed in a skip is told in whole sentences, and the notes meant for the AI are folded away under them.",
+        "Something you learn reads \"now knows Basic Fitness (Body)\", not \"a tier 1 advance\".",
+      ],
+    }],
+  },
   // runtime/keepLive.js, circle.js toldCircle, people.js togetherDays, ventures.js stageNow (docs/integration/long-life/README.md).
   {
     id: "2026-12-a-long-life",
@@ -206,6 +221,7 @@ const NEW_UPDATES = [
         "Your phone is the whole screen on a phone, with room for every app.",
         "The map's buttons no longer lie on top of one another, so you can get back from the World map with one press.",
         "Actions are in Plan now, and your projects are in Science.",
+        "The search on the map no longer covers the map's buttons, and puts itself away when you open something.",
       ],
     }],
   },

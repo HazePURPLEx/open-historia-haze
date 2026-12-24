@@ -80,7 +80,7 @@ const readReviewedProposal = async ({
   }
   const messages = advisorMessagesFor(saved, threadId)
     .filter((entry) => entry?.role === "advisor" && entry.id === messageId);
-  if (messages.length !== 1) throw new Error("The original Advisor reply was not found or was ambiguous.");
+  if (messages.length !== 1) throw new Error("The Advisor's reply could not be found. Ask for the Action again.");
   const message = messages[0];
   if (group) {
     const member = advisorContacts(saved).find((row) => row.id === message.speakerId);
@@ -92,7 +92,7 @@ const readReviewedProposal = async ({
   }
   const proposals = Array.isArray(message.actionProposals) ? message.actionProposals : [];
   const matches = proposals.filter((proposal) => proposal?.id === proposalId);
-  if (matches.length !== 1) throw new Error("The requested Action proposal is missing or ambiguous.");
+  if (matches.length !== 1) throw new Error("That Action could not be found in the Advisor's reply. Ask for it again.");
   // Proposal indices identify positions in the RAW model block. Malformed
   // entries can be rejected ahead of a valid one, leaving gaps. Preserve those
   // source indices across save/reload; never renumber by filtered-list position.
@@ -101,7 +101,7 @@ const readReviewedProposal = async ({
       || matches[0].actionId !== `action-${messageId}-${sourceIndex}`
       || proposals.some((candidate) => candidate !== matches[0]
         && (candidate?.id === matches[0].id || candidate?.actionId === matches[0].actionId))) {
-    throw new Error("The Advisor Action proposal does not match its original message identity.");
+    throw new Error("This Action isn't the one the Advisor's reply had. Ask for it again.");
   }
   const proposal = matches[0];
   if (group && proposal.operation !== "create" && proposal.targetId?.startsWith("action-advisor-reply-")) {
@@ -124,7 +124,7 @@ const readReviewedProposal = async ({
       ? (origin[0].speakerId || origin[0].threadId || CHIEF_ADVISOR_THREAD) : "";
     if ((!originalSpeaker || originalSpeaker !== message.speakerId)
         && !latestUserText.includes(proposal.targetId)) {
-      throw new Error("This edit targets another advisor's queued Action, or its author cannot be verified. Ask for a new proposal to revise an unqueued draft; to change this specific queued Action, identify its exact Action ID in your instruction.");
+      throw new Error("This would change an Action of another advisor's. Ask that advisor, or ask for a new Action.");
     }
   }
   return { message, proposal };
@@ -167,7 +167,7 @@ export const approveAdvisorAction = async ({
     (current) => planApprovedAdvisorAction(current, proposal, normalizeAction, { repeatOf }),
     hostRequestForProposal(proposal),
   );
-  if (!planned) throw new Error("The Action mutation did not produce an accepted result.");
+  if (!planned) throw new Error("The Action could not be added. Try again.");
   // A queue write completed (or the same deterministic Action ID already
   // exists). Only now are we allowed to stamp a receipt on the message.
   // If this save fails, a repeat can reconcile against the same Action ID.
@@ -196,7 +196,7 @@ export const cancelApprovedAdvisorAction = async ({
     threadId, messageId, proposalId, readAdvisorMessages,
   });
   if (proposal.operation !== "create") {
-    throw new Error("Only a newly queued Advisor Action can be cancelled from its proposal card.");
+    throw new Error("Only an Action just added can be cancelled from here.");
   }
   const previous = message.actionReceipts?.[proposalId];
   let alreadyCancelled = false;
@@ -208,14 +208,14 @@ export const cancelApprovedAdvisorAction = async ({
           alreadyCancelled = true;
           return null;
         }
-        throw new Error("This Action is no longer queued. Check the Actions panel.");
+        throw new Error("This Action is no longer on your list. Look at your Actions.");
       }
       return planCancelApprovedAdvisorAction(current, proposal);
     },
     hostRequestForProposal(proposal, { cancel: true }),
   );
   if (alreadyCancelled) return previous;
-  if (!planned) throw new Error("The Action cancellation did not produce an accepted result.");
+  if (!planned) throw new Error("The Action could not be cancelled. Try again.");
   // Removing the queued Action must precede recording cancellation. A failed
   // receipt write is detectable; it must not silently restore the old order.
   await mutateAdvisorState((entries) => recordAdvisorActionReceipt(

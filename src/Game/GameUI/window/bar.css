@@ -19,8 +19,10 @@
   .oh-bar .oh-bar-button { font-size: clamp(.7rem, 3.25vw, .82rem); padding: 0; }
   .oh-bar-apart { bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: .5rem; position: fixed; right: calc(.6rem + env(safe-area-inset-right, 0px)); z-index: 9991; }
   .oh-bar-apart .oh-bar-button { background: rgba(17, 22, 28, .95); border-color: rgba(244, 241, 234, .14); border-radius: 14px; box-shadow: 0 8px 22px rgba(0, 0, 0, .4); flex: none; font-family: "Figtree", "Inter", system-ui, sans-serif; font-size: .78rem; height: 3.75rem; width: 3.9rem; }
-  /* (A card of the map, along the bottom too: what stands over the map there makes way for it.) */
-  body:has(.oh-flat[data-card], [data-oh-map-sheet]) :is(.oh-bar-apart, [data-oh-over-map]) { visibility: hidden; }
+  /* (A card of the map, along the bottom too, or the events: what stands over the map there makes way for it.) */
+  body:has(.oh-flat[data-card], [data-oh-map-sheet], .oh-events-workspace[data-open=true]) :is(.oh-bar-apart, [data-oh-over-map]) { visibility: hidden; }
   .oh-bar-apart .oh-bar-button[aria-pressed=true] { background: #2c281f; border-color: #d6a54b; }
 }
+/* (The search, open, reaches as far as the switch between the maps, which makes way till it shuts.) */
+@media (max-width: 1500px) { body:has([data-oh-searching]) [data-oh-map-switch] { visibility: hidden; } }
 @media (prefers-reduced-motion: no-preference) { .oh-bar-button { transition: background .12s ease, color .12s ease; } }

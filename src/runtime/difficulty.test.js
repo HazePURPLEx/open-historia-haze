@@ -322,7 +322,7 @@ test("what the player reads where a level is chosen says what the level does", (
   const blurb = (id) => difficultyMeta(id).blurb;
   assert.equal(blurb("very-easy"), "Almost everything goes your way");
   assert.equal(blurb("easy"), "Things usually go your way");
-  assert.equal(blurb("medium"), "Neutral, realistic baseline");
+  assert.equal(blurb("medium"), "Neutral, and true to life");
   assert.equal(blurb("hard"), "Things often go against you");
   assert.equal(blurb("very-hard"), "Things usually go against you");
   assert.equal(blurb("impossible"), "Almost everything goes against you");

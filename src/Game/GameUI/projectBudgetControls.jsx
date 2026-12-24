@@ -85,10 +85,10 @@ export const ProjectBudgetReviewFacts = ({draft,currency}) => <div style={{displ
 const currentCampaign=()=>String(getLibraryState()?.activeGameId||"");
 export const commitManualBudgetAmendment = async ({draft,campaign}) => {
   const ready=()=>{
-    if(!campaign||currentCampaign()!==campaign||isSharedMultiplayerSession())throw new Error("Campaign changed before Project approval.");
+    if(!campaign||currentCampaign()!==campaign||isSharedMultiplayerSession())throw new Error("Another game was opened before the Project was approved.");
   };
   ready();
-  if(isSimulationBusy())throw new Error("Finish the current simulation before starting the Project.");
+  if(isSimulationBusy())throw new Error("Wait for the time skip to end before you start the Project.");
   await enterSimulation();
   try{
     ready();
@@ -128,10 +128,10 @@ export const ProjectBudgetEditor = ({project,displayCurrency,disabled=false,chro
     pending.current=true;setBusy(true);setError("");setReview(null);
     try{
       const campaign=currentCampaign();
-      if(!campaign||isSharedMultiplayerSession()||isSimulationBusy())throw new Error("Finish the current simulation before starting the Project.");
+      if(!campaign||isSharedMultiplayerSession()||isSimulationBusy())throw new Error("Wait for the time skip to end before you start the Project.");
       const game=await readGameData({force:true});
       const world=await readWorldState({force:true});
-      if(currentCampaign()!==campaign)throw new Error("Campaign changed before Project approval.");
+      if(currentCampaign()!==campaign)throw new Error("Another game was opened before the Project was approved.");
       const current=world.projects.find(row=>row.id===project.id);
       if(!current||JSON.stringify(current.plan)!==JSON.stringify(project.plan))throw new Error("Project changed since budget review. Review again.");
       const proposal={projectId:project.id};
@@ -140,7 +140,7 @@ export const ProjectBudgetEditor = ({project,displayCurrency,disabled=false,chro
       if(cost.trim())proposal.monthlyCost=parseProjectBudgetInput(cost,currency)/100;
       if(duration.trim())proposal.durationDays=Number(duration);
       const statDefinition=await loadStatSheetDefinition();
-      if(currentCampaign()!==campaign)throw new Error("Campaign changed before Project approval.");
+      if(currentCampaign()!==campaign)throw new Error("Another game was opened before the Project was approved.");
       const draft=prepareProjectBudgetAmendment({world,game,proposal,statDefinition});
       setReview({draft,campaign});
     }catch(error){setError(String(error.message||error));}
