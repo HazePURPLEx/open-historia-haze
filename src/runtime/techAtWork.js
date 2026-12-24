@@ -1,0 +1,114 @@
+/*! Open Historia — what his discoveries do in play © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "improving the science system … which its actually impact to the player perhaps advanced research adn tech that can effect the game"
+// (HazePURPLEx, 2026-12-24). A discovery raised its field's own bar, or a figure of the old country sheet that no war and no country
+// reads any longer: Robotics did nothing for his Workshop, Energy Weapons nothing for his soldiers, Product Manufacturing nothing for
+// his companies. Now everything he has discovered is at work in the game's own sums, for good, from the day it is found:
+//
+//   body    he heals sooner, and training does more for him
+//   mind    all he studies goes faster
+//   social  what wins people over does more: his name, his charm, his influence, whom he knows
+//   money   his companies cost less to run and grow faster
+//   craft   the Workshop builds sooner, his factories make more for less, his robots fight better
+//   shadow  suspicion is slower to rise and quicker to fall
+//   vault   all his own soldiers and robots fight better, and hold better
+//
+// How much is his field's points: the highest tier he has found there in full, each further one a quarter less than the one before, so
+// one great thing counts for more than ten small ones and nothing is ever wasted. Some technologies the scenario's tree names do one
+// thing more, by their exact names (OWN). Only good comes of any of it: nothing here is ever a cost or a penalty.
+// The game does every sum; nothing of it is told to the AI but what he has discovered, as before. Pure: reads the save as it is.
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
+const two = (value) => Math.round(value * 100) / 100;
+
+export const WORKS = Object.freeze({
+  body: { label: "His body", does: "He heals sooner, and training does more for him." },
+  mind: { label: "His mind", does: "Everything he researches and studies goes faster." },
+  social: { label: "Other people", does: "What wins people over does more: his name, charm, influence and connections rise faster." },
+  money: { label: "His companies", does: "His companies cost less to run and grow faster." },
+  craft: { label: "Making things", does: "The Workshop builds sooner, his factories make more for less, and his robots fight better." },
+  shadow: { label: "Staying hidden", does: "Suspicion rises more slowly and falls faster." },
+  vault: { label: "His soldiers", does: "All his own soldiers and robots fight and hold better." },
+});
+// The fields a tree comes with, by their names or by the stat they raise; any other makes things, unless he says otherwise (`works`).
+const BY_NAME = { body: "body", mind: "mind", social: "social", money: "money", craft: "craft", shadow: "shadow", vault: "vault" };
+const BY_STAT = { fitness: "body", health: "body", intellect: "mind", charm: "social", business: "money" };
+export const worksOf = (field) => (WORKS[field?.works] ? field.works : BY_NAME[fold(field?.name)] || BY_STAT[field?.stat] || "craft");
+
+// What one technology does besides: { key: how much more }, by its exact name in the tree. A part of 1: 0.25 is a quarter more.
+export const OWN = Object.freeze({
+  "medical skill": { healing: 0.5 }, "clinical research": { healing: 0.5 }, "peak conditioning": { training: 0.25 },
+  "media training": { social: 0.15 }, lobbying: { social: 0.2 }, "networking the elite": { social: 0.2 },
+  "running a business": { growth: 0.05 }, "team management": { growth: 0.05 }, "property empire": { costs: 0.05 }, "venture capital": { growth: 0.1 },
+  engineering: { workshop: 0.2 }, robotics: { workshop: 0.25, robots: 0.25 }, "efficient motors": { robots: 0.1 }, "product manufacturing": { making: 0.25 },
+  "digital ghost": { hidden: 0.25 }, "private intelligence network": { hidden: 0.25, soldiers: 0.1 },
+  "energy weapons": { soldiers: 0.35 }, "lattice warden armour": { holding: 0.35 }, "fusion core restoration": { making: 0.5, costs: 0.1, workshop: 0.25 },
+});
+const OWN_WORDS = {
+  healing: (v) => `heals ${pct(v)} sooner`, training: (v) => `training does ${pct(v)} more`, social: (v) => `wins people over ${pct(v)} faster`, growth: (v) => `companies grow ${pct(v)} faster`, costs: (v) => `companies cost ${pct(v)} less to run`,
+  workshop: (v) => `the Workshop is ${pct(v)} faster`, robots: (v) => `robots fight ${pct(v)} better`, making: (v) => `factories make ${pct(v)} more`, hidden: (v) => `suspicion falls ${pct(v)} faster`, soldiers: (v) => `soldiers fight ${pct(v)} better`, holding: (v) => `soldiers hold ${pct(v)} better`,
+};
+const pct = (value) => `${Math.round(value * 100)}%`;
+
+const tierOf = (value) => Math.max(1, Math.min(10, Math.round(Number(value) || 1)));
+// A field's points from its tiers: the highest in full, each after it three quarters of what the last counted for.
+export const pointsFrom = (tiers) => two([...tiers].sort((a, b) => b - a).reduce((sum, tier, at) => sum + tier * 0.75 ** at, 0));
+export const TECH_FIELDS_STAT = Object.freeze({ social: new Set(["charm", "publicprofile", "politicalinfluence", "connections", "reputation", "leadership"]), body: new Set(["fitness"]), shadow: new Set(["suspicion", "heat"]) });
+
+const foundIn = (science, date) => list(science?.discoveries).filter((one) => one?.name && !(date && one.date && String(one.date) > String(date)));
+// { points: { body … vault }, and what they come to: multipliers, 1 where he has found nothing }.
+export const techAtWork = (world, { date = "" } = {}) => {
+  const science = world?.science, fields = list(science?.settings?.fields), tiers = Object.fromEntries(Object.keys(WORKS).map((key) => [key, []])), more = {};
+  // (Only for one person's life: a country's science is its own sheet's, as it was.)
+  if (world?.person && typeof world.person === "object") for (const one of foundIn(science, date)) {
+    const tech = list(science?.tree).find((entry) => fold(entry?.name) === fold(one.name)), field = tech?.field || one.field;
+    tiers[worksOf(fields.find((entry) => fold(entry?.name) === fold(field)) || { name: field })].push(tierOf(tech?.tier ?? one.tier));
+    for (const [key, value] of Object.entries(OWN[fold(one.name)] || {})) more[key] = (more[key] || 0) + value;
+  }
+  const points = Object.fromEntries(Object.entries(tiers).map(([key, all]) => [key, pointsFrom(all)])), p = points, extra = (key) => more[key] || 0;
+  return {
+    points,
+    healing: two(1 + p.body * 0.04 + extra("healing")), training: two(1 + p.body * 0.03 + extra("training")),
+    learning: two(1 + p.mind * 0.02), social: two(1 + p.social * 0.03 + extra("social")),
+    companies: { costs: two(Math.max(0.6, 1 - p.money * 0.01 - extra("costs"))), growth: two(1 + p.money * 0.015 + extra("growth")) },
+    making: { capacity: two(1 + p.craft * 0.02 + extra("making")), cost: two(Math.max(0.6, 1 - p.craft * 0.008)) },
+    workshop: two(1 + p.craft * 0.04 + extra("workshop")),
+    hidden: two(1 + p.shadow * 0.04 + extra("hidden")),
+    soldiers: two(1 + p.vault * 0.02 + extra("soldiers")), holding: two(1 + p.vault * 0.02 + extra("holding")), robots: two(1 + p.craft * 0.015 + extra("robots")),
+  };
+};
+export const techCounts = (world) => Object.values(techAtWork(world).points).some(Boolean);
+
+// How a change of `delta` to one of his stats comes out: what wins people over, trains him or hides him does more.
+export const withTechOnStat = (world, stat, delta) => {
+  if (!Number.isFinite(delta) || !delta) return delta;
+  const key = fold(stat?.key).replace(/ /g, ""), work = techAtWork(world);
+  const by = delta > 0 && TECH_FIELDS_STAT.social.has(key) ? work.social : delta > 0 && TECH_FIELDS_STAT.body.has(key) ? work.training : TECH_FIELDS_STAT.shadow.has(key) ? (delta > 0 ? 1 / work.hidden : work.hidden) : 1;
+  return by === 1 ? delta : two(delta * by);
+};
+// Days of work in the Workshop, as they come to be: at least one.
+export const workshopDays = (world, days) => (days > 0 ? Math.max(1, Math.round(days / techAtWork(world).workshop)) : days);
+// What his companies' own boost (ventures.js companyBoost) comes to with it.
+export const withTechBoost = (boost, work) => (!work || (work.companies.costs === 1 && work.companies.growth === 1) ? boost : { ...boost, growth: boost.growth * work.companies.growth, costs: boost.costs * work.companies.costs });
+// One of his forces in a war: how much more it counts for, going forward and standing.
+export const techInWar = (work, force, holding) => (work ? (holding ? work.holding : work.soldiers) * (force?.kind === "robots" ? work.robots : 1) : 1);
+
+// --- For him to read (GameUI/science.jsx) -----------------------------------------------------------------------------------------------
+const more = (value) => Math.round((value - 1) * 100), less = (value) => Math.round((1 - value) * 100);
+// Everything it all comes to, a line each, only what is there.
+export const techTold = (world) => {
+  const w = techAtWork(world), line = (key, words) => ({ key, words });
+  return [
+    more(w.healing) > 0 && line("body", `He heals ${more(w.healing)}% sooner`), more(w.training) > 0 && line("body", `Training does ${more(w.training)}% more for him`),
+    more(w.learning) > 0 && line("mind", `Research and study go ${more(w.learning)}% faster`), more(w.social) > 0 && line("social", `His name, charm, influence and connections rise ${more(w.social)}% faster`),
+    less(w.companies.costs) > 0 && line("money", `His companies cost ${less(w.companies.costs)}% less to run`), more(w.companies.growth) > 0 && line("money", `His companies grow ${more(w.companies.growth)}% faster`),
+    more(w.making.capacity) > 0 && line("craft", `His factories make ${more(w.making.capacity)}% more`), less(w.making.cost) > 0 && line("craft", `What they make costs ${less(w.making.cost)}% less`), more(w.workshop) > 0 && line("craft", `The Workshop builds ${more(w.workshop)}% faster`), more(w.robots) > 0 && line("craft", `His robots fight ${more(w.robots)}% better`),
+    more(w.hidden) > 0 && line("shadow", `Suspicion falls ${more(w.hidden)}% faster and rises more slowly`),
+    more(w.soldiers) > 0 && line("vault", `All his soldiers fight ${more(w.soldiers)}% better`), more(w.holding) > 0 && line("vault", `They hold ground ${more(w.holding)}% better`),
+  ].filter(Boolean);
+};
+// What one technology would add, or has: its field's own work, and anything it does besides.
+export const techDoes = (science, tech) => {
+  const field = list(science?.settings?.fields).find((entry) => fold(entry?.name) === fold(tech?.field)) || { name: tech?.field }, own = Object.entries(OWN[fold(tech?.name)] || {}).map(([key, value]) => OWN_WORDS[key](value));
+  return { works: worksOf(field), label: WORKS[worksOf(field)].label, does: WORKS[worksOf(field)].does, own };
+};

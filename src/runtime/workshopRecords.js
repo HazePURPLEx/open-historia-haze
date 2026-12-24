@@ -68,12 +68,14 @@ export const buildTerms = (size, { next = false } = {}) => {
 // `quantity`: so many of one design, a squad; the parts are paid for each, and the days are one's (forty robots cost what one did:
 // found 2026-12-22). Of one he has, a quantity is that many more of it, beside it until they are done; none is its next mark,
 // which every one of a squad is given.
-export const beginBuild = (builds, { name, does = "", size = "", quantity = 0 }, date) => {
+// `faster`: how many times sooner his discoveries have it done (techAtWork.js); a day at the least.
+export const beginBuild = (builds, { name, does = "", size = "", quantity = 0, faster = 1 }, date) => {
+  const inDays = (days) => (faster > 1 && days > 0 ? Math.max(1, Math.round(days / faster)) : days);
   const had = findBuild(builds, name), many = Math.min(COUNT_MOST, Math.max(0, Math.trunc(Number(String(quantity).replace(/[,\s]/g, ""))) || 0));
   if (!oneLine(name, 80) || ["building", "broken"].includes(had?.status)) return null;
   if (had && many) {
     const { cost, days } = buildTerms(had.size);
-    const coming = { count: (had.coming?.count || 0) + many, ready: isGameDate(date) ? addGameDays(date, days) : date };
+    const coming = { count: (had.coming?.count || 0) + many, ready: isGameDate(date) ? addGameDays(date, inDays(days)) : date };
     return { build: normalizeBuild({ ...had, worker: had.worker ?? true, coming }), cost: cost * many, next: false, more: many };
   }
   const { cost: each, days } = buildTerms(had?.size || size, { next: Boolean(had) });
@@ -82,7 +84,7 @@ export const beginBuild = (builds, { name, does = "", size = "", quantity = 0 },
     ...(had || {}), name: had?.name || name, size: had?.size || size,
     does: had && does && !had.does.toLowerCase().includes(oneLine(does, 400).toLowerCase()) ? `${had.does}; ${does}` : had?.does || does,
     ...(had ? {} : { count: many || 1, ...(sizeOf(size) === "robot" || many > 1 ? { worker: true } : {}) }),
-    mark: had ? had.mark + 1 : 1, started: date, ready: isGameDate(date) ? addGameDays(date, days) : date, status: "building",
+    mark: had ? had.mark + 1 : 1, started: date, ready: isGameDate(date) ? addGameDays(date, inDays(days)) : date, status: "building",
   });
   return { build, cost, next: Boolean(had) };
 };

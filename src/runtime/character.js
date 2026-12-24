@@ -20,6 +20,7 @@ import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
+import { techAtWork } from "./techAtWork.js";
 import { withScheduleHome } from "./schedule.js";
 import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuild, keepBuilds, normalizeBuild, sizeOf as buildSizeOf } from "./workshopRecords.js";
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
@@ -1431,7 +1432,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
       if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
-      const begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0 }, date);
+      const begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, faster: techAtWork(engineWorld).workshop }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
       if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
       const holder = holderOfLine(), many = begun.more || countOf(begun.build);
@@ -1456,7 +1457,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (target) { c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => injury !== target) } }; notes.push(`${target.what} healed`); }
         continue;
       }
-      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: healedBy(c, dateFrom(fields.heals, date), parseLooseDate(fields.since, date) || date), notes: oneLine(fields.notes, 300) };
+      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: healedBy(c, dateFrom(fields.heals, date), parseLooseDate(fields.since, date) || date, techAtWork(engineWorld).healing), notes: oneLine(fields.notes, 300) };
       const at = target ? c.health.injuries.indexOf(target) : -1;
       const injuries = at < 0 ? [...c.health.injuries, record] : c.health.injuries.map((injury, index) => (index === at ? { ...injury, ...Object.fromEntries(Object.entries(record).filter(([key, value]) => value && key !== "since" && key !== "what")) } : injury));
       c = { ...c, health: { ...c.health, injuries } };
@@ -2566,9 +2567,9 @@ export const withoutCharacterRecord = (character, collection, id) => {
 };
 // A healing power of his ("healing ×20", powerEffects.js): an injury gone that many times sooner, at least a day; one
 // with no date given, in two days.
-const healedBy = (c, heals, since) => {
-  const faster = powerEffectsOf(c).healing;
-  if (!(faster > 1) || !isGameDate(since)) return heals;
+const healedBy = (c, heals, since, found = 1) => {
+  const power = powerEffectsOf(c).healing, faster = power * found;
+  if (!(faster > 1) || !isGameDate(since) || (!isGameDate(heals) && !(power > 1))) return heals;
   const days = isGameDate(heals) ? Math.max(1, Math.ceil(diffGameDays(since, heals) / faster)) : 2;
   return addDays(since, days) || heals;
 };
