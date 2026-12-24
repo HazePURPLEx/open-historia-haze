@@ -428,7 +428,8 @@ test("6.0 actual workshop power, budget, project and charge survive reload",comb
   assert.equal(fortuneOf(x.world,"P1"),2490,reply);
   const built=x.world.character.builds.find(b=>b.name==="Pip");
   assert.equal(built.status,"building");
-  assert.equal(built.ready,"2016-01-03");
+  // (Two days as a rule: a day, with the engineering and robotics he starts out knowing: runtime/techAtWork.js.)
+  assert.equal(built.ready,"2016-01-02");
   for (const missing of [false,true]) {
     const y=route();y.world=reload(original);y.answer=x.answer;
     if (missing) y.world.character.powers=[];

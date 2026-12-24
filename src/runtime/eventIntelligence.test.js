@@ -61,7 +61,8 @@ test("the skip is told the firm's people and what the game settles, on their dat
   assert.match(told, /Helena Brandt \(CEO\)/);
   assert.match(told, /ATLAS \(advanced AI\)/);
   assert.match(told, /2016-01-15: Helena Brandt \(CEO\) approved the launch/);
-  assert.match(told, /5 production runs, 1,900 units delivered/);
+  // (A tenth more than the 1,900 of a man who has discovered nothing: techAtWork.js.)
+  assert.match(told, /5 production runs, 2,090 units delivered/);
   assert.match(told, /never write business update lines for these firms/);
   // What it was told is what then happens: the same account at the end, to the penny.
   const settled = sixMonths(world);
@@ -74,7 +75,7 @@ test("the skip is told the firm's people and what the game settles, on their dat
   // A later segment of a long skip is told its own days only.
   const second = firmsForecastText(world, { origin: FROM, from: "2016-04-01", to: TO });
   assert.doesNotMatch(second, /approved the launch/);
-  assert.match(second, /3 production runs, 1,140 units delivered/);
+  assert.match(second, /3 production runs, 1,254 units delivered/);
 });
 
 test("the skip is never asked to open or pay a business an engine runs, and a story line cannot", async () => {
