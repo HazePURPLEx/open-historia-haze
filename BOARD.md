@@ -54,7 +54,7 @@
 
 | | |
 |---|---|
-| **Pushing to the trunk now** | nobody |
+| **Pushing to the trunk now** | Claude A: `fix/map-stays`, trying it |
 | **Who pushes** | Claude A only |
 | **Last known head** | see `git ls-remote origin fix-advisor-integration` |
 
