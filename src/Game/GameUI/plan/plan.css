@@ -81,3 +81,6 @@
   .oh-order-row > .oh-plan-press { grid-column: 2; gap: 0 1.6rem; }
   .oh-acts :is(.oh-order-row, .oh-acts-idea) .oh-win-quiet { min-height: 2.75rem; }
 }
+/* His word. */
+.oh-plan .oh-plan-word + .oh-plan-word { border-top: 1px solid var(--line); }
+.oh-plan .oh-plan-word { font-size: .95rem; padding: .5rem 0; }

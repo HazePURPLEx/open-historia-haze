@@ -17,6 +17,7 @@ import { afresh } from "../window/trail.js";
 import { ActionsPage } from "./ActionsPage.jsx";
 import { ComingUp } from "./ComingUp.jsx";
 import { WeekPage } from "./WeekPage.jsx";
+import { YourWord } from "./YourWord.jsx";
 import { PLAN_TABS, onWantedPlan, takeWantedPlan } from "./plan.js";
 import "./plan.css";
 
@@ -37,6 +38,7 @@ export function PlanScreen({ onOpenAdvisor, onClose }) {
     {tab === "week" && <WeekPage key={offset} game={game} locked={locked} offset={offset} asked={asked} onAsked={setAsked} />}
     {tab === "actions" && <ActionsPanel isOpen onOpenAdvisor={onOpenAdvisor} onClose={onClose} Page={ActionsPage} />}
     {tab === "promised" && <div className="oh-plan-parts">
+      <YourWord game={game} />
       <StandingOrders game={game} locked={locked} />
       <section aria-label="What you've settled"><small>What you've settled</small><DecisionsTab game={game} locked={locked} /></section>
       <section aria-label="Still open in your life"><small>Still open in your life</small><StorylinesTab game={game} locked={locked} /></section>
