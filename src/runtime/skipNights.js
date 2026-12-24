@@ -11,7 +11,7 @@
 // beside what the scenes and the arrangements logged. Marked as an arrangement's night is, so his stage, which goes by
 // the scenes he played (household.js scenesByPartner), never moves by it. Pure.
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { applyOps, FROM_SKIP, keepsHousehold, normalizeHousehold } from "./household.js";
+import { applyOps, FROM_SKIP, keepsHousehold, nightWith, normalizeHousehold } from "./household.js";
 import { lineBody, wordLine } from "./recordLine.js";
 import { sceneGate } from "./sceneGate.js";
 
@@ -53,15 +53,18 @@ export const withSkipNights = (world, lines, { from = "", to = "" } = {}) => {
   const may = new Map(nightsMayBeWith(world, { date: to }).map((name) => [fold(name), name]));
   let household = normalizeHousehold(world.household);
   const nights = [];
-  for (const { name: written, dates } of said) {
-    const name = may.get(fold(written));
-    if (!name) continue;
+  // (One line for two of them, "Ava and Mia", is a night they shared: it was nobody's, and lost.)
+  const each = said.flatMap(({ name: written, dates }) => {
+    const names = may.has(fold(written)) ? [may.get(fold(written))] : [...new Set(nightWith(written).map((one) => may.get(fold(one))).filter(Boolean))];
+    return names.map((name) => ({ name, dates, others: names.filter((other) => other !== name) }));
+  });
+  for (const { name, dates, others } of each) {
     for (const date of [...new Set(dates)]) {
       // (The day it lands on is his to play.)
       if (diffGameDays(from, date) < 0 || diffGameDays(date, to) <= 0) continue;
-      const had = household.log.nights.some((night) => night.date === date && [night.name, ...list(night.with)].some((who) => fold(who) === fold(name)));
+      const had = household.log.nights.some((night) => night.date === date && fold(night.name) === fold(name) || (!others.length && list(night.with).some((who) => fold(who) === fold(name))));
       if (had || !sceneGate(world, [name], { date }).ok) continue;
-      const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP } }], { date });
+      const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP, ...(others.length ? { with: others } : {}) } }], { date });
       if (!done.changed) continue;
       household = done.household;
       nights.push({ name, date });

@@ -13,6 +13,7 @@
 //
 // Pure.
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { FROM_SKIP } from "./household.js";
 
 export const KEPT_DAYS = 92;
 const DEEDS_KEPT = 6;
@@ -40,7 +41,8 @@ const tidyNights = (household, old) => {
   const nights = list(household?.log?.nights);
   const gone = nights.filter((night) => night.arrangement && !night.report && old(night));
   if (!gone.length) return household;
-  const key = (night) => `${night.date}|${night.arrangement}|${[night.name, ...list(night.with)].map((name) => String(name).toLowerCase()).sort().join("+")}`;
+  // (As household.js nightsOf counts them: an arrangement's day is one night, however many share it; one a skip told, by who was there.)
+  const key = (night) => `${night.date}|${night.arrangement}|${night.arrangement === FROM_SKIP ? [night.name, ...list(night.with)].map((name) => String(name).toLowerCase()).sort().join("+") : ""}`;
   const fold = (name) => String(name ?? "").trim().toLowerCase();
   const by = new Map();
   for (const night of gone) by.set(fold(night.name), (by.get(fold(night.name)) || 0) + 1);
