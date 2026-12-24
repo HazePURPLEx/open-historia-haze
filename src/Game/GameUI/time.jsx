@@ -59,7 +59,7 @@ import { isAuthoredEvent } from "../../runtime/translationRules.js";
 import { normalizeEventQuote } from "../../runtime/eventQuote.js";
 import { playerFacingJumpError } from "./jumpErrorCopy.js";
 import { Link } from "./window/Link.jsx";
-import { goTo, standAt, useWayBack } from "./window/trail.js";
+import { afresh, goTo, standAt, useWayBack } from "./window/trail.js";
 import { filedFateLabel, normalizeFiledEvents } from "../../runtime/filedEvents.js";
 import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { isMainMenuOpen, useMainMenuOpen } from "./libraryBar";
@@ -317,7 +317,10 @@ const formatRange = (fromDate, toDate) => {
         return formatDate(fromDate);
     }
 
-    return `${formatDate(fromDate)} to ${formatDate(toDate)}`;
+    // "1 to 7 Jan 2016", "28 Dec 2015 to 1 Jan 2016": what the two share is said once.
+    const [year, month] = [/^(-?\d+)-(\d{2})-\d{2}$/.exec(fromDate), /^(-?\d+)-(\d{2})-\d{2}$/.exec(toDate)].map((parts) => parts?.slice(1) ?? []).reduce((a, b) => [a[0] && a[0] === b[0], a[1] === b[1]]);
+    const start = year ? formatDate(fromDate, month ? "D" : "D MMM") : formatDate(fromDate);
+    return `${start} to ${formatDate(toDate)}`;
 };
 
 // A unit an operation names by id only, by the name the map has for it.
@@ -2168,6 +2171,8 @@ const TimelineHistoryPanel = ({
     }, [markedEventId]);
 
     const back = useWayBack(isOpen ? { screen: "events", event: focusId || visibleEvents[0]?.id || "", said: "Events" } : null);
+    // (Opened from the bar after a name in them led him off: no Back from the events to the events.)
+    useEffect(() => { if (isOpen) afresh("events"); }, [isOpen]);
     const changedCard = !live && !hasMoreEvents && !archiveMode ? <WhatChanged parts={changed} /> : null;
 
     return (

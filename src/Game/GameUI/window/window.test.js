@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LATER_YEARS } from "../../../runtime/laterYears.js";
 import { LINK_KINDS, spotOf } from "./spots.js";
-import { goBack, goTo, leave, setDoors, standAt, whereHeIs } from "./trail.js";
+import { afresh, goBack, goTo, leave, setDoors, standAt, whereHeIs } from "./trail.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const world = {
@@ -56,6 +56,9 @@ test("Back goes where he pressed the name, as far back as he came, and what he o
   // The same place again is no step.
   const steps = whereHeIs().behind.length; goTo({ ...france, tab: "wars" });
   assert.equal(whereHeIs().behind.length, steps);
+  // From a list to somebody in it, and then another page of the menu: Back is where he was before that window.
+  goTo({ screen: "circle", tab: "all", said: "People" }); goTo(maya); assert.equal(whereHeIs().behind.at(-1).said, "People");
+  afresh("circle"); assert.equal(whereHeIs().behind.at(-1).screen, "power"); goBack();
   // Shut by himself, or another opened from the bar.
   leave("power"); assert.deepEqual([whereHeIs().now, whereHeIs().behind], [null, []]);
   goTo(maya); standAt(france); assert.deepEqual(whereHeIs().behind, []);

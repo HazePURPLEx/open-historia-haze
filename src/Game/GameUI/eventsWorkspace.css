@@ -154,6 +154,8 @@
   .oh-events-on { bottom:-1rem; margin:0 -.8rem -1rem; padding:.7rem .8rem; }
   .oh-events-leads > div:not(.oh-events-impact),.oh-events-impact > div { grid-template-columns:5.6rem minmax(0,1fr); }
   .oh-events-history-switch { margin-left:0; text-align:left; }
+  .oh-events-filters { flex-wrap:nowrap; margin-inline:-.8rem; overflow-x:auto; padding-inline:.8rem; scrollbar-width:none; }
+  .oh-events-filters > * { flex:none; }
 }
 @media(max-height:480px) {
   .oh-events-workspace { height:calc(var(--oh-app-height,100vh) - 6rem - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px)) !important; }
@@ -167,6 +169,7 @@
 }
 @media(pointer:coarse) {
   .oh-events-workspace :is(button,input,select):not(.oh-link) { min-height:44px; }
+  .oh-events-workspace .oh-events-changed .oh-win-quiet { min-height:44px; }
   .oh-events-turn button { width:44px; }
   .oh-events-polity-flag { height:1.05rem; width:1.45rem; }
 }

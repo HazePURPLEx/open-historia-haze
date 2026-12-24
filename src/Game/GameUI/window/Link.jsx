@@ -7,6 +7,8 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import "./openSpot.js";
 import { spotOf } from "./spots.js";
 import { goTo } from "./trail.js";
+// (The window's look stands on Politics' and after it, whichever of them is asked for first.)
+import "../politics/politics.css";
 import "./window.css";
 
 const dateOf = (game) => String(game?.gameDate ?? "");
