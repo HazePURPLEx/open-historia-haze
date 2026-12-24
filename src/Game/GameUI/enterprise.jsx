@@ -162,9 +162,9 @@ export function SharesPanel({game,locked,fmt}) {
   const wealth=portfolio(world,player,date);
   const privateFirm=e?.privateHoldings?.[0]||privateIssuer();
   return <fieldset className="companyDesk" disabled={locked||busy}>
-    <p>Net worth {money(wealth.total)} · External shares {money(wealth.external)}</p>
+    <p>Worth in all {money(wealth.total)} · Your shares {money(wealth.external)}</p>
     <div role="status">{message}</div>
-    <details><summary>Simulated shares · Personal cash {money(Math.round(fortuneOf(world,player)*100))}</summary>
+    <details><summary>Trade by hand · In your bank {money(Math.round(fortuneOf(world,player)*100))}</summary>
       {(e?.market.length?e.market:marketAt(date)).map(m=><article key={m.id}>
         <header><strong>{m.name}</strong><span>{money(m.price)} · {dayOf(m.date)}</span></header>
         <p>{m.units} shares · Value {money(holdingValue(m))} · Cost {money(m.basis)}</p>

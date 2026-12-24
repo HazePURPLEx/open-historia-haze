@@ -31,7 +31,7 @@ const open=()=>act(skip(found(),0,14),14,"launch");
 const order=(w,units=440,terms=30)=>act(w,14,"order",{units,terms,price:1000000});
 test("atomic formation, founder identity, replay and explicit launch",()=>{
   const poor=initial(100);
-  assert.throws(()=>found(poor),/Insufficient/);
+  assert.throws(()=>found(poor),/That costs 2,000,000, and you have 100/);
   assert.deepEqual(poor,initial(100));
   const w=found();
   assert.equal(found(w),w);

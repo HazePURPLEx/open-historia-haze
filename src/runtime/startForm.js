@@ -172,9 +172,11 @@ export const startFormMessage = (form, values) => [
   ...form.fields.map((field) => {
     const value = line(values?.[field.id], 600);
     if (!value) return "";
-    if (field.kind === "date") return `${field.label}: ${shownDate(value)}`;
-    if (field.kind === "choice") return `${field.label}: ${field.options.find((option) => option.value === value)?.label || value}`;
-    return `${field.label}: ${value}`;
+    // (A question has its own mark: "How strong are you?:" had two.)
+    const asked = /\?$/.test(field.label) ? field.label : `${field.label}:`;
+    if (field.kind === "date") return `${asked} ${shownDate(value)}`;
+    if (field.kind === "choice") return `${asked} ${field.options.find((option) => option.value === value)?.label || value}`;
+    return `${asked} ${value}`;
   }),
 ].filter(Boolean).join("\n");
 
