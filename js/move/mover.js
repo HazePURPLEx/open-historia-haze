@@ -8,6 +8,7 @@ import { ACTS, LINKS, PARTS } from "./lists.js";
 import { READY_DO, edgeOf, moveBody, prepare, turnBody } from "./ready.js";
 import { compile, blendInto } from "./play.js";
 import { faceOf } from "./face.js";
+import { buildStart } from "./starts.js";
 
 const WHO = ["him", "her"], a = v3(), b = v3(), c = v3(), nameOf = { him: "he", her: "she" }, them = { him: "him", her: "her" };
 const TURNS = { body: { yaw: YAW }, hips: { yaw: YAW, lean: LEAN, tilt: TILT, roll: ROLL }, chest: { turn: CT, lean: CL, side: CS }, head: { turn: NT, nod: NN, tilt: NK }, face: { turn: NT, nod: NN } };
@@ -93,6 +94,8 @@ export const createMover = ({ ground = () => 0, places = [] } = {}) => {
     // `spot`: one of places' spots, or its id.
     place: (who, where) => { const s = typeof where === "object" && where ? where : placesNow().flatMap((p) => p.spots || []).find((q) => q.id === where); if (!s?.at) return shown(); const list = who === "both" ? WHO : [WHO[whoOf(who)]], yaw = s.yaw || 0, r = yaw * RAD; return change((p) => { if (who === "both") { p.links = p.links.filter((l) => l.own); } list.forEach((w, n) => { const q = p[w], i = whoOf(w), side = who === "both" ? (n ? 1 : -1) : 0, wide = s.kind === "seat" ? .33 : s.kind === "lie" ? .3 : .4, f = s.kind === "stand" || s.kind === "lean" ? 0 : 0; const [x, z] = coupleOf(p.both, s.at[0] + Math.cos(r) * side * wide + Math.sin(r) * f, s.at[2] - Math.sin(r) * side * wide + Math.cos(r) * f); turnBody(q, yaw - p.both.yaw - q.hips.yaw); moveBody(q, x - q.hips.x, z - q.hips.z); const ctx = { pose: p, who: w, body: pair.b[i], ground: G }; if (s.kind === "seat") READY_DO.sit(ctx); else if (s.kind === "lie") READY_DO.lieback(ctx); else READY_DO.stand(ctx); }); if (who === "both" && s.kind === "stand") for (const w of WHO) READY_DO.faceother({ pose: p, who: w }); if (who === "both" && s.kind === "seat") for (const w of WHO) READY_DO.sitturned({ pose: p, who: w, body: pair.b[whoOf(w)], ground: G }); }, { step: false, rounds: 2 }); },
 
+    // One of the STARTS, made for the two as they are now and the furniture as it stands. `place`: whose room, if it isn't said, the one shown.
+    start: (key, { place = null } = {}) => { const was = copyPose(now), all = placesNow(), room = (place && all.find((p) => p.id === place)) || all[0], spots = room?.spots || [], seats = spots.filter((s) => s.kind === "seat"), seat = seats.find((s) => /sofa.*middle|sofa$/.test(s.id)) || seats.find((s) => /sofa/.test(s.id)) || null, mid = spots.find((s) => s.kind === "stand") || null, a = buildStart(api, key, { seat, floor: mid ? [mid.at[0], mid.at[2]] : [0, .3], ...(room ? { place: room.id } : {}) }); now = was; load(now); solve({ step: false }); return a; },
     // ── playing ──
     compile: (animation) => compile(pair, people, mendAnimation(animation), { ground: G, onShow: () => { dirty = true; } }),
     blend: (from, animation, seconds = .8) => blendInto(pair, people, from, animation?.sample ? animation : api.compile(animation), seconds, { ground: G }),
