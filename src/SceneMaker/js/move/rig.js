@@ -22,7 +22,7 @@ const STEP = SHARE.map((v, i) => v - (SHARE[i - 1] || 0)), NSTEP = NSHARE.map((v
 
 // Fingers: [how far the knuckles bend, how far the next joint does, how straight the first finger stays, spread, the thumb], in degrees from a
 // hand held quite flat (the third 0..1; the thumb from how it hangs by itself).
-export const HANDS = { relaxed: [17, 21, .22, 1, 2], flat: [7, 9, .1, 1.5, -14], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [11, 13, .15, 4, 0], clasp: [54, 58, 0, -1, 20], laced: [56, 46, 0, 4, 12], cup: [12, 14, 0, 4, -54] };
+export const HANDS = { relaxed: [23, 30, .25, .6, 6], flat: [7, 9, .1, 1.5, -14], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [13, 15, .15, 1.5, 0], clasp: [54, 58, 0, -1, 20], laced: [56, 46, 0, 4, 12], cup: [12, 14, 0, 2, -54] };
 
 const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), qa = q4(), qb = q4(), qc = q4(), qd = q4(), qe = q4(), Y = v3(0, 1, 0), X = v3(1, 0, 0), Z = v3(0, 0, 1), DOWN = v3(0, -1, 0);
 
@@ -136,7 +136,8 @@ export class Body {
   leg(k, knee = this.x[LEG[k] + KNEE]) {
     const l = this.l[k], { P, Q, x } = this, i = LEG[k], [t1, t2, s1, s2, ft, toe] = l.ids, S = this.hipJ[k], y = x[i + FY], dir = turn(qb, Y, x[i + FDIR]); let lift = x[i + LIFT];
     set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * .9965, over = hinge(d0 - most, .006); if (over > 0 && bears > 0) lift = Math.max(lift, 0) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
-    a1[1] = y + mix(.052, l.high, bears);
+    // (Legs out along the floor lie on the backs of the heels, whatever is worn on them; on a side, on the edge of the foot.)
+    let lies = .052; if (bears < 1 && this.cover) { a1[1] = y + .06; sub(a2, a1, S); norm(a2, a2); set(a4, 0, .38, 1); spin(a3, Q[0], a4); square(a3, a3, a2); lies = mix(.052, Math.max(.052, this.cover.shoe[3] * .92 + l.high * .38 + .004), soft(a3[1] * 1.3)); } a1[1] = y + mix(lies, l.high, bears);
     if (Math.abs(lift) > 1e-4) { const pivot = lift > 0 ? l.ball : l.heel; qx(qa, dir, lift); spin(a3, dir, pivot); add(a3, a3, a1); spin(a4, qa, pivot); sub(a1, a3, a4); } else qput(qa, dir);
     sub(a2, a1, S); const d = Math.max(len(a2), 1e-5), w = norm(a2, a2), L = clamp(ease(d, l.len * .992, l.len * .9998), Math.abs(l.a - l.b) + .03, l.len * .9995); this.legReach[k] = d / l.len;
     // The knee points between where the hips and where the foot are going, and never flips over when they disagree.

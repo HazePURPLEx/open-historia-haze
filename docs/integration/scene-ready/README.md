@@ -56,3 +56,10 @@ draws nothing while nothing moves or the screen is hidden, and gives everything 
 
 Eight tests of its own; 107 in the files a scene touches. Looked at on a computer and a phone in a page that holds only this screen.
 **Not done:** the full suite, the whole game built and played, the real AI.
+
+## 24 December, afternoon
+
+A scene with several women shows all of them (`othersFor`, runtime/sceneMoves.js; `joinedBy`, SceneMaker/js/page/others.js): they take the places a move has for more women, and whoever is left stands near by. Somebody he has made for her name is who is shown; the rest get an ordinary look each. Played in a build with three women; his own save and AI not tried.
+
+![Everybody in the room](everybody-in-the-room.jpg)
+![The new hair, and Copy a colour](new-hair.jpg)

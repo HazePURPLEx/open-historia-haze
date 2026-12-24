@@ -6,6 +6,8 @@ import { PeopleSkeleton } from "./skeleton.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, skirtShadow, shadowMaterials, picture, flat, FABRICS } from "./materials.js";
 import { glasses, earrings } from "./extras.js";
 import { createPress, pressOn } from "../move/press.js";
+import { drape } from "./drape.js";
+import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS } from "./names.js";
 export { SHAPES, WARDROBE, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, DEFAULT_LOOK } from "./names.js";
 
@@ -86,7 +88,8 @@ class Person {
   setShape(shape = {}) {
     const f = this.figure; f.set(shape); this.shape = { ...shape };
     for (const m of [this.head, this.body, this.lashes]) this.#fill(m, f.pos, f.nor);
-    for (const w of Object.values(this.worn)) this.#fit(w);
+    for (const w of Object.values(this.worn)) if (!w.hair) this.#fit(w); else w.lies = null;
+    this.#drape();
     if (this.worn.top && this.worn.bottom?.lap) this.worn.top.mat.userData.u.cutY.value = this.#waist(this.worn.bottom);
     const w = f.want, lean = 1 - .55 * Math.max(0, w.weight) - .6 * Math.max(0, w.stomach);
     this.bodySkin.userData.u.muscle.value.set(Math.max(0, (.42 + .75 * w.muscle) * lean + (this.who === "her" ? -.10 : 0)), Math.max(0, Math.min(1.35, (.18 + 1.05 * w.abs + .28 * w.muscle) * lean + (this.who === "her" ? -.08 : 0))));
@@ -98,6 +101,7 @@ class Person {
     });
     this.eyeL.position.fromArray(f.eyes.left); this.eyeR.position.fromArray(f.eyes.right); this.eyeL.scale.setScalar(f.eyeSize.left * .985); this.eyeR.scale.setScalar(f.eyeSize.right * .985);
     if (this.extras?.length) this.#extras();
+    if (this.look) this.#strips();
     this.version++;
   }
   #fill(m, pos, nor) { const g = m.geometry; spread(pos, m.V, 3, g.attributes.position.array); spread(nor, m.V, 3, g.attributes.normal.array); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
@@ -109,21 +113,22 @@ class Person {
 
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
   setLook(look) {
+    if (look?.hair === "long") look = { ...look, hair: "wavy" };   // (a style from before)
     const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours }, show: { ...look?.show } };
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.skin.userData.u.makeup.value = Math.min(1, Math.max(0, +L.makeup || 0)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
     const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, shoes: L.wear.shoes, necklace: L.wear.necklace === "chain" ? "necklace" : "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then((g) => [slot, key, g]).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     return this.settled = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then((got) => {
-      if (this.gone || this.turn !== turn) return this.settled;
+      if (this.gone) return; if (this.turn !== turn) return this.settled;
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
         this.#off(slot); if (g) this.#on(slot, key, g);
       }
-      this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .95; // soles lift the whole person; the floor stays where it is
+      this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0; if (lift !== (this.figure.lift ?? 0)) { this.figure.lift = lift; this.setShape(this.shape); }
-      this.#colour(); this.#seen(); this.#cover(); this.#extras();
+      this.#drape(); this.#colour(); this.#seen(); this.#cover(); this.#extras();
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
     });
   }
@@ -135,6 +140,12 @@ class Person {
     geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(d.si, 4)); geo.setAttribute("skinWeight", attr(d.sw, 4, true));
     const mat = pressOn(hairMaterial(this.lib.strips), this.press, "hair"), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade;
     const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#fit(w);
+  }
+  /** Hair is laid on the head and then, below the neck, on the body and on what is worn. */
+  #drape() {
+    const h = this.worn.hair, f = this.figure; if (!h) return; const on = [this.worn.top, this.worn.onepiece, this.worn.under].filter((w) => w?.pos), now = [h.key, ...on.map((w) => w.key)].join(); if (h.lies === now) return;
+    this.#fit(h); drape(h.mesh.geometry.attributes.position.array, [{ pos: f.pos, nor: f.nor }, ...on], f.joints[f.meta.bones.indexOf("neck01") * 6 + 1] + .04, h.rests ??= new Float32Array(h.data.pos.length / 3)); h.lies = now;
+    const a = h.mesh.geometry.attributes.ha; for (let i = 0; i < h.rests.length; i++) a.array[i * 4] = Math.round(h.data.ha[i * 4] * (1 - .92 * h.rests[i])); a.needsUpdate = true;   // (what rests on her does not swing into her)
   }
   /** Glasses and earrings sit on the head and are cut to the face it has now. */
   #extras() {
@@ -169,7 +180,20 @@ class Person {
     for (const [slot, w] of Object.entries(this.worn)) {
       if (w.metal) continue; const u = w.mat.userData.u, m = w.data.meta;
       if (slot === "hair") { u.tint.value.set(hexOf(HAIR_COLOURS, hairColour, d.hairColour)); continue; }
-      u.tint.value.set(hexOf(COLOURS, colours[slot], d.colours[slot])); u.tint2.value.set(colours[slot + "2"] ? hexOf(COLOURS, colours[slot + "2"], "white") : m.trim ?? "#e9e5dc"); u.tint3.value.set(m.hard ?? "#d8d2c4");
+      u.tint.value.set(hexOf(COLOURS, colours[slot], d.colours[slot])); u.tint2.value.set(colours[slot + "2"] ? hexOf(COLOURS, colours[slot + "2"], "white") : m.trim ?? "#e9e5dc"); u.tint3.value.set(colours[slot + "3"] ? hexOf(COLOURS, colours[slot + "3"], "white") : m.hard ?? "#d8d2c4");
+    }
+    this.#strips();
+  }
+  /** Bands of another colour on clothes and skin, and streaks in the hair (look.strips, see strips.js). */
+  #strips() {
+    const all = mendStrips(this.look.strips), names = this.figure.data.meta.bones, limbs = (m, whole) => { const g = m.geometry, a = g.attributes; if (!a.limbs) g.setAttribute("limbs", attr(limbsOf(names, a.skinIndex.array, a.skinWeight.array, whole), 4, true)); };
+    if (!this.bands) { this.bands = newBands(); for (const m of [this.skin, this.bodySkin]) bandsOn(m, ["tone"], this.bands); limbs(this.head); limbs(this.body); }
+    this.bands.stripN.value = packBands(this.rest, all.skin, this.bands.stripU.value);
+    for (const [slot, w] of Object.entries(this.worn)) {
+      if (w.metal) continue; const list = all[slot], g = w.mesh.geometry;
+      if (w.hair) { for (const m of this.meshes) if (m.geometry === g) dyeOn(m.material); const now = JSON.stringify(list ?? ""); if ((w.dyed ?? '""') === now) continue; w.dyed = now; const dye = dyeOf(w.data, list), a = g.attributes.dye; if (!a) g.setAttribute("dye", attr(dye, 4, true)); else { if (dye) a.array.set(dye); else a.array.fill(0); a.needsUpdate = true; } continue; }
+      if (!w.bands) { w.bands = newBands(); bandsOn(w.mat, ["tint", "tint2"], w.bands); } if (list) limbs(w.mesh, slot !== "shoes" && (slot !== "bottom" || /skirt/.test(w.key)));
+      w.bands.stripN.value = packBands(this.rest, list, w.bands.stripU.value);
     }
   }
   /** How much of a garment is seen, 0..1 (look.show, "all clothes to have a visibility from 0 to 100"): what is seen through is no cover, so the skin and the

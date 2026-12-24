@@ -24,7 +24,7 @@ import { comfortChoice, SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../r
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { madeFor, moveFor, movesFrom, saidFor, showsThem, shownWith } from "../../runtime/sceneMoves.js";
+import { madeFor, moveFor, movesFrom, othersFor, saidFor, showsThem, shownWith } from "../../runtime/sceneMoves.js";
 import { SceneMakerWindow, SceneStage } from "./sceneStage.jsx";
 import { HIM, LIBIDO_STEPS, contextChoices, driveOfScene, lastTimeOf, libidoOf, libidoStep, tiredWord, wantWord, withLibido, youWantWord, withoutLibido } from "../../runtime/sceneDrive.js";
 
@@ -358,7 +358,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
     if (own) play(own); else send(input);
     setInput("");
   };
-  const him = madeFor(made, player, "him"), her = madeFor(made, herName, "her"), now = moves.find((move) => move.id === showing) || null;
+  const him = madeFor(made, player, "him"), her = madeFor(made, group ? women[0].name : herName, "her"), others = group ? othersFor(made, women.slice(1).map((woman) => woman.name)) : [], now = moves.find((move) => move.id === showing) || null;
   const still = reduceMotionEnabled();
   const waiting = Boolean(run.waiting);
   const parts = [["positions", "Change position", bedroom.practices.length > 0 || bedroom.body], ["powers", "Powers and voices", hasSettings || voices.length || withMirrors.length], ["her", "Ask, give and bet", !waiting && (gifts.length || asks.length || (bedroom.body && herName))]].filter(([, , there]) => there), part = parts.some(([key]) => key === tab) ? tab : parts[0]?.[0] || "";
@@ -407,7 +407,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 
         <div className="oh-scene-body">
           <section className="oh-scene-main" aria-label="The scene">
-            {moves.length ? <SceneStage move={now ? { key: now.id, name: now.name, shown: shownWith(now, { him, her }) } : null} shown={step === "after" || (showsThem(step) && showing !== "window")} him={him} her={her} /> : null}
+            {moves.length ? <SceneStage move={now ? { key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) } : null} shown={step === "after" || (showsThem(step) && showing !== "window")} him={him} her={her} others={others} /> : null}
             {run.beats.length > 1 ? (
               <details className="oh-scene-box" style={{ color: "#9ca3af" }}>
                 <summary style={{ cursor: "pointer" }}>Earlier in the scene</summary>

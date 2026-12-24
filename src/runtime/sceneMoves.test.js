@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/sceneMoves.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { madeFor, moveFor, movesFrom, saidFor, shownWith, showsThem } from "./sceneMoves.js";
+import { madeFor, moveFor, movesFrom, othersFor, saidFor, shownWith, showsThem } from "./sceneMoves.js";
 
 const pose = { time: 1, hold: 0, him: {}, her: {}, links: [] };
 const kept = [{ id: "s1", name: "Evening", what: JSON.stringify({ v: 1, name: "Evening", place: "living", people: { him: { shape: { height: 1.9 } }, her: {} }, moves: [
@@ -30,4 +30,8 @@ test("somebody he made for one of his people is who is shown, by the exact name"
   const people = [{ what: JSON.stringify({ who: "her", npc: "Maya Osei", shape: { height: 1.6 }, look: { hair: "bob" } }) }];
   assert.equal(madeFor(people, "maya  osei", "her").look.hair, "bob"); assert.equal(madeFor(people, "Maya", "her"), null); assert.equal(madeFor(people, "Maya Osei", "him"), null); assert.equal(madeFor(people, "", "her"), null);
   const shown = shownWith(moves[0], { her: madeFor(people, "Maya Osei", "her") }); assert.equal(shown.people.her.look.hair, "bob"); assert.equal(shown.people.him.shape.height, 1.9); assert.equal(shown.place, "living");
+});
+test("every other woman of the scene is shown too, each with a look of her own", () => {
+  const people = [{ what: JSON.stringify({ who: "her", npc: "Maya Osei", look: { hair: "bob" } }) }], others = othersFor(people, ["Ana", "Maya Osei", "Li"]); assert.equal(others.length, 3); assert.equal(others[1].look.hair, "bob"); assert.notDeepEqual(others[0].look, others[2].look);
+  assert.equal(shownWith(moves[0], { others }).others.length, 3); assert.deepEqual(shownWith(moves[0]).others, []); assert.deepEqual(othersFor(null, null), []);
 });

@@ -2,10 +2,15 @@
 // change. mover.start(key) makes one for the two as they are and the furniture as it stands; make() gives it as it is in the living room.
 import { MADE } from "./made.js";
 import { blankAnimation, copyPose } from "./pose.js";
+import { moveBody } from "./ready.js";
 
 const keep = (m, o) => ({ ...m.current(), ...o });
 // Standing in the middle of the floor, `gap` apart, him on the left.
 const apart = (m, gap, floor) => { m.pose(null); m.together({ gap: gap + Math.max(0, m.touch() - .24) }); if (floor) m.together({ move: floor }); return m; };
+// A little further from each other than arms round somebody ask for, so that there is room for a hand between them.
+const room = (m, by) => { const p = m.current(); moveBody(p.him, -by / 2, 0); moveBody(p.her, by / 2, 0); m.pose(p); };
+// Where they stood in an earlier pose, whatever has been joined since.
+const asIn = (m, was) => { const p = m.current(); for (const w of ["him", "her"]) moveBody(p[w], was[w].hips.x - p[w].hips.x, was[w].hips.z - p[w].hips.z); m.pose(p); };
 const face = (m, him, her, hl = "eyes", wl = "eyes") => { m.set("him", "face", "key", him); m.set("her", "face", "key", her); m.set("him", "head", "look", hl); m.set("her", "head", "look", wl); };
 
 const LIST = [
@@ -26,8 +31,8 @@ const LIST = [
   { key: "kiss", label: "Kiss", what: "He draws her in; a slow kiss that deepens, then forehead to forehead", words: ["kiss", "kiss me"], place: "living", spot: "middle", build: (m, at) => {
     apart(m, .5, at.floor); m.link("waist", "him", { part: "handR", side: "L", stay: true }); m.link("hold", "him", { part: "handL", side: "R", stay: true }); m.link("arm", "her", { part: "handL", side: "R", stay: true }); face(m, "tender", "tender", "lips", "eyes"); const a = keep(m, { hold: .35, time: 1.25 });
     // His far hand to her cheek, so that it hides nothing, and the kiss.
-    apart(m, .42, at.floor); m.link("waist", "him", { part: "handR", side: "L", at: [0, .5] }); m.link("cheek", "him", { part: "handL", side: "R", stay: true }); m.link("arm", "her", { part: "handR", side: "L", stay: true }); m.link("shoulder", "her", { part: "handL", side: "R", stay: true }); face(m, "tender", "tender", "lips", "lips"); m.link("kiss", "him", { style: "slow", strength: .6 }); const b = keep(m, { hold: 5, time: 1.1 });
-    m.changeLink(m.current().links.findIndex((l) => l.key === "kiss"), { style: "deep", strength: .75 }); m.link("small", "him", { part: "handR", at: [.4, 0], stay: true }); m.link("neck", "her", { part: "handL", at: [-.5, 0], stay: true }); const c = keep(m, { hold: 6.2, time: 1.2 });
+    apart(m, .42, at.floor); m.link("waist", "him", { part: "handR", side: "L", at: [0, .5] }); m.link("cheek", "him", { part: "handL", side: "R", stay: true }); m.link("arm", "her", { part: "handR", side: "L", stay: true }); m.link("shoulder", "her", { part: "handL", side: "R", stay: true }); face(m, "tender", "tender", "lips", "lips"); m.link("kiss", "him", { style: "slow", strength: .6 }); room(m, .13); const b = keep(m, { hold: 5, time: 1.1 });
+    m.changeLink(m.current().links.findIndex((l) => l.key === "kiss"), { style: "deep", strength: .75 }); m.link("small", "him", { part: "handR", at: [.4, 0], stay: true }); m.link("neck", "her", { part: "handL", at: [-.5, 0], stay: true }); asIn(m, b); const c = keep(m, { hold: 6.2, time: 1.2 });
     // Out of breath, forehead to forehead.
     apart(m, .42, at.floor); m.link("brows", "him"); m.link("small", "him", { part: "handR", at: [.4, 0], stay: true }); m.link("cheek", "him", { part: "handL", side: "R", stay: true }); m.link("neck", "her", { part: "handL", at: [-.5, 0], stay: true }); m.link("arm", "her", { part: "handR", side: "L", stay: true }); face(m, "tender", "smile", "ahead", "ahead"); const d = keep(m, { hold: 1.5, time: 1.5 }); return [a, b, c, d]; } },
   { key: "fresh", label: "Start fresh", what: "", words: [], place: "living", spot: "middle", build: (m, at) => { apart(m, .84, at.floor); return [keep(m, { hold: 1, time: 1.4 })]; } },

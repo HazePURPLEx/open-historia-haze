@@ -141,7 +141,7 @@ export const createExtras = (person, { skin = () => "#c99b7d", hair = () => "#4a
         const wing = r.kind === "bat" || r.kind === "feather"; if (wing) { hinge.rotation.set(0, (side || 1) < 0 ? Math.PI : 0, 0); hinge.rotation.y += -(side || 1) * .55; if ((side || 1) < 0) mesh.forEach((m) => { m.scale.z = -1; m.material.side = THREE.DoubleSide; }); } else if (r.kind === "spikes" || r.kind === "gem") { if (r.kind === "gem") { q.setFromUnitVectors(V(0, 0, 1), V(out.x, out.y * .2, Math.max(.05, out.z)).normalize()); hinge.quaternion.copy(q); } } else { q.setFromUnitVectors(V(0, 1, 0), out); hinge.quaternion.copy(q); if (r.kind === "fin") hinge.rotateY(Math.PI / 2); if (r.kind === "ram" && side < 0) mesh.forEach((m) => { m.scale.x = -1; m.material.side = THREE.DoubleSide; }); }
         hinge.rotateY(r.turn * rad * (side || 1)); if (wing) hinge.rotateZ(r.lean * rad); else { hinge.rotateX(r.lean * rad); }
       }
-      hinge.scale.setScalar(r.size); mesh.forEach((m) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; hinge.add(m); }); bone.add(group); const p = { r, side, group, hinge, mesh, swing, out, person, stir: 0, chain: null, home: hinge.quaternion.clone() }; if (swing) swingOf(p, 0, true); pieces.push(p);
+      hinge.scale.setScalar(r.size); mesh.forEach((m) => { m.userData.extra = r.id; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; hinge.add(m); }); bone.add(group); const p = { r, side, group, hinge, mesh, swing, out, person, stir: 0, chain: null, home: hinge.quaternion.clone() }; if (swing) swingOf(p, 0, true); pieces.push(p);
     } version = person.version;
   };
   // The chain in the room's space, pulled to where it would hang by itself; drawn back in its own place.
