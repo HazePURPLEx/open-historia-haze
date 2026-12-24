@@ -139,3 +139,11 @@ test("an option keeps up to 24 record lines, and the check says so past that", (
   const long = { fields: [{ id: "start", label: "His start", kind: "choice", options: [{ value: "a", label: "A", lines: [...lines, ...lines] }] }] };
   assert.ok(formIssues(long).some((issue) => /more than 24 record lines/.test(issue)));
 });
+
+test("the sent form reads as his answers: what the game filed from it is for the Advisor alone", async () => {
+  const { startFormFiledNote, withoutFiledNote } = await import("./startForm.js");
+  const said = "[NEW LIFE]\nHow strong are you?: Full power";
+  assert.equal(withoutFiledNote(said + startFormFiledNote(["[STATS] fortune | 2940"])), said);
+  assert.equal(withoutFiledNote(said + startFormFiledNote([])), said);
+  assert.equal(withoutFiledNote("Morning JAX"), "Morning JAX");
+});

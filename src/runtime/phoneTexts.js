@@ -316,6 +316,9 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
     if (diedOnHisCards(world, author)) continue;
     // A stranger's text with no word of how they came by his number is not sent.
     if (strangerToHim(world, author) && !text.how) continue;
+    // (The very text that is already the last thing she wrote: the skip before had it, and it had come again.)
+    const last = textThreadWith(phone, author)?.messages.at(-1);
+    if (last?.from === "them" && fold(last.text) === fold(text.text)) continue;
     // Who they are to him: his card's word for it first, the skip's only for someone new.
     const role = peopleOfHisLife(world).find((person) => person.name === author)?.role || text.role;
     phone = withText(phone, { author, role }, { from: "them", text: text.text, date, round });

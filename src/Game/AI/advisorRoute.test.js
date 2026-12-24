@@ -45,7 +45,7 @@ function route(over = {}) {
   x.switchTo = id => { x.id=id; listener(); };
   const identity = a=>a, noop = ()=>{};
   const deps = {
-    ...actions, withRecordsShown, recordsAsk, observeAdvisorCampaign, recordCheckScope, recordCheckMatches, timeOnlyWentOn, withNotRecorded, FILED_LATER:"later", NOT_FILED:"not saved", executeAdvisorCommand,
+    ...actions, withRecordsShown, recordsAsk, observeAdvisorCampaign, recordCheckScope, recordCheckMatches, timeOnlyWentOn, withNotRecorded, FILED_LATER:"later", NOT_FILED:"not saved", CUT_SHORT:"cut short", executeAdvisorCommand,
     hasRecordLines:filing.hasRecordLines, advisorFiling:{fileAdvisorTurn:file}, splitAdvisorMemory, advisorMemoryContextEntry,
     getLibraryState:()=>({activeGameId:x.id}), subscribeToLibraryState:fn=>{listener=fn;return ()=>{listener=null}},
     normalizeAdvisorRequestMode:identity, JSON_URLS:{game:"game",advisor:"advisor"}, advisorState:()=>x.state,
@@ -984,4 +984,19 @@ test("a move files nothing beside it, and never into a home that is not his", as
     await x.send(said);
     assert.equal(x.writes, 0, line);
   }
+});
+
+test("an answer cut off at its length files no half a line, and he is told", async()=>{
+  const cut=(over={})=>{ const x=route({buildAdvisorSystemPrompt:async()=>({systemPrompt:"",filesRecords:true}),callAI:async(prompt,history,options)=>{ x.calls++; Object.assign(options.__metricsSink,{stoppedAtOutputLimit:over.cut!==false}); return over.answer; }}); return x; };
+  const lamp="[CHARACTER] item add | name: Lamp | category: home | price: 10", half="[CHARACTER] item add | name: L";
+  const x=cut({answer:`Both are yours.\n\n${lamp}\n${half}`}), said=await x.send("How is the flat looking?");
+  assert.match(x.filed[0].text,/name: Lamp/);
+  assert.doesNotMatch(x.filed[0].text,/name: L$/m);
+  assert.match(said,/cut short/);
+  const whole=cut({cut:false,answer:`Both are yours.\n\n${lamp}\n${half}`}), all=await whole.send("How is the flat looking?");
+  assert.match(whole.filed[0].text,/name: L$/m);
+  assert.doesNotMatch(all,/cut short/);
+  const memory=cut({answer:"Fine, thank you.\nADVISOR_MEMORY: Likes na"}); memory.state.memory="Likes navy";
+  assert.match(await memory.send("How is the flat looking?"),/Fine, thank you/);
+  assert.equal(memory.state.memory,"Likes navy");
 });

@@ -20,6 +20,7 @@ import { spotState } from "../../runtime/herSpot.js";
 import { mirrorMoves } from "../../runtime/mirrorMoves.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { comfortChoice } from "../../runtime/sizeImpact.js";
+import { PLAY_THE_REST } from "../../runtime/restOfNight.js";
 import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useMade } from "../../runtime/makerKeep.js";
@@ -44,8 +45,6 @@ const andList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0
 // Bedroom's commands (AUTO >, REPORT) for the rest (runtime/scene.js reads either as the scene's end).
 // i18n-ignore: how the scene ended, for its summary (AI/gameplay.js endScene).
 const END_SCENE = "He ends the scene here.";
-// i18n-ignore: how the scene ended, for its summary.
-const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
 
 // The picker's look (the screen's own is night/nightStyles.js).
 const CSS = `

@@ -19,20 +19,21 @@ export const normalizeBests = (raw) => ({
   }).filter(([, entry]) => entry)),
   places: [...new Map(list(raw?.places).map((entry) => ({ place: oneLine(entry?.place, 160), count: Math.max(1, Math.trunc(Number(entry?.count) || 1)), first: oneLine(entry?.first, 200), date: dateOf(entry?.date) })).filter((entry) => entry.place).map((entry) => [fold(entry.place), entry])).values()].slice(-200),
 });
-// What a scene came to: { hers: { count, with }, his, positions, women, held }.
+// What a scene came to: { hers: { count, with }, his, positions, women, held }. `took`: who had a part in it, where not all of them had
+// (scene.js tookPart): one who only watched has no night in the log, and is none of his women at once.
 // The Bedroom's ways of finishing, which are no positions of the night.
 export const finishesOf = (bedroom) => list(bedroom?.practices).filter((practice) => practice?.finish).map((practice) => practice.name);
-export const tallyOf = (scene, { finishes = [] } = {}) => {
+export const tallyOf = (scene, { finishes = [], took = null } = {}) => {
   const ends = new Set(finishes.map(fold));
   const beats = list(scene?.beats);
   const came = {};
   for (const beat of beats) for (const who of list(beat.came)) came[who] = (came[who] || 0) + 1;
-  const all = list(scene?.with).join(" and ");
+  const women = took || list(scene?.with), all = women.join(" and ");
   const [most, count] = Object.entries(came).filter(([who]) => who !== "Him").sort((a, b) => b[1] - a[1])[0] || ["", 0];
   return {
     hers: { count, with: most }, his: { count: came.Him || 0, with: all },
     positions: { count: new Set(beats.flatMap((beat) => list(beat.acts)).map(fold).filter((act) => act && !ends.has(act))).size, with: all },
-    women: { count: list(scene?.with).length, with: all }, held: { count: beats.filter((beat) => beat.how?.held === true || fold(beat.asked).startsWith("hold back")).length, with: all },
+    women: { count: women.length, with: all }, held: { count: beats.filter((beat) => beat.how?.held === true || fold(beat.asked).startsWith("hold back")).length, with: all },
   };
 };
 // The bests after a scene, and which it beat: { bests, beaten: [label] }. A first scene sets them and beats none.

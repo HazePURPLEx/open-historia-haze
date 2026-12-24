@@ -1,0 +1,82 @@
+// The scenario Fate: Rise to Power, as rise-to-power.mjs makes it out of 6.7.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import JSZip from "jszip";
+import { fileCharacterReply, normalizeCharacter, powerIsOff } from "../../src/runtime/character.js";
+import { formIssues, normalizeStartForm, startFormLines, startFormMessage, withPlayerName } from "../../src/runtime/startForm.js";
+import { findIssuer, isListedOn, withRegistry } from "../../src/runtime/marketRegistry.js";
+import { ensureMarket, enterpriseOf, quoteOf } from "../../src/runtime/enterprise.js";
+import { rulesForTurn } from "../../src/runtime/ruleSections.js";
+import { openVotes } from "../../src/runtime/votes.js";
+
+const read = async (name) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/${name}`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
+const { pack } = await read("Fate-Rise-to-Power-1.0-Scenario.zip"), old = await read("Fate-London-Roboticist-6.7-Scenario.zip"), { world } = pack.data;
+const form = withPlayerName(normalizeStartForm(world.startForm), "Zed Smith"), START = "2016-01-01";
+const begun = (strength) => fileCharacterReply(structuredClone(world), startFormLines(form, { strength }).join("\n"), { date: START, player: "Zed Smith" }).world;
+const awake = (w) => normalizeCharacter(w.character).powers.filter((power) => !powerIsOff(power)).map((power) => power.name);
+
+test("nothing of it is left from the bridge, the storm or 6.6", () => {
+  const { politicalActors: _p, institutions: _i, regionOwnershipOverrides: _r, ...rest } = world, said = JSON.stringify([rest, pack.scenario, pack.data.prompts]);
+  for (const gone of [/Waterloo/i, /THE EMPEROR HAS ARRIVED/, /Roboticist [56]\./, /(version|Roboticist|In) 6\.\d/, /\bto jump\b/, /end his life/, /Person, then Group/, /he has no government/]) assert.ok(!gone.test(said), String(gone));
+  assert.doesNotMatch(said, /\{\{/);
+});
+test("the rules are within what he was told, and say nothing twice over the size agreed", () => {
+  assert.ok(world.simulationRules.length < 10000, String(world.simulationRules.length));
+  assert.ok(world.chatRules.length < 35000, String(world.chatRules.length));
+  const plain = rulesForTurn(world.chatRules, { started: true, about: "" }), was = rulesForTurn(old.pack.data.world.chatRules, { started: true, about: "" });
+  assert.ok(plain.length < was.length / 1.8, `${plain.length} of ${was.length}`);
+  assert.doesNotMatch(plain, /The heating's off/);
+  assert.match(rulesForTurn(world.chatRules, { started: false, about: "" }), /The heating's off/);
+  // His own words for the women, whole, when one comes up.
+  const met = rulesForTurn(world.chatRules, { started: true, about: "Ring Sophie" });
+  for (const one of ["SERAPHINA GASKELL", "VALERIA THORNE", "SOPHIE STERLING", "KATYA VORONOVA", "INGRID LINDQVIST", "LIVIA MARCHETTI", "MIRA DRAGOVIĆ"]) assert.ok(met.includes(one), one);
+});
+test("three strengths, and each wakes what it says", () => {
+  assert.deepEqual(formIssues(world.startForm), []);
+  const all = normalizeCharacter(world.character).powers.length, ring = awake(begun("ring")), genius = awake(begun("genius")), full = awake(begun("full"));
+  // (Three of the bedroom's start off in every one, as in 6.7: he turns them on there.)
+  assert.equal(full.length, all - 3);
+  assert.equal(ring.length, all - 3 - 7);
+  assert.equal(genius.length, all - 3 - 15);
+  for (const name of ["Shield", "Lightning", "X-ray Vision", "Null-Gravity Aura", "Past Lives"]) assert.ok(ring.includes(name), name);
+  for (const name of ["Absolute Mind", "Gemini Engine", "Master Roboticist", "The Talent Eye", "Magnetism"]) assert.ok(genius.includes(name), name);
+  for (const name of ["Shield", "Teleportation", "Lightning"]) assert.ok(!genius.includes(name), name);
+});
+test("the start's own lines: his age, home, money, parents and what they went through", () => {
+  const lines = startFormLines(form, { strength: "full" });
+  assert.ok(lines.some((line) => line === "[CHARACTER] born set | 19 March 1997"));
+  assert.ok(lines.some((line) => /Lorraine Smith/.test(line)) && lines.some((line) => /Martin Smith/.test(line)));
+  assert.match(startFormMessage(form, { strength: "ring" }), /^\[NEW LIFE\]/);
+});
+test("the firm is on the market whatever name he plays under, once, and its boss is his first enemy", () => {
+  for (const player of ["Zed Smith", "Ada Holt"]) {
+    const open = ensureMarket(structuredClone(world), player, START), enterprise = enterpriseOf(open), firm = findIssuer(enterprise, "Haverstock Pryce");
+    assert.equal(enterprise.player, player);
+    assert.ok(firm && isListedOn(firm, START));
+    const quote = quoteOf(open, "Haverstock Pryce", START);
+    assert.ok(quote.tradable && quote.price > 0, JSON.stringify(quote));
+    // Gone from the market once somebody has it: never listed again.
+    firm.delisted = "2016-03-01";
+    withRegistry(enterprise, { date: "2016-04-01", world });
+    assert.equal(enterprise.registry.issuers.filter((one) => one.name === "Haverstock Pryce").length, 1);
+  }
+  const [enemy] = normalizeCharacter(world.character).rivals;
+  assert.deepEqual([enemy.name, enemy.status], ["Sir Julian Marchbank", "crossed"]);
+  assert.ok(world.circle.people.some((one) => one.name === "Sir Julian Marchbank"));
+});
+test("what he has at home is there before the AI writes a word", () => {
+  const his = normalizeCharacter(world.character).possessions;
+  for (const name of ["Passport", "Bank card", "Mobile phone", "Laptop", "Dad's watch", "Half a robot", "Grey jumper"]) assert.ok(his.some((one) => one.name === name), name);
+  assert.equal(his.filter((one) => one.wearing && one.category === "Wardrobe").length, 3);
+});
+test("the game still counts London's Mayor, the referendum and America's president", () => {
+  const beats = pack.scenario.features.worldDirection.scriptedEvents, ids = openVotes(world, { date: START, beats }).map((vote) => vote.id);
+  for (const id of ["london-mayor-2016", "eu-referendum-2016", "us-president-2016"]) assert.ok(ids.includes(id), id);
+});
+test("the world, the women and the bedroom are 6.7's", () => {
+  const was = old.pack.data.world;
+  for (const part of ["politicalActors", "institutions", "powerStatus", "regionOwnershipOverrides", "wars", "regions", "science"]) assert.deepEqual(world[part], was[part], part);
+  assert.deepEqual(world.household.mirrors, was.household.mirrors);
+  assert.deepEqual(world.household.bedroom.practices, was.household.bedroom.practices);
+});

@@ -68,7 +68,8 @@ export const normalizeWarWeariness = (value) => {
   const kept = new Map();
   for (const raw of list(value)) {
     const country = clean(raw?.country);
-    const weary = Math.round(within(figure(raw?.value), 0, WEARINESS_MOST) * 10) / 10;
+    // Kept to the thousandth: a day at war is 0.022 of a point, and to the tenth every day's skip rounded it away again.
+    const weary = Math.round(within(figure(raw?.value), 0, WEARINESS_MOST) * 1000) / 1000;
     if (!country || !(weary > 0)) continue;
     kept.set(fold(country), { country, value: weary });
   }

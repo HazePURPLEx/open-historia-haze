@@ -204,9 +204,10 @@ export const startFormLines = (form, values) => {
 };
 
 // What the Advisor is told the game already filed from the form, so it writes none of it again.
-export const startFormFiledNote = (lines) => (lines.length
-  ? ["", "Already filed by the game from this form (do not write these again):", ...lines].join("\n")
-  : "");
+const FILED = "Already filed by the game from this form (do not write these again):";
+export const startFormFiledNote = (lines) => (lines.length ? ["", FILED, ...lines].join("\n") : "");
+// His sent form as he reads it in the chat: his own answers, without the note above, which is for the Advisor.
+export const withoutFiledNote = (text) => String(text ?? "").split(`\n${FILED}`)[0];
 
 // The stats a form may preset: all of his, but the ones his Household counts (its Brides, Children and Partners
 // stats, runtime/household.js withHouseholdStats), which a [STATS] line never sets (runtime/person.js).
