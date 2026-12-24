@@ -117,3 +117,4 @@
 @media(prefers-reduced-motion:reduce){.maker,.maker *{transition:none!important;scroll-behavior:auto!important}}
 
 .maker .tiles .own{position:relative;display:flex}.maker .tiles .own>button:first-child{flex:1}.maker .tiles .own .only{position:absolute;top:4px;right:4px;min-width:32px;width:32px;min-height:32px;height:32px;padding:0;opacity:.75}
+.maker .sent{max-height:46vh;overflow:auto;margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.5 inherit;font-family:inherit;color:var(--text);background:var(--night);border:1px solid var(--edge);border-radius:9px}
