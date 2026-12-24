@@ -22,6 +22,12 @@ const COUNTRY_ONLY = ["[The Map]", "[Polities]", "[Placing Things", "[Units and 
 // step 1" (HazePURPLEx, 2026-12-22), of one ordinary Action ("my uncle gives me 20000 and I buy a Mini") bringing back
 // 60,000 characters of them. What an Action of his may really do to the world is told by orderPage instead.
 const COUNTRY_ONLY_WITH_ORDERS = ["[Units and Structures on the Map]", "[Military Feasibility]", "[Taking Ground]", "[How Wars Are Recorded]", "[How Relations and Agreements Are Recorded]", "[Reading the Diplomatic Ledger]"];
+// What is left of the old engine for running countries, in a life: a country's standing abroad for one man, where his own Public profile and each
+// country's numbers (runtime/countrySums.js) have taken its place; and lines that point at rules a life is not sent.
+const STANDING = "[Standing]";
+const RULES_ABOVE = /^How each change is recorded \(.*\) is under HOW THE ANSWER IS RECORDED above\. (?=These are the records)/m;
+const LEDGER = "[Relations and Agreements]";
+const LEDGER_RULES = /^(?:The relevant slice of the ledger is under What Is in Motion above\.|Relations, agreements and client states are recorded as \[How Relations and Agreements Are Recorded\] above says\.)$/;
 const BOARD_RULES = "[How the Board Is Kept]";
 const LEVERS = "[Levers]";
 const BOARD = "[Projects & Operations]";
@@ -93,6 +99,13 @@ const namesOnly = (body) => {
       if (near.length) kept.push(`Where his life is: ${near.join(", ")}`);
       continue;
     }
+    // (The other way it is written, for a model that can look nothing up: every region of the powers in play by name, 8,000 characters of them. A life
+    // moves no ground by its name: an Action that takes some says the city, LIFE_ORDER_FORMS.)
+    if (/^Map ownership \(this IS/.test(paragraph)) {
+      const lines = paragraph.split("\n"), inPlay = lines.map((line) => line.match(/^- (.+?) \[\d+ regions?\]/)?.[1]).filter(Boolean);
+      kept.push([inPlay.length ? `The countries in play, by exact name: ${inPlay.join(", ")}` : "", ...lines.filter((line) => /^Every other power/.test(line))].filter(Boolean).join("\n"));
+      continue;
+    }
     kept.push(paragraph);
   }
   return [MAP, ...kept.filter((paragraph) => paragraph.trim())].join("\n");
@@ -115,10 +128,15 @@ export const lightLifePrompt = (prompt, { orders = false } = {}) => {
       if (!told) { out.push(`${LIFE_WORLD_RULES}\n`); told = true; }
       continue;
     }
-    if (emptyLedger(section)) continue;
+    if (emptyLedger(section) || section.heading === STANDING) continue;
+    if (section.heading === LEDGER) {
+      const lines = section.lines.filter((line) => !LEDGER_RULES.test(line.trim()));
+      if (lines.slice(1).some((line) => line.trim())) out.push(lines.join("\n"));
+      continue;
+    }
     if (section.heading === DIPLOMACY) { out.push(`${LIFE_CHATS}\n`); continue; }
     if (section.heading.startsWith(MAP)) { out.push(`${namesOnly(section.lines)}\n`); continue; }
     out.push(section.lines.join("\n"));
   }
-  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+  return out.join("\n").replace(RULES_ABOVE, "").replace(/\n{3,}/g, "\n\n");
 };
