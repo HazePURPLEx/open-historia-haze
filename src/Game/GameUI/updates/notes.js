@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Advisor's Action cards, a skip that fails, the Events panel's notes, a country's numbers (docs/integration/plain-words/README.md).
+  {
+    id: "2026-12-plain-words",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Plainer words",
+      items: [
+        "An Action you approve is \"added to your Actions\", not \"queued\", and when one can't be added the message says what to do.",
+        "When a time skip goes wrong, it says so without the machinery.",
+        "Something you learn reads \"now knows Basic Fitness (Body)\", not \"a tier 1 advance\".",
+      ],
+    }],
+  },
   // runtime/keepLive.js, circle.js toldCircle, people.js togetherDays, ventures.js stageNow (docs/integration/long-life/README.md).
   {
     id: "2026-12-a-long-life",

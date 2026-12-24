@@ -332,12 +332,12 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
       const quote = quoteOf(ready, id, date);
       if (!quote?.tradable) throw new Error("It cannot be traded today.");
       const next = businessCommand(ready, player, date, { type: "market", id: `desk-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`, issuer: quote.id, side, units: count, date, price: quote.price, limit: quote.price });
-      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count} ${quote.name} at ${fmt(quote.price / 100)} (simulated).` };
+      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count} ${quote.name} at ${fmt(quote.price / 100)}.` };
     }, "Market");
   };
   return (
     <section className="ohc-card" aria-label="Listed companies"><small>Listed companies</small>
-      <div style={{ ...soft, margin: "0.2rem 0 0.4rem" }}>{`Search by name, ticker, sector, city or country. Prices are simulated from each company's earnings, debt and sector, not real quotes. Sectors: ${SECTORS.map((row) => row.label).join(", ")}.`}</div>
+      <div style={{ ...soft, margin: "0.2rem 0 0.4rem" }}>{`Search by name, ticker, sector, city or country. Prices are the game's own, from each company's earnings, debt and sector. Sectors: ${SECTORS.map((row) => row.label).join(", ")}.`}</div>
       <input aria-label="Search listed companies" placeholder="Robotics, NSTR, Leeds, Japan…" value={query} onChange={(event) => setQuery(event.target.value)} style={{ ...field, width: "100%" }} />
       {found.map((row) => {
         const quote = quoteOf(preview, row.id, date);

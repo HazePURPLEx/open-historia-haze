@@ -2,7 +2,7 @@
 // Every note the engine writes on a time skip's receipt (applicationReceipt.js)
 // is written to the model: in the second person, in English, with the field
 // names it has to fix ("Name a city… as the map spells it"). The Events panel
-// shows the same receipt to the player (time.jsx, "What the engine changed"),
+// shows the same receipt to the player (time.jsx, "What the game changed"),
 // and showing them the model's words was the wrong voice in the wrong language.
 //
 // So each place that writes a note also writes the player's own sentence,
@@ -23,7 +23,7 @@ import { formatGameDateReadable } from "./gameDates.js";
 export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   // Events kept off the timeline.
   eventDiscarded: "An event with neither a title nor a description was discarded.",
-  withheldImpossible: "Kept off the timeline: the engine judged it impossible in this world.",
+  withheldImpossible: "Kept off the timeline: the game judged it impossible in this world.",
   withheldContradiction: "Kept off the timeline: it contradicted the established record.",
   withheldRestatement: "Kept off the timeline: it restated an event already on the record.",
   withheldProcess: "Kept off the timeline: it described work going on with no concrete outcome.",
@@ -32,7 +32,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   withheldRoutineAdministration: "Kept off the timeline: routine administration with no concrete outcome.",
   withheldSaturated: "Kept off the timeline: one more small update on a story that already had several.",
   withheldPlayerAgency: "Kept off the timeline: it made a decision for your country that none of your orders or messages authorized.",
-  withheldOther: "Kept off the timeline by the engine's checks.",
+  withheldOther: "Kept off the timeline by the game.",
   withheldWordForWord: "Kept off the timeline: word for word an event already on the record.",
   withheldRetoldHeadline: "Kept off the timeline: told again under a headline already on the record.",
   withheldLifeOrder: "Not recorded: in this life, only an event that carries out one of your orders can build, launch, fire, move forces or change a country.",
@@ -67,7 +67,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   controlNoRegion: "The change of control over {{region}} was not applied: no region on the map matches that name.",
   dissolutionRefusedOne: "{{country}} was not dissolved: 1 of its regions was given to no one.",
   dissolutionRefusedMany: "{{country}} was not dissolved: {{count}} of its regions were given to no one.",
-  politicalRefused: "A change to a government, party or leader was not applied: the engine's political records refused it.",
+  politicalRefused: "A change to a government, party or leader was not applied: the game's political records refused it.",
   institutionRefused: "A change to an institution or its membership was not applied: the institution's rules refused it.",
   chatNotOpened: "The conversation \"{{title}}\" was not opened: none of its participants is a country on this map.",
   untitledChatNotOpened: "A conversation was not opened: none of its participants is a country on this map.",
@@ -93,7 +93,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   unnamedPlacedNowhere: "A unit or structure could not be placed where the event said and was left off the map.",
 
   // Changes the engine adjusted.
-  warLinkRemoved: "Kept as history, but no longer tied to a war: it described fighting the engine could not match to one.",
+  warLinkRemoved: "Kept as history, but no longer tied to a war: it described fighting the game could not match to one.",
   claimInsteadOfTransfer: "The transfer of {{region}} to {{country}} was recorded as a claim instead, since a claim moves no border; the region now shows as disputed.",
   claimInsteadOfControl: "Control of {{region}} passing to {{country}} was recorded as a claim instead, since a claim moves no border; the region now shows as disputed.",
   transferMovesNoBorder: "The transfer of {{region}} was not applied: the event described something that moves no border, so nothing changed on the map.",
@@ -109,12 +109,14 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   movedAshore: "{{name}} was placed in the sea and was moved ashore to {{region}}.",
   unnamedMovedAshore: "A land unit was placed in the sea and was moved ashore to {{region}}.",
   datesClamped: "Some event dates fell outside this period and were moved inside it.",
-  scriptedBeatWritten: "The scripted event \"{{title}}\" of {{date}} was missing, so the engine wrote it in the author's words.",
+  scriptedBeatWritten: "The scripted event \"{{title}}\" of {{date}} was missing, so the game wrote it in the author's words.",
 
   // Rejected and written again.
-  redone: "The first answer broke one of the engine's rules and was written again.",
+  redone: "The first answer broke one of the game's rules and was written again.",
 
   // Kept as written, though short of what was asked.
+  electionOwed: "{{country}} should have voted on {{date}}, and nothing was told of it. A later time skip still can.",
+  electionOwedBy: "{{country}} should have voted by {{date}}, and nothing was told of it. A later time skip still can.",
   eventCountOne: "The time skip wrote 1 event for a period that called for {{min}} to {{max}}.",
   eventCountMany: "The time skip wrote {{count}} events for a period that called for {{min}} to {{max}}.",
   worldShareOne: "1 of the {{total}} events was about the world beyond your country; this scenario asks for at least {{needed}}.",
@@ -122,10 +124,10 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   focusOne: "1 of the {{total}} events involved your country; your focus setting asks for at least {{needed}}.",
   focusMany: "{{count}} of the {{total}} events involved your country; your focus setting asks for at least {{needed}}.",
   politicalNotRecorded: "Kept as written, but the change of government, party or leader it describes was not recorded.",
-  overdueOrdersOne: "1 of your orders got no outcome in this time skip and stays queued as overdue.",
+  overdueOrdersOne: "1 of your orders got no outcome in this time skip and stays on your list.",
   unansweredStatementsOne: "1 of your published statements got no reaction in this time skip; the next one must answer it.",
   unansweredStatementsMany: "{{count}} of your published statements got no reaction in this time skip; the next one must answer them.",
-  overdueOrdersMany: "{{count}} of your orders got no outcome in this time skip and stay queued as overdue.",
+  overdueOrdersMany: "{{count}} of your orders got no outcome in this time skip and stay on your list.",
 
   // The Game Master's preview: a part of the request that could not be made,
   // left out while the rest is shown for approval (gameplay.js).
@@ -152,6 +154,9 @@ const one = (count, singular, plural, params = {}, event = "") =>
   receiptPlayerNote(whole(count) === 1 ? singular : plural, { ...params, count: whole(count) }, event);
 
 const readableDate = (value) => formatGameDateReadable(clean(value)) || clean(value);
+
+// A vote whose days have gone and that no event told (electionObligations.js): on its day, or by the last of them.
+export const electionOwedNote = ({ polity = "", earliestDate = "", latestDate = "" } = {}) => receiptPlayerNote(earliestDate === latestDate ? "electionOwed" : "electionOwedBy", { country: clean(polity), date: readableDate(latestDate) });
 
 // Why the curator or the integrity screen kept an event off the timeline, by
 // the route it gave (gameplay.js WITHHELD_ROUTE_WORDS says the same to the model).

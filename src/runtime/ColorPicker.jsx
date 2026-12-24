@@ -64,14 +64,14 @@ function PickerDialog({id,initial,label,onApply,onDismiss}) {
           <label><span>HEX</span><input ref={hexField} type="text" spellCheck={false} autoComplete="off" maxLength={7} value={draft.hex} onChange={e=>setDraft(old=>editPickerHex(old,e.target.value))}/></label>
           {["R","G","B"].map((channel,i)=><label key={channel}><span>{channel}</span><input type="text" inputMode="numeric" autoComplete="off" maxLength={3} value={draft.rgb[i]} onChange={e=>setDraft(old=>editPickerRgb(old,i,e.target.value))}/></label>)}
         </div>
-        {!draft.valid&&<div className="oh-color-error" role="status">{uiString("Enter a valid HEX color or RGB values from 0 to 255.")}</div>}
+        {!draft.valid&&<div className="oh-color-error" role="status">{uiString("Enter a valid HEX colour or RGB values from 0 to 255.")}</div>}
         {recent.length>0&&<div className="oh-color-recent">
-          <span className="oh-color-recent-label">{uiString("Recent colors")}</span>
-          <div className="oh-color-swatches" role="group" aria-label={uiString("Recent colors")}>
+          <span className="oh-color-recent-label">{uiString("Recent colours")}</span>
+          <div className="oh-color-swatches" role="group" aria-label={uiString("Recent colours")}>
             {recent.map(hex=><button key={hex} type="button" aria-label={hex} title={hex} aria-pressed={draft.value===hex} style={{background:hex}} onClick={()=>setDraft(old=>pickerDraftFromHex(hex,old.hsv.h))}/>)}
           </div>
         </div>}
-        <div className="oh-color-swatches" role="group" aria-label={uiString("Preset colors")}>
+        <div className="oh-color-swatches" role="group" aria-label={uiString("Preset colours")}>
           {SWATCHES.map(hex=><button key={hex} type="button" aria-label={hex} title={hex} aria-pressed={draft.value===hex} style={{background:hex}} onClick={()=>setDraft(old=>pickerDraftFromHex(hex,old.hsv.h))}/>)}
         </div>
       </div>

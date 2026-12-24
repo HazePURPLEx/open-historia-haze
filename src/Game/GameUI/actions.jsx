@@ -564,7 +564,7 @@ const SuggestionCard = ({ topic, onQueue, queuedIds }) => (
             >
             {(title || isQueued) && (
                 <div style={{ fontSize: "0.76rem", fontWeight: 700 }}>
-                {isQueued ? (title ? `✓ Queued — ${title}` : "✓ Queued") : title}
+                {isQueued ? (title ? `✓ Added: ${title}` : "✓ Added") : title}
                 </div>
             )}
             <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.74rem", lineHeight: "1.45", marginTop: "0.18rem" }}>

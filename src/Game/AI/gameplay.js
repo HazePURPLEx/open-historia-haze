@@ -11896,7 +11896,7 @@ const applySimulationResult = async ({
       const entry = normalizeEventEntry({
         id: `science-${nextGame.round}-${String(found.name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")}`,
         date: found.date,
-        title: `${found.player} Achieves a Breakthrough: ${found.name}`,
+        title: playerIsPerson(nextWorld, found.player) ? `${found.player} learns ${found.name}` : `${found.player} Achieves a Breakthrough: ${found.name}`,
         description: [
           breakthroughLead(found, { person: playerIsPerson(nextWorld, found.player) }),
           found.description,

@@ -195,9 +195,9 @@ test("a valid reviewed Action after a rejected model entry retains its source po
 test("a proposal ID must match its saved originating message and position", async () => {
   const ctx = setup();
   ctx.advisor[1].actionProposals = [{ ...proposal, actionId: "action-advisor-reply-some-other-message-0" }];
-  await assert.rejects(approveAdvisorAction(ctx.api), /original message identity/);
+  await assert.rejects(approveAdvisorAction(ctx.api), /one the Advisor's reply had/);
   ctx.advisor[1].actionProposals = [{ ...proposal, id: "proposal-1" }];
-  await assert.rejects(approveAdvisorAction({ ...ctx.api, proposalId: "proposal-1" }), /original message identity/);
+  await assert.rejects(approveAdvisorAction({ ...ctx.api, proposalId: "proposal-1" }), /one the Advisor's reply had/);
   assert.equal(ctx.actionWrites, 0);
 });
 
@@ -214,9 +214,9 @@ test("turn-in-progress is rechecked under the canonical Action mutation lock", a
 
 test("forged proposals, forged messages and removed contacts fail before Actions write", async () => {
   const ctx = setup();
-  await assert.rejects(approveAdvisorAction({ ...ctx.api, messageId: "different" }), /not found/);
-  await assert.rejects(approveAdvisorAction({ ...ctx.api, proposalId: "proposal-23" }), /missing/);
+  await assert.rejects(approveAdvisorAction({ ...ctx.api, messageId: "different" }), /could not be found/);
+  await assert.rejects(approveAdvisorAction({ ...ctx.api, proposalId: "proposal-23" }), /could not be found/);
   ctx.advisor[1].actionProposals = [{ ...proposal, actionId: "fake" }];
-  await assert.rejects(approveAdvisorAction(ctx.api), /original message identity/);
+  await assert.rejects(approveAdvisorAction(ctx.api), /one the Advisor's reply had/);
   assert.equal(ctx.actionWrites, 0);
 });

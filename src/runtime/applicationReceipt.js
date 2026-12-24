@@ -61,7 +61,7 @@ const APPLIED_LABELS = Object.freeze({
   regionClaims: ["claim", "claims"],
   strikes: ["strike", "strikes"],
   groupOps: ["group operation", "group operations"],
-  polityChanges: ["polity change", "polity changes"],
+  polityChanges: ["country change", "country changes"],
   politicalActorOps: ["political actor operation", "political actor operations"],
   politicalPressureSignals: ["political pressure evidence row", "political pressure evidence rows"],
   institutionLifecycleOps: ["institution operation", "institution operations"],
@@ -338,7 +338,7 @@ export const RECEIPT_KIND_PLAYER_TITLES = Object.freeze({
   redone: "Rejected and written again during the skip",
   withheld: "Events kept off the timeline",
   dropped: "Changes that were not applied to the map or the records",
-  adjusted: "Changes the engine adjusted before applying them",
+  adjusted: "Changes the game adjusted before it made them",
   short: "Kept as written, though shorter than was asked",
 });
 

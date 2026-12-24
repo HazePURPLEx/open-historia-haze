@@ -7,6 +7,7 @@ import { powerTierForPolity } from "./powerStatus.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { advancePoliticalActorPreview } from "./politicalEventPreview.js";
 import { noteReceipt } from "./applicationReceipt.js";
+import { electionOwedNote } from "./receiptPlayerNotes.js";
 
 const clean=value=>typeof value==="string"?value.trim():"";
 const list=value=>Array.isArray(value)?value:[];
@@ -122,7 +123,7 @@ export const refreshElectionCoverageReceipt=(receipt,rows,world,stopDate)=>{
   if(!receipt)return;
   receipt.notes=receipt.notes.filter(note=>!String(note.text??"").startsWith(NOTE_PREFIX));
   for(const row of outstandingElectionObligations(rows,world,stopDate)){
-    noteReceipt(receipt,"short",NOTE_PREFIX+row.polity+" ("+row.id+"). No canonical resolution was applied; keep the obligation overdue and address it in a later period.");
+    noteReceipt(receipt,"short",NOTE_PREFIX+row.polity+" ("+row.id+"). No canonical resolution was applied; keep the obligation overdue and address it in a later period.",electionOwedNote(row));
   }
 };
 

@@ -668,7 +668,7 @@ const FiledEventsSection = ({ events }) => {
     if (!events.length) return null;
     return (
         <div className="oh-events-filed">
-        <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((value) => !value)} title="Events the AI wrote for this skip that the engine's checks kept off the timeline">
+        <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((value) => !value)} title="Events the AI wrote for this skip that the game kept off the timeline">
         <span>{events.length} event{events.length === 1 ? "" : "s"} kept off the timeline</span>
         </button>
         {open && events.map((event) => (
@@ -815,33 +815,42 @@ const InteractiveOfferStrip = () => {
 // the same record; here it is folded away under the turn, and costs nothing.
 // Each note is its player sentence (runtime/receiptPlayerNotes.js), which the
 // language packs translate, under the name of the event it concerns, which
-// they leave be. A note saved before those sentences existed is the engine's
-// own English, and is left untranslated too.
+// they leave be. A note without one (from before those sentences, or one that
+// only the AI has a use for) stands apart, folded away, and untranslated.
 const EngineChangesNote = ({ receipt }) => {
     const [open, setOpen] = useState(false);
     const summary = useMemo(() => describeReceiptForPlayer(receipt), [receipt]);
     if (!summary) return null;
+    const mine = summary.groups.map((group) => ({ ...group, notes: group.notes.filter((note) => !note.engine) })).filter((group) => group.notes.length > 0);
+    const raw = summary.groups.flatMap((group) => group.notes.filter((note) => note.engine));
     return (
         <div className="oh-events-filed">
         <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((value) => !value)} title="Why something an event describes may be missing from the map or the timeline">
-        <span>{summary.count === 1 ? "What the engine changed: 1 note" : `What the engine changed: ${summary.count} notes`}</span>
+        <span>{summary.count === 1 ? "What the game changed: 1 note" : `What the game changed: ${summary.count} notes`}</span>
         </button>
         {open && (
             <div className="oh-events-notes">
-            <p>{"What the engine left out of this time skip's answer, or changed, before it reached the map and the timeline."}</p>
-            {summary.groups.map((group) => (
+            <p>{"What the game left out of the AI's answer, or changed, before it reached the map and the timeline."}</p>
+            {mine.map((group) => (
                 <div key={group.kind}>
                 <b>{group.title}</b>
                 <ul>
                 {group.notes.map((note, index) => (
                     <li key={`${group.kind}-${index}`}>
                     {note.event && <div data-no-translate>{note.event}</div>}
-                    {note.engine ? <div data-no-translate>{note.text}</div> : <div>{note.text}</div>}
+                    <div>{note.text}</div>
                     </li>
                 ))}
                 </ul>
                 </div>
             ))}
+            {/* Those with no words for him: as the next time skip's AI is told them. */}
+            {raw.length > 0 && (
+                <details>
+                <summary>{raw.length === 1 ? "1 note to the AI, as it's written" : `${raw.length} notes to the AI, as they're written`}</summary>
+                <ul>{raw.map((note, index) => <li key={index} data-no-translate>{note.text}</li>)}</ul>
+                </details>
+            )}
             {summary.omitted > 0 && (
                 <p>{summary.omitted === 1 ? "1 more note was left out for length." : `${summary.omitted} more notes were left out for length.`}</p>
             )}
@@ -1213,10 +1222,10 @@ const SkipProgressRow = ({ label, onCancel, startedAt = 0 }) => {
 //            done and said nothing. Continue takes it that way on purpose.
 const HELD_NOTICE = Object.freeze({
     [HELD_TURN.segment]: {
-        retry: "Retry the segment",
-        retrying: "Retrying the segment…",
+        retry: "Try that part again",
+        retrying: "Trying that part again…",
         showProgress: true,
-        stillFailing: "that segment still did not come back. Retrying again may help if the problem was temporary; otherwise discard the turn and run it again, perhaps as a shorter skip.",
+        stillFailing: "that part still did not come back. Trying again may help if it was only for a moment; otherwise undo the turn and run it again, perhaps as a shorter skip.",
     },
     [HELD_TURN.board]: {
         retry: "Retry the board",
@@ -1247,7 +1256,7 @@ const HELD_NOTICE = Object.freeze({
 // kept one, else said again from what the hold carries.
 const heldTurnMessage = (kind, hold) => {
     if (hold.message) return hold.message;
-    if (kind === HELD_TURN.segment) return "A segment of this jump failed.";
+    if (kind === HELD_TURN.segment) return "Part of this time skip failed.";
     if (kind === HELD_TURN.board) return "The Projects & Operations board did not update.";
     if (kind === HELD_TURN.events) return describePlayerTurnFailures(hold.failures);
     return checksHeldError(hold.state?.checks?.failures?.()).message;
@@ -1538,8 +1547,8 @@ const TimelineSkipPanel = ({
                 padding: "0.85rem 0.9rem",
             }}
             >
-            <div>A time skip finished while another campaign was open, so nothing from it has been saved yet.</div>
-            <div>Apply it to write it into this campaign without asking the model again, or discard it.</div>
+            <div>A time skip finished while another game was open, so nothing from it has been saved yet.</div>
+            <div>Add it to this game without asking the AI again, or throw it away.</div>
             <div style={{ display: "flex", gap: "0.5rem" }}>
                 <button
                 type="button"
@@ -2252,7 +2261,7 @@ const TimelineHistoryPanel = ({
                 className="oh-events-press oh-tap-row"
                 onClick={handleRollbackClick}
                 disabled={rollbackState === "working"}
-                title={record?.sceneAppendCount ? "Undo the latest scene completion, leaving the preceding turn intact." : "Undoes this turn and restores the world to how it was before the jump, so you can fix the provider settings and try again."}
+                title={record?.sceneAppendCount ? "Undo the latest scene completion, leaving the preceding turn intact." : "Undoes this turn and puts the world back as it was before the time skip, so you can put the AI's settings right and try again."}
                 >
                 {rollbackState === "working" ? "Rolling back…" : record?.sceneAppendCount ? "Undo scene completion" : "Rollback turn"}
                 </button>
@@ -2842,7 +2851,7 @@ const DateWidget = ({
             const turnEvents = turnEventIds.size
                 ? (result.events ?? []).filter((event) => turnEventIds.has(String(event?.id)))
                 : [];            if (result.generation?.source === "fallback") {
-                setFallbackWarning(`Turn generated by fallback: ${result.generation.fallbackReason || "structured AI output was unavailable"}`);
+                setFallbackWarning(`The game wrote this turn itself: ${result.generation.fallbackReason || "the AI gave no answer it could use"}`);
                 // A fallback is the single most reported bug in the game, and the
                 // reason is otherwise only reachable through the details the
                 // history panel's Save button attaches — which cover the LAST
@@ -3031,7 +3040,7 @@ const DateWidget = ({
                 holdFrom(parkedError);
             } else {
                 setParkedHeld(Boolean(getParkedTurn()));
-                setError(parkedError.message || "Failed to apply the time skip that finished while another campaign was open.");
+                setError(parkedError.message || "The time skip that finished while another game was open could not be added.");
             }
         } finally {
             jumpAbortRef.current = null;
@@ -3372,7 +3381,7 @@ const DateWidget = ({
     const shownWrittenRecord = olderTurnRecord ?? latestTurnRecord;
     const changedLines = useMemo(() => (olderTurnRecord || !latestTurnRecord ? [] : whatChangedOn(worldState, latestTurnRecord.toDate)), [olderTurnRecord, latestTurnRecord, worldState]);
     const persistedFallbackWarning = shownWrittenRecord?.source === "fallback"
-    ? `Turn generated by fallback: ${shownWrittenRecord.fallbackReason || "structured AI output was unavailable"}`
+    ? `The game wrote this turn itself: ${shownWrittenRecord.fallbackReason || "the AI gave no answer it could use"}`
     : "";
     // Built even with no events yet, so a skip that has not produced its first
     // does not leave the previous turn on screen as if it were this one.
@@ -3463,7 +3472,7 @@ const DateWidget = ({
                 ["Mode", record.mode],
                 ["Requested range", `${record.fromDate || "unknown"} -> ${record.toDate || "unknown"}`],
                 ["Round", String(record.round ?? "")],
-                ["Player's queued actions this round", actionsList],
+                ["Your Actions in this time skip", actionsList],
                 ["Most recent prior events", recentEvents],
                 [
                     // A transport failure or an empty answer has no model text to
@@ -3472,7 +3481,7 @@ const DateWidget = ({
                     // cause was the provider.
                     isResponseBodyNote(record.rawResponse)
                         ? "Model response"
-                        : "Raw model response that was rejected (failed to parse or to validate)",
+                        : "The AI's answer that could not be used, as it came",
                     // Every fallback now fills this in — with the raw text when
                     // there was one, or with a note saying no response body arrived
                     // (gameplay.js). So an empty field can only be a turn recorded

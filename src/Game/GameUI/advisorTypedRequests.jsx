@@ -40,11 +40,11 @@ export const AdvisorRequestToolbar = ({ mode, onChange, disabled }) => (
 // display state. The same deterministic ID is checked against board + archive.
 export const commitTypedAdvisorProject = async ({ draft, threadId, replyId }) => {
   const campaign = getLibraryState()?.activeGameId;
-  if (!campaign || isSharedMultiplayerSession() || isSimulationBusy()) throw new Error("Finish the current simulation before starting the Project.");
+  if (!campaign || isSharedMultiplayerSession() || isSimulationBusy()) throw new Error("Wait for the time skip to end before you start the Project.");
   await enterSimulation();
   try {
     const assertReady = () => {
-      if (getLibraryState()?.activeGameId !== campaign || isSharedMultiplayerSession()) throw new Error("Campaign changed before Project approval.");
+      if (getLibraryState()?.activeGameId !== campaign || isSharedMultiplayerSession()) throw new Error("Another game was opened before the Project was approved.");
     };
     assertReady();
     const game = await readGameData({ force: true });
