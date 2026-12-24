@@ -47,6 +47,9 @@ import { findUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { markerOpKind } from "../../runtime/markerOps.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed } from "../../runtime/spaceSites.js";
+import { PADS } from "../../runtime/space/places.js";
+import { ownPlaceFor } from "../../runtime/ownPlace.js";
+import { structureSpot, wentUpFrom, wentUpFromElse } from "./launchPad.js";
 
 const source = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
 const start = source.indexOf("const LAND_UNIT_TYPES = new Set(");
@@ -63,14 +66,14 @@ const placementPass = (gazetteer) => new Function(
     "resolvePlacement", "resolveRegionPlacement", "describeApproximatePlacement", "nearestSea", "homeWaters", "placementHash",
     "noteReceipt", "placementNote", "noteUndeployedPosts", "logDebugEvent", "findUnitByRef", "readNameRef", "seaShareOf",
     "regionWithinContainer", "describeOtherKind", "stripKindTags", "normalizeUnitTypes", "findUnitType", "findEventPlaces",
-    "markerOpKind", "spaceBodyOf", "spaceSiteNamed",
+    "markerOpKind", "spaceBodyOf", "spaceSiteNamed", "PADS", "ownPlaceFor", "structureSpot", "wentUpFrom", "wentUpFromElse",
     `${source.slice(start, end)}\nreturn resolvePlacements;`,
 )(
     asArray, asText, () => async () => ({}), () => gazetteer, obstaclesOf, spaceOut, FOOTPRINT_KM,
     resolvePlacement, resolveRegionPlacement, describeApproximatePlacement, nearestSea, homeWaters, hashText,
     noteReceipt, placementNote, () => {}, () => {}, findUnitByRef, readNameRef, seaShareOf,
     regionWithinContainer, describeOtherKind, stripKindTags, normalizeUnitTypes, findUnitType, findEventPlaces,
-    markerOpKind, spaceBodyOf, spaceSiteNamed,
+    markerOpKind, spaceBodyOf, spaceSiteNamed, PADS, ownPlaceFor, structureSpot, wentUpFrom, wentUpFromElse,
 );
 
 // What gameplay.js's gazetteer offers the pass, over a list of regions.
@@ -399,4 +402,22 @@ test("N033: authored non-interactable sea permits a fleet and an offshore platfo
       if (previous) assert.deepEqual(points, previous, "Interactable must not influence placement");
       previous = points;
     }
+});
+
+// "space launch is erratic" (HazePURPLEx, 2026-12-24): a launch site opened and satellites put up from it in one skip, by a man with no country.
+test("what one man puts up in space is never left off the map: from the pad opened a line before, his own pad, or where it was told", async () => {
+  const gazetteer = continent(LONGLAND), HIM = "Zed Smith";
+  const build = (marker) => ({ op: "build", marker: { ownerCode: HIM, ...marker } }), sat = (name, more = {}) => build({ name, kind: "satellite", family: "space", ...more });
+  const run = async (containers, world = {}) => { const receipt = createApplicationReceipt(); await placementPass(gazetteer)(containers.map((markerOps, n) => ({ event: { title: `Day ${n}`, places: [] }, impacts: { markerOps }, path: `$.events[${n}]` })), world, { receipt }); return receipt.notes; };
+  const pad = build({ name: "Zed's Pad", kind: "launch site", family: "industry-science", at: "region: East" }), one = sat("Kite 1", { at: "structure: Zed's Pad" }), two = sat("Kite 2", { at: "Zed's Pad" });
+  const notes = await run([[pad], [one], [two]]);
+  assert.ok(Number.isFinite(pad.marker.lng)); for (const each of [one, two]) assert.deepEqual([each.marker.lng, each.marker.lat], [pad.marker.lng, pad.marker.lat], "each from the pad itself, none moved aside");
+  assert.ok(notes.every(({ kind }) => kind !== "dropped"));
+  // A place nobody knows, or none at all: his launch site.
+  const lost = sat("Kite 3", { at: "the Moon Gate" }), none = sat("Kite 4"), base = build({ name: "His Moon Base", kind: "moon base", family: "space", at: "Moon: Tycho Crater" }), world = { markers: [{ id: "p", name: "Old Pad", kind: "launch site", family: "space", ownerCode: HIM, status: "active", lng: 12, lat: 13 }] };
+  await run([[lost, none, base]], world);
+  for (const each of [lost, none, base]) assert.deepEqual([each.marker.lng, each.marker.lat], [12, 13], each.marker.name);
+  assert.equal(base.marker.surface.lat, -43.3, "and it stands at Tycho");
+  // With no pad either, it is up there all the same.
+  const bare = sat("Kite 5"); await run([[bare]]); assert.ok(Number.isFinite(bare.marker.lng) && Number.isFinite(bare.marker.lat));
 });

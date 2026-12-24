@@ -27,7 +27,7 @@ const selectGame = (game) => ({
 const NONE = Object.freeze([]);
 const selectLaws = (world) => (Array.isArray(world?.laws) ? world.laws : NONE);
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.8rem", lineHeight: 1.45 };
 const field = {
   background: "rgba(0,0,0,0.35)",
   border: "1px solid rgba(255,255,255,0.14)",
@@ -46,7 +46,7 @@ const pill = (active = false) => ({
   color: active ? "white" : "rgba(255,255,255,0.75)",
   cursor: "pointer",
   fontFamily: "inherit",
-  fontSize: "0.72rem",
+  fontSize: "0.78rem",
   fontWeight: 600,
   padding: "0.3rem 0.75rem",
 });
@@ -56,7 +56,7 @@ const action = (tone = "plain") => ({
   color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
   cursor: "pointer",
   fontFamily: "inherit",
-  fontSize: "0.72rem",
+  fontSize: "0.78rem",
   fontWeight: 600,
   padding: "0.15rem 0.35rem",
 });
@@ -97,7 +97,7 @@ const LawForm = ({ initial = null, busy, error, onSave, onCancel }) => {
       <label htmlFor="oh-law-text" style={{ ...soft, display: "block", fontWeight: 600, margin: "0.65rem 0 0.3rem" }}>What it says</label>
       <textarea id="oh-law-text" rows={6} maxLength={LAW_TEXT_MOST} value={text} onChange={(event) => setText(event.target.value)} placeholder="Citizens vote each month on the issues that matter most to them, and the government answers the top three." style={{ ...field, resize: "vertical" }} />
       <div data-no-translate style={{ ...soft, textAlign: "right" }}>{text.length}/{LAW_TEXT_MOST}</div>
-      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginTop: "0.35rem" }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem", marginTop: "0.35rem" }}>{error}</div>}
       <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginTop: "0.6rem" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
         <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>
@@ -116,7 +116,7 @@ const LawCard = ({ law, locked, onAmend, onRepeal, onStrike }) => {
     <div data-oh-law={law.id} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", opacity: repealed ? 0.6 : 1, padding: "0.65rem 0.75rem" }}>
       <button type="button" onClick={() => setOpen((value) => !value)} style={{ alignItems: "baseline", background: "transparent", border: "none", color: "white", cursor: "pointer", display: "flex", fontFamily: "inherit", gap: "0.5rem", padding: 0, textAlign: "left", width: "100%" }}>
         <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, textDecoration: repealed ? "line-through" : "none" }}>{law.title}</span>
-        {law.source === "story" && <span title="Passed in the story: a chat or a time skip" style={{ ...soft, border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", flex: "0 0 auto", fontSize: "0.65rem", padding: "0.05rem 0.45rem" }}>From the story</span>}
+        {law.source === "story" && <span title="Passed in the story: a chat or a time skip" style={{ ...soft, border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", flex: "0 0 auto", fontSize: "0.75rem", padding: "0.05rem 0.45rem" }}>From the story</span>}
         <span style={{ ...soft, flex: "0 0 auto" }}>{repealed ? <>Repealed {law.repealed}</> : <>Since {law.enacted}</>}</span>
       </button>
       {!open && law.summary ? <div data-no-translate style={{ ...soft, marginTop: "0.25rem" }}>{law.summary}</div> : null}
@@ -219,22 +219,22 @@ export const LawsPanel = ({ onClose = null, inPage = false }) => {
         ) : !locked ? (
           <button type="button" onClick={() => { setError(""); setEditing("new"); }} style={{ ...pill(true), display: "block", marginBottom: "0.85rem", padding: "0.55rem", width: "100%" }}>Proclaim a law</button>
         ) : null}
-        {!editing && error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-        <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.25rem 0 0.45rem", textTransform: "uppercase" }}><span>In force</span> <span data-no-translate>({inForce.length})</span></div>
+        {!editing && error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem", marginBottom: "0.5rem" }}>{error}</div>}
+        <div style={{ ...soft, fontWeight: 700, margin: "0.25rem 0 0.45rem" }}><span>In force</span> <span data-no-translate>({inForce.length})</span></div>
         {inForce.length === 0 && <div style={{ ...soft, marginBottom: "0.75rem" }}>No laws yet.</div>}
         {LAW_AREAS.map((area) => {
           const here = inForce.filter((law) => law.area === area);
           if (!here.length) return null;
           return (
             <section key={area} aria-label={area} style={{ marginBottom: "0.4rem" }}>
-              <div style={{ ...soft, fontSize: "0.7rem", fontWeight: 600, margin: "0.35rem 0 0.3rem" }}>{area}</div>
+              <div style={{ ...soft, fontSize: "0.78rem", fontWeight: 600, margin: "0.35rem 0 0.3rem" }}>{area}</div>
               {here.map((law) => (
                 <LawCard key={law.id} law={law} locked={locked || busy} onAmend={(chosen) => { setError(""); setEditing(chosen); }} onRepeal={(chosen) => write((list) => withRepealedLaw(list, chosen.id, { repealed: game.gameDate, repealedRound: game.round }))} onStrike={(chosen) => write((list) => withoutLaw(list, chosen.id))} />
               ))}
             </section>
           );
         })}
-        {repealed.length > 0 && <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.85rem 0 0.45rem", textTransform: "uppercase" }}><span>Repealed</span> <span data-no-translate>({repealed.length})</span></div>}
+        {repealed.length > 0 && <div style={{ ...soft, fontWeight: 700, margin: "0.85rem 0 0.45rem" }}><span>Repealed</span> <span data-no-translate>({repealed.length})</span></div>}
         {repealed.map((law) => (
           <LawCard key={law.id} law={law} locked={locked || busy} onAmend={() => {}} onRepeal={() => {}} onStrike={(chosen) => write((list) => withoutLaw(list, chosen.id))} />
         ))}

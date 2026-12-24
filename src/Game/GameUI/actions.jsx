@@ -159,7 +159,7 @@ const FailureReportButton = ({ buildIncident }) => {
         title={loggingOn
             ? "Saves the diagnostics log as a file, with this error's details at the top. Attach the file to your bug report."
             : "Copies this error's details. Diagnostics logging is off — turn it on in Settings → Diagnostics to save the full log instead."}
-        style={{ background: "none", border: "1px solid rgba(251,191,36,0.3)", borderRadius: "6px", color: "#fde68a", cursor: busy ? "default" : "pointer", flexShrink: 0, fontSize: "0.7rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}
+        style={{ background: "none", border: "1px solid rgba(251,191,36,0.3)", borderRadius: "6px", color: "#fde68a", cursor: busy ? "default" : "pointer", flexShrink: 0, fontSize: "0.78rem", fontWeight: 600, padding: "0.2rem 0.5rem" }}
         >
         {label}
         </button>
@@ -169,7 +169,7 @@ const FailureReportButton = ({ buildIncident }) => {
 // An amber line saying an AI answer is not the model's, with the report button
 // when there is something to report.
 const AiFailureNote = ({ children, incident }) => (
-    <div role="status" style={{ alignItems: "center", color: "rgba(253,186,116,0.9)", display: "flex", flexWrap: "wrap", fontSize: "0.72rem", gap: "0.4rem", lineHeight: "1.45" }}>
+    <div role="status" style={{ alignItems: "center", color: "rgba(253,186,116,0.9)", display: "flex", flexWrap: "wrap", fontSize: "0.78rem", gap: "0.4rem", lineHeight: "1.45" }}>
     <span style={{ flex: "1 1 12rem", minWidth: 0 }}>{children}</span>
     {incident && <FailureReportButton buildIncident={() => incident} />}
     </div>
@@ -246,7 +246,7 @@ const EDIT_FIELD_STYLE = {
     width: "100%",
 };
 
-const EDIT_LABEL_STYLE = { color: "rgba(255,255,255,0.5)", fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
+const EDIT_LABEL_STYLE = { color: "rgba(255,255,255,0.5)", fontSize: "0.75rem", fontWeight: 700,  };
 
 const focusField = (event) => {
     event.target.style.borderColor = "var(--oh-ui-focus, rgba(255,255,255,0.25))";
@@ -374,7 +374,7 @@ const ActionEditor = ({ action, blocked, sharedGame, onSave, onCancel }) => {
         </button>
         </div>
         {note && (
-            <span role="status" style={{ color: "rgba(253,186,116,0.9)", fontSize: "0.72rem", lineHeight: "1.45" }}>{note}</span>
+            <span role="status" style={{ color: "rgba(253,186,116,0.9)", fontSize: "0.78rem", lineHeight: "1.45" }}>{note}</span>
         )}
         </div>
     );
@@ -438,7 +438,7 @@ const ActionItem = ({ action, displayCurrency, onDelete, onEdit, editBlock = "",
             padding: "0.85rem", minWidth: 0,
         }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-            <span style={{ flex: 1, fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--oh-ui-muted, rgba(255,255,255,0.55))" }}>
+            <span style={{ flex: 1, fontSize: "0.75rem", fontWeight: 700, color: "var(--oh-ui-muted, rgba(255,255,255,0.55))" }}>
                 {normalized.kind} • {normalized.status}
             </span>
             <button
@@ -458,7 +458,7 @@ const ActionItem = ({ action, displayCurrency, onDelete, onEdit, editBlock = "",
             {"✕"}
             </button>
         </div>
-        {normalized.fiscalIntent&&<span style={{fontSize:"0.72rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.65))"}}>{fiscalTermsLabel(normalized.fiscalIntent,displayCurrency)}</span>}
+        {normalized.fiscalIntent&&<span style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.65))"}}>{fiscalTermsLabel(normalized.fiscalIntent,displayCurrency)}</span>}
         {showTitle && (
             <div data-no-translate style={{ fontSize: "0.92rem", fontWeight: 750, lineHeight: 1.4, overflowWrap: "anywhere" }}>
             {normalized.title}
@@ -474,10 +474,10 @@ const ActionItem = ({ action, displayCurrency, onDelete, onEdit, editBlock = "",
         {/* Carried over unanswered: keep the refusal and priority visible even
             when the full text is collapsed. */}
         {normalized.happened && (
-            <div style={{ color: "rgba(134,239,172,0.95)", fontSize: "0.72rem", fontWeight: 700 }}>It happened: the next time skip writes it as done, as you wrote it.</div>
+            <div style={{ color: "rgba(134,239,172,0.95)", fontSize: "0.78rem", fontWeight: 700 }}>It happened: the next time skip writes it as done, as you wrote it.</div>
         )}
         {normalized.overdue && (
-            <div role="status" style={{ borderTop: "1px solid var(--oh-ui-line, rgba(255,255,255,0.1))", paddingTop: "0.5rem", color: "rgba(253,186,116,0.95)", fontSize: "0.73rem", lineHeight: "1.45" }}>
+            <div role="status" style={{ borderTop: "1px solid var(--oh-ui-line, rgba(255,255,255,0.1))", paddingTop: "0.5rem", color: "rgba(253,186,116,0.95)", fontSize: "0.78rem", lineHeight: "1.45" }}>
             <div>Overdue: the last time skip gave this order no outcome. The next one answers it first.</div>
             {refusal?.note && <div>{`${filedFateLabel(refusal.fate)}: ${refusal.note}`}</div>}
             </div>
@@ -489,10 +489,10 @@ const ActionItem = ({ action, displayCurrency, onDelete, onEdit, editBlock = "",
 // The caret of every collapsible part of the panel (the two lists and the
 // standing goal), so the three read as one family.
 const SectionCaret = ({ open }) => (
-    <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)", display: "inline-block", flexShrink: 0, fontSize: "0.7rem", transform: open ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>{"\u25B6"}</span>
+    <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)", display: "inline-block", flexShrink: 0, fontSize: "0.78rem", transform: open ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>{"\u25B6"}</span>
 );
 
-const SECTION_TITLE_STYLE = { fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
+const SECTION_TITLE_STYLE = { fontSize: "0.84rem", fontWeight: 700,  };
 
 const SectionHeader = ({ title, count, open, onToggle }) => (
     <button
@@ -516,7 +516,7 @@ const SectionHeader = ({ title, count, open, onToggle }) => (
     >
     <SectionCaret open={open} />
     <span style={{ ...SECTION_TITLE_STYLE, flex: 1 }}>{title}</span>
-    <span data-no-translate style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.72rem" }}>{count}</span>
+    <span data-no-translate style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.78rem" }}>{count}</span>
     </button>
 );
 
@@ -534,7 +534,7 @@ const SuggestionCard = ({ topic, onQueue, queuedIds }) => (
     >
     <div>
     <div style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.8rem", fontWeight: 700 }}>{topic.title}</div>
-    <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", lineHeight: "1.5", marginTop: "0.2rem" }}>
+    <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.8rem", lineHeight: "1.5", marginTop: "0.2rem" }}>
     {topic.description}
     </div>
     </div>
@@ -563,11 +563,11 @@ const SuggestionCard = ({ topic, onQueue, queuedIds }) => (
             }}
             >
             {(title || isQueued) && (
-                <div style={{ fontSize: "0.76rem", fontWeight: 700 }}>
+                <div style={{ fontSize: "0.8rem", fontWeight: 700 }}>
                 {isQueued ? (title ? `✓ Added: ${title}` : "✓ Added") : title}
                 </div>
             )}
-            <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.74rem", lineHeight: "1.45", marginTop: "0.18rem" }}>
+            <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.8rem", lineHeight: "1.45", marginTop: "0.18rem" }}>
             {action.text}
             </div>
             </button>
@@ -584,7 +584,7 @@ const goalButtonStyle = (enabled, tone = "neutral") => ({
     color: enabled ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.4)",
     cursor: enabled ? "pointer" : "not-allowed",
     fontFamily: "sans-serif",
-    fontSize: "0.74rem",
+    fontSize: "0.8rem",
     fontWeight: 600,
     padding: "0.3rem 0.7rem",
 });
@@ -613,7 +613,7 @@ const GoalProgress = ({ country, round, turnRunning }) => {
         }
     };
 
-    const muted = { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem" };
+    const muted = { color: "rgba(255,255,255,0.55)", fontSize: "0.78rem" };
     if (!progress) {
         return (
             <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
@@ -630,7 +630,7 @@ const GoalProgress = ({ country, round, turnRunning }) => {
     const list = (title, items) => items.length > 0 && (
         <div>
         <span style={{ ...muted, fontWeight: 700 }}>{title}</span>
-        <ul style={{ color: "rgba(255,255,255,0.78)", fontSize: "0.74rem", lineHeight: "1.45", margin: "0.15rem 0 0", paddingLeft: "1.1rem" }}>
+        <ul style={{ color: "rgba(255,255,255,0.78)", fontSize: "0.8rem", lineHeight: "1.45", margin: "0.15rem 0 0", paddingLeft: "1.1rem" }}>
         {items.map((item) => <li key={item}>{item}</li>)}
         </ul>
         </div>
@@ -642,8 +642,8 @@ const GoalProgress = ({ country, round, turnRunning }) => {
         style={{ background: "rgba(255,255,255,0.1)", borderRadius: "999px", flex: 1, height: "6px", overflow: "hidden" }}>
         <div style={{ background: "var(--oh-ui-accent, #7dd3fc)", height: "100%", width: `${progress.progress}%` }} />
         </div>
-        <span style={{ color: "rgba(255,255,255,0.9)", fontSize: "0.76rem", fontWeight: 700 }}>{progress.progress}%</span>
-        {change !== 0 && <span style={{ color: change > 0 ? "#86efac" : "#fca5a5", fontSize: "0.72rem" }}>{change > 0 ? `+${change}` : change}</span>}
+        <span style={{ color: "rgba(255,255,255,0.9)", fontSize: "0.8rem", fontWeight: 700 }}>{progress.progress}%</span>
+        {change !== 0 && <span style={{ color: change > 0 ? "#86efac" : "#fca5a5", fontSize: "0.78rem" }}>{change > 0 ? `+${change}` : change}</span>}
         <button type="button" className="oh-tap" disabled={busy || turnRunning} onClick={() => void assess()}
         title={turnRunning ? "A turn is running." : "Assess again"} aria-label="Assess progress again"
         style={{ background: "none", border: "none", color: "rgba(255,255,255,0.45)", cursor: busy || turnRunning ? "not-allowed" : "pointer", fontSize: "0.8rem", padding: 0 }}>
@@ -763,7 +763,7 @@ const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle 
     };
 
     const label = (
-        <span style={{ color: "rgba(255,255,255,0.9)", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+        <span style={{ color: "rgba(255,255,255,0.9)", fontSize: "0.78rem", fontWeight: 700,  }}>
         Standing goal
         </span>
     );
@@ -812,7 +812,7 @@ const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle 
             </button>
             </div>
             {(error || turnRunning) && (
-                <span style={{ color: "rgba(253,186,116,0.9)", fontSize: "0.72rem" }}>{error || lockedNote}</span>
+                <span style={{ color: "rgba(253,186,116,0.9)", fontSize: "0.78rem" }}>{error || lockedNote}</span>
             )}
             </div>
         );
@@ -833,13 +833,13 @@ const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle 
                 color: turnRunning ? "rgba(255,255,255,0.45)" : "#e4e4e7",
                 cursor: turnRunning ? "not-allowed" : "pointer",
                 fontFamily: "sans-serif",
-                fontSize: "0.78rem",
+                fontSize: "0.84rem",
                 padding: "0.5rem 0.9rem",
                 textAlign: "left",
                 width: "100%",
             }}
             >
-            {"\u{1F3AF} Set a standing goal"}
+            Set a standing goal
             </button>
         );
     }
@@ -859,10 +859,10 @@ const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle 
         <SectionCaret open={open} />
         <span style={{ ...SECTION_TITLE_STYLE, flexShrink: 0 }}>Standing goal</span>
         {!open && (
-            <span data-no-translate style={{ color: "rgba(255,255,255,0.72)", flex: 1, fontSize: "0.76rem", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{goal}</span>
+            <span data-no-translate style={{ color: "rgba(255,255,255,0.72)", flex: 1, fontSize: "0.8rem", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{goal}</span>
         )}
         {!open && percent !== null && (
-            <span data-no-translate style={{ color: "rgba(255,255,255,0.6)", flexShrink: 0, fontSize: "0.72rem", fontWeight: 700, marginLeft: "auto" }}>{`${percent}%`}</span>
+            <span data-no-translate style={{ color: "rgba(255,255,255,0.6)", flexShrink: 0, fontSize: "0.78rem", fontWeight: 700, marginLeft: "auto" }}>{`${percent}%`}</span>
         )}
         </button>
         <button
@@ -871,7 +871,7 @@ const StandingGoal = ({ country, round, gameDate, isOpen, open = true, onToggle 
         disabled={turnRunning}
         onClick={startEditing}
         title={turnRunning ? lockedNote : "Change or clear the goal"}
-        style={{ background: "none", border: "none", color: turnRunning ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)", cursor: turnRunning ? "not-allowed" : "pointer", flexShrink: 0, fontFamily: "sans-serif", fontSize: "0.74rem", padding: 0 }}
+        style={{ background: "none", border: "none", color: turnRunning ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)", cursor: turnRunning ? "not-allowed" : "pointer", flexShrink: 0, fontFamily: "sans-serif", fontSize: "0.8rem", padding: 0 }}
         >
         Edit
         </button>
@@ -1490,7 +1490,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
                 <span aria-hidden="true" style={{ display: "inline-flex", opacity: .8 }}>{key === "projects" ? <ProjectsTabIcon /> : <OrdersTabIcon />}</span>
                 <span>{label}</span>
                 {key === "projects" && projectCount > 0 && (
-                    <span data-no-translate style={{ alignItems: "center", background: active ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.08)", borderRadius: 999, color: active ? "#fff" : "rgba(255,255,255,0.6)", display: "inline-flex", fontSize: ".57rem", fontWeight: 800, height: "1.05rem", justifyContent: "center", minWidth: "1.05rem", padding: "0 .25rem" }}>{projectCount}</span>
+                    <span data-no-translate style={{ alignItems: "center", background: active ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.08)", borderRadius: 999, color: active ? "#fff" : "rgba(255,255,255,0.6)", display: "inline-flex", fontSize: "0.75rem", fontWeight: 800, height: "1.05rem", justifyContent: "center", minWidth: "1.05rem", padding: "0 .25rem" }}>{projectCount}</span>
                 )}
                 </button>
             );
@@ -1633,7 +1633,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
                             </AiFailureNote>
                         )}
                         {!suggestionError && hasRequestedSuggestions && !isSuggesting && suggestions.length === 0 && (
-                            <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.78rem", fontStyle: "italic", margin: 0 }}>
+                            <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.84rem", fontStyle: "italic", margin: 0 }}>
                             No AI suggestions generated yet.
                             </p>
                         )}
@@ -1657,7 +1657,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
                     <p
                     style={{
                         color: "rgba(255,255,255,0.9)",
-                        fontSize: "0.78rem",
+                        fontSize: "0.84rem",
                         fontWeight: 700,
                         letterSpacing: "0.06em",
                         margin: "0 0 0.5rem 0",
@@ -1705,9 +1705,9 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             </div>
         )}
 
-        {fiscalDraft&&<div role="status" style={{padding:"0 1.25rem 0.4rem",fontSize:"0.72rem",color:"var(--oh-ui-text)"}}>{fiscalTermsLabel(fiscalDraft.intent,game.economicDisplayCurrency)}</div>}
+        {fiscalDraft&&<div role="status" style={{padding:"0 1.25rem 0.4rem",fontSize:"0.78rem",color:"var(--oh-ui-text)"}}>{fiscalTermsLabel(fiscalDraft.intent,game.economicDisplayCurrency)}</div>}
         {saveError && (
-            <div role="alert" style={{ color: "rgba(253,186,116,0.9)", fontSize: "0.72rem", lineHeight: "1.45", padding: "0 1.25rem 0.5rem" }}>
+            <div role="alert" style={{ color: "rgba(253,186,116,0.9)", fontSize: "0.78rem", lineHeight: "1.45", padding: "0 1.25rem 0.5rem" }}>
             {saveError}
             </div>
         )}
@@ -1729,7 +1729,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             <button type="button" className="oh-tap-row" aria-pressed={happened || Boolean(happenedOrder(inputValue))}
             title="Something that already happened, as you write it: the next time skip writes it as an event, as done, instead of as something you try"
             onClick={() => setHappened((value) => !value)}
-            style={{ background: happened || happenedOrder(inputValue) ? "rgba(34,197,94,0.16)" : "none", border: `1px solid ${happened || happenedOrder(inputValue) ? "rgba(134,239,172,0.5)" : "var(--oh-ui-line, rgba(255,255,255,0.15))"}`, borderRadius: "999px", color: happened || happenedOrder(inputValue) ? "#bbf7d0" : "rgba(255,255,255,0.65)", cursor: "pointer", flexBasis: "100%", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 650, maxWidth: "fit-content", padding: "0.25rem 0.7rem" }}>
+            style={{ background: happened || happenedOrder(inputValue) ? "rgba(34,197,94,0.16)" : "none", border: `1px solid ${happened || happenedOrder(inputValue) ? "rgba(134,239,172,0.5)" : "var(--oh-ui-line, rgba(255,255,255,0.15))"}`, borderRadius: "999px", color: happened || happenedOrder(inputValue) ? "#bbf7d0" : "rgba(255,255,255,0.65)", cursor: "pointer", flexBasis: "100%", fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 650, maxWidth: "fit-content", padding: "0.25rem 0.7rem" }}>
             {happened || happenedOrder(inputValue) ? "✓ It happened: written as done" : "It happened"}
             </button>
         )}
@@ -1800,7 +1800,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
         {isImproving ? <StopIcon /> : <SparkleIcon />}
         </button>
         {sharedGame && inputValue.length > ORDER_MAX_CHARS * 0.8 ? (
-            <span aria-live="polite" style={{ bottom: "0.2rem", color: inputValue.length > ORDER_MAX_CHARS ? "#fca5a5" : "rgba(255,255,255,0.45)", fontSize: "0.55rem", pointerEvents: "none", position: "absolute", right: "0.4rem" }}>
+            <span aria-live="polite" style={{ bottom: "0.2rem", color: inputValue.length > ORDER_MAX_CHARS ? "#fca5a5" : "rgba(255,255,255,0.45)", fontSize: "0.75rem", pointerEvents: "none", position: "absolute", right: "0.4rem" }}>
             {`${inputValue.length}/${ORDER_MAX_CHARS}`}
             </span>
         ) : null}

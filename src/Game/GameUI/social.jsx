@@ -396,7 +396,6 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   const [homeView, setHomeView] = useState("all");
   const [exploreView, setExploreView] = useState("explore");
   const [profile, setProfile] = useState(() => (startWith ? { author: startWith, role: "", country: "" } : null));
-  useEffect(() => { onReading?.(profile?.author || ""); }, [profile, onReading]);
   // The post open on its replies (what was open before it is gone back to), and the stories being looked at.
   const [openPosts, setOpenPosts] = useState([]);
   const [viewing, setViewing] = useState(null);
@@ -489,6 +488,16 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   const worn = useMemo(() => (life && character?.wearing ? wornIdentity(character) : null), [life, character]);
   const account = accounts.find((entry) => entry.key === (pickedAccount ?? (worn ? `as:${worn.id}` : ""))) || accounts[0];
   const ownNames = useMemo(() => accounts.map((entry) => entry.name), [accounts]);
+  // Back from the page of one of his own (his company's, his app's) is to its profile, as from anybody else's: that is on his own page here, with
+  // that account chosen, and not among other people's.
+  const [placed, setPlaced] = useState(!startWith);
+  if (!placed) {
+    const own = accounts.find((entry) => entry.name === startWith);
+    setPlaced(true);
+    if (own) { setProfile(null); setTabState("mine"); setPickedAccount(own.key); }
+  }
+  const reading = profile?.author || (tab === "mine" ? account.name : "");
+  useEffect(() => { onReading?.(reading); }, [reading, onReading]);
   const people = useMemo(() => (life ? rostraPeopleOf({ circle }, { date: game.gameDate }) : []), [life, circle, game.gameDate]);
   const isMine = useCallback((post) => post.kind === "player" && String(post.by || post.country).toLocaleLowerCase() === country.toLocaleLowerCase(), [country]);
   const posts = useMemo(() => {

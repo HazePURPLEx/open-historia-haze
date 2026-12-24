@@ -57,7 +57,10 @@ import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 const LIVING_ATLAS_CHROME = { ...DIPLOMATIC_ATLAS_CHROME, button: { ...DIPLOMATIC_ATLAS_CHROME.button, background: "#f2c14e", borderColor: "#f2c14e" } };
 const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ffc04a", borderRadius: "999px", color: "#12171c" }, arrow: { background: "#1a2128", border: "1px solid #4d5963", borderRadius: "999px", color: "#f3f1ea" }, dot: { on: "#ffc04a", off: "#4d5963", radius: "999px" }, skip: { color: "#b3bac0" } };
 
+const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6a54b", borderRadius: "999px", color: "#14100a" }, arrow: { background: "#171b20", border: "1px solid #59606a", borderRadius: "999px", color: "#f4f1ea" }, dot: { on: "#d6a54b", off: "#59606a", radius: "999px" }, skip: { color: "#bfc5cb" } };
+
 export const THEMES = Object.freeze({
+  planets: { Page: lazy(() => import("./Planets.jsx")), chrome: PLANETS_CHROME },
   riseToPower: { Page: lazy(() => import("./RiseToPower.jsx")), chrome: THE_MAP_CHROME },
   theMap: { Page: lazy(() => import("./TheMap.jsx")), chrome: THE_MAP_CHROME },
   livingAtlas: { Page: lazy(() => import("./LivingAtlas.jsx")), chrome: LIVING_ATLAS_CHROME },

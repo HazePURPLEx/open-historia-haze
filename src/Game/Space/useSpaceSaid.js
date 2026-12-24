@@ -1,0 +1,26 @@
+/*! Open Historia — writing down what he does on the Space screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Each press is a line of his own, entered in the history of changes with its Undo, and refused while a turn is being worked out (as power/useSaid.js).
+import { useState } from "react";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+
+// `write(change, done)`: `change(world)` gives { world, problem }. `onUp`: something left the ground by it.
+export const useSpaceSaid = ({ player, date, round, onUp }) => {
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const write = async (change, done) => {
+    setBusy(true); setError("");
+    try {
+      assertNoTurnRunning();
+      let problem = "", up = false;
+      await mutateWorldState((now) => {
+        const next = change(now), had = new Set((now.strikes || []).map((one) => one.id));
+        problem = next.problem || "";
+        up = (next.world.strikes || []).some((one) => !had.has(one.id));
+        return next.world === now ? now : withRecordChange(now, next.world, { source: "You (Space)", date, round, player });
+      });
+      if (problem) setError(problem); else { done?.(); if (up) onUp?.(); }
+    } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
+  };
+  return { busy, error, clear: () => setError(""), write };
+};

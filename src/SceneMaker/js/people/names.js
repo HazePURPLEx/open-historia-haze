@@ -57,7 +57,7 @@ export const HAIR_COLOURS = [
   c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#6b2d1a"), c("ginger", "Ginger", "#a2532a"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
 ];
 export const EYE_COLOURS = [
-  c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#4f9a5e"), c("crimson", "Crimson", "#8f1a22"),
+  c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#4f9a5e"), c("crimson", "Crimson", "#6e0f19"),
 ];
 export const DEFAULT_LOOK = {
   him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .30, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },

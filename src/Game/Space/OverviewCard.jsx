@@ -1,0 +1,59 @@
+/*! Open Historia — everything he has in space, and what would take him further © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import React, { useState } from "react";
+import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
+import { JOBS, placeSaid } from "../../runtime/space/places.js";
+import { craftOn, happened, monthOn, saidOf, spaceTechs, startSpaceTech, withHomeward } from "../../runtime/space/program.js";
+import { daySaid, moneySaid, onTheWay, waySaid } from "./spaceView.js";
+
+export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
+  const { date } = when, space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
+  const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), bases = space.bases.filter((base) => baseOn(base, date)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length;
+  const back = happened(world, "", date).filter((row) => row.what !== "back").reverse(), [all, setAll] = useState(false);
+  return <>
+    {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}
+    {!nothing && <article>
+      <small>What you have</small>
+      {many > 0 && <button type="button" className="oh-win-row" onClick={() => go("orbit")}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
+      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
+      {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
+      {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
+    </article>}
+    {going.length > 0 && <article>
+      <small>On the way</small>
+      {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}
+      {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
+    </article>}
+    <Further world={world} when={when} said={said} />
+    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
+  </>;
+}
+
+// One of his ships, day by day.
+export function Trip({ world, id, date, said, when }) {
+  const one = normalizeSpace(world?.hisSpace).craft.find((craft) => craft.id === id);
+  if (!one) return null;
+  const now = craftOn(one, date), days = [[one.left, "Leaves the Earth"], [one.due, one.to === "orbit" ? "In orbit" : `Reaches ${placeSaid(one.to)}`], ...(one.back ? [[one.back.left, "Sets off home"], [one.back.due, "Home"]] : [])], found = happened(world, "", date).find((row) => row.id === id && row.find);
+  return <div className="oh-space-days">
+    <ol>{days.map(([day, what]) => <li key={what} data-done={day <= date ? "" : undefined}><span>{what}</span><em data-no-translate="">{daySaid(day)}</em></li>)}</ol>
+    {one.people > 0 && <p>{one.people === 1 ? "1 person" : `${one.people} people`} aboard.</p>}
+    {found && <p>It found: {found.find}</p>}
+    {!one.back && now.state === "there" && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withHomeward(was, id, when))}>Bring it home at the next chance</button>}
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </div>;
+}
+
+// What he would have to find to go further. Each is put on his tree as he begins it (program.js startSpaceTech).
+export function Further({ world, when, said, only = null }) {
+  const rows = spaceTechs(world).filter((one) => !only || only.includes(one.name)), left = rows.filter((one) => one.status !== "found"), [open, setOpen] = useState(false), shown = only || open ? rows : left.filter((one) => one.status !== "locked").slice(0, 4);
+  if (!rows.length || (only && !left.length)) return null;
+  return <article>
+    <small>{only ? "What it needs" : "Getting further"}</small>
+    {!shown.length && <p>You have found everything there is to find about going further.</p>}
+    {shown.map((one) => <div className="oh-space-tech" key={one.name} data-state={one.status}>
+      <div><b>{one.name}</b><p>{one.opens}</p>{one.status === "researching" && <p className="oh-space-under">{Math.floor(one.progress)}% done</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
+      {one.status === "open" ? <button type="button" disabled={said.busy} onClick={() => void said.write((was) => startSpaceTech(was, one.name, when))}>Research it</button> : <span>{one.status === "found" ? "Yours" : one.status === "researching" ? "Under way" : ""}</span>}
+    </div>)}
+    {!only && (open || rows.length > shown.length) && <button type="button" className="oh-win-quiet" onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all of them"}</button>}
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </article>;
+}

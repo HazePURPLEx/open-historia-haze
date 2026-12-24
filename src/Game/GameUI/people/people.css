@@ -4,7 +4,6 @@
 /* (A card whose parts all had nothing to say.) */
 .oh-people-screen .ohc-card:has(> small:only-child) { display: none; }
 .oh-fold > small:not(:first-of-type) { margin-top: 1rem; }
-.oh-people-screen small { font-size: .88rem; letter-spacing: 0; text-transform: none; }
 .oh-people-screen .oh-person-top { margin-bottom: 0; }
 .oh-people-screen .oh-people { gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }
 .oh-people-screen .oh-people-page { gap: 1.1rem; }

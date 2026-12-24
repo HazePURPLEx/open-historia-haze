@@ -20,6 +20,7 @@ import { familyChanged } from "./expecting.js";
 import { politicsChanged } from "./politicsTold.js";
 import { regionsChanged } from "./regions/view.js";
 import { peopleChanged } from "./wants.js";
+import { spaceChanged } from "./space/program.js";
 import { warsChanged } from "./warsTold.js";
 
 const LINES_MOST = 3;
@@ -32,6 +33,7 @@ export const SYSTEMS = Object.freeze([
   { system: "country", title: "The country", lines: countryChanged },
   { system: "places", title: "Places", lines: regionsChanged },
   { system: "wars", title: "Wars", lines: warsChanged },
+  { system: "space", title: "Space", lines: spaceChanged },
 ]);
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 240);

@@ -63,8 +63,8 @@ const RecordForm = ({ collection, initial, begin = null, science, busy, onSave, 
 
 // What a technology does in play for the one person whose life it is (runtime/techAtWork.js).
 export const TechDoes = ({ science, tech }) => {
-  const { label, does, own } = techDoes(science, tech);
-  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}</span></span>;
+  const { label, does, own, opens } = techDoes(science, tech);
+  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}{opens ? ` ${opens}` : ""}</span></span>;
 };
 
 export const RecordList = ({ collection, records, science, locked, busy, write, empty, begin = null, extra = null, adds = true }) => {

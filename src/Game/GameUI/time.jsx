@@ -84,7 +84,7 @@ import { getBattlefields, setFrontsOverride } from "../Map/frontsController.js";
 import { battlefieldsAsSeen } from "../../runtime/fronts/record.js";
 import { foreseenFronts, onForeseenFronts } from "../AI/foreseenFronts.js";
 import { strikeBounds, strikesOfEvent } from "../../runtime/strikes.js";
-import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
+import { replayStrikes } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -1032,6 +1032,9 @@ const RequestsTodayCaption = () => {
     );
 };
 
+// (A skip further down the list asks at the top of it: brought to where he can see it, or his press seems to do nothing.)
+const bringIntoView = (node) => node?.scrollIntoView?.({ block: "nearest" });
+
 const JumpNode = ({ isLoading, opt, onJump }) => {
     const [hovered, setHovered] = useState(false);
 
@@ -1703,7 +1706,7 @@ const TimelineSkipPanel = ({
         ) : (
         <>
         {asking && !blocked && (
-            <div role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
+            <div ref={bringIntoView} role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
             <div style={{ fontWeight: 700 }}>You have a plan first</div>
             <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}{meeting.time ? `, ${timeLabel(meeting.time)}` : ""}</div>
             <div>Skipping past it lets the AI play it for you.</div>
@@ -3652,6 +3655,8 @@ const DateWidget = ({
     // The missiles and bombing runs the world still holds (runtime/strikes.js):
     // a card whose event tells of one can have the map play it again.
     const worldStrikes = worldState?.strikes;
+    const worldStrikesRef = useRef(worldStrikes);
+    useEffect(() => { worldStrikesRef.current = worldStrikes; });
     const cardLookups = useMemo(() => ({
         ...lookups,
         sourceEvent: (id) => id && !unseenEventIds.has(id) ? uniqueLedgerEvent(events, id) : null,
@@ -3676,14 +3681,6 @@ const DateWidget = ({
         },
     }), [lookups, currentFocusContext, mapRef, documentReports, documentPlayer, worldStrikes, events, unseenEventIds, eventFlag, isMobile]);
 
-    // What an event tells of flying is flown as the event is read: its
-    // missiles, its bombing runs (Map/StrikeLayers.jsx). One the map has only
-    // just played is not played over again.
-    const activeVisibleEventId = activeVisibleEvent?.id ?? "";
-    useEffect(() => {
-        if (activeVisibleEventId) showStrikesOfEvent(activeVisibleEventId);
-    }, [activeVisibleEventId]);
-
     // The camera follows a revealed event to where it happened: its impacts
     // pin the exact spot, then the places it names with their kind, then the
     // polities its structured fields involve. Never its words: an event that
@@ -3696,7 +3693,8 @@ const DateWidget = ({
         }
 
         try {
-            focusMapOnBounds(mapRef, deriveEventFocusBounds(activeVisibleEvent, currentFocusContext()));
+            // (What it tells of flying is flown as it is read, once the map is there: Map/strikeQueue.js.)
+            focusMapOnBounds(mapRef, strikeBounds(strikesOfEvent(worldStrikesRef.current, activeVisibleEvent.id)) ?? deriveEventFocusBounds(activeVisibleEvent, currentFocusContext()));
         } catch (error) {
             // Unvalidated impacts, so this can fail where a written turn's never does.
             console.warn("[OH event camera] could not place this event; the camera stays put.", error);

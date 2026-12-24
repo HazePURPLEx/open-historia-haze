@@ -40,11 +40,10 @@ export const createKeep = ({ where, key, sound, reach = async () => null, change
   };
 };
 
-// A file of his own. In the published page the page gives it to him; anywhere else the browser does.
+// A file of his own, given to him by whatever holds this page (`reach("downloads")`: start.js, or his game).
 export const giveFile = async (name, text, claude) => {
   const filename = `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 50) || "Scene"}.json`;
-  try { const d = await claude?.("downloads"); if (d) { await d.save({ filename, data: text }); return true; } } catch { return false; }
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a"); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); return true;
+  try { const d = await claude?.("downloads"); if (!d?.save) return false; await d.save({ filename, data: text }); return true; } catch { return false; }
 };
 // His own picture for a card: made small, whatever he picks.
 export const smallPicture = async (file, long = 512) => { const url = URL.createObjectURL(file); try { const img = new Image(); img.src = url; await img.decode(); const k = Math.min(1, long / Math.max(img.naturalWidth, img.naturalHeight, 1)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); let q = .82, out = c.toDataURL("image/webp", q); while (out.length > 9e4 && q > .4) out = c.toDataURL("image/webp", q -= .12); return out.startsWith("data:image/") ? out : ""; } finally { URL.revokeObjectURL(url); } };

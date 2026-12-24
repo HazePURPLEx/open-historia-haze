@@ -159,7 +159,7 @@ const cardStyle = {
 const chipBase = {
   borderRadius: "999px",
   cursor: "pointer",
-  fontSize: "0.66rem",
+  fontSize: "0.75rem",
   fontWeight: 600,
   letterSpacing: "0.02em",
   padding: "0.2rem 0.55rem",
@@ -173,7 +173,7 @@ const selectStyle = {
   borderRadius: "8px",
   color: "white",
   fontFamily: "sans-serif",
-  fontSize: "0.72rem",
+  fontSize: "0.78rem",
   outline: "none",
   padding: "0.3rem 0.4rem",
 };
@@ -185,7 +185,7 @@ const ghostButtonStyle = {
   color: "rgba(255,255,255,0.85)",
   cursor: "pointer",
   fontFamily: "sans-serif",
-  fontSize: "0.7rem",
+  fontSize: "0.78rem",
   fontWeight: 600,
   padding: "0.3rem 0.6rem",
   transition: "all 0.12s ease",
@@ -205,13 +205,13 @@ const inputStyle = {
   boxSizing: "border-box",
   color: "white",
   fontFamily: "sans-serif",
-  fontSize: "0.75rem",
+  fontSize: "0.8rem",
   outline: "none",
   padding: "0.45rem 0.55rem",
   width: "100%",
 };
 
-const smallLabel = { color: "rgba(255,255,255,0.45)", fontSize: "0.64rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" };
+const smallLabel = { color: "rgba(255,255,255,0.45)", fontSize: "0.75rem", fontWeight: 700,  };
 
 const Bar = ({ value, color }) => (
   <div style={{ backgroundColor: "rgba(255,255,255,0.1)", borderRadius: "999px", height: "6px", overflow: "hidden" }}>
@@ -233,7 +233,7 @@ const Pill = ({ children, color, bg, title }) => (
       backgroundColor: bg,
       borderRadius: "999px",
       color,
-      fontSize: "0.62rem",
+      fontSize: "0.75rem",
       fontWeight: 700,
       letterSpacing: "0.05em",
       padding: "0.15rem 0.45rem",
@@ -361,7 +361,7 @@ const OwnerBadge = ({ flagUrl, mine, name }) => {
         color: "rgba(255,255,255,0.7)",
         display: "flex",
         flexShrink: 0,
-        fontSize: "0.5rem",
+        fontSize: "0.75rem",
         fontWeight: 800,
         height: "0.85rem",
         justifyContent: "center",
@@ -383,7 +383,7 @@ const OwnerBadge = ({ flagUrl, mine, name }) => {
         title={name}
         style={{
           color: mine ? "rgba(255,255,255,0.55)" : "rgba(253,186,116,0.85)",
-          fontSize: "0.68rem",
+          fontSize: "0.75rem",
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
@@ -483,7 +483,7 @@ const PlanFacts = ({ plan, owner, costShown = false, displayCurrency, hisMoney, 
   if (!plan) return null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.5rem" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem", fontSize: "0.72rem", color: "rgba(255,255,255,0.8)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.8)" }}>
         <span>{uiString("{{days}} days of work", { days: plan.durationDays })}</span>
         {!costShown && <span>{uiString("{{amount}} a month", { amount: hisMoney ? inHis(plan.monthlyCost, hisMoney) : formatMoney(plan.monthlyCost, displayCurrency) })}</span>}
         {plan.monthlyCeilingMinor !== undefined && <span>{uiString("Maximum monthly expenditure")}: {formatTreasuryMinor(plan.monthlyCeilingMinor,displayCurrency)}</span>}
@@ -527,7 +527,7 @@ const Milestones = ({ plan }) => {
       <span style={smallLabel}>{uiString("Checkpoints")}</span>
       <div className="oh-project-milestones" style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.4rem" }}>
         {list.map((milestone) => (
-          <div key={milestone.id || milestone.title} className="oh-project-milestone" style={{ display: "flex", fontSize: "0.76rem", gap: "0.5rem" }}>
+          <div key={milestone.id || milestone.title} className="oh-project-milestone" style={{ display: "flex", fontSize: "0.8rem", gap: "0.5rem" }}>
             <span aria-hidden="true" style={{ color: milestone.reached ? "#86efac" : milestone.missed ? "#f87171" : "rgba(255,255,255,0.35)" }}>
               {milestone.reached ? "✓" : milestone.missed ? "✕" : "○"}
             </span>
@@ -611,7 +611,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
                 border: `1px solid ${VERIFICATION_BADGE[project.verification].border}`,
                 borderRadius: "999px",
                 color: VERIFICATION_BADGE[project.verification].color,
-                fontSize: "0.62rem",
+                fontSize: "0.75rem",
                 fontWeight: 700,
                 letterSpacing: "0.04em",
                 padding: "0.1rem 0.4rem",
@@ -637,7 +637,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
       )}
 
       {detailsOpen && project.summary && (
-        <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.75rem", lineHeight: 1.45, margin: "0.4rem 0 0" }}>
+        <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.8rem", lineHeight: 1.45, margin: "0.4rem 0 0" }}>
           {project.summary}
         </p>
       )}
@@ -648,7 +648,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
             <span
               key={tag}
               data-no-translate
-              style={{ backgroundColor: "rgba(255,255,255,0.06)", borderRadius: "999px", color: "rgba(255,255,255,0.5)", fontSize: "0.62rem", padding: "0.1rem 0.4rem" }}
+              style={{ backgroundColor: "rgba(255,255,255,0.06)", borderRadius: "999px", color: "rgba(255,255,255,0.5)", fontSize: "0.75rem", padding: "0.1rem 0.4rem" }}
             >
               {tag}
             </span>
@@ -658,7 +658,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
 
       {!flags.planning && (
         <div style={{ marginTop: "0.55rem" }}>
-          <div style={{ color: "rgba(255,255,255,0.5)", display: "flex", fontSize: "0.66rem", gap: "0.5rem", justifyContent: "space-between", marginBottom: "0.25rem" }}>
+          <div style={{ color: "rgba(255,255,255,0.5)", display: "flex", fontSize: "0.75rem", gap: "0.5rem", justifyContent: "space-between", marginBottom: "0.25rem" }}>
             <span>{finishLine}</span>
             <span data-no-translate>{progress}%</span>
           </div>
@@ -667,12 +667,12 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
       )}
 
       {project.plan && fundingMode === "nonmonetary" && (
-        <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.7rem", marginTop: "0.45rem" }}>
+        <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.78rem", marginTop: "0.45rem" }}>
           {uiString("Time and effort only; no financial payments recorded")}
         </div>
       )}
       {project.plan && fundingMode !== "nonmonetary" && (open || Number(project.spent) > 0) && (
-        <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.45rem", fontSize: "0.7rem", color: "rgba(255,255,255,0.65)" }}>
+        <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.45rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.65)" }}>
           {open && <span>{uiString("Planned cost: {{amount}} per month", { amount: hisMoney ? inHis(dailyCostOf(project) * DAYS_PER_MONTH, hisMoney) : formatMoney(dailyCostOf(project) * DAYS_PER_MONTH, displayCurrency) })}</span>}
           {Number(project.spent) > 0 && <span>{uiString("Actually paid to date: {{amount}}", { amount: hisMoney ? inHis(project.spent, hisMoney) : formatMoney(project.spent, displayCurrency) })}</span>}
           {flags.underfunded && <span style={{color:"#fbbf24"}}>{uiString("Received {{share}}% of planned funding last period", { share: Math.round(Number(project.paidShare) * 100) })}</span>}
@@ -695,7 +695,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
       {detailsOpen && project.plan && <Milestones plan={project.plan} />}
 
       {project.lastUpdate && (
-        <div className="oh-project-update" data-expanded={detailsOpen} style={{ color: "var(--oh-ui-muted, rgba(255,255,255,0.6))", fontSize: "0.76rem", lineHeight: 1.45, marginTop: "0.55rem" }}>
+        <div className="oh-project-update" data-expanded={detailsOpen} style={{ color: "var(--oh-ui-muted, rgba(255,255,255,0.6))", fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.55rem" }}>
           {project.lastUpdate}
         </div>
       )}
@@ -748,7 +748,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
           ) : (
             <FundingSwitch busy={busy} value={project.funding} onSelect={(funding) => onSetFunding(project, funding)} />
           )}
-          <label style={{ display: "flex", alignItems: "center", gap: "0.3rem", fontSize: "0.68rem", color: "rgba(255,255,255,0.7)" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "0.3rem", fontSize: "0.75rem", color: "rgba(255,255,255,0.7)" }}>
             {uiString("Visibility")}
             <select
               className="oh-tap-row"
@@ -756,7 +756,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
               value={project.secrecy || "public"}
               disabled={busy}
               onChange={(event) => onSetSecrecy(project, event.target.value)}
-              style={{ ...inputStyle, padding: "0.25rem 0.35rem", fontSize: "0.68rem" }}
+              style={{ ...inputStyle, padding: "0.25rem 0.35rem", fontSize: "0.75rem" }}
             >
               <option value="public">{uiString("Public")}</option>
               <option value="restricted">{uiString("Restricted")}</option>
@@ -788,16 +788,16 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
               reason in a shared game, a failed save alone. */}
         </div>
       )}
-      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginTop: "0.5rem" }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem", marginTop: "0.5rem" }}>{error}</div>}
 
       {detailsOpen && expanded && (
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.07)", marginTop: "0.6rem", paddingTop: "0.5rem" }}>
           {activity.length === 0 ? (
-            <div style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.68rem", fontStyle: "italic" }}>
+            <div style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.75rem", fontStyle: "italic" }}>
               The events behind this are no longer in the log.
             </div>
           ) : activity.map(({ id, entry }) => (
-            <div key={id} style={{ display: "flex", fontSize: "0.68rem", gap: "0.5rem", marginBottom: "0.25rem" }}>
+            <div key={id} style={{ display: "flex", fontSize: "0.75rem", gap: "0.5rem", marginBottom: "0.25rem" }}>
               <span data-no-translate style={{ color: "rgba(255,255,255,0.35)", flexShrink: 0 }}>{entry.date || "—"}</span>
               <span style={{ color: "rgba(255,255,255,0.65)" }}>{entry.title}</span>
             </div>
@@ -820,10 +820,10 @@ const PlanCard = ({ draft, owner, fundingMode, displayCurrency, hisMoney, statDe
       <span data-no-translate style={{ fontSize: "0.86rem", fontWeight: 700, wordBreak: "break-word" }}>{draft.name}</span>
     </div>
     {draft.summary && (
-      <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.75rem", lineHeight: 1.45, margin: "0.35rem 0 0" }}>{draft.summary}</p>
+      <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.8rem", lineHeight: 1.45, margin: "0.35rem 0 0" }}>{draft.summary}</p>
     )}
     <PlanFacts plan={draft.plan} owner={owner} displayCurrency={displayCurrency} hisMoney={hisMoney} statDefinition={statDefinition} costShown={fundingMode === "nonmonetary"} />
-    {!draft.plan.effects?.length && !draft.plan.yields?.length && <div style={{ fontSize: "0.72rem", marginTop: "0.45rem", color: "var(--oh-ui-muted, rgba(255,255,255,0.65))" }}>{uiString("No effects written")}</div>}
+    {!draft.plan.effects?.length && !draft.plan.yields?.length && <div style={{ fontSize: "0.78rem", marginTop: "0.45rem", color: "var(--oh-ui-muted, rgba(255,255,255,0.65))" }}>{uiString("No effects written")}</div>}
     <Milestones plan={draft.plan} />
     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.65rem" }}>
       <button type="button" className="oh-tap-row" disabled={busy || editing} style={{ ...accentButtonStyle, opacity: busy || editing ? 0.5 : 1 }} onClick={onStart}>
@@ -978,11 +978,11 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
             <button type="button" className="oh-tap-row" disabled={planning || saving} style={ghostButtonStyle} onClick={() => { reset(); onClose(); }}>
               {uiString("Cancel")}
             </button>
-            {planning && <span style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.66rem" }}>{uiString("One AI request")}</span>}
+            {planning && <span style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.75rem" }}>{uiString("One AI request")}</span>}
           </div>
         </>
       )}
-      <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "rgba(255,255,255,0.7)" }}>
+      <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.7)" }}>
         {uiString("Project visibility")}
         <select
           value={secrecyChoice}
@@ -1011,7 +1011,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
           <button type="button" className="oh-tap-row" style={ghostButtonStyle} disabled={planning} onClick={() => { setEditing(false); setRevision(""); setError(""); }}>{uiString("Cancel")}</button>
         </div>
       </>}
-      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem" }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem" }}>{error}</div>}
       </div>
     </section>
   );
@@ -1067,7 +1067,7 @@ const tagCountStyle = {
   border: "1px solid rgba(43,193,243,0.38)",
   borderRadius: "999px",
   color: "#2bc1f3",
-  fontSize: "0.6rem",
+  fontSize: "0.75rem",
   fontWeight: 800,
   lineHeight: 1,
   // Pulled in so the button stands no taller than the chips beside it.
@@ -1196,7 +1196,7 @@ const TagMenuBody = ({ id, maxHeight, onClear, onToggle, selected, tags }) => {
               color: "white",
               flex: 1,
               fontFamily: "sans-serif",
-              fontSize: "0.72rem",
+              fontSize: "0.78rem",
               minWidth: 0,
               outline: "none",
               padding: "0.3rem 0.5rem",
@@ -1269,7 +1269,7 @@ const TagMenuBody = ({ id, maxHeight, onClear, onToggle, selected, tags }) => {
                   cursor: "pointer",
                   display: "flex",
                   fontFamily: "sans-serif",
-                  fontSize: "0.72rem",
+                  fontSize: "0.78rem",
                   gap: "0.45rem",
                   padding: "0.3rem 0.45rem",
                   textAlign: "start",
@@ -1285,7 +1285,7 @@ const TagMenuBody = ({ id, maxHeight, onClear, onToggle, selected, tags }) => {
           })}
         </div>
       ) : (
-        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.72rem", fontStyle: "italic", padding: "0.75rem 0.6rem", textAlign: "center" }}>
+        <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.78rem", fontStyle: "italic", padding: "0.75rem 0.6rem", textAlign: "center" }}>
           Nothing matched the search.
         </div>
       )}
@@ -1844,7 +1844,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
           owner={playerCountry} statDefinition={statDefinition} compact showName />}
         {!sharedSession && means.mode !== "nonmonetary" && playerCountry && !his && <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
           <button type="button" onClick={()=>setFinanceOpen(true)} style={{...selectStyle,cursor:"pointer",fontWeight:700}}>{uiString("Government Finances")}</button>
-          <span style={{fontSize:"0.68rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.55))"}}>{uiString("Your government cash, spending and funding")}</span>
+          <span style={{fontSize:"0.75rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.55))"}}>{uiString("Your government cash, spending and funding")}</span>
 
         </div>}
         <section className="oh-project-portfolio-summary" style={{...cardStyle, display:"grid", gap:"0.8rem"}}>
@@ -1863,12 +1863,12 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
                 </div>
               </div>
               <div style={{borderTop:"1px solid var(--oh-ui-line, rgba(255,255,255,0.1))",paddingTop:"0.7rem",display:"grid",gap:"0.45rem"}}>
-                <div style={{display:"flex",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.77rem"}}>
+                <div style={{display:"flex",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.8rem"}}>
                   <span>The most they can take a month</span>
                   <strong data-no-translate>{inHis(means.budget ?? 0, his.money)}</strong>
                 </div>
                 <Bar value={means.budget > 0 ? means.committed / means.budget * 100 : means.committed > 0 ? 100 : 0} color={means.covered < 1 ? "#fbbf24" : CHROME_ACCENT} />
-                <span style={{fontSize:"0.7rem",color:means.covered < 1 ? "#fbbf24" : "var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{means.covered < 1 ? "They cost more than that, so they go slower." : "They're paid from your Fortune, a tenth of it a month at most."}</span>
+                <span style={{fontSize:"0.78rem",color:means.covered < 1 ? "#fbbf24" : "var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{means.covered < 1 ? "They cost more than that, so they go slower." : "They're paid from your Fortune, a tenth of it a month at most."}</span>
               </div>
             </>
           ) : (
@@ -1877,7 +1877,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
                 <div>
                   <span style={smallLabel}>{uiString("National Treasury")}</span>
                   <div className="oh-portfolio-value" data-no-translate>{treasuryView.status === "settled" || treasuryView.status === "opening" || treasuryView.status === "clock-mismatch" ? formatTreasuryMinor(treasuryView.liquidCashMinor, displayCurrency) : "—"}</div>
-                  <div style={{fontSize:"0.7rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>
+                  <div style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>
                     {treasuryView.status === "settled" ? uiString("Settled cash") : treasuryView.status === "opening" ? uiString("Opening balance only") : treasuryView.status === "clock-mismatch" ? uiString("Last settled balance") : uiString("Not assessed")}
                     {treasuryView.asOfDate && <span data-no-translate> · {treasuryView.asOfDate} · {economicDisplayUnitLabel(displayCurrency)}</span>}
                   </div>
@@ -1885,23 +1885,23 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
                 <div>
                   <span style={smallLabel}>{uiString("Planned monthly commitments")}</span>
                   <div className="oh-portfolio-value" data-no-translate>{formatMoney(means.committed, displayCurrency)}</div>
-                  <span style={{fontSize:"0.7rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{economicDisplayUnitLabel(displayCurrency)}</span>
-                  {fundingProjection?.financed>0&&<div style={{fontSize:"0.7rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))",marginTop:".25rem"}}>{uiString("From financing")}: <strong data-no-translate>{formatMoney(fundingProjection.financed,displayCurrency)}</strong></div>}
+                  <span style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{economicDisplayUnitLabel(displayCurrency)}</span>
+                  {fundingProjection?.financed>0&&<div style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))",marginTop:".25rem"}}>{uiString("From financing")}: <strong data-no-translate>{formatMoney(fundingProjection.financed,displayCurrency)}</strong></div>}
                 </div>
               </div>
-              {runway?.warning&&<div role="status" style={{border:"1px solid var(--oh-ui-line)",borderRadius:8,padding:".6rem",color:"#fbbf24",fontSize:".77rem"}}>
+              {runway?.warning&&<div role="status" style={{border:"1px solid var(--oh-ui-line)",borderRadius:8,padding:".6rem",color:"#fbbf24",fontSize:"0.8rem"}}>
                 <strong>{runway.exhausted?uiString("Treasury cash exhausted"):runway.arrears?uiString("Outstanding ordinary arrears"):uiString("Estimated cash runway: {{days}} days",{days:runway.days})}</strong>
               </div>}
               <div style={{borderTop:"1px solid var(--oh-ui-line, rgba(255,255,255,0.1))",paddingTop:"0.7rem",display:"grid",gap:"0.45rem"}}>
-                <div style={{display:"flex",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.77rem"}}>
+                <div style={{display:"flex",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.8rem"}}>
                   <span>{uiString("Estimated project allowance")}{fundingProjection?.financed>0&&<> · <span data-no-translate>{formatMoney(ordinaryCommitment,displayCurrency)}</span> {uiString("From Treasury")}</>}</span>
                   <strong data-no-translate>{means.budget === null ? "—" : formatMoney(means.budget, displayCurrency)}</strong>
                 </div>
-                {means.budget === null ? <span style={{color:"#fbbf24",fontSize:"0.72rem"}}>{uiString("This country's economy hasn't been read yet, so paid projects can't get money till it is")}</span> : (
+                {means.budget === null ? <span style={{color:"#fbbf24",fontSize:"0.78rem"}}>{uiString("This country's economy hasn't been read yet, so paid projects can't get money till it is")}</span> : (
                   <>
                     <Bar value={means.budget > 0 ? ordinaryCommitment / means.budget * 100 : ordinaryCommitment > 0 ? 100 : 0} color={ordinaryCovered < 1 ? "#fbbf24" : CHROME_ACCENT} />
-                    <span style={{fontSize:"0.7rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{uiString("Monthly spending capacity, not liquid cash")}</span>
-                    {ordinaryCovered < 1 && <span style={{color:"#fbbf24",fontSize:"0.72rem"}}>{uiString("Underfunded: planned costs exceed allowance")}</span>}
+                    <span style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{uiString("Monthly spending capacity, not liquid cash")}</span>
+                    {ordinaryCovered < 1 && <span style={{color:"#fbbf24",fontSize:"0.78rem"}}>{uiString("Underfunded: planned costs exceed allowance")}</span>}
                   </>
                 )}
               </div>
@@ -1974,13 +1974,13 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
           <button type="button" disabled={archiveBusy || !archiveSelection || projects.length >= PROJECT_BOARD_LIMIT} onClick={restoreArchived} style={{ ...selectStyle, cursor: "pointer" }}>
             {uiString("Restore selected")}
           </button>
-          <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.65rem" }}>
+          <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.75rem" }}>
             {uiString("Restoration requires a free slot and does not replay missed progress.")}
           </span>
         </div>
       )}
       {archiveMessage.text && (
-        <div role={archiveMessage.error ? "alert" : "status"} style={{ color: archiveMessage.error ? "#fca5a5" : "#a7f3d0", fontSize: "0.7rem", padding: "0.4rem 1rem" }}>
+        <div role={archiveMessage.error ? "alert" : "status"} style={{ color: archiveMessage.error ? "#fca5a5" : "#a7f3d0", fontSize: "0.78rem", padding: "0.4rem 1rem" }}>
           {archiveMessage.text}
         </div>
       )}
@@ -1990,7 +1990,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
           backgroundColor: "rgba(245,158,11,0.12)",
           borderBottom: "1px solid rgba(245,158,11,0.3)",
           color: "rgba(253,230,138,0.95)",
-          fontSize: "0.7rem",
+          fontSize: "0.78rem",
           lineHeight: 1.45,
           padding: "0.5rem 1rem",
         }}
@@ -2003,12 +2003,12 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
 
       <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", padding: "0.75rem 1rem 1rem" }}>
         {!hasLoaded && (
-          <div style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.75rem", padding: "1rem 0", textAlign: "center" }}>
+          <div style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.8rem", padding: "1rem 0", textAlign: "center" }}>
             Loading…
           </div>
         )}
         {hasLoaded && known.length > 0 && visible.length === 0 && (
-          <div style={{ border: "1px dashed rgba(255,255,255,0.14)", borderRadius: "10px", color: "rgba(255,255,255,0.4)", fontSize: "0.73rem", fontStyle: "italic", padding: "0.9rem", textAlign: "center" }}>
+          <div style={{ border: "1px dashed rgba(255,255,255,0.14)", borderRadius: "10px", color: "rgba(255,255,255,0.4)", fontSize: "0.78rem", fontStyle: "italic", padding: "0.9rem", textAlign: "center" }}>
             {showClosed ? "No closed entries match those filters." : "Nothing matches those filters."}
           </div>
         )}

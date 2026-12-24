@@ -3,6 +3,7 @@
 // (src/SceneMaker/js/page/keep.js: collection().onSnapshot, doc().set and .delete); `useMade` is the same list for the game's own screens.
 // Where the server has no such thing (an older one, or a page alone) both say so, and the maker keeps to the browser.
 import React from "react";
+import { saveBlobToDisk } from "./saveFile.js";
 
 const listeners = new Map(), said = new Map();
 const tell = (list) => { for (const listener of [...(listeners.get(list) || [])]) listener(said.get(list) || []); };
@@ -14,7 +15,9 @@ const store = Object.freeze({
   collection: (list) => ({ onSnapshot(listener, failed) { const give = (kept) => listener({ metadata: { fromCache: false }, docs: kept.map(({ id, ...rest }) => ({ id, data: () => rest })) }), stop = listen(list, give); load(list).catch((error) => failed?.(error)); return stop; } }),
   doc: (path) => ({ set: (value) => send("PUT", path, value), delete: () => send("DELETE", path) }),
 });
-export const makerReach = async () => { try { return (await fetch("/api/maker/scenes")).ok ? store : null; } catch { return null; } };
+// (`downloads`: a file of his own, by the game's one door for them.)
+const files = Object.freeze({ save: ({ filename, data }) => saveBlobToDisk(new Blob([data], { type: "application/json" }), filename) });
+export const makerReach = async (name = "db") => { if (name === "downloads") return files; try { return (await fetch("/api/maker/scenes")).ok ? store : null; } catch { return null; } };
 // [{ id, name, at, picture, what }] of "scenes" or "people"; empty until they are read, and where they can't be.
 export const useMade = (list) => {
   const [kept, setKept] = React.useState(() => said.get(list) || []);
