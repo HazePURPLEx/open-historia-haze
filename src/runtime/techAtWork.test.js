@@ -3,9 +3,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyCharacterOps } from "./character.js";
+import { sumsOf, withSumsBegun } from "./countrySums.js";
+import { runDays } from "./countryDays.js";
+import { gripOf } from "./grip.js";
 import { productionPlan } from "./enterprise.js";
 import { paceOf } from "./science.js";
-import { pointsFrom, techAtWork, techDoes, techInWar, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
+import { pointsFrom, techAtWork, techDoes, techCountries, techInWar, techNeeds, techParts, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
 import { boostOf, venturesOwners } from "./ventures.js";
 import { strengthOf } from "./wars.js";
 
@@ -82,4 +85,21 @@ test("what he reads says what it does, in plain words", () => {
   assert.match(said, /soldiers fight \d+% better/); assert.match(said, /companies grow \d+% faster/);
   const does = techDoes(worldWith().science, TREE.find((one) => one.name === "Robotics"));
   assert.deepEqual([does.works, does.own.length], ["craft", 2]);
+});
+
+const FRANCE = { government: { approval: 40, stability: 60 }, parties: [] };
+const sharing = (...names) => { const world = worldWith("Robotics", "A Degree", "Energy Weapons"); return { ...world, person: { ...world.person, home: "United Kingdom" }, politicalActors: { byPolity: { France: FRANCE } }, science: { ...world.science, shared: names.map((name) => ({ country: "France", name, date: "2016-03-05" })) } }; };
+
+test("a discovery he shares lifts that country by what it is, and only one he has found, from the day he shares it", () => {
+  const world = sharing("Robotics", "A Degree", "Fusion");
+  assert.deepEqual(techCountries(world, "2016-03-05"), ["France"]); assert.deepEqual(techCountries(world, "2016-03-04"), []);
+  const parts = techParts(world, "France", "2016-04-01"); assert.ok(parts.growth > 3 && parts.trade > 1 && parts.services > 0, JSON.stringify(parts)); assert.deepEqual(techParts(world, "Germany", "2016-04-01"), {});
+  assert.deepEqual(techNeeds(world, "France", "2016-04-01").map((one) => one.what), ["They depend on your Robotics", "They depend on your A Degree"]);
+  assert.ok(Object.values(techParts(sharing("Robotics", "A Degree", "Energy Weapons"), "France", "2016-04-01")).every((by) => by > 0 && by <= 20));
+});
+
+test("the country's own numbers follow it day by day, the same however the days are cut", () => {
+  const world = sharing("Robotics"), go = (from, to, start) => runDays(start, { from, to }).world, once = go("2016-03-05", "2016-09-05", withSumsBegun(world, "France", "2016-03-05")), twice = go("2016-06-05", "2016-09-05", go("2016-03-05", "2016-06-05", withSumsBegun(world, "France", "2016-03-05"))), none = go("2016-03-05", "2016-09-05", withSumsBegun({ ...world, science: { ...world.science, shared: [] } }, "France", "2016-03-05"));
+  assert.ok(sumsOf(once, "France").now.growth > sumsOf(none, "France").now.growth + 1); assert.deepEqual(sumsOf(once, "France").now, sumsOf(twice, "France").now);
+  const hold = (one) => gripOf(one, "France", { date: "2016-09-05" }); assert.ok(JSON.stringify(hold(once)).includes("They depend on your Robotics") && !JSON.stringify(hold(none)).includes("They depend"));
 });

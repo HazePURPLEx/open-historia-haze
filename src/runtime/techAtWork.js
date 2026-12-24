@@ -93,6 +93,25 @@ export const withTechBoost = (boost, work) => (!work || (work.companies.costs ==
 // One of his forces in a war: how much more it counts for, going forward and standing.
 export const techInWar = (work, force, holding) => (work ? (holding ? work.holding : work.soldiers) * (force?.kind === "robots" ? work.robots : 1) : 1);
 
+// --- What he shares with a country -------------------------------------------------------------------------------------------------------
+// One of his discoveries given to a country ([SCIENCE] share, or the Science screen) is at work there from that day: its people live
+// better by it, by what kind of thing it is, for as long as he shares it, and they need him for it (grip.js, takeover.js). The country's
+// numbers move to it at their own pace (countrySums.js), as they do to a company of his or a contract.
+const GIVES = { body: { services: 0.8, safety: 0.2 }, mind: { services: 0.5, growth: 0.5 }, social: { trust: 0.6, name: 0.4 }, money: { growth: 0.7, jobs: 0.3 }, craft: { growth: 0.6, trade: 0.4 }, shadow: { safety: 0.7, loyalty: 0.3 }, vault: { growth: 0.5, name: 0.5 } };
+const PART_MOST = 20, A_TIER = 1.5;
+const sharedOf = (world, date) => (world?.person && typeof world.person === "object" ? list(world?.science?.shared).filter((one) => one?.country && one?.name && !(date && one.date && String(one.date) > String(date)) && foundIn(world.science, date).some((found) => fold(found.name) === fold(one.name))) : []);
+export const techCountries = (world, date = "") => [...new Set(sharedOf(world, date).map((one) => one.country))];
+// The highest tier first, each further one counting three quarters of the last.
+const givenTo = (world, country, date) => sharedOf(world, date).filter((one) => fold(one.country) === fold(country)).map((one) => {
+  const tech = list(world.science.tree).find((entry) => fold(entry?.name) === fold(one.name)), field = tech?.field || one.field;
+  return { name: one.name, tier: tierOf(tech?.tier ?? one.tier), works: worksOf(list(world.science.settings?.fields).find((entry) => fold(entry?.name) === fold(field)) || { name: field }) };
+}).sort((a, b) => b.tier - a.tier || a.name.localeCompare(b.name));
+export const techParts = (world, country, date = "") => givenTo(world, country, date).reduce((parts, { tier, works }, at) => {
+  for (const [part, share] of Object.entries(GIVES[works])) parts[part] = Math.min(PART_MOST, Math.round(((parts[part] || 0) + tier * A_TIER * 0.75 ** at * share) * 10) / 10);
+  return parts;
+}, {});
+export const techNeeds = (world, country, date = "") => givenTo(world, country, date).slice(0, 4).map(({ name, tier }, at) => ({ what: `They depend on your ${name}`, worth: Math.max(1, Math.round(tier * 1.2 * 0.75 ** at)) }));
+
 // --- For him to read (GameUI/science.jsx) -----------------------------------------------------------------------------------------------
 const more = (value) => Math.round((value - 1) * 100), less = (value) => Math.round((1 - value) * 100);
 // Everything it all comes to, a line each, only what is there.

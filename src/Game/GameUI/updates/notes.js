@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What his discoveries do in play (runtime/techAtWork.js; docs/integration/science-that-counts/README.md).
+  {
+    id: "2026-12-science-that-counts",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Your science changes the game",
+      items: [
+        "Everything you discover now does something for good. Body: you heal sooner. Mind: research is faster. Social: your name, charm and influence rise faster. Money: your companies cost less and grow faster.",
+        "Craft builds sooner in the Workshop, makes more in your factories and makes your robots fight better. Shadow keeps suspicion down. The Vault makes all your soldiers stronger.",
+        "Big ones do more: Robotics, Energy Weapons, Lattice Warden Armour, Product Manufacturing, Lobbying and others each have something of their own. The Science screen says what under each one.",
+        "Share a discovery with a country, on Science under Discoveries. Its people live better by it, and it comes to depend on you, which counts when you want to be listened to there, or to take it over.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",

@@ -23,6 +23,7 @@ import { behindIt, movementsOf } from "./movements.js";
 import { contractsOf, neededFor } from "./stateContracts.js";
 import { armyOf } from "./warForces.js";
 import { wantOf } from "./wants.js";
+import { techNeeds } from "./techAtWork.js";
 import { heldByHim, leadsOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -84,7 +85,7 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   // (Those he has sent in against it are behind him as much as those at home.)
   const sent = (id) => partsOf(world).filter((one) => one.force?.id === id && same(one.against || leadsOf(list(world?.wars).find((war) => war.id === one.war))[1], country)).reduce((sum, one) => sum + one.force.count, 0);
   const forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0), army = armyOf(world, country);
-  const needs = neededFor(world?.deals, country, date), loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
+  const needs = [...neededFor(world?.deals, country, date), ...techNeeds(world, country, date)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [
     { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },
