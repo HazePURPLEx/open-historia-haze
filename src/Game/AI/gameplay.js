@@ -382,7 +382,7 @@ import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, PLAY_THE_REST, withRestPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter } from "../../runtime/sceneDrive.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
@@ -15600,8 +15600,11 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     const revision = getCampaignRevision();
     const gameUrl = String(JSON_URLS.game || "");
     const bundle = await readGameStateBundle({ force: true });
-    const scene = normalizeScene(bundle.world?.scene);
-    if (!scene) return null;
+    const played = normalizeScene(bundle.world?.scene);
+    if (!played) return null;
+    // ("Play the rest of the night" settles what that comes to, so the counts hold it too: runtime/scene.js withRestPlayed.)
+    const settled = how === PLAY_THE_REST ? withRestPlayed(played, bundle.world?.household) : null, scene = settled?.scene || played;
+    how = settled?.how || how;
     if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl) return null;
     if (bundle.world?.pendingSceneCompletion) throw new Error("The previous scene's saved summary is still waiting to reach the Advisor.");
     const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
@@ -15621,7 +15624,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     let report = "";
     let told = [];
     if (scene.beats.length) {
-      const variables = await sceneVariables(bundle, scene, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
+      const variables = await sceneVariables(bundle, played, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
       // (`salvage`: as a beat's, above.) Where the write-up fails, the scene still ends, counted beat by beat, with no
       // summary: "atm the scene doesnt end even with end scene" (HazePURPLEx, 2026-12-18). Stopped by him, it does not.
       let payload = null;
@@ -15655,7 +15658,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       assertActorStamp(scope, liveGame);
       if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || latest.pendingSceneCompletion || signal?.aborted) return null;
       const now = normalizeScene(latest.scene);
-      if (!sceneSnapshotMatches(scene, now) || sceneBasis(bundle.world, scene) !== sceneBasis(latest, scene)) return null;
+      if (!sceneSnapshotMatches(played, now) || sceneBasis(bundle.world, played) !== sceneBasis(latest, played)) return null;
       if (!sceneGate(latest, now.with, { date: normalizeString(liveGame.gameDate) }).ok) return null;
       // (Nor can he go back past it: runtime/rewind.js.)
       const { scene: _ended, moments: _moments, ...left } = latest;
@@ -15695,7 +15698,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       const labels = nightByLabel(scene, latest.household);
       const participants = tally.filter(entry => String(entry.name).toLowerCase() !== "him");
       const counts = ending?.happened && labels.length ? [...labels.map(entry => `${entry.label}: ${entry.count}`), ...participants.map(entry => `${entry.name}: ${entry.count}`)].join(" · ") : "";
-      const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom) }) : { beaten: [] };
+      const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom), took: scene.with.filter((name) => tookPart(scene, name)) }) : { beaten: [] };
       const bests = beaten.length ? `New personal best: ${beaten.join("; ")}.` : "";
       const text = [summary || unavailableSceneRecap(scene), counts, bests, filed.reply.trim()].filter(Boolean).join("\n\n");
       completion = { id: `scene-${scene.id}`, role: "advisor", text, time: date, at: new Date().toISOString(), recordChangeId: journalId,

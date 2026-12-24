@@ -482,6 +482,18 @@ export const nightLimit = (scene, household) => {
   const done = hisFinishes(scene);
   return { most, done, over: most !== null && done >= most };
 };
+// "Play the rest of the night": the write-up told of an end nobody had counted, so the page said he finished and the numbers that he
+// had not. The game settles it, and tells the write-up: where they were under way and nobody stopped, he finishes once, and so does each
+// of them who was in it and had not yet. { scene, how }: the scene with that in its last beat, and what the write-up is told.
+// i18n-ignore: how the scene ended, for its summary (AI/gameplay.js endScene).
+export const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
+export const withRestPlayed = (raw, household) => {
+  const scene = normalizeScene(raw), beats = list(scene?.beats), last = beats.at(-1), since = beats.slice(beats.findLastIndex((beat) => list(beat.came).includes("Him")) + 1);
+  if (!since.some((beat) => beat.acts.length) || beats.some((beat) => beat.turn?.response === "stops") || nightLimit(scene, household).over) return { scene, how: PLAY_THE_REST };
+  const { came } = sceneCounts(scene), theirs = scene.with.filter((name) => !came[name] && tookPart(scene, name));
+  // i18n-ignore: as above.
+  return { scene: { ...scene, beats: [...beats.slice(0, -1), { ...last, came: [...last.came, "Him", ...theirs] }] }, how: `The rest of the night plays out as the scene was going. He finishes once${theirs.length ? `, and so does ${theirs.join(" and ")}` : ""}.` };
+};
 // The night under the Bedroom's labels (bedroom.js summaryLabelsOf): each practice's count added to its label's, in the
 // labels' order, every label shown (0 where nothing of it was done); practices with no label are left out. [] where the
 // Bedroom names no labels. [{ label, count }]
