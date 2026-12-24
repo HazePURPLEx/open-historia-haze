@@ -11,6 +11,7 @@
 
 import { normalizeBet } from "./sizeBets.js";
 import { openerOf } from "./sceneOpeners.js";
+import { NIGHT_PACES, closenessOf, howOf, paceOf } from "./nightSums.js";
 import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
@@ -24,7 +25,9 @@ const pct = (value) => Math.max(0, Math.min(100, Math.round(Number(value))));
 
 // The steps of a night, as the screen's track shows them.
 export const NIGHT_STEPS = Object.freeze(["mood", "close", "together", "peak", "after"]);
-export const PACES = Object.freeze(["slow", "steady", "intense"]);
+// How fast, as he sets it. What a beat was played with (how far it went, how fast, the position, where he finished: `how`) is kept on it, so everything the
+// screen counts is folded from the beats alone (sceneNight.js), and the scene keeps the last of each (nightSums.js has the words).
+export const PACES = NIGHT_PACES;
 
 // "Him [######----] 60% | Her [########--] 80% | Heat 40%": each label and its percentage.
 const BAR_PART = /([\p{L}][\p{L}\p{N}' .-]{0,38}?)\s*:?\s*(?:\[[^\]\n]{0,40}\]\s*)?(\d{1,3})\s*%/gu;
@@ -185,14 +188,18 @@ export const barOf = (beat, key) => {
   return entry ? pct(entry.count) : null;
 };
 
-// What the screen sends for his pick: the move, with his settings in brackets for the Advisor (bedroom.js
-// SCENE_SCREEN_RULE). Pace and protection are said each time, so a reply never forgets them.
+// What the screen sends for his pick: the move, with his pace and protection in brackets, said each time so that a reply never forgets them (the rest of what he
+// has set is in the night's own line: sceneNight.js nightAhead).
 export const sceneMessage = (move, { pace = "steady", protection = "" } = {}) => {
-  const said = clean(move);
+  const said = clean(move), fast = paceOf(pace) || "steady";
   if (!said) return "";
-  const settings = [PACES.includes(pace) && pace !== "steady" ? `pace: ${pace}` : "", protection ? `protection: ${protection}` : ""].filter(Boolean);
+  const settings = [fast !== "steady" ? `pace: ${fast}` : "", protection ? `protection: ${protection}` : ""].filter(Boolean);
   return settings.length ? `${said} (${settings.join("; ")})` : said;
 };
+// His move without them, and the pace in them: a beat written again is asked for as it was, whatever the first answer made of it.
+const SETTINGS = /\s*\((?:pace|protection):[^)]*\)\s*$/;
+export const moveAlone = (asked) => clean(asked).replace(SETTINGS, "");
+export const paceAsked = (asked) => paceOf(clean(asked).match(SETTINGS)?.[0].match(/\(pace: (\w+)/)?.[1]) || "steady";
 // How many times he held back in this scene.
 export const holdBacksIn = (run) => list(run?.asked).filter((text) => /^\s*hold back\b/i.test(text)).length;
 
@@ -284,7 +291,8 @@ export const tookPart = (scene, name) => {
   return list(scene?.with).length < 2 || !hers.length || hers.some((woman) => !woman?.part || !["watching", "out"].includes(woman.part)) || list(scene?.beats).some((beat) => list(beat.came).some((who) => fold(who) === fold(name)));
 };
 // The scene before its last beat: taken back, or to have that beat written again.
-export const withoutLastBeat = (scene) => { const s = normalizeScene(scene); return s ? { ...s, beats: s.beats.slice(0, -1) } : null; };
+// (With the settings the beat before it was played with.)
+export const withoutLastBeat = (scene) => { const s = normalizeScene(scene); return s ? { ...s, ...settingsAfter(s.beats.at(-2)?.how), beats: s.beats.slice(0, -1) } : null; };
 // His bar's most in the beat after he finished: his break.
 export const AFTER_FINISH_MOST = 20;
 export const SCENE_TEXT_MOST = 6000;
@@ -308,12 +316,18 @@ const TOOL_MARKUP = /<\s*[|｜]\s*(?:DSML|tool[ _▁]?calls?|function[ _▁]?cal
 export const withoutBarLines = (text) => String(text ?? "").replace(TOOL_MARKUP, "").split("\n")
   .filter((line) => !SCENE_TALLY.test(line) && !BAR_ONLY.test(line))
   .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+export const VOICES_MOST = 2;
+const normalizeVoices = (raw) => list(raw).map((voice) => ({ by: clean(voice?.by).slice(0, 60), text: clean(voice?.text).slice(0, 160) })).filter((voice) => voice.by && voice.text).slice(0, VOICES_MOST);
 const normalizeSessionBeat = (raw) => ({
   asked: clean(raw?.asked).slice(0, 600),
   text: withoutBarLines(raw?.text).slice(0, SCENE_TEXT_MOST),
   him: intOrNull(raw?.him),
   women: normalizeWomen(raw?.women),
   own: intOrNull(raw?.own),
+  // What he had set for it, and where he finished in it (nightSums.js howOf).
+  ...(howOf(raw?.how) ? { how: howOf(raw.how) } : {}),
+  // The voices' two short lines over it, and whose each is (the Bedroom's voices, by name).
+  ...(normalizeVoices(raw?.voices).length ? { voices: normalizeVoices(raw.voices) } : {}),
   // How much of his length is inside her right now, 0 to 100 (sceneBars.js), where the beat said.
   ...(intOrNull(raw?.depth) !== null ? { depth: Math.max(0, Math.min(100, intOrNull(raw.depth))) } : {}),
   herMove: clean(raw?.herMove).slice(0, 200),
@@ -353,7 +367,9 @@ export const normalizeScene = (raw) => {
     started: clean(raw.started).slice(0, 10),
     before: String(raw.before ?? "").trim().slice(0, SCENE_TEXT_MOST),
     // Set on the screen and kept with the scene, so leaving it and coming back changes neither.
-    pace: PACES.includes(raw.pace) ? raw.pace : "intense",
+    closeness: closenessOf(raw.closeness) || "tease",
+    pace: paceOf(raw.pace) || "steady",
+    position: clean(raw.position).slice(0, 60),
     protection: ["used", "none"].includes(raw.protection) ? raw.protection : "",
     // The plan of his Week Planner it was started from (schedule.js, by id), done when the scene is.
     ...(clean(raw.plan) ? { plan: clean(raw.plan).slice(0, 60) } : {}),
@@ -383,11 +399,11 @@ export const readSceneAsk = (text) => {
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
 // Where he finishes, as the screen's own button sends it ("Finish: Inside her (pace: slow)"): the practice's name, or "". That exact form and no other.
-export const finishAsked = (asked) => clean(clean(asked).replace(/\s*\((?:pace|protection):[^)]*\)\s*$/, "").match(/^Finish: (.+)$/)?.[1]);
+export const finishAsked = (asked) => clean(moveAlone(asked).match(/^Finish: (.+)$/)?.[1]);
 // Who reached their peak, as an answer names them: her by her name (or "her", with one of them there), and anybody who isn't one of the women is him, whatever he is called
 // in it ("Zed", "you"): his finish was counted for a stranger and not for him (HazePURPLEx, 2026-12-24: "when you cum, it doesnt seem to update stats correctly").
 const cameIn = (payload, names) => [...new Set(list(payload?.came).map(clean).filter(Boolean).flatMap((who) => names.find((name) => sameName(name, who)) || (["her", "she"].includes(fold(who)) ? (names.length === 1 ? names[0] : []) : fold(who) === "both" && names.length === 1 ? ["Him", names[0]] : "Him")))];
-export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null, turn = null } = {}) => {
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null, turn = null, how = null, household = null } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
   const before = normalizeScene(scene)?.beats.at(-1);
@@ -407,7 +423,16 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
   const finish = turn && turn.sexual === false ? "" : finishAsked(asked);
   // The beat after he finished is his break: his bar starts again from near the bottom, whatever the model said.
   const afterHis = list(normalizeScene(scene)?.beats.at(-1)?.came).includes("Him");
-  return normalizeSessionBeat({
+  // The position he has just gone to, or is still in, is one of the beat's, whether or not the answer remembered to name it: never where they only tease, or in
+  // no contact at all.
+  const positions = practicesFor(normalizeBedroom(household?.bedroom), names.length).filter((practice) => !practice.finish), named = (act) => positions.find((practice) => fold(practice.name) === fold(act))?.name;
+  const wasIn = normalizeScene(scene)?.position || "", picked = Boolean(how?.position) && fold(how.position) !== fold(wasIn);
+  const set = turn?.sexual && how?.position && how.closeness !== "tease" && (picked || list(before?.acts).some((act) => fold(act) === fold(how.position))) ? how.position : "";
+  const withSet = (acts) => (set && !list(acts).some(named) ? [set, ...list(acts)] : acts);
+  // And where his own words, or hers, have taken them to another of the Bedroom's, his setting goes with them: never away from the one he has just picked.
+  const went = !picked && !list(payload?.acts).some((act) => how?.position && fold(act) === fold(how.position)) && list(payload?.acts).map(named).filter(Boolean).at(-1);
+  const said = normalizeBedroom(household?.bedroom).voices;
+  const beat = normalizeSessionBeat({
     asked,
     text: payload?.text,
     him: finish ? 100 : afterHis && Number.isFinite(Number(payload?.him)) ? Math.min(Number(payload.him), AFTER_FINISH_MOST) : payload?.him,
@@ -419,7 +444,7 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     choices: payload?.choices,
     // Where she chose no sexual contact in this beat (a stop, a pause, a no, time together), nothing is counted from it,
     // whatever the reply says: the game's decision stands over the model's words.
-    acts: turn && turn.sexual === false ? [] : finish ? [finish, ...list(payload?.acts).filter((act) => fold(act) !== fold(finish))] : payload?.acts,
+    acts: turn && turn.sexual === false ? [] : withSet(finish ? [finish, ...list(payload?.acts).filter((act) => fold(act) !== fold(finish))] : payload?.acts),
     turn,
     came: turn && turn.sexual === false ? [] : [...new Set([...cameIn(payload, names), ...(finish ? ["Him"] : [])])]
       .filter((who) => women.find((woman) => woman.name === who)?.part !== "out"),
@@ -430,12 +455,17 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     detail,
     impact,
     powers,
+    // (Only a voice the Bedroom has, by its name.)
+    voices: list(payload?.voices).map((line) => ({ by: said.find((voice) => fold(voice.name) === fold(line?.by))?.name, text: line?.text })),
   });
+  return how ? { ...beat, how: howOf({ ...how, position: (turn?.sexual !== false && went) || how.position }) || undefined } : beat;
 };
+// The scene with one more beat, and its settings as that beat left them.
 export const withSceneBeat = (scene, beat) => {
-  const s = normalizeScene(scene);
-  return s ? { ...s, beats: [...s.beats, normalizeSessionBeat(beat)] } : null;
+  const s = normalizeScene(scene), next = s && normalizeSessionBeat(beat);
+  return s ? { ...s, ...settingsAfter(next.how), beats: [...s.beats, next] } : null;
 };
+const settingsAfter = (how) => (how ? { ...(how.closeness ? { closeness: how.closeness } : {}), ...(how.pace ? { pace: how.pace } : {}), position: how.position || "" } : {});
 // The scene as the screen reads it: the same shape as a run of the Advisor's beats (sceneRun), so the screen, the
 // track and the women's bars read either.
 export const runOfScene = (scene) => {
@@ -445,12 +475,12 @@ export const runOfScene = (scene) => {
     beat: true, text: beat.text, bars: [], tally: [], id: `${s.id}-${at}`,
     him: beat.him, her: beat.women[0]?.pct ?? null, herName: s.with[0], own: beat.own, depth: beat.depth ?? null,
     women: beat.women.length ? beat.women : s.with.map((name) => ({ name, pct: null })),
-    choices: beat.choices, herMove: beat.herMove, herMoveBy: beat.herMoveBy,
+    choices: beat.choices, herMove: beat.herMove, herMoveBy: beat.herMoveBy, voices: beat.voices || [], ...(beat.how ? { how: beat.how } : {}),
   }));
   const counted = sceneCounts(s);
   // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), bets: s.beats.map((beat) => beat.bet).filter(Boolean), pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), bets: s.beats.map((beat) => beat.bet).filter(Boolean), closeness: s.closeness, pace: s.pace, position: s.position, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
 // The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
@@ -475,13 +505,9 @@ export const sceneCounts = (scene, { finishes = [] } = {}) => {
 };
 // How many times he has finished tonight.
 export const hisFinishes = (scene) => list(scene?.beats).filter((beat) => list(beat.came).includes("Him")).length;
-// The most times he can finish tonight at his stamina stage, by the Bedroom's stages ("Virgin Phase 0 x3": household.js
-// tiersOf), or null for no limit; and whether he has reached it, which ends the night.
-export const nightLimit = (scene, household) => {
-  const most = stageOf(household).most ?? null;
-  const done = hisFinishes(scene);
-  return { most, done, over: most !== null && done >= most };
-};
+// How many times he can finish in a night before he has nothing left, at his stamina stage, by the Bedroom's stages ("Virgin Phase 0 x3": household.js tiersOf),
+// or null for no limit. (`over` ended the night there, until 24 December 2026: it goes on now, for as long as they like, and he ends it.)
+export const nightLimit = (scene, household) => ({ most: stageOf(household).most ?? null, done: hisFinishes(scene), over: false });
 // The night under the Bedroom's labels (bedroom.js summaryLabelsOf): each practice's count added to its label's, in the
 // labels' order, every label shown (0 where nothing of it was done); practices with no label are left out. [] where the
 // Bedroom names no labels. [{ label, count }]
@@ -535,8 +561,8 @@ const nightsHad = (household, name) => Number(list(household?.log?.rows).find((r
 // of it, how many times he has finished of the most he can, his break after one, each woman's band and how attractive he
 // finds her with what each does, and where he can finish ("the sex weakness doesn't seem to fully work", "partner bands
 // do not seem to impact at all", HazePURPLEx, 2026-12-15). Plain lines; "" for nothing.
-const attractionEffect = (score) => (score >= 9 ? "he finds her stunning: holding back is much harder and his bar climbs much faster"
-  : score >= 7 ? "he finds her attractive: holding back is harder and his bar climbs faster" : "");
+const attractionEffect = (score) => (score >= 9 ? "he finds her stunning, and holding back is much harder"
+  : score >= 7 ? "he finds her attractive, and holding back is harder" : "");
 export const sceneTonight = (scene, household) => {
   const s = normalizeScene(scene);
   if (!s) return "";
@@ -550,8 +576,8 @@ export const sceneTonight = (scene, household) => {
     lines.push(`His stamina stage: ${stage.tier} (${stage.count} ${unit}${stage.count === 1 ? "" : "s"} so far).${rule ? ` The Bedroom's rules for it: ${rule}` : ""}`);
   }
   const limit = nightLimit(s, h);
-  if (limit.most !== null) lines.push(`Tonight he has finished ${limit.done} of the ${limit.most} times he can; the night ends when he reaches ${limit.most}.`);
-  if (list(s.beats.at(-1)?.came).includes("Him") && !limit.over) lines.push(`He has just finished: this beat is his break. His bar starts again from near the bottom (${AFTER_FINISH_MOST} at most); she stays with him, and going again is among his choices.`);
+  if (limit.done) lines.push(`Tonight he has finished ${limit.done === 1 ? "once" : `${limit.done} times`}${limit.most !== null && limit.done >= limit.most ? " and has nothing left to give, though he can go on" : ""}.`);
+  if (list(s.beats.at(-1)?.came).includes("Him")) lines.push("He has just finished: this beat is his break. She stays with him, and going again is among his choices.");
   for (const name of s.with) {
     const profile = list(h.profiles).find((record) => sameName(record?.name, name));
     const band = clean(profile?.band);
@@ -567,7 +593,7 @@ export const sceneTonight = (scene, household) => {
     if (bedroom.body) lines.push(easeText(name, profile));
   }
   const finishes = finishesOf(bedroom).map((practice) => practice.name);
-  if (finishes.length) lines.push(`Where he can finish, by the Bedroom's names: ${finishes.join(", ")}. Once his bar is near the top (85 or more), his choices are where to finish, each by these names; she may ask for one or refuse one. In the beat he finishes, put where in acts and "Him" in came.`);
+  if (finishes.length) lines.push(`Where he can finish, by the Bedroom's names: ${finishes.join(", ")}. He finishes only where his move says so; she may ask for one or refuse one. In that beat, put where in acts and "Him" in came.`);
   return lines.join("\n");
 };
 
@@ -706,7 +732,7 @@ export const sceneTranscript = (scene, { him = "He", most = 12 } = {}) => {
   const shown = s.beats.slice(-most);
   return [
     s.beats.length > shown.length ? `[${s.beats.length - shown.length} earlier beats not shown.]` : "",
-    ...shown.map((beat) => [beat.asked ? `${him}: ${beat.asked}` : "", beat.text].filter(Boolean).join("\n")),
+    ...shown.map((beat) => [beat.asked ? `${him}: ${moveAlone(beat.asked)}` : "", beat.text].filter(Boolean).join("\n")),
   ].filter(Boolean).join("\n\n");
 };
 

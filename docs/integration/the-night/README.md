@@ -168,6 +168,21 @@ Another's file: don't touch it; write what you need from them at the end of this
 - **`how` has two more fields:** `shower` and `protection` (as it was for that beat).
 - **Rough on a new partner** still holds back how used to him she gets only by the Fuck rough button, as today; the pace alone doesn't.
 
+- (2) **How far the AI may move a bar: not at all.** The number the answer gives for one is not read (sceneNight.js). It can still have her stop, say no, pause or talk, and then no bar moves; and his own words can finish him.
+- (2) **A scene starts** at tease and steady, with no position picked, as on the page he approved. The old words: slow is gentle, intense is hard.
+- (2) **`asked` keeps the pace and protection only**, as before; closeness and position are in `how` and in the night's own line. The story so far is told his moves without their brackets, which is where the room for the voices came from.
+- (2) **His own words that take them to another position** (the answer names one, and he hasn't just picked one) take the setting with them.
+- (2) **She asks him to slow down, and he does:** where her turn is "slows" and he has it at hard or rough, the beat is played at steady and the setting shows it. Written again, it is asked for as he had it.
+- (2) **Somebody new to it, or not used to him yet** (B-63: experience "none" and no night with him, or used to him under 40) slows a rough start: hard or rough, or a button that says so, in the first three beats of contact.
+- (2) **Worn out** (B-63): she rests till her stamina is 40 again, two beats or so. Resting gives her 15 a beat.
+- (2) **An older woman leads** as soon as it has been two beats since she last did.
+- (2) **Guilty:** the night's first turn is hers, to talk. No contact in that beat, and it goes on from there.
+- (2) **How drawn to him she is** is his looks and Magnetism, and what their nights have added (`drawn`). How many nights and how the last one went used to move it as well: gone, or it would have moved more than what is shown.
+- (2) **A shower** is their time together: no contact, no bar.
+- (2) **Last night's in her counts tonight too:** the chance on her night goes by the whole bar as it is shown, not by tonight's part of it.
+- (2) **The write-up comes after the night is saved.** It holds nothing up: he can start another scene meanwhile. If he undoes the night before it arrives, it is dropped. If it fails or he leaves, the plain card stands.
+- (2) **A voice's line** is 160 letters at most, two a beat, and only from a voice the Bedroom has, by its exact name.
+
 ## Asked for
 
 (what one agent needs from another: who asks, whom, what)
@@ -182,3 +197,10 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (1 asks 2) `sceneDrive.js`: `olderThanHim` for whose turn it is. B-63 (3) and (4), a first-timer who slows a rough start and a rest that lasts, are hers to decide there.
 - (1 asks 3) draw `last.why` (every reason, for a tap on the line), `last.moments` (spot, lasted, early, together) and `women[].his` and `.hers` (both scores). `SHOWER_MOVE` is the shower's exact move. And three words for the catalog, from `nightSums.js`: Tease, All in, Gentle (i18nCatalog.test.js waits for them).
 - (1 asks 4) `standsOn(world, name, date)` and `loadNow(world, date)` are the ones for her page. On the Bedroom's page, show `favoursOf(practice)` where nothing is set, not "both the same", and add a choice of `where` for a finish.
+- (2 asks 4) `advisor.jsx`: don't send the pending summary to the chat by itself while `sceneBusy === "end"` (one condition in the effect on `pendingSceneCompletion`, and `sceneBusy` among what it watches). The night is saved with a plain card first and the written one takes its place under the same id, so without it the plain card shows in the chat for as long as the AI writes. And clear it (`flushSceneCompletion`) only where its `at` is the one sent, not its id alone, so a written card is never cleared unsent.
+- (2 asks 4) `theNight.test.js`: its pretend write-up reads `store.world.scene.with`, but the scene is off the world by then, so every write-up there fails quietly. Take the names from the request or the test.
+- (2 asks 3) `playSceneBeat({ move, how: { closeness, pace, position, whom, gift }, protection })`. Leave out of `how` what he hasn't touched. Let go is `Finish: <the practice's name>`, the shower is `Take a shower together`, and Hold back, Slow down, Speed up and the gift's own words are read from the move. A beat has `voices: [{ by, text }]`, and `runOfScene` gives closeness, pace and position.
+- (2 asks 3) Nothing may end the night by itself: `NIGHT_OVER` and what sends it go (`nightLimit().over` is always false now).
+- (2 asks 3) The end's card has it all in `completion.scene.ends[name]` (sceneNight.js nightEnds: after, why, from, to, fill, risk). `endScene({ onCounted })` is called with the card once everything is saved, before the write-up.
+- (2 asks 1) `olderThanHim` (sceneNight.js) and `isOlder` (sceneDrive.js) are the same rule: use mine, as yours can't be imported here without going round in a circle.
+- (2 asks 1) What last night left her with stops counting once a night a time skip told has come since: `leftWith` (afterHim.js) says so. The tension and hooked's start read `keep.after` by itself.

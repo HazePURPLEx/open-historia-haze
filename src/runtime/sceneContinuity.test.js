@@ -47,8 +47,8 @@ test("completion is journalled in the world before the Advisor delivery is ackno
   const journal = readFileSync(new URL("./recordChanges.js", import.meta.url), "utf8");
   // Journalled from the world before this night (its in-progress drive projection taken off), so an undo restores the
   // drive as it was before the meeting rather than keeping a copy of it.
-  assert.match(gameplay, /const beforeNight = latest\.sceneDrive \? withoutEncounter\(latest, scene\.id\) : latest;/);
-  assert.match(gameplay, /withRecordChange\(beforeNight, filed.world,[\s\S]*?pendingSceneCompletion: completion/);
+  assert.match(gameplay, /beforeNight = latest\.sceneDrive \? withoutEncounter\(latest, scene\.id\) : latest;/);
+  assert.match(gameplay, /withRecordChange\(beforeNight, next,[\s\S]*?pendingSceneCompletion: completion/);
   assert.match(gameplay, /if \(!saved \|\| !completion/);
   assert.match(advisor, /if \(!saved\) throw new Error\("The Advisor summary/);
   assert.match(advisor, /await postToChief\(message, \{ replaces: message.id, writeOptions \}\);[\s\S]*?pendingSceneCompletion: null/);
