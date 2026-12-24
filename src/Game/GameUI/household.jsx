@@ -16,6 +16,7 @@ import { privateAction } from "../../runtime/privateContinuity.js";
 import { personalAction } from "../../runtime/personalLife.js";
 import { PersonalLife } from "./PersonalLife.jsx";
 import { AffairsTab } from "./affairsTab.jsx";
+import { Expecting } from "./expecting.jsx";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
@@ -708,6 +709,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
           {[person.profile.band ? `Band: ${person.profile.band}` : "", person.profile.attraction ? `Attractiveness: ${person.profile.attraction}/10` : ""].filter(Boolean).join(" · ")}
         </div>
       ) : null}
+      <Expecting mother={name} />
       <Together together={together} profile={person.profile} />
       {/* A scene with her on the scene screen (GameUI/scene.jsx), from the Advisor panel's picker. */}
       {!locked && keepsBedroom(household.bedroom) && (
@@ -874,6 +876,7 @@ const HouseholdPanel = ({ onClose }) => {
         </>)}
         {!profile && tab === "cults" && <CultsTab household={household} locked={locked} busy={busy} write={write} onOpen={setProfile} player={game?.country || ""} />}
         {!profile && tab === "bloodline" && (<>
+          <Expecting />
           {heading("Pregnant")}
           <RecordList collection="pregnancies" onOpen={setProfile} records={household.pregnancies} household={household} locked={locked} busy={busy} write={write} empty="No pregnancies." />
           {heading("Children")}

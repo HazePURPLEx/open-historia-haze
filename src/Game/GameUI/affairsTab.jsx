@@ -9,6 +9,7 @@ import React, { useMemo, useState } from "react";
 import { affairsOf, ageAt } from "../../runtime/affairs.js";
 import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord } from "../../runtime/household.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { Expecting } from "./expecting.jsx";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const faint = { color: "rgba(255,255,255,0.4)" };
@@ -134,6 +135,7 @@ const AffairCard = ({ affair, date, fmt, locked, busy, write, identities }) => {
           {children.map((child) => <ChildRow key={child.id} child={child} date={date} fmt={fmt} />)}
         </div>
       )}
+      {(pregnancies.length > 0 || children.length > 0) && <div style={{ marginTop: "0.4rem" }}><Expecting mother={lover.name} /></div>}
       {lover.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{lover.notes}</div> : null}
       {timeline && (
         <div style={{ marginTop: "0.35rem" }}>

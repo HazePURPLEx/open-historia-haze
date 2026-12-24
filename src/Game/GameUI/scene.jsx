@@ -283,6 +283,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const household = useRuntimeState("world", selectHousehold);
   const participant = useRuntimeState("world",selectParticipant);
   const circle = useRuntimeState("world",selectCircleForScene);
+  const today = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const cue = participant && comfortChoice(run,household,circle);
   // Every scene starts on Intense ("default scenes need faster", "Both", HazePURPLEx, 2026-12-18).
   const [pace, setPace] = React.useState(run?.pace || "intense");
@@ -329,7 +330,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const likes = [...new Set([profileLikes.likes, personal?.preference].filter(Boolean))].join("; ");
   const limits = [...new Set([profileLikes.limits, personal?.limit].filter(Boolean))].join("; ");
   const withMirrors = mirrorMoves({ household }, (run.with || []).length ? run.with : [herName]);
-  const chance = pregnancyChance(household, herName, { protection });
+  const chance = pregnancyChance(household, herName, { protection, date: today });
   const discretion = discretionOf(household, herName);
   const moments = herMoments(household, herName);
   const stage = stageOf(household);

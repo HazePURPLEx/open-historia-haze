@@ -11,6 +11,7 @@ import { fortuneOf, normalizeCharacter, withMoneyOut, yearlyMoney } from "./char
 import { pressOfficerOf } from "./press.js";
 import { provinceOfBranch } from "./ventureAbroad.js";
 import { keepAYear } from "./units.js";
+import { familyDays } from "./expecting.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
@@ -40,7 +41,7 @@ export const birthdaysAhead = (circle, today, days = 60) => {
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 };
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,
-// where (only where it is not his usual place), plans, items, birthdays }] }.
+// where (only where it is not his usual place), plans, items, birthdays, family (only where there is any) }] }.
 export const CALENDAR_DAYS = 14;
 // `votes`: what is voted on (votes.js voteDays): each on its day, and those after the fortnight in `later`.
 export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
@@ -53,6 +54,8 @@ export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
   const daily = new Set([...seen].filter(([, count]) => count >= span.filter((day) => !day.away).length && count > 1).map(([id]) => id));
   const usual = normalizeSchedule(world?.schedule).settings.home || span[0]?.where || "";
   const birthdays = birthdaysAhead(world?.circle, today, days - 1);
+  // Scans, a baby due, his children's birthdays (expecting.js).
+  const family = familyDays(world, today, days);
   const plans = new Map(normalizeSchedule(world?.schedule).plans.map((plan) => [plan.id, plan]));
   return {
     every: [...new Set(span.flatMap((day) => day.items.filter((item) => daily.has(item.id)).map((item) => item.what)))],
@@ -63,7 +66,8 @@ export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
       items: day.items.filter((item) => item.kind !== "plan" && !daily.has(item.id)),
       birthdays: birthdays.filter((entry) => entry.date === day.date),
       votes: votes.filter((vote) => vote.date === day.date),
-    })).filter((day) => day.index === 0 || day.where || day.plans.length || day.items.length || day.birthdays.length || day.votes.length),
+      ...(family.some((entry) => entry.date === day.date) ? { family: family.filter((entry) => entry.date === day.date) } : {}),
+    })).filter((day) => day.index === 0 || day.where || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family),
     later: votes.filter((vote) => diffGameDays(today, vote.date) >= span.length),
   };
 };

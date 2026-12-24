@@ -15,6 +15,7 @@ import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
 import { easeText } from "./sceneEase.js";
+import { beginsOf, chanceOn } from "./expectingRecords.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -220,10 +221,17 @@ export const positionMark = (household, name, position) => {
 // The chance she falls pregnant tonight, as the screen shows it: "none" (pregnant already), "unlikely" (protection
 // used, or her records say she is on birth control), or "possible". The scene's own rules decide; this only says.
 const ON_BIRTH_CONTROL = /\b(on the pill|the pill|contracepti\w*|birth control|coil|implant|iud|sterili[sz]ed|can'?t have children|infertile)\b/i;
-export const pregnancyChance = (household, name, { protection = "" } = {}) => {
+// `date`: where he lets the game begin one itself (expectingRecords.js beginsOf), it is what the night can come to: her birth
+// control as it has been set, and where she is in her month.
+export const pregnancyChance = (household, name, { protection = "", date = "" } = {}) => {
   const h = household && typeof household === "object" ? household : {};
   if (list(h.pregnancies).some((record) => sameName(record?.mother, name))) return "none";
   if (protection === "used") return "unlikely";
+  const begins = beginsOf(h.settings);
+  const trying = list(h.forms).some((form) => form?.kind === "trying" && form.status === "trying" && sameName(form.name, name));
+  if (date && (begins === "let" || (begins === "trying" && trying))) {
+    return list(h.profiles).some((record) => record?.control === "yes" && sameName(record.name, name)) || !chanceOn(herOnRecord(h, name), date) ? "unlikely" : "possible";
+  }
   const said = [...list(h.profiles), ...list(h.contacts), ...list(h.lovers)].filter((record) => sameName(record?.name, name))
     .map((record) => [record.notes, record.life, record.personality, record.status].map(clean).join(" ")).join(" ");
   return ON_BIRTH_CONTROL.test(said) ? "unlikely" : "possible";
@@ -238,7 +246,8 @@ export const discretionOf = (household, name) => {
 };
 // The moments of their nights she remembers: the chronicle's entries about her, newest last (at most `most`).
 export const herMoments = (household, name, most = 3) => list(household?.chronicle)
-  .filter((entry) => fold(entry?.text).startsWith(`${fold(name)}:`) || (fold(name) && fold(entry?.text).includes(fold(name))))
+  // (Never what the game wrote of the family: expecting.js.)
+  .filter((entry) => !entry?.own).filter((entry) => fold(entry?.text).startsWith(`${fold(name)}:`) || (fold(name) && fold(entry?.text).includes(fold(name))))
   .sort((a, b) => String(a?.date ?? "").localeCompare(String(b?.date ?? "")))
   .slice(-most)
   .map((entry) => ({ date: clean(entry.date), text: clean(entry.text).replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*`, "i"), "") }));

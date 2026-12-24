@@ -70,6 +70,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/expecting.js, GameUI/expecting.jsx (docs/integration/expecting/README.md).
+  {
+    id: "2026-12-expecting",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "A child on the way",
+      items: [
+        "A pregnancy is lived now: she tells you, there are scans, the first kick, a name to choose, and a birth with its hour and weight. Twins, now and then.",
+        "A husband may believe the child is his, wonder, or find out. Then he stays, goes, or is left. What she decides is hers.",
+        "You can offer to be there, keep quiet, pay, have a test done, say the child is yours, or keep out of it.",
+        "Household's Bloodline page asks when one may begin: Let it happen, Only when I'm trying, or Never. It starts on Never, as your game has always been.",
+        "Your children have days of their own: a first smile, a first word, first steps, school and every birthday.",
+        "Scans, due dates and your children's birthdays are on your phone's Calendar, and a skip ends with your family's news.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",
