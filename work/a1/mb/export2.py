@@ -1,6 +1,6 @@
 """Everything of a person that the page loads, but for clothes and pictures. python3 export2.py her him"""
 from paint import *; from pack import Pack; import skeleton as SK; from garment import simplify
-from sliders import ends_of
+from sliders import ends_of; from tobody import cut_of,even
 def lash_strips(b):
     """real lashes: thin curved blades from the front edge of each lid, sweeping outwards. Points, faces, the lid point each hangs on, which eye"""
     f=b.who=='her'; V=b.V; e=eyes_of(b); out=[]; rng=np.random.default_rng(3)
@@ -51,7 +51,7 @@ def regions(b,V):
         o=m['earOut'+n]; s=np.sign(o[0]); d=np.hypot((V[:,1]-(o[1]+m['earLow'+n][1])/2-.012)/.036,(V[:,2]-o[2]-.002)/.024); r[h&(d<1)&(V[:,0]*s>abs(m['earLow'+n][0])*.90)]=R_('ear.'+n)
     t=m['nose']; r[(r==0)&(np.hypot(V[:,0]/.0195,(V[:,1]-t[1]-.010)/np.where(V[:,1]>t[1],.034,.026))<1)&(V[:,2]>m['wingL'][2]-.006)]=R_('nose'); c=(m['lipU']+m['lipL'])/2; r[(r==0)&(np.hypot(V[:,0]/.032,(V[:,1]-c[1])/.0165)<1)&(V[:,2]>c[2]-.10)]=R_('mouth'); r[b.teeth]=r[b.tongue]=R_('mouth'); return r
 def run(who):
-    b=Body(who); lay=Lay(b); V=b.V.copy(); n=len(V); E=expressions(b,V,n); S=ends_of(b)   # {slider: (minus, plus)} each (skin, heads, tails)
+    b=Body(who); lay=Lay(b); cut,inner=cut_of(b,lay); lay.bodyf=lay.bodyf[~cut]; b.V=even(b,b.V,inner); V=b.V.copy(); n=len(V); E=expressions(b,V,n); S=ends_of(b); S={k:tuple(None if d is None else (even(b,d[0],inner),d[1],d[2]) for d in e) for k,e in S.items()}   # {slider: (minus, plus)} each (skin, heads, tails)
     lv,lf,lr,ls,lg,lt=lash_strips(b); VA=np.r_[V,lv]; WA=np.r_[b.W,np.eye(len(BONES))[np.full(len(lv),BONES.index('head'))]]; EA={}
     for k,D in E.items():
         x=D[lr]
@@ -63,7 +63,7 @@ def run(who):
     # teeth and tongue: thinned, in the head's mesh
     tf=np.where(M==mats.index('MBlab_human_teeth'))[0]; gf=np.where(M==mats.index('MBLab_tongue'))[0]
     tt=tri(F[tf]); tt=tt[(tt[:,0]!=tt[:,1])&(tt[:,1]!=tt[:,2])&(tt[:,0]!=tt[:,2])]; u,i=np.unique(tt,return_inverse=True); i=i.reshape(-1,3); tl=simplify(V[u],V[u][:,:2]*5,i,vn(V[u],i),np.zeros(len(u),bool),[1500],wn=.004,wuv=.0)[0]; tl=u[tl]
-    gt=tri(F[gf]); ht=tri(F[hq]); hu=tri(lay.FT[hq]); used=np.unique(np.concatenate([ht.ravel(),tl.ravel(),gt.ravel(),tri(F[bq]).ravel()])); allp=np.r_[used,np.arange(len(lv))+n]; g=np.full(len(VA),-1); g[allp]=np.arange(len(allp)); P.add('pos',VA[allp],'q16',6e-5)
+    gt=tri(F[gf]); ht=tri(F[hq]); hu=tri(lay.FT[hq]); used=np.unique(np.concatenate([ht.ravel(),tl.ravel(),gt.ravel(),tri(F[bq]).ravel(),inner])); allp=np.r_[used,np.arange(len(lv))+n]; g=np.full(len(VA),-1); g[allp]=np.arange(len(allp)); P.add('pos',VA[allp],'q16',6e-5)
     ends=[]
     for k,(a,c) in S.items():
         for sg,d in((-1,a),(1,c)):
@@ -73,6 +73,8 @@ def run(who):
             nm=f'm{len(ends)}'; ends.append(dict(k=k,s=sg,d=d)); 
             if len(nz)>.8*len(allp): P.add(nm+'d',q,'d16')
             else: P.add(nm+'i',nz[:,None],'d16'); P.add(nm+'d',q[nz],'d16')
+    # points under the underwear that nobody draws, evened out: they only show cloth the way when a slider is moved
+    if len(inner): P.add('guide',g[inner][:,None],'d16'); P.add('guideN',np.round(vn(V,tri(b.F))[inner]*127).astype(np.int8))
     P.add('joints',np.c_[b.J,b.JT].astype(np.float32)); P.add('jointEnds',np.stack([np.c_[e['d'][1],e['d'][2]] for e in ends]).astype(np.float32) if ends else np.zeros((0,len(BONES),6),np.float32))
     o,w=top4(WA[allp]); q=np.floor(w*255+.5).astype(int); q[:,0]+=255-q.sum(1); P.add('si',o.astype(np.uint8)); P.add('sw',q.astype(np.uint8)); reg=regions(b,V); reg=np.r_[reg,np.where(ls>0,REG.index('eye.L'),REG.index('eye.R'))]
     def part(T_,U_,name,lite=0,uvs=None):
@@ -82,7 +84,7 @@ def run(who):
         P.add(name+'R',reg[u[:,0]].astype(np.uint8)); return u
     nv=len(lay.UV); UV=np.r_[lay.UV,np.tile([[.01,.99]],(2,1))]; Th=np.r_[ht,tl,gt]; Uh=np.r_[hu,np.full(tl.shape,nv),np.full(gt.shape,nv+1)]; u=part(Th,Uh,'head',4200,UV); ins=np.zeros(len(VA),bool); ins[mouth_inside(b)]=1; pc=np.where(u[:,1]==nv,2,np.where(u[:,1]==nv+1,3,np.where(ins[u[:,0]],1,0))); P.add('headPart',pc.astype(np.uint8)); P.add('headUv',np.round(np.clip(UV[u[:,1]],0,1)*65535).astype(np.uint16)); m={k:V[v] for k,v in b.marks.items()}
     P.add('headScalp',np.round(ss(-.022,-.012,hairline(b,VA[u[:,0]]))*(pc==0)*(reg[u[:,0]]!=1)*(reg[u[:,0]]!=2)*255).astype(np.uint8)); ns=(m['nose']+m['lipU'])/2; X=VA[u[:,0]]; P.add('headBeard',np.round(ss(.012,-.004,X[:,1]-ns[1]-np.clip((np.abs(X[:,0])-.045)*2.2,0,.06))*255).astype(np.uint8))
-    u2=part(tri(F[bq]),tri(lay.FT[bq]),'body',5200,UV); P.add('bodyUv',np.round(np.clip(UV[u2[:,1]],0,1)*65535).astype(np.uint16)); Nb=vn(V,tri(b.F)); pal=np.zeros(len(VA)); dm=b.W.argmax(1); J=lambda x:b.J[BONES.index(x)]
+    pr=lambda a:np.stack([a[:,[0,1,2]],a[:,[0,2,3]]],1).reshape(-1,3); u2=part(pr(F[bq]),pr(lay.FT[bq]),'body',9000,UV); P.add('bodyUv',np.round(np.clip(UV[u2[:,1]],0,1)*65535).astype(np.uint16)); Nb=vn(V,tri(b.F)); pal=np.zeros(len(VA)); dm=b.W.argmax(1); J=lambda x:b.J[BONES.index(x)]
     for s_ in('.L','.R'):
         kn=np.mean([J(f'finger{i}-1{s_}') for i in(2,3,4,5)],0); wr=J('wrist'+s_); th=J(f'finger1-2{s_}'); pn=np.cross(nrm(kn-wr),nrm(J('finger2-1'+s_)-J('finger5-1'+s_))); pn/=np.linalg.norm(pn); pn*=np.sign((th-kn)@pn) or 1; hd=np.isin(dm,[i for i,x in enumerate(BONES) if x.endswith(s_) and x.startswith(('wrist','finger'))]); ft=np.isin(dm,[i for i,x in enumerate(BONES) if x.endswith(s_) and x.startswith(('foot','toe'))]); pal[:n]=np.maximum(pal[:n],hd*ss(-.05,.45,Nb@pn)); pal[:n]=np.maximum(pal[:n],ft*ss(.35,.8,-Nb[:,1]))
     P.add('bodyPalm',np.round(pal[u2[:,0]]*255).astype(np.uint8)); u3=part(lf+n,lf+n,'lash'); P.add('lashUv',np.c_[np.zeros(len(u3)),np.round(lt[u3[:,0]-n]*65535)].astype(np.uint16)); P.add('lashGrow',np.round(lg[u3[:,0]-n]*1e6/50).astype(np.int8 if np.abs(lg).max()*1e6/50<127 else np.int16))

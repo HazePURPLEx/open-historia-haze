@@ -20,6 +20,9 @@ def turns(who,J,JT,Vh):
         g=lambda D:np.arctan2(*(D['toe.'+s][0]-D['foot.'+s][0])[[0,2]]); r=Ro.from_euler('y',g(H)-g(A)).as_matrix(); T[BONES.index('foot.'+s)]=r; T[BONES.index('toe.'+s)]=r
         # collar bones share a little of it
         q=(H['upperarm01.'+s][0]-H['clavicle.'+s][0]),(A['upperarm01.'+s][0]-A['clavicle.'+s][0])
+    # the neck stands as upright as last night's did; the head stays level
+    ln=lambda D:np.arctan2(*(D['head'][0]-D['neck01'][0])[[2,1]]); a=ln(H)-ln(A)
+    for n,w in(('neck01',.6),('neck02',1.),('neck03',1.)): T[BONES.index(n)]=Ro.from_euler('x',a*w).as_matrix()
     return np.array(T)
 def put(V,W4,T,J,k=.72):
     """the page's own bending, with a turn in the world given for each bone"""

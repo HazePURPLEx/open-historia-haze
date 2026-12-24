@@ -63,7 +63,8 @@ const CELL = .03, SPAN = 128, cellOf = (x, y, z) => (Math.floor(x / CELL) + 8) +
 const skinOf = (person) => {
   const P = [], N = [], SI = [], SW = [], cells = new Map(), names = person.skeleton.bones.map((b) => b.name), add = (m) => {
     if (!m?.geometry) return; const g = m.geometry.attributes, p = g.position, n = g.normal, si = g.skinIndex, sw = g.skinWeight, to = m.skeleton === person.skeleton ? null : m.skeleton.bones.map((b) => names.indexOf(b.name));
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < -.012) continue; const y = p.getY(i), z = p.getZ(i), k = P.length / 3; P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); for (let c = 0; c < 4; c++) { const b = si.getComponent(i, c); SI.push(to ? to[b] : b); SW.push(sw.getComponent(i, c)); } const at = cellOf(x, y, z), l = cells.get(at); if (l) l.push(k); else cells.set(at, [k]); }
+    const hem = m === person.worn?.under?.mesh, hip = person.rest["upperleg01.L"].head;   // (a hem's own edge faces along the skin, not away from it)
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (x < -.012) continue; const y = p.getY(i), z = p.getZ(i); if (hem) { const a = y < hip[1] ? x - hip[0] : x, b = z - hip[2]; if (a * n.getX(i) + b * n.getZ(i) < .55 * Math.hypot(a, b)) continue; } const k = P.length / 3; P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); for (let c = 0; c < 4; c++) { const b = si.getComponent(i, c); SI.push(to ? to[b] : b); SW.push(sw.getComponent(i, c)); } const at = cellOf(x, y, z), l = cells.get(at); if (l) l.push(k); else cells.set(at, [k]); }
   };
   add(person.body); add(person.head); add(person.worn?.under?.mesh); return { P, N, SI, SW, cells, names };
 };
@@ -96,15 +97,39 @@ export const fitMuscles = (data, F, person, airOf) => {
   return { n, P, N, A, J, SI, SW, tri, strand, open, tendon, parts: meta.parts, names: S.names, swap: S.names.map((m) => { const o = S.names.indexOf(m.replace(/\.(L|R)$/, (q) => (q === ".L" ? ".R" : ".L"))); return o < 0 ? S.names.indexOf(m) : o; }) };
 };
 
-/** Its geometry, both sides: all of it but what is gone, or only what is in a part (`part`: { has, size, move, index }). */
-export const muscleGeometry = (fit, there, part = null) => {
-  const { n, P, N, A, J, SI, SW, tri, strand, open, tendon, parts, names, swap } = fit, keep = [], to = new Int32Array(n * 2).fill(-1), ix = [], keys = [], ok = [names.map((b) => (there(b) ? 1 : 0)), swap.map((b) => (there(names[b]) ? 1 : 0))], is = (i, q) => { let s = 0; for (let c = 0; c < 4; c++) s += ok[q][SI[i * 4 + c]] * SW[i * 4 + c]; return s > .5; };
-  const on = [new Uint8Array(n), new Uint8Array(n)]; for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) on[q][i] = is(i, q) ? 1 : 0;
-  for (const [key, , , from, count] of parts) for (let q = 0; q < 2; q++) { let first = true; for (let t = from * 3; t < (from + count) * 3; t += 3) { const a = tri[t], b = tri[q ? t + 2 : t + 1], c = tri[q ? t + 1 : t + 2]; if (!on[q][a] || !on[q][b] || !on[q][c]) continue; if (first) { keys.push([ix.length / 3, key]); first = false; } for (const v of [a, b, c]) { const e = v + q * n; if (to[e] < 0) { to[e] = keep.length; keep.push(e); } ix.push(to[e]); } } }
+/** Its geometry, both sides: all of it but what is gone, cut clean, or only what is in a part (`part`: { has, size, move, index }). `line` is how far inside
+ *  the cut through a neck a point is, if there is one. */
+export const muscleGeometry = (fit, there, part = null, line = null) => {
+  const { n, P, N, A, J, SI, SW, tri, strand, open, tendon, parts, names, swap } = fit, keep = [], to = new Map(), ix = [], keys = [], ok = [names.map((b) => (there(b) ? 1 : 0)), swap.map((b) => (there(names[b]) ? 1 : 0))], whole = !line && ok[0].every(Boolean), v = new Vector3();
+  const is = (i, q) => { let s = -.5; for (let c = 0; c < 4; c++) s += ok[q][SI[i * 4 + c]] * SW[i * 4 + c]; return line ? Math.min(s, line(v.set(P[i * 3] * (q ? -1 : 1), P[i * 3 + 1], P[i * 3 + 2])) * 30) : s; }, on = [0, 1].map((q) => { const a = new Float32Array(n).fill(1); if (!whole) for (let i = 0; i < n; i++) a[i] = is(i, q); return a; });
+  const point = (a, b, t, q) => { const k = q * 4e9 + a * 65536 + b; let e = to.get(k); if (e === undefined) { to.set(k, e = keep.length); keep.push([a, b, t, q]); } return e; }, cut = (a, b, q) => (a > b ? cut(b, a, q) : point(a, b, on[q][a] / (on[q][a] - on[q][b]), q));
+  for (const [key, , , from, count] of parts) for (let q = 0; q < 2; q++) { let first = true; for (let t = from * 3; t < (from + count) * 3; t += 3) {
+    const f = [tri[t], tri[q ? t + 2 : t + 1], tri[q ? t + 1 : t + 2]], w = f.map((i) => on[q][i] > 0), c = w[0] + w[1] + w[2]; if (!c) continue; if (first) { keys.push([ix.length / 3, key]); first = false; } const own = (i) => point(i, i, 0, q);
+    if (c === 3) { ix.push(own(f[0]), own(f[1]), own(f[2])); continue; } const at = c === 1 ? w.indexOf(true) : w.indexOf(false), x = f[at], y = f[(at + 1) % 3], z = f[(at + 2) % 3]; if (c === 1) ix.push(own(x), cut(x, y, q), cut(x, z, q)); else { const g = cut(x, y, q), h = cut(x, z, q); ix.push(g, own(y), own(z), g, own(z), h); }
+  } }
   const m = keep.length, p = new Float32Array(m * 3), no = new Float32Array(m * 3), a = new Float32Array(m * 3), s = new Float32Array(m * 3), looks = new Uint8Array(m * 4), si = new Uint16Array(m * 4), sw = new Float32Array(m * 4);
-  keep.forEach((e, o) => { const q = e >= n ? 1 : 0, i = e - q * n, x = q ? -1 : 1; for (let c = 0; c < 3; c++) { const g = c ? 1 : x; p[o * 3 + c] = P[i * 3 + c] * g; no[o * 3 + c] = N[i * 3 + c] * g; a[o * 3 + c] = part ? 0 : A[i * 3 + c] * g; s[o * 3 + c] = strand[i * 3 + c]; if (part) p[o * 3 + c] = p[o * 3 + c] * part.size + part.move.getComponent(c); } looks[o * 4] = open[i]; looks[o * 4 + 1] = tendon[i]; looks[o * 4 + 2] = J[i] * 255; let left = 0; for (let c = 0; c < 4; c++) { const b = q ? swap[SI[i * 4 + c]] : SI[i * 4 + c], k = part ? part.index[names[b]] : b; if (k === undefined) continue; si[o * 4 + c] = k; left += sw[o * 4 + c] = SW[i * 4 + c]; } for (let c = 0; c < 4; c++) sw[o * 4 + c] /= left || 1; });
+  keep.forEach(([i, j, t, q], o) => {
+    const x = q ? -1 : 1, near = t > .5 ? j : i, get = (L, k, c) => L[i * k + c] * (1 - t) + L[j * k + c] * t; for (let c = 0; c < 3; c++) { const g = c ? 1 : x; p[o * 3 + c] = get(P, 3, c) * g; no[o * 3 + c] = get(N, 3, c) * g; a[o * 3 + c] = part ? 0 : get(A, 3, c) * g; s[o * 3 + c] = get(strand, 3, c); if (part) p[o * 3 + c] = p[o * 3 + c] * part.size + part.move.getComponent(c); }
+    looks[o * 4] = get(open, 1, 0); looks[o * 4 + 1] = get(tendon, 1, 0); looks[o * 4 + 2] = get(J, 1, 0) * 255; let left = 0; for (let c = 0; c < 4; c++) { const b = q ? swap[SI[near * 4 + c]] : SI[near * 4 + c], k = part ? part.index[names[b]] : b; if (k === undefined) continue; si[o * 4 + c] = k; left += sw[o * 4 + c] = SW[near * 4 + c]; } for (let c = 0; c < 4; c++) sw[o * 4 + c] /= left || 1;
+  });
   const g = new BufferGeometry(), put = (k, arr, w, norm) => g.setAttribute(k, new BufferAttribute(arr, w, norm)); put("position", p, 3); put("normal", no, 3); put("air", a, 3); put("strand", s, 3); put("looks", looks, 4, true); put("skinIndex", si, 4); put("skinWeight", sw, 4); g.setIndex(new BufferAttribute(m < 65536 ? Uint16Array.from(ix) : Uint32Array.from(ix), 1)); g.userData = { keys }; return g;
 };
+
+/** Deep flesh, well inside the skin of the trunk, the upper arms and the thighs, so that nobody sees through a gap between two muscles. */
+export const CORE = { vertex: /* glsl */`
+#include <common>
+#include <skinning_pars_vertex>
+void main() {
+  #include <skinbase_vertex>
+  vec3 objectNormal = normal;
+  #include <skinnormal_vertex>
+  vec3 transformed = position - normalize(normal) * .017;
+  #include <skinning_vertex>
+  vec4 at = modelViewMatrix * vec4(transformed, 1.), far; gl_Position = projectionMatrix * at; far = projectionMatrix * vec4(at.xyz * (1. + .022 / length(at.xyz)), 1.); gl_Position.z = far.z / far.w * gl_Position.w;
+}`, fragment: /* glsl */`
+uniform float show, amount; void main() { gl_FragColor = vec4(.050, .009, .007, show * amount); 
+  #include <colorspace_fragment>
+}`, bone: /^(root|pelvis|spine|breast|clavicle|shoulder|upperarm|upperleg|hip|glut|lap)/ };
 
 export const MUSCLEV = /* glsl */`
 #include <common>
@@ -126,11 +151,11 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 void main() {
   vec3 n = normalize(vN), v = normalize(vV); if (!gl_FrontFacing) n = -n; float o = vL.x, t = vL.y;
   float px = length(fwidth(vS.xy)), fine = 1. - smoothstep(.0005, .0014, px), mid = 1. - smoothstep(.0014, .0045, px);
-  float a = n3(vec3(vS.xy * 820., vS.z * 26.)), b = n3(vec3(vS.xy * 300. + 9., vS.z * 9.)), c = n3(vec3(vS.xy * 95. + 31., vS.z * 4.)), h = (a - .5) * .5 * fine + (b - .5) * .8 * mid + (c - .5) * .35;
+  float a = n3(vec3(vS.xy * 820., vS.z * 9.)), b = n3(vec3(vS.xy * 300. + 9., vS.z * 3.5)), c = n3(vec3(vS.xy * 95. + 31., vS.z * 2.)), h = (a - .5) * .5 * fine + (b - .5) * .8 * mid + (c - .5) * .35;
   vec3 px3 = dFdx(-vV), py3 = dFdy(-vV); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(py3, n), r2 = cross(n, px3); float det = dot(px3, r1); n = normalize(abs(det) * n - .0011 * mix(1., .45, t) * sign(det) * (hx * r1 + hy * r2));
-  t = smoothstep(.12, .88, t + h * .34); vec3 red = mix(vec3(.150, .022, .018), vec3(.46, .098, .070), clamp(.52 + h * .95, 0., 1.)), pale = mix(vec3(.46, .36, .24), vec3(.80, .71, .56), clamp(.58 + h * .8, 0., 1.)), base = mix(red, pale, t);
+  t = smoothstep(.12, .88, t + h * .34); vec3 red = mix(vec3(.105, .014, .011), vec3(.385, .070, .046), clamp(.52 + h * .95, 0., 1.)), pale = mix(vec3(.46, .36, .24), vec3(.80, .71, .56), clamp(.58 + h * .8, 0., 1.)), base = mix(red, pale, t);
   float f = 1. - abs(dot(normalize(vN), v)), key = max(0., dot(n, normalize(vec3(-.45, .62, .64)))), low = max(0., dot(n, normalize(vec3(.75, -.1, .35)))), sky = .5 + .5 * n.y;
-  key = smoothstep(-.05, 1.05, key * .92 + .08 * n.z); vec3 lit = base * (vec3(1.06, 1., .93) * (.12 + 1.10 * key) * mix(.20, 1., o) + vec3(.62, .78, 1.) * (.18 * low + .16 * sky) * o * o) + base * base * .25 * (1. - o);
+  key = smoothstep(-.05, 1.05, key * .92 + .08 * n.z); vec3 lit = base * (vec3(1.06, 1., .93) * (.12 + 1.10 * key) * mix(.10, 1., o) + vec3(.62, .78, 1.) * (.18 * low + .16 * sky) * o * o) + base * base * .25 * (1. - o);
   vec3 half_ = normalize(normalize(vec3(-.45, .62, .64)) + v); lit += (.10 * pow(max(0., dot(n, half_)), 26.) + .035 * pow(max(0., dot(n, half_)), 7.)) * o * mix(vec3(1., .86, .80), vec3(1.), t);
   lit += mix(base * 1.3, vec3(.60, .74, .90), .35) * pow(f, 3.) * .28 * (.3 + .7 * o); gl_FragColor = vec4(lit, show * amount);
   #include <colorspace_fragment>

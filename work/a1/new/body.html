@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+// both people, dressed, in the maker's own room and poses.  window.dress(who, look, shape)  ready(key, who)  cam(who, away, yaw, height)
+import * as THREE from "three"; import { createStage } from "/js/stage/stage.js"; import { createMover } from "/js/move/move.js";
+const q = new URLSearchParams(location.search), old = q.has("old"); const { loadPeople } = await import(old ? "/js/people/people.js" : "./js/people/people.js");
+const s = window.s = await createStage(document.getElementById("c"), { base: "/assets/", quality: "high" }); s.setPlace(q.get("place") || "plain"); const P = await loadPeople({ base: old ? "/assets/" : "/work/a1/new/assets/" }); const p = window.p = {}; window.T = THREE;
+for (const w of ["him", "her"]) { p[w] = P.create(w); s.setPerson(w, p[w]); }
+const m = window.m = createMover({ ground: s.ground, places: () => s.places }); for (const w of ["him", "her"]) { await p[w].settled; m.attach(w, p[w]); }
+window.dress = async (who, wear = {}, more = {}, shape) => { if (shape) p[who].setShape(shape); await p[who].setLook({ ...more, wear }); m.update(0); };
+window.go = () => { for (const w of ["him", "her"]) { p[w].root.updateMatrixWorld(true); p[w].update(0); } };
+window.ready = (k, who) => { const r = m.ready(k, who); go(); return r; };
+window.cam = (who, away = 3.4, yaw = 0, y = null, tilt = 4, zoom = 1) => { go(); const h = p[who].bones.spine04.getWorldPosition(new THREE.Vector3()); if (y === "head") p[who].bones.head.getWorldPosition(h).add(new THREE.Vector3(0, .05, 0)); const c = m.current(), f = c[who].hips.yaw + c.both.yaw; s.lookAt([h.x, typeof y === "number" ? y : h.y, h.z], away, yaw + f, tilt); s.snap(); s.camera.zoom = zoom; s.camera.updateProjectionMatrix(); s.render(); s.render(); };
+window.only = (w) => { for (const k of ["him", "her"]) m.absent(k, w ? k !== w : false); for (const k of ["him", "her"]) p[k].root.visible = !w || k === w; };
+window.ready_ = 1; window.all = 1;
+</script>

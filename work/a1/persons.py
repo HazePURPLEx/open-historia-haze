@@ -15,4 +15,5 @@ def extra(who):
         for s in(('l','r') if '*' in n else ('',)): D+=w*target(n.replace('*',s))
     return D
 def default_body(who):
+    if NEW: return np.load(CN+f'body_{who}.npy')
     k=dict(DEF[who]); g=k.pop('gender'); return ground(sm(V0+macro(g,**k)+extra(who)))

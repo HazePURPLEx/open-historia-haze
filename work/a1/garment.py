@@ -6,7 +6,7 @@ from PIL import Image
 from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 UNDER={'her':['bra','croptop'],'him':['trunks','boxers']}
-OUT='/home/claude/maker/work/a1/build/'
+OUT='/home/claude/maker/work/a1/new/assets/people/' if NEW else '/home/claude/maker/work/a1/build/'
 
 def cut_charts(V,F_,lab,up):
     """lab: which pattern piece each triangle is. Gives drawn corners: src point, uv (metres, packed), triangles"""
@@ -59,14 +59,25 @@ def simplify(V,uv,tri,extra,lock,targets,wn=.012,wuv=.25):
     b=np.frombuffer(open(CACHE+'s.out','rb').read(),'<u4'); n=b[:len(targets)]; o=len(targets); r=[]
     for k in n: r.append(b[o:o+k].reshape(-1,3).astype(int)); o+=k
     return r
+def skin_faces(who):
+    """the drawn body: its points, and the four corners of every face that is in the files"""
+    if NEW: d=np.load(CN+f'skin_{who}.npz'); return d['V'],d['Q']
+    return default_body(who),F[np.load(CACHE+f'bodyf_{who}.npy')]
 def body_low(who):
+    if NEW: d=np.load(CN+f'skin_{who}.npz'); return d['V'],d['T']
     V=default_body(who); T3=tris(F[bf]); return V,T3[T3[:,0]!=T3[:,2]]
 def inside_of(V,F_,P,N_,back,far):
     """does a line outwards from each point leave through the inner side of this cloth? (An arm beside a shirt is not inside it.)"""
     sc=rtcs.EmbreeScene(); TriangleMesh(sc,V[F_].astype(np.float32)); r=sc.run((P-N_*back).astype(np.float32),N_.astype(np.float32),output=True); t=r['primID']; ok=t>=0; fn=np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-15); d=r['tfar']; return ok&(d<far)&((fn[np.maximum(t,0)]*N_).sum(1)>.05)
-def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True):
+def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True,over=False):
     """the thinned cloth is pushed out wherever a point of the body would stand through it"""
-    B,Bf=body_low(who); N_=normals(B,Bf); vv=np.unique(np.load(CACHE+f'bodyf_{who}.npy')); vv=np.unique(F[vv]); Q=np.r_[B[vv],(B[Bf].mean(1))]; M=np.r_[N_[vv],N_[Bf].mean(1)]; M/=np.linalg.norm(M,axis=1,keepdims=True); m=cKDTree(P).query(Q)[0]<.05; Q,M=Q[m],M[m]; P=P.copy()
+    B,Bf=body_low(who); N_=normals(B,Bf); vv=np.unique(skin_faces(who)[1]); Q=np.r_[B[vv],(B[Bf].mean(1))]; M=np.r_[N_[vv],N_[Bf].mean(1)]; M/=np.linalg.norm(M,axis=1,keepdims=True); 
+    if over:   # and clear of the underwear that is worn beneath it
+        from look import load
+        for u in UNDER[who]+(['jeans','trousers'] if over=='top' else []):
+            uf=OUT+f'{who}.{u}.bin'
+            if os.path.exists(uf): g=load(uf); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; un=normals(g['pos'],tr); e=np.unique(tr); d_,j_=cKDTree(B[np.unique(Bf)]).query(g['pos'][e]); k_=(un[e]*N_[np.unique(Bf)][j_]).sum(1)>.4; Q=np.r_[Q,g['pos'][e][k_]-un[e][k_]*.0006]; M=np.r_[M,un[e][k_]]
+    m=cKDTree(P).query(Q)[0]<.05; Q,M=Q[m],M[m]; P=P.copy()
     for k in range(rounds):
         sc=rtcs.EmbreeScene(); TriangleMesh(sc,P[T_].astype(np.float32)); r=sc.run((Q-M*.014).astype(np.float32),M.astype(np.float32),output=True); t=r['primID']; ok=t>=0; fn=np.cross(P[T_[:,1]]-P[T_[:,0]],P[T_[:,2]]-P[T_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-15); need=.014+gap-r['tfar']; b=ok&(need>0)&(r['tfar']<.014+gap)&((fn[np.maximum(t,0)]*M).sum(1)>.2)
         if not b.any(): break
@@ -76,13 +87,26 @@ def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True):
         for c in range(3): np.add.at(acc,T_[t[b],c],M[b]); np.add.at(cnt,T_[t[b],c],1)
         n=acc/np.maximum(np.linalg.norm(acc,axis=1,keepdims=True),1e-9); P=P+n*np.minimum(w,.006)[:,None]
     return P
-def covered(who,V,F_,margin=.024):
+def within(V,F_,P,n=42):
+    """what share of all directions from a point ends on the inner side of the cloth: 1 well inside a jumper, a half on its edge"""
+    i=np.arange(n)+.5; ph=np.arccos(1-2*i/n); th=np.pi*(1+5**.5)*i; D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1); s=np.zeros(len(P))
+    sc=rtcs.EmbreeScene(); TriangleMesh(sc,V[F_].astype(np.float32)); fn=np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]); Pf=P.astype(np.float32)
+    for d in D: t=sc.run(Pf,np.tile(d,(len(P),1)).astype(np.float32)); s+=(t>=0)&((fn[np.maximum(t,0)]@d)>0)
+    return s/n
+def fill_in(hit,T_,free,rounds=4):
+    """a point missed by its own line but with nearly all its neighbours under the cloth is under it too (not near an edge: `free`)"""
+    e=np.concatenate([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]); e=np.r_[e,e[:,::-1]]; h=hit.copy(); n=np.bincount(e[:,0],minlength=len(h))
+    for _ in range(rounds): c=np.bincount(e[:,0],weights=h[e[:,1]],minlength=len(h)); h|=free&(n>0)&(c>=.6*n)
+    return h
+def covered(who,V,F_,margin=.024,far=.14):
     """for every face of the body: is it well under this cloth?"""
-    B,_=body_low(who); f=np.load(CACHE+f'bodyf_{who}.npy'); T3=tris(F[bf]); T3=T3[T3[:,0]!=T3[:,2]]; Nn=normals(B,T3); sc=rtcs.EmbreeScene(); TriangleMesh(sc,V[F_].astype(np.float32))
-    vv=np.unique(F[f]); P=B[vv]; hit=np.ones(len(vv),bool)
+    B,T3=body_low(who); Q4=skin_faces(who)[1]; Nn=normals(B,T3); sc=rtcs.EmbreeScene(); TriangleMesh(sc,V[F_].astype(np.float32))
+    vv=np.unique(Q4); P=B[vv]; hit=np.ones(len(vv),bool)
     rim=np.concatenate(loops(F_)); dr,_=cKDTree(V[rim]).query(P)
-    hit=inside_of(V,F_,P,Nn[vv],.004,.14)&(dr>margin)
-    m=np.zeros(NV,bool); m[vv]=hit; return m[F[f]].all(1)
+    hit=inside_of(V,F_,P,Nn[vv],.004,far)&(dr>margin)
+    m=np.zeros(len(B),bool); m[vv]=hit; 
+    if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
+    return m[Q4].all(1)
 
 def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
@@ -93,7 +117,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]
     gsrc,gi=np.unique(cs,return_inverse=True); P=V[gsrc]
-    if cover is not False: P=clear_of_skin(who,P,gi[low],pin_rim=True)
+    if cover is not False and not (NEW and (meta or {}).get('slot')=='shoes'): P=clear_of_skin(who,P,gi[low],pin_rim=True,over=NEW and (meta or {}).get('slot')!='under' and ((meta or {}).get('slot') or True),rounds=14 if NEW else 7)
     # pictures: the fine cloth against the thin mesh, piece by piece
     gn=normals(P,gi[low]); hi,hh=raster(uv,tri,np.c_[N3,X],size)
     A=np.c_[gn[gi],P[gi]]; lo_,lh=raster(cuv,low,A,size); ok=(hh>=0)&(lh>=0)
@@ -122,7 +146,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         full=normals(P,gt); hr=[]; ft=cKDTree(V); fn=normals(V,F_)
         for r in loops(gt):
             n=len(r); p=P[r]; nn=full[r]; tg=np.roll(p,-1,0)-np.roll(p,1,0); tg/=np.maximum(np.linalg.norm(tg,axis=1,keepdims=True),1e-9); inw=np.cross(nn,tg); inw/=np.maximum(np.linalg.norm(inw,axis=1,keepdims=True),1e-9)
-            _,j0=ft.query(p+inw*hem); deep=V[j0]-fn[j0]*(thick*1.5+.0012); 
+            _,j0=ft.query(p+inw*hem); deep=V[j0]-fn[j0]*(thick*1.5+(.0028 if NEW else .0012)); 
             for _ in range(8): deep=deep*.5+.25*(np.roll(deep,1,0)+np.roll(deep,-1,0))
             b=len(pos); pos=np.concatenate([pos,p-nn*thick*1.6-inw*.0002,deep]); c0=len(V_); k=np.arange(n); 
             cu=np.array([cor[(r[j],r[(j+1)%n])][0] for j in range(n)]); uu=cuv[cu]
@@ -141,15 +165,16 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     fu=np.full(len(V_),-1); fl=I.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; rest=np.setdiff1d(np.unique(I2),od); od=np.concatenate([od,rest]).astype(int); fu[od]=np.arange(len(od)); I=fu[I]; I2=fu[I2]; V_=V_[od];U=U[od];PT=PT[od]
     g2=np.full(len(pos),-1); _,fi=np.unique(V_,return_index=True); go=V_[np.sort(fi)]; g2[go]=np.arange(len(go)); pos=pos[go]; V_=g2[V_]
     K.add('pos',pos,'q16',6e-5); K.add('V',V_[:,None],'d16'); K.add('uv',np.round(np.clip(U,0,1)*32767).astype(np.int64)[:,:],'d16'); K.add('I',I,'tri'); K.add('L',I2,'tri'); 
+    if NEW: fn_=normals(V,F_); K.add('tn',np.round(fn_[cKDTree(V).query(pos)[1]]*127).astype(np.int8))   # which way is out at each point, for the hems that are turned in as well
     if PT.any(): K.add('part',np.round(PT).astype(np.uint8))
-    if cover is not False: c=covered(who,V,F_) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
+    if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
     if cover2 is not None: K.add('cover2',np.packbits(cover2,bitorder='little'))
     # which triangles of each kind of underwear lie under this cloth: only what shows is drawn, and what shows is always drawn
     if (meta or {}).get('slot')!='under':
         for u in UNDER[who]:
             uf=OUT+f'{who}.{u}.bin'
             if not os.path.exists(uf): continue
-            from look import load; g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); _,jb=cKDTree(Bv[BODYV]).query(GP); gn_=normals(Bv,Bf)[BODYV][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); K.add('u_'+u,np.packbits(hid[tr].all(1),bitorder='little'))
+            from look import load; g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); bv=np.unique(Bf); _,jb=cKDTree(Bv[bv]).query(GP); gn_=normals(Bv,Bf)[bv][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); hid=(hid|((within(V,F_,GP)>.72)&(cKDTree(V[rim]).query(GP)[0]>.012))) if NEW else hid; hid=fill_in(hid,tr,(cKDTree(V[rim]).query(GP)[0]>.006)&(cKDTree(V).query(GP)[0]<.03),8) if NEW else hid; K.add('u_'+u,np.packbits(hid[tr].all(1),bitorder='little'))
     K.meta=dict(low=round(float(V[:,1].min()),4),fabric=fabric,tile=round(S/tiles,3),detail=detail,map=mn,side=S,**(meta or {})); nb2=K.save(OUT+f'{who}.{key}.bin') if save else 0
     print(f'{who}.{key}: {len(I)} triangles, light {len(I2)}, {len(pos)} points, side {S:.2f} m, {nb2//1024}+{nb_//1024} KB, {time.time()-t0:.0f}s',flush=True)
     return dict(V=V,F=F_,ctx=ctx,maps=M)

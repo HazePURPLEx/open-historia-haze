@@ -1,14 +1,19 @@
 """Shapes of clothes on each body, and where they are cut."""
 from garment import *
 _soft={}
+def bust_at(who,V):
+    """the middle of the bust on each side, on the body as it is"""
+    if NEW:
+        return list(np.load(CN+f'skin_{who}.npz')['bust'])
+    from smooth import breast_centres; return [np.mean([V[i] for i in c],axis=0) for c in breast_centres()]
 def soften_bust(who,V):
     """cloth spans the bust in one round shape: the field it lies on is evened out there"""
     if who not in _soft:
         a=fld(who)['all']
         if who=='her':
-            from smooth import breast_centres; g=ndi.gaussian_filter(a,.017/H); ax=axes(); w=np.zeros_like(a); B=V[BODYV]
-            for c in breast_centres():
-                p=np.mean([V[i] for i in c],axis=0); d=((ax[0][:,None,None]-p[0])**2+(ax[1][None,:,None]-p[1])**2+(ax[2][None,None,:]-p[2]+.02)**2)**.5; w=np.maximum(w,np.clip((.10-d)/.05,0,1).astype(np.float32))
+            g=ndi.gaussian_filter(a,(.012 if NEW else .017)/H); ax=axes(); w=np.zeros_like(a); B=skin_faces(who)[0][np.unique(skin_faces(who)[1])]
+            for p in bust_at(who,V):
+                d=((ax[0][:,None,None]-p[0])**2+(ax[1][None,:,None]-p[1])**2+(ax[2][None,None,:]-p[2]+.02)**2)**.5; w=np.maximum(w,np.clip((.10-d)/.05,0,1).astype(np.float32))
                 near=B[np.linalg.norm(B-p,axis=1)<.055]; off=float(sample(g,near).max())
             # evened out, but always outside the body itself
             g=np.minimum(a,g-off-.0008); print('bust eased by %.1f mm'%(off*1000))
@@ -26,11 +31,11 @@ class Fit:
         s._parts()
     def _parts(s):
         """the body cut into trunk, arms and legs, each a solid of its own that overlaps its neighbours"""
-        f=CACHE+f'parts_{s.who}.npz'
+        f=(CN if NEW else CACHE)+f'parts_{s.who}.npz'
         if os.path.exists(f): d=np.load(f); s.f.update({k:d[k].astype(np.float32) for k in d.files}); return
-        S=s.f['all']; G_=grid_points().astype(np.float32); o={}; r=.082*s.h if s.who=='him' else .070*s.h
+        S=s.f['all']; G_=grid_points().astype(np.float32); o={}; r=(.078 if NEW else .082)*s.h if s.who=='him' else (.060 if NEW else .070)*s.h
         for k,sg in(('L',1),('R',-1)):
-            m=np.where((G_[:,0]*sg>.05)&(G_[:,1]>s.hipy-.25)&(G_[:,1]<s.shy+.2))[0]; a=s.arm[k].copy(); hand=s.j['finger3-3.'+k][1]; a[0]=a[0]+np.array([sg*.012,0,0]); d=np.full(len(m),9.,np.float32)
+            m=np.where((G_[:,0]*sg>.05)&(G_[:,1]>s.hipy-.25)&(G_[:,1]<s.shy+.2))[0]; a=s.arm[k].copy(); hand=s.j['finger3-3.'+k][1]; a[0]=a[0]+np.array([sg*((.026 if s.who=='him' else .022) if NEW else .012),0,0]); d=np.full(len(m),9.,np.float32)
             for p,q in((a[0],a[1]),(a[1],a[2]),(a[2],hand)):
                 ab=q-p; u=np.clip(((G_[m]-p)@ab)/(ab@ab),0,1); d=np.minimum(d,np.linalg.norm(G_[m]-p-u[:,None]*ab,axis=1))
             D=np.full(len(G_),9.,np.float32); D[m]=d; D=D.reshape(N); o['arm'+k]=np.maximum(S,D-r-.025); o['far'+k]=D
@@ -57,6 +62,8 @@ class Fit:
     def arms(s): return np.minimum(s.f['armL'],s.f['armR'])
     def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,arm_sig=.012,legs=True,blend=.03,wide=None,sleeves=True,arm_hang=None,below=None):
         g=bridge(s.torso(legs),sig,.002)
+        if NEW and s.who=='her' and sleeves:   # loose cloth spans the bust from side to side and falls straight from it
+            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[.034/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,np.maximum(q,g-.030))*k; slope=None if slope is None else min(slope,.20)
         if slope is not None:
             y0=int((s.shy-.02-LO[1])/H); h=hang(g[:,:y0],slope); g=np.concatenate([h,g[:,y0:]],1)
             g=np.minimum(g,ndi.gaussian_filter(g,.008/H)+.0005)
@@ -97,6 +104,13 @@ class Fit:
         return (x-a[0]+inset)*c-(P[:,1]-a[1])*q
     def zmid(s,y):
         a=s.arm['L'][0]; return np.interp(y,[s.crotch,s.hipy,s.waisty,s.shy,s.shy+.08],[-.012,-.012,.0,a[2]-.006,a[2]-.012]) if s.who=='him' else np.interp(y,[s.crotch,s.hipy,s.waisty,s.shy,s.shy+.08],[-.006,-.006,.006,a[2]-.006,a[2]-.012])
+    def front(s,P):
+        """above 0 on the front of the garment. On a sleeve the seam runs along the arm itself, wherever that goes"""
+        z=s.zmid(P[:,1])
+        if NEW:
+            for k,sg in(('L',1),('R',-1)):
+                a=s.arm[k]; t,_=s.along(P,a); q=np.interp(t,[0,1,2,2.4],[a[0][2]-.006,a[1][2],a[2][2],a[2][2]+.4*(a[2][2]-a[1][2])]); w=np.clip(t/.25,0,1)*np.clip((P[:,0]*sg-a[0][0]*sg*.92)/.03,0,1); z=z*(1-w)+q*w
+        return P[:,2]-z
     def ring(s,P,rx,rf,rb,front=.08,back=.05,vee=0.,p=2.):
         """neck opening: above 0 outside it. rx: half width on the shoulders; rf, rb: reach forward and back; front, back: how far it dips below the neck's root; vee: deeper towards the middle"""
         n=s.neck; k=s.h; y=(P[:,1]-n[1])/k; z=(P[:,2]-n[2]-.012*k)/k; x=np.abs(P[:,0])/k; fr=z>0; d=np.where(fr,front,back); d=d+np.where(fr,vee*np.clip(1-x/rx,0,1),0)

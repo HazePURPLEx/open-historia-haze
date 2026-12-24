@@ -35,6 +35,8 @@ export class Figure {
     this.shapes = shapesOf(m.who); this.radii = m.radii.slice(); this.girth = {};
     this.set({});
   }
+  /** Points that are never drawn (under the underwear) have no triangles; which way is out there comes with the file. */
+  guided(nor) { const { guide, guideN } = this.data; if (guide) for (let i = 0; i < guide.length; i++) for (let c = 0; c < 3; c++) nor[guide[i] * 3 + c] = guideN[i * 3 + c] / 127; return nor; }
   /** k: how far each end of each slider is pulled. Height is last: found so that the crown is just as high as asked. */
   set(shape) {
     const { data, meta, k, move, n } = this, want = {};
@@ -68,7 +70,7 @@ export class Figure {
     this.mouth = Object.fromEntries(Object.entries(meta.land).map(([n, l]) => [n, at(l)]));
     this.eyes = { left: at(meta.eyes.left), right: at(meta.eyes.right) };
     this.eyeSize = { left: mix(meta.eyes.left.r, (i) => meta.eyes.left.ends[i][3]), right: mix(meta.eyes.right.r, (i) => meta.eyes.right.ends[i][3]) };
-    normals(this.pos, this.tri, this.nor);
+    normals(this.pos, this.tri, this.nor); this.guided(this.nor);
     this.want = want;
   }
 }
@@ -76,8 +78,10 @@ export class Figure {
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
   constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
-    const B = figure.data.pos, BN = figure.restNor ??= normals(B, figure.tri, new Float32Array(B.length)), n = pos.length / 3, m = B.length / 3, cell = .03;
-    const grid = figure.grid ??= (() => { const g = new Map(); for (let i = 0; i < m; i++) { if (figure.skip?.[i]) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
+    const B = figure.data.pos, BN = figure.restNor ??= figure.guided(normals(B, figure.tri, new Float32Array(B.length))), n = pos.length / 3, m = B.length / 3, cell = .03;
+    // Cloth follows points about a centimetre apart, all over: where the skin is drawn much finer (hands, wrists, feet), only some of them count, or each thread would go its own way.
+    const far = figure.data.guide ? 1.1e-4 : 0, grid = figure.grid ??= (() => { const g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
+      for (let i = 0; i < m; i++) { if (figure.skip?.[i] || (far && near(i))) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
     function key(x, y, z) { return (Math.floor(x / cell) + 100) * 1e6 + (Math.floor(y / cell) + 100) * 1e3 + Math.floor(z / cell) + 100; }
     this.start = new Uint32Array(n + 1); const ix = [], we = [], cand = [];
     /** Fills `cand` with the body points round a place: how far, which, how squarely they face it. Gives the nearest distance, and the nearest of any facing. */
@@ -140,15 +144,28 @@ export class Tie {
     for (let i = 0; i < this.n; i++) { const o = i * 3, g = Math.min(1, Math.max(0, (from - pos[o + 1]) / .12)); out[i * 4] += (flat[o] - pos[o]) * g; out[i * 4 + 2] += (flat[o + 2] - pos[o + 2]) * g; }
     return out;
   }
-  /** The bones each point follows: the four strongest of its body points. */
-  bones(figure, rule) {
-    const { si, sw } = figure.data, I = new Uint8Array(this.n * 4), W = new Uint8Array(this.n * 4), sum = new Float32Array(80);
-    for (let i = 0; i < this.n; i++) {
-      sum.fill(0);
+  /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
+      the same way and nothing tears. The four strongest are kept. */
+  bones(figure, rule, tri = null, times = 14) {
+    const { si, sw } = figure.data, nb = figure.meta.bones.length, n = this.n, I = new Uint8Array(n * 4), W = new Uint8Array(n * 4); let all = new Float32Array(n * nb);
+    for (let i = 0; i < n; i++) {
+      const sum = all.subarray(i * nb, (i + 1) * nb);
       for (let j = this.start[i]; j < this.start[i + 1]; j++) for (let k = 0, p = this.ix[j] * 4; k < 4; k++) sum[si[p + k]] += sw[p + k] * this.we[j];
       rule?.(i, sum);
-      let left = 255; const top = [];
-      for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < 80; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
+    }
+    if (tri) {
+      const many = new Uint16Array(n), on = Array.from({ length: nb }, (_, b) => { for (let i = b; i < all.length; i += nb) if (all[i]) return b; return -1; }).filter((b) => b >= 0); for (let t = 0; t < tri.length; t++) many[tri[t]] += 2;
+      let next = new Float32Array(n * nb); const arms = on.filter((b) => /arm|shoulder|clavicle|wrist/.test(figure.meta.bones[b]));   // (most of it where a sleeve meets the trunk; a hem stays with the legs it lies on)
+      for (let k = 0; k < times; k++) {
+        next.fill(0);
+        for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * nb, b = tri[t + 1] * nb, c = tri[t + 2] * nb; for (const q of on) { const x = all[a + q], y = all[b + q], z = all[c + q]; if (x || y || z) { next[a + q] += y + z; next[b + q] += x + z; next[c + q] += x + y; } } }
+        for (let i = 0; i < n; i++) { let much = k < 3 ? 1 : 0; if (!much) for (const q of arms) much += all[i * nb + q] / 255 * 8; if (!(much > .02)) { for (const q of on) next[i * nb + q] = all[i * nb + q]; continue; } for (const q of on) { const o = i * nb + q; next[o] = many[i] ? all[o] * .4 + next[o] / many[i] * .6 : all[o]; } }
+        [all, next] = [next, all];
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const sum = all.subarray(i * nb, (i + 1) * nb); let left = 255; const top = [];
+      for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < nb; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
       const t = top.reduce((a, q) => a + Math.max(0, q[1]), 0) || 1;
       top.forEach(([b, v], k) => { const w = k ? Math.round(Math.max(0, v) / t * 255) : 0; I[i * 4 + k] = b; W[i * 4 + k] = w; left -= w; }); W[i * 4] = left;
     }

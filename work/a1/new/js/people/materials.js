@@ -39,16 +39,19 @@ if (softLight === LIT) console.warn("people: this three.js has a different light
 
 /** put: { head (declarations), colour, normal, rough, ao } pieces of GLSL */
 // `press`: what pushes on this person's cloth, hair and skin (js/move/press.js); a corner outside every bar stays where it is
-const pushed = (kind, bars) => bars ? { bars, pars: PRESS_PARS, line: PRESS[kind] } : null;
+// `arm`: how much a corner belongs to an arm or a hand: their own arm is one of the bars, and must not burst its own sleeve. `deep`: how far inside whatever is
+// worn over it a garment stays when something presses on both.
+const PUSHED = PRESS_PARS + "\nattribute float arm; uniform float deep;", push = (kind, n = "objectNormal") => kind === "hair" ? PRESS.hair : `{ vec3 was = transformed; ${PRESS[kind].replace("objectNormal", n)} transformed = mix(transformed, was, arm); transformed -= normalize(${n}) * deep * smoothstep(0., .010, distance(transformed, was)); }`;
+const pushed = (kind, bars, deep = 0) => bars ? { bars, deep: { value: deep }, pars: PUSHED, line: push(kind) } : null;
 const build = (params, put, uniforms, key, more) => {
-  const push = more?.push; if (push) uniforms.bars = push.bars;
+  const press = more?.push; if (press) { uniforms.bars = press.bars; uniforms.deep = press.deep; }
   const mat = new MeshStandardMaterial(params);
   mat.userData.u = uniforms; if (more?.defines) mat.defines = { ...mat.defines, ...more.defines };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     if (!more?.still) skinned(sh);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec2 vP; ${push?.pars ?? ""} ${put.vhead ?? ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvP = uv; ${put.vertex ?? ""}`)
-      .replace("#include <project_vertex>", `${put.after ?? ""}\n${push?.line ?? ""}\n#include <project_vertex>`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec2 vP; ${press?.pars ?? ""} ${put.vhead ?? ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvP = uv; ${put.vertex ?? ""}`)
+      .replace("#include <project_vertex>", `${put.after ?? ""}\n${press?.line ?? ""}\n#include <project_vertex>`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec2 vP; vec3 smoothN; ${FRAME}\n${put.head ?? ""}`)
       .replace("#include <map_fragment>", put.colour ?? "")
@@ -58,7 +61,7 @@ const build = (params, put, uniforms, key, more) => {
       .replace("#include <lights_physical_pars_fragment>", put.hair ? strands : put.soft ? `#define SOFT ${put.soft}\n${put.tight ? "#define TIGHT\n" : ""}${softLight}` : "#include <lights_physical_pars_fragment>")
       .replace("#include <opaque_fragment>", `${put.end ?? ""}\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "people-" + key + (push ? "-" + push.line.length : "");
+  mat.customProgramCacheKey = () => "people-" + key + (press ? "-" + press.line.length : "");
   return mat;
 };
 const AO = (v) => /* glsl */`
@@ -115,7 +118,7 @@ export const skinMaterial = (maps, share, bars) => {
  if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.)));
    float px = length(fwidth(vRest3)), near = smoothstep(.0011, .00025, px) * (1. - sA.a) * (1. - onScalp); if (near > .01) { vec4 p = pits(vRest3 * 1150.) + .5 * pits(vRest3 * 2300. + 7.); vec3 g = p.xyz * near * (.045 + .085 * sB.a); normal = normalize(normal - (g - normal * dot(g, normal))); tight *= mix(1., .55 + .9 * smoothstep(.45, .95, p.w), near); } } }`,
     tight: true, ao: AO("sB.b * mix(1., .42, max(inMouth * step(vPart, 1.5), 0.)) * mix(1., .75, teeth)") + "reflectedLight.directSpecular *= 1. - .95 * onScalp; reflectedLight.indirectSpecular *= 1. - .95 * onScalp;", soft: "1.0",
-  }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null, push: share && pushed("skin", bars) });
+  }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null, push: share && pushed("skin", bars, .009) });
 };
 
 export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], crepe: [0, .66, .16, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
@@ -123,7 +126,7 @@ const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lap
 export const clothMaterial = (map, weave, lap, bars, loose) => {
   const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
-    vhead: "attribute float part; varying float vPart, vRest;" + (lap ? LAP : ""), vertex: "vPart = part * 255.; vRest = position.y;" + (lap ? LAID : ""),
+    vhead: "attribute float part, inner; varying float vPart, vRest;" + (lap ? LAP : ""), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .007;" + (lap ? LAID : ""),
     head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
     colour: /* glsl */`
       if (vRest < cutY) discard;
@@ -183,7 +186,7 @@ export const eyeMaterial = () => {
 export const lashMaterial = () => build({ color: "#ffffff", roughness: .55, side: DoubleSide }, { vhead: "attribute vec3 grow; uniform float full;", vertex: "transformed += grow * full;", head: "uniform float full; uniform vec3 lashTone;", colour: "diffuseColor.rgb = mix(lashTone, vec3(.004, .003, .003), clamp(full * 1.4, 0., 1.));" }, { full: { value: 0 }, lashTone: { value: new Color("#1a0f0a") } }, "lash");
 
 // Shadows: one set for each person, so that cloth pushed aside throws its shadow from where it is.
-const pushedShadow = (sh, kind, bars) => { if (!bars) return; sh.uniforms.bars = bars; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PRESS_PARS).replace("#include <project_vertex>", PRESS[kind].replace("objectNormal", "qturn(dqR, normal)") + "\n#include <project_vertex>"); };
+const pushedShadow = (sh, kind, bars) => { if (!bars) return; sh.uniforms.bars = bars; sh.uniforms.deep = { value: 0 }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PUSHED).replace("#include <project_vertex>", push(kind, "qturn(dqR, normal)") + "\n#include <project_vertex>"); };
 export const hairShadow = (strips, bars) => {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
   m.onBeforeCompile = (sh) => { skinned(sh); pushedShadow(sh, "hair", bars); sh.uniforms.strips = { value: strips }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vP; uniform sampler2D strips;").replace("#include <map_fragment>", "if (texture2D(strips, vP).r < .4) discard;"); };

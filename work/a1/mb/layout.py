@@ -6,8 +6,8 @@ def islands(who):
 class Lay:
     def __init__(s,b):
         s.FT,s.VT,s.TV,s.isl=islands(b.who); F=raw(b.who)['F']; at=lambda v:{int(s.isl[f]) for f in np.where((F==v).any(1))[0]}; M=raw(b.who)['M']; mats=[str(m) for m in raw(b.who)['mats']]
-        skin=np.isin(M,[mats.index(x) for x in('MBLab_skin3','MBLab_nails')]); s.face=[k for k in at(b.marks['nose'])][0]; s.L=[k for k in at(b.marks['earOutL'])][0]; s.R=[k for k in at(b.marks['earOutR'])][0]
-        s.head=np.where(np.isin(s.isl,[s.face,s.L,s.R])&skin)[0]; s.bodyf=np.where(skin&~np.isin(s.isl,[s.face,s.L,s.R]))[0]; s.secret=np.where(M==mats.index('MBlab_generic'))[0]
+        skin=np.isin(M,[mats.index(x) for x in('MBLab_skin3','MBLab_nails','MBlab_generic')]); s.face=[k for k in at(b.marks['nose'])][0]; s.L=[k for k in at(b.marks['earOutL'])][0]; s.R=[k for k in at(b.marks['earOutR'])][0]
+        s.head=np.where(np.isin(s.isl,[s.face,s.L,s.R])&skin)[0]; pv=np.zeros(len(b.V),bool); pv[private(b.who)]=1; hid=pv[F].any(1); s.bodyf=np.where(skin&~hid&~np.isin(s.isl,[s.face,s.L,s.R]))[0]; s.secret=np.where(hid)[0]
         s.UV=np.zeros_like(s.VT)   # the new places
         def ids(k): return np.unique(s.FT[np.where((s.isl==k)&skin)[0]])
         i=ids(s.face); q=s.VT[i]; c=np.array([.5,.115]); d=(q-c)/np.array([.191,.191]); r=np.linalg.norm(d,axis=1); a=1.7; d=d*((1+a)/(1+a*r))[:,None]; lo,hi=d.min(0),d.max(0); k=min(.992/(hi[0]-lo[0]),.70/(hi[1]-lo[1])); s.UV[i]=(d-lo)*k+[.004+(.992-(hi[0]-lo[0])*k)/2,.296]

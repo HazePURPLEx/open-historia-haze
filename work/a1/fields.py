@@ -22,22 +22,24 @@ def normals(V,F_):
     for i in range(3): np.add.at(o,F_[:,i],n)
     return o/np.maximum(np.linalg.norm(o,axis=1,keepdims=True),1e-12)
 def tris(q): return np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])
-def cloud(V):
+def cloud(V,who=None):
     """points all over the skin about 3 mm apart, with outward directions and the part they belong to"""
-    T3=tris(F[bf]); T3=T3[(T3[:,0]!=T3[:,2])]; Nn=normals(V,T3); a,b,c=V[T3[:,0]],V[T3[:,1]],V[T3[:,2]]
+    T3=tris(F[bf]); PT=PART
+    if NEW and who: d=np.load(CN+f'skin_{who}.npz'); V,T3,PT=d['V'],d['T'],d['part']
+    T3=T3[(T3[:,0]!=T3[:,2])]; Nn=normals(V,T3); a,b,c=V[T3[:,0]],V[T3[:,1]],V[T3[:,2]]
     L=np.maximum(np.maximum(np.linalg.norm(b-a,axis=1),np.linalg.norm(c-a,axis=1)),np.linalg.norm(c-b,axis=1)); k=np.clip(np.ceil(L/.0032).astype(int),1,14)
     P=[];Q=[];R=[]
     for n in np.unique(k):
         m=k==n; i,j=np.meshgrid(np.arange(n+1),np.arange(n+1)); ok=i+j<=n; u=(i[ok]/n)[None,:,None]; v=(j[ok]/n)[None,:,None]
         P.append((a[m][:,None]*(1-u-v)+b[m][:,None]*u+c[m][:,None]*v).reshape(-1,3)); Q.append((Nn[T3[m,0]][:,None]*(1-u-v)+Nn[T3[m,1]][:,None]*u+Nn[T3[m,2]][:,None]*v).reshape(-1,3))
-        R.append(np.repeat(np.maximum(PART[T3[m,0]],0),ok.sum()))
-    P=np.concatenate(P);Q=np.concatenate(Q);R=np.concatenate(R); Q/=np.linalg.norm(Q,axis=1,keepdims=True); return P,Q,R
+        R.append(np.repeat(np.maximum(PT[T3[m,0]],0),ok.sum()))
+    P=np.concatenate(P);Q=np.concatenate(Q);R=np.concatenate(R); l=np.linalg.norm(Q,axis=1); k=l>.05; return P[k],Q[k]/l[k][:,None],R[k]
 def axes(): return [LO[i]+H*np.arange(N[i]) for i in range(3)]
 def grid_points(): return np.stack(np.meshgrid(*axes(),indexing='ij'),-1).reshape(-1,3)
 def compute(who):
-    f=CACHE+f'fields_{who}.npz'
+    f=(CN if NEW else CACHE)+f'fields_{who}.npz'
     if os.path.exists(f): d=np.load(f); return {k:d[k] for k in d.files}
-    V=default_body(who); P,Q,R=cloud(V); G_=grid_points().astype(np.float32); out={}
+    V=default_body(who); P,Q,R=cloud(V,who); G_=grid_points().astype(np.float32); out={}
     NC=(N+3)//4; GC=np.stack(np.meshgrid(*[LO[i]+H*(4*np.arange(NC[i])+1.5) for i in range(3)],indexing='ij'),-1).reshape(-1,3)
     sets={'torso':[0],'armL':[1],'armR':[2],'legL':[3],'legR':[4],'handL':[5],'handR':[6],'footL':[7],'footR':[8],'head':[9],'all':list(range(10))}
     for n,s in sets.items():

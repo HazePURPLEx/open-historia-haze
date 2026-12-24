@@ -4,6 +4,8 @@ import numpy as np, json, os, re, functools
 MH='/home/claude/maker/src3d/mh/makehuman/data/'
 T=MH+'targets/'
 CACHE='/home/claude/maker/work/a1/cache/'
+NEW=bool(os.environ.get('NEW'))   # the clothes on the new bodies (mb/tobody.py)
+CN='/home/claude/maker/work/a1/cache_new/'
 BONES=["root","spine05","spine04","spine03","spine02","spine01","neck01","neck02","neck03","head"]
 _side=["clavicle","shoulder01","upperarm01","upperarm02","lowerarm01","lowerarm02","wrist"]+[f"finger{f}-{k}" for f in range(1,6) for k in (1,2,3)]+["upperleg01","upperleg02","lowerleg01","lowerleg02","foot","toe"]
 BONES+= [b+'.L' for b in _side]+[b+'.R' for b in _side]

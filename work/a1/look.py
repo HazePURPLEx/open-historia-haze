@@ -1,6 +1,7 @@
 """A garment on its person, seen from three sides, without a browser: python3 look.py her.dress [her.skirt+her.tee]"""
 import sys; import gzip,struct,json,numpy as np
-OUT='/home/claude/maker/work/a1/build/'
+import os
+OUT='/home/claude/maker/work/a1/new/assets/people/' if os.environ.get('NEW') else '/home/claude/maker/work/a1/build/'
 def un(z): return (z>>1)^-(z&1)
 def load(p):
     b=gzip.open(p).read(); n=struct.unpack('<I',b[:4])[0]; h=json.loads(b[4:4+n]); o={'meta':h['meta']}; B=4+n
@@ -14,7 +15,8 @@ def load(p):
         else: r=e['shape'][0]; v=np.cumsum(un(z).reshape(-1,r),1).T; o[e['n']]=(v*e.get('s',1)).reshape(e['shape'])
     return o
 from posing import *
-from facelook import quad
+def quad(p):
+    from PIL import Image; im=np.asarray(Image.open(p).convert('L')).astype(np.float32)/255; S=im.shape[0]//2; return np.stack([im[:S,:S],im[:S,S:],im[S:,:S],im[S:,S:]],2)
 COL={'top':(.55,.55,.50),'bottom':(.10,.14,.24),'onepiece':(.16,.26,.21),'shoes':(.6,.58,.55),'under':(.4,.36,.3)}
 def show(who,keys,name,poses=({},),eyes=((.8,.2,2.6),(-.9,.2,-2.5),(2.6,.2,.3)),at=.95,fov=30,W=360,HH=600,col=None):
     V=default_body(who); W4=four(weights()); gs=[load(OUT+f'{who}.{k}.bin') for k in keys]; t=cKDTree(V[BODYV]); Wd=weights()[BODYV]; NB_=normals(V,BT)[BODYV]; ims=[]; fcs=np.load(CACHE+f'bodyf_{who}.npy'); hid=np.zeros(len(F),bool)

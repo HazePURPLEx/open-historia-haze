@@ -8,7 +8,7 @@ nrm_=lambda a:a/np.linalg.norm(a)
 class Foot:
     def __init__(s,who):
         s.who=who; V=default_body(who); s.h=1. if who=='him' else .9; s.V=V; s.ank=bone_ht(V,'foot.L')[0]; s.toe=bone_ht(V,'toe.L')[0]; s.tip=bone_ht(V,'toe.L')[1]
-        P,Q,R=cloud(V); m=(P[:,0]>0)&(P[:,1]<.26); P,Q=P[m],Q[m]
+        P,Q,R=cloud(V,who); m=(P[:,0]>0)&(P[:,1]<.26); P,Q=P[m],Q[m]
         s.lo=np.array([s.ank[0]-.085,-.060,s.ank[2]-.105]); s.step=.003; hi=np.array([s.ank[0]+.095,.215,s.ank[2]+.245]); s.n=np.ceil((hi-s.lo)/s.step).astype(int)+1
         for mod in(fields,cloth): mod.LO=s.lo; mod.H=s.step
         g=np.stack(np.meshgrid(*[s.lo[i]+s.step*np.arange(s.n[i]) for i in range(3)],indexing='ij'),-1); s.X,s.Y,s.Z=g[...,0],g[...,1],g[...,2]; t=cKDTree(P); d,i=t.query(g.reshape(-1,3),workers=2,k=3); q=g.reshape(-1,3)[:,None]-P[i]; sd=(q*Q[i]).sum(2); sg=np.where(sd.mean(1)<0,-1,1); s.g=(sg*d[:,0]).reshape(s.n)
@@ -37,7 +37,7 @@ def build(who,key,sole_t,sole_out=.004,sole_up=.010,ease=.004,sew=None,open_=Non
         for v,q,l,p in parts: V.append(v*[-1,1,1] if mir else v); F_.append((q[:,::-1] if mir else q)+b); b+=len(v); lab.append(l+10*mir); pt.append(np.full(len(v),p))
     V=np.concatenate(V);F_=np.concatenate(F_);lab=np.concatenate(lab);pt=np.concatenate(pt); w=lambda q:'top' if q[:,1].min()>.02 else 'low'; ex=[]
     for e in (extra(f,parts[0][0],parts[0][1]) if extra else ()): ex+=[e,dict(e,V=e['V']*[-1,1,1],F=e['F'][:,::-1])]
-    fcs=np.load(CACHE+f'bodyf_{who}.npy'); cen=f.V[F[fcs]]; P=cen.reshape(-1,3); P=np.where(P[:,:1]<0,P*[-1,1,1],P); cv=(op(P).reshape(-1,4).min(1)>.006)&(cen[...,1].max(1)<.22)
+    sv,sq=skin_faces(who); cen=sv[sq]; P=cen.reshape(-1,3); P=np.where(P[:,:1]<0,P*[-1,1,1],P); cv=(op(P).reshape(-1,4).min(1)>.006)&(cen[...,1].max(1)<.22)
     return finish(who,key,V,F_,lab,target=target,light=1500,size=512,fabric=fabric,part=pt,hem=.006,thick=.0014,shade=(lambda c:sew(f,Sew(c,V,F_,w))) if sew else None,extra_parts=ex,cover=cv,meta=dict(slot='shoes',lift=(lift if lift is not None else sole_t),tie=dict(reach=.02,keep=8,facing=-.2),**(meta or {})),**kw)
 def topline(back,side,front):
     def o(f):
