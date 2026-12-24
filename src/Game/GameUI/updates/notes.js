@@ -55,7 +55,7 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // scenarios/Fate-Rise-to-Power-1.0-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
-    id: "2026-12-rise-to-power",
+    id: "2026-12-fate-rise-to-power",
     kind: "minor",
     date: "2026-12-24",
     banners: [{
