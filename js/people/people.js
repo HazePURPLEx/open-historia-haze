@@ -216,6 +216,11 @@ class Person {
   #cover() {
     const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1);
     for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7))) hide[i] = 1; }
+    // nor in the armpit of anything with sleeves: cloth folds there when an arm moves, and what is behind the fold is more cloth, never skin
+    if (whole.some((w) => (w.data.meta.slot === "top" || w.data.meta.slot === "onepiece") && !w.data.meta.sleeveless)) {
+      const at = (n) => d.meta.bones.indexOf(n) * 6, J = d.joints, a = at("upperarm01.L"), b = at("lowerarm01.L"), e = [0, 1, 2].map((c) => J[b + c] - J[a + c]), l = e[0] ** 2 + e[1] ** 2 + e[2] ** 2;
+      for (let i = 0; i < hide.length - 1; i++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 6; k++) { const v = d.bodyV[all[i * 6 + k]] * 3; x += Math.abs(d.pos[v]) / 6; y += d.pos[v + 1] / 6; z += d.pos[v + 2] / 6; } const t = ((x - J[a]) * e[0] + (y - J[a + 1]) * e[1] + (z - J[a + 2]) * e[2]) / l; if (t > -.05 && t < .42 && x > J[a] - .08 && y < J[a + 1] + t * e[1] + .01 && y > J[a + 1] - .20) hide[i] = 1; }
+    }
     // skin just under an edge of cloth is still drawn, but drawn in a little, so that no bend brings it through
     const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
     for (const w of Object.values(this.worn)) if (w.through) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }   // and all of it under what is seen through
