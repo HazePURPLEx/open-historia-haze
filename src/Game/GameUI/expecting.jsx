@@ -22,7 +22,7 @@ const chosen = { background: "rgba(214,165,75,0.14)", borderColor: "#d6a54b", co
 const Button = ({ on = undefined, children, ...rest }) => <button type="button" aria-pressed={on} style={{ ...pill(), ...(on ? chosen : {}) }} {...rest}>{children}</button>;
 
 const selectGame = (game) => game;
-const selectWorld = (world) => ({ household: world?.household, circle: world?.circle });
+const selectWorld = (world) => ({ household: world?.household, circle: world?.circle, character: world?.character, person: world?.person });
 const day = (date) => formatGameDateReadable(date, "D MMMM YYYY");
 
 // His own write of it, entered in the history of changes, where it can be undone.
@@ -193,11 +193,14 @@ export const Expecting = ({ mother = "" }) => {
   const shown = useMemo(() => expectingOf(world, date, { mother }), [world, date, mother]);
   const { busy, error, write, act } = useWrite(game || {});
   const locked = inSharedGame();
-  if (mother && !shown.pregnancies.length && !shown.children.length) return null;
+  if (mother && !shown.pregnancies.length && !shown.children.length && !shown.ages.length && !shown.mine) return null;
   return (
     <div>
       {error && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.4rem" }}>{error}</div>}
       {!mother && !locked && <Begins shown={shown} busy={busy} write={write} />}
+      {shown.mine && <div style={{ ...soft, marginBottom: "0.4rem" }}>Your own date of birth isn't on your Character screen yet.</div>}
+      {shown.ages.map((name) => <div key={name} style={{ ...soft, marginBottom: "0.4rem" }}>{`How old is ${name}? It isn't on their page yet.`}</div>)}
+      {(shown.mine || shown.ages.length > 0) && <div style={{ ...soft, marginBottom: "0.6rem" }}>Once it's there, the weeks and the child's days are kept here.</div>}
       {shown.pregnancies.map((entry) => <Pregnancy key={entry.id} alone={Boolean(mother)} entry={entry} locked={locked} busy={busy} act={act} />)}
       {shown.children.map((entry) => <Child key={entry.id} entry={entry} locked={locked} busy={busy} act={act} />)}
     </div>
