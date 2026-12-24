@@ -12,8 +12,8 @@ const Pick = ({ label, name, options, value, set, row }) => <>
   <div className="oh-night-lab">{label}</div>
   <div className={`oh-night-row ${row}`} role="group" aria-label={name}>{options.map(([key, word]) => <button type="button" key={key} aria-pressed={value === key} onClick={() => set(key)}>{word}</button>)}</div></>;
 
-export const Controls = ({ night, part, how, set, send, busy, waiting, women, group, colourOf, whom, pickWhom, finishes, asking, setAsking, positions, spotFound, toPositions, choices, drive, onEndNight, beats }) => {
-  const off = Boolean(busy) || waiting, early = part === "mood" || part === "close", edge = part === "edge", first = (name) => name.split(" ")[0];
+export const Controls = ({ night, part, how, set, send, busy, women, group, colourOf, whom, pickWhom, finishes, asking, setAsking, positions, spotFound, toPositions, choices, drive, onEndNight, beats }) => {
+  const off = Boolean(busy), early = part === "mood" || part === "close", edge = part === "edge", first = (name) => name.split(" ")[0];
   const position = positions.find((one) => one.name === how.position);
   const hard = <div className="oh-night-row three" style={{ marginTop: 8 }}>
     <button type="button" disabled={off} onClick={() => send("Hold back")}>Hold back</button>
