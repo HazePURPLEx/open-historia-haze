@@ -1,0 +1,48 @@
+/*! Open Historia — his three lives. AGPL-3.0-or-later. */
+.oh-life { --life: #d6a54b; display: grid; gap: .9rem; margin-bottom: 1.4rem; }
+.oh-life[data-life=warlord] { --life: #ef6a5e; }
+.oh-life[data-life=architect] { --life: #4cc9b4; }
+.oh-life[data-life=paragon] { --life: #93c5fd; }
+.oh-win .oh-life-top { align-items: center; background: color-mix(in srgb, var(--life) 9%, transparent); border-color: color-mix(in srgb, var(--life) 45%, transparent); display: grid; gap: .5rem 1.5rem; grid-template-columns: minmax(0, 1fr) auto; }
+.oh-life-top h3 { font-size: 1.5rem !important; }
+.oh-life-top small { color: var(--life) !important; }
+.oh-win .oh-life-count { margin: 0; max-width: 12rem; text-align: right; }
+.oh-life-count b { color: var(--life) !important; display: block; font-size: 2.6rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.oh-life-far { background: rgba(244, 241, 234, .1); border-radius: 999px; grid-column: 1 / -1; height: .5rem; overflow: hidden; }
+.oh-life-far i { background: var(--life); display: block; height: 100%; min-width: .5rem; }
+.oh-life-top > em { grid-column: 1 / -1; }
+.oh-life-top em b { color: var(--ink); }
+.oh-life-top dl { border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem 1.8rem; grid-column: 1 / -1; margin: .3rem 0 0; padding-top: .7rem; }
+.oh-life-top dl div { align-items: baseline; display: flex; gap: .5rem; }
+.oh-life-top dt { color: var(--soft); font-size: .88rem; }
+.oh-life-top dd { color: var(--ink); font-weight: 800; margin: 0; }
+.oh-win .oh-life-her { font-size: 1.05rem; }
+/* The deeds that are its own: what, with whom or where, and the press. */
+.oh-deed { align-items: center; border-top: 1px solid var(--line); display: grid; gap: .3rem 1rem; grid-template-columns: 12rem minmax(0, 1fr) 4.2rem; padding: .55rem 0; }
+.oh-life small + .oh-deed { border-top: none; }
+.oh-deed > b { color: var(--ink); font-size: .95rem; }
+.oh-deed > button { text-align: right !important; }
+.oh-win .oh-deed > p { grid-column: 2 / -1; margin: 0; }
+.oh-deed > span { display: flex; flex-wrap: wrap; gap: .5rem; }
+.oh-deed select { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; color: var(--ink); flex: 1 1 9rem; font: inherit; font-size: .92rem; max-width: 100%; min-height: var(--tap); min-width: 0; padding: .3rem .6rem; }
+.oh-deed ~ em { border-top: 1px solid var(--line); margin-top: .3rem; padding-top: .6rem; }
+/* The years he remembers. */
+.oh-years > div { align-items: baseline; border-top: 1px solid var(--line); display: grid; gap: .2rem 1rem; grid-template-columns: 6.6rem minmax(0, 1fr) auto; padding: .55rem 0; }
+.oh-years > div:first-child { border-top: none; }
+.oh-years time b { color: var(--ink); font-size: .92rem; }
+.oh-years > div > span { align-items: baseline; display: inline-flex; gap: 1.1rem; }
+.oh-win .oh-years-title { background: none; border: none; color: var(--ink); cursor: pointer; font: 700 .95rem inherit; font-family: inherit; min-height: 1.9rem; padding: 0; text-align: left; }
+.oh-years-title:hover { color: var(--gold); }
+.oh-years .oh-win-quiet { min-height: 1.9rem; padding: 0; }
+
+@media (max-width: 760px) {
+  .oh-deed { grid-template-columns: minmax(0, 1fr) auto; }
+  .oh-deed > :is(span, p) { grid-column: 1 / -1 !important; grid-row: 2; }
+  .oh-years > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .oh-years > div > div { grid-column: 1 / -1; grid-row: 2; }
+  .oh-years time { align-items: baseline; display: flex; gap: .6rem; }
+  .oh-win .oh-years-title, .oh-years .oh-win-quiet { min-height: 2.75rem; }
+  .oh-win .oh-life-top { grid-template-columns: minmax(0, 1fr); }
+  .oh-win .oh-life-count { align-items: baseline; display: flex; gap: .6rem; max-width: none; text-align: left; }
+  .oh-life-count b { font-size: 2.1rem; }
+}

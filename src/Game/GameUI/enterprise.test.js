@@ -20,9 +20,10 @@ test("company desk renders the pilot, live production, holdings and read-only co
   const fixture={world:{countryStats:{A:{customStats:{fortune:3000000}}}}};
   const loaded={exports:{}};
   new Function("require","module","fixture",output.outputFiles[0].text)(createRequire(import.meta.url),loaded,fixture);
-  const render=(locked=false)=>renderToStaticMarkup(React.createElement(loaded.exports.BusinessPanel,{
-    game:{country:"A",gameDate:"2016-01-15"},locked,fmt:String
-  }));
+  // (The company on its own page, the shares on the market's: business/BusinessPages.jsx.)
+  const render=(locked=false)=>["FirmDesk","SharesPanel"].map(part=>renderToStaticMarkup(React.createElement(loaded.exports[part],{
+    id:"plant-one",game:{country:"A",gameDate:"2016-01-15"},locked,fmt:String
+  }))).join("");
   // (Starting one moved to the single Start a business flow: companyDesk.jsx.)
   assert.doesNotMatch(render(),/Start a robotics company/);
   assert.match(render(),/Net worth/);

@@ -5,8 +5,9 @@ import { build } from "esbuild";
 import { createRequire } from "node:module";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { companySummary } from "../../runtime/companyDesk.js";
 
-test("Start a business sits above the portfolio and a company shows its front page", async () => {
+test("starting a business, and what a company is doing, needs and is run by", async () => {
   const output = await build({
     entryPoints: ["src/Game/GameUI/companyDesk.jsx"], bundle: true, write: false, format: "cjs", platform: "node",
     external: ["react"], loader: { ".css": "empty" },
@@ -23,9 +24,18 @@ test("Start a business sits above the portfolio and a company shows its front pa
   } };
   const loaded = { exports: {} };
   new Function("require", "module", "fixture", output.outputFiles[0].text)(createRequire(import.meta.url), loaded, fixture);
-  const html = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, { game: { country: "A", gameDate: "2016-01-15" }, locked: false, fmt: (value) => String(Math.round(value)) }));
-  assert.match(html, /\+ Start a business/);
-  for (const text of ["Aldwych Holdings", "Free to spend", "65000", "Bottleneck", "Staff", "Hire for Bean There", "needs your approval", "Approve"]) assert.match(html, new RegExp(text.replace(/[+]/g, "\\+")), text);
+  const { CompanyDecisions, CompanyPeriod, CompanyPolicy, MarketSearch, StartForm } = loaded.exports, h = React.createElement, name = "Aldwych Holdings", game = { country: "A", gameDate: "2016-01-15" }, desk = { busy: false, write: () => {} };
+  // The parts of a company's page, and the market's (business/BusinessPages.jsx).
+  const render = ({ locked = false, cashDeltaOf, fmt = String } = {}) => {
+    const summary = companySummary(fixture.world, "A", name, { cashDeltaOf });
+    return renderToStaticMarkup(h("div", null, h(StartForm, { world: fixture.world, game, locked, desk, fmt, onDone: () => {} }), h(CompanyDecisions, { summary, off: locked, desk, player: "A", date: game.gameDate, name }),
+      h(CompanyPeriod, { summary, fmt }), h(CompanyPolicy, { world: fixture.world, summary, name, player: "A", locked, desk, fmt }), h(MarketSearch, { world: fixture.world, game, locked, desk, fmt })));
+  };
+  const summary = companySummary(fixture.world, "A", name);
+  assert.deepEqual([summary.available, summary.bottleneck], [65000, "staff"]);
+  const html = render({ fmt: (value) => String(Math.round(value)) });
+  assert.match(html, /<form[^>]*aria-label="Start a business"/);
+  for (const text of ["Hire for Bean There", "Protected cash", "Revoke authority", "needs your approval", "Approve"]) assert.match(html, new RegExp(text.replace(/[+]/g, "\\+")), text);
   assert.match(html, /Listed companies/);
   assert.match(html, /Trading mandates/);
   assert.match(html, /Give the mandate/);
@@ -44,13 +54,11 @@ test("Start a business sits above the portfolio and a company shows its front pa
     assert.deepEqual([company, from, to], ["Aldwych Holdings", "2016-01-08", "2016-01-15"]);
     return 410;
   };
-  const report = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, {
-    game: { country: "A", gameDate: "2016-01-15" }, locked: false, fmt: String, cashDeltaOf,
-  }));
+  const report = render({ cashDeltaOf });
   for (const value of ["2016-01-08", "2016-01-15", "7 days", "Operating result", ">210<", "Result per day",
     ">30<", "Change per day", ">0<", "Cash movement", ">410<", "Management decisions", "Lou", "Cover current demand"]) {
     assert.ok(report.includes(value), value);
   }
-  const locked = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, { game: { country: "A", gameDate: "2016-01-15" }, locked: true, fmt: String }));
+  const locked = render({ locked: true });
   assert.doesNotMatch(locked, /Start a business|>Approve</);
 });

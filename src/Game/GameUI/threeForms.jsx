@@ -18,18 +18,16 @@ import { conquestsOf, doubleLifeOf, rosterOf } from "../../runtime/threeForms.js
 import { PIERCINGS, SHOTS, SHOT_LABEL, SKILLS, SKILL_LABEL, SKILL_MEANS, formsOf, skillNext, skillWord, statusesOf, withForm, withoutForm } from "../../runtime/threeFormsRecords.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const INK = "#f4f1ea";
-const soft = { color: "rgba(244,241,234,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
-const faint = { color: "rgba(244,241,234,0.42)" };
 const LINE = "rgba(244,241,234,0.09)";
-const card = { background: "rgba(244,241,234,0.035)", border: `1px solid ${LINE}`, borderRadius: "12px", padding: "0.7rem 0.85rem" };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.4rem 0.55rem", width: "100%" };
+const card = { ...kitCard, marginBottom: 0 };
 const TONES = { warlord: "#ef4444", architect: "#2dd4bf", paragon: "#93c5fd" };
 const WASH = { warlord: "rgba(239,68,68,0.16)", architect: "rgba(45,212,191,0.14)", paragon: "rgba(147,197,253,0.14)" };
-const pill = (voice, active = true) => ({ background: active ? WASH[voice] : "transparent", border: `1px solid ${active ? TONES[voice] : "rgba(255,255,255,0.16)"}`, borderRadius: "999px", color: INK, cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 700, padding: "0.32rem 0.85rem", whiteSpace: "nowrap" });
-const action = (tone = "plain") => ({ background: "transparent", border: "none", color: tone === "danger" ? "#fca5a5" : "rgba(244,241,234,0.72)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, padding: "0.15rem 0.35rem" });
-const STATUS_TONE = { asked: "#fbbf24", agreed: "#86efac", refused: "#fca5a5", done: "#4ade80", taken: "#4ade80", trying: "#4ade80", ended: "#9ca3af" };
+const pill = (voice, active = true) => ({ background: active ? WASH[voice] : "transparent", border: `1px solid ${active ? TONES[voice] : "rgba(244,241,234,0.16)"}`, borderRadius: "999px", color: INK, cursor: "pointer", fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 700, padding: "0.32rem 0.85rem", whiteSpace: "nowrap" });
+const STATUS_TONE = { asked: "#fbbf24", agreed: "#86efac", refused: "#f28b82", done: "#4ade80", taken: "#4ade80", trying: "#4ade80", ended: "#9ca3af" };
 const STATUS_LABEL = { asked: "Asked", agreed: "Agreed", refused: "Refused", done: "Done", taken: "Taken", trying: "Trying", ended: "Ended" };
 
 const selectRecords = (world) => world?.household ?? null;
@@ -84,11 +82,11 @@ const SHOT_WORDS = {
   claim: (name) => `I ask ${name} for The Claim: a photo of her with my dick on her face.`,
 };
 
-const Tag = ({ status }) => <span style={{ border: `1px solid ${STATUS_TONE[status]}`, borderRadius: "999px", color: STATUS_TONE[status], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{STATUS_LABEL[status]}</span>;
+const Tag = ({ status }) => <span style={{ border: `1px solid ${STATUS_TONE[status]}`, borderRadius: "999px", color: STATUS_TONE[status], fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{STATUS_LABEL[status]}</span>;
 const Part = ({ title, help, children, first = false }) => (
   <section aria-label={title} style={{ marginTop: first ? 0 : "1.2rem" }}>
     <div style={{ borderBottom: `1px solid ${LINE}`, marginBottom: "0.55rem", paddingBottom: "0.3rem" }}>
-      <div style={{ color: INK, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase" }}>{title}</div>
+      <div style={{ color: INK, fontSize: "0.96rem", fontWeight: 800 }}>{title}</div>
       {help && <div style={soft}>{help}</div>}
     </div>
     {children}
@@ -131,7 +129,7 @@ const Entry = ({ entry, records, locked, more = null }) => {
   return (
     <div style={{ borderBottom: `1px solid ${LINE}`, padding: "0.35rem 0" }} data-oh-form-entry={entry.kind}>
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.25rem 0.5rem" }}>
-        <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}>{entry.name}</span>
+        <span data-no-translate style={{ color: INK, fontSize: "0.96rem", fontWeight: 700 }}>{entry.name}</span>
         <span data-no-translate style={{ ...soft, color: "rgba(244,241,234,0.85)", flex: "1 1 10rem" }}>{entry.what}</span>
         {statuses.length > 1 && <Tag status={entry.status} />}
         {entry.date && <span data-no-translate style={{ ...soft, ...faint }}>{entry.date}</span>}
@@ -162,15 +160,15 @@ const Cults = ({ voice, records }) => {
       <div className="ohc-cards">
         {cults.map((cult) => (
           <div key={cult.id} style={card} data-oh-form-cult="">
-            <div data-no-translate style={{ color: INK, fontSize: "0.9rem", fontWeight: 700 }}>{cult.name}</div>
+            <b style={{ color: INK, fontSize: "1.05rem" }}><Link to={{ kind: "cult", id: cult.id, name: cult.name }}>{cult.name}</Link></b>
             <div style={soft}>{cult.members.length} {cult.members.length === 1 ? "member" : "members"}{cult.secret ? " · hidden" : ""}</div>
             {cult.members.filter((member) => member.name.toLowerCase() !== cult.head.toLowerCase()).sort((a, b) => devotionOf(b.devotion) - devotionOf(a.devotion)).map((member) => (
               <div key={member.id} style={{ marginTop: "0.4rem" }}>
                 <div style={{ ...soft, display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
-                  <span data-no-translate style={{ color: INK }}>{member.name}{member.rank ? <span style={faint}> · {member.rank}</span> : null}</span>
-                  <span style={{ color: member.betrayed ? "#fca5a5" : TONES[voice], fontWeight: 700 }}>{member.betrayed ? "Turned on you" : `${devotionWord(member.devotion).charAt(0).toUpperCase()}${devotionWord(member.devotion).slice(1)}`}</span>
+                  <span data-no-translate style={{ color: INK }}><Link to={{ kind: "person", name: member.name }}>{member.name}</Link>{member.rank ? <span style={faint}> · {member.rank}</span> : null}</span>
+                  <span style={{ color: member.betrayed ? "#f28b82" : TONES[voice], fontWeight: 700 }}>{member.betrayed ? "Turned on you" : `${devotionWord(member.devotion).charAt(0).toUpperCase()}${devotionWord(member.devotion).slice(1)}`}</span>
                 </div>
-                <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: "4px", height: "5px", marginTop: "0.15rem", overflow: "hidden" }} aria-hidden="true"><div style={{ background: member.betrayed ? "#ef4444" : TONES[voice], height: "100%", width: `${devotionOf(member.devotion)}%` }} /></div>
+                <div style={{ background: "rgba(244,241,234,0.08)", borderRadius: "4px", height: "5px", marginTop: "0.15rem", overflow: "hidden" }} aria-hidden="true"><div style={{ background: member.betrayed ? "#ef4444" : TONES[voice], height: "100%", width: `${devotionOf(member.devotion)}%` }} /></div>
               </div>
             ))}
           </div>
@@ -179,7 +177,7 @@ const Cults = ({ voice, records }) => {
     </Part>
   );
 };
-const Problem = ({ error }) => (error ? <div role="alert" style={{ ...soft, color: "#fca5a5", marginBottom: "0.5rem" }}>{error}</div> : null);
+const Problem = ({ error }) => (error ? <div role="alert" style={{ ...soft, color: "#f28b82", marginBottom: "0.5rem" }}>{error}</div> : null);
 
 // The three photos of one woman: what is there, or the button that asks for it.
 const Photos = ({ name, records, locked, date }) => {
@@ -191,10 +189,10 @@ const Photos = ({ name, records, locked, date }) => {
         const entry = mine.find((one) => one.what === shot);
         const taken = entry?.status === "taken";
         return (
-          <div key={shot} style={{ background: taken ? "rgba(239,68,68,0.14)" : "rgba(0,0,0,0.25)", border: `1px ${taken ? "solid rgba(239,68,68,0.6)" : "dashed rgba(255,255,255,0.18)"}`, borderRadius: "8px", display: "flex", flexDirection: "column", gap: "0.15rem", minHeight: "4.2rem", padding: "0.4rem" }} data-oh-photo={shot}>
-            <span style={{ color: taken ? INK : "rgba(244,241,234,0.6)", fontSize: "0.7rem", fontWeight: 700 }}>{SHOT_LABEL[shot]}</span>
-            {taken ? <span data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>{[entry.date, entry.place, entry.said ? `“${entry.said}”` : ""].filter(Boolean).join(" · ")}</span> : entry ? <span style={{ alignSelf: "flex-start" }}><Tag status={entry.status} /></span> : null}
-            {!locked && !taken && <button type="button" disabled={records.busy} style={{ ...action(), color: "#fca5a5", marginTop: "auto", padding: 0, textAlign: "left" }} onClick={() => void ask(shot)}>{entry ? "Ask again" : "Ask her"}</button>}
+          <div key={shot} style={{ background: taken ? "rgba(239,68,68,0.14)" : "rgba(0,0,0,0.25)", border: `1px ${taken ? "solid rgba(239,68,68,0.6)" : "dashed rgba(244,241,234,0.18)"}`, borderRadius: "8px", display: "flex", flexDirection: "column", gap: "0.15rem", minHeight: "4.2rem", padding: "0.4rem" }} data-oh-photo={shot}>
+            <span style={{ color: taken ? INK : "rgba(244,241,234,0.6)", fontSize: "0.84rem", fontWeight: 700 }}>{SHOT_LABEL[shot]}</span>
+            {taken ? <span data-no-translate style={{ ...soft, fontSize: "0.8rem" }}>{[entry.date, entry.place, entry.said ? `“${entry.said}”` : ""].filter(Boolean).join(" · ")}</span> : entry ? <span style={{ alignSelf: "flex-start" }}><Tag status={entry.status} /></span> : null}
+            {!locked && !taken && <button type="button" disabled={records.busy} style={{ ...action(), color: "#f28b82", marginTop: "auto", padding: 0, textAlign: "left" }} onClick={() => void ask(shot)}>{entry ? "Ask again" : "Ask her"}</button>}
             {!locked && taken && <button type="button" disabled={records.busy} style={{ ...action(), marginTop: "auto", padding: 0, textAlign: "left" }} onClick={() => void records.change((forms) => withoutForm(forms, entry.id))}>Delete</button>}
           </div>
         );
@@ -217,14 +215,14 @@ export const WarlordWomen = ({ date, player, round, locked }) => {
           {shown.map((row) => (
             <div key={row.name} style={card} data-oh-conquest="">
               <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
-                <span data-no-translate style={{ color: INK, fontSize: "0.9rem", fontWeight: 700 }}>{row.name}</span>
-                <span style={{ color: "#fca5a5", fontSize: "0.75rem", fontWeight: 700 }}>{row.nights === 1 ? "Once" : `${row.nights} times`}</span>
+                <b style={{ color: INK, fontSize: "1.05rem" }}><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></b>
+                <span style={{ color: "#f28b82", fontSize: "0.88rem", fontWeight: 700 }}>{row.nights === 1 ? "Once" : `${row.nights} times`}</span>
               </div>
               <div style={soft}>{row.first ? <>First <span data-no-translate>{row.first}</span></> : null}{row.last && row.last !== row.first ? <> · last <span data-no-translate>{row.last}</span></> : null}{row.most ? <> · mostly <span data-no-translate>{row.most}</span></> : null}</div>
               <Photos name={row.name} records={records} locked={locked} date={date} />
             </div>
           ))}
-          {asked.map((name) => <div key={name} style={card}><div data-no-translate style={{ color: INK, fontSize: "0.9rem", fontWeight: 700 }}>{name}</div><div style={soft}>Not yet</div><Photos name={name} records={records} locked={locked} date={date} /></div>)}
+          {asked.map((name) => <div key={name} style={card}><div data-no-translate style={{ color: INK, fontSize: "1.05rem", fontWeight: 700 }}>{name}</div><div style={soft}>Not yet</div><Photos name={name} records={records} locked={locked} date={date} /></div>)}
         </div>
         {conquests.length > 12 && <button type="button" style={action()} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${conquests.length}`}</button>}
       </Part>
@@ -259,8 +257,8 @@ export const ArchitectWomen = ({ date, player, round, locked }) => {
             {roster.map((row) => (
               <div key={row.name} style={card} data-oh-roster="">
                 <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-                  <span data-no-translate style={{ color: INK, flex: 1, fontSize: "0.9rem", fontWeight: 700 }}>{row.name}</span>
-                  {row.pregnancy ? <span style={{ border: "1px solid #f9a8d4", borderRadius: "999px", color: "#f9a8d4", fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>Pregnant</span> : row.trying ? <Tag status={row.trying.status} /> : null}
+                  <b style={{ color: INK, flex: 1, fontSize: "1.05rem" }}><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></b>
+                  {row.pregnancy ? <span style={{ border: "1px solid #f9a8d4", borderRadius: "999px", color: "#f9a8d4", fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>Pregnant</span> : row.trying ? <Tag status={row.trying.status} /> : null}
                 </div>
                 {row.pregnancy?.due && <div style={soft}>Due <span data-no-translate>{row.pregnancy.due}</span></div>}
                 {!row.pregnancy && row.trying?.status === "trying" && row.trying.date && <div style={soft}>Since <span data-no-translate>{row.trying.date}</span></div>}
@@ -282,13 +280,13 @@ export const ArchitectWomen = ({ date, player, round, locked }) => {
           <div className="ohc-cards">
             {training.map((entry) => (
               <div key={entry.id} style={card} data-oh-training="">
-                <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}><span data-no-translate style={{ color: INK, flex: 1, fontSize: "0.9rem", fontWeight: 700 }}>{entry.name}</span>{entry.status !== "agreed" && <Tag status={entry.status} />}</div>
+                <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}><span data-no-translate style={{ color: INK, flex: 1, fontSize: "1.05rem", fontWeight: 700 }}>{entry.name}</span>{entry.status !== "agreed" && <Tag status={entry.status} />}</div>
                 {SKILLS.map((key) => {
                   const next = skillNext(entry.skills[key]);
                   return (
                     <div key={key} style={{ marginTop: "0.35rem" }}>
                       <div style={{ ...soft, display: "flex", justifyContent: "space-between" }}><span style={{ color: INK }}>{SKILL_LABEL[key]}</span><span style={{ color: next ? "rgba(244,241,234,0.7)" : "#2dd4bf", fontWeight: 700 }}>{skillWord(entry.skills[key]).charAt(0).toUpperCase() + skillWord(entry.skills[key]).slice(1)}</span></div>
-                      <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: "4px", height: "5px", overflow: "hidden" }} aria-hidden="true"><div style={{ background: "#2dd4bf", height: "100%", width: `${Math.min(100, (entry.skills[key] / 7) * 100)}%` }} /></div>
+                      <div style={{ background: "rgba(244,241,234,0.08)", borderRadius: "4px", height: "5px", overflow: "hidden" }} aria-hidden="true"><div style={{ background: "#2dd4bf", height: "100%", width: `${Math.min(100, (entry.skills[key] / 7) * 100)}%` }} /></div>
                     </div>
                   );
                 })}
@@ -320,8 +318,8 @@ export const ParagonWomen = ({ date, player, round, locked }) => {
               <div style={soft}>To <span data-no-translate>{entry.name}</span>{entry.date ? <>, <span data-no-translate>{entry.date}</span></> : null}</div>
             </div>
             <div style={column}>
-              <div style={{ ...soft, color: entry.since.length ? "#fca5a5" : "#86efac", fontWeight: 700 }}>What he does</div>
-              {entry.since.length === 0 ? <div style={soft}>Nothing since. So far it is true.</div> : entry.since.map((other) => <div key={other.name} style={{ color: INK, fontSize: "0.8rem" }}><span data-no-translate>{other.name}</span> <span style={soft}>{other.nights === 1 ? "once" : `${other.nights} times`}</span></div>)}
+              <div style={{ ...soft, color: entry.since.length ? "#f28b82" : "#86efac", fontWeight: 700 }}>What he does</div>
+              {entry.since.length === 0 ? <div style={soft}>Nothing since. So far it is true.</div> : entry.since.map((other) => <div key={other.name} style={{ color: INK, fontSize: "0.95rem" }}><span data-no-translate>{other.name}</span> <span style={soft}>{other.nights === 1 ? "once" : `${other.nights} times`}</span></div>)}
             </div>
             {!locked && <button type="button" disabled={records.busy} aria-label="Remove" style={{ ...action("danger"), alignSelf: "flex-start" }} onClick={() => void records.change((forms) => withoutForm(forms, entry.id))}>×</button>}
           </div>

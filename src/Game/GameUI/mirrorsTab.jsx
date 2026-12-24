@@ -12,13 +12,13 @@ import { isSovereign } from "../../runtime/mirrorsRecords.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { conquestsOf, rosterOf } from "../../runtime/threeForms.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { card as kitCard, soft } from "./window/kit.js";
 
 const INK = "#f4f1ea";
 const GOLD = "#eab308";
-const soft = { color: "rgba(244,241,234,0.62)", fontSize: "0.76rem", lineHeight: 1.5 };
 const TONES = { warlord: "#ef4444", architect: "#2dd4bf", paragon: "#93c5fd" };
-const card = { background: "rgba(244,241,234,0.035)", border: "1px solid rgba(244,241,234,0.09)", borderRadius: "12px", padding: "0.8rem 0.9rem" };
-const pill = (tone) => ({ background: "transparent", border: `1px solid ${tone}`, borderRadius: "999px", color: INK, cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 700, padding: "0.3rem 0.8rem" });
+const card = { ...kitCard, marginBottom: 0 };
+const pill = (tone) => ({ background: "transparent", border: `1px solid ${tone}`, borderRadius: "999px", color: INK, cursor: "pointer", fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 700, padding: "0.3rem 0.8rem" });
 const KNOWS = { no: "Has no idea you are here", suspects: "Starting to suspect", yes: "Knows it is you" };
 
 const selectHousehold = (world) => world?.household ?? null;
@@ -60,10 +60,10 @@ export const MirrorsTab = ({ sheet, fmt }) => {
           const tone = TONES[mirror.form];
           return (
             <section key={mirror.name} aria-label={mirror.name} style={{ ...card, borderTop: `3px solid ${mirror.back ? tone : "rgba(244,241,234,0.16)"}`, display: "flex", flexDirection: "column", gap: "0.35rem" }} data-oh-mirror={mirror.form}>
-              <div style={{ color: tone, fontSize: "0.7rem", fontWeight: 800 }}>{`The ${FORM_LABEL[mirror.form]}'s`}</div>
+              <div style={{ color: tone, fontSize: "0.84rem", fontWeight: 800 }}>{`The ${FORM_LABEL[mirror.form]}'s`}</div>
               <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 800 }}>{mirror.name}</div>
               <div data-no-translate style={soft}>{mirror.job}</div>
-              <div style={{ color: mirror.back ? "#86efac" : mirror.knows === "no" ? "rgba(244,241,234,0.62)" : "#fde68a", fontSize: "0.78rem", fontWeight: 700 }}>{mirror.back ? <>Yours again{mirror.since ? <> since <span data-no-translate>{mirror.since}</span></> : null}</> : KNOWS[mirror.knows]}</div>
+              <div style={{ color: mirror.back ? "#86efac" : mirror.knows === "no" ? "rgba(244,241,234,0.62)" : "#fde68a", fontSize: "0.92rem", fontWeight: 700 }}>{mirror.back ? <>Yours again{mirror.since ? <> since <span data-no-translate>{mirror.since}</span></> : null}</> : KNOWS[mirror.knows]}</div>
               {mirror.husband && <div style={soft}>{mirror.husband.left ? "Has left " : "Married to "}<span data-no-translate style={{ color: INK }}>{mirror.husband.name}</span>{!mirror.husband.left && mirror.husband.about ? <span data-no-translate>{`, ${mirror.husband.about}`}</span> : null}</div>}
               {mirror.key && <div style={soft}><span style={{ color: tone, fontWeight: 700 }}>What wins her: </span><span data-no-translate>{mirror.key}</span></div>}
               {mirror.hidden > 0 && <div style={soft}>Put away for the two of you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(mirror.hidden)}</span></div>}

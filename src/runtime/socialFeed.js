@@ -428,7 +428,8 @@ const exactPolity = (value, byFold) => byFold.get(fold(value)) || "";
 // `knownNames` every polity name the world knows (countryInfoPanel.js
 // knownPolityNames); `from` and `to` the period's dates; `round` the round the
 // skip lands on.
-export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [], own = [] } = {}) => {
+// `now`: a poster as the countries' records have them today (rostraNow.js roleNow), so nobody posts as the Prime Minister they no longer are.
+export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [], own = [], now = (person) => person } = {}) => {
   // A post "from" a player who is one person speaks for a country there is not: dropped (personPlayerRules).
   const personFolds = new Set(personsOf(persons).map(({ name }) => fold(name)));
   // `own`: the names of his accounts (rostraNetwork.js accountsOf). Nobody else posts from one; a post may name one.
@@ -519,7 +520,7 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
   for (const entry of [...read.values()].sort((a, b) => compareGameDates(a.date, b.date) || a.place - b.place)) {
     const id = `p${number}`;
     const post = normalizeSocialPost({
-      ...entry,
+      ...now(entry),
       id,
       round,
       quote: entry.quote?.id || (entry.quote ? ids.get(entry.quote.place) : ""),
@@ -680,12 +681,14 @@ const POST_REACH_AND_MENTIONS = "reach (leader: a head of state or government; o
 // A player who plays one person (runtime/groups.js kind "person") is not a country: Rostra wrote posts "from" him as
 // one, a "Political editor · Zed" and an opposition MP of his parliament (HazePURPLEx, 2026-12-11). `persons`:
 // [{ name, home }], the players who are one person and the country each lives in.
-const personsOf = (persons) => list(persons).map((entry) => (isRecord(entry) ? { name: clean(entry.name), home: clean(entry.home) } : { name: clean(entry), home: "" })).filter((entry) => entry.name);
+const personsOf = (persons) => list(persons).map((entry) => (isRecord(entry) ? { name: clean(entry.name), home: clean(entry.home), office: clean(entry.office) } : { name: clean(entry), home: "", office: "" })).filter((entry) => entry.name);
+// i18n-ignore: a country's name in the model's instructions.
+const withArticle = (country) => (/^United /.test(country) ? `the ${country}` : country);
 // i18n-ignore: the model's instructions, never shown.
 // His private life stays his: a famous author posted about his texts with his mother ("JK Rowling talking as if she
 // can hear my phone calls", HazePURPLEx, 2026-12-14).
-export const personPlayerRules = (persons) => personsOf(persons).map(({ name, home }) =>
-  `${name}, whom the player plays, is one private person, not a country: there is no government, parliament, ministry, opposition, press or people of ${name}, and never give ${name} as a post's country. Never write a post as ${name}: those are the player's to write. Others may post about ${name} by name${home ? `, and people of ${home}, where ${name} lives, may post as they would anywhere` : ""}, but only about what is public: what was reported, filmed or shown, his businesses and public life, and only as far as his fame reaches. His texts, calls, chats, plans, home life and family are private: nobody posts about them or hints at them unless the story made them public, and strangers, famous people included, never know them.`);
+export const personPlayerRules = (persons) => personsOf(persons).map(({ name, home, office }) =>
+  `${name}, whom the player plays, is one ${office ? `person, ${office}` : "private person"}, not a country: there is no government, parliament, press or people of ${name}, and never give ${name} as a post's country. Never write a post as ${name}: those are the player's to write. Others may post about ${name} by name${home ? ` (people of ${withArticle(home)}, where ${name} lives, post as anywhere)` : ""}, but only about what is public: what was reported, filmed or shown, his businesses and public life, and only as far as his fame reaches. His texts, calls, chats, plans, home life and family are private: nobody posts about them or hints at them unless the story made them public, and strangers, famous people included, never know them.`);
 // The line that keeps the player's own posts his: for the countries he plays, and for one he plays as a person.
 const playerPostRules = (people, persons) => {
   const own = new Set(personsOf(persons).map(({ name }) => fold(name)));

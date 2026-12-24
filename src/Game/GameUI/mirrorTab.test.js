@@ -58,10 +58,13 @@ test("each of the three has her own page in her own colours: every section her r
   assert.doesNotMatch(sophie, /At your disposal/, "her record offers nothing");
 });
 
-test("each Mirror with a page has a tab of her own under Women, by her first name", async () => {
+test("each Mirror with a page has a page of her own on the You screen, by her first name", async () => {
   const { readFileSync } = await import("node:fs");
-  const { TAB_GROUPS, mirrorFormOf, takeWantedTab, openCharacterTab } = await import("./characterTabs.js");
-  assert.deepEqual(TAB_GROUPS.find(([key]) => key === "women")[2], ["mirrors", "hers-warlord", "hers-architect", "hers-paragon", "book"]);
+  const { TABS, WINDOWS, mirrorFormOf, placeOfTab, takeWantedTab, openCharacterTab } = await import("./characterTabs.js");
+  assert.deepEqual(placeOfTab("hers-warlord"), { screen: "you", page: "mirrors", tabs: ["mirrors", "hers-warlord", "hers-architect", "hers-paragon"] });
+  // Every page the Character screen had is on one of the two windows, and on one only.
+  const placed = Object.values(WINDOWS).flatMap(([, pages]) => pages.flatMap(([, , tabs]) => tabs));
+  assert.deepEqual([...placed].sort(), TABS.map(([key]) => key).sort());
   assert.equal(mirrorFormOf("hers-architect"), "architect");
   assert.equal(mirrorFormOf("mirrors"), "");
   // A page asked for by its old name opens Sophie's.
@@ -69,7 +72,10 @@ test("each Mirror with a page has a tab of her own under Women, by her first nam
   globalThis.CustomEvent ||= class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
   globalThis.Event ||= class { constructor(type) { this.type = type; } };
   openCharacterTab("hers");
-  assert.equal(takeWantedTab(), "hers-paragon");
+  assert.equal(takeWantedTab("business"), null, "it waits for the window it is on");
+  assert.deepEqual(takeWantedTab("you"), { tab: "hers-paragon", one: "" });
+  openCharacterTab("corporation", "company:Wave Ltd");
+  assert.deepEqual([takeWantedTab("you"), takeWantedTab("business"), takeWantedTab("business")], [null, { tab: "corporation", one: "company:Wave Ltd" }, null]);
   const screen = readFileSync(new URL("./character.jsx", import.meta.url), "utf8");
   assert.match(screen, /<MirrorTab key=\{tab\} form=\{mirrorFormOf\(tab\)\}/);
   assert.match(screen, /\.filter\(\(mirror\) => mirror\?\.craves && mirror\?\.form && mirror\?\.name\)/);

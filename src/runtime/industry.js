@@ -7,7 +7,7 @@
 // is stored but his word. Pure.
 import { jobsFrom } from "./countryParts.js";
 import { KNOWN } from "./firmKnown.js";
-import { landOf, shareIn, standingOf } from "./ventureAbroad.js";
+import { landOf, shareIn, standingOf, tradeKey } from "./ventureAbroad.js";
 import { GROWING_STAGES, VENTURE_KINDS, askedPrice, suppliersOf } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -46,16 +46,23 @@ export const companyDoes = (record, home) => Object.fromEntries([...new Set(list
 
 // --- What he holds over a country by them, for his standing there (grip.js) -------------------------------------------------------
 // He has the whole of it: a company that leads its trade there, with two of his own or more behind it. And one nobody dares to cross.
-const LINKS = 2, WHOLE = Object.freeze({ [LEADS]: 4, [OWNS]: 8 }), CAREFUL = 3;
+// And by the trade itself: one he leads they would miss, and one that is more than half his they can't easily do without ("How much of the
+// trade is yours … decides how hard it would be to do without you", the same plan; a man with every online shop in Britain had no say there).
+const LINKS = 2, WHOLE = Object.freeze({ [LEADS]: 4, [OWNS]: 8 }), CAREFUL = 3, TRADE = Object.freeze({ [LEADS]: 2, [OWNS]: 5 });
 const headOf = (record, venture) => list(record?.ventures).find((one) => one.id === venture.branchOf) || venture;
 export const ownsWhole = (record, venture, home) => suppliersOf(record, headOf(record, venture)).length >= LINKS && standingOf(record, venture, home) >= LEADS;
-export const industryHold = (record, country, home) => liveIn(record, country, home).flatMap((venture) => {
-  const at = standingOf(record, venture, home);
-  return [
-    ...(ownsWhole(record, venture, home) ? [{ what: `They can't do without ${venture.name}: you own it from end to end`, worth: WHOLE[Math.min(at, OWNS)] }] : []),
-    ...(at >= BIG && known("feared")(venture) ? [{ what: `They're careful of ${venture.name}`, worth: CAREFUL }] : []),
-  ];
-}).sort((a, b) => b.worth - a.worth);
+export const industryHold = (record, country, home) => {
+  // (Each trade once, by his biggest in it: two of his in one lead it together.)
+  const here = liveIn(record, country, home).sort((a, b) => (Number(b.audience) || 0) - (Number(a.audience) || 0)), first = new Map();
+  for (const venture of here) { const key = tradeKey(venture), had = first.get(key); if (!had || (!ownsWhole(record, had, home) && ownsWhole(record, venture, home))) first.set(key, venture); }
+  return here.flatMap((venture) => {
+    const at = Math.min(standingOf(record, venture, home), OWNS), whole = ownsWhole(record, venture, home);
+    return [
+      ...(first.get(tradeKey(venture)) !== venture || at < LEADS ? [] : [whole ? { what: `They can't do without ${venture.name}: you own it from end to end`, worth: WHOLE[at] } : { what: at >= OWNS ? `${venture.name} has over half of its trade` : `${venture.name} leads its trade`, worth: TRADE[at] }]),
+      ...(at >= BIG && known("feared")(venture) ? [{ what: `They're careful of ${venture.name}`, worth: CAREFUL }] : []),
+    ];
+  }).sort((a, b) => b.worth - a.worth);
+};
 // How much more the people he employs there count for: loved where he hires.
 const LOVED = 1.5;
 export const lovedIn = (record, country, home) => {

@@ -89,10 +89,10 @@ test("plans are undoable and told in the history of changes", () => {
   assert.deepEqual(notes, ["Plan: + Dinner with Callum (2016-01-12 evening)"]);
 });
 
-test("the dock shows the Week Planner wherever the personal screens are", () => {
+test("the dock shows Plan, with the week on it, wherever the personal screens are", () => {
   const dock = readFileSync(new URL("../Game/GameUI/hudDock.js", import.meta.url), "utf8");
-  assert.match(dock, /"people", "week", "science"/);
-  assert.match(dock, /week: personal && !mobile/);
+  assert.match(dock, /"power", "plan", "science"/);
+  assert.match(dock, /plan: mobile \? power : character \|\| personal/);
 });
 
 test("an auto skip that stops early answers only the plans of the days it reached", () => {
@@ -166,7 +166,7 @@ test("the Timeline's next plan: the first still to come after today, never today
 
 test("the Week Planner reads his ventures, so it offers work on each one", async () => {
   const { readFileSync } = await import("node:fs");
-  const panel = readFileSync(new URL("../Game/GameUI/weekPlanner.jsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../Game/GameUI/plan/WeekPage.jsx", import.meta.url), "utf8");
   assert.match(panel.match(/const selectRecords = [^\n]*/)[0], /ventures: world\?\.ventures/);
   const groups = Object.fromEntries(planSuggestions({ ventures: { ventures: [{ name: "Z Clerk", kind: "app", stage: "launched" }] } }).map(({ group, plans }) => [group, plans.map((plan) => plan.what)]));
   assert.deepEqual(groups.Ventures, ["Work on Z Clerk"]);

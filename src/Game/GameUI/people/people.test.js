@@ -93,7 +93,7 @@ test("the Inner Circle and the Household are one screen, on the one window, on a
   for (const [key] of TABS) assert.ok(screen.includes(`"${key}"`) || key === "settings", key);
   assert.match(dock, /people: mobile \? power : /);
   assert.match(bar, /activePanel === "people" && <PeopleScreen /);
-  assert.match(bar, /dock\.phone && !dock\.launchers\.includes\("week"\) && activePanel === "week" && <WeekPanel /);
+  assert.match(bar, /activePanel === "plan" && <PlanScreen /);
   for (const file of ["./people.css", "../window/window.css", "../window/kit.js"]) assert.doesNotMatch(read(file), /gradient\(/, file);
 });
 

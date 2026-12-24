@@ -11,6 +11,7 @@ import { affairsOf, ageAt } from "../../runtime/affairs.js";
 import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord, withoutRecord } from "../../runtime/household.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { action, card, faint, field, nameLink, pill, soft, tag } from "./window/kit.js";
+import { Expecting } from "./expecting.jsx";
 
 const STATUS_TONE = { ongoing: "#4ade80", paused: "#fbbf24", ended: "#9ca3af", "found out": "#f87171" };
 const STATUS_LABEL = { ongoing: "Ongoing", paused: "Paused", ended: "Ended", "found out": "Found out" };
@@ -127,6 +128,8 @@ const AffairCard = ({ affair, date, fmt, locked, busy, write, identities, onOpen
           {children.map((child) => <ChildRow key={child.id} child={child} date={date} fmt={fmt} />)}
         </div>
       )}
+      {/* (On her own page it stands by itself: people/PersonPage.jsx.) */}
+      {onOpen && (pregnancies.length > 0 || children.length > 0) && <div style={{ marginTop: "0.4rem" }}><Expecting mother={lover.name} /></div>}
       {lover.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{lover.notes}</div> : null}
       {timeline && (
         <div style={{ marginTop: "0.35rem" }}>
@@ -180,7 +183,7 @@ export const AffairsTab = ({ household, date = "", locked, busy, write, fmt = mo
           if (await write((h) => withRecord(h, "lovers", { ...values, name: String(values.name).trim(), status, stages: [{ date, status, why: why || "" }] }))) setAdding(false);
         }} />
       )}
-      {every.length === 0 && !adding && <div style={{ ...soft, margin: "0.5rem 0" }}>No affairs yet. Add one here, or your Advisor files one when it starts in the story; a lover who is neither your Bride nor your girlfriend shows here too. Set an affair's voice to Architect and her family joins the Shadow Ledger, on the Character screen.</div>}
+      {every.length === 0 && !adding && <div style={{ ...soft, margin: "0.5rem 0" }}>No affairs yet. Add one here, or your Advisor files one when it starts in the story; a lover who is neither your Bride nor your girlfriend shows here too. Set an affair's voice to Architect and her family joins the Shadow Ledger, on the You screen.</div>}
       {live.map((affair) => <AffairCard key={affair.lover.id} affair={affair} date={date} fmt={fmt} locked={locked} busy={busy} write={write} identities={identities} onOpen={onOpen} />)}
       {past.length > 0 && <div style={{ ...soft, fontWeight: 700, margin: "0.9rem 0 0.5rem" }}>Ended or found out</div>}
       {past.map((affair) => <AffairCard key={affair.lover.id} affair={affair} date={date} fmt={fmt} locked={locked} busy={busy} write={write} identities={identities} onOpen={onOpen} />)}

@@ -1,6 +1,9 @@
 /*! Open Historia — the People screen's own look. AGPL-3.0-or-later. */
 /* What is on its pages. The window, the cards of people and the page of one are every screen's: window/window.css. */
 .oh-people-screen { color-scheme: dark; }
+/* (A card whose parts all had nothing to say.) */
+.oh-people-screen .ohc-card:has(> small:only-child) { display: none; }
+.oh-fold > small:not(:first-of-type) { margin-top: 1rem; }
 .oh-people-screen small { font-size: .88rem; letter-spacing: 0; text-transform: none; }
 .oh-people-screen .oh-person-top { margin-bottom: 0; }
 .oh-people-screen .oh-people { gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }

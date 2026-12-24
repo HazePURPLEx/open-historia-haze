@@ -12,6 +12,8 @@ import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { toldHer } from "../../runtime/identityWomen.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { openIdentityChat } from "./phoneOpen.js";
+import { action, card, pill as kitPill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 // His chat as this man (advisor.jsx makes it the first time), in the Advisor panel, which opens on it.
 export const openChatAs = (identity) => {
@@ -19,26 +21,17 @@ export const openChatAs = (identity) => {
   window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "advisor" } }));
 };
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
 const wornCard = { ...card, background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.45)" };
 const STATUS_TONE = { active: "#4ade80", dormant: "#9ca3af", burned: "#f87171" };
 const STATUS_LABEL = { active: "Active", dormant: "Dormant", burned: "Burned" };
-const action = (tone = "plain") => ({
-  background: "transparent", border: "none", color: tone === "danger" ? "#fca5a5" : tone === "go" ? "#fbbf24" : "rgba(255,255,255,0.7)",
-  cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: tone === "go" ? 700 : 600, padding: "0.15rem 0.35rem",
-});
-const pill = {
-  background: "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))", borderRadius: "999px",
-  color: "rgba(255,255,255,0.75)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, marginBottom: "0.6rem", padding: "0.3rem 0.75rem",
-};
+const pill = { ...kitPill(), marginBottom: "0.6rem" };
 
-const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={{ color: "rgba(255,255,255,0.4)" }}>{label}: </span>{value}</div> : null);
+const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={{ color: "rgba(244,241,234,0.4)" }}>{label}: </span>{value}</div> : null);
 
 const FameBar = ({ fame }) => (
   <div style={{ alignItems: "center", display: "flex", gap: "0.45rem", marginTop: "0.25rem" }}>
-    <span style={{ ...soft, color: "rgba(255,255,255,0.4)" }}>Fame</span>
-    <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: "999px", flex: 1, height: "0.35rem", maxWidth: "9rem", overflow: "hidden" }}>
+    <span style={{ ...soft, color: "rgba(244,241,234,0.4)" }}>Fame</span>
+    <div style={{ background: "rgba(244,241,234,0.08)", borderRadius: "999px", flex: 1, height: "0.35rem", maxWidth: "9rem", overflow: "hidden" }}>
       <div style={{ background: "#f59e0b", height: "100%", width: `${fame}%` }} />
     </div>
     <span style={{ ...soft, fontVariantNumeric: "tabular-nums" }}>{fame}</span>
@@ -52,11 +45,11 @@ const IdentityCard = ({ identity, sheet, worn, locked, busy, write, fmt, onEdit 
   return (
     <div style={worn ? wornCard : card} data-oh-identity="">
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-        <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{identity.name}</span>
-        <span style={{ border: `1px solid ${STATUS_TONE[identity.status]}`, borderRadius: "999px", color: STATUS_TONE[identity.status], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[identity.status]}</span>
-        {worn && <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.62rem", fontWeight: 800, padding: "0.08rem 0.5rem" }}>You are him now</span>}
+        <span data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{identity.name}</span>
+        <span style={{ border: `1px solid ${STATUS_TONE[identity.status]}`, borderRadius: "999px", color: STATUS_TONE[identity.status], fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[identity.status]}</span>
+        {worn && <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.78rem", fontWeight: 800, padding: "0.08rem 0.5rem" }}>You are him now</span>}
       </div>
-      {identity.cover ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.75rem", fontStyle: "italic" }}>{identity.cover}</div> : null}
+      {identity.cover ? <div data-no-translate style={{ color: "rgba(244,241,234,0.8)", fontSize: "0.88rem", fontStyle: "italic" }}>{identity.cover}</div> : null}
       <Line label="Looks" value={identity.look} />
       <Line label="Sounds" value={identity.voice} />
       <FameBar fame={identity.fame} />
@@ -70,7 +63,7 @@ const IdentityCard = ({ identity, sheet, worn, locked, busy, write, fmt, onEdit 
           <div style={{ ...soft, color: "#fbbf24", fontWeight: 700 }}>Women who have had him as this man</div>
           {identity.women.map((woman) => (
             <div key={woman.name} style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.2rem 0.5rem" }}>
-              <span data-no-translate style={{ color: "white", fontSize: "0.78rem", fontWeight: 700 }}>{woman.name}</span>
+              <b style={{ fontSize: "1rem" }}><Link to={{ kind: "person", name: woman.name }}>{woman.name}</Link></b>
               <span style={soft}>{woman.nights === 1 ? "once" : `${woman.nights} times`}{toldHer(identity, woman.name) ? " · knows it is you" : " · has no idea"}</span>
               {!locked && !toldHer(identity, woman.name) && <button type="button" style={action("go")} onClick={() => askAdvisor(`I tell ${woman.name} that I'm not really ${identity.name}, and who I am.`)}>Tell her who you are</button>}
             </div>
@@ -137,7 +130,7 @@ export const WornIdentityBanner = ({ as = "" } = {}) => {
   };
   return (
     <div role="status" data-oh-worn-identity="" style={{ alignItems: "center", background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.45)", borderRadius: "10px", display: "flex", gap: "0.5rem", margin: "0.35rem 0.5rem", padding: "0.35rem 0.6rem" }}>
-      <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.62rem", fontWeight: 800, padding: "0.08rem 0.5rem", whiteSpace: "nowrap" }}>As <span data-no-translate>{name}</span></span>
+      <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.78rem", fontWeight: 800, padding: "0.08rem 0.5rem", whiteSpace: "nowrap" }}>As <span data-no-translate>{name}</span></span>
       <span style={{ ...soft, flex: 1 }}>{as ? "This chat is played as him: everyone sees and hears him, not you." : "Everyone sees and hears him, not you."}</span>
       {!as && !inSharedGame() && <button type="button" disabled={busy} onClick={drop} style={action("go")}>Be yourself</button>}
     </div>

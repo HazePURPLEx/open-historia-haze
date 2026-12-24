@@ -13,8 +13,9 @@ export const pill = (active = false) => ({
   background: active ? "#d6a54b" : "transparent", border: `1px solid ${active ? "#d6a54b" : "rgba(244,241,234,0.3)"}`, borderRadius: "999px", color: active ? "#14181c" : "#f4f1ea",
   cursor: "pointer", fontFamily: "inherit", fontSize: "0.88rem", fontWeight: 700, minHeight: "var(--tap, 2.6rem)", padding: "0.35rem 1.05rem", whiteSpace: "nowrap",
 });
+const TONES = Object.freeze({ danger: "#f28b82", war: "#f28b82", go: "#86efac" });
 export const action = (tone = "plain") => ({
-  background: "transparent", border: "none", color: tone === "danger" ? "#f28b82" : "#d6a54b",
+  background: "transparent", border: "none", color: TONES[tone] || "#d6a54b",
   cursor: "pointer", fontFamily: "inherit", fontSize: "0.88rem", fontWeight: 600, minHeight: "var(--tap, 2.6rem)", padding: "0.2rem 0.4rem",
 });
 export const card = { background: "rgba(244,241,234,0.035)", border: "1px solid rgba(244,241,234,0.12)", borderRadius: "13px", marginBottom: "0.7rem", padding: "0.85rem 1rem" };

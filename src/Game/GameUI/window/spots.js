@@ -7,6 +7,7 @@ import { lawsOf } from "../../../runtime/laws.js";
 import { castOf, inPowerNamed, inPowerWhere } from "../../../runtime/inPower/index.js";
 import { tableProvince } from "../../../runtime/regions/provinces.js";
 import { votesOf } from "../../../runtime/votes.js";
+import { companyKey, ventureKey } from "../business/keys.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -23,8 +24,8 @@ const FINDS = {
   },
   // A company he runs himself, and one of the group's.
   company: (world, link) => {
-    if (theOne(world?.ventures?.ventures, link)) return { screen: "character", tab: "ventures" };
-    return theOne(world?.character?.businesses, link) ? { screen: "character", tab: "corporation" } : null;
+    const sold = theOne(world?.ventures?.ventures, link), firm = !sold && theOne(world?.character?.businesses, link);
+    return sold ? { screen: "business", tab: "corporation", one: ventureKey(sold.id) } : firm ? { screen: "business", tab: "corporation", one: companyKey(firm.name) } : null;
   },
   // A province by its id ("France|Corsica"), or by its name in a country it was made in; a country by its name, or the one it has now, while it
   // holds land; or a spot on the globe.
@@ -41,11 +42,13 @@ const FINDS = {
   // Somebody in power, as they are on Power, whoever he knows them as.
   office: (world, link, { date }) => { const one = theOne(castOf(clean(link.country), date), link); return one ? { screen: "power", place: clean(link.country), tab: "politicians", person: one.id } : FINDS.place(world, { country: link.country }); },
   // What one of his people leads to: a plan with them, a deal, one of his cults, a Mirror's own page, his children.
-  plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "week" } : null),
-  deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "character", tab: "deals" } : null),
+  plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "plan", tab: "week" } : null),
+  deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "business", tab: "deals" } : null),
   cult: (world, link) => (theOne(world?.household?.cults, link) ? { screen: "people", tab: "followers" } : null),
-  mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "character", tab: `hers-${clean(link.id)}` } : null),
-  enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "character", tab: "ledger" } : null),
+  mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "you", tab: `hers-${clean(link.id)}` } : null),
+  enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "you", tab: "ledger" } : null),
+  identity: (world, link) => (theOne(world?.character?.identities, link) ? { screen: "you", tab: "identities" } : null),
+  property: (world, link) => (theOne(world?.character?.possessions, link) ? { screen: "you", tab: "properties" } : null),
   family: () => ({ screen: "people", tab: "home" }),
   // (An event is only ever named by its id: two can have one title. `events`: those the game keeps.)
   event: (world, link, { events }) => (clean(link.id) && list(events).some((one) => clean(one?.id) === clean(link.id)) ? { screen: "events", event: clean(link.id) } : null),

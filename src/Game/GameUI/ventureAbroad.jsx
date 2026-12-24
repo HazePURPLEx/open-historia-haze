@@ -5,11 +5,11 @@
 import React, { useMemo, useState } from "react";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { millions } from "../../runtime/regions/stats.js";
-import { GROWING_STAGES, monthlyIncome, ownerOf, unitOf } from "../../runtime/ventures.js";
+import { GROWING_STAGES, boostOf, monthlyIncome, ownerOf, unitOf } from "../../runtime/ventures.js";
 import { branchesOf, countriesFor, openCostOf, peopleOf } from "../../runtime/ventureAbroad.js";
+import { pill as kitPill, soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.62)", fontSize: "0.75rem", lineHeight: 1.45 };
-const button = { background: "transparent", border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.18))", borderRadius: "999px", color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 600, minHeight: "36px", padding: "0.3rem 0.8rem" };
+const button = kitPill();
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 
 export function VentureAbroad({ record, venture, home, owners, fmt, locked, busy, open, onOpen, onAsk, onCancel }) {
@@ -18,10 +18,10 @@ export function VentureAbroad({ record, venture, home, owners, fmt, locked, busy
   const may = !locked && !venture.branchOf && GROWING_STAGES.includes(venture.stage) && ownerOf(venture, owners) !== "other", places = useMemo(() => (picking ? countriesFor(record, venture, home) : []), [picking, record, venture, home]);
   const waiting = venture.openIn || [], cost = openCostOf(venture);
   if (!there.length && !waiting.length && !may) return null;
-  return <div style={{ borderTop: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))", display: "grid", gap: "0.35rem", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
+  return <div style={{ borderTop: "1px solid var(--oh-ui-glass-line, rgba(244,241,234,0.12))", display: "grid", gap: "0.35rem", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
     {there.map((one) => <button type="button" key={one.id} className="oh-tap-row" aria-expanded={open === one.id} onClick={() => onOpen(open === one.id ? "" : one.id)} style={{ alignItems: "baseline", background: "transparent", border: "none", color: "inherit", cursor: "pointer", display: "flex", flexWrap: "wrap", font: "inherit", gap: "0.1rem 0.8rem", justifyContent: "space-between", padding: "0.3rem 0", textAlign: "left", width: "100%" }}>
-      <span data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700 }}>{polityDisplayName(one.country)}{one.place && one.place !== one.country ? <span style={soft}> · {one.place}</span> : null}</span>
-      <span style={soft}><span data-no-translate>{count(one.audience)}</span> <span>{unitOf(one)}</span> · <span data-no-translate>{count(one.staff)}</span> <span>staff</span> · <span data-no-translate>{fmt(monthlyIncome(one) - one.costs, { signed: true })}</span> <span>a month</span> <span aria-hidden="true">{open === one.id ? "▴" : "▾"}</span></span>
+      <span data-no-translate style={{ fontSize: "0.95rem", fontWeight: 700 }}>{polityDisplayName(one.country)}{one.place && one.place !== one.country ? <span style={soft}> · {one.place}</span> : null}</span>
+      <span style={soft}><span data-no-translate>{count(one.audience)}</span> <span>{unitOf(one)}</span> · <span data-no-translate>{count(one.staff)}</span> <span>staff</span> · <span data-no-translate>{fmt(monthlyIncome(one, boostOf(one, owners)) - one.costs * boostOf(one, owners).costs, { signed: true })}</span> <span>a month</span> <span aria-hidden="true">{open === one.id ? "▴" : "▾"}</span></span>
     </button>)}
     {waiting.map((one) => <div key={one} style={{ ...soft, alignItems: "center", color: "#86efac", display: "flex", gap: "0.6rem" }}>
       <span><span>Opens at the next count in</span> <span data-no-translate>{one}</span>{cost ? <span data-no-translate>{` · ${fmt(cost)}`}</span> : null}</span>
@@ -29,7 +29,7 @@ export function VentureAbroad({ record, venture, home, owners, fmt, locked, busy
     </div>)}
     {may && (picking
       ? <form style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }} onSubmit={(event) => { event.preventDefault(); if (where) { onAsk(where); setPicking(false); setWhere(""); } }}>
-        <select aria-label="Which country" value={where} onChange={(event) => setWhere(event.target.value)} style={{ background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: "8px", color: "white", flex: "1 1 12rem", fontSize: "0.8rem", minHeight: "36px", padding: "0.3rem 0.5rem" }}>
+        <select aria-label="Which country" value={where} onChange={(event) => setWhere(event.target.value)} style={{ background: "rgba(0,0,0,0.35)", border: "1px solid rgba(244,241,234,0.18)", borderRadius: "8px", color: "#f4f1ea", flex: "1 1 12rem", fontSize: "0.95rem", minHeight: "36px", padding: "0.3rem 0.5rem" }}>
           <option value="">Which country?</option>
           {places.map((country) => <option key={country} value={country} data-no-translate="">{`${polityDisplayName(country)}, ${millions(peopleOf(country))} people`}</option>)}
         </select>

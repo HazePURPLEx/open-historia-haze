@@ -44,7 +44,7 @@ export const tradeOf = (kindName, country) => {
 };
 export const STANDINGS = Object.freeze([[0, "new"], [0.005, "known"], [0.05, "big"], [0.2, "a leader"], [0.5, "a giant"]]);
 // Two of his in the one trade there count together. (What one of no kind of its own is in, a maker or a supplier, is said by where it lives.)
-const tradeKey = (venture) => `${venture?.kind}|${venture?.kind === "business" ? fold(venture.platform) : ""}`;
+export const tradeKey = (venture) => `${venture?.kind}|${venture?.kind === "business" ? fold(venture.platform) : ""}`;
 export const shareIn = (record, venture, home) => {
   const land = countryNamed(landOf(venture, home)) || landOf(venture, home), all = tradeOf(venture?.kind, land), key = tradeKey(venture);
   if (!all) return 0;

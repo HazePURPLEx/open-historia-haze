@@ -10,11 +10,10 @@ import { lifeThreads, withThreadDropped, withThreadKept } from "../../runtime/li
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { UNSEEN_EVENTS_CHANGED, unseenEvents, withoutUnseenEvents } from "../../runtime/unseenEvents.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { card, soft } from "./window/kit.js";
 
-const soft = { color: "rgba(255,255,255,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.55rem", padding: "0.65rem 0.75rem" };
-const link = { background: "transparent", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 600, minHeight: "2rem", padding: "0.2rem 0.4rem" };
-const heading = { fontSize: "0.8rem", fontWeight: 700, margin: "0.9rem 0 0.4rem" };
+const link = { background: "transparent", border: "none", color: "rgba(244,241,234,0.7)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.88rem", fontWeight: 600, minHeight: "2rem", padding: "0.2rem 0.4rem" };
+const heading = { fontSize: "0.95rem", fontWeight: 700, margin: "0.9rem 0 0.4rem" };
 const day = (date) => formatGameDateReadable(date) || date;
 
 const selectDropped = (world) => world?.lifeThreads ?? null;
@@ -23,10 +22,10 @@ const selectLatestTurn = (world) => world?.simulationHistory?.[0] ?? null;
 const Thread = ({ one, locked, busy, onMove, kept }) => (
   <div style={card}>
     <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-      <strong data-no-translate style={{ flex: 1, fontSize: "0.85rem", minWidth: 0, overflowWrap: "anywhere" }}>{one.name}</strong>
+      <strong data-no-translate style={{ flex: 1, fontSize: "1rem", minWidth: 0, overflowWrap: "anywhere" }}>{one.name}</strong>
       {!locked && one.state !== "ended" && <button type="button" disabled={busy} style={link} onClick={() => onMove(one.name, kept)}>{kept ? "Take it up again" : "Let it go"}</button>}
     </div>
-    <div data-no-translate style={{ fontSize: "0.8rem", lineHeight: 1.5, overflowWrap: "anywhere" }}>{one.now}</div>
+    <div data-no-translate style={{ fontSize: "0.95rem", lineHeight: 1.5, overflowWrap: "anywhere" }}>{one.now}</div>
     <div style={{ ...soft, marginTop: "0.25rem" }}>
       <span>{one.opened === one.last ? `Since ${day(one.opened)}` : `Since ${day(one.opened)}, last moved ${day(one.last)}`}</span>
       {one.who.length > 0 && <span data-no-translate>{` · ${one.who.join(", ")}`}</span>}
@@ -72,7 +71,7 @@ export const StorylinesTab = ({ game, locked }) => {
   const row = (one) => <Thread key={one.name} one={one} locked={locked} busy={busy} onMove={move} kept={one.state === "dropped"} />;
   return (
     <>
-      {error ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div> : null}
+      {error ? <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div> : null}
       <div style={{ ...soft, marginBottom: "0.5rem" }}>What's still open in your life. Your time skips pick these up from where they stand, and you can ignore any of them. Let one go here or tell your Advisor, and the story leaves it alone.</div>
       {waiting && <div style={{ ...soft, marginBottom: "0.5rem" }}>Finish reading the latest events to see what they changed.</div>}
       {threads.length === 0 && <div style={soft}>Nothing open yet. Storylines start from what happens to you in time skips.</div>}

@@ -35,7 +35,7 @@ test("Catch up is offered when the newest dated reply is two days or more past t
 test("Catch up's wiring: the Advisor and the Week Planner offer it, and the Timeline runs the skip with its note", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../Game/GameUI/advisor.jsx"), /<CatchUpStrip date=\{storyAheadOf\}/);
-  assert.match(read("../Game/GameUI/weekPlanner.jsx"), /<CatchUpStrip compact date=\{ahead\} gameDate=\{today\} \/>/);
+  assert.match(read("../Game/GameUI/plan/WeekPage.jsx"), /<CatchUpStrip compact date=\{ahead\} gameDate=\{today\} \/>/);
   assert.match(read("../Game/GameUI/catchUp.jsx"), /new CustomEvent\("oh:catch-up", \{ detail: \{ date \} \}\)/);
   const time = read("../Game/GameUI/time.jsx");
   assert.match(time, /window\.addEventListener\("oh:catch-up", onCatchUp\)/);

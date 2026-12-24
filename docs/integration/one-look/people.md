@@ -18,6 +18,9 @@ what he said yes to, right is the game, with made-up people. 1366 by 850 and 390
   beside it on their page, and their appearance right under the name.
 - **Haven't met** is read from what the game keeps already. **Somebody new, who fits this** asks his AI, one request a press.
 
+- **A child on the way** (`feature/expecting`, joined in): on her page under Children with you, and for all of them under Home and family, in the
+  same look. Looked at at both sizes.
+
 ## Different from the pictures, and why
 - The bar still has its old buttons. The six with names under them come when all six screens exist.
 - The menu has more pages than the drawing: the Household's own, so that nothing is lost.

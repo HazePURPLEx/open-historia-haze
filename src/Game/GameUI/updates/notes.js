@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/lives.js, GameUI/lives/ (docs/integration/three-lives/README.md).
+  {
+    id: "2026-12-three-lives",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Three lives, each with an aim",
+      items: [
+        "The Warlord, the Architect and the Paragon each have a page under You, Your three lives, that says how far you are: nations yours, kinds of power in reach, countries that love something of yours.",
+        "Each has deeds only that life does: take a nation, open a door, place a child, give something to the world, bury what they must not find out. Write it puts the words in your Actions for you to change.",
+        "The woman of each life is in it with you once she is yours again.",
+        "Years to come has what you remember: every event ahead, the votes among them, and a way to use each before it happens.",
+        "Below it is what you have changed so far, country by country. The ledgers are all still there, under each life.",
+      ],
+    }],
+  },
   // Game/GameUI/time.jsx, eventsWorkspace.css, whatChanged.jsx, YourWeek.jsx (docs/integration/one-look/events.md).
   {
     id: "2026-12-events-one-look",
@@ -75,13 +91,65 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-24",
     banners: [{
-      title: "Everybody in one place",
+      title: "Everything in one place",
       items: [
         "People takes the place of Inner Circle and Household: your circle, the people you know and those you haven't met, in the look of Power. It opens on a phone too.",
         "Everybody has one page: what they want, how they feel, what's between you, what has happened, and what they lead to. Press a gold name to go there, and Back to come back.",
-        "Haven't met has whoever is near you, in the news or in power, and how you could get to them.",
-        "Somebody new, who fits this: say what you're after, or nothing, and your AI finds one person for you to meet. It asks once each time you press it.",
+        "Haven't met has whoever is near you, in the news or in power, and how you could get to them. Somebody new, who fits this asks your AI for one person to meet, once each time you press it.",
+        "You and Business take the place of Character: who you are and what you have in one, your companies and your money in the other.",
+        "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
+        "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
+      ],
+    }],
+  },
+  // runtime/expecting.js, GameUI/expecting.jsx (docs/integration/expecting/README.md).
+  {
+    id: "2026-12-expecting",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "A child on the way",
+      items: [
+        "A pregnancy is lived now: she tells you, there are scans, the first kick, a name to choose, and a birth with its hour and weight. Twins, now and then.",
+        "A husband may believe the child is his, wonder, or find out. Then he stays, goes, or is left. What she decides is hers.",
+        "You can offer to be there, keep quiet, pay, have a test done, say the child is yours, or keep out of it.",
+        "People, under Home and family, asks when one may begin: Let it happen, Only when I'm trying, or Never. It starts on Never, as your game has always been.",
+        "Your children have days of their own: a first smile, a first word, first steps, school and every birthday.",
+        "Scans, due dates and your children's birthdays are on your phone's Calendar, and a skip ends with your family's news.",
+      ],
+    }],
+  },
+  // runtime/rostraNow.js, rostraLife.js, rostraNetwork.js (docs/integration/rostra-again/README.md).
+  {
+    id: "2026-12-rostra-again",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Rostra knows who you are",
+      items: [
+        "Win an office and Rostra shows it. Everybody there has heard of you, and your followers grow to match.",
+        "Somebody who loses an office is a former one there, in what they post next and on their page.",
+        "Your own followers no longer start again from nothing once you have forty companies.",
+        "People who post about your companies know how each is doing.",
+        "A company you open abroad speaks from the account of the one it came from.",
+      ],
+    }],
+  },
+  // runtime/ventures.js, firmSays.js, firmsForSale.js, companyDesk.js, industry.js (docs/integration/business-again/README.md).
+  {
+    id: "2026-12-business-again",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Your businesses make sense",
+      items: [
+        "An app, a game or a channel no longer goes bankrupt by growing. It takes on people only as fast as it can pay them.",
+        "Each business says why it loses money, when it will pay its way, or what stops it growing.",
+        "Before you start one, you see about what it costs to get going and what it makes after a year.",
+        "Buy out a rival from your business's own page. Its places, people and customers become yours. Apps and games have rivals too.",
+        "Lead a trade in a country and it counts in your standing there. Own over half of it and it counts for more.",
+        "A security firm or an agency under one of your companies wins new clients again, and unpaid bills stop at three months' worth.",
       ],
     }],
   },

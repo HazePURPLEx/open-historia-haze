@@ -22,6 +22,8 @@ export function withVentureArrears(record, entry, short) {
   const matches = rows.filter(v => entry.ventureId ? v.id === entry.ventureId : v.name === entry.name);
   if (matches.length !== 1) return record;
   const [debtor] = matches;
+  // (No more than anybody gives it credit for: ventures.js CREDIT_MONTHS.)
+  if (entry.credit > 0) short = Math.min(short, entry.credit);
   return { ...record, ventures: rows.map(v => v === debtor
     ? { ...v, owed: short, ...(v.last ? { last: { ...v.last, short } } : {}) } : v) };
 }

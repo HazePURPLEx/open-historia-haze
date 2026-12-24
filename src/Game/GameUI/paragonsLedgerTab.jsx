@@ -8,26 +8,21 @@
 // Flat colours, a green and gold accent: no gradient, nothing purple.
 
 import React, { useState } from "react";
+import { LifeHead } from "./lives/LifeHead.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { partyStanding, royaltiesMonthly, standingText } from "../../runtime/paragonsLedger.js";
 import { GIFT_KINDS, GIFT_RELEASES, GIFT_STATUSES, MOVEMENT_STATUSES, normalizeMovement, withCountries, withParagonStage } from "../../runtime/paragonsLedgerRecords.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
 
 const GREEN = "#4ade80";
 const GOLD = "#facc15";
 const INK = "#f4f1ea";
-const soft = { color: "rgba(244,241,234,0.6)", fontSize: "0.75rem", lineHeight: 1.45 };
-const faint = { color: "rgba(244,241,234,0.42)" };
 const LINE = "rgba(244,241,234,0.09)";
-const card = { background: "rgba(244,241,234,0.035)", border: `1px solid ${LINE}`, borderRadius: "12px", padding: "0.75rem 0.85rem" };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "8px", boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.55rem", width: "100%" };
-const action = (tone = "plain") => ({
-  background: "transparent", border: "none", color: tone === "danger" ? "#fca5a5" : tone === "go" ? GREEN : "rgba(244,241,234,0.72)",
-  cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 600, padding: "0.15rem 0.35rem",
-});
+const card = { ...kitCard, marginBottom: 0 };
 const pill = (active = false) => ({
-  background: active ? "rgba(74,222,128,0.16)" : "transparent", border: `1px solid ${active ? "rgba(74,222,128,0.55)" : "rgba(255,255,255,0.14)"}`, borderRadius: "999px",
-  color: active ? INK : "rgba(244,241,234,0.75)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 700, padding: "0.3rem 0.8rem", whiteSpace: "nowrap",
+  background: active ? "rgba(74,222,128,0.16)" : "transparent", border: `1px solid ${active ? "rgba(74,222,128,0.55)" : "rgba(244,241,234,0.14)"}`, borderRadius: "999px",
+  color: active ? INK : "rgba(244,241,234,0.75)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 700, padding: "0.3rem 0.8rem", whiteSpace: "nowrap",
 });
 
 const TONE = {
@@ -44,7 +39,7 @@ const STRENGTH_LABEL = { seeded: "seeded", rising: "rising", mainstream: "mainst
 const aheadLabel = (tier) => (tier >= 9 ? "Centuries ahead" : tier >= 6 ? "Decades ahead" : tier >= 4 ? "Years ahead" : "");
 
 const Tag = ({ tone, children }) => (
-  <span style={{ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{children}</span>
+  <span style={{ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{children}</span>
 );
 const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>{label}: </span>{value}</div> : null);
 
@@ -167,7 +162,7 @@ const ParagonCard = ({ kind, record, sheet, world, discoveries, date, fmt, locke
   return (
     <div style={{ ...card, display: "flex", flexDirection: "column", gap: "0.1rem" }} data-oh-paragon-card={kind}>
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-        <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{record.name}</span>
+        <span data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{record.name}</span>
         <Tag tone={TONE[record.status]}>{LABEL[record.status]}</Tag>
         {kind === "gift" && <Tag tone="rgba(244,241,234,0.55)">{KIND_LABEL[record.kind]}</Tag>}
         {kind === "gift" && aheadLabel(record.tier) && <Tag tone={GOLD}>{aheadLabel(record.tier)}</Tag>}
@@ -234,7 +229,7 @@ const Half = ({ kind, title, records, empty, adding, setAdding, sheet, world, di
   return (
     <section aria-label={title} style={{ marginBottom: "1.2rem" }}>
       <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.6rem", paddingBottom: "0.3rem" }}>
-        <span style={{ color: INK, flex: 1, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase" }}>{title}</span>
+        <span style={{ color: INK, flex: 1, fontSize: "0.96rem", fontWeight: 800 }}>{title}</span>
         {!locked && adding !== kind && <button type="button" onClick={() => setAdding(kind)} style={pill(false)}>{kind === "gift" ? "Give something to the world" : "Found a movement"}</button>}
       </div>
       <div className="ohc-cards">
@@ -252,22 +247,11 @@ export const ParagonsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
   const politicalActors = useRuntimeState("world", selectPolitics);
   const discoveries = useRuntimeState("world", selectDiscoveries);
   const world = { politicalActors };
-  const out = sheet.gifts.filter((gift) => ["released", "spreading", "changed the world"].includes(gift.status)).length;
-  const reached = new Set([...sheet.gifts.flatMap((gift) => gift.adoptedBy), ...sheet.movements.flatMap((movement) => movement.countries.map((country) => country.name))].map((name) => name.toLowerCase())).size;
   const parties = sheet.movements.reduce((sum, movement) => sum + movement.countries.filter((country) => partyStanding(world, country.name, movement).found).length, 0);
   const common = { adding, setAdding, sheet, world, discoveries, date, fmt, locked, busy, write };
   return (
     <div data-oh-paragons-ledger="">
-      <div style={{ ...card, alignItems: "center", background: "rgba(74,222,128,0.06)", border: "1px solid rgba(74,222,128,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
-        <div style={{ flex: "1 1 14rem" }}>
-          <div style={{ color: "#86efac", fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The Paragon's Ledger</div>
-          <div style={soft}>Kept by the Paragon: what he brings to the world, and the movements it starts.</div>
-        </div>
-        <div><div style={soft}>Gifts out in the world</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{out}</div></div>
-        <div><div style={soft}>Countries reached</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{reached}</div></div>
-        <div><div style={soft}>Parties</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{parties}</div></div>
-        <div><div style={soft}>Royalties a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(royaltiesMonthly(sheet))}</div></div>
-      </div>
+      <LifeHead life="paragon" facts={[["Parties", parties], ["Royalties a month", fmt(royaltiesMonthly(sheet))]]} />
       {children}
       <Half kind="gift" title="Gifts" records={sheet.gifts} empty="Nothing given yet. An invention, a paper, a cure or a work he brings to the world goes here, with whose name is on it and who has taken it up." {...common} />
       <Half kind="movement" title="Movements" records={sheet.movements} empty="No movement yet. One he founds goes here, from its first followers to a party in a country's politics." {...common} />

@@ -27,7 +27,7 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   const { person, ...lepen } = to({ kind: "person", name: "Marine Le Pen", country: "France" });
   assert.deepEqual([lepen, Boolean(person)], [{ screen: "power", place: "France", tab: "politicians" }, true]);
   assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "people", "one he knows has a page of their own first");
-  assert.deepEqual([to({ kind: "company", id: "v-1" }).tab, to({ kind: "company", name: "Marsh Holdings" }).tab, to({ kind: "company", name: "Marsh" })], ["ventures", "corporation", null]);
+  assert.deepEqual([to({ kind: "company", id: "v-1" }).one, to({ kind: "company", name: "Marsh Holdings" }).one, to({ kind: "company", name: "Marsh" })], ["venture:v-1", "company:Marsh Holdings", null]);
   assert.deepEqual(to({ kind: "place", id: "France|Corsica" }), { screen: "map", province: "France|Corsica" });
   assert.deepEqual([to({ kind: "place", name: "france" }), to({ kind: "place", lng: 1, lat: 2 }), to({ kind: "place", name: "Narnia" })], [{ screen: "map", country: "France" }, { screen: "map", lng: 1, lat: 2 }, null]);
   assert.deepEqual(to({ kind: "place", country: "France", name: "Corsica" }), { screen: "map", province: "France|Corsica" }, "a province by its name isn't its country");
@@ -42,7 +42,7 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   assert.deepEqual([to({ kind: "robot", name: "JAX" }), to(null)], [null, null]);
   assert.deepEqual([to({ kind: "office", id: lepen && person, country: "France" }).person, to({ kind: "office", name: "Emmanuel Macron", country: "France" }).screen], [person, "power"], "an office, whoever he knows them as");
   assert.deepEqual([to({ kind: "plan", id: "pl-1" }), to({ kind: "cult", id: "c-9" }), to({ kind: "mirror", id: "paragon" }), to({ kind: "enemy", id: "r" })], [null, null, null, null]);
-  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "office", "plan", "deal", "cult", "mirror", "enemy", "family", "event"]);
+  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "office", "plan", "deal", "cult", "mirror", "enemy", "identity", "property", "family", "event"]);
 });
 
 test("Back goes where he pressed the name, as far back as he came, and what he opens himself begins afresh", () => {

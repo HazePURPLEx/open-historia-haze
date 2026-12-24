@@ -167,9 +167,9 @@ const LifeLayers = () => {
         if (at) map.easeTo({ center: [at.lng, at.lat], zoom: NEAR_FROM_ZOOM + 1 });
         return;
       }
-      if (layer === "life-him") { open("character"); return; }
+      if (layer === "life-him") { open("you"); return; }
       if (CIRCLE_KINDS.has(hit.properties?.kind)) openPersonPage(hit.properties.name);
-      else open("character");
+      else open("you");
     };
     const enter = () => { map.getCanvas().style.cursor = "pointer"; };
     const leave = () => { map.getCanvas().style.cursor = ""; };
