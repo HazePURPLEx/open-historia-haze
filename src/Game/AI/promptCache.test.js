@@ -33,7 +33,7 @@ test("a time skip's prefix is kept an hour on Anthropic's own API, and not sent 
 
 test("a batched request is cached like any other", () => {
   const batch = main.slice(main.indexOf("export async function submitAIBatch("), main.indexOf("// A batch submitted before a reload"));
-  assert.match(batch, /withDifficultyPriority\(\{ systemPrompt, taskKey, difficulty: savedGame\?\.difficulty, staticPrefixEnd \}\)/);
+  assert.match(batch, /withDifficultyPriority\(\{ systemPrompt: limited\.systemPrompt, taskKey, difficulty: savedGame\?\.difficulty, staticPrefixEnd: limited\.staticPrefixEnd \}\)/);
   assert.match(batch, /system: buildAnthropicSystemContent\(systemPrompt, staticPrefixEnd\),/);
   assert.match(gameplay, /const submitted = await submitAIBatch\(\{[\s\S]{0,500}?staticPrefixEnd: staticPrefixEndOf\(systemPrompt, staticPromptPrefix\),/);
 });
