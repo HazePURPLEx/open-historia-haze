@@ -17,6 +17,7 @@
 //   a row   { key, name, say, change, by?, better?, line?, bar?, all? }   change: "up", "down" or "", since the last skip, and by how much;
 //           line: its values on the 1st of each month, oldest first, and today's; bar: 0 to 100; all: the rest of it, [{ name, say }]
 // Pure.
+import { readingWorld } from "../worldLookups.js";
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
@@ -88,7 +89,8 @@ const landOver = (id, war, world) => {
 };
 
 // --- The buttons at the top ---------------------------------------------------------------------------------------------------
-export const mapLayers = (world, { date = "", beats = [], find = null, locate = null, about = "" } = {}) => {
+export const mapLayers = (world, options) => readingWorld(world, () => layersOf(world, options));
+const layersOf = (world, { date = "", beats = [], find = null, locate = null, about = "" } = {}) => {
   const on = dayOf(world, date), figures = reader(world, on), wars = warsNow(world);
   const fromOf = (id) => tableProvince(id)?.from || "";
   const value = (stat) => (id) => {
@@ -169,7 +171,8 @@ export const provinceView = (world, id, { date = "", beats = [], find = null, lo
 };
 
 // --- A country's card ---------------------------------------------------------------------------------------------------------
-export const countryView2 = (world, country, { date = "", beats = [] } = {}) => {
+export const countryView2 = (world, country, options) => readingWorld(world, () => viewOf(world, country, options));
+const viewOf = (world, country, { date = "", beats = [] } = {}) => {
   const all = provincesOf(world), mine = all.filter((one) => one.country === country), held = all.filter((one) => one.holder === country && one.country !== country);
   if (!mine.length && !held.length) return null;
   const on = dayOf(world, date), figures = reader(world, on), government = getPoliticalProfile(world, country)?.government || {}, leader = leaderOf(world, country);

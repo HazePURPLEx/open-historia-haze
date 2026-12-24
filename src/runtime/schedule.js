@@ -39,10 +39,10 @@ export const PLANS_KEPT_DAYS = 56;
 const PERIOD_DAYS_MOST = 400;
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 160).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(value, 10));
 const no = (value) => value === false || /^(n|no|false|0|off)$/i.test(oneLine(value, 10));
 const newId = (prefix) => `${prefix}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || Math.random().toString(36).slice(2, 10)}`;
@@ -390,10 +390,12 @@ export const periodPlan = (world, from, to) => {
   const plan = plannerOf(world);
   return days.map(plan);
 };
-export const weekPlan = (world, date, options = {}) => {
+export const weekPlan = (world, date, options = {}) => weeksPlan(world, date, 1, options);
+// Several weeks in a row, with his schedule and his household read once for all of them.
+export const weeksPlan = (world, date, weeks, options = {}) => {
   if (!isGameDate(date)) return [];
   const plan = plannerOf(world, options);
-  return [0, 1, 2, 3, 4, 5, 6].map((step) => plan(addGameDays(date, step)));
+  return Array.from({ length: weeks * 7 }, (_, step) => plan(addGameDays(date, step)));
 };
 // The household may consider dates older than the diary's last 400 days.
 // Check those occasions too, without constructing every day of a long skip.

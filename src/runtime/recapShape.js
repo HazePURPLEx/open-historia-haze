@@ -2,7 +2,7 @@
 // Read by schedule.js (which keeps the recaps) and recapBusiness.js (which makes them): no imports, so neither waits on
 // the other. Pure.
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const oneLine = (value, most = 160) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 const num = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value) * 10000) / 10000 : 0);
 export const normalizeBusinessRecap = (raw) => {
   if (!raw || typeof raw !== "object") return null;

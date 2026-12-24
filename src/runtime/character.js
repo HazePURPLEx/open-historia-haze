@@ -58,7 +58,8 @@ const TRADES_AT_ONCE = /\b(trading|trader|investments?|investing|fund|portfolio|
 const SETTING_UP = /^(setting up|set up|setup|planned|planning|opening|opening soon|not open|not open yet|not yet open|pre-?launch|prelaunch|in development|development|building|being built|under construction|starting|starting up|start-?up|launching|fitting out|fit-?out|refurbishing|renovating|pending)$/;
 const PAYING = new Set(["running", "growing", "struggling"]);
 
-const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
+// (A single space is left alone, not put back as itself: it is most of any text.)
+const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]{2,}|\t/g, " ").trim().slice(0, most).trim();
 // One line, cut at a clause or a word when too long, never mid-word ("mornings kept for", the Oxford game's job hours,
 // 2026-12-14). A value with no space in reach (an id) is cut where it must be.
 const oneLine = (value, most = 300) => {
@@ -72,7 +73,7 @@ const oneLine = (value, most = 300) => {
 const fold = (value) => oneLine(value, 120).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const list = (value) => (Array.isArray(value) ? value : []);
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const yes = (value) => value === true || /^(y|yes|true|1|secret|wearing|on)$/i.test(oneLine(value, 10));
 const cents = (value) => Math.round(value * 100) / 100;
 
@@ -598,14 +599,20 @@ const buildsKept = (source) => {
   const made = Math.max(far, ...builds.map((build) => Number(/^build-(\d+)$/.exec(build.id)?.[1]) || 0));
   return { ...(builds.length ? { builds } : {}), ...(made ? { buildsMade: made } : {}) };
 };
+// One part of his sheet, tidied as the whole is (normalizeCharacter below): for a question about his companies or his identities alone, which are
+// asked many times on every day of a skip.
+const sourceOf = (raw) => (raw && typeof raw === "object" ? raw : {});
+const businessesIn = (raw) => withIds(list(sourceOf(raw).businesses).map(normalizeBusiness).filter(Boolean).slice(0, CHARACTER_MOST.businesses), "biz");
+const identitiesIn = (raw) => withIds(list(sourceOf(raw).identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity");
+const fortuneStatIn = (raw) => { const { settings } = sourceOf(raw); return settings?.fortuneStat === undefined ? "fortune" : oneLine(settings.fortuneStat, 60); };
 export const normalizeCharacter = (raw) => {
-  const source = raw && typeof raw === "object" ? raw : {};
+  const source = sourceOf(raw);
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
   const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
   const possessions = withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item");
   const outfits = normalizeOutfits(source.outfits, possessions);
   return {
-    businesses: withIds(list(source.businesses).map(normalizeBusiness).filter(Boolean).slice(0, CHARACTER_MOST.businesses), "biz"),
+    businesses: businessesIn(source),
     possessions,
     // Clothes he has saved to put on together (runtime/belongings.js).
     ...(outfits.length ? { outfits } : {}),
@@ -619,7 +626,7 @@ export const normalizeCharacter = (raw) => {
     // The AIs he built and the job each does (ais.js).
     ...(mindsSettled(aisOf(source), source.builds).length ? { ais: mindsSettled(aisOf(source), source.builds) } : {}),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
-    identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
+    identities: identitiesIn(source),
     // Who gets him out when the police have him, by name: one of his people (standoff.js). None: an ordinary lawyer.
     ...(oneLine(source.lawyer, 100) ? { lawyer: oneLine(source.lawyer, 100) } : {}),
     // The identity he is wearing now (its id), or "" for himself.
@@ -644,7 +651,7 @@ export const normalizeCharacter = (raw) => {
     // What he has earned that is taxed and not yet taxed (settleTaxes).
     ...(Number(source.taxable) > 0 ? { taxable: cents(Number(source.taxable)) } : {}),
     settings: {
-      fortuneStat: source.settings?.fortuneStat === undefined ? "fortune" : oneLine(source.settings.fortuneStat, 60),
+      fortuneStat: fortuneStatIn(source),
       categories,
       // How much his properties' values grow a year, a percent (runtime/property.js): the scenario's, 0 by default.
       ...(Number.isFinite(Number(source.settings?.propertyGrowth)) && Number(source.settings?.propertyGrowth) !== 0 ? { propertyGrowth: Math.max(-50, Math.min(100, Number(source.settings.propertyGrowth))) } : {}),
@@ -666,7 +673,7 @@ export const wornIdentity = (character) => {
 export const holderOf = (character, record) => {
   const held = oneLine(record?.heldBy, 100);
   if (!held) return null;
-  return normalizeCharacter(character).identities.find((identity) => same(identity.name, held)) || null;
+  return identitiesIn(character).find((identity) => same(identity.name, held)) || null;
 };
 const his = (c, record) => !holderOf(c, record);
 // What an identity holds and earns: { businesses, possessions, income, upkeep } (a year), its own.
@@ -694,7 +701,7 @@ const withIdentityMoney = (c, name, delta, line) => {
 };
 // A company of his by its name, its ending however written ("Ltd", "Limited"): one keeping its own account.
 const firmOf = (value) => fold(value).replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
-export const companyAccountOf = (character, name) => normalizeCharacter(character).businesses.find((b) => b.account && firmOf(b.name) && firmOf(b.name) === firmOf(name)) || null;
+export const companyAccountOf = (character, name) => { const wanted = firmOf(name); return businessesIn(character).find((b) => b.account && firmOf(b.name) && firmOf(b.name) === wanted) || null; };
 // The character with a company's account moved by `delta` (never below nothing), a line in its books. { character, moved }.
 const withCompanyMoney = (c, name, delta, line) => {
   const company = c.businesses.find((b) => (b.account || (delta < 0 && b.bank > 0)) && firmOf(b.name) === firmOf(name));
@@ -769,8 +776,10 @@ export const netWorthOf = (character, fortune = null) => {
 // The same with the businesses he owns himself, which are on no sheet: what he is worth in all.
 export const worthWith = (worth, own) => (own > 0 ? { ...worth, businesses: cents(worth.businesses + own), total: cents(worth.total + own) } : worth);
 export const worthOf = (world, player = "", { date = "", fortune = fortuneOf(world, player) } = {}) => worthWith(netWorthOf(world?.character, fortune), hisOwnBusinesses(world, player, { date }).worth);
-export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
-  .filter((business) => PAYING.has(business.status) && !business.cash && !business.account && his(normalizeCharacter(character), business))
+// (Each sum below is worked out on a sheet tidied once: `…In`. By itself, on whatever it is given.)
+export const yearlyIncome = (character) => incomeIn(normalizeCharacter(character));
+const incomeIn = (c) => cents(c.businesses
+  .filter((business) => PAYING.has(business.status) && !business.cash && !business.account && his(c, business))
   .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
 // Who runs what for him ("she keeps messaging me about stuff, shouldn't the CEO handle the issues?", HazePURPLEx,
 // 2026-12-16): a paid director in one of the roles (ventures.js DIRECTOR_ROLES) of a company with its own account runs
@@ -793,17 +802,19 @@ export const delegateLine = (character, name, player = "") => {
 // (units.js keepAYear). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
 // the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). { in, out }
 export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null } = {}) => {
-  const regular = yearlyRegular(character), made = own?.in || 0, lost = own?.out || 0;
-  const tax = yearlyTax(character, player, made - lost);
-  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character) + made, out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax + press + units + lost, tax };
+  const c = normalizeCharacter(character), regular = regularIn(c), made = own?.in || 0, lost = own?.out || 0;
+  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player), lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
+  return { in: income + pay + regular.in + salary + lettings + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year on what he earns (settleTaxes): his businesses, jobs, salaries and rent, and what the businesses he owns
 // himself make together after their costs (`own`: a loss of theirs takes nothing off the rest).
-export const yearlyTax = (character, player = "", own = 0) => {
-  const rate = taxRates(character).personal;
-  return rate > 0 ? cents(((yearlyIncome(character) + yearlyPay(character) + yearlySalary(character, player) + yearlyLettings(character) + Math.max(0, own)) * rate) / 100) : 0;
+export const yearlyTax = (character, player = "", own = 0) => { const c = normalizeCharacter(character); return taxOn(c, incomeIn(c) + payIn(c) + salaryIn(c, player) + lettingsIn(c), own); };
+const taxOn = (c, earned, own) => {
+  const rate = ratesIn(c.settings).personal;
+  return rate > 0 ? cents(((earned + Math.max(0, own)) * rate) / 100) : 0;
 };
-export const yearlySalary = (character, player = "") => cents(normalizeCharacter(character).businesses
+export const yearlySalary = (character, player = "") => salaryIn(normalizeCharacter(character), player);
+const salaryIn = (c, player) => cents(c.businesses
   .filter((b) => b.account && !["closed", "sold"].includes(b.status) && !b.heldBy)
   .reduce((sum, b) => sum + list(b.directors).filter((d) => isHim(d, player)).reduce((total, d) => total + (d.salary || 0), 0), 0));
 // What his cash businesses pay him a year (business.cash), in cash: his own, or one identity's (`identity`).
@@ -813,8 +824,8 @@ export const yearlyCashIncome = (character, identity = null) => {
     .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
 };
 // What his possessions cost him a year to keep (their upkeep).
-export const yearlyUpkeep = (character) => {
-  const c = normalizeCharacter(character);
+export const yearlyUpkeep = (character) => upkeepIn(normalizeCharacter(character));
+const upkeepIn = (c) => {
   return cents(c.possessions.filter((item) => his(c, item) && !companyHolderOf(c, item) && !premisesPayerOf(c, item)).reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0));
 };
 // The company of his that holds an item on its own account ("held by: Halden Holdings Ltd"), or null.
@@ -843,13 +854,13 @@ export const withPremisesPayers = (character, ventures = null) => {
   return changed ? normalizeCharacter({ ...c, possessions }) : c;
 };
 // The rent he is paid a year for the properties he holds himself (runtime/property.js).
-export const yearlyLettings = (character) => {
-  const c = normalizeCharacter(character);
+export const yearlyLettings = (character) => lettingsIn(normalizeCharacter(character));
+const lettingsIn = (c) => {
   return cents(c.possessions.filter((item) => item.let && his(c, item) && !companyHolderOf(c, item)).reduce((sum, item) => sum + item.let, 0));
 };
 // What his own mortgages take a year, at their monthly payments.
-export const yearlyMortgages = (character) => {
-  const c = normalizeCharacter(character);
+export const yearlyMortgages = (character) => mortgagesIn(normalizeCharacter(character));
+const mortgagesIn = (c) => {
   return cents(c.possessions.filter((item) => item.owed && item.payment && his(c, item) && !companyHolderOf(c, item)).reduce((sum, item) => sum + item.payment * 12, 0));
 };
 // The home he lives in himself (not one of his identities'), or null.
@@ -997,7 +1008,8 @@ export const incomeFor = (character, from, to) => {
 };
 // What his jobs pay a year (the ones he is working), and their wages for the days from `from` to `to`, a job counted
 // from the day he started it: { amount, days, jobs: [{ name, amount, days }] }.
-export const yearlyPay = (character) => cents(normalizeCharacter(character).jobs.filter((job) => job.status === "working").reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
+export const yearlyPay = (character) => payIn(normalizeCharacter(character));
+const payIn = (c) => cents(c.jobs.filter((job) => job.status === "working").reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
 export const wagesFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0, jobs: [] };
   const span = Math.max(0, diffGameDays(from, to));
@@ -1009,8 +1021,8 @@ export const wagesFor = (character, from, to) => {
   return { amount: cents(jobs.reduce((sum, job) => sum + job.amount, 0)), days: span, jobs };
 };
 // His regular money a year: { in, out }.
-export const yearlyRegular = (character) => {
-  const c = normalizeCharacter(character);
+export const yearlyRegular = (character) => regularIn(normalizeCharacter(character));
+const regularIn = (c) => {
   const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0).reduce((total, entry) => total + entry.amount * regularTimes(entry.every), 0));
   return { in: sum("income"), out: sum("cost") };
 };
@@ -1042,7 +1054,7 @@ export const withFortune = (world, player, delta, fortuneStat = "fortune") => {
   return { world: { ...world, countryStats: { ...world.countryStats, [player]: { ...stats, customStats: { ...stats.customStats, [fortuneStat]: fortune } } } }, fortune };
 };
 export const fortuneOf = (world, player) => {
-  const key = normalizeCharacter(world?.character).settings.fortuneStat;
+  const key = fortuneStatIn(world?.character);
   if (key && personStatRow(world?.person, key)) return personStatValue(world, key) ?? 0;
   const value = world?.countryStats?.[player]?.customStats?.[key];
   return Number.isFinite(Number(value)) ? Number(value) : null;
@@ -2005,8 +2017,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
 // he earns (salary, wages, his businesses' takings, rent, what he pays himself from a company), paid every time skip;
 // cash and money into his identities untaxed. 0 in his settings for none.
 export const TAX_DEFAULTS = Object.freeze({ company: 20, personal: 30 });
-export const taxRates = (character) => {
-  const settings = normalizeCharacter(character).settings;
+export const taxRates = (character) => ratesIn(normalizeCharacter(character).settings);
+const ratesIn = (settings) => {
   const usual = taxOfCountry(settings.country) || TAX_DEFAULTS;
   return { company: settings.taxCompany ?? usual.company, personal: settings.taxPersonal ?? usual.personal };
 };

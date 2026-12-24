@@ -8,7 +8,7 @@ import { normalizeCharacter } from "./character.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeHousehold } from "./household.js";
 import { birthdaysAhead } from "./phoneLife.js";
-import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
+import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
 import { daysLeft, normalizeScience, withKnownTechs } from "./science.js";
 import { normalizeVentures } from "./ventures.js";
 
@@ -27,7 +27,7 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   for (const plan of schedule.plans) if (plan.status === "planned") add(plan.date, "plan", plan.what, { id: plan.id, at: plan.time || PART_AT[plan.part] || "", more: [clean(plan.where), whenInDay(plan)].filter(Boolean).join(", "), with: clean(plan.with) });
   // (An appearance comes round as his calendar says it does: the next two months of them, and any that begin after that.)
   const said = new Set();
-  for (let from = 0; from < APPEARANCE_DAYS && schedule.entries.length; from += 7) for (const day of weekPlan(world, addGameDays(today, from))) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); add(day.date, "appearance", item.what, { more: clean(item.where) }); }
+  if (schedule.entries.length) for (const day of weeksPlan(world, today, APPEARANCE_DAYS / 7)) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); add(day.date, "appearance", item.what, { more: clean(item.where) }); }
   for (const entry of schedule.entries) if (entry.kind === "appearance" && entry.active && !said.has(entry.id)) add(entry.from, "appearance", entry.what, { more: clean(entry.where) });
   // (One he is on already stands under today.)
   for (const away of schedule.away) add(isGameDate(away.until) && diffGameDays(away.date, today) > 0 && diffGameDays(today, away.until) >= 0 ? today : away.date, "away", away.where || away.why || "Away", { until: away.until });

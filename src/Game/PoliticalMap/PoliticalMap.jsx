@@ -41,6 +41,7 @@ import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { WarBox } from "./WarBox.jsx";
 import { partsOf } from "../../runtime/hisPart.js";
+import { readingWorld } from "../../runtime/worldLookups.js";
 import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
 
@@ -91,15 +92,16 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // (On a day gone by, only where there was fighting that day: how damaged it was then isn't kept.)
   const past = day && watch.at < watch.last ? day : null;
   const hurt = useMemo(() => (past ? new Map(past.wars.flatMap((war) => war.going.map(({ province }) => [province, { war: true, damage: 0 }]))) : hurtNow), [past, hurtNow]);
+  // (Each layer is asked for every province: by one index of the countries, runtime/worldLookups.js.)
   const spreads = useMemo(() => {
     const within = land ? model.country.get(land).provinces : model.provinces;
-    return every.flatMap((one) => {
+    return readingWorld(world, () => every.flatMap((one) => {
       if (one.countries && !one.countries.includes(land)) return [];
       if (one.kind === "wars") return !land && hurt.size ? [{ layer: one, wars: true }] : [];
       const spread = spreadOf(one, within);
       return spread.known && !(land && spread.alike) ? [{ layer: one, spread, shade: shadeOf(one, spread) }] : [];
-    });
-  }, [every, model, land, hurt]);
+    }));
+  }, [world, every, model, land, hurt]);
   const night = watch?.kind === "vote" ? watching.night.slice(0, watch.at) : null, showing = night ? votes.find(({ id }) => id === watch.id)?.key : day ? "" : open.layer;
   // (A party by its short name.)
   const called = (name) => watching.night[0]?.soFar.find((side) => side.name === name)?.short || name;

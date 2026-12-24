@@ -24,7 +24,7 @@
 
 import { GROUP_DEAL_TYPES, groupPartyKey } from "../../runtime/groupParties.js";
 import { canonicalizeAgreementEffects, normalizeAgreementEffects } from "../../runtime/agreementEffects.js";
-import { normalizeEvents, normalizeWorldState } from "../../runtime/gameState.js";
+import { agreementsOfWorld, normalizeEvents, normalizeWorldState, relationsOfWorld } from "../../runtime/gameState.js";
 import { MAX_PUPPETS, PUPPET_COUP_LOYALTY, PUPPET_KINDS } from "../../runtime/puppets.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { resolvePolityIdentity, buildPolityIdentityIndex } from "../../runtime/polityIdentity.js";
@@ -266,14 +266,14 @@ const normalizeAgreementStatus = (value, fallback = "active") => {
   return AGREEMENT_STATUS_SET.has(status) ? status : fallback;
 };
 
-const normalizedRelations = (world) => array(normalizeWorldState(world)?.relations)
+const normalizedRelations = (world) => array(relationsOfWorld(world))
   .map((entry) => entry && typeof entry === "object"
     ? { ...entry, status: normalizeRelationStatus(entry.status, entry.score) }
     : null)
   .filter(Boolean)
   .slice(0, MAX_RELATIONS);
 
-const normalizedAgreements = (world) => array(normalizeWorldState(world)?.agreements)
+const normalizedAgreements = (world) => array(agreementsOfWorld(world))
   .map((entry) => entry && typeof entry === "object" ? entry : null)
   .filter(Boolean)
   .slice(0, MAX_AGREEMENTS);
