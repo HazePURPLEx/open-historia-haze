@@ -22,6 +22,7 @@ import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
+import { techFade, withTechOnStat } from "./techAtWork.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 25;
@@ -115,8 +116,10 @@ export const normalizePerson = (raw) => {
   // Whole days stay in driftFrom for old saves. Retain the part of a day a step did not use.
   const driftFraction = Object.fromEntries(Object.entries(isRecord(source.driftFraction) ? source.driftFraction : {})
     .filter(([key, part]) => Object.hasOwn(drift, key) && Number.isFinite(part) && part > 0 && part < 1));
+  // What his discoveries added that is less than a step of the stat (movePersonStat).
+  const owed = Object.fromEntries(Object.entries(isRecord(source.owed) ? source.owed : {}).filter(([key, part]) => stats.some((stat) => stat.key === key) && Number.isFinite(part) && part && Math.abs(part) <= 1));
   // `at`: where his schedule had him living when his country was last set, so a move knows whether he has a place there.
-  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(leads.length ? { leads } : {}), ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}) };
+  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(leads.length ? { leads } : {}), ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}), ...(Object.keys(owed).length ? { owed } : {}) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
@@ -168,6 +171,16 @@ export const withPersonStat = (world, name, value) => {
   if (!stat || !Number.isFinite(after)) return { world, stat: null, before: null, after: null };
   const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
   return { world: { ...world, person: { ...person, values: { ...person.values, [stat.key]: after } } }, stat, before, after };
+};
+// One of his stats moved by `delta`, as his discoveries have it (techAtWork.js): { world, stat, before, after } as withPersonStat. What
+// that adds is often less than one, so what is left over is kept on his person (`owed`) and counted the next time.
+export const movePersonStat = (world, name, delta) => {
+  const person = normalizePerson(world?.person), stat = personStatRow(person, name), now = stat ? Number(person.values[stat.key]) || 0 : 0;
+  const more = stat ? withTechOnStat(world, stat, delta) : delta;
+  if (!stat || more === delta) return withPersonStat(world, name, now + delta);
+  const step = 10 ** -(Number.isInteger(stat.decimals) ? stat.decimals : 2), all = more + (person.owed?.[stat.key] || 0), whole = Math.round(all / step) * step, left = Math.round((all - whole) * 10000) / 10000;
+  const done = withPersonStat(world, stat.key, now + whole), { [stat.key]: _had, ...others } = person.owed || {}, owed = { ...others, ...(left ? { [stat.key]: left } : {}) }, { owed: _owed, ...rest } = done.world.person;
+  return { ...done, world: { ...done.world, person: { ...rest, ...(Object.keys(owed).length ? { owed } : {}) } } };
 };
 
 // The stat his Fortune is kept in (runtime/character.js settings, "fortune" unless the scenario says): moved by the
@@ -300,7 +313,7 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   if (!amount) return { world, note: `${stat.label}: no number in "${clean(second)}"` };
   const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
   // A change by so much is as his powers have it ("stress rises ×0.5", runtime/powerEffects.js); a value set is not.
-  const done = withPersonStat(world, stat.key, amount.value ?? before + withPowerEffects(world?.character, stat, amount.delta));
+  const done = amount.value === undefined ? movePersonStat(world, stat.key, withPowerEffects(world?.character, stat, amount.delta)) : withPersonStat(world, stat.key, amount.value);
   if (done.after === null) return { world, note: `${stat.label}: not changed` };
   const why = clean(third, NOTE_MOST);
   return { world: done.world, note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
@@ -447,11 +460,13 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
       // Only whole steps of the stat's own precision; what is left over is kept as days for the next skip.
       const unit = 10 ** -(Number.isInteger(stat.decimals) ? stat.decimals : 2);
       const elapsed = days + (person.driftFraction?.[key] ?? 0);
-      const owed = (rule.perMonth * elapsed) / 30;
+      // (Suspicion fades faster with what he has found of staying hidden: techAtWork.js.)
+      const perMonth = rule.perMonth * (was > rule.toward ? techFade(world, stat) : 1);
+      const owed = (perMonth * elapsed) / 30;
       const step = Math.min(Math.abs(was - rule.toward), Math.floor(owed / unit + 1e-9) * unit);
       now = was > rule.toward ? was - step : was + step;
       if (Math.abs(now - rule.toward) > 1e-9) {
-        const remaining = Math.max(0, elapsed - (step * 30) / rule.perMonth);
+        const remaining = Math.max(0, elapsed - (step * 30) / perMonth);
         // A whole day can come back as 0.9999999999999998 after division.
         const whole = Math.floor(remaining + 1e-9);
         if (whole) driftFrom[key] = addGameDays(to, -whole);

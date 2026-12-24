@@ -3,6 +3,7 @@
 // choose wording and a record format, never new powers, money or consent.
 import { fortuneOf, powerIsOff, powerReadiness, wornIdentity } from "./character.js";
 import { beginBuild, BUILD_SIZES } from "./workshopRecords.js";
+import { techAtWork } from "./techAtWork.js";
 import { addGameDays } from "./gameDates.js";
 
 const fold = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -81,7 +82,7 @@ export function advisorAuthority(steps, date, reviewed, player) {
         if (!c?.powers?.some(p=>p.act==="build" && !powerIsOff(p) && powerReadiness(p,date)?.ready!==false)) return false;
         if (!Object.hasOwn(BUILD_SIZES,fields.size) || !fields.does || wornIdentity(c) ||
             c.builds?.some(b=>b.status==="building" || fold(b.name)===fold(target))) return false;
-        const build=beginBuild(c.builds || [],fields,date);
+        const {workshop,parts}=techAtWork(world), build=beginBuild(c.builds || [],{...fields,workshop,parts},date);
         if (!build || !(fortuneOf(world,player)>=build.cost)) return false;
         const caps=[...action.matchAll(/£\s*(\d+(?:,\d{3})*(?:\.\d\d)?)(?![\d.,]\d|\w)/g)];
         if (/£|\bbudget\b/i.test(action) && (caps.length!==1 || Number(caps[0][1].replaceAll(",",""))<build.cost)) return false;

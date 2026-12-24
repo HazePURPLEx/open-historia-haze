@@ -57,26 +57,30 @@ export const normalizeBuild = (raw) => {
   };
 };
 export const findBuild = (builds, name) => (builds || []).find((build) => fold(build.name) === fold(name)) || null;
-// What a new build, or the next mark of one he has, takes: { cost, days }. A mark is half the work of a new one.
-export const buildTerms = (size, { next = false } = {}) => {
-  const { parts, days } = BUILD_SIZES[sizeOf(size)];
-  return next ? { cost: Math.round(parts / 2), days: Math.ceil(days / 2) } : { cost: parts, days };
+// What a new build, or the next mark of one he has, takes: { cost, days }. A mark is half the work of a new one. With his discoveries
+// (techAtWork.js): `workshop`, how many times faster he has it done, a day at the least; `parts`, how much of the price he pays.
+export const buildTerms = (size, { next = false, workshop = 1, parts: priced = 1 } = {}) => {
+  const { parts, days } = BUILD_SIZES[sizeOf(size)], cost = next ? Math.round(parts / 2) : parts, takes = next ? Math.ceil(days / 2) : days;
+  return { cost: Math.round(cost * priced), days: workshop > 1 && takes > 0 ? Math.max(1, Math.round(takes / workshop)) : takes };
 };
+// And in words, for the screen: "two days", or how long it is now.
+export const buildTakes = (size, terms) => { const { takes, days } = BUILD_SIZES[sizeOf(size)], now = buildTerms(size, terms).days; return now === days ? takes : now === 1 ? "a day" : `${now} days`; };
 // A build begun, or its next mark: { build, cost, next } for the sheet to keep and charge; null for no name, or for one
 // still on the bench.
 //
 // `quantity`: so many of one design, a squad; the parts are paid for each, and the days are one's (forty robots cost what one did:
 // found 2026-12-22). Of one he has, a quantity is that many more of it, beside it until they are done; none is its next mark,
 // which every one of a squad is given.
-export const beginBuild = (builds, { name, does = "", size = "", quantity = 0 }, date) => {
+// `workshop`, `parts`: as buildTerms has them.
+export const beginBuild = (builds, { name, does = "", size = "", quantity = 0, workshop = 1, parts = 1 }, date) => {
   const had = findBuild(builds, name), many = Math.min(COUNT_MOST, Math.max(0, Math.trunc(Number(String(quantity).replace(/[,\s]/g, ""))) || 0));
   if (!oneLine(name, 80) || ["building", "broken"].includes(had?.status)) return null;
   if (had && many) {
-    const { cost, days } = buildTerms(had.size);
+    const { cost, days } = buildTerms(had.size, { workshop, parts });
     const coming = { count: (had.coming?.count || 0) + many, ready: isGameDate(date) ? addGameDays(date, days) : date };
     return { build: normalizeBuild({ ...had, worker: had.worker ?? true, coming }), cost: cost * many, next: false, more: many };
   }
-  const { cost: each, days } = buildTerms(had?.size || size, { next: Boolean(had) });
+  const { cost: each, days } = buildTerms(had?.size || size, { next: Boolean(had), workshop, parts });
   const cost = each * (had ? countOf(had) : many || 1);
   const build = normalizeBuild({
     ...(had || {}), name: had?.name || name, size: had?.size || size,

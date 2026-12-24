@@ -10,9 +10,11 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, onlyGranted, paceOf, techStatus, withKnownTechs,
+  FUNDING, SCIENTIST_STATUSES, TIERS, applyScienceOps, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, onlyGranted, paceOf, techStatus, withKnownTechs,
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
 } from "../../runtime/science.js";
+import { armsIt, techDoes, techTold } from "../../runtime/techAtWork.js";
+import { hasFigures } from "../../runtime/countryParts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -113,6 +115,12 @@ const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) =>
       </div>
     </form>
   );
+};
+
+// What a technology does in play for the one person whose life it is (runtime/techAtWork.js).
+const TechDoes = ({ science, tech }) => {
+  const { label, does, own } = techDoes(science, tech);
+  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}</span></span>;
 };
 
 const RecordList = ({ collection, records, science, locked, busy, write, empty, extra = null, adds = true }) => {
@@ -231,6 +239,7 @@ const SciencePanel = ({ onClose }) => {
       setBusy(false);
     }
   };
+  const countries = useMemo(() => (world?.person ? Object.keys(world?.politicalActors?.byPolity || {}).filter(hasFigures).sort() : []), [world?.person, world?.politicalActors]);
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.6rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
   const common = { science, locked, busy, write };
   const startResearch = (tech) => write((s) => withScienceRecord(s, "research", { tech: tech.name, funding: "standard", started: game.gameDate }));
@@ -297,6 +306,7 @@ const SciencePanel = ({ onClose }) => {
                       </span>
                       {status === "locked" && !granted && <span data-no-translate style={soft}>({missingFor(view, tech).join(", ")})</span>}
                       {status === "available" && !granted && !locked && <button type="button" style={pill(true)} onClick={() => startResearch(tech)}>Research</button>}
+                      {world?.person && <TechDoes science={science} tech={tech} />}
                     </>
                   );
                 }} />
@@ -357,7 +367,25 @@ const SciencePanel = ({ onClose }) => {
           {heading("Scientists")}
           <RecordList collection="scientists" records={science.scientists} empty="No scientists yet." {...common} />
         </>)}
-        {tab === "discoveries" && (<>{heading("Discoveries")}<RecordList collection="discoveries" records={[...science.discoveries].reverse()} empty="Nothing discovered yet." {...common} /></>)}
+        {tab === "discoveries" && (<>
+          {/* What it all comes to in play (runtime/techAtWork.js), in a one-person game. */}
+          {world?.person && science.discoveries.length > 0 && (<>
+            {heading("What they do for you")}
+            <ul style={{ ...card, margin: 0, padding: "0.6rem 0.8rem 0.6rem 1.6rem" }}>{techTold(world).map((line) => <li key={line.words} data-no-translate style={{ fontSize: "0.8rem", lineHeight: 1.5 }}>{line.words}</li>)}</ul>
+          </>)}
+          {heading("Discoveries")}<RecordList collection="discoveries" records={[...science.discoveries].reverse()} empty="Nothing discovered yet." {...common} extra={world?.person ? (found) => {
+            const tech = science.tree.find((entry) => entry.name === found.name) || found, withThem = science.shared.filter((gift) => gift.name === found.name).map((gift) => gift.country);
+            return (<>
+              <TechDoes science={science} tech={tech} />
+              {withThem.length > 0 && <span style={{ ...soft, flexBasis: "100%" }}>Shared with {withThem.map((country) => <button key={country} type="button" title="Stop sharing it" disabled={locked || busy} style={{ ...pill(false), marginLeft: "0.3rem" }} onClick={() => void write((s) => applyScienceOps(s, [{ kind: "unshare", op: "set", fields: { name: found.name, with: country } }], { date: game?.gameDate || "", round: Number(game?.round) || 0 }).science)}><span data-no-translate>{country}</span> ✕</button>)}</span>}
+              {armsIt(science, tech) && <span style={{ ...soft, flexBasis: "100%" }}>Share it with a country and its army fights better too.</span>}
+              {!locked && <select aria-label={`Share ${found.name} with a country`} value="" disabled={busy} style={{ ...field, flex: "1 1 12rem" }} onChange={(event) => { const country = event.target.value; if (country) void write((s) => applyScienceOps(s, [{ kind: "share", op: "set", fields: { name: found.name, with: country } }], { date: game?.gameDate || "", round: Number(game?.round) || 0 }).science); }}>
+                <option value="">Share with a country…</option>
+                {countries.filter((country) => !withThem.includes(country)).map((country) => <option key={country} value={country} data-no-translate="">{country}</option>)}
+              </select>}
+            </>);
+          } : undefined} />
+        </>)}
         {tab === "rivals" && (<>
           {/* The tech shield (runtime/science.js holdRivals): no thefts, no rival rising but by what is shared. */}
           <label style={{ ...card, alignItems: "center", cursor: locked ? "default" : "pointer", display: "flex", gap: "0.6rem" }}>

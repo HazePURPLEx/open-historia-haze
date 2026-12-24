@@ -14,6 +14,7 @@ import { personStatValue } from "./person.js";
 import { hisSeats } from "./races.js";
 import { placeNamed } from "./regions/provinces.js";
 import { neededFor } from "./stateContracts.js";
+import { techNeeds } from "./techAtWork.js";
 import { heldByHim, helpGiven, takenByHim } from "./wars.js";
 import { industryHold, lovedIn } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
@@ -59,7 +60,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- Business: by how much of the country works for him.
   const staff = staffOf(world, country), loved = lovedIn(world?.ventures, country, home), jobs = bounded(jobsFrom(country, staff) / 2, 10) * loved;
   // --- His people in power, and what he holds over anybody there.
-  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...industryHold(world?.ventures, country, home)];
+  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...techNeeds(world, country, date), ...industryHold(world?.ventures, country, home)];
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved + stood, GRIP_MOST.known), why: [...(stood ? ["You sent help when it was at war"] : []), ...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },

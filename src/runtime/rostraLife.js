@@ -10,7 +10,7 @@
 // Plain data and rules, no React and no AI.
 import { ageOn, normalizeCharacter } from "./character.js";
 import { playerIsPerson } from "./groups.js";
-import { homeOf, personStatValue, withPersonStat } from "./person.js";
+import { homeOf, movePersonStat, personStatValue } from "./person.js";
 import { accountsOf, ownKey, settleNetwork, unsettledPosts } from "./rostraNetwork.js";
 import { SOCIAL_POST_MAX_CHARS, describePost, leaderOf, normalizeSocialFeed, openPolls, personPlayerRules, rangeText } from "./socialFeed.js";
 import { HOUSEHOLD_NAME, leadersSaid, publicOffice } from "./rostraNow.js";
@@ -194,7 +194,7 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
   const points = done.fame[""] || 0;
   const profile = person ? personStatValue(next, PUBLIC_PROFILE) : null;
   if (points && profile !== null) {
-    const moved = withPersonStat(next, PUBLIC_PROFILE, Number(profile) + points);
+    const moved = movePersonStat(next, PUBLIC_PROFILE, points);
     if (moved.stat && moved.after !== moved.before) { next = moved.world; notes.push(`${PUBLIC_PROFILE} +${moved.after - moved.before}`); }
   }
   const known = Object.entries(done.fame).filter(([key]) => key.startsWith("as:"));
