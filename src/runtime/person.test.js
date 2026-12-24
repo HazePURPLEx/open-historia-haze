@@ -241,3 +241,12 @@ test("his stats drift in weekly skips too, the days adding up to a whole step", 
   const long = settlePersonDrift({ person: { ...world.person, values: { publicProfile: 20, stress: 40 }, driftFrom: {} } }, { from: "2016-01-01", to: "2016-07-01" }).world;
   assert.deepEqual(long.person.values, { publicProfile: 11, stress: 16 });
 });
+
+test("bills unpaid weigh by the month: single days come to what one skip of them does", async () => {
+  const { settlePersonDrift } = await import("./person.js");
+  const world = { person: { stats: [{ key: "stress", label: "Stress", min: 0, max: 100, decimals: 0 }], values: { stress: 30 }, drift: { stress: { toward: 10, perMonth: 4, unpaid: 8 } } } };
+  const by = (days, unpaid = true) => { let now = world, at = Date.parse("2016-01-01"); const day = () => new Date(at).toISOString().slice(0, 10); for (let done = 0; done < 60; done += days) { const from = day(); at += days * 864e5; now = settlePersonDrift(now, { from, to: day(), unpaid }).world; } return now.person.values.stress; };
+  assert.equal(by(60), 38);
+  for (const days of [1, 5, 7.5, 30]) if (Number.isInteger(days)) assert.ok(Math.abs(by(days) - 38) <= 1, `${days} days at a time: ${by(days)}`);
+  assert.equal(by(60, 0.5), 30, "half of it unpaid");
+});
