@@ -5,6 +5,7 @@ import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
 import { powerView } from "../Game/GameUI/power/model.js";
+import { businessesOf } from "./phoneLife.js";
 import { settleExpecting } from "./expecting.js";
 import { boastsOf } from "./dicksBook.js";
 import { applyOps, normalizeHousehold, togetherWith, withLogRow, withPregnanciesDated, withRecord } from "./household.js";
@@ -92,4 +93,11 @@ test("B-107: America's election is listed once on My standing, not again as the 
   const world = { person: { home: "United States" }, politicalActors: { byPolity: { "United States": { leader: { name: "Barack Obama", title: "President" }, government: { headOfState: "Barack Obama", nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2016-11-08", latestDate: "2016-11-08" } } } } } };
   assert.deepEqual(powerView(world, "United States", { date: "2016-01-01", beats }).coming.map((one) => one.name), ["US presidential election"]);
   assert.deepEqual(powerView(world, "United States", { date: "2016-01-01", beats: [] }).coming.map((one) => one.name), ["The next election"]);
+});
+
+test("a business of his that isn't open yet says that it pays its staff for nothing, until he launches it", () => {
+  const one = (more) => businessesOf({ person: { home: "United Kingdom" }, character: { name: "Rowan Marsh" }, ventures: { ventures: [{ id: "v", name: "Vale Works", kind: "studio", stage: "building", staff: 1, wage: 45000, started: "2016-01-01", ...more }] } }, "Rowan Marsh")[0].alerts.join(" ");
+  assert.match(one({}), /isn't open yet/);
+  assert.doesNotMatch(one({ stage: "launched" }), /isn't open yet/);
+  assert.doesNotMatch(one({ launch: "2016-02-01" }), /isn't open yet/);
 });

@@ -11,7 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
+import { powerIsOff, ageOn, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
@@ -188,6 +188,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           {worth.cash > 0 && <Line left="Cash on you" right={fmt(worth.cash)} />}
           {worth.accounts > 0 && <Line left="Your companies' accounts" right={fmt(worth.accounts)} />}
           <Line left="Businesses (your share)" right={fmt(worth.businesses)} />
+          {worth.shares > 0 && <Line left="Shares" right={fmt(worth.shares)} />}
           <Line left="Possessions" right={fmt(worth.possessions)} />
         </Card>
         <Card title="Each year">
@@ -209,10 +210,11 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         </Card>
         <Card title="Powers">
           {!sheet.powers.length && <Line left="No powers recorded." />}
-          {sheet.powers.slice(0, 8).map((power) => {
+          {sheet.powers.filter((power) => !powerIsOff(power)).slice(0, 8).map((power) => {
             const readiness = powerReadiness(power, date);
             return <Line key={power.id} left={power.name} right={readiness ? (readiness.ready ? "Ready" : "Not ready") : undefined} tone={readiness && !readiness.ready ? RED : GREEN} />;
           })}
+          {sheet.powers.some(powerIsOff) && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>Off: <span data-no-translate>{sheet.powers.filter(powerIsOff).map((power) => power.name).join(", ")}</span></div>}
         </Card>
         <Card title="Health">
           <Line left={sheet.health.condition || "Well"} />

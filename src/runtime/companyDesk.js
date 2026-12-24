@@ -115,7 +115,7 @@ export const startBusiness = (world, player, date, options = {}) => {
   }
   // (Run for him, and told to grow: whoever runs it brings him each new place to say yes to. It asked for none, and stayed one café.)
   if (ownership === "company" && STRATEGIES.includes(options.strategy)) next = withPolicy(next, player, owner, { mode: options.strategy, ...(operator === "advisor" && options.strategy !== "conserve" ? { manager: { kind: "advisor", name: normalizeVentures(next.ventures).settings.manager || "Your chief", style: "balanced", rating: 5 }, scope: { expand: true } } : {}) });
-  notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}${foresight ? ", with a head start from what you know of the years ahead" : ""}.`);
+  notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}${foresight ? ", with a head start from what you know of the years ahead" : ""}.${operator === "you" ? " It isn't open yet: press Launch now on its page when you want it to be." : ""}`);
   return { world: next, text: notes.join(" ") };
 };
 

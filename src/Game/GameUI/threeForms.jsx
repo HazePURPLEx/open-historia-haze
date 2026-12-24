@@ -35,6 +35,8 @@ const STATUS_LABEL = { asked: "Asked", agreed: "Agreed", refused: "Refused", don
 const selectRecords = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectBorn = (world) => world?.character?.born ?? "";
+// (Whoever is on his Blood Roll is an enemy, not one of them: Sir Julian Marchbank was offered for the Roster.)
+const selectEnemies = (world) => (world?.character?.rivals || []).map((rival) => String(rival?.name ?? "").trim().toLowerCase()).filter(Boolean).join("|");
 
 // His women's records as the panel reads them, and a change to them as his own. { world, forms, women, change, error, busy }.
 const useForms = ({ date, player, round }) => {
@@ -43,10 +45,11 @@ const useForms = ({ date, player, round }) => {
   const born = useRuntimeState("world", selectBorn);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const enemies = useRuntimeState("world", selectEnemies) || "";
   const world = useMemo(() => ({ household, circle, character: { born } }), [household, circle, born]);
   const h = useMemo(() => normalizeHousehold(household), [household]);
   const women = useMemo(() => withoutFamily([...knownWomen(household), ...(circle?.people || []).map((person) => person?.name)], circle)
-    .filter((name) => sceneGate({ household, circle, character: { born } }, [name], { date }).ok).sort((a, b) => a.localeCompare(b)), [household, circle, born, date]);
+    .filter((name) => !enemies.split("|").includes(name.toLowerCase()) && sceneGate({ household, circle, character: { born } }, [name], { date }).ok).sort((a, b) => a.localeCompare(b)), [household, circle, born, date, enemies]);
   const change = async (next) => {
     setBusy(true);
     setError("");

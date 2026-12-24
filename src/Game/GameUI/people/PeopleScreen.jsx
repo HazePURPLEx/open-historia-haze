@@ -29,7 +29,7 @@ import { StrangerPage } from "./StrangerPage.jsx";
 import { lookForSomebody, sayOfFinding, useFinding } from "./finding.js";
 import { GROUPS, TABS, everybody, fold, midLine, narrowings } from "./model.js";
 import { NEW_GROUPS, fits, strangersOf } from "./strangers.js";
-import { clip } from "./text.js";
+import { clip, ofYou } from "./text.js";
 import { usePeople } from "./usePeople.js";
 import "./people.css";
 
@@ -51,7 +51,7 @@ const Tile = ({ one, line, onOpen }) => <button type="button" className="ohc-car
   {one.said && <span className="oh-person-wants" data-no-translate>{clip(one.said, 130)}</span>}
   {one.good && <span className="oh-person-wants"><span>Your Talent Eye:</span> <b data-no-translate>{clip(one.good, 130)}</b></span>}
 </button>;
-const lineOf = (one) => [clip(one.job, 90), toYou(one.tie)].filter(Boolean).join(" · ");
+const lineOf = (one) => [clip(ofYou(one.job), 90), toYou(one.tie)].filter(Boolean).join(" · ");
 // Some of them, under a heading; the rest behind "Show all".
 function Tiles({ name = "", people, line = lineOf, onOpen, first = FIRST }) {
   const [all, setAll] = useState(false);

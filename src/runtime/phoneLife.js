@@ -185,6 +185,8 @@ export const businessesOf = (world, player = "") => {
     const needed = staffNeeded(venture, boost);
     const alerts = [];
     if (venture.last?.short > 0) alerts.push("It couldn't pay all its bills last time.");
+    // (A new player's first studio paid a wage every week for three weeks and never opened, and nothing told him: 24 December 2026.)
+    if (venture.stage === "building" && !venture.launch && venture.staff > 0) alerts.push("It isn't open yet. It pays its staff and earns nothing until you launch it.");
     const holds = payer.company ? character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 : payer.identity ? null : fortuneOf(world, player);
     if (growing && month < 0) alerts.push(firmSays(venture, { owners, routines, held: holds })?.says || "It's losing money.");
     const short = needed > 0 && staffCover(venture, boost) < 1 ? `Short of staff: it has ${Number(venture.staff) || 0} and needs ${needed}.` : "";
