@@ -10,7 +10,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { resolveBusinessOffer } from "../../runtime/businessOffers.js";
-import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, walkAway, withDeal, withDealsChanged, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
+import { acceptDeal, counterDeal, DEALS_MOST, DECISION_MOST, EVERY, joinsAMonth, monthlyOf, needsSchedule, normalizeDeals, PARTNER_SIZES, pickUp, walkAway, withDeal, withDealsChanged, withDecision, withoutDeal, withoutDecision } from "../../runtime/deals.js";
 import { CONTRACT_SIZES, contractSaid, FOR } from "../../runtime/stateContracts.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
@@ -30,7 +30,7 @@ const selectChoices = (world) => {
 const chip = (tone) => ({ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.8rem", fontWeight: 700, padding: "0.05rem 0.5rem" });
 const APART = "#fbbf24";
 const standing = (deal) => ({
-  accepted: ["Signed", "#4ade80"], declined: ["You walked away", "#94a3b8"], off: ["They pulled out", "#f28b82"], ended: ["Ended", "#94a3b8"],
+  accepted: ["Signed", "#4ade80"], declined: ["You walked away", "#94a3b8"], off: ["They pulled out", "#f28b82"], ended: ["Ended", "#94a3b8"], quiet: ["Went quiet", "#94a3b8"],
 }[deal.status] || (deal.ready ? ["They said yes", "#4ade80"] : deal.turn === "him" ? ["Your move", APART] : ["Their move", "#38bdf8"]));
 const different = (a, b) => Boolean(a && b && a.trim().toLowerCase() !== b.trim().toLowerCase());
 const EVERY_WORD = { week: "a week", month: "a month", quarter: "a quarter", year: "a year" };
@@ -114,7 +114,7 @@ const SIZE_SAID = { small: "Small", medium: "Medium", large: "Large", huge: "Hug
 const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
   const [values, setValues] = useState({ with: initial?.with || "", about: initial?.about || "", venture: initial?.venture || "", into: initial?.into || "", shows: initial?.shows || "", next: initial?.next?.date || "", what: initial?.next?.what || "", starts: initial?.starts || "", ends: initial?.ends || "", notes: initial?.notes || "" });
   const [state, setState] = useState({ country: initial?.state?.country || "", does: initial?.state?.does || "", size: initial?.state?.size || "medium" });
-  const signed = initial && initial.status !== "talking";
+  const signed = initial && !["talking", "quiet"].includes(initial.status);
   const [terms, setTerms] = useState(initial?.terms?.length ? initial.terms : [{ point: "", his: "", theirs: "" }]);
   const [his, setHis] = useState(blank(signed ? initial.pay : initial?.offers?.his));
   const [theirs, setTheirs] = useState(blank(initial?.offers?.theirs));
@@ -126,7 +126,7 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
     if (!values.with.trim()) return;
     const { next, what, ...rest } = values;
     const mine = { ...offerOf(his), out };
-    onSave({ ...(initial || { status: "talking", turn: "him" }), ...rest, state: contractSaid(state), next: next || what ? { date: next, what } : null, terms: terms.filter((one) => one.point.trim()).map((one) => (signed ? { ...one, theirs: one.his } : one)), ...(signed ? { pay: mine } : { offers: { his: mine, theirs: { ...offerOf(theirs), out } } }) });
+    onSave({ ...(initial || { status: "talking", turn: "him" }), ...(initial?.status === "quiet" && { status: "talking" }), ...rest, state: contractSaid(state), next: next || what ? { date: next, what } : null, terms: terms.filter((one) => one.point.trim()).map((one) => (signed ? { ...one, theirs: one.his } : one)), ...(signed ? { pay: mine } : { offers: { his: mine, theirs: { ...offerOf(theirs), out } } }) });
   };
   return (
     <form style={card} onSubmit={save}>
@@ -176,7 +176,7 @@ const DealForm = ({ initial = null, choices, busy, onSave, onCancel }) => {
 const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt, busy, locked, write, onEdit }) => {
   const [asking, setAsking] = useState("");
   const [word, tone] = standing(deal);
-  const open = deal.status === "talking";
+  const open = deal.status === "talking", quiet = deal.status === "quiet", unsigned = open || quiet;
   const { his, theirs } = deal.offers;
   const taken = deal.ready ? his || theirs : theirs || his;
   const due = deal.next?.date ? dueIn(deal.next.date, today) : "";
@@ -198,10 +198,10 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
         <div style={{ fontSize: "0.92rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[dayOf(deal.next.date), deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
       )}
       <div style={{ marginTop: "0.4rem" }}>
-        {open && <div style={{ ...soft, display: "grid", gap: "0.6rem", gridTemplateColumns: "minmax(64px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr)", paddingBottom: "0.2rem" }}><span /><b>You want</b><b>They want</b></div>}
-        {deal.terms.map((term) => <Row key={term.point} agreed={!open} point={<span data-no-translate>{term.point}</span>} his={term.his && <span data-no-translate>{term.his}</span>} theirs={term.theirs && <span data-no-translate>{term.theirs}</span>} apart={open && different(term.his, term.theirs)} />)}
-        {open && (his || theirs) && <Row point={(his || theirs).out ? "You pay" : "You get"} his={<Money offer={his} fmt={fmt} />} theirs={<Money offer={theirs} fmt={fmt} />} apart={Boolean(his && theirs && ["once", "amount", "rate"].some((key) => his[key] !== theirs[key]))} />}
-        {!open && deal.pay && <Row agreed point={deal.pay.out ? "You pay" : "You get"} his={<Money offer={deal.pay} fmt={fmt} />} />}
+        {unsigned && <div style={{ ...soft, display: "grid", gap: "0.6rem", gridTemplateColumns: "minmax(64px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr)", paddingBottom: "0.2rem" }}><span /><b>You want</b><b>They want</b></div>}
+        {deal.terms.map((term) => <Row key={term.point} agreed={!unsigned} point={<span data-no-translate>{term.point}</span>} his={term.his && <span data-no-translate>{term.his}</span>} theirs={term.theirs && <span data-no-translate>{term.theirs}</span>} apart={unsigned && different(term.his, term.theirs)} />)}
+        {unsigned && (his || theirs) && <Row point={(his || theirs).out ? "You pay" : "You get"} his={<Money offer={his} fmt={fmt} />} theirs={<Money offer={theirs} fmt={fmt} />} apart={Boolean(his && theirs && ["once", "amount", "rate"].some((key) => his[key] !== theirs[key]))} />}
+        {!unsigned && deal.pay && <Row agreed point={deal.pay.out ? "You pay" : "You get"} his={<Money offer={deal.pay} fmt={fmt} />} />}
       </div>
       {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : account ? <>Paid by the game every time skip, into <span data-no-translate>{account}</span>.</> : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${dayOf(deal.ends)}.` : ""}</div>}
       {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
@@ -233,6 +233,8 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
           </>) : <button type="button" style={pill()} onClick={() => setAsking("walk")}>End it</button>}
         </div>
       )}
+      {quiet && <div style={{ ...soft, marginTop: "0.3rem" }}>Nobody said a word about it for a year.</div>}
+      {quiet && !locked && <div style={{ ...row, marginTop: "0.5rem" }}><button type="button" disabled={busy} style={pill()} onClick={() => void done((record) => pickUp(record, deal.id, { date: today }))}>Take it up again</button></div>}
       {deal.history.length > 0 && (
         <details style={{ marginTop: "0.4rem" }}>
           <summary style={{ ...soft, cursor: "pointer" }}>What has happened so far</summary>
@@ -274,13 +276,13 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
   const said = useRuntimeState("world", selectChoices);
   const choices = useMemo(() => JSON.parse(said || "{\"into\":[],\"ventures\":[]}"), [said]);
   const [editing, setEditing] = useState("");
-  const [showOver, setShowOver] = useState(false);
-  const save = async (values) => { if (await write((now) => withDeal(now, values, { date }))) setEditing(""); };
+  const [showOver, setShowOver] = useState(false), [showQuiet, setShowQuiet] = useState(false);
+  const save = async (values) => { if (await write((now) => withDeal(now, { ...values, ...(values.id && values.status === "talking" && { moved: date }) }, { date }))) setEditing(""); };
   const open = record.deals.filter((deal) => deal.status === "talking");
   const signed = record.deals.filter((deal) => deal.status === "accepted");
-  const over = record.deals.filter((deal) => !["talking", "accepted"].includes(deal.status));
+  const over = record.deals.filter((deal) => !["talking", "accepted", "quiet"].includes(deal.status)), quiet = record.deals.filter((deal) => deal.status === "quiet");
   const investments = (record.offers || []).filter(o => o.status === "offered" && !open.some(d => d.offerId === o.id));
-  const shown = [...open, ...signed, ...(showOver ? over.slice().reverse() : [])];
+  const shown = [...open, ...signed, ...(showQuiet ? quiet.slice().reverse() : []), ...(showOver ? over.slice().reverse() : [])];
   return (
     <>
       <Problem error={error} />
@@ -299,6 +301,7 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
       {shown.map((deal) => (editing === deal.id && !locked
         ? <DealForm key={deal.id} initial={deal} choices={choices} busy={busy} onSave={save} onCancel={() => setEditing("")} />
         : <DealCard key={deal.id} deal={deal} account={deal.into === "him" ? "" : deal.into || choices.payers?.[deal.venture.toLowerCase()] || ""} brings={Math.round(joinsAMonth(deal, (choices.kept || []).find((one) => one.name.toLowerCase() === deal.venture.toLowerCase())))} waiting={Boolean((deal.pay || deal.offers.his || deal.offers.theirs)?.rate && ["talking", "accepted"].includes(deal.status) && (choices.waiting || []).some((name) => name.toLowerCase() === deal.venture.toLowerCase()))} today={date} fmt={fmt} busy={busy} locked={locked} write={write} onEdit={() => setEditing(deal.id)} />))}
+      {quiet.length > 0 && <button type="button" style={action()} onClick={() => setShowQuiet((now) => !now)}>{showQuiet ? "Hide those that went quiet" : `Show those that went quiet (${quiet.length})`}</button>}
       {over.length > 0 && <button type="button" style={action()} onClick={() => setShowOver((now) => !now)}>{showOver ? "Hide the finished ones" : `Show the finished ones (${over.length})`}</button>}
     </>
   );

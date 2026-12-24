@@ -486,10 +486,11 @@ function apply(world, op, context, id) {
     const starts = op.starts || date;
     if (!op.salary || !isGameDate(starts) || compareGameDates(starts,date) < 0 ||
         (op.ends && (!isGameDate(op.ends) || compareGameDates(op.ends,starts) <= 0))) return fail("Check the salary and contract dates.");
-    if (existing.length || deals.length >= DEALS_MOST.deals) return fail("An offer already exists or the deals book is full.");
+    const quiet = deals.find(d => same(d.with,person) && same(d.about,about) && d.status === "quiet");
+    if (existing.length || (!quiet && deals.length >= DEALS_MOST.deals)) return fail("An offer already exists or the deals book is full.");
     const terms = [["Employer",firm.name],["Role",op.role],["Annual salary","£"+op.salary]].map(([point,his]) => ({point,his,theirs:""}));
-    const record = withDeal(world.deals,{id,with:person,about,status:"talking",turn:"them",starts,ends:op.ends,terms},{date});
-    if (!record.deals.some(d => d.id === id)) return fail("The offer could not be recorded.");
+    const record = withDeal(world.deals,{id:quiet?.id || id,...(quiet && {moved:date}),with:person,about,status:"talking",turn:"them",starts,ends:op.ends,terms},{date});
+    if (!record.deals.some(d => d.id === (quiet?.id || id))) return fail("The offer could not be recorded.");
     return done({ ...world, deals:record }, "Offered " + person + " the " + about + " role at £" + op.salary + " per year. Awaiting their decision.");
   }
   if (op.kind === "hire") return appointment(world, character, op, { player, date }, COMPANY_DIRECTORS_MOST);

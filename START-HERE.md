@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **24 Dec · Talks go quiet, by Claude B (his yes, 13:23).** A deal nobody touches for a year is `quiet` (`runtime/deals.js`): kept, no longer told in full, opened again by a word from him. Report: `docs/integration/talks-go-quiet/README.md`.
 - **24 Dec · Played on a PC, by Claude B.** The built test copy played through at two sizes, with an old game and a new one; six things put right. Report: `docs/integration/played-on-a-pc/README.md`.
 - **24 Dec · Plain words, by Claude B.** What he reads says "the game", "your Actions", "part of this time skip": never engine, queue, segment, canonical or polity. **Any new note on a skip's receipt needs a sentence for him** (`receiptPlayerNotes.js`), or it lands in the fold for the AI's notes. Report: `docs/integration/plain-words/README.md`.
 - **24 Dec · A long life, by Claude B.** A list of his records that is full lets go of what is over, never of what counts (`runtime/keepLive.js`): use it for any new list with a length. The AI is told of 120 people at most (`circle.js` `toldCircle`), and 400 are kept. Report: `docs/integration/long-life/README.md`.

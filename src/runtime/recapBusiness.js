@@ -54,7 +54,7 @@ export const businessRecap = (before = {}, after = {}, period = {}) => {
     const was = dealsWas.get(deal.id);
     const paid = num((deal.earned || 0) - (was?.earned || 0));
     const brought = (deal.brought || 0) - (was?.brought || 0);
-    if (was && was.status !== deal.status && ["off", "ended"].includes(deal.status)) news.push({ kind: "deal", what: deal.with, went: deal.status === "off" ? "Pulled out" : "Deal ended", good: false });
+    if (was && was.status !== deal.status && ["off", "ended", "quiet"].includes(deal.status)) news.push({ kind: "deal", what: deal.with, went: deal.status === "off" ? "Pulled out" : deal.status === "quiet" ? "Went quiet" : "Deal ended", good: false });
     else if (paid || brought) news.push({ kind: "deal", what: deal.with, went: "", good: paid >= 0, paid, users: brought, venture: deal.venture });
   }
   const buildsWas = new Map(list(before?.character?.builds).map((build) => [build.id, build]));
