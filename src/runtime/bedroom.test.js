@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ADULTS_ONLY, bedroomBlock, everydayVoicesBlock, keepsBedroom, normalizeBedroom, withBedroomCard, withBedroomText, withoutBedroomCard } from "./bedroom.js";
+import { ADULTS_ONLY, bedroomBlock, everydayVoicesBlock, keepsBedroom, normalizeBedroom, withBedroomCard, withBedroomText, withoutBedroomCard, favoursOf, whereOf } from "./bedroom.js";
 import { advisorHouseholdBlock, herRecordBlock, keeperBlock, keepsHousehold, normalizeHousehold } from "./household.js";
 import { withRecordChange } from "./recordChanges.js";
 
@@ -217,4 +217,13 @@ test("a woman's nights go to the Advisor under the Bedroom's labels", async () =
   assert.ok(personLines(household, personOf(household, "Mia Hart")).includes("Nights with him: 4 (Oral (him) 1, Sex 5, Cum inside (anal) 0, orgasm 5), the last on 2016-01-09."));
   const plain = { ...household, bedroom: { practices: bedroom.practices } };
   assert.match(personLines(plain, personOf(plain, "Mia Hart")).join("\n"), /Nights with him: 4 \(cowgirl 3, doggy 2, blowjob 1, cum on her 1, foreplay 4, orgasm 5\)/);
+});
+
+test("whose bar a practice moves and where a finish goes: his to set, and for the names we know one to start from", () => {
+  const b = normalizeBedroom({ practices: [{ name: "Doggy" }, { name: "Cowgirl", favours: "both" }, { name: "Mine", favours: "everyone" }, { name: "Inside her", finish: true }, { name: "Deep", finish: true, where: "inside" }, { name: "Last", finish: true, label: "Swallowed cum" }, { name: "Not one", where: "inside" }] });
+  assert.deepEqual(b.practices.slice(0, 3).map(favoursOf), ["him", "both", "both"]);
+  assert.deepEqual(b.practices.slice(3, 6).map(whereOf), ["inside", "inside", "swallowed"]);
+  assert.deepEqual([b.practices[1].favours, b.practices[2].favours, b.practices[6].where], ["both", undefined, undefined]);
+  assert.equal(whereOf(null), "elsewhere");
+  assert.deepEqual(normalizeBedroom(b), b);
 });

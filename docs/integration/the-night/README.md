@@ -145,6 +145,28 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (4) **What a night's row in the log may carry** (household.js keeps these and drops anything else): `fill` (0 to 100, how full she was when it ended; 0 is written, no `fill` at all means "as today") and `older: true` (an older woman's, two towards his next stage however the stages are counted; with several, on the older one's row).
 - (4) **Undo** puts `world.sceneKeeps` back whole with the night's own entry; it is private to him in a shared game, and moves with a woman who is renamed.
 - (4) **Held back** counts for his best by `how.held`, or a move that starts "Hold back": once a beat.
+**The engine (1).** All of it is in `SUMS`, at the top of `sceneNight.js`, or said beside it.
+
+- **Tuned:** her `base` is 8.5. Her pace counts 0.85, 1, 1.1, 1.2 (his .6 to 1.6): with his numbers a rough night beat one that found what she loves. Each time after her first tonight takes a quarter longer, as his rounds do: without it she finished three or four times to his one.
+- **What she loves is never the slower way for her:** at her pace the pace counts as Rough does, and at her spot the closeness as All in, before the 1.35 and the 1.5.
+- **Her own timing (B-63):** experience none .75, some 1, plenty 1.2; how used to him she is .8 to 1.2. Virgin and Tight no longer quicken her.
+- **His powers (B-63), by exact name, unless set Off:** Regeneration Protocol and Mend each take a beat off his being sensitive; Slow Time makes him last a quarter longer.
+- **The game's bars are the only ones:** a number the AI answers for a bar is not read. Who it says finished is.
+- **A press before any position is picked** is only warming up: his bar moves at .35, hers at .6, and there is no friction, comfort or Creamer. So `position` must stay "" until he picks one. A position the answer names in `acts` counts as picked.
+- **While he is sensitive his bar waits.** That is what "ready again" means. Every beat counts it down, one without contact too.
+- **The first press of a round** takes him to 95 at the most; pressing Finish early is still his to do.
+- **At the edge** any other press leaves him at 100. Hold back anywhere under 72 only makes his bar wait: no load, no tension.
+- **Closeness and pace** where nothing is set: Close, Steady. No stages set: as in the second.
+- **Every bar starts** at 5; his jump is 15 and 25; all of his halved after the first stage.
+- **Slow down, Speed up, Fuck harder, Fuck rough** move the pace itself, and it stays there.
+- **`favours` and `where` on a practice:** his choice first, then ours for the names we know (`favoursOf`, `whereOf` in bedroom.js). `where` says which bar a finish goes to; a name we don't know is elsewhere.
+- **A condom** keeps the fill and anal bars empty, not the swallowed one, and makes that night's chance 0 whatever was left from before.
+- **Risk is a whole percent,** shown and rolled alike. `why` has one more word, `days`: not one of the days it can happen (or too soon after a birth, or her age).
+- **The first time a gift is out** is the first time ever, kept in `sceneKeeps.women[name].out`.
+- **`sceneKeeps` also keeps** `scene` (so a night is only written once), and for her `drawn` (what their nights have added to how drawn to him she is: never down, 2 at most in all), `out` and `lasted`.
+- **With several women** the tension takes the strongest of each reason. One he isn't with moves at three quarters, half or .15 of a press, by her part in the beat.
+- **`how` has two more fields:** `shower` and `protection` (as it was for that beat).
+- **Rough on a new partner** still holds back how used to him she gets only by the Fuck rough button, as today; the pace alone doesn't.
 
 ## Asked for
 
@@ -153,3 +175,10 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (4 asks 1) `bedroom.js` normalizePractice to keep `favours` ("him", "her", "both"): the Bedroom's page has the choice already, and it is dropped until then.
 - (4 asks 1 or 2, whichever writes the night's end) `fill` and `older` on each woman's row of the night, by the names above, beside `came`.
 - (4 asks 1) one function that says how a woman stands on a day between nights (her fill after draining, how last time left her and whether that was the last night she had, what is found out), from `sceneKeeps` alone, for her page to show the same numbers as the screen.
+- (1 asks 2) `scene.js`: keep `how` on a beat with `howOf` and the scene's `closeness`, `pace`, `position` with `closenessOf`, `paceOf`, all from `nightSums.js` (import sceneNight.js there and it goes round in a circle).
+- (1 asks 2) `gameplay.js`: `nightAhead(world, scene, { asked, how, date, turn })` with her turn, `ahead.line` in place of `barsText`, `withNight(answered, ahead, { world, scene, date })` in place of both `withBarsPushed` and `withBarsHeld` (it leaves a beat without contact alone by itself), and `spotText(scene, household, move, { closeness: ahead.how.closeness })`. His finishing no longer ends the night.
+- (1 asks 2) the night's end: `nightEnds` for the last screen, before `nightKeeps`; `nightKeeps` once, after the night is filed, beside `withNightCame`. It writes `fill` and `older` on the rows.
+- (1 asks 2) `expecting.js`: for a night whose row has `fill`, roll `riskPct(chance, fill) / 100` (nightSums.js) in place of the chance.
+- (1 asks 2) `sceneDrive.js`: `olderThanHim` for whose turn it is. B-63 (3) and (4), a first-timer who slows a rough start and a rest that lasts, are hers to decide there.
+- (1 asks 3) draw `last.why` (every reason, for a tap on the line), `last.moments` (spot, lasted, early, together) and `women[].his` and `.hers` (both scores). `SHOWER_MOVE` is the shower's exact move. And three words for the catalog, from `nightSums.js`: Tease, All in, Gentle (i18nCatalog.test.js waits for them).
+- (1 asks 4) `standsOn(world, name, date)` and `loadNow(world, date)` are the ones for her page. On the Bedroom's page, show `favoursOf(practice)` where nothing is set, not "both the same", and add a choice of `where` for a finish.

@@ -16,7 +16,8 @@ export const easeOf = (profile) => (Number.isFinite(profile?.ease) ? profile.eas
 // sets her back. His settings as each move carried them (scene.js sceneMessage), and the screen's own button.
 export const easeAfter = (profile, scene) => {
   const asked = list(scene?.beats).map((beat) => String(beat?.asked ?? ""));
-  const gentle = asked.filter((move) => /pace: slow/.test(move) || /^Check in with her/.test(move) || /^Let her lead/.test(move)).length;
+  // (A beat keeps its pace as a field of its own now: sceneNight.js.)
+  const gentle = asked.filter((move, at) => scene.beats[at]?.how?.pace === "gentle" || /pace: (?:slow|gentle)/.test(move) || /^Check in with her/.test(move) || /^Let her lead/.test(move)).length;
   // Rushed: "Fuck rough". Intense is where every scene starts now ("default scenes need faster", HazePURPLEx,
   // 2026-12-18), so it no longer counts against her.
   const rushed = asked.filter((move) => /^Fuck rough\b/.test(move)).length;
