@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **24 Dec · A launch plays once, by Claude B (his video, 15:58).** Opening a game no longer plays every launch of his again (`strikeQueue.js` waits for the save), and what goes up no longer circles the flat map for ever (`OrbitsOver.jsx`). Report: `docs/integration/space/README.md`.
 - **24 Dec · Votes abroad are recorded, by Claude B (his log, 15:28).** A new president or premier the AI wrote short of the form the records ask for is taken as it was meant (`politicalOperationAsMeant`), and the vote is over; the notes under a skip say what was lost, once. Report: `docs/integration/votes-abroad/README.md`.
 - **24 Dec · Talks go quiet, by Claude B (his yes, 13:23).** A deal nobody touches for a year is `quiet` (`runtime/deals.js`): kept, no longer told in full, opened again by a word from him. Report: `docs/integration/talks-go-quiet/README.md`.
 - **24 Dec · What can and can't be generated, by Claude A.** Two boxes of his own words in a scenario's Rules & AI page and in a game's Edit, read by every request that makes something up (`src/runtime/generationLimits.js`); the page shows what is sent. The scene maker's rules for describing somebody are there to edit as well (`world.makerRules`); one stays, that everybody is an adult.

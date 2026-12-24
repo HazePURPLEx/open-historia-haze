@@ -143,7 +143,7 @@ const NEW_UPDATES = [
         lead: "Press Space on the map's bar. Put up satellites that do real work, fly your own rockets, and watch each launch go up from your own site.",
         sections: [
           { heading: "Satellites that work", icon: "eye", items: ["Internet brings in money every month. Phones make your companies grow faster, and weather makes them cost less.", "Watching makes your soldiers fight better, and shows how strong any country's army really is."] },
-          { heading: "Launches you can see", icon: "star", items: ["A launch plays once, from the right place, when you can see it. The map goes there first.", "What it carried stays up: it passes over the map, and goes round the Earth on the Space screen.", "Satellites sent up from a site opened the same week are no longer lost."] },
+          { heading: "Launches you can see", icon: "star", items: ["A launch plays once, from the right place, when you can see it. The map goes there first.", "What it carried flies off over the map, and goes round the Earth on the Space screen.", "Satellites sent up from a site opened the same week are no longer lost."] },
           { heading: "The way up", icon: "gear", items: ["Hire a place on somebody's rocket today. Research Rocketry for your own, and Reusable Rockets to carry other people's things for money."] },
         ],
       },
@@ -176,6 +176,8 @@ const NEW_UPDATES = [
         "A vote counted today says so under Coming up, and who won.",
         "Business talks nobody touches for a year go quiet. They stay in your Deals as they stood: take one up again there, or tell your Advisor.",
         "A vote abroad is recorded when it's told: whoever wins Taiwan's or Portugal's presidency holds it, and nobody says that country still has to vote.",
+        "Opening your game no longer plays every launch you ever made again. Each plays once.",
+        "A satellite you launch flies off over the map and is gone in a few seconds. It no longer circles the map for ever: find it on the Space screen.",
         "What the game changed, under a time skip, tells you only what you'd miss, once, and says what it was.",
       ],
     }],

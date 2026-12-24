@@ -38,6 +38,10 @@ test("it lives through the map being made again, plays nothing under Reduce moti
   map.quiet = true; queue.has([his("a"), his("b")]); pass(1000); map.quiet = false; pass(5000); assert.deepEqual(played, ["a"]);
   queue.forget(); queue.has([his("c")]); pass(5000); assert.deepEqual(played, ["a"], "another game's own are not news"); queue.forget(); queue.unread(["e5"]); queue.has([told("d", "e5")]); queue.unread([]); pass(2000); assert.deepEqual(played, ["a", "d"], "but those of a skip he had not finished reading are");
 });
+test("what he launched before is not launched again when his game is opened", () => {
+  const { queue, played, went, pass, attach } = stage(); attach(); queue.has(null); pass(1000); queue.has([his("old"), his("older")]); pass(60000); assert.deepEqual([played, went], [[], []]);
+  queue.has([his("old"), his("older"), his("new")]); pass(5000); assert.deepEqual(played, ["new"]); queue.forget(); queue.has(null); queue.has([his("old"), his("new")]); pass(60000); assert.deepEqual(played, ["new"]);
+});
 test("the next event's waits until the one that is flying is down", () => {
   let clock = 0; const timers = [], played = [], queue = createStrikeQueue({ now: () => clock, later: (then, ms) => timers.push({ at: clock + ms, then }), cancel: () => {} });
   queue.attach({ play: (strikes) => { played.push([strikes[0].id, clock]); return [{ lasts: 6 }]; }, sees: () => "yes", goTo: () => {}, still: () => false }); queue.has([]); queue.has([told("a", "e1"), told("b", "e2")]);
