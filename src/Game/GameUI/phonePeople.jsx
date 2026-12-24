@@ -2,7 +2,10 @@
 // Everyone on his cards by what they are to him, each opening a card of their own: how they get on, how they met, their
 // next plan together, and what he can do from there. Memories is him and one person over time (phoneLife.js memoriesOf).
 // Their full page is the Inner Circle's (circle.jsx), which changes it.
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { expectingOf } from "../../runtime/expecting.js";
+import { canRateLooks } from "../../runtime/household.js";
+import { ageOn } from "../../runtime/ages.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
@@ -10,9 +13,10 @@ import { dayWord, memoriesOf } from "../../runtime/phoneLife.js";
 import { robotTexting, roleOfRobot } from "../../runtime/robotPeople.js";
 import { jobText, talkersOf } from "../../runtime/workers.js";
 import { whenInDay } from "../../runtime/schedule.js";
-import { STAGE_LABEL, STAGE_TONE, STANDING_LABEL, STANDING_TONE, badge, profileOf } from "./circleKit.jsx";
+import { LOOKS_LABEL, STAGE_LABEL, STAGE_TONE, STANDING_LABEL, STANDING_TONE, badge, looksBadge, profileOf } from "./circleKit.jsx";
 import { toYou } from "./household.jsx";
 import { openPersonPage } from "./personOpen.js";
+import { Link } from "./window/Link.jsx";
 import { Act, AppBar, Avatar, Empty, FONT, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Scroll, Section } from "./phoneKit.jsx";
 
 const STAGE_ORDER = [["Wives", "wife"], ["Girlfriends", "girlfriend"], ["Dating", "dating"], ["Talking", "talking"], ["Family and friends", "family", "friend"]];
@@ -37,7 +41,7 @@ const PersonRow = ({ person, right = null, onOpen }) => (
       <Avatar name={person.name} size={2.2} />
       <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
         <span data-no-translate style={{ fontSize: "0.82rem", fontWeight: 700 }}>{person.name}</span>
-        {(person.title || person.role) && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.title || person.role}</span>}
+        {(person.title || person.role) && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.title || person.role}</span>}
       </span>
     </button>
     {right}
@@ -51,7 +55,7 @@ const TextButton = ({ name, onClick }) => (
 );
 const Told = ({ label, children }) => (children ? (
   <div style={{ borderBottom: `1px solid ${LINE}`, padding: "0.55rem 0.95rem" }}>
-    <div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>{label}</div>
+    <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{label}</div>
     <div data-no-translate style={{ color: INK, fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.1rem" }}>{toYou(children)}</div>
   </div>
 ) : null);
@@ -61,6 +65,8 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
   const alive = person.status !== "dead";
   const next = plansWith(world.schedule, person.name, today)[0];
   const profile = profileOf(world.household, person.name) || {};
+  const age = ageOn(person.born, today), looks = canRateLooks(world.household, person.name, age ?? NaN) ? Number(profile.attraction) || 0 : 0;
+  const carrying = useMemo(() => expectingOf(world, today, { mother: person.name }).pregnancies[0] || null, [world, today, person.name]);
   return (
     <>
       <AppBar title="Contact" onHome={onBack} back="Contacts" />
@@ -68,9 +74,10 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
         <div style={{ alignItems: "center", display: "flex", flexDirection: "column", gap: "0.35rem", padding: "0.8rem 0.95rem", textAlign: "center" }}>
           <Avatar name={person.name} size={4} />
           <div data-no-translate style={{ color: INK, fontSize: "1.05rem", fontWeight: 800 }}>{person.name}</div>
-          <div data-no-translate style={{ color: INK_SOFT, fontSize: "0.74rem" }}>{doesOf(person)}</div>
+          <div data-no-translate style={{ color: INK_SOFT, fontSize: "0.75rem" }}>{doesOf(person)}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", justifyContent: "center" }}>
             {!alive && <span style={badge("#fca5a5")}>Passed away</span>}
+            {looks > 0 && <span style={looksBadge(looks)} aria-label={`Attractiveness ${looks} out of 10`}><span data-no-translate>{looks}</span> {LOOKS_LABEL[looks]}</span>}
             {person.stage && <span style={badge(STAGE_TONE[person.stage])}>{STAGE_LABEL[person.stage]}</span>}
             {person.standing && <span style={badge(STANDING_TONE[person.standing])}>{STANDING_LABEL[person.standing]}</span>}
           </div>
@@ -81,6 +88,8 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
             <Act quiet onClick={() => onMemories(person)}>Memories</Act>
           </div>
         </div>
+        {alive && <Told label="What they want">{person.wants}</Told>}
+        {alive && carrying && <Told label="Your child">{[carrying.week === null ? "On the way" : `Week ${carrying.week} of 40`, carrying.due && `due ${formatGameDateReadable(carrying.due)}`, carrying.expecting].filter(Boolean).join(", ")}</Told>}
         <Told label="Next plan together">{next ? planText(next, today) : ""}</Told>
         <Told label="How they see you">{person.feels}</Told>
         <Told label="How you met">{person.met}</Told>
@@ -92,9 +101,11 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
   );
 };
 
-export const ContactsApp = ({ world, household, circle, today, start = "", fullPage = false, onMessage, onCall = null, onGift, onMemories, onHome }) => {
+export const ContactsApp = ({ world, household, circle, today, start = "", fullPage = false, onMessage, onCall = null, onGift, onMemories, onHome, onReading = null }) => {
   const [find, setFind] = useState("");
   const [open, setOpen] = useState(start);
+  // (Whose card is open, for a Back to it.)
+  useEffect(() => { onReading?.(open || ""); }, [open, onReading]);
   const person = open ? findPerson(circle, open, { loose: false }) : null;
   if (person) return <ContactCard person={person} world={world} today={today} fullPage={fullPage} onBack={() => setOpen("")} onMessage={onMessage} onCall={onCall} onGift={onGift} onMemories={onMemories} />;
   const wanted = find.trim().toLocaleLowerCase();
@@ -108,7 +119,7 @@ export const ContactsApp = ({ world, household, circle, today, start = "", fullP
         {shown.map(([title, people]) => (
           <Section key={title} title={title}>
             {people.map((entry) => <PersonRow key={entry.name} person={entry} onOpen={() => (entry.id ? setOpen(entry.name) : onMessage(entry))}
-              right={entry.status === "dead" ? <span style={{ color: INK_FAINT, fontSize: "0.68rem" }}>Passed away</span> : <TextButton name={entry.name} onClick={() => onMessage(entry)} />} />)}
+              right={entry.status === "dead" ? <span style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Passed away</span> : <TextButton name={entry.name} onClick={() => onMessage(entry)} />} />)}
           </Section>
         ))}
       </Scroll>
@@ -117,8 +128,9 @@ export const ContactsApp = ({ world, household, circle, today, start = "", fullP
 };
 
 const KIND_TONE = { met: "#86efac", stage: "#f9a8d4", gift: "#fbbf24", plan: "#60a5fa", text: "#4ade80", deed: "rgba(255,255,255,0.45)", chronicle: "#fb7185" };
-export const MemoriesApp = ({ world, circle, start = "", onHome }) => {
+export const MemoriesApp = ({ world, circle, start = "", onHome, onReading = null }) => {
   const [open, setOpen] = useState(start);
+  useEffect(() => { onReading?.(open || ""); }, [open, onReading]);
   const kept = circle.people.map((person) => ({ person, rows: memoriesOf(world, person.name) })).filter(({ person, rows }) => rows.length && (person.stage || person.group !== "people"));
   const chosen = open ? kept.find(({ person }) => person.name === open) : null;
   if (open) {
@@ -126,7 +138,7 @@ export const MemoriesApp = ({ world, circle, start = "", onHome }) => {
       <>
         <AppBar title="Memories" onHome={() => setOpen("")} back="Everyone" />
         <Scroll>
-          <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 800, padding: "0.8rem 0.95rem 0.3rem" }}>{open}</div>
+          <div style={{ color: INK, fontSize: "1rem", fontWeight: 800, padding: "0.8rem 0.95rem 0.3rem" }}><Link to={{ kind: "person", name: open }}>{open}</Link></div>
           {!chosen && <Empty>Nothing yet.</Empty>}
           <div style={{ padding: "0.3rem 0.95rem 1rem" }}>
             {chosen?.rows.map((row, index) => (
@@ -136,7 +148,7 @@ export const MemoriesApp = ({ world, circle, start = "", onHome }) => {
                   {index < chosen.rows.length - 1 && <span style={{ background: LINE, flex: 1, width: "2px" }} />}
                 </span>
                 <span data-no-translate style={{ flex: 1, paddingBottom: "0.85rem" }}>
-                  {row.date && <span style={{ color: INK_FAINT, display: "block", fontSize: "0.66rem" }}>{formatGameDateReadable(row.date, "D MMMM YYYY")}</span>}
+                  {row.date && <span style={{ color: INK_FAINT, display: "block", fontSize: "0.75rem" }}>{formatGameDateReadable(row.date, "D MMMM YYYY")}</span>}
                   <span style={{ color: INK, display: "block", fontSize: "0.8rem", lineHeight: 1.45 }}>{toYou(row.text)}</span>
                 </span>
               </div>
@@ -152,7 +164,7 @@ export const MemoriesApp = ({ world, circle, start = "", onHome }) => {
       <Scroll>
         {!kept.length && <Empty>Nothing yet. How you met, first dates, gifts and big moments show up here as they happen.</Empty>}
         {[...kept].sort((a, b) => b.rows.length - a.rows.length).map(({ person, rows }) => (
-          <PersonRow key={person.name} person={{ ...person, title: toYou(rows.at(-1).text) }} onOpen={() => setOpen(person.name)} right={<span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem" }}>{rows.length}</span>} />
+          <PersonRow key={person.name} person={{ ...person, title: toYou(rows.at(-1).text) }} onOpen={() => setOpen(person.name)} right={<span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{rows.length}</span>} />
         ))}
       </Scroll>
     </>

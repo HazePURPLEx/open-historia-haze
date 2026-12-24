@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **24 Dec · The phone's apps, by Claude B.** The phone is a screen on the trail (`goTo({ screen: "phone", app, who })`, `personOpen.js` `openPhoneAt`), and its Calendar has all that Plan's Coming up has (`comingUp.js` `calendarWith`). Report: `docs/integration/phone-apps/README.md`.
 - **24 Dec · The bar of six, and a phone held upright, by Claude B with B2.** `GameUI/window/BarButton.jsx`, `bar.css`, and `useDockGeometry` in `hudDock.js` (`bar`), only in a game played as one person. What stands over the map on a phone has `data-oh-over-map`, and makes way for a card. Report: `docs/integration/phone-upright/README.md`.
 - **24 Dec · Dick's book, by Claude B.** Every night is counted once and for the right woman, and every page adds up the same way (`household.js`, "What the log adds up to"). His page starts with his aim, from the children and those on the way. His stage is as it was. Report: `docs/integration/dicks-book/README.md`.
 - **24 Dec · You and Business, by Claude B with B2.** Character is two screens on the one window: `GameUI/character.jsx` (`which`: you or business), `GameUI/business/` for his companies, each with a page, and the market. A business under a new name takes everything that is its with it: `runtime/companyNames.js`, and any new record that points at a business by its name goes in there. Report: `docs/integration/one-look/you-and-business.md`.

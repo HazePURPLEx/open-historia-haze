@@ -2,7 +2,8 @@
 // Run: node --test src/runtime/comingUp.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { comingUp, promisedAhead } from "./comingUp.js";
+import { calendarWith, comingUp, promisedAhead } from "./comingUp.js";
+import { CALENDAR_DAYS, calendarOf } from "./phoneLife.js";
 
 const today = "2016-01-07";
 const world = () => ({
@@ -63,4 +64,17 @@ test("a day is told as it goes, one thing once, and what he is away on already i
 test("a birthday this month that has gone comes round next year, not on the 28th", () => {
   const w = { circle: { people: [{ id: "a", name: "Ada Winter", born: "1990-01-02" }, { id: "b", name: "Leap Day", born: "1992-02-29" }] } };
   assert.deepEqual(comingUp(w, today).map((row) => `${row.date} ${row.what} ${row.more}`), ["2016-02-29 Leap Day 24", "2017-01-02 Ada Winter 27"]);
+});
+
+test("the phone's Calendar has all of it, each thing once: on its day in the fortnight, and after", () => {
+  const life = { ...world(), deals: { deals: [{ id: "d-1", with: "Deane Freight", status: "offered", next: { date: "2016-01-11", what: "They want an answer" } }] } }, votes = [{ id: "v-1", name: "A by-election", date: "2016-01-12" }, { id: "v-2", name: "EU referendum", date: "2016-06-23" }];
+  const ahead = comingUp(life, today, { votes }), { days, later } = calendarWith(calendarOf(life, today, CALENDAR_DAYS, votes), ahead, today, CALENDAR_DAYS);
+  assert.deepEqual(days.map((day) => day.index), [...days.map((day) => day.index)].sort((a, b) => a - b), "in order");
+  const deal = days.find((day) => day.date === "2016-01-11");
+  assert.deepEqual([deal.index, deal.ahead.map((row) => row.what)], [4, ["They want an answer"]], "a day the calendar had nothing for");
+  // Nothing is said twice: what the calendar puts on its days itself is not among what else there is.
+  for (const day of days) for (const row of day.ahead) assert.ok(!["plan", "vote", "birthday", "baby", "away", "appearance"].includes(row.kind), row.kind);
+  assert.ok(later.some((row) => row.what === "EU referendum") && !later.some((row) => row.what === "A by-election"));
+  assert.ok(later.some((row) => row.what === "Boxing"), "a plan past the fortnight");
+  assert.equal(days.reduce((sum, day) => sum + day.ahead.length, 0) + later.length, ahead.filter((row) => row.date > "2016-01-20" || !["plan", "vote", "birthday", "baby", "away", "appearance"].includes(row.kind)).length);
 });

@@ -765,7 +765,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
     >
       <PenIcon />
     </button>
-    <button
+    {!embedded && <button
       type="button"
       className="oh-tap rostra-btn"
       onClick={onClose}
@@ -773,7 +773,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
       style={{ alignItems: "center", background: WASH, border: "none", borderRadius: "999px", color: INK_SOFT, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", padding: 0, width: "2rem" }}
     >
       <CloseIcon />
-    </button>
+    </button>}
     </>
   );
 
@@ -796,6 +796,8 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
         {/* The app's header: the mark, the name, and put away; a newspaper's masthead. */}
         {look === "newspaper" ? <NewspaperMasthead date={postDate(game.gameDate)} round={game.round} actions={headerButtons} /> : (
         <div style={{ alignItems: "center", borderBottom: phone ? `1px solid ${LINE}` : "none", display: "flex", flexShrink: 0, gap: "0.6rem", padding: framed ? "0.25rem 0.95rem 0.6rem" : isTouch ? "0.6rem 0.9rem 0.55rem" : "0.85rem 1.1rem 0.65rem" }}>
+          {/* In his phone it goes back to its apps as every app there does. */}
+          {embedded && <button type="button" className="oh-tap" onClick={onClose} aria-label="Home screen" style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontFamily: FONT, fontSize: "0.78rem", gap: "0.1rem", padding: "0.2rem 0.1rem" }}><BackIcon /><span>Home</span></button>}
           {phone ? <RostraMark /> : <LookMark look={look} />}
           <div style={{ minWidth: 0 }}>
             <div data-no-translate style={{ color: INK, fontFamily: TITLE_FONT, fontSize: phone ? "1.05rem" : look === "scroll" ? "1.55rem" : "1.35rem", fontWeight: phone ? 900 : look === "scroll" ? 400 : 700, letterSpacing: "0.04em", lineHeight: 1.05, textTransform: look === "tablet" ? "uppercase" : undefined }}>Rostra</div>

@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/phone*.jsx, window/trail.js, runtime/comingUp.js calendarWith (docs/integration/phone-apps/README.md).
+  {
+    id: "2026-12-phone-leads-on",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Your phone knows more, and leads somewhere",
+      items: [
+        "Calendar has everything with a day: votes, birthdays, deals that want an answer, a baby due, a launch, a course that ends, what you've promised.",
+        "Names on your phone are links now: a person, a company, a vote, a headline. Back brings you to the same place on your phone.",
+        "Text or ring somebody from their page and Back is their page again. Show a place on the map and Back is Maps.",
+        "A contact's card has how attractive they are, what they want, and a child on the way.",
+        "Bigger writing, and buttons a thumb can hit.",
+      ],
+    }],
+  },
   // GameUI/window/BarButton.jsx, bar.css, hudDock.js, and a walk of every screen at phone size (docs/integration/phone-upright/README.md).
   {
     id: "2026-12-bar-of-six",

@@ -7,7 +7,7 @@ import { useEffect, useSyncExternalStore } from "react";
 const MOST = 20;
 const MAP = Object.freeze({ screen: "map", said: "The map" });
 // What a Back to a screen says where its spot has no name: it doesn't stand on the window yet, or he had left it before it could say.
-const NAMES = Object.freeze({ power: "Power", you: "You", business: "Business", people: "People", plan: "Plan", science: "Science", events: "Events", map: MAP.said });
+const NAMES = Object.freeze({ power: "Power", you: "You", business: "Business", people: "People", plan: "Plan", science: "Science", events: "Events", phone: "Your phone", map: MAP.said });
 // A spot is { screen, …, said }: `said` is what it is called on a Back that leads to it.
 // `now`: where he is, or is on his way to, null while nothing has said; `behind`: where he was, the last at the end.
 let state = Object.freeze({ now: null, behind: Object.freeze([]) });
@@ -44,7 +44,7 @@ export const standAt = (spot) => set(spot, state.now?.screen === spot.screen ? s
 export const afresh = (screen) => { let behind = state.behind; while (behind.length && behind.at(-1).screen === screen) behind = behind.slice(0, -1); set(state.now, behind); };
 // The panel that is open now (main.jsx), none for the map: another than where he is was opened by him, and none, shut by him. (It is told for them
 // all, those that don't stand on the window too, and a window that makes way for a page of its own, the unit designer, isn't left.)
-const PANELS = Object.freeze({ history: "events" });
+const PANELS = Object.freeze({ history: "events", social: "phone" });
 export const panelIs = (panel) => { if (state.now && state.now.screen !== (panel ? PANELS[panel] || panel : MAP.screen)) set(null, []); };
 export const whereHeIs = read;
 try { globalThis.window?.addEventListener?.("oh:active-game-changed", () => set(null, [])); } catch { /* no window: tests */ }

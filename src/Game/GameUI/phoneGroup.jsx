@@ -12,6 +12,7 @@ import { PlanChip } from "./phoneMessages.jsx";
 import { answerPhoneGroup } from "./phoneText.js";
 import { usePhoneWrite } from "./phoneWrite.js";
 import { useTurnRunning } from "./useTurnRunning.js";
+import { Link } from "./window/Link.jsx";
 import { ACCENT, Act, AppBar, Avatar, Buttons, EDGE, FONT, Form, INK, INK_FAINT, INPUT, LINE, Labelled, ON_ACCENT, Problem, Scroll, WASH } from "./phoneKit.jsx";
 
 export const NewGroup = ({ people, onMade, onBack }) => {
@@ -29,9 +30,9 @@ export const NewGroup = ({ people, onMade, onBack }) => {
       <Scroll>
         <Form onSubmit={() => { if (picked.length > 1) void make(); }}>
           <Labelled label="Name (optional)"><input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} style={INPUT} /></Labelled>
-          <div style={{ color: INK_FAINT, fontSize: "0.68rem" }}>Pick two to six people</div>
+          <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Pick two to six people</div>
           {people.map((person) => (
-            <label key={person.name} style={{ alignItems: "center", color: INK, cursor: "pointer", display: "flex", fontSize: "0.82rem", gap: "0.55rem" }}>
+            <label key={person.name} style={{ alignItems: "center", color: INK, cursor: "pointer", display: "flex", fontSize: "0.82rem", gap: "0.55rem", minHeight: "2.5rem" }}>
               <input type="checkbox" checked={picked.includes(person.name)} onChange={() => flip(person.name)} /><Avatar name={person.name} size={1.7} /><span data-no-translate>{person.name}</span>
             </label>
           ))}
@@ -79,21 +80,21 @@ export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
       <AppBar title={<span data-no-translate>{group.name}</span>} onHome={onBack} back="Messages" actions={sure
         ? <><Act tone="#b91c1c" onClick={async () => { if (await write((world) => ({ ...world, phone: withoutGroup(normalizePhone(world.phone), id) }))) onBack(); }}>Leave</Act></>
         : <Act quiet onClick={() => setSure(true)}>Leave</Act>} />
-      <div data-no-translate style={{ borderBottom: `1px solid ${LINE}`, color: INK_FAINT, fontSize: "0.66rem", padding: "0.3rem 0.95rem" }}>{group.members.join(", ")}</div>
+      <div style={{ borderBottom: `1px solid ${LINE}`, color: INK_FAINT, fontSize: "0.8rem", lineHeight: 1.6, padding: "0.3rem 0.95rem" }}>{group.members.map((name, index) => <React.Fragment key={name}>{index > 0 && ", "}<Link to={{ kind: "person", name }}>{name}</Link></React.Fragment>)}</div>
       <div className="rostra-scroll" style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.4rem", minHeight: 0, overflowY: "auto", padding: "0.8rem 0.9rem" }}>
         {!group.messages.length && <p style={{ color: INK_FAINT, fontSize: "0.76rem", fontStyle: "italic", margin: 0 }}>Say something to everyone.</p>}
         {group.messages.map((message, index) => {
           const mine = message.from === "player";
           return (
             <div key={index} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "84%" }}>
-              {!mine && group.messages[index - 1]?.from !== message.from && <div data-no-translate style={{ color: "#7dd3fc", fontSize: "0.64rem", fontWeight: 700, margin: "0.15rem 0 0.1rem 0.3rem" }}>{message.from}</div>}
+              {!mine && group.messages[index - 1]?.from !== message.from && <div data-no-translate style={{ color: "#7dd3fc", fontSize: "0.75rem", fontWeight: 700, margin: "0.15rem 0 0.1rem 0.3rem" }}>{message.from}</div>}
               <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: "16px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, padding: "0.42rem 0.72rem", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{message.text}</div>
               {plans.has(message.plan) && <PlanChip plan={plans.get(message.plan)} />}
             </div>
           );
         })}
         {sending && <div aria-live="polite" style={{ color: INK_FAINT, fontSize: "0.76rem" }}>Someone is typing…</div>}
-        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.72rem", fontStyle: "italic" }}>{note}</div>}
+        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.75rem", fontStyle: "italic" }}>{note}</div>}
         <div ref={endRef} />
       </div>
       <div style={{ alignItems: "flex-end", borderTop: `1px solid ${LINE}`, display: "flex", gap: "0.5rem", padding: "0.55rem 0.75rem" }}>

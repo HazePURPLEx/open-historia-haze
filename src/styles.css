@@ -662,6 +662,12 @@ button:active:not(:disabled) {
   :root { --oh-tap-least: 2.75rem; }
 }
 
+/* His phone's own fields and buttons, on a small screen: never too low for a thumb (GameUI/phone.jsx). */
+@media (max-width: 760px) {
+  [data-oh-phone] :is(.oh-tap, .oh-tap-row, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) { min-height: var(--oh-tap-least, 2.5rem); }
+  [data-oh-phone] .oh-tap[aria-label] { min-width: var(--oh-tap-least, 2.5rem); }
+}
+
 /* The smallest print of a card, and the least height of something to press, on a phone. */
 @media (max-width: 760px) { :root { --oh-small-print: .75rem; --oh-press: 40px; } }
 

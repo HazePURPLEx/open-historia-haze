@@ -5,8 +5,12 @@
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { timeLabel, timeOf, whenInDay, withPlan, withoutPlan } from "../../runtime/schedule.js";
-import { calendarOf, dayWord, reachablePeople } from "../../runtime/phoneLife.js";
+import { CALENDAR_DAYS, calendarOf, dayWord, reachablePeople } from "../../runtime/phoneLife.js";
+import { calendarWith, comingUp } from "../../runtime/comingUp.js";
+import { Link } from "./window/Link.jsx";
+import { Said } from "./plan/ComingUp.jsx";
 import { normalizeCharacter } from "../../runtime/character.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { VOTE_TONE, useVoteDays } from "./useVoteDays.js";
 import { DateInput } from "./dateInput.jsx";
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INPUT, LINE, Labelled, Problem, Scroll, Section, weekdayOf } from "./phoneKit.jsx";
@@ -34,29 +38,39 @@ const PlanForm = ({ plan = null, today, people, outfits = [], busy, error, onSav
   );
 };
 
-const Line = ({ tone = "transparent", when = "", title, sub = "", onClick = null }) => (
-  <button type="button" disabled={!onClick} onClick={onClick || undefined} className={onClick ? "oh-tap-row" : undefined}
-    style={{ alignItems: "baseline", background: "none", border: "none", borderBottom: `1px solid ${LINE}`, borderLeft: `3px solid ${tone}`, color: INK, cursor: onClick ? "pointer" : "default", display: "flex", fontFamily: "inherit", gap: "0.6rem", padding: "0.5rem 0.95rem 0.5rem 0.8rem", textAlign: "left", width: "100%" }}>
-    <span data-no-translate style={{ color: INK_FAINT, flex: "0 0 3.2rem", fontSize: "0.68rem" }}>{when}</span>
-    <span style={{ flex: 1, minWidth: 0 }}>
-      <span data-no-translate style={{ display: "block", fontSize: "0.82rem", fontWeight: 600 }}>{title}</span>
-      {sub && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.68rem" }}>{sub}</span>}
-    </span>
-  </button>
-);
+// (A line that opens nothing is no button: a name in it is.)
+const Line = ({ tone = "transparent", when = "", title, sub = "", onClick = null }) => {
+  const Row = onClick ? "button" : "div";
+  return (
+    <Row {...(onClick ? { type: "button", onClick, className: "oh-tap-row" } : {})}
+      style={{ alignItems: "baseline", background: "none", border: "none", borderBottom: `1px solid ${LINE}`, borderLeft: `3px solid ${tone}`, boxSizing: "border-box", color: INK, cursor: onClick ? "pointer" : "default", display: "flex", fontFamily: "inherit", gap: "0.6rem", padding: "0.5rem 0.95rem 0.5rem 0.8rem", textAlign: "left", width: "100%" }}>
+      <span data-no-translate style={{ color: INK_FAINT, flex: "0 0 3.4rem", fontSize: "0.75rem" }}>{when}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: "0.86rem", fontWeight: 600, lineHeight: 1.4 }}>{typeof title === "string" ? <span data-no-translate>{title}</span> : title}</span>
+        {sub && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.75rem" }}>{sub}</span>}
+      </span>
+    </Row>
+  );
+};
 
 const VoteLine = ({ vote, when = "" }) => <Line tone={VOTE_TONE} when={when} title={vote.country ? `${vote.name}, ${vote.country}` : vote.name} sub={vote.won ? `Counted today: ${vote.won}` : vote.stands ? "You're standing in it" : ""} />;
 
+const LATER_FEW = 15;
+const playerOf = (game) => String(game?.country ?? "");
 export const CalendarApp = ({ world, today, onHome }) => {
   const votes = useVoteDays(today);
   const shown = useMemo(() => calendarOf(world, today, undefined, votes), [world, today, votes]);
   const people = useMemo(() => reachablePeople(world), [world]);
+  // What else his records have a day for (comingUp.js, Plan's own list): on its day in the fortnight where the calendar hasn't it already, and all of it after.
+  const whole = useRuntimeState("world", (value) => value), player = useRuntimeState("game", playerOf) || "";
+  const ahead = useMemo(() => comingUp(whole, today, { votes, player }), [whole, today, votes, player]);
+  const { days, later } = useMemo(() => calendarWith(shown, ahead, today, CALENDAR_DAYS), [shown, ahead, today]);
   // The plan open to be moved or called off, or "new".
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(null), [more, setMore] = useState(false);
   const { busy, error, setError, write } = usePhoneWrite();
   const close = () => { setOpen(null); setError(""); };
   const save = async (draft) => { if (await write((now) => ({ ...now, schedule: withPlan(now.schedule, { source: "you", kind: draft.with ? "social" : "other", ...draft }) }))) close(); };
-  const nothing = shown.days.every((day) => !day.plans.length && !day.items.length && !day.birthdays.length && !day.votes.length && !day.family);
+  const nothing = days.every((day) => !day.plans.length && !day.items.length && !day.birthdays.length && !day.votes.length && !day.family && !day.ahead.length);
   return (
     <>
       <AppBar title="Calendar" onHome={onHome} actions={open ? null : <Act quiet onClick={() => setOpen("new")}>Add</Act>} />
@@ -66,17 +80,19 @@ export const CalendarApp = ({ world, today, onHome }) => {
         {!open && <>
           {shown.every.length > 0 && <Section title="Every day"><Line title={shown.every.join(", ")} /></Section>}
           {nothing && <Empty>Nothing else in the next two weeks.</Empty>}
-          {shown.days.filter((day) => day.index > 0 || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family || day.where).map((day) => (
+          {days.filter((day) => day.index > 0 || day.ahead.length || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family || day.where).map((day) => (
             <Section key={day.date} title={[dayWord(day.date, today), `${dayWord(day.date, today) && day.index > 1 ? "" : `${weekdayOf(day.date)} `}${formatGameDateReadable(day.date, "D MMM")}`].filter(Boolean).join(" · ")}>
               {day.where && <Line title={day.away ? `Away: ${day.where}` : `In ${day.where}`} />}
               {day.votes.map((vote) => <VoteLine key={vote.id} vote={vote} when={vote.won ? "" : "Vote"} />)}
-              {day.birthdays.map((entry) => <Line key={entry.name} tone="#fbbf24" title={`${entry.name}'s birthday`} sub={entry.turns === null ? "" : `Turns ${entry.turns}`} />)}
+              {day.birthdays.map((entry) => <Line key={entry.name} tone="#fbbf24" title={<><Link to={{ kind: "person", name: entry.name }}>{entry.name}</Link>{"'s birthday"}</>} sub={entry.turns === null ? "" : `Turns ${entry.turns}`} />)}
               {day.family?.map((entry) => <Line key={entry.title} tone="#f9a8d4" title={entry.title} sub={entry.sub} />)}
+              {day.ahead.map((row, at) => <Line key={`${row.kind}${row.what}${at}`} tone="#d6a54b" title={<Said row={row} />} />)}
               {day.items.map((item) => <Line key={item.id || item.what} title={item.what} sub={[item.where, item.with && `with ${item.with}`].filter(Boolean).join(" · ")} />)}
               {day.plans.map((plan) => <Line key={plan.id} tone={plan.kind === "date" ? "#f9a8d4" : "#60a5fa"} when={plan.time ? timeLabel(plan.time) : whenInDay(plan)} title={plan.what} sub={[plan.where, plan.with && `with ${plan.with}`, plan.status === "planned" ? "" : plan.status].filter(Boolean).join(" · ")} onClick={plan.status === "planned" ? () => setOpen(plan) : null} />)}
             </Section>
           ))}
-          {shown.later.length > 0 && <Section title="Votes coming up">{shown.later.map((vote) => <VoteLine key={vote.id} vote={vote} when={formatGameDateReadable(vote.date, "D MMM")} />)}</Section>}
+          {later.length > 0 && <Section title="After that">{later.slice(0, more ? later.length : LATER_FEW).map((row, at) => <Line key={`${row.kind}${row.date}${row.what}${at}`} tone={row.kind === "vote" ? VOTE_TONE : "transparent"} when={formatGameDateReadable(row.date, row.date.slice(0, -6) === today.slice(0, -6) ? "D MMM" : "D MMM YYYY")} title={<Said row={row} />} />)}
+            {later.length > LATER_FEW && <div style={{ padding: "0.6rem 0.95rem" }}><Act quiet onClick={() => setMore(!more)}>{more ? "Show fewer" : `Show all ${later.length}`}</Act></div>}</Section>}
         </>}
       </Scroll>
     </>
