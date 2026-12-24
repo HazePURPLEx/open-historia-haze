@@ -11,7 +11,7 @@
 
 import { normalizeBet } from "./sizeBets.js";
 import { openerOf } from "./sceneOpeners.js";
-import { NIGHT_PACES, closenessOf, howOf, paceOf } from "./nightSums.js";
+import { NIGHT_PACES, closenessOf, howOf, paceOf, turnedDown } from "./nightSums.js";
 import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
@@ -480,7 +480,7 @@ export const runOfScene = (scene) => {
   const counted = sceneCounts(s);
   // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), bets: s.beats.map((beat) => beat.bet).filter(Boolean), closeness: s.closeness, pace: s.pace, position: s.position, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), agreed: s.beats.filter((beat) => !turnedDown(beat)).map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), bets: s.beats.map((beat) => beat.bet).filter(Boolean), closeness: s.closeness, pace: s.pace, position: s.position, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
 // The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
