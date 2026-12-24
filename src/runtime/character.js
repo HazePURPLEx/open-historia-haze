@@ -293,6 +293,8 @@ const normalizePossession = (raw, categories) => {
 // its own percent a year where it differs from the scenario's; `let` the rent a year he is paid for it, `tenant`; a
 // mortgage's `owed`, `rate` (a year), `years` left, `payment` (a month, worked out from those) and `arrears` (months
 // behind); `features` what work done on it added. Only what is set is kept.
+// How many months behind, as it is said.
+export const monthsBehind = (item) => Math.max(0.1, Math.round((Number(item?.arrears) || 0) * 10) / 10);
 const percentOf = (value, low, high) => {
   const number = Number(String(value ?? "").replace(/[%\s,]/g, ""));
   return value === undefined || value === null || value === "" || !Number.isFinite(number) ? null : Math.max(low, Math.min(high, number));
@@ -329,7 +331,7 @@ const propertyFields = (raw) => {
     ...(amount(raw.boughtFor) ? { boughtFor: amount(raw.boughtFor) } : {}),
     ...(growth !== null ? { growth } : {}),
     ...(rent ? { let: rent, ...(oneLine(raw.tenant, 100) ? { tenant: oneLine(raw.tenant, 100) } : {}) } : {}),
-    ...(owed ? { owed, rate, years, payment, ...(Number(raw.arrears) > 0 ? { arrears: Math.round(Number(raw.arrears) * 10) / 10 } : {}) } : {}),
+    ...(owed ? { owed, rate, years, payment, ...(Number(raw.arrears) > 0 ? { arrears: Math.round(Number(raw.arrears) * 1000) / 1000 } : {}) } : {}),
     ...(features.length ? { features } : {}),
     // A business of his based here ("add business properties or a head office in the properties tab which you can
     // label a HQ or a cafe", HazePURPLEx, 2026-12-16): who uses it (a company or a venture, by name), as what, and the
@@ -990,8 +992,9 @@ const settleProperties = (character, { days, to, left }) => {
         if (made) lines.push({ text: `Mortgage on ${item.name}, ${days} days${made < due ? " (not all of it: his money ran out)" : ""}`, amount: -made });
       }
       const owed = owedAfter(item.owed, item.rate, days, made);
+      // (Years and months behind to a day's worth: to the hundredth and the tenth, a single day's skip rounded both away, and he was never behind.)
       if (owed <= 1) Object.assign(next, { owed: 0, rate: undefined, years: undefined, payment: undefined, arrears: undefined });
-      else Object.assign(next, { owed, years: Math.max(0, Math.round((item.years - days / 365) * 100) / 100), arrears: due > made ? Math.round(((due - made) / item.payment) * 10) / 10 : undefined });
+      else Object.assign(next, { owed, years: Math.max(0, Math.round((item.years - days / 365) * 1e5) / 1e5), arrears: due > made ? Math.round(((due - made) / item.payment) * 1000) / 1000 : undefined });
     }
     if (isProperty(item) && item.value > 0) {
       const value = grownValue(item.value, item.growth ?? scenarioGrowth, days);
@@ -2289,7 +2292,7 @@ const propertyText = (c, item) => {
     item.home ? "his home" : "",
     item.home && item.homeKind ? `what it is: ${HOME_KINDS[item.homeKind].label.toLowerCase().replace("your own", "his own")}` : "",
     item.value && item.boughtFor && item.boughtFor !== item.value ? `bought for ${money(item.boughtFor)}, worth ${money(item.value)} now` : "",
-    item.owed ? `mortgage: ${money(item.owed)} owed, ${money(item.payment)} a month (paid by the game)${item.arrears ? `, ${item.arrears} months behind` : ""}` : "",
+    item.owed ? `mortgage: ${money(item.owed)} owed, ${money(item.payment)} a month (paid by the game)${item.arrears ? `, ${monthsBehind(item)} months behind` : ""}` : "",
     item.usedBy ? `${item.use || "premises"} of ${item.usedBy}${premisesPayerOf(c, item) ? ` (its upkeep${item.let ? " and its rent to him" : ""} paid from ${premisesPayerOf(c, item).name}'s account)` : ""}` : "",
     item.let ? `let${item.usedBy ? ` to ${item.usedBy}` : item.tenant ? ` to ${item.tenant}` : ""} for ${money(item.let)} a year (paid in by the game)` : "",
     item.features?.length ? `has ${item.features.join(", ")}` : "",
@@ -2343,7 +2346,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   // Where he lives, and with whom (runtime/property.js), and a mortgage he is behind on, for the story to bring to him.
   const home = items.find((item) => item.home);
   if (home) lines.push(`He lives at ${home.name}${home.location ? `, ${home.location}` : ""}${home.residents ? `, with ${home.residents}` : ""}.`);
-  for (const item of items.filter((entry) => entry.arrears >= 3)) lines.push(`Behind on the mortgage of ${item.name}: ${item.arrears} months unpaid. The lender is chasing it, and at this point can move to take the property back.`);
+  for (const item of items.filter((entry) => entry.arrears && monthsBehind(entry) >= 3)) lines.push(`Behind on the mortgage of ${item.name}: ${monthsBehind(item)} months unpaid. The lender is chasing it, and at this point can move to take the property back.`);
   // (The time skip's too: it was never told what he looks like, so no event of his days ever showed it. HazePURPLEx,
   // 2026-12-16.)
   if (c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);

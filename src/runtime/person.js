@@ -436,7 +436,7 @@ export const homeSentence = (world, name) => {
 };
 
 // A time skip's drift of his stats (driftOf), from `from` to `to`, before the skip's own lines move them:
-// { world, notes }. `unpaid`: his bills went unpaid this period (character.js settleCharacterPeriod).
+// { world, notes }. `unpaid`: how much of what he owed this period went unpaid, 0 to 1, or true for all of it (character.js settleCharacterPeriod).
 // The drift runs from the day it last moved the stat (`driftFrom`, kept on his person): a whole-number stat drifting
 // 2 a month never moved in weekly skips, each step rounding back to where it was (HazePURPLEx, 2026-12-15: Public
 // profile never fell). Its days add up until they make a whole step.
@@ -448,6 +448,9 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
   const values = { ...person.values };
   const driftFrom = {};
   const driftFraction = {};
+  // What unpaid bills do is so much a month as well (8, in his scenario): every skip added the whole of it, so a week of single days with nothing in
+  // the bank was worth half a year of them. Less than a step of the stat waits in `owed`, as what a discovery adds does.
+  const months = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) / 30 : 1, owed = { ...person.owed };
   const notes = [];
   for (const [key, rule] of Object.entries(person.drift)) {
     const stat = person.stats.find((row) => row.key === key);
@@ -473,15 +476,21 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
         if (remaining - whole > 1e-9) driftFraction[key] = remaining - whole;
       }
     }
-    if (unpaid && rule.unpaid > 0) now += withPowerEffects(world?.character, stat, rule.unpaid);
+    if (unpaid && rule.unpaid > 0) {
+      const unit = 10 ** -(Number.isInteger(stat.decimals) ? stat.decimals : 2);
+      const all = withPowerEffects(world?.character, stat, rule.unpaid * months * Math.min(1, Number(unpaid))) + (owed[key] || 0), whole = Math.floor(all / unit + 1e-9) * unit;
+      now += whole;
+      owed[key] = Math.round((all - whole) * 10000) / 10000;
+    }
     now = held(stat, now);
     if (!Number.isFinite(now) || now === was) continue;
     values[key] = now;
     notes.push(`${stat.label || key} ${was} → ${now}${unpaid && rule.unpaid > 0 ? " (bills unpaid)" : ""}`);
   }
-  const { driftFrom: _old, driftFraction: _fraction, ...rest } = world.person;
+  const { driftFrom: _old, driftFraction: _fraction, owed: hadOwed, ...rest } = world.person;
   const carried = Object.keys(driftFrom).length ? { driftFrom } : {};
   if (Object.keys(driftFraction).length) carried.driftFraction = driftFraction;
-  if (!notes.length && !Object.keys(carried).length && !Object.keys(kept).length && !_fraction) return { world, notes };
+  for (const [key, part] of Object.entries(owed)) if (part) (carried.owed ??= {})[key] = part;
+  if (!notes.length && !Object.keys(driftFrom).length && !Object.keys(driftFraction).length && !Object.keys(kept).length && !_fraction && JSON.stringify(carried.owed ?? {}) === JSON.stringify(hadOwed ?? {})) return { world, notes };
   return { world: { ...world, person: { ...rest, ...carried, values: { ...(world.person.values || {}), ...values } } }, notes };
 };
