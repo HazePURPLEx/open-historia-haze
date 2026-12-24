@@ -125,12 +125,12 @@ export class Tie {
     for (let i = 0; i < this.n; i++) {
       let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
       for (let j = this.start[i]; j < this.start[i + 1]; j++) { const p = this.ix[j] * 3, w = this.we[j]; x += B[p] * w; y += B[p + 1] * w; z += B[p + 2] * w; a += N[p] * w; b += N[p + 1] * w; c += N[p + 2] * w; }
-      const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.018 + .42 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, (nor[o + 2] + .25) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
+      const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.018 + .34 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, (nor[o + 2] + .25) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
       out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
     }
     // evened out over the cloth, so that pleats lie side by side and never through each other
     const sum = new Float32Array(this.n * 4), many = new Uint16Array(this.n);
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 22; k++) {
       sum.fill(0); many.fill(0);
       for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const p = tri[t + e], q = tri[t + (e + 1) % 3]; for (let c = 0; c < 3; c++) sum[p * 4 + c] += out[q * 4 + c]; many[p]++; }
       for (let i = 0; i < this.n; i++) if (many[i]) for (let c = 0; c < 3; c++) out[i * 4 + c] = out[i * 4 + c] * .4 + sum[i * 4 + c] / many[i] * .6;

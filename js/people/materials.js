@@ -110,11 +110,11 @@ export const clothMaterial = (map, weave, lap) => {
       { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
-        c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); fuzzC = c;
+        c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); c *= gl_FrontFacing ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(rough, .4, isHard);",
     normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); }`,
-    ao: AO("mix(.30, 1., pow(cM.b, .8))") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
+    ao: AO("max(mix(.30, 1., pow(cM.b, .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
   }, u, lap ? "skirt" : "cloth");
 };
@@ -133,6 +133,9 @@ export const hairMaterial = (strips) => {
   }, u, "hair");
   return m;
 };
+
+export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, {}, {}, still ? "metal-still" : "metal", { still });
+export const glassMaterial = () => new MeshStandardMaterial({ color: "#dfe8ee", roughness: .04, metalness: 0, transparent: true, opacity: .10, depthWrite: false });
 
 export const eyeMaterial = () => {
   const u = { iris: { value: new Color("#5f3a1e") }, look: { value: new Vector2() } };
