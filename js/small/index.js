@@ -1,7 +1,7 @@
 // THE SMALL SCENES: little moving pictures of the two of them, close and quiet, for the side of the game's scene screen.
 //   const small = await openSmall(canvas, { base, people: { him: { shape, look }, her: … }, hand }) ; await small.show("above-him") ; small.dispose()
 import * as THREE from "three"; import { createStage } from "../stage/stage.js"; import { createCovers } from "../stage/covers.js"; import { loadPeople } from "../people/people.js"; import { createCrew } from "../crew.js"; import { blankPose } from "../move/pose.js";
-import { WHO, alive, quiet } from "./kit.js"; import { LYING } from "./lying.js"; import { MOODS } from "./moods.js"; import { SITTING } from "./sitting.js";
+import { mendAll } from "../parts/parts.js"; import { WHO, alive, quiet } from "./kit.js"; import { LYING } from "./lying.js"; import { MOODS } from "./moods.js"; import { SITTING } from "./sitting.js";
 export const SMALL = [...LYING, ...SITTING, ...MOODS];
 const BED = { x: 0, z: -1.34, half: .93, foot: -.27, top: .585, throw: .035 }, ABED = { him: { top: "none", bottom: "none", shoes: "none" }, her: { top: "none", bottom: "none", onepiece: "none", shoes: "none", under: "bra" } };
 export const openSmall = async (canvas, { base = "assets/", people: first = {}, quality = "auto", still = false, hand = false } = {}) => {
@@ -17,7 +17,7 @@ export const openSmall = async (canvas, { base = "assets/", people: first = {}, 
     people(next) { people = next || {}; shape(); },
     async show(key) {
       const next = SMALL.find((s) => s.key === key); if (!next || gone) return false; const mine = ++turn; scene?.end?.({ stage, scene: stage.scene, THREE }); stage.setPlace(next.place || "bedroom"); stage.renderer.toneMappingExposure = bright * (next.light ?? .8);
-      if (!next.empty) { await Promise.all(WHO.map((w) => { const look = people[w]?.look || {}, wear = next.wear?.[w] || (next.covers ? ABED[w] : null); return c.people[w].setLook(wear ? { ...look, wear: { ...look.wear, ...wear } } : look); })); if (mine !== turn || gone) return false; const p = blankPose(); p.both = { x: 0, z: 0, yaw: 0 }; next.pose(p, { WHO }); c.mover.stop?.(); c.mover.pose(p); }
+      if (!next.empty) { await Promise.all(WHO.map((w) => { const look = people[w]?.look || {}, wear = next.wear?.[w] || (next.covers ? ABED[w] : null); return c.people[w].setLook(wear ? { ...look, wear: { ...look.wear, ...wear } } : look); })); if (mine !== turn || gone) return false; for (const w of WHO) { c.extras[w].set(mendAll(people[w]?.look?.extras)); c.pieces.set(w, people[w]?.look?.pieces); } const p = blankPose(); p.both = { x: 0, z: 0, yaw: 0 }; next.pose(p, { WHO }); c.mover.stop?.(); c.mover.pose(p); }
       scene = next; t = 0; for (const w of WHO) c.people[w].root.visible = !next.empty; covers?.dispose(); covers = null; if (!next.empty) { move = alive(c.people, next.move || quiet()); move(0); near(); if (next.covers) { covers = createCovers({ people: [c.people.him, c.people.her], bed: BED, normalMap: map, ...next.covers }); stage.scene.add(covers.mesh); covers.settle(next.covers.times || 200); } }
       next.start?.({ stage, scene: stage.scene, THREE, people: c.people }); stage.lookAt(...next.view); stage.snap(); step(1 / 60); return true;
     },
