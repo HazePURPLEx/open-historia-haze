@@ -18,7 +18,8 @@ Between the line that said a woman was pregnant and the day the child was born, 
 - **The game begins one only as he has let it,** from a night's own record: protection as set on the scene screen, whether he finished, birth control as set on the same page, and where she is in her month (by her name, steady; about six days in it). Nothing for a woman whose age is not known to be 18 or over, or is over 50. He hears of it when she tells him: about seven weeks where they are together, up to sixteen where she has a partner. Until then it is on no screen and in nothing the AI is sent.
 - **What the story writes counts as it did.** If the story or he says a pregnancy has ended, it is taken off and nothing is said. The game never ends one.
 - **It costs him nothing** but what he offers to pay. A husband who finds out changes nothing in the affair, and a family the Architect is building holds unless he says the child is his.
-- **Under 18:** nothing is lived of a mother any record says was under 18. His children are never in anything but family life; the game's gates are as they were.
+- **Ages:** nothing is lived of a mother unless the game knows she was 18 or over when it began, by the scene's own check on every record she is on: not of one under 18, nor of one whose age nobody has written down. Her pregnancy stays as it was put and is born as one always was; where only her age is missing, the page asks for it. A child from before this is lived where its mother's card has when she was born. His children are never in anything but family life, at any age and under whatever name a card has them.
+- **Whoever has died or gone:** a partner the story has parted from her, or whose card says he has died, works nothing out and does nothing. Nothing is made up of a mother or a child who has died; a baby whose mother has is still born on its day, as it always was.
 
 ## What is kept
 `life` on a pregnancy, carried on to the child (`src/runtime/expectingRecords.js` lists its fields); `expecting` (nobody told yet), `settings.begins`, `came` on a scene's night, `control` on a profile, and `own` and `told` on a chronicle line the game wrote. All optional and bounded. The game's own lines on the chronicle are at most 200, fewer where his need the room. The work is in `src/runtime/expecting.js`; `gameplay.js` calls `settleExpecting` where it called `birthsDue`, and `withNightCame` as a scene ends. A screen shows it with `<Expecting />`, or `<Expecting mother={name} />` for one woman.
@@ -37,7 +38,8 @@ No calls, and no more words. The game's own lines are never sent. The same three
 Two things can add to it, as they always would: a second child is a second record (up to 116 with twins), and a child who used to stay unnamed now has a name. What the AI does learn, in that room, is whether it is a girl, a boy or twins once he knows, and what her husband knows.
 
 ## Checks
-- 14 tests of its own. About 2,000 made-up lives, each in one long skip and in random short ones with a button pressed on the way: all the same. A married woman followed from the night to the child at school in each of the five ways it can go, and every line read.
+- 19 tests of its own. About 2,000 made-up lives, each in one long skip and in random short ones with a button pressed on the way: all the same. A married woman followed from the night to the child at school in each of the five ways it can go, and every line read.
+- Then broken on purpose by another agent: some 700 households with deaths, the story's own changes and his buttons at random, every press undone, and each AI text measured against the trunk's.
 - **Old saves:** nine Fate scenarios and 1,500 made-up households read by the trunk's code and by this: identical, and the same children born on the same days.
 - **Not tried:** the running game. No build and no browser were allowed on this machine, so the panel was drawn to text only, and **there are no pictures**: look at it at phone width before it goes in. No real skip with an AI. In a skip of many years with daily arrangements the log keeps 2,000 nights, so nights past that are not looked at.
 - **From the chat:** a name ("call her Rose"), what her husband knows, and that it has ended are filed as before and followed here. The other buttons are only on the screens: teaching the Advisor them would send the AI more.
@@ -46,3 +48,4 @@ Two things can add to it, as they always would: a second child is a second recor
 1. It starts on **Never**. Should a new game start on "Only when I'm trying"?
 2. "On the pill" written in a woman's notes no longer decides by itself once he lets the game begin one: he sets birth control on the Bloodline page. Is that right?
 3. A husband who finds out may leave her, and then her affair has no partner on it. Is that what he wants, or should he always stay?
+4. If a woman dies while she is carrying his child, the baby is still born on its day. Should it be, or should the pregnancy end with her?

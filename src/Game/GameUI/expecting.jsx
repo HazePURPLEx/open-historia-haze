@@ -137,7 +137,7 @@ const Child = ({ entry, locked, busy, act }) => {
     <article style={card} data-oh-child="">
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
         <strong data-no-translate style={{ fontSize: "0.9rem" }}>{entry.name || `${entry.mother}'s child`}</strong>
-        {entry.age !== null && <span style={{ color: PINK, fontSize: "0.75rem", fontWeight: 700 }}>{entry.age === 0 ? "Under a year old" : <><span data-no-translate>{entry.age}</span> years old</>}</span>}
+        {entry.age !== null && <span style={{ color: PINK, fontSize: "0.75rem", fontWeight: 700 }}>{entry.age === 0 ? "Under a year old" : entry.age === 1 ? "A year old" : <><span data-no-translate>{entry.age}</span> years old</>}</span>}
         {entry.twin && <span style={soft}>A twin</span>}
       </div>
       {entry.born && <div style={soft}>Born <span data-no-translate>{[day(entry.born), entry.arrived].filter(Boolean).join(", ")}</span></div>}
@@ -201,6 +201,7 @@ export const Expecting = ({ mother = "" }) => {
       {!mother && !locked && <Begins shown={shown} busy={busy} write={write} />}
       {shown.mine && <div style={{ ...soft, marginBottom: "0.4rem" }}>Your own date of birth isn't on your Character screen yet.</div>}
       {shown.ages.map((name) => <div key={name} style={{ ...soft, marginBottom: "0.4rem" }}>{`How old is ${name}? It isn't on their page yet.`}</div>)}
+      {(shown.mine || shown.ages.length > 0) && <div style={{ ...soft, marginBottom: "0.6rem" }}>Once it's there, the weeks and the child's days are kept here.</div>}
       {shown.pregnancies.map((entry) => <Pregnancy key={entry.id} entry={entry} locked={locked} busy={busy} act={act} />)}
       {shown.children.map((entry) => <Child key={entry.id} entry={entry} locked={locked} busy={busy} act={act} />)}
     </div>
