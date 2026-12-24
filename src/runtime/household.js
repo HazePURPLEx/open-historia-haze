@@ -2742,6 +2742,11 @@ export const withRecord = (household, collection, record) => {
   if (at >= 0 && next[at].own && next[at].text !== h.chronicle[at].text) { const { own: _own, told: _told, ...his } = next[at]; next[at] = his; }
   return normalizeHousehold({ ...h, [collection]: next });
 };
+// One he wrote down with no dates at all is counted from the day he did: with none it stood still for ever, never told of and never born (B-104).
+export const withPregnanciesDated = (household, date) => {
+  const h = normalizeHousehold(household), undated = (row) => !row.due && !row.conceived;
+  return dateOf(date) && h.pregnancies.some(undated) ? { ...h, pregnancies: h.pregnancies.map((row) => (undated(row) ? { ...row, conceived: date, due: addGameDays(date, h.settings.pregnancyDays) || "" } : row)) } : household;
+};
 // The panel's own edits of a cult: its settings (its id, else a new one), taken off, and its members.
 export const withCult = (household, values) => {
   const h = normalizeHousehold(household);
