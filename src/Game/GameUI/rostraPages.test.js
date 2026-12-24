@@ -1,6 +1,7 @@
 /*! Open Historia — a person's page on Rostra says who they are now: tests. AGPL-3.0-or-later. */
 // Run: node --test src/Game/GameUI/rostraPages.test.js
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { createRequire } from "node:module";
@@ -20,4 +21,11 @@ test("a President who has lost is a former one on their page and in Explore; the
   assert.match(page, /\|Former President of the United States · United States\|/);
   assert.match(page, /\|Barack Obama, President of the United States\|/);
   assert.match(show("ProfileView", { now: undefined, person: { author: "Barack Obama", role: "", country: US } }), /\|President of the United States · United States\|/, "as it was where nobody says");
+});
+
+test("a name on a profile leads to their own page, a company's to the company, and Back is the same profile", () => {
+  const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8"), pages = read("./rostraPages.jsx"), phone = read("./phone.jsx");
+  assert.match(pages, /<Link to=\{\{ kind: "person", name: person\.author, country \}\}>/);
+  assert.match(pages, /account\.ven \? <Link to=\{\{ kind: "company", id: account\.ven, name: account\.name \}\}>/);
+  assert.match(phone, /<SocialPanel [^\n]*onReading=\{readingRostra\} startWith=\{openFor\.rostra \|\| ""\}/);
 });

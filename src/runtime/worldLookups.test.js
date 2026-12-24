@@ -187,3 +187,15 @@ test("an edit between two builds is seen by the second", () => {
   const after = buildBoundedPoliticalDecisionContextSet(world, options);
   assert.notEqual(after.text, before.text);
 });
+
+test("a read of another world inside one keeps its own answers, and the first's go on after it", () => {
+  const world = {}, other = {}, first = counter(), second = counter();
+  readingWorld(world, () => {
+    lookedUp(world, "q", first.work);
+    readingWorld(other, () => { lookedUp(other, "q", second.work); lookedUp(other, "q", second.work); });
+    lookedUp(world, "q", first.work);
+  });
+  assert.deepEqual([first.calls(), second.calls()], [1, 1]);
+  lookedUp(world, "q", first.work);
+  assert.equal(first.calls(), 2, "nothing is kept once it is over");
+});

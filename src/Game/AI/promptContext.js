@@ -11,6 +11,8 @@ import {
   normalizeActions,
   normalizeChats,
   normalizeEvents,
+  consolidatedHistoryOfWorld,
+  landsOfWorld,
   normalizeWorldState,
 } from "../../runtime/gameState.js";
 import { pointInGeometry } from "./placement.js";
@@ -159,7 +161,7 @@ export const resolveHelperValues = (
 // only moves this line.
 export const getUnconsolidatedEvents = (events, world) => {
   const normalizedEvents = normalizeEvents(events);
-  const last = normalizeWorldState(world).consolidatedHistory.at(-1);
+  const last = consolidatedHistoryOfWorld(world).at(-1);
   const throughEventId = last?.throughEventId;
   if (!throughEventId) return normalizedEvents;
 
@@ -1808,7 +1810,7 @@ export const buildPlayerPolityRegionsText = async (bundle, regionCatalog = null,
 // The polities the game knows count as countries beside those the map's rows
 // carry.
 export const promptRegionNamer = async (worldLike, catalog = null) => {
-  const world = normalizeWorldState(worldLike);
+  const world = landsOfWorld(worldLike);
   const rows = Array.isArray(catalog) && catalog.length ? catalog : await loadRegions();
   const countries = Object.entries(world.polityOverrides ?? {}).flatMap(([key, entry]) => [key, entry?.name]);
   return regionNamer(filterToRenderedRegions(rows, world), { countries });

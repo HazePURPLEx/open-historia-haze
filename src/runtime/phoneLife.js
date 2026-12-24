@@ -15,7 +15,7 @@ import { keepAYear } from "./units.js";
 import { familyDays } from "./expecting.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
-import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
+import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
 import { withDateSeen } from "./phoneGroups.js";
 import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
 import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
@@ -47,9 +47,7 @@ export const CALENDAR_DAYS = 14;
 // `votes`: what is voted on (votes.js voteDays): each on its day, and those after the fortnight in `later`.
 export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
   if (!isGameDate(today)) return { every: [], days: [], later: [] };
-  const week = [];
-  for (let from = 0; from < days; from += 7) week.push(...weekPlan(world, addGameDays(today, from)));
-  const span = week.slice(0, days);
+  const span = weeksPlan(world, today, Math.ceil(days / 7)).slice(0, days);
   const seen = new Map();
   for (const day of span) for (const item of day.items) if (item.kind !== "plan") seen.set(item.id, (seen.get(item.id) || 0) + 1);
   const daily = new Set([...seen].filter(([, count]) => count >= span.filter((day) => !day.away).length && count > 1).map(([id]) => id));

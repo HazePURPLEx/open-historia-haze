@@ -11,7 +11,7 @@
 //   (settleWarLedger)
 // - suitable for the Stats -> Current Conflicts panel
 
-import { normalizeEvents, normalizeWorldState } from "../../runtime/gameState.js";
+import { normalizeEvents, normalizeWorldState, warsOfWorld } from "../../runtime/gameState.js";
 import { compareGameDates, parseGameDate } from "../../runtime/gameDates.js";
 import {
   LIVE_WAR_STATUSES,
@@ -73,7 +73,7 @@ const normalizeWar = (entry) => normalizeWarRecord(entry);
 // Every war the world holds: none of them cut (the ledger used to read only
 // its first 64, the world's own normalizer kept another 64, and which ones
 // survived hung on how each had sorted the list).
-const normalizedWars = (world) => normalizeArray(normalizeWorldState(world)?.wars).map(normalizeWar).filter(Boolean);
+const normalizedWars = (world) => normalizeArray(warsOfWorld(world)).map(normalizeWar).filter(Boolean);
 
 // Round-Zero baseline construction is intentionally separate from normal-turn
 // lifecycle verbs. The caller owns identity resolution; this helper owns the

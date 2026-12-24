@@ -13,7 +13,8 @@
 // Flat colours only, as everywhere in the game's UI: a scroll's rolls and a
 // tablet's carving are drawn with edges and shadows, never a gradient.
 
-const SANS = "sans-serif";
+// The phone's is the face of every screen (the one look: window/window.css).
+const PHONE = "Figtree, Inter, system-ui, sans-serif";
 const SERIF = "Georgia, 'Times New Roman', serif";
 
 export const ROSTRA_LOOK_VARS = Object.freeze({
@@ -24,8 +25,8 @@ export const ROSTRA_LOOK_VARS = Object.freeze({
     "--rs-accent-bar": "rgba(43,193,243,0.28)",
     "--rs-on-accent": "#06171d",
     "--rs-ink": "#f4f4f5",
-    "--rs-ink-soft": "rgba(244,244,245,0.62)",
-    "--rs-ink-faint": "rgba(244,244,245,0.38)",
+    "--rs-ink-soft": "rgba(244,244,245,0.78)",
+    "--rs-ink-faint": "rgba(244,244,245,0.6)",
     "--rs-line": "rgba(255,255,255,0.08)",
     "--rs-edge": "rgba(255,255,255,0.12)",
     "--rs-wash": "rgba(255,255,255,0.06)",
@@ -33,9 +34,9 @@ export const ROSTRA_LOOK_VARS = Object.freeze({
     "--rs-avatar": "#2a2a2f",
     "--rs-screen": "#0b0b0d",
     "--rs-warn": "rgba(253,186,116,0.95)",
-    "--rs-font": SANS,
-    "--rs-title-font": SANS,
-    "--rs-name-font": SANS,
+    "--rs-font": PHONE,
+    "--rs-title-font": PHONE,
+    "--rs-name-font": PHONE,
     "--rs-carve": "none",
   }),
   // A broadsheet: black ink on newsprint, an ink-red for what can be pressed.

@@ -1,6 +1,7 @@
 /*! Open Historia — what the Power screen shows © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The world as each tab wants it (docs/integration/politics-rework/plan.md, "The Power screen, as code"). Nothing here is sent to the
 // AI or saved, and a tab with nothing behind it is not there. Pure.
+import { readingWorld } from "../../../runtime/worldLookups.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../../../runtime/gameDates.js";
 import { gripOf, listens } from "../../../runtime/grip.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
@@ -18,7 +19,9 @@ const electionOf = (world, place, { date, beats }) => {
   return !dated || (days !== null && days <= 0) ? null : { days: days > FAR ? null : days, when };
 };
 
-export const powerView = (world, place, { date = "", beats = [], player = "" } = {}) => {
+// (Whom everybody listens to, who leads what and how each vote stands go by the same index of every country: one for the whole of it.)
+export const powerView = (world, place, options) => readingWorld(world, () => viewOf(world, place, options));
+const viewOf = (world, place, { date = "", beats = [], player = "" } = {}) => {
   const home = clean(world?.person?.home), leader = leaderOf(world, place).name, people = peopleInPower(world, place, { date, beats }).map((one) => ({ ...one, leads: samePerson(one.name, leader) })), grip = gripOf(world, place, { date, beats, player, people });
   const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), election = cards.some((vote) => vote.kind === "country" && !vote.won) ? null : electionOf(world, place, { date, beats });
   const all = votesOf(world, beats).filter((vote) => vote.country === place);

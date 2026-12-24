@@ -17,6 +17,7 @@
 //   { id, race: { kind, country, place, town, party, who, him, title, date, begun, sides, government, president, own, left, then }, pushes, result }
 // `own`: a party of his own, his from the day he founded it. `left`: the day he gave the seat up. An election is saved only once it is
 // touched or over; until then it is read from the record. What he holds is what he won and hasn't left: seatsOf. Pure.
+import { readingWorld } from "./worldLookups.js";
 import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { electionObligationOf } from "./electionSchedule.js";
 import { gripOf } from "./grip.js";
@@ -54,7 +55,7 @@ const SEATS = Object.freeze({
 const seatWords = (country, kind) => (kind === "council" ? ["Councillor", "the council"] : SEATS[country]?.parliament || ["Member of parliament", "parliament"]);
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const clean = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const clean = (value, most = 120) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 const fold = (value) => clean(value).toLowerCase();
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const between = (value, least, most) => Math.max(least, Math.min(most, value));
@@ -492,7 +493,7 @@ export const ledBy = (world, country, name) => {
   return { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...byPolity, [key]: { ...actor, ...swapped(actor, ["leader"]), government: { ...actor.government, ...swapped(actor.government, ["headOfState", "headOfGovernment"]) } } } } };
 };
 const withGovernment = (world, country, change) => {
-  const byPolity = world?.politicalActors?.byPolity || {}, key = Object.keys(byPolity).find((name) => name === country || countryNow(world, name) === country);
+  const byPolity = world?.politicalActors?.byPolity || {}, key = readingWorld(world, () => Object.keys(byPolity).find((name) => name === country || countryNow(world, name) === country));
   return key ? { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...byPolity, [key]: { ...byPolity[key], government: { ...byPolity[key].government, ...change } } } } } : world;
 };
 // The next election of a country, put on a day. One he has had a hand in goes to that day with what he did for it (where it is one of those

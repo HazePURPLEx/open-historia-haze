@@ -68,7 +68,7 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   orderRanks: "Bud, Bloom, Rose",
 });
 
-const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
+const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]{2,}|\t/g, " ").trim().slice(0, most).trim();
 const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
 // Cut at a clause or a word, never mid-word (a contact's status "…Tuesdays at he", the Oxford game, 2026-12-14).
 const fitOneLine = (value, most) => {
@@ -95,7 +95,7 @@ export const foldName = (value) => {
 };
 const count = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.min(1e6, Math.trunc(Number(value))) : 0);
 const yes = (value) => /^(y|yes|true|1|secret)$/i.test(oneLine(value, 10));
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const list = (value) => (Array.isArray(value) ? value : []);
 const idOf = (prefix, taken, seed) => {
   let index = 1;

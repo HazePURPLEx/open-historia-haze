@@ -960,3 +960,19 @@ test("one thing told as money spent and as a purchase with its price is paid for
   assert.equal(fortuneOf(cash.world, P), 25000);
   assert.equal(cash.world.character.cash, 0);
 });
+
+test("the year of his course goes up on the day he began it, once a year and never twice", async () => {
+  const { settleCharacterPeriod } = await import("./character.js");
+  const law = { name: "University of Manchester", kind: "university", subject: "Law", year: "1", started: "2016-09-19", ends: "2019-06-30", status: "attending" };
+  const yearAfter = (study, from, to) => settleCharacterPeriod({ character: { studies: [study] } }, "Zandar", from, to).world.character.studies[0].year;
+  assert.equal(yearAfter(law, "2016-09-01", "2017-09-18"), "1");
+  assert.equal(yearAfter(law, "2017-09-18", "2017-09-19"), "2");
+  assert.equal(yearAfter({ ...law, year: "2" }, "2017-10-01", "2018-09-01"), "2", "nothing between");
+  assert.equal(yearAfter({ ...law, year: "2" }, "2017-09-01", "2017-10-01"), "2", "the story had said so in June");
+  assert.equal(yearAfter(law, "2016-10-01", "2018-10-01"), "3", "a skip of two years");
+  assert.equal(yearAfter(law, "2018-09-01", "2018-10-01"), "2", "a year at a time, where he was left behind");
+  assert.equal(yearAfter({ ...law, kind: "school", year: "9", started: "2011-09-05" }, "2016-09-01", "2016-10-01"), "9");
+  assert.equal(yearAfter({ ...law, year: "Masters" }, "2017-09-01", "2017-10-01"), "Masters");
+  assert.equal(yearAfter({ ...law, status: "dropped out" }, "2017-09-01", "2017-10-01"), "1");
+  assert.equal(settleCharacterPeriod({ character: { studies: [law] } }, "Zandar", "2019-06-01", "2019-07-01").world.character.studies[0].status, "finished");
+});

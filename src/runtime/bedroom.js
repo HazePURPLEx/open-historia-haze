@@ -25,9 +25,9 @@ const VOICE_FIELD_MOST = Object.freeze({ name: 60, is: 300, hears: 200, lines: 2
 const PRACTICE_FIELD_MOST = Object.freeze({ name: 60, does: 600, counts: 30, label: 40 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const oneLine = (value, most) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most).trim();
 // Long text keeps its paragraphs and lists: only runs of spaces and of blank lines are closed up.
-const block = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
+const block = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]{2,}|\t/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 120).toLowerCase();
 const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(value, 10));
 const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40);
