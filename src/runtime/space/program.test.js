@@ -129,3 +129,8 @@ test("a laboratory on Mars makes research quicker from the day it opens, however
   const go = (start, step) => { let at = DAY, next = start; const end = addGameDays(DAY, 72); while (at < end) { const to = addGameDays(at, step); next = settleResearch(next, HIM, at, to).world; next = settleSpace(next, HIM, at, to).world; at = to; } return normalizeScience(next.science).research[0].progress; };
   const [whole, weeks] = [72, 6].map((step) => go(begin(lab), step)); assert.ok(Math.abs(whole - weeks) < 0.2, `${whole} and ${weeks}`); assert.ok(whole > go(begin(undefined), 72) + 0.3);
 });
+test("a satellite that watches shows how strong an army really is, and nothing without one", async () => {
+  const { seenFromAbove, seenSaid } = await import("./seen.js"), bare = { ...world(), forces: { Libya: { size: 49.08, quality: 25, reach: 3, condition: 47.2, called: 22.5 } } };
+  assert.equal(seenFromAbove(bare, "Libya", DAY), null); const up = ok(withSatellites(bare, HIM, { job: "watch" }, when));
+  assert.equal(seenSaid(seenFromAbove(up, "Libya", DAY)), "49,100 soldiers and 22,500 called up, 25 out of 100 for skill and weapons, 47% fresh."); assert.equal(seenFromAbove(up, "", DAY), null); assert.ok(seenFromAbove(up, "France", DAY).soldiers);
+});

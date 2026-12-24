@@ -6,10 +6,11 @@
 import React, { useMemo, useState } from "react";
 import { warCards } from "../../../runtime/warsTold.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { seenFromAbove, seenSaid } from "../../../runtime/space/seen.js";
 import "../politics/politics.css";
 import "./country.css";
 
-function War({ war, open, onToggle, part }) {
+function War({ war, open, onToggle, part, above }) {
   return <article className="ohc-card" data-oh-war={war.id}>
     <button type="button" className="war-name" aria-expanded={open} onClick={onToggle}>
       <b data-no-translate>{war.title}</b><span data-no-translate>{formatGameDateReadable(war.since, "MMMM YYYY") || war.since}</span>
@@ -21,6 +22,7 @@ function War({ war, open, onToggle, part }) {
       {war.why.length > 0 && <div><small>What tips it</small>{war.why.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
       {war.friends.length > 0 && <div><small>Who came in</small>{war.friends.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
       {war.armies.length > 0 && <div><small>Their armies</small>{war.armies.map((army) => <p key={army.who}><b data-no-translate>{army.who}</b> <span data-no-translate>{army.text}</span></p>)}</div>}
+      {above.length > 0 && <div><small>From your satellites</small>{above.map(({ who, said }) => <p key={who}><b data-no-translate>{who}</b> <span data-no-translate>{said}</span></p>)}</div>}
       {war.news.length > 0 && <div><small>What happened</small>{war.news.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
     </>}
   </article>;
@@ -33,7 +35,7 @@ export function WarsTab({ world, part = null, own = null }) {
   if (!cards.length) return <div className="oh-country">{own}<p>No war is being fought. When one is, you'll see here who is winning and why.</p></div>;
   return <div className="oh-country">
     {own}
-    {cards.map((war) => { const open = turned[war.id] ?? war.open; return <War key={war.id} war={war} open={open} part={part} onToggle={() => setTurned((was) => ({ ...was, [war.id]: !open }))} />; })}
+    {cards.map((war) => { const open = turned[war.id] ?? war.open; return <War key={war.id} war={war} open={open} part={part} above={war.armies.filter(({ who }) => world?.forces?.[who]).map(({ who }) => ({ who, said: seenSaid(seenFromAbove(world, who)) })).filter(({ said }) => said)} onToggle={() => setTurned((was) => ({ ...was, [war.id]: !open }))} />; })}
     <p>Wars play out by themselves as time passes. To change one, write an Action: what you write is what happens, and the war goes on from there.</p>
   </div>;
 }

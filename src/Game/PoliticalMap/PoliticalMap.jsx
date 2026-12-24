@@ -37,6 +37,7 @@ import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
+import { FromAbove } from "./FromAbove.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
 import { WarBox } from "./WarBox.jsx";
 import { partsOf } from "../../runtime/hisPart.js";
@@ -307,6 +308,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
+        {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
         {pick && !watch && <SpendHere key={pick} world={world} id={pick} date={date} player={player} round={round} />}
         {pick && !watch && <RobotsHere key={`robots:${pick}`} world={world} id={pick} here={(view.his || []).filter((one) => one.kind === "robot").map((one) => one.name)} date={date} player={player} round={round} />}
         {pick && !watch && elects(world, land) && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: "standing", stand: view.name })}>Stand here</button>}

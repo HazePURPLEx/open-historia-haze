@@ -53,6 +53,37 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space (runtime/space/, Game/Space/; docs/integration/space/README.md), and when launches are played (Map/strikeQueue.js).
+  {
+    id: "2026-12-space",
+    kind: "major",
+    date: "2026-12-24",
+    banners: [
+      {
+        theme: "planets",
+        scene: "launch",
+        title: "Space is yours to go into",
+        lead: "Press Space on the map's bar. Put up satellites that do real work, fly your own rockets, and watch each launch go up from your own site.",
+        sections: [
+          { heading: "Satellites that work", icon: "eye", items: ["Internet brings in money every month. Phones make your companies grow faster, and weather makes them cost less.", "Watching makes your soldiers fight better, and shows how strong any country's army really is."] },
+          { heading: "Launches you can see", icon: "star", items: ["A launch plays once, from the right place, when you can see it. The map goes there first.", "What it carried stays up: it passes over the map, and goes round the Earth on the Space screen.", "Satellites sent up from a site opened the same week are no longer lost."] },
+          { heading: "The way up", icon: "gear", items: ["Hire a place on somebody's rocket today. Research Rocketry for your own, and Reusable Rockets to carry other people's things for money."] },
+        ],
+      },
+      {
+        theme: "planets",
+        scene: "journeys",
+        title: "Go to the planets",
+        lead: "Every planet stands where it really is on your day. Press one, and send a craft or people there.",
+        sections: [
+          { heading: "Real journeys", icon: "map", items: ["A rocket to Mars waits for the planets to line up, then takes eight months. Better engines leave sooner and get there faster.", "Your ships are on their way as the days pass. Each finds something, and can come home."] },
+          { heading: "Places to live", icon: "people", items: ["Build a station, a Moon base or a town on Mars. Add homes, a farm, an ice mine, a laboratory.", "Moon bases and satellites from your Actions are there too, and you can put them to work."] },
+          { heading: "Also", icon: "note", items: ["Fireworks when a vote or a war goes your way, and parachutes when your soldiers go into a country.", "The Moon and Mars maps are inside Space, under See the ground there."] },
+        ],
+        button: "Go up",
+      },
+    ],
+  },
   // What his discoveries do in play (runtime/techAtWork.js; docs/integration/science-that-counts/README.md).
   {
     id: "2026-12-science-that-counts",

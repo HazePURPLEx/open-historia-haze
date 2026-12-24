@@ -14,6 +14,7 @@ import {
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
 } from "../../runtime/science.js";
 import { techDoes, techTold } from "../../runtime/techAtWork.js";
+import { openSpace } from "../Space/openSpace.js";
 import { hasFigures } from "../../runtime/countryParts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -119,8 +120,8 @@ const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) =>
 
 // What a technology does in play for the one person whose life it is (runtime/techAtWork.js).
 const TechDoes = ({ science, tech }) => {
-  const { label, does, own } = techDoes(science, tech);
-  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}</span></span>;
+  const { label, does, own, opens } = techDoes(science, tech);
+  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}{opens ? ` ${opens}` : ""}</span></span>;
 };
 
 const RecordList = ({ collection, records, science, locked, busy, write, empty, extra = null, adds = true }) => {
@@ -313,6 +314,8 @@ const SciencePanel = ({ onClose }) => {
               </section>
             );
           })}
+          {/* (Those that take him into space are kept off his tree, which his Advisor is told, until he begins one: runtime/space/program.js.) */}
+          {world?.person && <div style={{ ...card, alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", justifyContent: "space-between" }}><span style={soft}>Rockets, engines and living on other worlds have their own technologies, on the Space screen.</span><button type="button" style={pill(true)} onClick={() => { onClose(); openSpace(); }}>Open Space</button></div>}
           {heading("Add a technology")}
           <RecordList collection="tree" records={[]} empty={science.tree.length ? "" : "The tree is empty."} {...common} />
         </>)}
