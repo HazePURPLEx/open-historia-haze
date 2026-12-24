@@ -58,6 +58,22 @@ const normalizeVoice = (raw, index) => {
   voice.everywhere = yes(raw.everywhere);
   return voice;
 };
+// Whose bar a position moves more, and where a finish goes, for the names scenarios use, by the exact name (or, for a
+// finish, the exact column or label it is counted under): his own `favours` and `where` on the practice win.
+export const FAVOURS = Object.freeze(["him", "her", "both"]);
+const WHERE = Object.freeze(["inside", "anal", "swallowed", "elsewhere"]);
+const FAVOURS_FIRST = Object.freeze({
+  missionary: "both", "legs over shoulders": "him", doggy: "him", "prone bone": "him", cowgirl: "her", "reverse cowgirl": "both", spooning: "her",
+  "standing/against the wall": "him", lotus: "her", "edge of the bed": "both", blowjob: "him", "going down on her": "her", 69: "both", "eating her ass": "her", anal: "him",
+  "double blowjob": "him", "her mouth on her": "her", "two on her": "her",
+});
+const WHERE_FIRST = Object.freeze({
+  "inside her": "inside", "cum inside": "inside", "cum inside (vaginal)": "inside",
+  "inside her (anal)": "anal", "cum inside anal": "anal", "cum inside (anal)": "anal",
+  "on her tongue": "swallowed", "down her throat": "swallowed", "cum swallow": "swallowed", "swallowed cum": "swallowed",
+});
+export const favoursOf = (practice) => (FAVOURS.includes(practice?.favours) ? practice.favours : FAVOURS_FIRST[fold(practice?.name)] || "both");
+export const whereOf = (practice) => (WHERE.includes(practice?.where) ? practice.where : [practice?.name, practice?.counts, practice?.label].map((said) => WHERE_FIRST[fold(said)]).find(Boolean) || "elsewhere");
 const normalizePractice = (raw, index) => {
   const name = oneLine(raw?.name, PRACTICE_FIELD_MOST.name);
   if (!name) return null;
@@ -65,7 +81,10 @@ const normalizePractice = (raw, index) => {
   // scene.js sceneCounts), never as a position (HazePURPLEx, 2026-12-15).
   // `women`: the fewest women it takes, for one only a night with several has (sceneLedger.js practicesFor).
   // `label`: which of the Bedroom's night labels it belongs to (summaryLabelsOf), for the night's summary.
-  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}), ...(Math.trunc(Number(raw.women)) > 1 ? { women: Math.min(8, Math.trunc(Number(raw.women))) } : {}), ...(oneLine(raw.label, PRACTICE_FIELD_MOST.label) ? { label: oneLine(raw.label, PRACTICE_FIELD_MOST.label) } : {}) };
+  // `favours`: whose bar it moves more on the scene screen (sceneNight.js); `where`: for a finish, where that is, by the
+  // four the bars know. Each is his to set; until he has, the ones we know by name are as FAVOURS_FIRST and WHERE_FIRST.
+  const favours = FAVOURS.includes(raw.favours) ? raw.favours : "", where = WHERE.includes(raw.where) ? raw.where : "";
+  return { ...(favours ? { favours } : {}), ...(where && yes(raw.finish) ? { where } : {}), id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}), ...(Math.trunc(Number(raw.women)) > 1 ? { women: Math.min(8, Math.trunc(Number(raw.women))) } : {}), ...(oneLine(raw.label, PRACTICE_FIELD_MOST.label) ? { label: oneLine(raw.label, PRACTICE_FIELD_MOST.label) } : {}) };
 };
 
 export const normalizeBedroom = (raw) => {
