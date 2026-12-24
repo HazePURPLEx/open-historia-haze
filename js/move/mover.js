@@ -128,6 +128,7 @@ export const createMover = ({ ground = () => 0, places = [] } = {}) => {
     get playing() { return Boolean(clip); }, get time() { return time; }, get clip() { return clip; }, set speed(v) { speed = clamp(+v || 1, .1, 4); },
     update: (dt) => { let moved = dirty; dirty = false; if (clip) { if (clip.pending && !clip.span) { const c = clip; if (!c.work(5)) return moved; clip = c.real; } time += clamp(dt || 0, 0, .1) * speed; if (clip.then && time >= clip.span) { time -= clip.span; clip = clip.then; } if (!clip.loop && time >= clip.length) { time = clip.length; clip.sample(time); const f = onEnd; clip = null; onEnd = null; f?.(); return true; } if (clip.loop && time > clip.length * 1000) time %= clip.length; clip.sample(time); dirty = false; moved = true; } return moved; },
     dispose: () => { stop(); held = null; people[0] = people[1] = null; for (const B of pair.b) { B.person = null; B.bones = null; } }, pair, around: createAround(pair, G),
+    absent: (who, how = true) => { const g = how === "as" ? 2 : how ? 1 : 0, i = whoOf(who); if (pair.gone[i] === g) return; pair.gone[i] = g; if (ready() && !clip) { load(now); solve({ step: false, feet: false, keep: true }); } dirty = true; },
   };
   const stop = () => { clip = null; onEnd = null; };
   void warned; void DEG; void BONES; void SIZE; void HY; void Z; void cross; void worldOf; void ACTS; void edgeOf; void BEND; void PALM; void WSIDE; return api;

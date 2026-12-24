@@ -227,7 +227,7 @@ const mendPose = (p) => p || {};
 // The way there as an animation of two poses, or null when they are near enough already.
 const journey = (pair, rowAt, next, ground) => {
   const A = [0, 1].map((b) => { const x = new Float64Array(SIZE); rowAt(b, x); return x; }), B = [0, 1].map((b) => { const x = new Float64Array(SIZE); next.rowAt(b, 0, x); return x; }); let time = 0;
-  for (let b = 0; b < 2; b += 1) { const far = Math.hypot(A[b][HX] - B[b][HX], A[b][HZ] - B[b][HZ]), rise = Math.abs(A[b][HY] - B[b][HY]) > .25; if (far > .75 || (rise && far > .35)) time = Math.max(time, .55 + far / 1.15 + (rise ? .8 : 0) + Math.abs(nearAngle(A[b][YAW], B[b][YAW]) - B[b][YAW]) * .16); } if (!time || !next.animation?.poses?.[0]) return null;
+  for (let b = 0; b < 2; b += 1) { if (pair.gone[b] === 1) continue; const far = Math.hypot(A[b][HX] - B[b][HX], A[b][HZ] - B[b][HZ]), rise = Math.abs(A[b][HY] - B[b][HY]) > .25; if (far > .75 || (rise && far > .35)) time = Math.max(time, .55 + far / 1.15 + (rise ? .8 : 0) + Math.abs(nearAngle(A[b][YAW], B[b][YAW]) - B[b][YAW]) * .16); } if (!time || !next.animation?.poses?.[0]) return null;
   const from = blankPose(), to = copyPose(next.animation.poses[0]); from.both = { x: 0, z: 0, yaw: 0 }; for (let b = 0; b < 2; b += 1) { const p = from[WHO[b]], arms = [p.handL, p.handR]; fromRow(from, b, pair.b[b], ground, A[b]); p.handL = arms[0]; p.handR = arms[1]; p.chest.turn *= .4; p.head = { ...p.head, turn: 0, nod: 0, tilt: 0 }; p.face = { ...to[WHO[b]].face }; }
   from.hold = 0; from.time = Math.min(7, time); from.ease = "smooth"; to.hold = 0; to.act = null; return { v: 1, name: "", words: [], what: "", life: next.animation.life ?? .6, loop: false, poses: [from, to], sound: null };
 };

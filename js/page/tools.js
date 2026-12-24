@@ -11,7 +11,8 @@ export const sheetOf = (app, name) => (CELLS[name] ? { url: app.still(name), cel
 export const createTools = (app) => {
   const { over, mover, signal } = app, panel = el("section", { class: "panel", hidden: true, "aria-label": "Tools" }), bar = el("nav", { class: "tools", "aria-label": "Tools" }, TOOLS.map(([key, label]) => el("button", { "data-tool": key, "aria-expanded": "false", onclick: () => app.openTool(app.tool === key ? null : key) }, icon(key, 22), el("span", {}, label))));
   const tab = { pose: "ready", together: "stand", body: "Whole body", clothes: "top", extras: "extras" }, join = { who: "her", part: "" }; let refresh = [], area = null;
-  const both = (after) => choice("Which of them", [["him", "Him"], ["her", "Her"]], () => app.who, (w) => { app.who = w; app.fitting && app.fit(); after ? after() : show(); }, { cls: "seg who" });
+  // Who this is about: everybody in the scene, by name once they have one.
+  const both = (after) => { const all = app.everybody(); return choice("Which of them", all.map((o) => [`${o.id}:${o.w}`, o.name]), () => `${app.front()}:${app.who}`, (k) => { const [id, w] = k.split(":"); app.turnTo(id, w); app.fitting && app.fit(); after ? after() : show(); }, { cls: all.length > 3 ? "chips who" : "seg who" }); };
   const tabs = (name, list) => choice("Part of this panel", list, () => tab[name], (k) => { tab[name] = k; show(); }, { cls: list.length > 3 ? "chips tabs-in" : "seg" });
   const keepShown = (x) => { refresh.push(x); return x; }, group = (title, ...kids) => el("div", { class: "group" }, title && el("h3", {}, title), ...kids), chips = (label, list, get, pick, how) => keepShown(choice(label, list, get, pick, { cls: "chips", ...how })), slide = (o) => keepShown(slider({ begin: app.begin, end: app.done, ...o }));
   const palette = (o) => (label, list, get, pick) => keepShown(colours(label, list, get, pick, { begin: app.begin, end: app.done, ...o }));
@@ -25,7 +26,10 @@ export const createTools = (app) => {
     },
     // --- The two of them ------------------------------------------------------------------------------------------------------------------
     together: () => {
-      const top = tabs("together", [["stand", "Standing"], ["join", "Joined"], ["act", "Keep moving"]]);
+      const all = app.everybody(), tabs_ = tabs("together", [["stand", "Standing"], ["join", "Joined"], ["act", "Keep moving"]]), alone = ["him", "her"].find((w) => app.isAway(w)), me = alone === "him" ? "her" : "him", ghost = alone && app.scene.people[alone];
+      // With more than two in the scene: which of them this is about, and whom somebody on their own is with.
+      const mates = alone ? all.filter((o) => o.w === alone) : [], top = el("div", { class: "group" }, all.length > 2 && both(), alone && mates.length > 0 && [el("h3", {}, `Together with`), chips("Together with", [["", "Nobody"], ...mates.map((o) => [`${o.id}:${o.w}`, o.name])], () => (ghost.as ? ghost.as.join(":") : ""), (k) => { app.putWith(k ? k.split(":") : null); show(); })], (!alone || ghost.as) && tabs_);
+      if (alone && !ghost.as) return [top, el("p", {}, mates.length ? `Choose somebody, and ${me === "him" ? "he" : "she"} can hold them, hug them or dance with them.` : `Add ${alone === "him" ? "a man" : "a woman"} under People, and ${me === "him" ? "he" : "she"} can hold them, hug them or dance with them.`), group("What they go on doing", chips("What they do", [["", "Nothing"], ...app.ACTS.filter((a) => a.key !== "dance").map((a) => [a.key, a.label])], () => app.pose.act?.key || "", (k) => { app.act(() => mover.act(k || null)); show(); })), app.spots().length > 0 && group("Put them somewhere", el("div", { class: "chips" }, app.spots().map((s) => button(s.label, () => app.act(() => mover.place(me, s))))))];
       if (tab.together === "stand") {
         const gap = () => { const p = app.parts, a = p?.him?.hips, b = p?.her?.hips; return a && b ? Math.hypot(a[0] - b[0], a[2] - b[2]) : .6; }, spots = app.spots(); app.lead ||= "him";
         return [top, slide({ label: "How close", min: .12, max: 1.8, get: gap, set: (v) => app.live(() => mover.together({ gap: v, lead: app.lead })), ends: ["Touching", "Apart"], words: (v) => `${v.toFixed(2)} m` }),

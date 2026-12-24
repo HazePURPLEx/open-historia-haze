@@ -6,7 +6,7 @@ const a = v3(), b = v3(), c = v3(), d = v3(), up = v3(), front = v3(), out = v3(
 const most = (S, q, n) => { unspin(b, q, n); return 1 / Math.sqrt((b[0] / S.a) ** 2 + (b[1] / S.v) ** 2 + (b[2] / S.b) ** 2 || 1); };
 
 export const createAround = (pair, ground) => {
-  const near = (who) => pair.b[who]?.a && pair.b[1 - who]?.a;
+  const near = (who) => pair.b[who]?.a && pair.b[1 - who]?.a && pair.gone[1 - who] !== 1;
   // The places on somebody that a wing could meet: [where, how thick]. They are the body's own numbers, so this is made once for each.
   const places = [null, null], parts = (o) => { const O = pair.b[o]; return places[o] ||= [...O.solids.map((S, i) => [S.c, i < 4 ? .13 : i === 4 ? .06 : i === 5 ? .1 : .06]), ...[0, 1].flatMap((k) => [[O.elbow[k], .05], [O.wrist[k], .045], [O.palmAt[k], .04], [O.knee[k], .07]])]; };
   return {
@@ -31,13 +31,13 @@ export const createAround = (pair, ground) => {
     // A tail's turn about their own upright, in degrees: beside them when there's a seat or a bed behind them, on the side the other one isn't.
     tail(who) {
       const B = pair.b[who], O = pair.b[1 - who]; if (!B?.a) return 0; const q = B.Q[0], H = B.H; spin(front, q, Z); spin(out, q, X); const under = ground(H[0], H[2]), g = ground(H[0] - front[0] * .2, H[2] - front[2] * .2), high = H[1] - under;
-      const sit = soft((.4 - high) / .14) * soft((g - .15) / .1), lie = soft((front[1] - .4) / .3) * soft((.45 - high) / .15); let s = -1; if (O?.a) { sub(c, O.H, H); if (dot(c, out) < -.03) s = 1; } return -86 * s * Math.max(sit, lie);
+      const sit = soft((.4 - high) / .14) * soft((g - .15) / .1), lie = soft((front[1] - .4) / .3) * soft((.45 - high) / .15); let s = -1; if (O?.a && pair.gone[1 - who] !== 1) { sub(c, O.H, H); if (dot(c, out) < -.03) s = 1; } return -86 * s * Math.max(sit, lie);
     },
     // Moves a point ({ x, y, z }, changed in place) out of the two of them, and off the floor or the seat. How far it had to go is given back.
     push(who, p, r = .02) {
       set(a, p.x, p.y, p.z); put(d, a);
       for (let o = 0; o < 2; o += 1) {
-        const B = pair.b[o]; if (!B?.a) continue; sub(c, a, B.H); if (dot(c, c) > 1.7) continue;
+        const B = pair.b[o]; if (!B?.a || (o !== who && pair.gone[o] === 1)) continue; sub(c, a, B.H); if (dot(c, c) > 1.7) continue;
         for (let i = 0; i < 4; i += 1) { const S = B.solids[i]; sub(c, a, S.c); const l = Math.hypot(c[0], c[1], c[2]) || 1e-5; if (l > .34 + r) continue; mul(c, c, 1 / l); const need = most(S, B.Q[S.bone], c) * (o === who ? .9 : 1) + r - l; if (need > 0) addMul(a, a, c, need); }
         for (let k = 0; k < 2; k += 1) { this.bar(a, B.hipJ[k], B.knee[k], .082 + r, .058 + r); this.bar(a, B.knee[k], B.ankle[k], .058 + r, .04 + r); if (o !== who) this.bar(a, B.elbow[k], B.wrist[k], .045 + r, .035 + r); }
       }
