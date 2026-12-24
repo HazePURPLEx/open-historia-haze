@@ -16,7 +16,7 @@ const fill = (o, base) => { const from = isObject(o) ? o : {}, r = {}; for (cons
 export const mendLink = (l) => {
   if (!isObject(l)) return null; const def = LINKS.find((d) => d.key === l.key); if (!def || !["him", "her"].includes(l.who)) return null; if (def.only && !def.own && l.who === def.only) return null;
   const o = { key: def.key, who: l.who, give: num(l.give, .5, 0, 1) }; if (def.hands) o.part = l.part === "handL" ? "handL" : "handR"; if (def.sides) o.side = l.side === "L" || l.side === "R" ? l.side : def.key === "hold" ? (o.part === "handR" ? "L" : "R") : "L";
-  o.at = [num(l.at?.[0], 0, -1, 1), num(l.at?.[1], 0, -1, 1)]; if (def.styles) o.style = one(l.style, def.styles, def.key === "kiss" ? "slow" : def.styles[0].key); if (def.strength) o.strength = num(l.strength, .6, 0, 1); if (def.key === "kiss") o.tilt = num(l.tilt, 1, -1, 1); if (def.key === "hold" && Array.isArray(l.mid)) o.mid = [num(l.mid[0], 0, -2, 2), num(l.mid[1], 0, -2, 2), num(l.mid[2], 0, -2, 2)]; return o;
+  o.at = [num(l.at?.[0], 0, -1, 1), num(l.at?.[1], 0, -1, 1)]; if (def.styles) o.style = one(l.style, def.styles, def.key === "kiss" ? "slow" : def.styles[0].key); if (def.strength) o.strength = num(l.strength, .6, 0, 1); if (def.key === "kiss") o.tilt = num(l.tilt, 1, -1, 1); if ((def.key === "hold" || def.key === "kisshand") && Array.isArray(l.mid)) o.mid = [num(l.mid[0], 0, -2, 2), num(l.mid[1], 0, -2, 2), num(l.mid[2], 0, -2, 2)]; return o;
 };
 export const mendAct = (a) => { const def = isObject(a) && ACTS.find((d) => d.key === a.key); if (!def) return null; const o = { key: def.key }; for (const p of def.options) o[p.key] = p.type === "slider" ? num(a[p.key], p.start, p.min, p.max) : p.type === "switch" ? (typeof a[p.key] === "boolean" ? a[p.key] : p.start) : one(a[p.key], p.choices, p.start); return o; };
 export const mend = (p) => {
@@ -30,10 +30,12 @@ export const mendAnimation = (a) => { const o = isObject(a) ? a : {}, r = { ...o
 const t = v3(), PEOPLE = ["him", "her"];
 export const worldOf = (both, x, z) => { const c = Math.cos(both.yaw * RAD), s = Math.sin(both.yaw * RAD); return [both.x + x * c + z * s, both.z - x * s + z * c]; };
 export const coupleOf = (both, x, z) => { const c = Math.cos(both.yaw * RAD), s = Math.sin(both.yaw * RAD), a = x - both.x, b = z - both.z; return [a * c - b * s, a * s + b * c]; };
+// Somebody sitting keeps their feet over the edge of the seat, not up on it, if the edge is right there.
+const offEdge = (ground, hx, hz, f) => { const h = ground(hx, hz); if (h < .2 || Math.abs(ground(f[0], f[1]) - h) > .1) return; const dx = f[0] - hx, dz = f[1] - hz, l = Math.hypot(dx, dz); if (l < .15) return; for (let d = .02; d <= .26; d += .02) { const x = f[0] + dx / l * d, z = f[1] + dz / l * d; if (ground(x, z) < h - .1) { f[0] = x + dx / l * .06; f[1] = z + dz / l * .06; return; } } };
 export const toRow = (pose, b, body, ground, x) => {
   const p = pose[PEOPLE[b]], h = p.hips, [hx, hz] = worldOf(pose.both, h.x, h.z), yaw = h.yaw + pose.both.yaw; x[HX] = hx; x[HZ] = hz; x[YAW] = yaw * RAD; x[LEAN] = h.lean * RAD; x[TILT] = h.tilt * RAD; x[ROLL] = h.roll * RAD;
   x[CT] = p.chest.turn * RAD; x[CL] = p.chest.lean * RAD; x[CS] = p.chest.side * RAD; x[NT] = p.head.turn * RAD; x[NN] = p.head.nod * RAD; x[NK] = p.head.tilt * RAD; let floor = 0;
-  for (let k = 0; k < 2; k += 1) { const f = p[k ? "footR" : "footL"], i = LEG[k], [fx, fz] = worldOf(pose.both, f.x, f.z), g = ground(fx, fz); x[i + FX] = fx; x[i + FZ] = fz; x[i + FY] = g + f.up; x[i + FDIR] = (yaw + f.turn) * RAD; x[i + LIFT] = f.lift * RAD; x[i + KNEE] = f.knee * RAD; floor += g / 2; }
+  for (let k = 0; k < 2; k += 1) { const f = p[k ? "footR" : "footL"], i = LEG[k], at = worldOf(pose.both, f.x, f.z); if (h.up < .3 && Math.abs(h.lean) < 50 && f.up < .08) offEdge(ground, hx, hz, at); const [fx, fz] = at, g = ground(fx, fz); x[i + FX] = fx; x[i + FZ] = fz; x[i + FY] = g + f.up; x[i + FDIR] = (yaw + f.turn) * RAD; x[i + LIFT] = f.lift * RAD; x[i + KNEE] = f.knee * RAD; floor += g / 2; }
   const low = ground(hx, hz) + body.rest(x), high = floor + body.stand; x[HY] = low + (Math.max(high, low + .2) - low) * h.up;
   for (let k = 0; k < 2; k += 1) { const a = p[k ? "handR" : "handL"], i = ARM[k], s = HANDS[a.shape] || HANDS.relaxed; x[i + AO] = a.out; x[i + AU] = a.up; x[i + AF] = a.fwd; x[i + ELB] = a.elbow * RAD; x[i + PALM] = a.turn * RAD; x[i + BEND] = a.bend * RAD; x[i + WSIDE] = a.side * RAD; for (let j = 0; j < 5; j += 1) x[i + FING + j] = s[j]; } return x;
 };

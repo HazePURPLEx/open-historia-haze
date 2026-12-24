@@ -40,8 +40,8 @@ export const SPOTS = {
 // Of all the places, those a hand let go at `at` might mean: the nearest within reach of it, for him to accept.
 const p = v3(), m = v3(); export const nearestSpot = (body, at, from, most, keys) => { let best = null; for (const key of keys) { const S = SPOTS[key]; if (!S) continue; for (const s of [1, -1]) { S.at(body, s, 0, 0, from, p, m); const e = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]); if (e < most && (!best || e < best.e)) best = { key, side: s > 0 ? "L" : "R", e }; } } return best; };
 // Where a head rests: on a shoulder, on his chest. `r`: how thick the head is there.
-export const headRest = (B, key, s, from, r, o) => {
-  if (key === "headchest") { onTrunk(B, 4.9, s * 20 * RAD, o, m); return addMul(o, o, m, r); }
+export const headRest = (B, key, s, from, r, o, stand = 0) => {
+  if (key === "headchest") { onTrunk(B, mix(4.9, 5.5, stand), s * 20 * RAD, o, m); return addMul(o, o, m, r); }
   const k = s > 0 ? 0 : 1; spin(a, B.Q[5], Y); spin(b, B.Q[5], Z); sub(c, from, B.sh[k]); norm(c, c); mul(m, a, .82); addMul(m, m, c, .4); addMul(m, m, b, .2); norm(m, m); lerp(o, B.sh[k], B.P[6], .3); addMul(o, o, a, .05); return addMul(o, o, m, r);
 };
 export { a as spare }; void cross; void dot; void soft;
