@@ -136,7 +136,7 @@ const Child = ({ entry, locked, busy, act }) => {
     <article style={card} data-oh-child="">
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
         <strong data-no-translate style={{ fontSize: "1.05rem" }}>{entry.name || `${entry.mother}'s child`}</strong>
-        {entry.age !== null && <span style={{ color: PINK, fontSize: "0.88rem", fontWeight: 700 }}>{entry.age === 0 ? "Under a year old" : <><span data-no-translate>{entry.age}</span> years old</>}</span>}
+        {entry.age !== null && <span style={{ color: PINK, fontSize: "0.88rem", fontWeight: 700 }}>{entry.age === 0 ? "Under a year old" : entry.age === 1 ? "A year old" : <><span data-no-translate>{entry.age}</span> years old</>}</span>}
         {entry.twin && <span style={soft}>A twin</span>}
       </div>
       {entry.born && <div style={soft}>Born <span data-no-translate>{[day(entry.born), entry.arrived].filter(Boolean).join(", ")}</span></div>}

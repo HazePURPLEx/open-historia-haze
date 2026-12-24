@@ -191,10 +191,6 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {agreed.length > 0 && <><p>Agreed between you: each time skip logs the nights these cover.</p><RecordList collection="arrangements" records={agreed} household={household} locked={locked} busy={busy} write={home} empty="" adding={false} /></>}
         </Card>}
         {affair.length > 0 && <Card title="The affair" at={8}><AffairsTab household={household} only={name} date={date} locked={locked} busy={busy} write={home} /></Card>}
-        {(kept.pregnancies.length > 0 || kept.children.length > 0) && <Card title="Children" at={9}>
-          {kept.pregnancies.map((each) => <Row key={each.id} label="Pregnant by you">{[each.due ? `due ${day(each.due)}` : "", each.raisedBy ? `${each.raisedBy} thinks it's his` : ""].filter(Boolean).join(" · ") || "Yes"}</Row>)}
-          {kept.children.map((child) => <Row key={child.id} label={child.name || "Not yet named"}>{[child.born ? `born ${day(child.born)}` : "", child.secret ? "secret" : ""].filter(Boolean).join(" · ") || "Yours"}</Row>)}
-        </Card>}
       </div>
     </div>
     <Past rows={past} />
