@@ -5,7 +5,7 @@
 Between the line that said a woman was pregnant and the day the child was born, nothing happened. Now it is lived, from the records alone.
 
 ## What he sees
-- **She tells him, and it goes on.** Late, a test, the first scan, it shows, the first kick, the second scan, a name, the small room, the last weeks, and a birth with its hour and weight. One line a month at most until the last month, in the Household's Chronicle. A skip ends with the family's news on the "What changed" page, three lines at most.
+- **She tells him, and it goes on.** Late, a test, the first scan, it shows, the first kick, the second scan, a name, the small room, the last weeks, and a birth with its hour and weight. One line a month at most until the last month (what follows his own word to a husband comes when it comes), in the Household's Chronicle. A skip ends with the family's news on the "What changed" page, three lines at most.
 - **Boy or girl** only if he asks. **The name** is his to choose or to leave to her; if nobody has by six weeks, she puts one on the form and he can still change it. **Twins** about once in thirty, told at the first scan.
 - **A woman with a husband.** Everybody thinks it is his, or nobody is sure, or he knows. It starts from what her affair already says he knows, and moves that on. About six months in he may wonder, ask, or be told; two months later he stays and brings the child up as his own, leaves, or is left. Elsie Hill has his name, and may learn who her father is at nine to sixteen, or never.
 - **His say, as buttons** (Bloodline, her private record, her affair's card): offer to be there, keep quiet, pay for it, have a test done, say the child is his, keep out of it. Her answer is hers, and is kept.
@@ -26,7 +26,7 @@ Between the line that said a woman was pregnant and the day the child was born, 
 ## What the AI is sent
 No calls, and no more words. The game's own lines are never sent. The same three women in the trunk's code and in this, over 200 lives, in characters:
 
-| | Before | Six months in | A child born |
+| | Before, all three pregnant | Six months in | A child born |
 |---|---|---|---|
 | A time skip's household | 391 | 7 to 33 fewer | 24 to 83 fewer |
 | The Advisor's household | 2,253 | 2 to 11 fewer | 28 to 108 fewer |
