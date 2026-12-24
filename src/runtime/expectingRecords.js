@@ -8,7 +8,7 @@
 //   twins     there are two, from the first scan; sexes: ["girl"] once he has been told, never before
 //   want      "yes" or "no": whether he wants to know; names: { girl: [], boy: [], any: "", her: true (left to her) }
 //   partner   her husband or partner, where she has one; thought: whose everyone takes it to be ("you", "partner",
-//             "unsure") since thoughtOn; does: what he did once he knew ("raises", "left", "she left") on doesOn
+//             "unsure") since thoughtOn; does: what was done once he knew ("raises", "left", or "parted": she left him) on doesOn
 //   stance    what he chose: "there", "quiet" or "letgo"; answer: hers to his offer; tested, claimed: the days; paid
 //   and on a child: sex, twin, hour, grams, lives ("you", "her", "them"), knows ("always", or the day the child was told)
 //
@@ -21,7 +21,7 @@ export const BEGINS = Object.freeze(["let", "trying", "never"]);
 export const beginsOf = (settings) => (BEGINS.includes(settings?.begins) ? settings.begins : "never");
 export const STANCES = Object.freeze(["there", "quiet", "letgo"]);
 export const THOUGHTS = Object.freeze(["you", "partner", "unsure"]);
-export const DOES = Object.freeze(["raises", "left", "she left"]);
+export const DOES = Object.freeze(["raises", "left", "parted"]);
 export const LIVES = Object.freeze(["you", "her", "them"]);
 export const SEXES = Object.freeze(["girl", "boy"]);
 // What a night came to: "safe" (protection), "no" (nothing a child could come of), "open".
@@ -170,7 +170,7 @@ export const childrenOf = (pregnancy, { names = [] } = {}) => {
     const his = line(chosen?.[sex]?.[count[sex] - 1] || (index === 0 ? chosen?.any : ""), 60);
     // Where somebody else brings the child up, his name for it is one she may or may not take.
     const takes = !them || !his || rollOf(seed, "his name") < 0.6;
-    const hers = them || chosen?.her === true;
+    const hers = them || chosen?.her === true || life.stance === "letgo";
     const name = his && takes ? his : hers ? herName(`${seed}|${index}`, sex, taken) : "";
     if (name) taken.push(name);
     const family = them ? surnameOf(kept.raisedBy) : "";
