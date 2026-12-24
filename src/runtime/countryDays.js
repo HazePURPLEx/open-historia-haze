@@ -88,7 +88,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     for (const step of steps) state = step(state, today);
     counted = today.given.staff.at(-1) ?? counted;
     state = withBegunToday(state, before, counted, date);
-    for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date }) };
+    for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date, was: at }) };
   }
   return state;
 };

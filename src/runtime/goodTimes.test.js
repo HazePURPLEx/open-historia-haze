@@ -13,7 +13,7 @@ import { goodTimesOf, moreFor, moreFrom } from "./goodTimes.js";
 import { advisorVenturesBlock, boostOf, businessTrade, expectedMonthly, monthlyIncome, normalizeVentures, usualOf, venturesOwners } from "./ventures.js";
 
 const ME = "Rowan", START = "2016-01-05", HOME = "United Kingdom";
-const COUNTRIES = [HOME, "Germany", "France"];
+const COUNTRIES = [HOME, "Germany", "France", "Spain"];
 const actor = (country) => ({ country, government: { ruler: `The leader of ${country}`, headOfGovernment: `The leader of ${country}`, approval: 45, stability: 60 } });
 const venture = (kind, attrs = {}) => ({ id: kind, name: `The ${kind}`, kind, stage: "launched", owner: "Nova Ltd", audience: 0, quality: 80, auto: true, started: START, ...usualOf(kind), ...attrs });
 const worldOf = (ventures, more = {}) => ({
@@ -135,13 +135,13 @@ test("the days beside the books: none without a business, and the wars only wher
   assert.equal(daysBeside(worldOf([])), null);
   assert.equal(daysBeside(worldOf([venture("cafe", { stage: "closed" })])), null);
   // One he is to open in, or lives in by now, counts too.
-  const rows = Array.from({ length: 16 }, (_, at) => { const x = at % 8, y = Math.floor(at / 8); return { properties: { id: `${x}-${y}`, name: `${x}-${y}`, owner: x < 4 ? "France" : "Germany" }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } }; });
-  const land = landOf({ features: rows }, [["Paris", 1.5, 0.5], ["Berlin", 6.5, 0.5]].map(([name, lng, lat]) => ({ name, lng, lat, population: 1000, capital: true })));
-  const wars = [{ id: "w", title: "A war", status: "active", sideA: ["France"], sideB: ["Germany"], startedDate: START }], regionOwnershipOverrides = Object.fromEntries(rows.map(({ properties }) => [properties.id, properties.owner]));
-  const fought = (world, as) => { let moved = false; daysBeside({ ...world, wars, regionOwnershipOverrides }, { from: START, to: "2016-03-08", land }, as)((_, sums) => { moved ||= (sums || []).some((one) => one.country === "Germany"); return []; }); return moved; };
+  const rows = Array.from({ length: 16 }, (_, at) => { const x = at % 8, y = Math.floor(at / 8); return { properties: { id: `${x}-${y}`, name: `${x}-${y}`, owner: x < 4 ? "France" : "Spain" }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } }; });
+  const land = landOf({ features: rows }, [["Paris", 1.5, 0.5], ["Madrid", 6.5, 0.5]].map(([name, lng, lat]) => ({ name, lng, lat, population: 1000, capital: true })));
+  const wars = [{ id: "w", title: "A war", status: "active", sideA: ["France"], sideB: ["Spain"], startedDate: START }], regionOwnershipOverrides = Object.fromEntries(rows.map(({ properties }) => [properties.id, properties.owner]));
+  const fought = (world, as) => { let moved = false; daysBeside({ ...world, wars, regionOwnershipOverrides }, { from: START, to: "2016-03-08", land }, as)((_, sums) => { moved ||= (sums || []).some((one) => one.country === "Spain"); return []; }); return moved; };
   assert.equal(fought(w), false);
-  assert.equal(fought(worldOf([venture("cafe", { openIn: ["Germany"] })])), true);
-  assert.equal(fought(w, { ...w, person: { name: ME, home: "Germany" } }), true);
+  assert.equal(fought(worldOf([venture("cafe", { openIn: ["Spain"] })])), true);
+  assert.equal(fought(w, { ...w, person: { name: ME, home: "Spain" } }), true);
   const staff = [];
   daysBeside(w, { from: START, to: "2016-01-08" })((date, sums) => { staff.push([date, Array.isArray(sums)]); return []; });
   assert.deepEqual(staff, [["2016-01-05", true], ["2016-01-06", true], ["2016-01-07", true], ["2016-01-08", true]]);

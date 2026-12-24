@@ -430,7 +430,9 @@ export const reshelveJumpAnswer = (given) => {
       if (EVENT_IMPACT_KEYS.includes(key)) {
         const entries = asList(value);
         if (entries.length === 0) continue;
-        impacts[key] = [...asList(impacts[key]), ...entries];
+        // (Its lines stay the text they are written as: a list of them was read as so many changes with nothing in them, and a new leader was lost.)
+        impacts[key] = key === "officeChanges" && [impacts[key], value].every((part) => part === undefined || typeof part === "string")
+          ? [...new Set([...linesOf(impacts[key]), ...linesOf(value)])].join("\n") : [...asList(impacts[key]), ...entries];
         moved.push({ event: index, field: key, to: `impacts.${key}` });
         continue;
       }

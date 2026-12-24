@@ -122,6 +122,7 @@ const REAL = Object.freeze({
 });
 // Whether its numbers begin from real figures of its own, not from its Support and Stability alone.
 export const hasFigures = (country) => Object.hasOwn(REAL, country);
+export const WITH_FIGURES = Object.freeze(Object.keys(REAL));
 const whole = (value) => Math.round(Math.max(2, Math.min(98, value)));
 const RULES = {
   growth: (r) => 40 + 7 * r.growth,

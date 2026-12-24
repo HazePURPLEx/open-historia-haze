@@ -14,6 +14,7 @@
 // own next election, are votes too (races.js): their entry has a `race` that says what the calendar would. Pure.
 import { compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { LEFT_THE_EU, feelingOf, statPushOf, supportMoved, withNewsCapped, withSumsAt, withSumsBegun } from "./countrySums.js";
+import { WITH_FIGURES } from "./countryParts.js";
 import { electionObligationOf, electionWhen } from "./electionSchedule.js";
 import { jumpTargetDate } from "./jumpDates.js";
 import { personStatValue } from "./person.js";
@@ -351,7 +352,10 @@ export const wonByText = (world, { id, side, shares }) => {
 };
 // A loop's start (countryDays.js): the numbers of the countries that vote, begun from their records.
 export const votesBegun = (state, { from, beats }) => {
-  const world = [...new Set(countedIn(state.world, beats, homeNow(state.world)))].reduce((next, country) => withSumsBegun(next, country, from), state.world);
+  const home = homeNow(state.world);
+  // (And those with real figures of their own: France stood still for good, whatever happened to it, until he had something to do with it. HazePURPLEx,
+  // 2026-12-24: "Make sure stats corectly update for natons".)
+  const world = [...new Set([...countedIn(state.world, beats, home), ...(home ? WITH_FIGURES : [])])].reduce((next, country) => withSumsBegun(next, country, from), state.world);
   return world === state.world ? state : { ...state, world };
 };
 // One day of it: who a vote before it put in an office, what was done for a side that day, then every vote whose day it is.
