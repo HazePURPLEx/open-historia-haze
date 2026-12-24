@@ -139,6 +139,8 @@ test("the page after a skip says what each business gained, the most staff first
   assert.equal(lines.length, 2);
   for (const line of lines) assert.match(line, /^The (cafe|store): \d+ more (person|people) on staff, .*[\d,]+ more \w+\.$/);
   assert.deepEqual(businessChanged(whole.world, whole.world), []);
+  const full = (audience) => ({ ventures: { ventures: [{ id: "c", name: "Dock Street", kind: "cafe", stage: "launched", staff: 6, audience }] } });
+  assert.deepEqual([businessChanged(full(776), full(777)), businessChanged(full(777), full(776)), businessChanged(full(6), full(7))], [[], [], ["Dock Street: 1 more regular."]]);
   assert.deepEqual(businessChanged(before, { ventures: { ventures: [{ ...before.ventures.ventures[0], stage: "closed" }, before.ventures.ventures[1]] } }), ["The cafe has closed."]);
   // The same days and the same staff in one skip as in two.
   const first = settleBusiness(before, player, { from: start, to: addGameDays(start, 25) });

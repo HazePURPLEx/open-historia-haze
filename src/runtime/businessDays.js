@@ -264,6 +264,8 @@ const gained = (now, was, one, many = one) => {
   const change = Math.round((Number(now) || 0) - (Number(was) || 0));
   return change ? `${Math.abs(change).toLocaleString("en-GB")} ${change > 0 ? "more" : "fewer"} ${Math.abs(change) === 1 ? one : many}` : "";
 };
+// (A full cafe of 776 regulars had "1 more regular", then "1 fewer regular", month about: no news of either.)
+const steady = (now, was) => Number(was) >= 100 && Math.abs(Number(now) - Number(was)) < Number(was) / 100;
 export const businessChanged = (before, after) => {
   const had = new Map(normalizeVentures(before?.ventures).ventures.map((venture) => [venture.id, venture]));
   return normalizeVentures(after?.ventures).ventures.flatMap((now) => {
@@ -271,7 +273,7 @@ export const businessChanged = (before, after) => {
     if (now.stage === "closed") return was && was.stage !== "closed" ? [{ size: Infinity, line: `${now.name} has closed.` }] : [];
     if (!was && now.bought) return [{ size: Infinity, line: `${now.name} is yours, with its ${Number(now.staff) === 1 ? "one person" : `${(Number(now.staff) || 0).toLocaleString("en-GB")} people`}.` }];
     if (!was) return [{ size: Infinity, line: `${now.name} has started.` }];
-    const moved = [gained(now.staff, was.staff, "person on staff", "people on staff"), gained(now.sites, was.sites, "place", "places"), gained(now.audience, was.audience, unitOf(now).replace(/people$/, "person").replace(/s$/, ""), unitOf(now))].filter(Boolean);
+    const moved = [gained(now.staff, was.staff, "person on staff", "people on staff"), gained(now.sites, was.sites, "place", "places"), steady(now.audience, was.audience) ? "" : gained(now.audience, was.audience, unitOf(now).replace(/people$/, "person").replace(/s$/, ""), unitOf(now))].filter(Boolean);
     return moved.length ? [{ size: Math.abs((now.staff || 0) - (was.staff || 0)), line: `${now.name}: ${moved.join(", ")}.` }] : [];
   }).sort((a, b) => b.size - a.size).map(({ line }) => line);
 };
