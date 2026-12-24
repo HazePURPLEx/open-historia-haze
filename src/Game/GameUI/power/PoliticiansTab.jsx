@@ -13,7 +13,7 @@ import { openPersonPage, openTextsWith } from "../personOpen.js";
 const PLAIN = "#a8a296", FEW = 6, TOP = 4, STALE = 90;
 const HEX = /^#[0-9a-f]{6}$/i;
 const colourOf = (person) => (HEX.test(person.colour || "") ? person.colour : PLAIN);
-const initials = (name) => name.replace(/\b(Dame|Sir|Lord|Lady|Dr|Prince|King|Queen|Sheikh)\b\.?/g, "").trim().split(/\s+/).map((word) => word[0]).filter(Boolean).slice(0, 2).join("");
+const initials = (name) => name.replace(/\b(Dame|Sir|Lord|Lady|Dr|Prince|King|Queen|Sheikh)\b\.?/g, "").trim().split(/\s+/).map((word) => word[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 const LOCKED = { owes: "Once they owe you", his: "Once they're yours" };
 const jobOf = (person) => [person.role, person.party].filter(Boolean).join(" · ");
 const askOf = (person, say) => (say === "Ask for a meeting" ? `I ask ${person.name}, ${person.role}, for a meeting.` : `I ask ${person.name}, ${person.role}: "${say}"`);
