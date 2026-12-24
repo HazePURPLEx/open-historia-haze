@@ -86,7 +86,7 @@ class Person {
   #fit(w) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position; w.tie.move(this.figure, w.data.pos, p.array); p.needsUpdate = true; return; }
     w.tie.move(this.figure, w.data.pos, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
-    if (w.lap) { const a = w.mesh.geometry.attributes.lapv; spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .02), w.data.V, 4, a.array); a.needsUpdate = true; }
+    if (w.lap) { const a = w.mesh.geometry.attributes.lapv; spread(w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .02, w.tri), w.data.V, 4, a.array); a.needsUpdate = true; }
   }
 
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
