@@ -61,7 +61,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
               <Line label="Reaches" value={(lover.reach || []).map((kind) => REACH_LABEL[kind]).join(", ")} />
               {seeded.length > 0 && (
                 <div style={{ marginTop: "0.3rem" }}>
-                  <div style={{ ...soft, fontWeight: 700 }}>His children raised there</div>
+                  <div style={{ ...soft, fontWeight: 700 }}>Your children raised there</div>
                   {seeded.map((child) => <ChildRow key={child.id} child={child} date={date} fmt={fmt} />)}
                 </div>
               )}

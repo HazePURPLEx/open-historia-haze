@@ -42,6 +42,8 @@ export const ageSaid = (world, name, { date = "", household = normalizeHousehold
   ];
   return said.includes("under") || !adultByRecords(household, known) ? "under" : said.includes("adult") ? "adult" : "";
 };
+// Whether anything written down says somebody is under 18 on `date`: her card, or his records of her.
+export const saidUnderAge = (world, name, date = "") => ageSaid(world, name, { date }) === "under";
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
 // `needsAge`: those whose age is on no record, where that is all that is missing.
 export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => {

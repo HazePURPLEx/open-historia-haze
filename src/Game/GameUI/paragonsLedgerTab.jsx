@@ -101,11 +101,11 @@ const ParagonForm = ({ kind, initial, identities, discoveries, busy, onSave, onC
       {choice("status", "How it stands", (gift ? GIFT_STATUSES : MOVEMENT_STATUSES).map((status) => [status, LABEL[status]]))}
       {text("why", "Why it changed (if it did)")}
       {gift && text("does", "What it does", { wide: true })}
-      {gift && text("credit", "Name on it (empty: his own; or anonymous)", { list: "oh-paragon-names" })}
+      {gift && text("credit", "Name on it (empty: your own; or anonymous)", { list: "oh-paragon-names" })}
       {gift && choice("release", "How it was released", GIFT_RELEASES.map((entry) => [entry, RELEASE_LABEL[entry]]))}
       {gift && (values.release === "patented" || values.release === "licensed") && (
         <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
-          <span>It pays him</span>
+          <span>It pays you</span>
           <input type="number" min={0} step="any" value={values.royalty ?? ""} onChange={(event) => set("royalty", event.target.value)} style={field} />
         </label>
       )}
@@ -119,7 +119,7 @@ const ParagonForm = ({ kind, initial, identities, discoveries, busy, onSave, onC
           <textarea rows={3} value={values.creed ?? ""} onChange={(event) => set("creed", event.target.value)} style={{ ...field, resize: "vertical" }} data-no-translate />
         </label>
       )}
-      {!gift && text("face", "Its face (empty: himself)", { list: "oh-paragon-names" })}
+      {!gift && text("face", "Its face (empty: you)", { list: "oh-paragon-names" })}
       {!gift && text("leader", "Its leader")}
       {!gift && text("countries", "Active in: France (rising), Spain (seeded)…", { wide: true })}
       {!gift && text("party", "Its party's name (if not the movement's)")}
@@ -156,7 +156,7 @@ const ParagonCard = ({ kind, record, sheet, world, discoveries, date, fmt, locke
     );
   }
   const identity = (name) => sheet.identities.some((entry) => entry.name.toLowerCase() === String(name || "").toLowerCase());
-  const credit = kind === "gift" ? (!record.credit ? "his own" : /^anon/i.test(record.credit) ? "nobody's: anonymous" : `${record.credit}${identity(record.credit) ? " (identity)" : ", fronting for him"}`) : "";
+  const credit = kind === "gift" ? (!record.credit ? "your own" : /^anon/i.test(record.credit) ? "nobody's: anonymous" : `${record.credit}${identity(record.credit) ? " (identity)" : ", fronting for him"}`) : "";
   const paying = kind === "gift" && (record.release === "patented" || record.release === "licensed") && record.royalty > 0;
   const live = ["released", "spreading", "changed the world"].includes(record.status);
   return (
@@ -183,7 +183,7 @@ const ParagonCard = ({ kind, record, sheet, world, discoveries, date, fmt, locke
               {record.creed.map((line) => <li key={line}>{line}</li>)}
             </ul>
           )}
-          <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>Its face: </span>{record.face ? `${record.face}${identity(record.face) ? " (identity)" : ""}` : "himself"}</div>
+          <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>Its face: </span>{record.face ? `${record.face}${identity(record.face) ? " (identity)" : ""}` : "you"}</div>
           <Line label="Led by" value={record.leader} />
           {record.countries.length > 0 && (
             <div style={{ marginTop: "0.3rem" }}>
@@ -253,8 +253,8 @@ export const ParagonsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
     <div data-oh-paragons-ledger="">
       <LifeHead life="paragon" facts={[["Parties", parties], ["Royalties a month", fmt(royaltiesMonthly(sheet))]]} />
       {children}
-      <Half kind="gift" title="Gifts" records={sheet.gifts} empty="Nothing given yet. An invention, a paper, a cure or a work he brings to the world goes here, with whose name is on it and who has taken it up." {...common} />
-      <Half kind="movement" title="Movements" records={sheet.movements} empty="No movement yet. One he founds goes here, from its first followers to a party in a country's politics." {...common} />
+      <Half kind="gift" title="Gifts" records={sheet.gifts} empty="Nothing given yet. An invention, a paper, a cure or a work you bring to the world goes here, with whose name is on it and who has taken it up." {...common} />
+      <Half kind="movement" title="Movements" records={sheet.movements} empty="No movement yet. One you found goes here, from its first followers to a party in a country's politics." {...common} />
     </div>
   );
 };
