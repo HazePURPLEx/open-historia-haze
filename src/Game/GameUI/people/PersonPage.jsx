@@ -84,7 +84,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const agreed = household.arrangements.filter((arrangement) => arrangementPeople(household, arrangement).some((who) => who.toLowerCase() === name.toLowerCase()));
   const private_ = card ? lifeOf(household, card) : null, rows = leadsTo(world, one, { date, at }), past = pastWith(world, one);
   const since = togetherSince(one, record), first = name.split(" ")[0];
-  const line = [one.job, one.tie || tieOf(card), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
+  const line = [one.job, toYou(one.tie || tieOf(card)), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
   const notes = [card?.notes || contact?.notes, record?.notes && !String(card?.notes || "").includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ");
@@ -99,7 +99,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         {unmet && <button type="button" onClick={() => askAdvisor(lookWords(name, one.job))}>Look into them</button>}
         {unmet && !locked && texting && <FollowButton world={world} name={name} busy={busy} write={people.write} />}
         {/* A scene with them, for a grown-up he is seeing and has met (runtime/sceneGate.js checks again before it starts). */}
-        {!locked && keepsBedroom(household.bedroom) && !young && !isRealPerson(world, name) && (card ? romance && !neverMet(card) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
+        {!locked && keepsBedroom(household.bedroom) && !young && !isRealPerson(world, name) && one.stage !== "enemy" && (card ? !neverMet(card) && Boolean(romance || recordOf(household, name) || kept.lover || kept.log) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
         {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
         {commands.filter((command) => !texting || command.label !== "Message").map((command) => <button type="button" key={command.label} title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))}>{command.label}</button>)}
       </div>}

@@ -425,7 +425,7 @@ const circleNotes = (beforeRaw, afterRaw) => {
   const a = normalizeCircle(afterRaw);
   const notes = [];
   const people = compare(b.people, a.people, (r) => fold(r.name));
-  const column = (r) => ({ friend: "Friends", secret: "Secret agents", people: "People" }[r.group] || "Inner circle");
+  const column = (r) => ({ friend: "Friends", secret: "Secret agents", people: "People" }[r.group] || "Your circle");
   for (const r of people.added) notes.push(`${column(r)}: + ${text(r.name, 60)}`);
   for (const r of people.removed) notes.push(`${column(r)}: − ${text(r.name, 60)}`);
   for (const [was, now] of people.changed) {

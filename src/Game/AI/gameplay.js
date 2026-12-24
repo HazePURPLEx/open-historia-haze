@@ -15256,6 +15256,8 @@ export const findDates = async ({ signal } = {}) => {
 // game has already, who is then opened, not made twice.
 export const findSomebodyNew = async ({ words = "", signal } = {}) => {
   if (inSharedGame()) throw new Error("Finding somebody new isn't in shared games yet.");
+  // (A turn that is running writes back the world it began with: whoever was found meanwhile would be gone.)
+  assertNoTurnRunning();
   const campaign = activeCampaignId(), bundle = await readGameStateBundle({ force: true }), world = normalizeWorldState(bundle.world), date = normalizeString(bundle.game?.gameDate);
   const day = dayPlan(world, date), where = normalizeString(day?.away ? day.away.where : homeOf(world)) || normalizeString(world.person?.home), home = normalizeString(world.person?.home);
   const known = normalizeCircle(world.circle).people.map((person) => person.name).reverse(), told = [...foundOf(world).map((one) => one.name).reverse(), ...known].slice(0, TAKEN_MOST);
@@ -15268,16 +15270,22 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
       newPersonTaken: told.length ? `- Not one of these, whom he knows of already: ${told.join(", ")}.` : "",
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
-    validatePayload: answerProblem,
+    // One request a press, whatever comes back: nothing is sent again to be put right.
+    salvage: true,
   });
+  if (answerProblem(payload)) throw new Error("What came back couldn't be used: it has to be one grown-up, with a full name. Press it again for somebody else.");
+  // (A turn he began while it was asked ends first.)
+  await enterSimulation();
   let found = { name: "", made: false };
-  await mutateWorldState((latest) => {
+  try { await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const cast = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).map((one) => one.name), records = householdPeople(latest.household).map((one) => (typeof one === "string" ? one : one?.name));
-    const { world: next, ...rest } = withSomebodyNew(latest, payload, { date, taken: [...normalizeCircle(latest.circle).people.map((person) => person.name), ...records, ...cast] });
+    // (Nor is it himself, his child, an enemy, one of his companies or something he built.)
+    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
+    const { world: next, ...rest } = withSomebodyNew(latest, payload, { date, taken: [...normalizeCircle(latest.circle).people.map((person) => person.name), ...records, ...cast, ...own] });
     found = rest;
     return rest.made ? next : null;
-  });
+  }); } finally { endSimulation(); }
   return found;
 };
 

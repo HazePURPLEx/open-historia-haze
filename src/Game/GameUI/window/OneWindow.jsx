@@ -12,11 +12,12 @@ import "./window.css";
 // `tabs`: [[key, name]], none for a window of one page; `beside`: what stands beside its name (the countries, on Power). `page`: a new page
 // has another, so that it begins at its top. `spot`: where he is in it, { screen, … }, for coming
 // back (trail.js); `said`: what a Back to it says, its name where nothing else is given. `up`, { said, go }: from a
-// page of one thing to the list it is on, where no link brought him to it. `onClose`: what its ✕ and Escape do.
-export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, said = name, up = null, onClose, children }) {
+// page of one thing to the list it is on, where no link brought him to it. `onClose`: what its ✕ and Escape do; `hold`: something is being
+// written in it, which Escape doesn't throw away.
+export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, said = name, up = null, hold = false, onClose, children }) {
   // (Before it is first painted, or it is seen without its look for a moment.)
   useLayoutEffect(() => { ensureScreenStyles(); }, []);
-  useEscape(onClose);
+  useEscape(() => { if (!hold) onClose(); });
   const came = useWayBack(spot && { ...spot, said }), back = came || (up && { go: up.go, said: up.said });
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);

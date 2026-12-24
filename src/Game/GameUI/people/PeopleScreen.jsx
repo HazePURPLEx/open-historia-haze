@@ -3,7 +3,8 @@
 // 21:36; docs/integration/one-look/plan.md): his circle, the people he knows and those he hasn't met, one page each; and his home and family,
 // his followers, what he remembers with them and the log. Till 2026-12-24 it was the Inner Circle and the Household, two panels. On the one
 // window (window/OneWindow.jsx). Nothing on it is sent to the AI by being read.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { getLibraryState } from "../../../runtime/library.js";
 import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
 import { normalizeCircle } from "../../../runtime/circle.js";
 import { dueSoon, normalizeHousehold } from "../../../runtime/household.js";
@@ -16,8 +17,7 @@ import { getPlaceFinder } from "../../Map/whereHeIs.js";
 import { BedroomTab } from "../bedroom.jsx";
 import { PersonForm } from "../circleForm.jsx";
 import { CultsTab } from "../cults.jsx";
-import { SettingsForm } from "../household.jsx";
-import { findSomebodyNew } from "../../AI/gameplayLazy.js";
+import { SettingsForm, toYou } from "../household.jsx";
 import { usesPhoneForChats } from "../hudDock.js";
 import { followPersonRequests } from "../personOpen.js";
 import { RecordChangesList } from "../recordChanges.jsx";
@@ -25,6 +25,7 @@ import { OneWindow } from "../window/OneWindow.jsx";
 import { HomeTab, LogTab, MemoriesTab } from "./HouseholdTabs.jsx";
 import { Face, PersonPage } from "./PersonPage.jsx";
 import { StrangerPage } from "./StrangerPage.jsx";
+import { lookForSomebody, sayOfFinding, useFinding } from "./finding.js";
 import { GROUPS, TABS, everybody, fold, midLine, narrowings } from "./model.js";
 import { NEW_GROUPS, fits, strangersOf } from "./strangers.js";
 import { clip } from "./text.js";
@@ -33,9 +34,11 @@ import "./people.css";
 
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const whole = (value) => value;
-const FIRST = 9;
+const FIRST = 9, MANY = 12;
+const Find = ({ find, onFind }) => <label className="oh-people-find"><small>Find somebody</small><input type="search" placeholder="A name, a job or a place" autoComplete="off" value={find} onChange={(event) => onFind(event.target.value)} /></label>;
 // Where he was last, while the page is open.
-let kept = { tab: "circle", name: "", who: "" };
+const START = Object.freeze({ tab: "circle", name: "", who: "" });
+let kept = START, keptIn = "";
 
 const Tile = ({ one, line, onOpen }) => <button type="button" className="ohc-card oh-person" data-oh-person={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }} onClick={onOpen}>
   <span className="oh-person-top"><Face name={one.name} colour={one.colour} /><span><b data-no-translate>{one.name}</b><em data-no-translate>{line}</em></span></span>
@@ -45,7 +48,7 @@ const Tile = ({ one, line, onOpen }) => <button type="button" className="ohc-car
   {one.said && <span className="oh-person-wants" data-no-translate>{clip(one.said, 130)}</span>}
   {one.good && <span className="oh-person-wants"><span>Your Talent Eye:</span> <b data-no-translate>{clip(one.good, 130)}</b></span>}
 </button>;
-const lineOf = (one) => [clip(one.job, 90), one.tie].filter(Boolean).join(" · ");
+const lineOf = (one) => [clip(one.job, 90), toYou(one.tie)].filter(Boolean).join(" · ");
 // Some of them, under a heading; the rest behind "Show all".
 function Tiles({ name = "", people, line = lineOf, onOpen, first = FIRST }) {
   const [all, setAll] = useState(false);
@@ -59,9 +62,10 @@ function Tiles({ name = "", people, line = lineOf, onOpen, first = FIRST }) {
 export function PeopleScreen({ onClose }) {
   const game = useRuntimeState("game", selectGame), world = useRuntimeState("world", whole), texting = useRuntimeState("world", usesPhoneForChats);
   const date = game?.gameDate || "", player = game?.country || "";
-  const [at, setAt] = useState(kept), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState("");
-  const go = (next) => { setEditing(null); setAt((was) => ({ ...was, name: "", who: "", ...next })); };
-  useEffect(() => { kept = at; }, [at]);
+  const campaign = getLibraryState()?.activeGameId || "";
+  const [first] = useState(() => (keptIn === campaign ? kept : START)), [at, setAt] = useState(first), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState("");
+  const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", ...next })); };
+  useEffect(() => { kept = at; keptIn = campaign; }, [at, campaign]);
   useEffect(() => followPersonRequests("people", ({ tab, name, who }) => { setEditing(null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab), name, who })); }), []);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
@@ -85,9 +89,10 @@ export function PeopleScreen({ onClose }) {
   const add = () => setEditing({ group: narrow === "works" ? "circle" : narrow === "secret" ? "secret" : "people", stage: ["talking", "dating", "girlfriend", "wife", "ex"].includes(narrow) ? narrow : narrow === "friends" ? "friend" : "met", status: "active", deeds: [], stages: [] });
   const waiting = rows.filter((each) => each.card && lifeOf(household, each.card).projects.some((project) => !project.answer && !project.result));
   const soon = dueSoon(household, date), typed = find.trim();
-  const lists = { rows, chosen, open };
-  return <OneWindow name={editing ? (editing.id ? editing.name : "Add somebody") : shown ? shown.name : "People"} className="oh-people-screen" tabs={tabs} tab={menu} onTab={(key) => { setNarrow(""); go({ tab: key }); }} page={`${menu}:${at.name}:${at.who}:${editing ? "edit" : ""}`}
+  const lists = { rows: typed ? rows.filter((each) => fits(each, typed)) : rows, open, typed }, many = rows.filter((each) => each.place === tab).length >= MANY || typed;
+  return <OneWindow name={editing ? (editing.id ? editing.name : "Add somebody") : shown ? shown.name : "People"} className="oh-people-screen" tabs={tabs} tab={menu} onTab={(key) => { setNarrow(""); setFind(""); go({ tab: key }); }} page={`${menu}:${at.name}:${at.who}:${editing ? "edit" : ""}`}
     spot={{ screen: "people", tab: menu, name: one ? one.name : "", who: stranger ? stranger.key : "" }} said={shown ? shown.name : "People"} up={editing ? { said: editing.id ? editing.name : "People", go: () => setEditing(null) } : shown ? { said: "People", go: () => go({ tab: menu }) } : null} onClose={onClose}
+    hold={Boolean(editing)}
     beside={!shown && !editing && ["circle", "know"].includes(tab) && <div className="oh-win-top" role="group" aria-label="Show">
       {choices.length > 1 && <select aria-label="Show" value={narrow} onChange={(event) => setNarrow(event.target.value)}><option value="">Everyone</option>{choices.map(({ key, label, people: who }) => <option key={key} value={key}>{`${label} (${who.length})`}</option>)}</select>}
       {!people.locked && <button type="button" onClick={add}>Add somebody</button>}
@@ -97,12 +102,13 @@ export function PeopleScreen({ onClose }) {
     {editing ? <article className="ohc-card"><PersonForm key={editing.id || "new"} person={editing} busy={people.busy} gameDate={date} household={household} onSave={async (draft) => { const name = await people.save(draft); if (name) go({ name }); }} onCancel={() => setEditing(null)} /></article>
       : one ? <PersonPage key={one.name} one={one} world={world} date={date} player={player} people={people} commands={commands} texting={texting} at={places.get(fold(one.name))} knows={way?.knows} meet={way?.meet} onEdit={() => setEditing(one.card)} onGone={() => go({ tab: menu })} />
       : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} people={people} onGone={() => go({ tab: "new" })} />
-      : at.name || at.who ? <p>Nobody by that name is kept any more.</p>
+      : (at.name || at.who) && at !== first ? <p>Nobody by that name is kept any more.</p>
       : <div className="oh-people-page">
         {["circle", "know"].includes(tab) && (soon.length > 0 || waiting.length > 0) && tab === "circle" && !chosen && <article className="ohc-card" aria-label="Coming up"><small>Coming up</small>
           {soon.map((item) => <div className="oh-person-lately" key={`${item.date}${item.text}`} data-no-translate><time>{item.date}</time><span>{item.text}</span></div>)}
           {waiting.map((each) => <button type="button" className="oh-win-row" key={each.name} onClick={() => open(each)}><span data-no-translate>{each.name}</span><em>Has asked you something</em></button>)}
         </article>}
+        {["circle", "know"].includes(tab) && !chosen && many && <article className="ohc-card"><Find find={find} onFind={setFind} /></article>}
         {chosen && ["circle", "know"].includes(tab) ? <Tiles key={chosen.key} name={chosen.label} people={chosen.people} onOpen={open} first={60} />
           : tab === "circle" ? <CirclePage {...lists} />
           : tab === "know" ? <KnowPage {...lists} />
@@ -118,34 +124,36 @@ export function PeopleScreen({ onClose }) {
 }
 
 const NONE = "Nobody yet. Your Advisor adds people as they come into your story, or add one yourself.";
-function CirclePage({ rows, open }) {
+function CirclePage({ rows, open, typed }) {
   const mine = rows.filter((one) => one.place === "circle");
-  if (!mine.length) return <p>{NONE}</p>;
+  if (!mine.length) return <p>{typed ? "Nobody like that in your circle." : NONE}</p>;
   return GROUPS.map(([key, name]) => <Tiles key={key} name={name} people={mine.filter((one) => one.group === key)} onOpen={open} first={60} />);
 }
-function KnowPage({ rows, open }) {
+function KnowPage({ rows, open, typed }) {
   const [gone, setGone] = useState(false), know = rows.filter((one) => one.place === "know" && !one.gone), dead = rows.filter((one) => one.gone);
   return <>
     <article className="ohc-card"><p className="oh-people-line">Neighbours, old friends, people you've met once. They stay here until they matter more, or less.</p></article>
-    {know.length ? <Tiles people={know} onOpen={open} first={60} /> : <p>Nobody yet.</p>}
+    {know.length ? <Tiles people={know} onOpen={open} first={60} /> : <p>{typed ? "Nobody like that here." : "Nobody yet."}</p>}
     {dead.length > 0 && <div><button type="button" className="oh-win-quiet" aria-expanded={gone} onClick={() => setGone(!gone)}><span>Passed away</span> <span data-no-translate>{dead.length}</span></button>{gone && <Tiles people={dead} onOpen={open} first={60} />}</div>}
   </>;
 }
 const strangerLine = (one) => [clip(one.job, 90), one.age].filter(Boolean).join(", ");
 function NewPage({ strangers, rows, typed, find, onFind, open, locked, onFound }) {
-  const [looking, setLooking] = useState(false), [said, setSaid] = useState("");
+  const { looking, said } = useFinding(), here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   // One request to his AI, only when he presses this. (Somebody the game has by that very name already is opened, and nothing is asked.)
   const lookFor = async () => {
     const had = typed && [...rows, ...strangers].find((one) => fold(one.name) === fold(typed));
     if (had) { open(had); return; }
-    setLooking(true); setSaid("");
-    try { const { name } = await findSomebodyNew({ words: typed }); if (name) onFound(name); else setSaid("Nobody came back. Try again, or ask for somebody else."); }
-    catch (caught) { setSaid(String(caught?.message || caught).replace(/^AI task "\w+" failed: /, "")); }
-    finally { setLooking(false); }
+    const found = await lookForSomebody(typed);
+    // Their page opens only if he is still on this list: wherever else he is by then, they wait here, under "Somebody new".
+    if (!found || !here.current) return;
+    if (found.made || [...rows, ...strangers].some((one) => fold(one.name) === fold(found.name))) onFound(found.name);
+    else sayOfFinding("Somebody you have already came back. Press it again for somebody else.");
   };
   const known = typed ? rows.filter((one) => one.place !== "new" && fits(one, typed)) : [], found = typed ? strangers.filter((one) => fits(one, typed)) : strangers;
   return <>
-    <article className="ohc-card"><label className="oh-people-find"><small>Find somebody</small><input type="search" placeholder="A name, a job or a place" autoComplete="off" value={find} onChange={(event) => onFind(event.target.value)} /></label>
+    <article className="ohc-card"><Find find={find} onFind={onFind} />
       {!locked && <div className="oh-person-press"><button type="button" data-strong="" disabled={looking} onClick={lookFor}>{looking ? "Looking for them…" : "Somebody new, who fits this"}</button></div>}
       {said && <p role="alert" className="oh-people-error">{said}</p>}
     </article>

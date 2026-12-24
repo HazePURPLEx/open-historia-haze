@@ -56,7 +56,8 @@ export const usePeople = ({ game, circle }) => {
     // His routines at home, and what he and one of them plan and know of each other.
     routine: (action) => write((world) => homeAction(world, action, date), "Personal life"),
     personal: (id, action) => write((world) => (action.private ? privateAction : personalAction)(world, id, action, date, player), "Personal life"),
-    stage: (person, stage) => people((world) => staged(world, person, stage, date)),
+    // (Their card as it is now, not as the page last drew it.)
+    stage: (person, stage) => people((world) => staged(world, world.circle.people.find((one) => one.id === person.id) || person, stage, date)),
     remove: (person) => people((world) => ({ ...world, circle: withoutPerson(world.circle, person.id), ...(recordOf(world.household, person.name) ? { household: withStageRecord(world.household, person.name, "") } : {}) })),
     // A person saved from their form, each part where it is kept; the name they are saved under, or "" where it was refused. Renamed onto
     // another card's name, it is refused and said: it overwrote that card (review, 2026-12-10).

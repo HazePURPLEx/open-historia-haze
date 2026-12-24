@@ -46,5 +46,11 @@ test("one request a press, and nothing of them in anything else the AI is sent",
   const game = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8"), told = game.match(/\.foundPeople\b|foundOf\(/g) || [];
   assert.deepEqual(told, ["foundOf("], "the names already taken, in that request alone");
   assert.doesNotMatch(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /foundPeople/);
-  assert.equal((readFileSync(new URL("../Game/GameUI/people/PeopleScreen.jsx", import.meta.url), "utf8").match(/findSomebodyNew\(/g) || []).length, 1);
+  const finding = readFileSync(new URL("../Game/GameUI/people/finding.js", import.meta.url), "utf8");
+  assert.equal((finding.match(/findSomebodyNew\(/g) || []).length, 1);
+  assert.match(finding, /if \(state\.looking\) return null;/, "one at a time");
+  // Whatever comes back, it isn't asked for again to be put right; and none while a turn runs.
+  const asks = game.slice(game.indexOf("export const findSomebodyNew"), game.indexOf("// --- The scene screen"));
+  assert.match(asks, /salvage: true/);
+  assert.match(asks, /assertNoTurnRunning\(\)[\s\S]*await enterSimulation\(\)[\s\S]*endSimulation\(\)/);
 });
