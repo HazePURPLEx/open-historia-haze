@@ -337,6 +337,12 @@ export const PROMPT_SECTION_DEFINITIONS = [
     type: "task",
   },
   {
+    description: "\"Somebody new, who fits this\" on the People screen, in a game where you play one person: one person you haven't met, an adult, each time you press it.",
+    key: "newPerson",
+    label: "Somebody New",
+    type: "task",
+  },
+  {
     description: "What ordinary people in a place are posting: the feed Rostra's Search tab opens on a country or a region. It is there while the game has social media (the Features tab's Social media switch).",
     key: "placeFeed",
     label: "Rostra Search",

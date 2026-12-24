@@ -59,7 +59,7 @@ export function TakePart({ world, place, when, player, round, leads, front, mask
     {held && <div className="oh-take-said"><p><b>The police have you.</b> <span>Your lawyer has you out on</span> <span data-no-translate>{formatGameDateReadable(held.until, "D MMM")}</span>. <span>One of your own is quicker than an ordinary one, and so is a crowd outside.</span></p>{lawyer}</div>}
     {made ? <>
       <div className="pol-line"><span><b><span>You&apos;ve demanded</span> <span data-no-translate>{withThe(names(place))}</span></b><em data-no-translate>{sharesOf(made, world).map((side) => `${side.name} ${side.share.toFixed(1)}`).join(", ")}</em></span>
-        <b><span data-no-translate>{formatGameDateReadable(made.date, "D MMM")}</span> <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule", country: place }, when))}>Call it off</button></b></div>
+        <b><span data-no-translate>{formatGameDateReadable(made.date, "D MMM")}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule", country: place }, when))}>Call it off</button></b></div>
       <p><b>{now}</b></p>
       <Hits hits={made.race.hits} />
       {!held && (how === "fights" || how === "wavers") && lawyer}

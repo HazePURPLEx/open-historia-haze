@@ -34,12 +34,12 @@ import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { Actions } from "./actions";
 import { Social } from "./social.jsx";
 import { Laws } from "./laws.jsx";
-import { Household } from "./household.jsx";
 import { Character, CharacterScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
-import { Circle, CirclePanel } from "./circle.jsx";
-import { WeekPlanner } from "./weekPlanner.jsx";
+import { PeopleLauncher } from "./people/PeopleLauncher.jsx";
+import { PeopleScreen } from "./people/PeopleScreen.jsx";
+import { WeekPanel, WeekPlanner } from "./weekPlanner.jsx";
 import { Government } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
 import { PowerLauncher } from "./power/PowerLauncher.jsx";
@@ -5857,9 +5857,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     const [hoveredActions, setHoveredActions] = useState(false);
     const [hoveredSocial, setHoveredSocial] = useState(false);
     const [hoveredLaws, setHoveredLaws] = useState(false);
-    const [hoveredHousehold, setHoveredHousehold] = useState(false);
     const [hoveredCharacter, setHoveredCharacter] = useState(false);
-    const [hoveredCircle, setHoveredCircle] = useState(false);
     const [hoveredWeek, setHoveredWeek] = useState(false);
     const [hoveredGovernment, setHoveredGovernment] = useState(false);
     const [hoveredScience, setHoveredScience] = useState(false);
@@ -5894,18 +5892,17 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {/* How he stands, who is in power, votes and laws (power/): on a phone it opens from the map. */}
         {dock.launchers.includes("power") && <PowerLauncher isOpen={activePanel === "power"} onToggle={() => onTogglePanel("power")} />}
         {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
-        {/* The household's private records (household.jsx), in a game that keeps them. */}
-        {dock.launchers.includes("household") && <Household hovered={canHover && hoveredHousehold} setHovered={setHoveredHousehold} isOpen={activePanel === "household"} onToggle={() => onTogglePanel("household")} />}
         {/* The player's character sheet (character.jsx), in a game that keeps one. */}
         {dock.launchers.includes("character") && <Character hovered={canHover && hoveredCharacter} setHovered={setHoveredCharacter} isOpen={activePanel === "character"} onToggle={() => onTogglePanel("character")} />}
         {/* On a phone the dock has no room for Character: in a one-person game it opens from his phone instead. */}
         {dock.phone && !dock.launchers.includes("character") && <CharacterScreen isOpen={activePanel === "character"} onClose={() => onTogglePanel("character")} />}
-        {/* His inner circle and friends (circle.jsx). */}
-        {dock.launchers.includes("circle") && <Circle hovered={canHover && hoveredCircle} setHovered={setHoveredCircle} isOpen={activePanel === "circle"} onToggle={() => onTogglePanel("circle")} />}
-        {/* On a phone the dock has no room for it: someone's page opens from Contacts on his phone (personOpen.js), as Character does. */}
-        {dock.phone && !dock.launchers.includes("circle") && activePanel === "circle" && <CirclePanel onClose={() => onTogglePanel("circle")} />}
+        {/* Everybody in his life, his home and family (people/): on a phone too, in a game played as one person. */}
+        {dock.launchers.includes("people") && <PeopleLauncher isOpen={activePanel === "people"} onToggle={() => onTogglePanel("people")} />}
+        {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
         {/* His Week Planner (weekPlanner.jsx). */}
         {dock.launchers.includes("week") && <WeekPlanner hovered={canHover && hoveredWeek} setHovered={setHoveredWeek} isOpen={activePanel === "week"} onToggle={() => onTogglePanel("week")} />}
+        {/* (On a phone it opens from somebody's page, for a plan with them: personOpen.js.) */}
+        {dock.phone && !dock.launchers.includes("week") && activePanel === "week" && <WeekPanel onClose={() => onTogglePanel("week")} />}
         {/* The player's science (science.jsx). */}
         {dock.launchers.includes("science") && <Science hovered={canHover && hoveredScience} setHovered={setHoveredScience} isOpen={activePanel === "science"} onToggle={() => onTogglePanel("science")} />}
         {/* DOM and keyboard order follow the visual dock order. The notification

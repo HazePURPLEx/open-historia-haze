@@ -4,7 +4,7 @@
 // Opened from the bottom bar and from a country's card on the map. In his kind of game it stands where Laws, Government and the
 // Politics pages stood. It draws what the game keeps: nothing on it is sent to the AI, and what it saves is the laws' and the government's
 // own, as before.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
 import { polityDisplayName } from "../../../runtime/polityNames.js";
@@ -13,9 +13,8 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { countryView } from "../../../runtime/countryTold.js";
 import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { ADVISOR_PROMPT_EVENT } from "../../../runtime/quickCommands.js";
-import { ensureScreenStyles } from "../characterScreen.jsx";
-import { useEscape } from "../useEscape.js";
 import { useUnseenEventIds } from "../useUnseenEvents.js";
+import { OneWindow } from "../window/OneWindow.jsx";
 import { GovernmentPanel } from "../government.jsx";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { CountryTab } from "./CountryTab.jsx";
@@ -52,10 +51,8 @@ function PlainCountry({ world, place, when }) {
 export function PowerScreen({ onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
   const home = String(world?.person?.home || "").trim();
-  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
-  useEffect(() => { ensureScreenStyles(); }, []);
-  useEscape(onClose);
-  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", stand: "", ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
+  const [at, setAt] = useState(() => { const wanted = takeWantedPower(); return wanted ? { ...kept, person: "", stand: "", design: false, ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) } : kept; });
+  useEffect(() => onWantedPower(() => { const wanted = takeWantedPower(); if (wanted) setAt((was) => ({ ...was, person: "", stand: "", design: false, ...Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)) })); }), []);
   useEffect(() => { kept = at; }, [at]);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
@@ -70,25 +67,15 @@ export function PowerScreen({ onClose }) {
   const chips = [...new Set([home, place, ...(view?.elsewhere || []).filter((one) => one.foothold).map((one) => one.country)])].filter(Boolean).slice(0, 5);
   const others = [...new Set([...COUNTRIES_WITH_A_CAST, ...Object.keys(world?.politicalActors?.byPolity || {}).sort()])].filter((country) => !chips.includes(country));
   const counted = Boolean(world && countryView(withSumsBegun(world, place, date), place));
-  // (On a phone the menu is a strip: the page he is on is brought into it.)
-  const strip = useRef(null);
-  useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // (What a time skip did isn't given away here before he has read it.)
   const unread = useUnseenEventIds().size > 0;
   if (!view) return null;
   if (at.design && tab === "wars" && !unread) return <UnitDesigner world={world} date={date} player={player} round={round} onDone={() => go({ design: false })} />;
-  return <section className="ohc-screen oh-power oh-politics" role="dialog" aria-label="Power">
-    <header className="ohc-header">
-      <h2>Power</h2>
-      {tab !== "wars" && <div className="oh-power-places" role="group" aria-label="Country">
+  return <OneWindow name="Power" className="oh-power oh-politics" tabs={tabs} tab={tab} onTab={(key) => go({ tab: key, person: "" })} page={`${place}:${tab}:${at.person}`} spot={{ screen: "power", place, tab, person: at.person || "" }} said={(tab === "politicians" && view?.people?.find((one) => one.id === at.person)?.name) || "Power"} onClose={onClose}
+    beside={tab !== "wars" && <div className="oh-win-top" role="group" aria-label="Country">
         {chips.map((country) => <button type="button" key={country} aria-pressed={country === place} onClick={() => go({ place: country, person: "" })} data-no-translate>{polityDisplayName(country)}</button>)}
         <select aria-label="Another country" value="" onChange={(event) => event.target.value && go({ place: event.target.value, person: "" })}><option value="">Another country</option>{others.map((country) => <option key={country} value={country} data-no-translate="">{polityDisplayName(country)}</option>)}</select>
-      </div>}
-      <button type="button" className="ohc-close oh-power-close" aria-label="Close" onClick={onClose}>✕</button>
-    </header>
-    <div className="oh-power-body">
-      <nav className="oh-power-nav" aria-label="Power" ref={strip}>{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => go({ tab: key, person: "" })}>{name}</button>)}</nav>
-      <div className="ohc-main" key={`${place}:${tab}:${at.person}`}>
+      </div>}>
         {unread ? <p>Finish reading the latest events first. This page has what came of them.</p> : <>
         {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country, stand: "" })} onTab={(key) => go({ tab: key })}
           ways={ways} way={way} onWay={(key) => go({ way: key, stand: "" })}>
@@ -101,12 +88,10 @@ export function PowerScreen({ onClose }) {
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}
         {tab === "country" && <>
           {counted ? <CountryTab world={world} place={place} date={date} beats={when.beats} onAsk={askAdvisor} /> : <PlainCountry world={world} place={place} when={when} />}
-          {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-power-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
-          <div className="oh-power-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
+          {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-win-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
+          <div className="oh-win-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
         {tab === "wars" && <WarsTab world={world} own={<OwnArmy onDesign={() => go({ design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
         </>}
-      </div>
-    </div>
-  </section>;
+  </OneWindow>;
 }

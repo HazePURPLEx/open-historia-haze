@@ -22,7 +22,7 @@ const askOf = (person, say) => (say === "Ask for a meeting" ? `I ask ${person.na
 const lineOf = (person, famous) => (person.his ? "On your side. They do what you ask." : person.owes) || person.stands || (famous && (!person.opening || person.real) ? "Knows your name from the news" : person.opening) || "You haven't met";
 
 const Face = ({ person, big = false }) => <span className="oh-face" data-big={big ? "" : undefined} aria-hidden="true" style={{ background: mix(colourOf(person), "#0f1318", 0.55), borderColor: colourOf(person), color: mix(colourOf(person), "#ffffff", 0.7) }}>{initials(person.name)}</span>;
-const Stands = ({ person }) => (person.his ? <span className="oh-power-badge" data-yours="">Yours</span> : person.owes ? <span className="oh-power-badge">Owes you</span> : null);
+const Stands = ({ person }) => (person.his ? <span className="oh-win-badge" data-yours="">Yours</span> : person.owes ? <span className="oh-win-badge">Owes you</span> : null);
 
 function PersonCard({ person, famous, onOpen }) {
   return <button type="button" className="ohc-card oh-person" style={{ "--party": colourOf(person), "--light": mix(colourOf(person), "#ffffff", 0.45) }} onClick={onOpen}>
@@ -37,7 +37,7 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
   const lately = person.lately.filter((one) => !date || (diffGameDays(one.date, date) ?? 0) <= STALE);
   const light = mix(colourOf(person), "#ffffff", 0.45), first = person.name.split(" ").at(-1);
   return <div className="oh-person-page" style={{ "--party": colourOf(person), "--light": light }}>
-    <button type="button" className="oh-power-quiet" onClick={onBack}>‹ <span>Everyone in power</span></button>
+    <button type="button" className="oh-win-quiet" onClick={onBack}>‹ <span>Everyone in power</span></button>
     <section className="ohc-card oh-person-hero" aria-label={person.name}>
       <Face person={person} big />
       <div>
@@ -52,16 +52,16 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
       </div>
       <Stands person={person} />
     </section>
-    <div className="oh-power-two">
+    <div className="oh-win-two">
       {person.wants && <section className="ohc-card"><small>What they want</small>
         <p className="oh-person-want" data-no-translate>{person.wants}</p>
         {person.soFar && <p><span>So far:</span> <span data-no-translate>{person.soFar}</span></p>}
         {person.stuck && <p><span>In the way:</span> <span data-no-translate>{person.stuck}</span></p>}
-        <button type="button" className="oh-power-quiet" onClick={() => askAdvisor(`How could I help ${person.name} get this: ${person.wants}?`)}>How could I help?</button>
+        <button type="button" className="oh-win-quiet" onClick={() => askAdvisor(`How could I help ${person.name} get this: ${person.wants}?`)}>How could I help?</button>
       </section>}
       {person.asks.length > 0 && <section className="ohc-card"><small>What you can ask</small>
         <p>{person.owes && !person.his ? "They owe you one. Ask, and they'd do it." : listens ? "They'd do what you ask." : "Press one to put it in your own words. They answer for themselves."}</p>
-        {person.asks.map((ask) => { const open = ask.open || listens; return <button type="button" key={ask.say} className="oh-power-row" disabled={!open} onClick={() => askAdvisor(askOf(person, ask.say))}><span data-no-translate>{ask.say}</span>{!open && <em>{LOCKED[ask.needs] || "Not yet"}</em>}</button>; })}
+        {person.asks.map((ask) => { const open = ask.open || listens; return <button type="button" key={ask.say} className="oh-win-row" disabled={!open} onClick={() => askAdvisor(askOf(person, ask.say))}><span data-no-translate>{ask.say}</span>{!open && <em>{LOCKED[ask.needs] || "Not yet"}</em>}</button>; })}
       </section>}
       {lately.length > 0 && <section className="ohc-card"><small>Lately</small>
         {lately.map((one) => <div className="oh-person-lately" key={`${one.date}:${one.text}`} data-no-translate><time>{formatGameDateReadable(one.date, "D MMM")}</time><span>{one.text}</span></div>)}
@@ -73,7 +73,7 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
         <p>{person.his ? "They're yours. They vote how you say and tell you things." : person.owes ? "A favour, until you call it in." : <><span>Nothing yet. Do</span> <span data-no-translate>{first}</span> <span>a favour and that changes.</span></>}</p>
       </section>
     </div>
-    {person.real && <p className="oh-power-note">A real politician: only their public life is here.</p>}
+    {person.real && <p className="oh-win-note">A real politician: only their public life is here.</p>}
   </div>;
 }
 
@@ -85,7 +85,7 @@ function Group({ name, people, famous, onPerson }) {
   if (!people.length) return null;
   return <section aria-label={name}><small>{name}</small>
     <div className="oh-people">{shown.map((one) => <PersonCard key={one.id} person={one} famous={famous} onOpen={() => onPerson(one.id)} />)}</div>
-    {people.length > FEW && <button type="button" className="oh-power-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : <><span>Show all</span> <span data-no-translate>{people.length}</span></>}</button>}
+    {people.length > FEW && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : <><span>Show all</span> <span data-no-translate>{people.length}</span></>}</button>}
   </section>;
 }
 export function PoliticiansTab({ people, person, listensTo, grip, date, onPerson }) {

@@ -7,10 +7,11 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { card, field, pill, soft } from "./window/kit.js";
 import { commanders, commandOf, activeRivals, agentsOf, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
 
 const row = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" };
-const control = { background: "#16282b", color: "#ecf6f3", padding: 8, border: "1px solid #496166", borderRadius: 7, maxWidth: "100%", minWidth: 0 };
+const control = { ...field, maxWidth: "100%", minWidth: 0, width: "auto" };
 const selectWorld = w => w;
 const selectDate = g => g?.gameDate;
 
@@ -44,19 +45,19 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
     const id = globalThis.crypto?.randomUUID?.() || "path-" + Date.now() + "-" + Math.random().toString(36).slice(2);
     write(w => issuePath(w, { ...fields, kind, scope, id }, date));
   };
-  return <section style={{ padding: 12, margin: "12px 0", border: "1px solid #476360", borderRadius: 12, color: "#ddeae9", fontSize: 13, lineHeight: 1.55, overflowWrap: "anywhere" }}>
-    <strong style={{ color: "#82e6d5", fontSize: 15 }}>{title}</strong>
-    <div style={{ margin: "6px 0 10px" }}>{hint}</div>
+  return <section style={{ ...card, ...soft, margin: "0.7rem 0", overflowWrap: "anywhere" }}>
+    <strong style={{ color: "#f4f1ea", fontSize: "1rem" }}>{title}</strong>
+    <div style={{ margin: "0.3rem 0 0.6rem" }}>{hint}</div>
     {details?.(world)}
     {!people.length && <div role="status">{kind === "network" ? "No eligible ally yet. Check Circle for an active adult with a recorded birth year and an agreement." : "Add a member to appoint an officer."}</div>}
     {people.length > 0 && <form onSubmit={send} style={row}>
       <select style={control} name="agent" aria-label="Delegate">{people.map(p => <option key={p.id} value={p.id}>{p.name} · {p.role}</option>)}</select>
       <select style={control} name="task" aria-label="Assignment">{tasks.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
       {children(world, date, control)}
-      <button style={control} disabled={busy}>Give order</button>
+      <button style={pill(true)} disabled={busy}>Give order</button>
     </form>}
-    {error && <div role="alert" style={{ color: "#fca5a5" }}>{error}</div>}
-    {orders.reverse().map(o => <div key={o.id} style={{ ...row, borderTop: "1px solid #425054", marginTop: 10, paddingTop: 8 }}>
+    {error && <div role="alert" style={{ color: "#f28b82" }}>{error}</div>}
+    {orders.reverse().map(o => <div key={o.id} style={{ ...row, borderTop: "1px solid rgba(244,241,234,0.12)", marginTop: 10, paddingTop: 8 }}>
       <span data-no-translate="">{o.name} · {o.target}</span>
       <span>{tasks.find(t => t[0] === o.task)?.[1]} · {o.status} · {o.status === "active" ? o.due : o.ended}</span>
       {o.rivalName && <span>Challenge · {o.rivalName}</span>}
@@ -67,8 +68,8 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
           {h.promoted.length > 0 && " · Promoted " + h.promoted.join(", ")}</div>)}
       </details>}
       {o.result && <span>{o.result}</span>}
-      {(o.status === "active" || commandOf(world).posts.some(p => p.id === o.id)) && <button type="button" style={control} disabled={busy} onClick={() => write(w => revisePath(w, o.id, date))}>Recall</button>}
-      {kind === "network" && people.filter(p => p.id !== o.agent).map(p => <button type="button" key={p.id} style={control}
+      {(o.status === "active" || commandOf(world).posts.some(p => p.id === o.id)) && <button type="button" style={pill(false)} disabled={busy} onClick={() => write(w => revisePath(w, o.id, date))}>Recall</button>}
+      {kind === "network" && people.filter(p => p.id !== o.agent).map(p => <button type="button" key={p.id} style={pill(false)}
         disabled={busy || o.informed.includes(p.id)} onClick={() => write(w => revisePath(w, o.id, date, p.id))}>
         {o.informed.includes(p.id) ? "Informed" : "Brief"} · {p.name}</button>)}
     </div>)}

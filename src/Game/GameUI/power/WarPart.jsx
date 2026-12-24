@@ -43,7 +43,7 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
     <small>Your part</small>
     {war.yours.map((one, at) => <div className="pol-line" key={at}>
       <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : own && one.country === first ? (one.coming ? "on the way" : "in it") + (one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`) : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`}`}</em></span>
-      <b>{one.force ? <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-power-badge">{one.word}</span>}</b>
+      <b>{one.force ? <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-win-badge">{one.word}</span>}</b>
     </div>)}
     {!war.yours.length && <p>{war.told ? "Nothing yet. Send help, and the story says what comes of it." : "Nothing yet. You give orders and send help; the war decides how it goes."}</p>}
     <FormationsAtWar world={world} yours={war.yours} busy={busy} onSay={(row) => void say(row)} />
@@ -52,13 +52,13 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
       {!war.told && <button type="button" aria-expanded={open === "tell"} onClick={() => setOpen(open === "tell" ? "" : "tell")}>Tell an army</button>}
     </div>
     {open === "send" && <div className="oh-war-form">
-      <div className="oh-power-places" role="group" aria-label="Whose side">{war.leads.map((country) => <button type="button" key={country} aria-pressed={country === side} onClick={() => setSide(country)} data-no-translate>{names(country)}</button>)}</div>
+      <div className="oh-win-top" role="group" aria-label="Whose side">{war.leads.map((country) => <button type="button" key={country} aria-pressed={country === side} onClick={() => setSide(country)} data-no-translate>{names(country)}</button>)}</div>
       {chosen || formation ? <form onSubmit={(event) => { event.preventDefault(); void say(formation ? { do: "send", country: side, name: formation.name } : { do: "send", country: side, name: chosen.name, count: count || String(chosen.free) }); }}>
         <select aria-label="Who goes" value={(formation || chosen).name} onChange={(event) => { setName(event.target.value); setCount(""); }}>{together.map((one) => <option key={one.id} value={one.name}>{one.name}</option>)}{forces.map((one) => <option key={one.id} value={one.name}>{one.name} ({one.free.toLocaleString("en-GB")})</option>)}</select>
         {chosen?.free > 1 && <input aria-label="How many" inputMode="numeric" value={count} placeholder={String(chosen.free)} onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))} />}
         <button type="submit" disabled={busy}>Send them</button>
       </form> : <p>You have nobody of your own to send yet. Robots come from your Workshop, guards from a security firm, and you can design a unit of your own.</p>}
-      <button type="button" className="oh-power-quiet" onClick={() => onAsk(`I send help to ${names(side)} in ${war.title}: `)}>Send money, arms, food or people instead</button>
+      <button type="button" className="oh-win-quiet" onClick={() => onAsk(`I send help to ${names(side)} in ${war.title}: `)}>Send money, arms, food or people instead</button>
     </div>}
     {open === "tell" && <div className="oh-war-form">
       {listening.map((one) => <div className="oh-war-army" key={one.country}>

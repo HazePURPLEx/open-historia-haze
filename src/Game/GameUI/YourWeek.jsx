@@ -9,12 +9,10 @@ import { personStatRow } from "../../runtime/person.js";
 import { recapFor, recapTitle } from "../../runtime/recap.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
-import { openCharacterTab } from "./characterTabs.js";
+import { Link } from "./window/Link.jsx";
+import { goTo } from "./window/trail.js";
+import "./eventsWorkspace.css";
 
-const AMBER = "#f2c14e";
-const GREEN = "#86efac";
-const RED = "#fca5a5";
-const SOFT = "rgba(255,255,255,0.62)";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // "2016-01-04" as "4 Jan".
 const shortDate = (date) => {
@@ -27,36 +25,37 @@ const selectSchedule = (world) => world?.schedule;
 const selectPerson = (world) => world?.person;
 const selectFortuneStat = (world) => normalizeCharacter(world?.character).settings.fortuneStat;
 
-const Section = ({ title, children }) => (
-  <div style={{ minWidth: 0 }}>
-    <div style={{ color: AMBER, fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", marginBottom: "0.3rem", textTransform: "uppercase" }}>{title}</div>
-    {children}
-  </div>
-);
-const Row = ({ children, colour = "rgba(255,255,255,0.86)" }) => <div style={{ color: colour, fontSize: "0.76rem", lineHeight: 1.45, marginBottom: "0.2rem" }}>{children}</div>;
+const Section = ({ title, children }) => <div><small>{title}</small>{children}</div>;
+// What it was, and beside it what it came to. (`soft`: a line of less weight.)
+const Row = ({ children, said = null, soft = false }) => <div className="oh-week-row" data-soft={soft || undefined}><span>{children}</span>{said !== null && said !== undefined && <b>{said}</b>}</div>;
 
 const count = (value) => Math.abs(Number(value) || 0).toLocaleString("en-GB");
-const Up = ({ value, children }) => <span data-no-translate style={{ color: value >= 0 ? GREEN : RED, fontWeight: 700 }}>{value >= 0 ? "+" : "−"}{children}</span>;
+const Up = ({ value, children }) => <span data-no-translate data-up={value >= 0}>{value >= 0 ? "+" : "−"}{children}</span>;
 const ASKS = { buy: "wants to buy", invest: "wants a slice of", invite: "You're invited", interview: "wants to interview you", sign: "said yes. It's yours to sign", deal: "is waiting for your answer" };
 
 // What waits for his answer, each a button to its page; then what the period did to his businesses and his name
 // (runtime/recapBusiness.js): "a what happened screen after each skip" (HazePURPLEx, 2026-12-17).
 const Waiting = ({ rows, fmt }) => (
-  <div style={{ background: "rgba(242,193,78,0.09)", borderRadius: "9px", gridColumn: "1 / -1", padding: "0.55rem 0.65rem" }}>
+  <div className="oh-week-waiting">
     <Section title="Waiting for you">
       {rows.map((row) => (
-        <button key={`${row.tab}-${row.who}-${row.what}`} type="button" className="oh-tap-row" onClick={() => openCharacterTab(row.tab)} style={{ background: "transparent", border: "none", color: "rgba(255,255,255,0.9)", cursor: "pointer", display: "block", font: "inherit", fontSize: "0.78rem", lineHeight: 1.45, padding: "0.2rem 0", textAlign: "left", width: "100%" }}>
-          <b data-no-translate>{row.who}</b> <span>{ASKS[row.kind]}</span>{row.what ? <> <b data-no-translate>{row.what}</b></> : null}{row.money ? <span data-no-translate style={{ color: GREEN, fontWeight: 700 }}>{` ${fmt(row.money)}${row.percent && row.percent < 100 ? ` / ${row.percent}%` : ""}`}</span> : null}{row.until ? <span style={{ color: SOFT }}>{` · until ${shortDate(row.until)}`}</span> : null} <span aria-hidden="true" style={{ color: AMBER }}>›</span>
+        <button key={`${row.tab}-${row.who}-${row.what}`} type="button" className="oh-win-row oh-tap-row" onClick={() => goTo({ screen: "character", tab: row.tab })}>
+          <span><b data-no-translate>{row.who}</b> <span>{ASKS[row.kind]}</span>{row.what ? <> <b data-no-translate>{row.what}</b></> : null}{row.money ? <span data-no-translate data-up="true">{` ${fmt(row.money)}${row.percent && row.percent < 100 ? ` / ${row.percent}%` : ""}`}</span> : null}{row.until ? <span>{` · until ${shortDate(row.until)}`}</span> : null}</span>
+          <span aria-hidden="true">›</span>
         </button>
       ))}
     </Section>
   </div>
 );
+const Company = ({ name }) => <Link to={{ kind: "company", name }}>{name}</Link>;
+const Change = ({ value, children }) => <span data-no-translate data-up={value >= 0}>{children}</span>;
 const Business = ({ business, fmt }) => (<>
   {business.ventures.length > 0 && (
     <Section title="Your businesses">
       {business.ventures.map((row) => (
-        <Row key={row.name}><b data-no-translate>{row.name}</b>{row.launched ? <span style={{ color: AMBER, fontWeight: 700 }}> launched</span> : null} {row.change !== 0 && <><Up value={row.change}>{count(row.change)}</Up> <span style={{ color: SOFT }}>{row.unit}</span></>}{row.earned !== 0 && <>{row.change !== 0 ? <span style={{ color: SOFT }}> · </span> : null}<span data-no-translate style={{ color: row.earned >= 0 ? GREEN : RED }}>{fmt(row.earned, { signed: true })}</span></>}</Row>
+        <Row key={row.name} said={row.earned !== 0 ? <Change value={row.earned}>{fmt(row.earned, { signed: true })}</Change> : null}>
+          <Company name={row.name} />{row.launched ? <b> launched</b> : null}{row.change !== 0 && <> <Up value={row.change}>{count(row.change)}</Up> <span>{row.unit}</span></>}
+        </Row>
       ))}
     </Section>
   )}
@@ -64,9 +63,9 @@ const Business = ({ business, fmt }) => (<>
     <Section title="Your companies">
       {business.companies.map((row) => (
         <div key={row.name}>
-          <Row><b data-no-translate>{row.name}</b>{row.bank !== null ? <> <span style={{ color: SOFT }}>has</span> <span data-no-translate>{fmt(row.bank)}</span>{row.bankChange !== 0 && <span data-no-translate style={{ color: row.bankChange > 0 ? GREEN : RED }}>{` (${fmt(row.bankChange, { signed: true })})`}</span>}</> : null}</Row>
-          {row.worthChange !== 0 && <Row colour={SOFT}>Worth <span data-no-translate>{fmt(row.worth)}</span> <span data-no-translate style={{ color: row.worthChange > 0 ? GREEN : RED }}>{`(${fmt(row.worthChange, { signed: true })})`}</span></Row>}
-          {row.price && <Row colour={SOFT}>Shares <span data-no-translate>{fmt(row.price, { pence: true })}</span> <span data-no-translate style={{ color: row.priceChange >= 0 ? GREEN : RED }}>{`${row.priceChange >= 0 ? "▲" : "▼"} ${Math.abs(row.priceChange)}%`}</span></Row>}
+          <Row said={row.bank !== null ? <><span data-no-translate>{fmt(row.bank)}</span>{row.bankChange !== 0 && <> <Change value={row.bankChange}>{`(${fmt(row.bankChange, { signed: true })})`}</Change></>}</> : null}><Company name={row.name} />{row.bank !== null ? <span> has</span> : null}</Row>
+          {row.worthChange !== 0 && <Row soft said={<><span data-no-translate>{fmt(row.worth)}</span> <Change value={row.worthChange}>{`(${fmt(row.worthChange, { signed: true })})`}</Change></>}>Worth</Row>}
+          {row.price && <Row soft said={<><span data-no-translate>{fmt(row.price, { pence: true })}</span> <Change value={row.priceChange}>{`${row.priceChange >= 0 ? "▲" : "▼"} ${Math.abs(row.priceChange)}%`}</Change></>}>Shares</Row>}
         </div>
       ))}
     </Section>
@@ -75,9 +74,9 @@ const Business = ({ business, fmt }) => (<>
     <Section title="What came of it">
       {business.news.map((row, index) => (
         <Row key={`${row.what}-${index}`}>
-          <b data-no-translate>{row.what}</b>{row.went ? <span style={{ color: row.good ? GREEN : RED }}>{` ${row.went}`}</span> : null}
-          {(row.users !== 0 || row.fame > 0 || row.paid !== 0) && <span style={{ color: SOFT }}> · {row.users !== 0 && <span data-no-translate>{`${row.users > 0 ? "+" : "−"}${count(row.users)} ${row.venture}`}</span>}{row.fame > 0 && <span>{` +${row.fame} fame`}</span>}{row.paid !== 0 && <span data-no-translate>{` ${fmt(row.paid, { signed: true })}`}</span>}</span>}
-          {row.headline && <div data-no-translate style={{ color: SOFT, fontSize: "0.72rem", fontStyle: "italic" }}>{`“${row.headline.replace(/^["“]|["”]$/g, "")}”`}</div>}
+          <b data-no-translate>{row.what}</b>{row.went ? <span data-up={Boolean(row.good)}>{` ${row.went}`}</span> : null}
+          {(row.users !== 0 || row.fame > 0 || row.paid !== 0) && <span> · {row.users !== 0 && <span data-no-translate>{`${row.users > 0 ? "+" : "−"}${count(row.users)} ${row.venture}`}</span>}{row.fame > 0 && <span>{` +${row.fame} fame`}</span>}{row.paid !== 0 && <span data-no-translate>{` ${fmt(row.paid, { signed: true })}`}</span>}</span>}
+          {row.headline && <em data-no-translate>{`“${row.headline.replace(/^["“]|["”]$/g, "")}”`}</em>}
         </Row>
       ))}
     </Section>
@@ -97,88 +96,56 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
   const title = recapTitle(recap.days);
   const done = recap.plans.filter((plan) => plan.status === "done").length;
   return (
-    <section
-      aria-label={title}
-      data-oh-your-week=""
-      style={{ background: "rgba(242,193,78,0.05)", border: "1px solid rgba(242,193,78,0.3)", borderRadius: "12px", marginBottom: "0.75rem", padding: open ? "0.75rem 0.85rem 0.6rem" : "0.55rem 0.85rem" }}
-    >
-      <button
-        type="button"
-        className="oh-tap-row"
-        aria-expanded={open}
-        onClick={() => setOpen((now) => !now)}
-        style={{ alignItems: "baseline", background: "transparent", border: "none", color: "inherit", cursor: "pointer", display: "flex", gap: "0.5rem", padding: 0, textAlign: "left", width: "100%" }}
-      >
-        <span style={{ color: AMBER, fontSize: "0.95rem", fontWeight: 800 }}>{title}</span>
-        <span style={{ color: SOFT, fontSize: "0.72rem" }}>{shortDate(recap.from)} – {shortDate(recap.to)}</span>
-        {!open && (
-          <span style={{ color: SOFT, fontSize: "0.72rem", marginLeft: "auto" }}>
-            {[startOpen && recap.business?.waiting.length ? `${recap.business.waiting.length} waiting for you` : "", recap.plans.length ? `${done} of ${plural(recap.plans.length, "plan")} done` : "", recap.stats.length ? plural(recap.stats.length, "stat") + " moved" : ""].filter(Boolean).join(" · ")}
-          </span>
-        )}
-        <span aria-hidden="true" style={{ color: SOFT, fontSize: "0.72rem", marginLeft: open ? "auto" : "0.4rem" }}>{open ? "▾" : "▸"}</span>
+    <section className="oh-week" aria-label={title} data-oh-your-week="">
+      <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
+        <span><b>{title}</b> <span>{shortDate(recap.from)} – {shortDate(recap.to)}</span></span>
+        {!open && <em>{[startOpen && recap.business?.waiting.length ? `${recap.business.waiting.length} waiting for you` : "", recap.plans.length ? `${done} of ${plural(recap.plans.length, "plan")} done` : "", recap.stats.length ? plural(recap.stats.length, "stat") + " moved" : ""].filter(Boolean).join(" · ")}</em>}
       </button>
       {open && (
-        <div style={{ display: "grid", gap: "0.8rem 1.2rem", gridTemplateColumns: "repeat(auto-fit, minmax(13rem, 1fr))", marginTop: "0.65rem" }}>
+        <div className="oh-week-parts">
           {startOpen && recap.business?.waiting.length > 0 && <Waiting rows={recap.business.waiting} fmt={fmt} />}
           {recap.business && <Business business={recap.business} fmt={fmt} />}
           {recap.places.length > 0 && (
             <Section title="Where you were">
-              {recap.places.map((place) => (
-                <Row key={`${place.away}-${place.where}`}>{place.where} <span style={{ color: SOFT }}>· {plural(place.days, "day")}{place.away ? " away" : ""}</span></Row>
-              ))}
+              {recap.places.map((place) => <Row key={`${place.away}-${place.where}`} said={`${plural(place.days, "day")}${place.away ? " away" : ""}`}>{place.where}</Row>)}
             </Section>
           )}
           {recap.plans.length > 0 && (
             <Section title="Your plans">
               {recap.plans.map((plan, index) => (
-                <Row key={`${plan.date}-${index}`}>
-                  <span style={{ color: plan.status === "done" ? GREEN : RED, fontWeight: 700 }}>{plan.status === "done" ? "✓" : "✗"}</span>{" "}
-                  {plan.what} <span style={{ color: SOFT }}>· {shortDate(plan.date)}{plan.part ? `, ${plan.part}` : ""}</span>
-                  {plan.outcome && <div style={{ color: SOFT, fontSize: "0.72rem" }}>{plan.outcome}</div>}
+                <Row key={`${plan.date}-${index}`} said={`${shortDate(plan.date)}${plan.part ? `, ${plan.part}` : ""}`}>
+                  <span data-up={plan.status === "done"}>{plan.status === "done" ? "✓" : "✗"}</span> <b>{plan.what}</b>
+                  {plan.outcome && <em>{plan.outcome}</em>}
                 </Row>
               ))}
             </Section>
           )}
           {recap.stats.length > 0 && (
             <Section title="You">
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
-                {/* One colour up or down: a stat does not say which way is good (less stress is). */}
-                {recap.stats.map((stat) => (
-                  <span key={stat.stat} title={stat.from === null ? "" : `${stat.from} → ${stat.to}`} style={{ border: "1px solid rgba(255,255,255,0.22)", borderRadius: "999px", color: "rgba(255,255,255,0.88)", fontSize: "0.72rem", fontWeight: 700, padding: "0.1rem 0.5rem" }}>
-                    {stat.stat} <span aria-hidden="true" style={{ color: AMBER }}>{stat.change > 0 ? "▲" : "▼"}</span> {stat.change > 0 ? "+" : "−"}{Math.abs(stat.change)}
-                  </span>
-                ))}
-              </div>
+              {/* One colour up or down: a stat does not say which way is good (less stress is). */}
+              {recap.stats.map((stat) => <Row key={stat.stat} said={`${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>)}
             </Section>
           )}
           {recap.routines.length > 0 && (
             <Section title="Your routines">
-              {recap.routines.map((routine) => (
-                <Row key={routine.what}>{routine.what} <span style={{ color: SOFT }}>· {routine.sessions} of {routine.of}</span></Row>
-              ))}
+              {recap.routines.map((routine) => <Row key={routine.what} said={`${routine.sessions} of ${routine.of}`}>{routine.what}</Row>)}
             </Section>
           )}
           {recap.money && (
             <Section title="Money">
-              <Row>
-                {recap.money.in > 0 && <span style={{ color: GREEN }}>{fmt(recap.money.in, { signed: true })} in</span>}
-                {recap.money.in > 0 && recap.money.out > 0 && <span style={{ color: SOFT }}> · </span>}
-                {recap.money.out > 0 && <span style={{ color: RED }}>{fmt(-recap.money.out)} out</span>}
-              </Row>
-              {recap.money.lines.map((line, index) => (
-                <Row key={`${line.text}-${index}`} colour={SOFT}>{line.text} <span style={{ color: line.amount > 0 ? GREEN : RED }}>{fmt(line.amount, { signed: true })}</span></Row>
-              ))}
+              {recap.money.in > 0 && <Row said={<Change value={1}>{fmt(recap.money.in, { signed: true })}</Change>}><b>In</b></Row>}
+              {recap.money.out > 0 && <Row said={<Change value={-1}>{fmt(-recap.money.out)}</Change>}><b>Out</b></Row>}
+              {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
             </Section>
           )}
           {recap.people.length > 0 && (
             <Section title="People">
-              <Row>{recap.people.join(", ")}</Row>
+              <Row>{recap.people.map((name, index) => <React.Fragment key={name}>{index > 0 ? ", " : ""}<Link to={{ kind: "person", name }}>{name}</Link></React.Fragment>)}</Row>
             </Section>
           )}
           {recap.nights.length > 0 && (
             <Section title="Nights">
-              {recap.nights.map((night) => <Row key={night.name}>{night.name} <span style={{ color: SOFT }}>· {night.count}</span></Row>)}
+              {recap.nights.map((night) => <Row key={night.name} said={night.count}><Link to={{ kind: "person", name: night.name }}>{night.name}</Link></Row>)}
             </Section>
           )}
         </div>

@@ -33,7 +33,7 @@ function Edit({ world, forces, had, busy, write, onDone }) {
       {part && one.count > 1 ? <input aria-label="How many" inputMode="numeric" value={part.count ? count(part.count) : ""} placeholder={`all ${count(one.count)}`} data-no-translate onChange={(event) => put(one.id, { count: Math.min(one.count, Number(event.target.value.replace(/\D/g, "")) || 0) })} /> : <span />}
     </div>; })}</div>
     <label><span>Led by</span><select value={form.leader} onChange={(event) => set({ leader: event.target.value })}><option value="">You: a tenth better for it</option>{leaders.map((one) => <option key={one.name} value={one.name} data-no-translate="">{`${one.name}: ${Math.round(one.helps * 100)} in 100 better`}</option>)}</select></label>
-    <div className="oh-person-press"><button type="submit" disabled={busy || !form.name.trim() || !parts.length}>{had ? "Change it" : "Make it"}</button>{had && <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void write((now, options) => withWarOrder(now, { do: "disband", name: had.name }, options)).then((gone) => gone && onDone())}>Break it up</button>}<button type="button" className="oh-power-quiet" onClick={onDone}>Not now</button></div>
+    <div className="oh-person-press"><button type="submit" disabled={busy || !form.name.trim() || !parts.length}>{had ? "Change it" : "Make it"}</button>{had && <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now, options) => withWarOrder(now, { do: "disband", name: had.name }, options)).then((gone) => gone && onDone())}>Break it up</button>}<button type="button" className="oh-win-quiet" onClick={onDone}>Not now</button></div>
   </form>;
 }
 
@@ -46,11 +46,11 @@ export function Formations({ world, forces, busy, write }) {
     {formations.length > 0 && <small>Formations</small>}
     {formations.map((one) => { const who = one.parts.map((part) => ({ part, force: forces.find((force) => force.id === part.id) })).filter(({ force }) => force); return <div key={one.id}>
       <div className="pol-line oh-army-line"><span><i className="oh-form-badges">{who.slice(0, 3).map(({ force }) => <span className="oh-army-badge" key={force.id}><UnitBadge badge={force.badge} /></span>)}</i><span><b data-no-translate>{one.name}</b><em><span>{SHAPES[one.shape].label}</span><span data-no-translate>{`${one.leader ? `, led by ${one.leader}` : ""} · ${who.map(({ part, force }) => `${count(part.count || force.count)} ${force.name}`).join(", ") || "nobody left in it"}`}</span></em></span></span>
-        <b><button type="button" className="oh-power-quiet" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}>Change</button></b></div>
+        <b><button type="button" className="oh-win-quiet" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}>Change</button></b></div>
       {open === one.id && <Edit world={world} forces={forces} had={one} busy={busy} write={write} onDone={done} />}
     </div>; })}
     {open === "new" ? <Edit world={world} forces={forces} had={null} busy={busy} write={write} onDone={done} />
-      : forces.length > 0 && <button type="button" className="oh-power-quiet" onClick={() => setOpen("new")}>Make a formation</button>}
+      : forces.length > 0 && <button type="button" className="oh-win-quiet" onClick={() => setOpen("new")}>Make a formation</button>}
   </div>;
 }
 // How a formation of his that is in a war fights, to change there: it counts from the next day.

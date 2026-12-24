@@ -184,12 +184,12 @@ export const warTimelineEventOpensWar = (war, history, eventId) => {
 };
 
 // Another panel asking the Events panel to open on one event: the turn that
-// holds it, revealed through it, scrolled to and marked (time.jsx).
+// holds it, revealed through it, scrolled to and marked (time.jsx). `open`: the panel is opened even where that event isn't in it (any more).
 export const SHOW_EVENT_ON_TIMELINE = "oh:show-event-on-timeline";
 
-export const showEventOnTimeline = (eventId) => {
-  if (typeof window === "undefined" || !eventId) return;
-  window.dispatchEvent(new CustomEvent(SHOW_EVENT_ON_TIMELINE, { detail: { eventId } }));
+export const showEventOnTimeline = (eventId, { open = false } = {}) => {
+  if (typeof window === "undefined" || (!eventId && !open)) return;
+  window.dispatchEvent(new CustomEvent(SHOW_EVENT_ON_TIMELINE, { detail: { eventId, open } }));
 };
 
 // ---------------------------------------------------------------------------

@@ -65,10 +65,10 @@ test("the card still styles the blocks that a paragraphed body produces", () => 
     assert.ok(bottom && parseFloat(bottom[1]) > 0, `paragraphs are spaced apart, got ${bottom?.[1]}`);
 });
 
-test("canonical event quotes render beneath prose with an italic speaker attribution", () => {
+test("canonical event quotes render beneath prose with who said it", () => {
     assert.match(source, /data-event-quotation="true"/);
     assert.match(source, /“\{entry\.text\}”/);
-    assert.match(source, /fontStyle: "italic"/);
-    assert.match(source, /\[entry\.speaker, entry\.role\]\.filter\(Boolean\)\.join\(", "\)/);
+    assert.match(source, /<Link to=\{\{ kind: "person", name: entry\.speaker \}\}>\{entry\.speaker\}<\/Link>/);
+    assert.match(source, /\{entry\.role\}<\/div>/);
     assert.match(source, /<EventQuotation quote=\{event\.quote\} \/>/);
 });

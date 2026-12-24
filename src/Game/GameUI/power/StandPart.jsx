@@ -31,14 +31,14 @@ export function StandPart({ world, place, when, player, round, leads, mine, want
   return <article className="ohc-card oh-stand">
     <small>Stand for something</small>
     {held.map((seat) => <div className="pol-line" key={seat.id}><span><b data-no-translate>{seat.title}</b><em>{!seat.him && <span data-no-translate>{seat.who}</span>}{seat.since && <> <span>since</span> <span data-no-translate>{formatGameDateReadable(seat.since)}</span></>}</em></span>
-      <b><button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void say({ do: "resign", for: seat.kind, party: seat.kind === "party" ? seat.party : "", ...(seat.him ? {} : { who: seat.who }) })}>Give it up</button></b></div>)}
+      <b><button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "resign", for: seat.kind, party: seat.kind === "party" ? seat.party : "", ...(seat.him ? {} : { who: seat.who }) })}>Give it up</button></b></div>)}
     {running.map((vote) => <div className="pol-line" key={vote.id}><span><b data-no-translate>{vote.race.title}</b><em data-no-translate>{sharesOf(vote, world).slice(0, 3).map((side) => `${vote.sides.find((one) => one.name === side.name)?.short || side.name} ${percent(side.share)}`).join(", ")}</em></span>
-      <b><span data-no-translate>{formatGameDateReadable(vote.date, "D MMM")}</span> <button type="button" className="oh-power-quiet" disabled={busy} onClick={() => void say({ do: "withdraw", for: vote.race.kind, ...(vote.race.him ? {} : { who: vote.race.who }) })}>Step down</button></b></div>)}
+      <b><span data-no-translate>{formatGameDateReadable(vote.date, "D MMM")}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "withdraw", for: vote.race.kind, ...(vote.race.him ? {} : { who: vote.race.who }) })}>Step down</button></b></div>)}
     {ladder.map((one) => {
       const leadsIt = one.kind === "country" && !one.president && own, opens = one.kind === "country" && !one.president ? "party" : one.kind, on = form?.rung === one.kind || (!form?.rung && form?.kind === one.kind);
       const about = one.kind === "council" ? "A seat on a town's council" : one.kind === "parliament" ? "One place sends you there" : one.kind === "party" ? "Its own people choose" : one.president ? "The whole country votes" : own ? "You lead your party into it" : "Lead a party into the general election";
       return <React.Fragment key={one.kind}>
-        <button type="button" className="oh-power-row" aria-expanded={leadsIt ? undefined : on} disabled={Boolean(leadsIt)} onClick={() => { setError(""); setForm(on ? null : { rung: one.kind, kind: opens, party: opens === "party" ? "" : ledBy(world, place) }); }}>
+        <button type="button" className="oh-win-row" aria-expanded={leadsIt ? undefined : on} disabled={Boolean(leadsIt)} onClick={() => { setError(""); setForm(on ? null : { rung: one.kind, kind: opens, party: opens === "party" ? "" : ledBy(world, place) }); }}>
           <span><b>{one.name}</b><em>{about}</em></span><b>{one.date ? <span data-no-translate>{formatGameDateReadable(one.date)}</span> : weeks(one.days)}</b>
         </button>
         {on && !leadsIt && <form className="oh-war-form" onSubmit={(event) => { event.preventDefault(); if (race) void say(row); }}>

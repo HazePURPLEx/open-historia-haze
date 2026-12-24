@@ -3,7 +3,6 @@
 // designer.webp, which this is built to match). What they are is his to write and is never read: the strengths he presses are what the war
 // counts (runtime/units.js), and what each does is told as he presses it. Nothing is forbidden and nothing has to be shared out. They are
 // made by runtime/unitsMade.js, with an Undo in the history of changes.
-import { useEscape } from "../useEscape.js";
 import React, { useMemo, useState } from "react";
 import { fortuneOf } from "../../../runtime/character.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
@@ -12,6 +11,7 @@ import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { CAN, GOOD, readyOn, soldiers, UNIT_KINDS, unitNamed, unitSays, unitTerms, WAYS } from "../../../runtime/units.js";
 import { pounds, withUnitsMade } from "../../../runtime/unitsMade.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
+import { OneWindow } from "../window/OneWindow.jsx";
 import { UnitBadge } from "./UnitBadge.jsx";
 import "./units.css";
 
@@ -51,7 +51,6 @@ function Strength({ name, value, onPick }) {
 }
 
 export function UnitDesigner({ world, date, player, round, onDone }) {
-  useEscape(onDone);
   const [unit, setUnit] = useState(() => ({ name: "", what: "", can: [], own: "", ...begin(FIRST) })), [said, setSaid] = useState("1,000"), [adding, setAdding] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const many = Math.min(1e7, Number(said.replace(/\D/g, "")) || 0), terms = unitTerms(unit, many), says = useMemo(() => unitSays(unit), [unit]), ready = readyOn(unit, date);
   const holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < terms.price, taken = unitNamed(world?.hisUnits, unit.name);
@@ -65,8 +64,7 @@ export function UnitDesigner({ world, date, player, round, onDone }) {
       if (problem) setError(problem); else onDone();
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
   };
-  return <section className="ohc-screen oh-power oh-unit" role="dialog" aria-label="Design a unit">
-    <header className="ohc-header"><h2>Design a unit</h2><button type="button" className="ohc-close oh-power-close" aria-label="Close" onClick={onDone}>✕</button></header>
+  return <OneWindow name="Design a unit" className="oh-power oh-unit" onClose={onDone}>
     <form className="oh-unit-body" onSubmit={(event) => { event.preventDefault(); void make(); }}>
       <div className="oh-unit-side">
         <Preview unit={unit} many={many} />
@@ -100,5 +98,5 @@ export function UnitDesigner({ world, date, player, round, onDone }) {
         </div>
       </div>
     </form>
-  </section>;
+  </OneWindow>;
 }

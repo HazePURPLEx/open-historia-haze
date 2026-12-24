@@ -28,6 +28,8 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
+import { MapBack } from "./window/MapBack.jsx";
+import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
@@ -910,12 +912,16 @@ const Main = ({
         setIsAdvisorOpen(true);
         return;
       }
-      if (!["character", "circle", "household", "week", "power"].includes(panel)) return;
+      // (The map is under them all: window/openSpot.js. On a phone the drawers are over the whole of it too.)
+      if (panel === "map") { setActiveBottomPanel(null); if (isMobile) { setIsAdvisorOpen(false); setIsCountryOpen(false); } return; }
+      if (!["character", "people", "week", "power"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);
     return () => window.removeEventListener("oh:open-panel", openPanel);
-  }, []);
+  }, [isMobile]);
+  // What he opens or shuts himself begins his way back afresh (window/trail.js).
+  useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
 
   // An interactive event opens from the card of the event a time skip offered,
   // and from the time panel's note while one is offered or in progress (time.jsx
@@ -951,6 +957,7 @@ const Main = ({
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
+        {gameEntered && !flat.shown && !activeBottomPanel && <MapBack />}
         {gameEntered && (
           <>
             <DateWidget

@@ -331,7 +331,7 @@ import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift,
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
 import { roomIn } from "../../runtime/waiting.js";
-import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { withOfficeChanges } from "../../runtime/officeChanges.js";
@@ -351,7 +351,9 @@ import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
-import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
+import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
+import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
+import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, nightToKeep, usedAlready, withNightKept } from "../../runtime/sceneNights.js";
@@ -361,7 +363,7 @@ import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
-import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -15247,6 +15249,44 @@ export const findDates = async ({ signal } = {}) => {
     return found.added ? { ...latest, phone: found.phone } : null;
   });
   return added;
+};
+
+// "Somebody new, who fits this" (GameUI/people/, runtime/foundPeople.js): one person he hasn't met, one request a press. Sent: his words, the
+// date, where he is, and the names already taken, newest first; nothing of his records. { name, made }: `made` false where that is somebody the
+// game has already, who is then opened, not made twice.
+export const findSomebodyNew = async ({ words = "", signal } = {}) => {
+  if (inSharedGame()) throw new Error("Finding somebody new isn't in shared games yet.");
+  // (A turn that is running writes back the world it began with: whoever was found meanwhile would be gone.)
+  assertNoTurnRunning();
+  const campaign = activeCampaignId(), bundle = await readGameStateBundle({ force: true }), world = normalizeWorldState(bundle.world), date = normalizeString(bundle.game?.gameDate);
+  const day = dayPlan(world, date), where = normalizeString(day?.away ? day.away.where : homeOf(world)) || normalizeString(world.person?.home), home = normalizeString(world.person?.home);
+  const known = normalizeCircle(world.circle).people.map((person) => person.name).reverse(), told = [...foundOf(world).map((one) => one.name).reverse(), ...known].slice(0, TAKEN_MOST);
+  const { payload } = await runJsonTask("newPerson", {
+    signal,
+    userMessage: normalizeString(words) ? `Somebody who fits this: ${normalizeString(words).slice(0, ASKED_MOST)}` : "Anybody he might come across.",
+    variables: {
+      newPersonDate: date,
+      newPersonPlace: [where, home].filter((place, at, all) => place && all.indexOf(place) === at).join(", ") || "the world as it is",
+      newPersonTaken: told.length ? `- Not one of these, whom he knows of already: ${told.join(", ")}.` : "",
+      phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
+    },
+    // One request a press, whatever comes back: nothing is sent again to be put right.
+    salvage: true,
+  });
+  if (answerProblem(payload)) throw new Error("What came back couldn't be used: it has to be one grown-up, with a full name. Press it again for somebody else.");
+  // (A turn he began while it was asked ends first.)
+  await enterSimulation();
+  let found = { name: "", made: false };
+  try { await mutateWorldState((latest) => {
+    if (leftCampaign(campaign)) return null;
+    const cast = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).map((one) => one.name), records = householdPeople(latest.household).map((one) => (typeof one === "string" ? one : one?.name));
+    // (Nor is it himself, his child, an enemy, one of his companies or something he built.)
+    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
+    const { world: next, ...rest } = withSomebodyNew(latest, payload, { date, taken: [...normalizeCircle(latest.circle).people.map((person) => person.name), ...records, ...cast, ...own] });
+    found = rest;
+    return rest.made ? next : null;
+  }); } finally { endSimulation(); }
+  return found;
 };
 
 // --- The scene screen (runtime/scene.js, GameUI/scene.jsx) --------------------------------------------------------------

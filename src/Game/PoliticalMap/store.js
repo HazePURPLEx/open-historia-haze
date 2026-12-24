@@ -4,7 +4,7 @@
 // What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
 import { useEffect, useSyncExternalStore } from "react";
 import { getMapSettingValue, MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
-import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
+import { getMapBody, setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
@@ -49,6 +49,23 @@ export const openOnFlat = () => { setMapBody("earth"); if (getMapSettingValue(MA
 
 // Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
+// Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken
+// up as soon as it is.
+let sought = null, flatHas = null;
+const askers = new Set();
+export const showOnFlat = (what) => { openOnFlat(); sought = what; for (const asker of [...askers]) asker(); };
+export const takeShown = () => { const what = sought; sought = null; return what; };
+export const onShowOnFlat = (asker) => { askers.add(asker); return () => askers.delete(asker); };
+try { globalThis.window?.addEventListener?.("oh:active-game-changed", () => { sought = null; }); } catch { /* no window: tests */ }
+// Where he is on whichever map he looks at, for coming back to it (GameUI/window/trail.js): { world: "world", "moon" or "mars" }, or what he has open
+// on this one, { province } or { country }, nothing where that is nothing.
+export const setFlatHas = (has) => { flatHas = has; return () => { if (flatHas === has) flatHas = null; }; };
+export const onTheMap = () => { const body = getMapBody(); return body !== "earth" ? { world: body } : getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world" ? { world: "world" } : flatHas?.() || {}; };
+export const showOnMap = ({ world = "", province = "", country = "", lng, lat }) => {
+  if (!world) { showOnFlat({ province, country, lng, lat }); return; }
+  setMapBody(world === "world" ? "earth" : world);
+  if (world === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world");
+};
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
 let sky = null;
 export const strikeFlat = (strikes, endsOf) => sky?.(strikes, endsOf) ?? null;

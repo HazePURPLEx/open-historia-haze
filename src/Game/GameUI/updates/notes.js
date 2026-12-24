@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/time.jsx, eventsWorkspace.css, whatChanged.jsx, YourWeek.jsx (docs/integration/one-look/events.md).
+  {
+    id: "2026-12-events-one-look",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Events in the new look",
+      items: [
+        "Events now look like Power: bigger words, one card for each, and a line down its side that says whether it's your life, your country or the world.",
+        "Every name leads somewhere. Press who was there, who said it or a business of yours for their page, or a place to fly there. Back brings you to the event again.",
+        "What changed for you comes first when you open a turn again, and each part of it opens its page.",
+        "Next event stays in reach however long the event is.",
+        "Your week is easier to read: what it was on the left, what it came to on the right.",
+      ],
+    }],
+  },
+  // GameUI/people/, runtime/foundPeople.js (docs/integration/one-look/people.md). The other screens of the one look join this card.
+  {
+    id: "2026-12-one-look",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Everybody in one place",
+      items: [
+        "People takes the place of Inner Circle and Household: your circle, the people you know and those you haven't met, in the look of Power. It opens on a phone too.",
+        "Everybody has one page: what they want, how they feel, what's between you, what has happened, and what they lead to. Press a gold name to go there, and Back to come back.",
+        "Haven't met has whoever is near you, in the news or in power, and how you could get to them.",
+        "Somebody new, who fits this: say what you're after, or nothing, and your AI finds one person for you to meet. It asks once each time you press it.",
+        "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",

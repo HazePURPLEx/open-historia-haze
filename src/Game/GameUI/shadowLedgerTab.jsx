@@ -54,7 +54,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
         </div>
       )}
       {ledger.families.length === 0 ? (
-        <div style={soft}>No families yet. Set an affair's voice to Architect on the Household's Affairs tab, and her family joins the ledger here, with the children of his raised in it.</div>
+        <div style={soft}>No families yet. Set an affair's voice to Architect on the log in People, and her family joins the ledger here, with the children of yours raised in it.</div>
       ) : (
         <div className="ohc-cards">
           {ledger.families.map(({ lover, seeded, pregnancies }) => (
@@ -78,7 +78,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
           ))}
         </div>
       )}
-      <div style={{ ...soft, ...faint, marginTop: "0.9rem" }}>The affairs behind it are kept, and edited, on the Household's Affairs tab.</div>
+      <div style={{ ...soft, ...faint, marginTop: "0.9rem" }}>The affairs behind it are kept, and edited, on the log in People.</div>
     </div>
   );
 };

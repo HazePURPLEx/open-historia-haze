@@ -40,7 +40,7 @@ const Box = ({ label, wide = false, children }) => (
 );
 const Part = ({ title, children }) => (
   <fieldset style={{ border: "none", display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))", margin: 0, minWidth: 0, padding: 0 }}>
-    <legend style={{ color: "rgba(255,255,255,0.75)", fontSize: "0.75rem", fontWeight: 700, marginBottom: "0.35rem", padding: 0 }}>{title}</legend>
+    <legend style={{ color: "#f4f1ea", fontSize: "0.88rem", fontWeight: 700, marginBottom: "0.35rem", padding: 0 }}>{title}</legend>
     {children}
   </fieldset>
 );
@@ -121,7 +121,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
         <Box label="Do they work for you?">
           <select value={draft.works} onChange={set("works")} style={field}>
             <option value="">No</option>
-            <option value="circle">Yes, in your Inner Circle</option>
+            <option value="circle">Yes, one of your own</option>
             <option value="secret">Yes, as a Secret Agent</option>
           </select>
         </Box>
