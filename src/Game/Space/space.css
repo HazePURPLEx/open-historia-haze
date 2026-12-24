@@ -7,7 +7,7 @@
 .oh-space > header h2 { align-items: center; display: flex; font-size: 1.6rem; gap: .5rem; text-shadow: 0 1px 6px #07090c; }
 .oh-space > header h2 button { background: rgba(23, 27, 32, .85); border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--ink); cursor: pointer; font-family: inherit; font-size: 1.3rem; font-weight: 700; line-height: 1; height: 2.4rem; padding: 0 0 .15rem; pointer-events: auto; width: 2.4rem; }
 .oh-space > header p { color: var(--soft); font-size: .92rem; margin: .15rem 0 0; text-shadow: 0 1px 6px #07090c; }
-.oh-space.oh-power .oh-power-close { background: rgba(23, 27, 32, .9); right: 26.4rem; top: .9rem; z-index: 3; }
+.oh-space.oh-win .oh-win-close { background: rgba(23, 27, 32, .9); right: 26.4rem; top: .9rem; z-index: 3; }
 .oh-space > nav { bottom: 1rem; display: flex; flex-wrap: wrap; gap: .3rem; left: 1rem; position: absolute; right: 26.5rem; }
 .oh-space > nav button { background: rgba(15, 19, 24, .82); border: 1px solid rgba(244, 241, 234, .14); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .84rem; font-weight: 600; min-height: 2.2rem; padding: .2rem .8rem; white-space: nowrap; }
 .oh-space > nav button:hover { color: var(--ink); }
@@ -20,7 +20,7 @@
 .oh-space-line { align-items: center; color: var(--soft); display: flex; font-size: .92rem; gap: 1rem; justify-content: space-between; min-height: 2.3rem; }
 .oh-space-line > span { flex: none; }
 .oh-space-line > b { color: var(--ink); font-weight: 700; text-align: right; }
-.oh-space .oh-space-line .oh-power-quiet { min-height: 2.2rem; text-align: right; }
+.oh-space .oh-space-line .oh-win-quiet { min-height: 2.2rem; text-align: right; }
 .oh-space-line input, .oh-space-line select { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font-family: inherit; font-size: .92rem; font-weight: 600; min-height: 2.3rem; min-width: 0; padding: .3rem .65rem; width: 12.5rem; }
 .oh-space-line select option { background: #171b20; }
 .oh-space-line > div { display: flex; gap: .35rem; }
@@ -39,15 +39,15 @@
 .oh-space .oh-space-go:disabled { background: rgba(214, 165, 75, .25); color: rgba(244, 241, 234, .6); cursor: default; }
 .oh-space .oh-space-go[data-quiet] { background: transparent; border: 1px solid var(--gold); color: #f0cd8b; }
 .oh-space .oh-space-go[data-quiet]:hover:not(:disabled) { background: rgba(214, 165, 75, .14); }
-.oh-space aside article > .oh-power-quiet { display: block; }
+.oh-space aside article > .oh-win-quiet { display: block; }
 .oh-space .oh-space-under { color: var(--soft); font-size: .86rem; margin: .35rem 0 0; }
 .oh-space .oh-space-no { color: #f6a49b; font-weight: 600; margin-top: .5rem; }
 .oh-space-tick { align-items: center; color: var(--ink); cursor: pointer; display: flex; font-size: .92rem; gap: .6rem; min-height: 2.6rem; }
 .oh-space-tick input { accent-color: var(--gold); height: 1.15rem; width: 1.15rem; }
 .oh-space-sites { border: 1px solid var(--line); border-radius: 12px; margin: .3rem 0 .5rem; max-height: 17rem; overflow-y: auto; padding: .1rem .8rem; }
-.oh-space.oh-power .oh-power-row { min-height: 2.8rem; padding: .45rem 0; text-align: left; width: 100%; }
-.oh-space .oh-power-row > span { flex: 1; }
-.oh-space .oh-power-row i { color: var(--soft); display: block; font-size: .82rem; font-style: normal; line-height: 1.35; }
+.oh-space.oh-win .oh-win-row { min-height: 2.8rem; padding: .45rem 0; text-align: left; width: 100%; }
+.oh-space .oh-win-row > span { flex: 1; }
+.oh-space .oh-win-row i { color: var(--soft); display: block; font-size: .82rem; font-style: normal; line-height: 1.35; }
 .oh-space .oh-space-trip { background: transparent; border: none; border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; display: grid; font: inherit; font-size: .95rem; font-weight: 700; gap: .1rem; padding: .6rem 0 .7rem; text-align: left; width: 100%; }
 .oh-space .oh-space-trip:first-of-type { border-top: none; }
 .oh-space-trip[aria-pressed=true] > span, .oh-space-trip:hover > span { color: var(--gold); }
@@ -80,7 +80,7 @@
   .oh-space > header h2 { font-size: 1.3rem; }
   .oh-space > header p { font-size: .82rem; }
   .oh-space > aside { border-left: none; border-radius: 16px 16px 0 0; border-top: 1px solid rgba(244, 241, 234, .16); height: 54%; padding: 3.3rem 1rem 1.2rem; top: auto; width: 100%; }
-  .oh-space.oh-power .oh-power-close { right: .7rem; top: .7rem; }
+  .oh-space.oh-win .oh-win-close { right: .7rem; top: .7rem; }
   .oh-space > nav { bottom: calc(54% - 3rem); flex-wrap: nowrap; left: 0; overflow-x: auto; padding: 0 .9rem; right: 0; scrollbar-width: none; z-index: 2; }
   .oh-space > nav button { background: #171b20; flex: none; min-height: 2.35rem; }
   .oh-space-backplan { left: .9rem; top: 4rem; }

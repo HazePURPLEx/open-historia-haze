@@ -28,7 +28,7 @@ export function EarthCard({ world, player, when, said, go }) {
       <div className="oh-space-line"><span>How many</span><div role="group" aria-label="How many">{choices.map((n) => <button type="button" key={n} aria-pressed={number === n} onClick={() => setMany(n)}>{n}</button>)}</div></div>
       <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder="Red Kite" onChange={(event) => setName(event.target.value)} /></label>
       <div className="oh-space-line"><span>Goes up on</span><b>{way.label}</b></div>
-      <div className="oh-space-line"><span>From</span><button type="button" className="oh-power-quiet" aria-expanded={sites} onClick={() => setSites(!sites)}>{site ? site.name : "Choose a site"}</button></div>
+      <div className="oh-space-line"><span>From</span><button type="button" className="oh-win-quiet" aria-expanded={sites} onClick={() => setSites(!sites)}>{site ? site.name : "Choose a site"}</button></div>
       {(sites || !site) && <Sites world={world} player={player} said={said} when={when} onDone={() => setSites(false)} />}
       <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withSatellites(was, player, { job, many: number, name }, when), () => setName(""))}>Launch today, {moneySaid(price)}</button>
       {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
@@ -44,8 +44,8 @@ export function EarthCard({ world, player, when, said, go }) {
     <article>
       <small>The way up</small>
       <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
-      {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-power-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
-      <button type="button" className="oh-power-quiet" onClick={() => go("")}>See what would take you further</button>
+      {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
+      <button type="button" className="oh-win-quiet" onClick={() => go("")}>See what would take you further</button>
     </article>
   </>;
 }
@@ -53,5 +53,5 @@ export function EarthCard({ world, player, when, said, go }) {
 // Where his rockets leave from: what is his already first, then real places to build at.
 function Sites({ world, player, said, when, onDone }) {
   const rides = wayOf(world) === "ride", home = String(world?.person?.home || ""), all = sitesFor(world, player, home).filter((one) => rides || one.own || one.price);
-  return <div className="oh-space-sites">{all.map((one) => <button type="button" className="oh-power-row" key={`${one.name}:${one.lng}`} disabled={said.busy} onClick={() => void said.write((was) => withSite(was, player, one, when), onDone)}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}</em></button>)}</div>;
+  return <div className="oh-space-sites">{all.map((one) => <button type="button" className="oh-win-row" key={`${one.name}:${one.lng}`} disabled={said.busy} onClick={() => void said.write((was) => withSite(was, player, one, when), onDone)}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}</em></button>)}</div>;
 }

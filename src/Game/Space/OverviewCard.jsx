@@ -13,9 +13,9 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
     {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}
     {!nothing && <article>
       <small>What you have</small>
-      {many > 0 && <button type="button" className="oh-power-row" onClick={() => go("orbit")}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
-      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-power-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
-      {there.map((one) => <button type="button" className="oh-power-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
+      {many > 0 && <button type="button" className="oh-win-row" onClick={() => go("orbit")}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
+      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
+      {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>
@@ -24,7 +24,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
     <Further world={world} when={when} said={said} />
-    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-power-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
+    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
   </>;
 }
 
@@ -37,7 +37,7 @@ export function Trip({ world, id, date, said, when }) {
     <ol>{days.map(([day, what]) => <li key={what} data-done={day <= date ? "" : undefined}><span>{what}</span><em data-no-translate="">{daySaid(day)}</em></li>)}</ol>
     {one.people > 0 && <p>{one.people === 1 ? "1 person" : `${one.people} people`} aboard.</p>}
     {found && <p>It found: {found.find}</p>}
-    {!one.back && now.state === "there" && <button type="button" className="oh-power-quiet" disabled={said.busy} onClick={() => void said.write((was) => withHomeward(was, id, when))}>Bring it home at the next chance</button>}
+    {!one.back && now.state === "there" && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withHomeward(was, id, when))}>Bring it home at the next chance</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </div>;
 }
@@ -53,7 +53,7 @@ export function Further({ world, when, said, only = null }) {
       <div><b>{one.name}</b><p>{one.opens}</p>{one.status === "researching" && <p className="oh-space-under">{Math.floor(one.progress)}% done</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
       {one.status === "open" ? <button type="button" disabled={said.busy} onClick={() => void said.write((was) => startSpaceTech(was, one.name, when))}>Research it</button> : <span>{one.status === "found" ? "Yours" : one.status === "researching" ? "Under way" : ""}</span>}
     </div>)}
-    {!only && (open || rows.length > shown.length) && <button type="button" className="oh-power-quiet" onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all of them"}</button>}
+    {!only && (open || rows.length > shown.length) && <button type="button" className="oh-win-quiet" onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all of them"}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }

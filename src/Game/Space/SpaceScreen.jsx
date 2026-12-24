@@ -19,6 +19,7 @@ import { createSky } from "./skyScene.js";
 import { landMasks, pictureSkin } from "./skins.js";
 import { daySaid, daysSince, skyOf, spanSaid } from "./spaceView.js";
 import { useSpaceSaid } from "./useSpaceSaid.js";
+import "../GameUI/window/window.css";
 import "../GameUI/power/power.css";
 import "./space.css";
 
@@ -66,13 +67,13 @@ export function SpaceScreen({ game = "", onClose }) {
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;
   const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose };
-  return <section className="ohc-screen oh-power oh-space" role="dialog" aria-label="Space" ref={box}>
+  return <section className="ohc-screen oh-win oh-space" role="dialog" aria-label="Space" ref={box}>
     <canvas ref={canvas} aria-label="The planets, where they are today" role="img" />
     <header>
       <h2>{at.place ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.place === "orbit" ? "Earth" : at.place ? placeName(at.place) : "Space"}</h2>
       <p data-no-translate="">{daySaid(date)}</p>
     </header>
-    <button type="button" className="ohc-close oh-power-close" aria-label="Close" onClick={onClose}>✕</button>
+    <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
     <nav aria-label="Where to look">{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}</nav>
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
     <aside ref={card} aria-label={at.place ? placeName(at.place) : "What you have in space"}>

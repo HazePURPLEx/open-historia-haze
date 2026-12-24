@@ -32,19 +32,19 @@ function Base({ base, world, player, when, said }) {
     {ship && <div className="oh-space-line"><span>Next ship</span><b data-no-translate="">{ship.leaves <= date && ship.arrives > date ? `There on ${daySaid(ship.arrives)}` : `Leaves on ${daySaid(ship.leaves)}`}</b></div>}
     {has.length > 0 && <ul className="oh-space-parts">{has.map(([key, n]) => <li key={key}><b>{PARTS[key].label}{n > 1 ? ` (${n})` : ""}</b><span>{PARTS[key].does}</span></li>)}</ul>}
     {coming.map((one, n) => <p key={`${one.what}:${one.on}:${n}`} className="oh-space-under">{one.what === "people" ? peopleSaid(one.count) : PARTS[one.what].label}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
-    <button type="button" className="oh-power-quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>Send something there</button>
+    <button type="button" className="oh-win-quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>Send something there</button>
     {adding && <div className="oh-space-sites">
-      <button type="button" className="oh-power-row" disabled={said.busy || room < 1} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: "people", many: Math.min(room, 10) }, when))}><span>{room < 1 ? "More people" : `${Math.min(room, 10)} more people`}</span><em>{room < 1 ? "No room yet" : moneySaid(priceOf.people(world, base.place, Math.min(room, 10), date))}</em></button>
-      {options.map(([key, one]) => <button type="button" className="oh-power-row" key={key} disabled={said.busy} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: key }, when))}><span>{one.label}<i>{one.does}</i></span><em>{moneySaid(priceOf.part(world, base.place, key, date))}</em></button>)}
+      <button type="button" className="oh-win-row" disabled={said.busy || room < 1} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: "people", many: Math.min(room, 10) }, when))}><span>{room < 1 ? "More people" : `${Math.min(room, 10)} more people`}</span><em>{room < 1 ? "No room yet" : moneySaid(priceOf.people(world, base.place, Math.min(room, 10), date))}</em></button>
+      {options.map(([key, one]) => <button type="button" className="oh-win-row" key={key} disabled={said.busy} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: key }, when))}><span>{one.label}<i>{one.does}</i></span><em>{moneySaid(priceOf.part(world, base.place, key, date))}</em></button>)}
     </div>}
-    <button type="button" className="oh-power-quiet" onClick={() => setShutting(!shutting)}>Bring everybody home</button>
-    {shutting && <p>It shuts today, and its people come back on the next ship. <button type="button" className="oh-power-quiet" disabled={said.busy} onClick={() => void said.write((was) => withBaseShut(was, base.id, when))}>Shut it</button></p>}
+    <button type="button" className="oh-win-quiet" onClick={() => setShutting(!shutting)}>Bring everybody home</button>
+    {shutting && <p>It shuts today, and its people come back on the next ship. <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withBaseShut(was, base.id, when))}>Shut it</button></p>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
 export function NewBase({ place, world, player, when, said }) {
   const { date } = when, needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(false), [site, setSite] = useState(PLACES[place].lands), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : `a base on ${placeSaid(place)}`;
-  if (needs.length) return open ? <Further world={world} when={when} said={said} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-power-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
+  if (needs.length) return open ? <Further world={world} when={when} said={said} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
   if (!go) return null;
   return <article>
     <small>Live there</small>
