@@ -21,7 +21,6 @@ import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
 import { leadsOf, takenByHim, warsOnNewLeader } from "./wars.js";
 
-const PARTS = [sumsOnNewLeader, warsOnNewLeader];
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
@@ -88,6 +87,14 @@ export const leadersChanged = (before, after) => {
     return to && !samePerson(from, to) ? [{ country, from, to }] : [];
   });
 };
+// Who has led a country in this game and doesn't now, for the network they post on (rostraNow.js): with the title they had, by the record as
+// it was. Whoever leads it again is taken off it.
+const leftOnNewLeader = (world, { country, from, to, before }) => {
+  const left = list(world?.rostra?.left).filter((one) => !(one.country === country && samePerson(one.name, to))), title = leaderOf(before || world, country).title;
+  const next = from && !left.some((one) => one.country === country && samePerson(one.name, from)) ? [...left, { name: from, title, country }] : left;
+  return next.length || world?.rostra?.left ? { ...world, rostra: { ...world.rostra, left: next } } : world;
+};
+const PARTS = [sumsOnNewLeader, warsOnNewLeader, leftOnNewLeader];
 // What follows somebody new leading `country` on `date`.
 export const withNewLeader = (world, change) => PARTS.reduce((next, part) => part(next, change), world);
 export const withNewLeaders = (before, after, { date = "" } = {}) => leadersChanged(before, after).reduce((next, change) => withNewLeader(next, { ...change, date, before }), after);

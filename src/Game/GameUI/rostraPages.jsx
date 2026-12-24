@@ -136,11 +136,13 @@ const Figure = ({ value, text }) => <span><strong data-no-translate style={{ col
 const followedLine = (names) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", "));
 
 // A person's page: who they are, how many follow them, whether they follow him, Follow and Message, and their posts.
-export const ProfileView = ({ person, posts, rostra, accounts = [], flags, onBack, onMessage, onFollow, canAct, renderPost }) => {
+// (`now`: them as they are today, not as they last posted: rostraNow.js roleNow.)
+const asTheyAre = (person) => person;
+export const ProfileView = ({ person, posts, rostra, accounts = [], flags, onBack, onMessage, onFollow, canAct, renderPost, now = asTheyAre }) => {
   const [part, setPart] = useState("posts");
   const profile = profileOf(posts, person.author);
-  const role = profile?.role || person.role;
   const country = profile?.country || person.country;
+  const { role } = now({ author: person.author, role: profile?.role || person.role, country, reach: profile?.reach || "" });
   const following = isFollowing(rostra, person.author);
   const follows = accounts.filter((account) => account.fans.some((fan) => same(fan, person.author)));
   const shown = partOf(profile?.posts ?? [], part);
@@ -258,16 +260,16 @@ const PersonRow = ({ person, following, flags, canAct, onOpen, onFollow }) => (
   </div>
 );
 // Search over what has been posted and who is on it, what people are talking about, and the people he may know.
-export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, onFollow, renderPost }) => {
+export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, onFollow, renderPost, now = asTheyAre }) => {
   const [words, setWords] = useState("");
   const found = useMemo(() => matchingPosts([...posts].reverse(), words), [posts, words]);
   const wanted = words.trim().toLowerCase();
   const everyone = useMemo(() => {
     const all = new Map();
-    for (const post of [...posts].reverse()) if (post.kind !== "player" && !all.has(post.author)) all.set(post.author, { author: post.author, role: post.role, country: post.country });
+    for (const post of [...posts].reverse()) if (post.kind !== "player" && !all.has(post.author)) all.set(post.author, now({ author: post.author, role: post.role, country: post.country, reach: post.reach }));
     for (const person of people) if (!all.has(person.name)) all.set(person.name, { author: person.name, role: person.role, country: "" });
     return [...all.values()];
-  }, [posts, people]);
+  }, [posts, people, now]);
   const named = wanted ? everyone.filter((person) => person.author.toLowerCase().includes(wanted)).slice(0, 6) : [];
   const suggested = people.filter((person) => person.knows && !isFollowing(rostra, person.name)).slice(0, 5);
   const trends = rostra?.trends?.list ?? [];
