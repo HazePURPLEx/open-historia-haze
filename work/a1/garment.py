@@ -152,17 +152,6 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
                 sl=rtcs.EmbreeScene(); TriangleMesh(sl,P[gt].astype(np.float32)); X_=p+inw*hem; h_=sl.run((X_+nn*.012).astype(np.float32),(-nn).astype(np.float32),query='DISTANCE'); g_=h_<.030; deep[g_]=(X_+nn*.012-nn*(h_[:,None]+thick*1.5+.0028))[g_]
             
             for _ in range(8): deep=deep*.5+.25*(np.roll(deep,1,0)+np.roll(deep,-1,0))
-            if NEW:   # and all along its strip, not only at its corners, which can be a hand apart
-                want=thick*1.5+.0022; n1=np.roll(nn,-1,0); pi=p-nn*thick*1.6; p1=np.roll(pi,-1,0)
-                for _ in range(8):
-                    d1=np.roll(deep,-1,0); add=np.zeros(n)
-                    for a_ in(0.,.2,.4,.6,.8):
-                        m_=nn*(1-a_)+n1*a_; m_/=np.maximum(np.linalg.norm(m_,axis=1,keepdims=True),1e-9)
-                        for b_ in(.4,.7,1.):
-                            X_=(pi*(1-b_)+deep*b_)*(1-a_)+(p1*(1-b_)+d1*b_)*a_; h_=sl.run((X_+m_*.014).astype(np.float32),(-m_).astype(np.float32),query='DISTANCE'); lack=np.where(h_<.030,(h_-.014)+want*b_,0); lack=np.clip(lack,0,.012)/b_
-                            np.maximum.at(add,np.arange(n),lack); np.maximum.at(add,(np.arange(n)+1)%n,lack*(a_>0))
-                    if add.max()<2e-4: break
-                    deep=deep-nn*add[:,None]
             b=len(pos); pos=np.concatenate([pos,p-nn*thick*1.6-inw*.0002,deep]); c0=len(V_); k=np.arange(n); 
             if NEW:   # which bit of the drawn cloth each of them is behind: it goes wherever that goes
                 o_=sl.run((deep+nn*.020).astype(np.float32),(-nn).astype(np.float32),output=True); h_=(o_['primID']>=0)&(o_['tfar']<.032); q_=np.where(h_[:,None],gt[np.maximum(o_['primID'],0)],r[:,None] if isinstance(r,np.ndarray) else np.array(r)[:,None]); w_=np.where(h_[:,None],np.stack([1-o_['u']-o_['v'],o_['u'],o_['v']],1),[1.,0,0]); one=np.repeat(np.array(r)[:,None],3,1)
