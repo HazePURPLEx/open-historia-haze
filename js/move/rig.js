@@ -120,7 +120,7 @@ export class Body {
       // The hand: a turn along the forearm, shared out down it, and a bend at the wrist.
       const fore = this.palmD[k]; let tw = x[i + PALM]; qput(qd, Q[f1]); qmul(qd, turn(qe, fore, tw * out), Q[f1]); spin(a3, qd, A.curl); qmul(qd, turn(qe, a3, x[i + BEND]), qd); spin(a3, qd, A.palm); qmul(qd, turn(qe, a3, x[i + WSIDE] * out), qd);
       if (hand && hold > 0) between(qd, qd, hand, hold);
-      qback(qe, Q[f1]); qmul(qe, qd, qe); if (qe[3] < 0) qset(qe, -qe[0], -qe[1], -qe[2], -qe[3]); tw = twistOf(qe, fore); const ok = limit(tw, 118 * RAD); turn(qa, fore, -tw); qmul(qe, qe, qa); if (qe[3] < 0) qset(qe, -qe[0], -qe[1], -qe[2], -qe[3]);
+      qback(qe, Q[f1]); qmul(qe, qd, qe); if (qe[3] < 0) qset(qe, -qe[0], -qe[1], -qe[2], -qe[3]); tw = twistOf(qe, fore); const ok = limit(tw, 118 * RAD) * (1 - soft((Math.abs(tw) - 135 * RAD) / (42 * RAD))); turn(qa, fore, -tw); qmul(qe, qe, qa); if (qe[3] < 0) qset(qe, -qe[0], -qe[1], -qe[2], -qe[3]);
       const ang = 2 * Math.acos(clamp(qe[3], 0, 1)), most = 72 * RAD; if (ang > most * .7) { const g = Math.sqrt(1 - qe[3] * qe[3]) || 1; set(a3, qe[0] / g, qe[1] / g, qe[2] / g); turn(qe, a3, limit(ang, most)); }
       turn(qa, fore, ok); qmul(qa, qa, Q[f1]); qmul(Q[wr], qe, qa); turn(qa, fore, ok * .62); qmul(Q[f2], qa, Q[f1]); if (pass === 0) { spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); if (d < A.len * .995) { sub(a2, to, P[wr]); if (len(a2) < .03) add(a6, a6, a2); } }
     }
