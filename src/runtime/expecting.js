@@ -208,6 +208,9 @@ const SAID = {
   nameChosen: [
     "{M} has started talking to the baby by name: {name}.",
   ],
+  nameKnown: [
+    "{M} asked what you would call the baby. She wrote it down, and folded the paper twice.",
+  ],
   nameTaken: [
     "{M} and {P} are talking about names. She asked what you would have called the baby.",
   ],
@@ -319,7 +322,7 @@ const decides = (h, collection, record, date) => {
   // (On a pregnancy it is what that month has to tell.)
   let next = withLife(h, collection, record.id, { does, doesOn: date, partner, ...(collection === "pregnancies" ? { told: [...list(record.life.told), { k: "decides", on: date }] } : {}) });
   const raisedBy = does === "raises" ? record.raisedBy || partner : record.mother;
-  next = withRow(next, collection, record.id, (row) => ({ ...row, raisedBy, ...(does === "raises" ? {} : collection === "children" ? { secret: false, suspicion: 0, life: { ...row.life, lives: "her", knows: row.life.knows || "always" } } : { kind: "lover" }) }));
+  next = withRow(next, collection, record.id, (row) => ({ ...row, raisedBy, ...(does === "raises" ? {} : collection === "children" ? { secret: false, suspicion: 0, life: { ...row.life, lives: "her", knows: row.life.knows || date } } : { kind: "lover" }) }));
   if (does !== "raises") next = { ...next, lovers: next.lovers.map((row) => (same(row.name, record.mother) && row.cheatingOn ? { ...row, cheatingOn: "", partnerRole: "" } : row)) };
   return withLine(next, date, "news", say(does, { seed: record.life.seed, mother: record.mother, partner, child: collection === "children" ? "child" : "baby" }));
 };
@@ -357,7 +360,7 @@ const stepOn = (world, given, id, step, date) => {
   else if (step === "second") {
     const moved = taken ? wonders(h, p, date) : null;
     if (moved) { [h, line] = moved; own = "news"; } else line = life.want === "yes" ? "secondTold" : life.want === "no" ? "secondWait" : life.twins ? "secondTwins" : "second";
-  } else if (step === "name") line = taken && !GONE.includes(life.does) ? "nameTaken" : chosen && life.sexes?.length ? "nameChosen" : life.names?.her ? "nameHers" : "name";
+  } else if (step === "name") line = taken ? (life.thought === "you" ? "nameKnown" : "nameTaken") : chosen && life.sexes?.length ? "nameChosen" : life.names?.her ? "nameHers" : "name";
   else if (step === "ready") line = home ? "readyHome" : taken ? "readyTaken" : "readyAway";
   else line = step;
   if (!line) return h;
@@ -673,7 +676,7 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
         arrived: life.hour && life.grams ? `${hourSaid(life.hour)}, ${weightSaid(life.grams)}` : "", paid: life.paid || 0,
         lives: them ? `With ${first(child.mother) || "her"} and ${by || "her family"}` : place === "you" ? "With you" : `With ${first(child.mother) || "her mother"}`,
         knows: them ? (life.knows ? "Knows you are the father" : "Does not know you are the father") : "",
-        mayName: !child.name && !them, stands: them ? standsSaid(h, child) : [], choices: child.born && !isYoung(world, h, child) ? choicesOf(h, child, date) : [],
+        mayName: !child.name && !them, stands: place === "you" ? [] : standsSaid(h, child), choices: child.born && !isYoung(world, h, child) ? choicesOf(h, child, date) : [],
       };
     }),
   };

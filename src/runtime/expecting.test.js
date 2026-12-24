@@ -159,6 +159,11 @@ test("his say: each is kept, told once, and answered by her; a claim is followed
     const said = actExpecting(born, { id: child.id, do: "claim" }, { date: addGameDays(DAY, 300) }).world;
     assert.ok(["raises", "left", "parted"].includes(settleExpecting(said, addGameDays(DAY, 300), addGameDays(DAY, 320)).world.household.children[0].life.does));
   }
+  // One who has lived with it for years learns of it then, and is his mother's or hers to bring up where he has gone.
+  const five = settleExpecting(born, addGameDays(DAY, 300), addGameDays(DAY, 2300)).world;
+  const late = actExpecting(five, { id: five.household.children[0].id, do: "claim" }, { date: addGameDays(DAY, 2300) }).world;
+  const known = settleExpecting(late, addGameDays(DAY, 2300), addGameDays(DAY, 2320)).world.household.children[0];
+  if (["left", "parted"].includes(known.life.does)) assert.equal(known.life.knows, known.life.doesOn);
   // Keeping out of it: nothing more until the birth.
   const out = actExpecting(start, { id, do: "letgo" }, { date }).world;
   const quiet = settleExpecting(out, date, addGameDays(DAY, 280)).world;
