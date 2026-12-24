@@ -29,7 +29,7 @@ import { VentureRival } from "./ventureNext.jsx";
 import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
-import { action, card, field, pill, soft } from "./window/kit.js";
+import { action, card, dayOf, field, pill, soft } from "./window/kit.js";
 
 const selectVentures = (world) => world?.ventures ?? null;
 // Who can own a business (ventures.js venturesOwners): his companies and his identities, as one string so the panel
@@ -63,7 +63,7 @@ const PeriodBreakdown = ({ venture, fmt }) => {
   const adjustment = last.spent - last.fixed - last.wages - last.promotion - last.making - (last.rent || 0) - (last.opened || 0);
   return (
     <details style={{ ...soft, color: "#d1d5db", margin: "0.5rem 0" }}>
-      <summary style={{ cursor: "pointer" }}>Operating result {fmt(period.operatingResult)} · {period.from} – {period.date}</summary>
+      <summary style={{ cursor: "pointer" }}>Operating result {fmt(period.operatingResult)} · {dayOf(period.from)} – {dayOf(period.date)}</summary>
       <div>Opening {count(f.opening)} · Organic +{count(f.organic)} · Campaign +{count(f.campaign)} · Launch +{count(f.launch)} · Releases +{count(f.release)}</div>
       <div>Press, referrals and other additions +{count(f.referrals)} · Departures −{count(f.departures)} · Closing {count(f.closing)} · Paying subscribers {count(f.paying)}</div>
       <div>Revenue {fmt(last.revenue)} · Payroll {fmt(last.wages)} · Promotion {fmt(last.promotion)} · Fixed costs {fmt(last.fixed)}</div>
@@ -374,7 +374,7 @@ const ReleaseForm = ({ busy, kind, today, onSave, onCancel }) => {
 const LaunchRow = ({ venture, today, busy, locked, onLaunch }) => {
   const [day, setDay] = useState("");
   const held = venture.launch === "hold";
-  const says = held ? (venture.launchHold ? "Launch on hold until:" : "Launch on hold") : venture.launch ? `Launches on ${venture.launch}` : "No launch day. It stays private until you launch it.";
+  const says = held ? (venture.launchHold ? "Launch on hold until:" : "Launch on hold") : venture.launch ? `Launches on ${dayOf(venture.launch)}` : "No launch day. It stays private until you launch it.";
   return (
     <div style={{ alignItems: "center", background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.3)", borderRadius: "8px", display: "flex", flexWrap: "wrap", gap: "0.45rem", margin: "0.4rem 0", padding: "0.4rem 0.6rem" }}>
       <span style={{ color: "#fbbf24", flex: "1 1 11rem", fontSize: "0.92rem", fontWeight: 650 }}>{says}{held && venture.launchHold ? <> <span data-no-translate>{venture.launchHold}</span></> : null}</span>
@@ -447,7 +447,7 @@ export const useVentures = (game, { begin = null } = {}) => {
     const venture = withAiStaff(saved, routines), payer = payerOf(venture, owners), boost = boostOf(venture, owners);
     return venture.stage === "closed" || payer.company || payer.identity ? sum : sum + (monthlyIncome(venture, boost) - venture.costs * boost.costs) * shareOf(venture, owners);
   }, 0);
-  return { record, ventures, owners, manager, routines, home, date, said, busy, error, write, buy, save, monthly, game, world, heldFor };
+  return { clear, record, ventures, owners, manager, routines, home, date, said, busy, error, write, buy, save, monthly, game, world, heldFor };
 };
 
 const Part = ({ title, at = 9, children }) => <section className="ohc-card" aria-label={title} style={{ order: at }}><small>{title}</small>{children}</section>;
@@ -515,7 +515,7 @@ export const VenturePage = ({ desk, venture, fmt, locked, first = null, beside =
               {venture.releases.slice().reverse().slice(0, 8).map((rel) => (
                 <div key={rel.id} style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
                   <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status !== "out" ? "Planned" : rel.test ? "Tested" : beforeLaunch(venture) ? "Built in" : "Released"}</span>
-                  <span data-no-translate style={{ fontSize: "0.92rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}{rel.test ? <> · <span>private test</span></> : null}</span>
+                  <span data-no-translate style={{ fontSize: "0.92rem" }}>{rel.what}{rel.date ? ` · ${dayOf(rel.date)}` : ""}{rel.result ? ` · ${rel.result}` : ""}{rel.test ? <> · <span>private test</span></> : null}</span>
                   {rel.due && <span style={soft}>You see how it did after the next time skip.</span>}
                   {rel.did && <span style={{ ...soft, color: rel.did.verdict === "flop" ? "#f28b82" : "#86efac" }}>{[capital(VERDICTS[rel.did.verdict]), rel.did.users ? `${rel.did.users > 0 ? "+" : "−"}${count(Math.abs(rel.did.users))} ${unitOf(venture)}` : "", rel.did.up ? `${count(rel.did.up)} moved up a tier` : ""].filter(Boolean).join(" · ")}</span>}
                   {!locked && <button type="button" style={action("danger")} onClick={() => write((v) => withoutRelease(v, venture.id, rel.id))} aria-label="Remove release">×</button>}

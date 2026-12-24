@@ -73,7 +73,7 @@ import { keepsBedroom } from "../../runtime/bedroom.js";
 import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
-import { action, card, field, pill, soft } from "./window/kit.js";
+import { action, card, dayOf, field, pill, soft } from "./window/kit.js";
 
 const selectKeepsBedroom = (world) => keepsBedroom(world?.household?.bedroom);
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
@@ -118,10 +118,10 @@ const LINE = {
       r.seenBy?.length ? `seen by ${r.seenBy.join(", ")}` : "",
     ].filter(Boolean).join(" · ");
   },
-  injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
-  studies: (r) => [r.kind, r.subject, r.year && `year ${r.year}`, r.status, r.started && `since ${r.started}`, r.ends && `until ${r.ends}`].filter(Boolean).join(" · "),
-  jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${r.started}`].filter(Boolean).join(" · "),
-  regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${r.from}`, r.until && `until ${r.until}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
+  injuries: (r) => [r.since && `since ${dayOf(r.since)}`, r.heals && `heals by ${dayOf(r.heals)}`].filter(Boolean).join(" · "),
+  studies: (r) => [r.kind, r.subject, r.year && `year ${r.year}`, r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
+  jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${dayOf(r.started)}`].filter(Boolean).join(" · "),
+  regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${dayOf(r.from)}`, r.until && `until ${dayOf(r.until)}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
 
@@ -322,9 +322,9 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
   const day = (value) => formatGameDateReadable(value);
   const status = changed && draft.trim()
     ? (made ? `Will be saved as ${day(made)}.` : "Write a date, such as 1989-03-03, or an age.")
-    : !born ? "Not set. The start form or the Advisor sets it when his age is first given, or write it here."
-      : age === null ? `${day(born)}. The game ages him as time passes.`
-        : `${day(born)}: ${age} years old today, ${next.turns} on ${day(next.date)}. The game ages him as time passes.`;
+    : !born ? "Not set. The start form or the Advisor sets it when your age is first given, or write it here."
+      : age === null ? `${day(born)}. You get older as time passes.`
+        : `${day(born)}: ${age} years old today, ${next.turns} on ${day(next.date)}. You get older as time passes.`;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (changed && (made || !draft.trim())) onSave(draft.trim() ? made : ""); }} style={{ display: "grid", gap: "0.3rem", marginBottom: "0.9rem" }}>
       <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
@@ -513,7 +513,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")} />}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} />}
         {tab === "wealth" && (<>
-          {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
+          {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
           {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }} data-oh-net-worth="">
             <div><div style={soft}>Worth in all</div><div data-no-translate style={{ fontSize: "1.1rem", fontWeight: 800 }}>{fmt(worth.total)}</div></div>
@@ -539,7 +539,7 @@ export const SheetScreen = ({ which, onClose }) => {
             const sum = line.cash ? line.cash : line.amount;
             return (
               <div key={`${line.date}${line.text}${index}`} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(244,241,234,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
-                <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
+                <span style={{ minWidth: "5.5rem" }}>{dayOf(line.date)}</span>
                 <span style={{ flex: 1 }}>{line.text}</span>
                 {line.cash ? <span style={{ border: "1px solid rgba(250,204,21,0.5)", borderRadius: "999px", color: "#fde68a", fontSize: "0.78rem", fontWeight: 700, padding: "0 0.4rem" }}>cash</span> : null}
                 <span style={{ color: sum < 0 ? "#f28b82" : "#86efac" }}>{fmt(sum, { signed: true })}</span>
@@ -585,9 +585,9 @@ export const SheetScreen = ({ which, onClose }) => {
         </>)}
         {tab === "work" && (<>
           {heading("Studies")}
-          <RecordList collection="studies" records={sheet.studies} empty="Not studying. A school, college, university, course or apprenticeship shows here when he starts one." defaults={{ kind: "university", status: "attending" }} {...common} />
+          <RecordList collection="studies" records={sheet.studies} empty="Not studying. A school, college, university, course or apprenticeship shows here when you start one." defaults={{ kind: "university", status: "attending" }} {...common} />
           {heading("Work")}
-          <RecordList collection="jobs" records={sheet.jobs} empty="No job. A job he is working pays its wages into his Fortune each time skip." defaults={{ status: "working" }} {...common} />
+          <RecordList collection="jobs" records={sheet.jobs} empty="No job. One you work pays its wages into your Fortune each time skip." defaults={{ status: "working" }} {...common} />
         </>)}
         {tab === "workshop" && (<>
           {heading("Workshop")}

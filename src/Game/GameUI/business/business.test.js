@@ -62,3 +62,15 @@ test("two of one name both have a page, and a company's name leads to the compan
   assert.equal(spotOf(w, owner.to).one, "company:Bean There");
   assert.equal(spotOf(w, leadsFrom(w, holdingOf(rows, "company:Bean There"), rows, {}).find((lead) => lead.label === "Sells").to).one, "venture:v1");
 });
+
+test("a factory whose pilot has passed says it waits for him, till somebody runs it for him", () => {
+  const w = world(), firm = { id: "b2", name: "Northline Robotics", capital: 0, stage: "pilot", project: {}, orders: [], invoices: [], events: [], entries: [], bills: [], executives: [], arrears: 0, reserve: 0, totals: { equipment: 0 }, period: {} };
+  w.character.businesses[1].bank = 90000;
+  w.ventures.enterprise = { version: 1, date: "2016-05-05", firms: [firm], receipts: [], market: [] };
+  const needs = (world) => holdingOf(holdingsOf(world, "Rowan Vale"), "company:Northline Robotics").needs;
+  assert.deepEqual(needs(w), ["Its pilot has passed: it's ready for you to launch."]);
+  w.character.businesses[1].bank = 10;
+  assert.match(needs(w)[0], /hasn't the money/);
+  firm.stage = "building";
+  assert.deepEqual(needs(w), []);
+});

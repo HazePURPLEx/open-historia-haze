@@ -8,7 +8,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
 import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
-import { field as kitField, pill as kitPill, soft } from "./window/kit.js";
+import { dayOf, field as kitField, pill as kitPill, soft } from "./window/kit.js";
 
 const field = { ...kitField, width: "7rem" };
 const pill = kitPill();
@@ -239,7 +239,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
         <div style={{ marginTop: "0.35rem" }}>
           {company.books.slice(-5).reverse().map((line, index) => (
             <div key={`${line.date}-${index}`} style={{ ...soft, display: "flex", gap: "0.5rem" }}>
-              <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
+              <span style={{ minWidth: "5.5rem" }}>{dayOf(line.date)}</span>
               <span data-no-translate style={{ flex: 1 }}>{line.text}</span>
               <span style={{ color: line.amount < 0 ? "#f28b82" : "#86efac" }}>{fmt(line.amount, { signed: true })}</span>
             </div>

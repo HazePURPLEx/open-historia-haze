@@ -107,7 +107,7 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
       }
       const id = `ai-dev-${fold(item.id).replace(/ /g, "-").slice(0, 30)}`;
       const built = [...all, { id, name: item.what && !/\b(my|your)\b/i.test(item.what) ? item.what : "Advanced AI", good: "Built on your order", on: "", tier: "advanced", count: 1, job: { kind: "", what: "" } }];
-      return { world: { ...current, character: { ...character, ais: built } }, progress: 100, finished: true, date, text: "Your Advanced AI is built and ready for a job: give it one on the Workshop tab." };
+      return { world: { ...current, character: { ...character, ais: built } }, progress: 100, finished: true, date, text: "Your Advanced AI is built and ready for a job: give it one under Business, What you make." };
     },
   };
   return caps;

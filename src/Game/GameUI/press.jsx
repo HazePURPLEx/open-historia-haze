@@ -15,7 +15,7 @@ import { askAdvisor } from "../../runtime/quickCommands.js";
 import { answerPress, playedOut, throwParty, normalizePress, normalizePressOfficer, oddsWord, pitchPress, pressAbout, pressOdds, pressTitle, PRESS_OFFICER_SALARY, PRESS_SIZES, showBuild, SHOW_PLACES, withPressOfficer, withoutPress } from "../../runtime/press.js";
 import { normalizeVentures } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
-import { action as kitAction, card, field, pill, soft } from "./window/kit.js";
+import { action as kitAction, card, dayOf, field, pill, soft } from "./window/kit.js";
 
 const selectPress = (world) => world?.deals?.press ?? null;
 const selectOfficer = (world) => JSON.stringify(world?.deals?.pressOfficer ?? null);
@@ -188,7 +188,7 @@ const Entry = ({ entry, locked, busy, date, player, write }) => {
         {entry.kind === "interview" && <span>{PRESS_SIZES[entry.size].label}</span>}
         {moment && <span>{{ award: "Award night", list: "A list everyone reads", talk: "A talk to thousands", cover: "Magazine cover", show: "Live television" }[MOMENTS[entry.size].sort]}</span>}
         {about && <span data-no-translate>{`${entry.kind === "interview" || moment ? " · " : ""}${about}`}</span>}
-        {entry.date && <span data-no-translate>{`${entry.kind === "interview" || moment || about ? " · " : ""}${entry.date}`}</span>}
+        {entry.date && <span data-no-translate>{`${entry.kind === "interview" || moment || about ? " · " : ""}${dayOf(entry.date)}`}</span>}
       </div>
       {entry.status === "out" && (entry.users !== 0 || entry.fame > 0) && <div style={{ fontSize: "0.95rem", marginTop: "0.2rem" }}>{entry.users !== 0 && <span data-no-translate style={{ color: entry.users > 0 ? "#86efac" : "#f28b82", fontWeight: 700 }}>{`${entry.users > 0 ? "+" : "−"}${count(Math.abs(entry.users))} ${entry.venture}`}</span>}{entry.users !== 0 && entry.fame > 0 ? " · " : ""}{entry.fame > 0 && <span style={{ color: "#86efac", fontWeight: 700 }}>{`Public profile +${entry.fame}`}</span>}</div>}
       {!locked && night && MOMENTS[entry.size]?.sort !== "list" && (entry.played

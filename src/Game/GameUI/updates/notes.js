@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "Haven't met has whoever is near you, in the news or in power, and how you could get to them. Somebody new, who fits this asks your AI for one person to meet, once each time you press it.",
         "You and Business take the place of Character: who you are, what you have and your days in one, your companies and your money in the other.",
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
+        "Give a company a new name and it keeps what it owns, its deals, its shares and its Rostra account.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],
     }],

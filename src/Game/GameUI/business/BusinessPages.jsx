@@ -67,6 +67,8 @@ export function CompanyPage({ game, world, one, rows, desk: ventures, acts: desk
   const player = game.country, date = game.gameDate, { business, row } = one, name = one.name;
   const [editing, setEditing] = useState(false), [sure, setSure] = useState(false);
   const summary = useMemo(() => (business?.account ? companySummary(world, player, name, { cashDeltaOf: companyCashDelta }) : null), [world, player, name, business?.account]);
+  // (What its factory waits for him to say, enterprise.js firmAsks: its button is under Production.)
+  const waits = one.asks;
   const holders = useMemo(() => shareholdersOf(world, name, player), [world, name, player]);
   const leads = useMemo(() => leadsFrom(world, one, rows, { player, manager: ventures.manager }), [world, one, rows, player, ventures.manager]);
   const names = rows.filter((each) => each.kind === "company" && !each.gone).map((each) => each.name);
@@ -94,7 +96,7 @@ export function CompanyPage({ game, world, one, rows, desk: ventures, acts: desk
           {summary && <Row label="In the bank">{fmt(summary.cash)}</Row>}
           {summary && <Row label="Free to spend">{fmt(Math.max(0, summary.available))}</Row>}
           {one.year ? <Row label="Makes each month"><Money value={Math.round(one.year / 12)} fmt={fmt} /></Row> : null}
-          {one.worth ? <Row label="Worth">{fmt(one.worth)}</Row> : null}
+          {one.worth ? <Row label={summary ? "Worth, without the bank" : "Worth"}>{fmt(one.worth)}</Row> : null}
           {one.worth && one.stake < 100 && !one.under ? <Row label="Your part">{fmt((one.worth * one.stake) / 100)}</Row> : null}
           {one.staff ? <Row label="People">{count(one.staff)}</Row> : null}
           {sold.map((each) => (each.people ? <Row key={each.key} label={each.name}>{`${count(each.people)} ${each.unit}`}</Row> : null))}
@@ -116,8 +118,9 @@ export function CompanyPage({ game, world, one, rows, desk: ventures, acts: desk
         </Card>}
       </div>
       <div>
-        {!one.gone && <Needs none={!summary && !needy.length}>
-          {summary && <CompanyDecisions summary={summary} off={off} desk={desk} player={player} date={date} name={name} />}
+        {!one.gone && <Needs none={!summary && !needy.length && !waits}>
+          {waits && <div style={{ marginBottom: "0.5rem" }}><p className="oh-person-warn" data-no-translate>{waits}</p><button type="button" className="oh-link" onClick={(event) => event.currentTarget.closest(".oh-person-page").querySelector("[data-oh-production]")?.scrollIntoView({ block: "start" })}>Production</button></div>}
+          {summary && !(waits && summary.bottleneck === "none" && !summary.decisions.length) && <CompanyDecisions summary={summary} off={off} desk={desk} player={player} date={date} name={name} />}
           {needy.map((each) => <div key={each.key} style={{ marginTop: "0.5rem" }}><b data-no-translate>{each.name}</b>{needsOf(each).map((need) => <p key={need} className="oh-person-warn" data-no-translate>{need}</p>)}</div>)}
         </Needs>}
         <FirmDesk id={business?.id} game={game} locked={locked} fmt={fmt} />

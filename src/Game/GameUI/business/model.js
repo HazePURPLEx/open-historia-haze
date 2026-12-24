@@ -5,6 +5,7 @@ import { normalizeCharacter } from "../../../runtime/character.js";
 import { companySummary } from "../../../runtime/companyDesk.js";
 import { companyTree, shareholdersOf } from "../../../runtime/corporation.js";
 import { normalizeDeals } from "../../../runtime/deals.js";
+import { firmAsks } from "../../../runtime/enterprise.js";
 import { businessesOf } from "../../../runtime/phoneLife.js";
 import { DIRECTOR_ROLES, VENTURE_KINDS, directorRoleOf, normalizeVentures, ownerOf, payerOf, venturesOwners } from "../../../runtime/ventures.js";
 import { companyKey, ventureKey } from "./keys.js";
@@ -17,7 +18,7 @@ const STAGE_COLOUR = { idea: "#94a3b8", building: "#fbbf24", launched: "#38bdf8"
 export const STAGE_SAID = { idea: "An idea", building: "Being built", launched: "Out", growing: "Growing", big: "Big", fading: "Fading", closed: "Closed" };
 
 // What one of his companies waits for his word on.
-const asksOf = (world, player, business) => (business.account && !GONE.includes(business.status) ? (companySummary(world, player, business.name)?.decisions || []).filter((one) => one.status === "approval").map((one) => one.text) : []);
+const asksOf = (world, player, business) => [firmAsks(world, business?.id)].filter(Boolean).concat(business.account && !GONE.includes(business.status) ? (companySummary(world, player, business.name)?.decisions || []).filter((one) => one.status === "approval").map((one) => one.text) : []);
 
 // [{ key, kind: "company"|"venture", name, what, colour, under, year, month, worth, stake, staff, needs, short, gone }]: a company before those under it (`short`: which of its needs is that it lacks staff).
 export const holdingsOf = (world, player = "") => {
@@ -26,7 +27,7 @@ export const holdingsOf = (world, player = "") => {
   const rows = [];
   const add = (row) => {
     const business = sheet.businesses.find((one) => same(one.name, row.name));
-    rows.push({ key: companyKey(row.name), kind: "company", name: row.name, what: row.kind || "", colour: COMPANY_COLOUR, under: row.parent || "", stake: row.stake, worth: row.value, year: row.year, staff: row.staff, business, row, needs: business ? asksOf(world, player, business) : [], gone: false });
+    rows.push({ key: companyKey(row.name), kind: "company", name: row.name, what: row.kind || "", colour: COMPANY_COLOUR, under: row.parent || "", stake: row.stake, worth: row.value, year: row.year, staff: row.staff, business, row, needs: business ? asksOf(world, player, business) : [], asks: firmAsks(world, business?.id), gone: false });
     row.children.forEach(add);
   };
   tree.roots.forEach(add);
