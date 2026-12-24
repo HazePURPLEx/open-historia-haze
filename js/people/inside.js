@@ -81,7 +81,7 @@ const LIMB = { arteries: [
   [["veins", .027, 1.383, .115, .0040], ["C5", .031, 1.412, .108, .0040], ["C3", .034, 1.450, .094, .0036], ["skull", .034, 1.480, .068, .0028]],
   [["veins", .088, 1.343, .110, .0044], ["scapula", .126, 1.322, .104, .0041], ["scapula", .150, 1.284, .094, .0038], ["humerus", .165, 1.23, .088, .0032], ["humerus", .176, 1.15, .084, .0030], ["humerus", .188, 1.075, .088, .0027], ["ulna", .204, 1.030, .096, .0024], ["ulna", .212, .96, .102, .0021], ["ulna", .222, .88, .118, .0019], ["carpals", .232, .806, .130, .0016]],
   [["veins", .038, .830, .147, .0048], ["hip", .052, .800, .138, .0048], ["femur", .066, .74, .114, .0046], ["femur", .062, .64, .096, .0043], ["femur", .054, .54, .074, .0040], ["femur", .068, .48, .040, .0038], ["femur", .080, .43, .028, .0036], ["tibia", .086, .37, .034, .0033], ["tibia", .080, .29, .042, .0028], ["tibia", .070, .19, .038, .0025], ["tibia", .058, .10, .028, .0022], ["foot", .056, .045, .046, .0019]],
-  [["femur", .052, .72, .124, .0026], ["femur", .036, .60, .108, .0024], ["femur", .030, .47, .062, .0023], ["tibia", .036, .38, .060, .0022], ["tibia", .050, .25, .086, .0020], ["tibia", .046, .10, .078, .0018], ["foot", .052, .060, .092, .0017]],
+  [["femur", .066, .74, .114, .0028], ["femur", .046, .70, .122, .0026], ["femur", .036, .60, .108, .0024], ["femur", .030, .47, .062, .0023], ["tibia", .036, .38, .060, .0022], ["tibia", .050, .25, .086, .0020], ["tibia", .046, .10, .078, .0018], ["foot", .052, .060, .092, .0017]],
 ] };
 const ONE = new Set(["arteries", "veins", "skull", "C3", "C5"]);
 
@@ -223,17 +223,19 @@ void main() {
 }`;
 const GLASS = /* glsl */`
 #include <common>
-uniform float show; varying vec3 vN, vV;
+uniform float show, fork; varying vec3 vN, vV; varying vec3 vP;
 void main() {
-  vec3 n = normalize(vN), v = normalize(vV); float f = 1. - abs(dot(n, v)), r = pow(f, 2.4);
+  vec3 n = normalize(vN), v = normalize(vV); float f = 1. - abs(dot(n, v)), r = pow(f, 2.4); // (plain where the legs meet: no seam, no fold)
+  r *= smoothstep(.55, 1., length((vP.xy - vec2(0., fork)) / vec2(.085, .10)));
   gl_FragColor = vec4(mix(vec3(.30, .46, .62), vec3(.80, .92, 1.), r), (.045 + .62 * r) * show);
   #include <colorspace_fragment>
 }`;
 const GLASSV = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-uniform float back; varying vec3 vN, vV;
+uniform float back; varying vec3 vN, vV; varying vec3 vP;
 void main() {
+  vP = position;
   #include <skinbase_vertex>
   vec3 objectNormal = normal;
   #include <skinnormal_vertex>
@@ -343,7 +345,7 @@ class Inside {
   }
   /** Their outline: their own body as clear glass, only its edges seen. */
   #glass() {
-    const p = this.person; for (const m of this.shell ?? []) { m.removeFromParent(); m.userData.g?.dispose(); } this.shell = []; const full = (m, I, under) => { if (!m) return; const g = new BufferGeometry(); for (const n of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(I ? new BufferAttribute(I, 1) : m.geometry.index); const mat = under ? this.lib.under : this.lib.glass; for (const [mm, order] of [[mat.depth, 60], [mat.colour, 61]]) { const s = new SkinnedMesh(g, mm); s.bind(m.skeleton, new Matrix4()); s.frustumCulled = false; s.renderOrder = order; s.userData = { inside: true, g }; this.root.add(s); this.shell.push(s); s.onBeforeRender = () => { if (mm.uniforms.show) { mm.uniforms.show.value = this.k; mm.uniformsNeedUpdate = true; } }; } };
+    const p = this.person; for (const m of this.shell ?? []) { m.removeFromParent(); m.userData.g?.dispose(); } this.shell = []; const full = (m, I, under) => { if (!m) return; const g = new BufferGeometry(); for (const n of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(I ? new BufferAttribute(I, 1) : m.geometry.index); const mat = under ? this.lib.under : this.lib.glass; for (const [mm, order] of [[mat.depth, 60], [mat.colour, 61]]) { const s = new SkinnedMesh(g, mm); s.bind(m.skeleton, new Matrix4()); s.frustumCulled = false; s.renderOrder = order; s.userData = { inside: true, g }; this.root.add(s); this.shell.push(s); s.onBeforeRender = () => { if (mm.uniforms.show) { mm.uniforms.show.value = this.k; mm.uniforms.fork.value = p.rest["upperleg01.L"].head[1] - .075; mm.uniformsNeedUpdate = true; } }; } };
     const all = p.figure?.data?.bodyI; full(p.head); full(p.body, all && Uint32Array.from(all)); const u = p.worn?.under; if (u?.mesh) full(u.mesh, Uint32Array.from(u.data.I), true); this.wore = u?.key;
   }
   /** What they wear and look like goes, and comes back. */
@@ -385,7 +387,7 @@ let library = null;
 /** Brings the file in, once. */
 export const loadInside = ({ base = new URL("../../assets/", import.meta.url).href, onBytes } = {}) => library ??= openPack(base.replace(/\/?$/, "/") + "inside.bin", onBytes).then((data) => {
   // (Their skin stops under what is worn last of all. That stands in for it there, set back a little, so that no hem of it is seen.)
-  const clear = (back) => { const g = { depth: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: { back: { value: back } }, colorWrite: false, transparent: true }), colour: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: GLASS, uniforms: { show: { value: 0 }, back: { value: back } }, transparent: true, depthWrite: false, depthFunc: EqualDepth, side: FrontSide, toneMapped: false }) }; g.depth.onBeforeCompile = g.colour.onBeforeCompile = skinned; return g; }, glass = clear(0), under = clear(.022);
+  const clear = (back) => { const g = { depth: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: { back: { value: back } }, colorWrite: false, transparent: true }), colour: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: GLASS, uniforms: { show: { value: 0 }, fork: { value: 0 }, back: { value: back } }, transparent: true, depthWrite: false, depthFunc: EqualDepth, side: FrontSide, toneMapped: false }) }; g.depth.onBeforeCompile = g.colour.onBeforeCompile = skinned; return g; }, glass = clear(0), under = clear(.022);
   // The room goes a little dark behind them: one sheet over all that is drawn before them, however many are looked through.
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { k: { value: 0 }, size: { value: new Vector2(1, 1) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(.012, .020, .034, k * (.60 + .16 * dot(q, q) * .5)); }" }));
   sheet.frustumCulled = false; sheet.renderOrder = 5; sheet.userData.inside = true; const on = new Map();
