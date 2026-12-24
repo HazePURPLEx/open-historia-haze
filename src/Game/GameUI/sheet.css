@@ -1,0 +1,22 @@
+/*! Open Historia — the You and Business screens' own look. AGPL-3.0-or-later. */
+.oh-sheet-along { margin-bottom: .9rem; }
+.oh-sheet .oh-sheet-hero { --party: #d6a54b; --light: #f0cd8b; margin-bottom: .9rem; }
+.oh-sheet .oh-sheet-hero .oh-face { background: #3a301f; border-color: var(--gold); color: var(--ink); }
+.oh-sheet-counts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+.oh-sheet-counts > span { border: 1px solid var(--line); border-radius: 999px; color: var(--soft); font-size: .88rem; padding: .2rem .75rem; }
+.oh-sheet-counts b { color: var(--ink); }
+.oh-sheet .oh-sheet-hero .oh-sheet-money { background: transparent; border: none; color: var(--ink); flex: none; font: inherit; padding: 0; text-align: right; }
+.oh-sheet button.oh-sheet-money { cursor: pointer; }
+.oh-sheet-money b { color: #f0cd8b; display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.25; }
+.oh-sheet button.oh-sheet-money b { text-decoration: underline; text-decoration-color: rgba(240, 205, 139, .45); text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.oh-sheet .oh-sheet-money em { font-size: .9rem; }
+.oh-sheet .oh-sheet-money em + b + em { color: #86efac; }
+.oh-sheet .oh-sheet-money em[data-down] { color: #f28b82 !important; }
+/* (A card whose parts all had nothing to say.) */
+.oh-sheet .ohc-card:has(> small:only-child) { display: none; }
+
+@media (max-width: 760px) {
+  .oh-sheet-along { flex-wrap: nowrap; margin: 0 -.8rem .8rem; overflow-x: auto; padding: 0 .8rem; scrollbar-width: none; }
+  .oh-sheet-along > button { flex: none; }
+  .oh-sheet .oh-sheet-hero .oh-sheet-money { text-align: left; }
+}

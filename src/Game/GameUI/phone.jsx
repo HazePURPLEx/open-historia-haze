@@ -74,7 +74,7 @@ const selectPersonGame = (world) => Boolean(world?.person);
 const selectPlayer = (game) => String(game?.country ?? "");
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();
 
-export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
+export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenSheet = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
   const [country, gameDate] = useRuntimeState("game", selectGame).split("\u0000");
   const keeper = useRuntimeState("world", selectKeeper);
   const storedSheet = useRuntimeState("world", selectCharacter);
@@ -158,11 +158,11 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
   const birthday = birthdaysAhead(storedCircle, gameDate, 7)[0] || null;
   const unreadTexts = conversations.filter((entry) => unreadOf(entry, seen) > 0);
   const businessAlerts = useMemo(() => businessesOf(world, country).reduce((sum, row) => sum + row.alerts.length, 0), [world, country]);
-  const apps = APPS.filter((app) => (!app.needsRostra || rostraOn) && (app.key !== "character" || onOpenCharacter));
+  const apps = APPS.filter((app) => (!app.needsRostra || rostraOn) && (app.key !== "you" || onOpenSheet));
   const badgeOf = (key) => (key === "messages" ? unreadMessages : key === "rostra" ? newPosts : key === "bank" ? newMoney.length : key === "news" ? newNews : key === "business" ? businessAlerts : 0);
   const openApp = (key) => {
-    // His Character screen opens in the phone's place.
-    if (key === "character") { onOpenCharacter?.(); return; }
+    // His own screen opens in the phone's place.
+    if (key === "you") { onOpenSheet?.("you"); return; }
     setRostraThread(null);
     setOpenFor({});
     setScreen(key);
@@ -311,7 +311,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
         {screen === "news" && <NewsApp events={events} about={aboutHim} onShare={(event) => { setSharing(event); setScreen("share"); }} onHome={() => setScreen("home")} />}
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
-        {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} />}
+        {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={onOpenSheet ? () => onOpenSheet("business") : null} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
@@ -415,7 +415,7 @@ const TextPopup = ({ text, onOpen, onDismiss }) => (
   </div>
 );
 
-export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, onOpenCharacter = null, rostraOn = true }) => {
+export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, onOpenSheet = null, rostraOn = true }) => {
   const [hasOpened, setHasOpened] = useState(false);
   const phone = useRuntimeState("world", selectPhone);
   const [popup, setPopup] = useState(null);
@@ -482,7 +482,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   return (
     <>
       {hasOpened && (
-        <PhonePanel isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} onOpenCharacter={onOpenCharacter} rostraOn={rostraOn}
+        <PhonePanel isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} onOpenSheet={onOpenSheet} rostraOn={rostraOn}
           conversations={conversations} events={events} seen={seen} onSeenThread={onSeenThread} newPosts={newPosts} onPostsSeen={onPostsSeen} phone={phone} openWith={openWith} />
       )}
       {popup && !isOpen && (

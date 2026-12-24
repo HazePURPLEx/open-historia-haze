@@ -12,7 +12,7 @@ const shut = () => window.dispatchEvent(new CustomEvent("oh:open-panel", { detai
 export const DOORS = Object.freeze({
   power: ({ place, tab, person }) => openPower({ place, tab, person }),
   you: ({ tab }) => openCharacterTab(tab),
-  business: ({ tab }) => openCharacterTab(tab),
+  business: ({ tab, one }) => openCharacterTab(tab, one),
   people: ({ tab, name, who }) => openPeople({ tab, name, who }),
   week: () => window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "week" } })),
   events: ({ event }) => showEventOnTimeline(event),

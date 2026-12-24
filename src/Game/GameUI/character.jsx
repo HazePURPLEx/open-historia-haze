@@ -28,11 +28,14 @@ import { residentsOf } from "../../runtime/property.js";
 import { placeProperty } from "../Map/placingProperty.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
-import { VenturesTab } from "./ventures.jsx";
+import { CompaniesPage, CompanyPage, MarketPage, VentureDetail } from "./business/BusinessPages.jsx";
+import { holdingOf, holdingsOf } from "./business/model.js";
+import { useVentures } from "./ventures.jsx";
+import "./people/people.css";
+import "./sheet.css";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
 import { TABS, WINDOWS, mirrorFormOf, onWantedTab, openCharacterTab, placeOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
-import { CorporationTop } from "./corporation.jsx";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab, DecisionsTab } from "./deals.jsx";
@@ -343,7 +346,7 @@ const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.
 const selectHisVoice = (world) => bookOwner(world);
 
 // Where he was last on each of the two windows, while the page is open.
-const kept = { you: "overview", business: "corporation" };
+const kept = { you: { tab: "overview", one: "" }, business: { tab: "corporation", one: "" } };
 // What he asked his Advisor of from a Politics page, for coming back to it: { campaign, player, tab }.
 let asked = null;
 
@@ -366,10 +369,12 @@ export const SheetScreen = ({ which, onClose }) => {
   const campaign = getLibraryState()?.activeGameId;
   const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
   // (A page asked for that is on the other window waits for that one: it is opening.)
-  const [tab, setTab] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? resume.tab : kept[which]));
+  // `one`: the company whose page is open, by its key (business/model.js).
+  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : kept[which]));
+  const { tab, one } = at, setTab = (key) => setAt({ tab: key, one: "" }), openOne = (key) => setAt({ tab: "corporation", one: key });
   useEffect(() => { asked = null; }, []);
-  useEffect(() => onWantedTab(() => { const wanted = takeWantedTab(which); if (wanted) setTab(wanted); }), [which]);
-  useEffect(() => { kept[which] = tab; }, [which, tab]);
+  useEffect(() => onWantedTab(() => { const wanted = takeWantedTab(which); if (wanted) setAt(wanted); }), [which]);
+  useEffect(() => { kept[which] = at; }, [which, at]);
   const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
   // (Its pages are on the Power screen where there is one: hudDock.js usesPhoneForChats, a game played as one person.)
   const powered = useRuntimeState("world", usesPhoneForChats);
@@ -382,7 +387,7 @@ export const SheetScreen = ({ which, onClose }) => {
   }) : null;
   const publicPolitics = domestic ? politicsView(politicalWorld, domestic, domesticView(politicalWorld, domestic)) : null;
   useEffect(() => {
-    if (!canBrowsePolitics && placeOfTab(tab).page === "politics") setTab("overview");
+    if (!canBrowsePolitics && placeOfTab(tab).page === "politics") setAt({ tab: "overview", one: "" });
   }, [canBrowsePolitics, tab]);
   // A page of the other window opens that one.
   const openTab = (key) => (placeOfTab(key).screen === which ? setTab(key) : openCharacterTab(key));
@@ -424,7 +429,7 @@ export const SheetScreen = ({ which, onClose }) => {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
       // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = change(before); return withRecordChange(world, { ...withHomeFollowed(world, before, after), character: after }, { source: "You (Character sheet)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
+      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = change(before); return withRecordChange(world, { ...withHomeFollowed(world, before, after), character: after }, { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -440,7 +445,7 @@ export const SheetScreen = ({ which, onClose }) => {
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, fileCharacterReply(world, line, { player: game?.country || "", date: game?.gameDate || "" }).world, { source: "You (Character sheet)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, fileCharacterReply(world, line, { player: game?.country || "", date: game?.gameDate || "" }).world, { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -463,11 +468,20 @@ export const SheetScreen = ({ which, onClose }) => {
   const [lastOn, setLastOn] = useState({});
   useEffect(() => { setLastOn((was) => ({ ...was, [page]: tab })); }, [page, tab]);
 
+  // The Business window's own: everything that trades, and what its pages write with.
+  const businessWorld = useRuntimeState("world", (world) => (which === "business" ? world ?? null : null), which);
+  const holdings = useMemo(() => (businessWorld ? holdingsOf(businessWorld, game.country) : []), [businessWorld, game.country]);
+  const desk = useVentures(game), [show, setShow] = useState("");
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
+  const holding = which === "business" && one ? holdingOf(holdings, one) : null, listed = { said: windowName, go: () => setTab("corporation") };
+  // A company's own record: its form, and taking it off his sheet.
+  const businessForm = (initial, done) => <RecordForm collection="businesses" fresh={!initial.id} initial={initial} categories={common.categories} identities={sheet.identities} busy={busy} onCancel={done} onSave={async (values) => { if (await write((c) => withCharacterRecord(c, "businesses", values))) done(); }} />;
+  const recordOf = { form: businessForm, remove: (record) => write((c) => withoutCharacterRecord(c, "businesses", record.id)) };
+
   return (
-    <OneWindow name={windowName} className="oh-sheet" tabs={pages.map(([one, name]) => [one, name])} tab={page} onTab={(one) => setTab(lastOn[one] || pages.find(([each]) => each === one)[2][0])} page={tab} spot={{ screen: which, tab }} onClose={onClose}>
-        {along.length > 1 && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
+    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
+        {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {error && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div>}
         {showPolitics && (hiddenPolitics
@@ -478,7 +492,7 @@ export const SheetScreen = ({ which, onClose }) => {
                 onClose();
                 askAdvisor(question);
               }} />)}
-        {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} />}
+        {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")} />}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
@@ -515,13 +529,15 @@ export const SheetScreen = ({ which, onClose }) => {
             );
           })}
         </>)}
-        {/* His companies, their accounts and what each owns: once half of Wealth (characterTabs.js). */}
-        {tab === "corporation" && (<>
-          <CorporationTop player={game?.country || ""} date={game?.gameDate || ""} round={Number(game?.round) || 0} locked={locked} busy={busy} write={write} fmt={fmt} />
-          {heading(sheet.businesses.length ? "Accounts, directors and details" : "Businesses")}
-          <RecordList collection="businesses" records={sheet.businesses} context={{ ventures }} defaults={{ account: true }} empty="No businesses yet. Each time skip pays their income, at your stake, into your bank, or as cash for one paid in cash. A company with its own business account keeps its money and its ventures' apart from yours." {...common}
-            extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />
-        </>)}
+        {/* His companies and what they sell, each on a page of its own, and the market (business/BusinessPages.jsx). */}
+        {which === "business" && desk.error && <p role="alert" className="oh-people-error">{desk.error}</p>}
+        {page === "companies" && !one && <CompaniesPage game={game} world={businessWorld} rows={holdings} desk={desk} fmt={fmt} locked={locked} show={show} onShow={setShow} onOpen={openOne} onMarket={() => setTab("market")}
+          addRecord={(done) => businessForm({ account: true }, done)} />}
+        {one && !holding && <p>That business is no longer kept.</p>}
+        {holding?.kind === "company" && <CompanyPage key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} fmt={fmt} locked={locked} busy={busy} write={write} edit={recordOf} onGone={() => setTab("corporation")}
+          said={holding.business?.notes || ""} books={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />}
+        {holding?.kind === "venture" && <VentureDetail key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} fmt={fmt} locked={locked} onGone={() => setTab("corporation")} />}
+        {tab === "market" && <MarketPage game={game} world={businessWorld} desk={desk} fmt={fmt} locked={locked} />}
         {tab === "mirrors" && hasMirrors && <MirrorsTab sheet={sheet} fmt={fmt} />}
         {mirrorFormOf(tab) && hers[mirrorFormOf(tab)] && <MirrorTab key={tab} form={mirrorFormOf(tab)} date={game?.gameDate || ""} fmt={fmt} />}
         {tab === "book" && hisVoice && <DickTab date={game?.gameDate || ""} />}
@@ -580,7 +596,6 @@ export const SheetScreen = ({ which, onClose }) => {
           {seenBy ? <><div>{heading("Who has seen them")}</div><div data-no-translate style={soft}>{seenBy}</div></> : null}
         </>)}
         {tab === "identities" && <IdentitiesTab sheet={sheet} fmt={fmt} locked={locked} busy={busy} write={write} RecordForm={RecordForm} common={common} />}
-        {tab === "ventures" && <VenturesTab game={game} locked={locked} fmt={fmt} />}
         {tab === "press" && <PressTab game={game} locked={locked} fmt={fmt} />}
         {tab === "investors" && <InvestorsTab game={game} sheet={sheet} fortune={fortune} locked={locked} fmt={fmt} />}
         {tab === "deals" && <DealsTab game={game} locked={locked} fmt={fmt} />}

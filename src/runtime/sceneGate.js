@@ -45,7 +45,7 @@ export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => 
   if (real) return no(`${real} is a real person: only their public life is here.`);
   const him = bySaid(world?.character?.born, date);
   if (him === "under") return no("Scenes are for adults. Your character is under 18.");
-  if (!him && keepsPerson(world)) return no("Scenes are for adults. Put your date of birth on your Character screen first.");
+  if (!him && keepsPerson(world)) return no("Scenes are for adults. Put your date of birth on the You screen first.");
   const household = normalizeHousehold(world?.household);
   const needsAge = [];
   for (const name of wanted) {

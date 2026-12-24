@@ -7,7 +7,7 @@ import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { POLITICS_GROUP, POLITICS_TABS } from "./politics/model.js";
 import { openPower } from "./power/openPower.js";
-export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["storylines", "Storylines"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"], ...POLITICS_TABS];
+export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["storylines", "Storylines"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"], ...POLITICS_TABS];
 // The windows those pages are on (docs/integration/one-look/plan.md: "You" and "Business" on the bar, each on the one window), as { "<window>": [its
 // name, [[page, name, [the pages of the sheet on it, the first first]]]] }. A page of more than one has them along its top.
 export const WINDOWS = Object.freeze({
@@ -17,7 +17,7 @@ export const WINDOWS = Object.freeze({
     ["days", "Your days", ["schedule", "storylines", "decisions"]], POLITICS_GROUP, ["settings", "Settings", ["settings"]],
   ]],
   business: ["Business", [
-    ["companies", "Your companies", ["corporation", "ventures"]], ["money", "Money", ["wealth"]], ["deals", "Deals", ["deals", "investors"]], ["press", "Press", ["press"]], ["making", "What you make", ["workshop", "robots"]],
+    ["companies", "Your companies", ["corporation", "ventures"]], ["market", "The market", ["market"]], ["money", "Money", ["wealth"]], ["deals", "Deals", ["deals", "investors"]], ["press", "Press", ["press"]], ["making", "What you make", ["workshop", "robots"]],
   ]],
 });
 // Where a page of the sheet is: { screen, page, tabs }, the You window's first for one that is nowhere.
@@ -31,17 +31,18 @@ export const mirrorFormOf = (tab) => (String(tab).startsWith("hers-") ? String(t
 
 // The page asked for by a button elsewhere (the Events panel's card after a time skip), until the screen takes it.
 const EVENT = "oh:character-tab";
-let wanted = "";
-// (`screen`: the window that asks; what is on the other one waits for it.)
-export const takeWantedTab = (screen = "") => { if (wanted && screen && placeOfTab(wanted).screen !== screen) return ""; const tab = wanted; wanted = ""; return tab; };
+let wanted = null;
+// { tab, one }, or null. (`screen`: the window that asks; what is on the other one waits for it.)
+export const takeWantedTab = (screen = "") => { if (!wanted || (screen && placeOfTab(wanted.tab).screen !== screen)) return null; const taken = wanted; wanted = null; return taken; };
 // The Politics pages have moved to the Power screen, in a game played as one person: each by its old name opens where it went.
 const TO_POWER = Object.freeze({ politics: "standing", career: "standing", network: "standing", parties: "politicians", elections: "votes", parliament: "votes", legislation: "votes", government: "country", country: "country", wars: "wars" });
 export const powerTabOf = (tab, world) => (usesPhoneForChats(world) && Object.hasOwn(TO_POWER, tab) ? TO_POWER[tab] : "");
-export const openCharacterTab = (tab) => {
+// `one`: a company of the Business window by its key (business/model.js), for its own page.
+export const openCharacterTab = (tab, one = "") => {
   const onPower = powerTabOf(tab, getRuntimeValue("world"));
   if (onPower) { openPower({ tab: onPower }); return; }
-  wanted = tab === "hers" ? "hers-paragon" : TABS.some(([key]) => key === tab) ? tab : "overview";
-  window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: placeOfTab(wanted).screen } }));
+  wanted = { tab: tab === "hers" ? "hers-paragon" : TABS.some(([key]) => key === tab) ? tab : "overview", one };
+  window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: placeOfTab(wanted.tab).screen } }));
   window.dispatchEvent(new Event(EVENT));
 };
 export const onWantedTab = (take) => { window.addEventListener(EVENT, take); return () => window.removeEventListener(EVENT, take); };

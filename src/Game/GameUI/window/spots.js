@@ -7,6 +7,7 @@ import { lawsOf } from "../../../runtime/laws.js";
 import { castOf } from "../../../runtime/inPower/index.js";
 import { tableProvince } from "../../../runtime/regions/provinces.js";
 import { votesOf } from "../../../runtime/votes.js";
+import { companyKey, ventureKey } from "../business/keys.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -23,8 +24,8 @@ const FINDS = {
   },
   // A company he runs himself, and one of the group's.
   company: (world, link) => {
-    if (theOne(world?.ventures?.ventures, link)) return { screen: "business", tab: "ventures" };
-    return theOne(world?.character?.businesses, link) ? { screen: "business", tab: "corporation" } : null;
+    const sold = theOne(world?.ventures?.ventures, link), firm = !sold && theOne(world?.character?.businesses, link);
+    return sold ? { screen: "business", tab: "corporation", one: ventureKey(sold.id) } : firm ? { screen: "business", tab: "corporation", one: companyKey(firm.name) } : null;
   },
   // A province by its id ("France|Corsica"), a country by its name, or a spot on the globe.
   place: (world, link) => {
@@ -44,6 +45,8 @@ const FINDS = {
   cult: (world, link) => (theOne(world?.household?.cults, link) ? { screen: "people", tab: "followers" } : null),
   mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "you", tab: `hers-${clean(link.id)}` } : null),
   enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "you", tab: "ledger" } : null),
+  identity: (world, link) => (theOne(world?.character?.identities, link) ? { screen: "you", tab: "identities" } : null),
+  property: (world, link) => (theOne(world?.character?.possessions, link) ? { screen: "you", tab: "properties" } : null),
   family: () => ({ screen: "people", tab: "home" }),
   // (An event is only ever named by its id: two can have one title.)
   event: (world, link) => (clean(link.id) ? { screen: "events", event: clean(link.id) } : null),
