@@ -110,7 +110,7 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         sB.a = min(1., sB.a + lip * .12 * paint.w + sD.g * paint.y * .10); tight = (.10 + .62 * smoothstep(.38, .85, sB.a)) * (1. - onScalp) * (1. - inMouth); diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.72, .34, sB.a) - .08 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
+    rough: "roughnessFactor = mix(.72, .34, sB.a) - .08 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .30, teeth); roughnessFactor = mix(roughnessFactor, .62, inMouth);",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
  s += (cMu.rg - .5) * 1.2 * kMu;

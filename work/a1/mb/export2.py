@@ -39,7 +39,7 @@ def expressions(b,V,nb):
     for q in('smile','wide','round','press','browUp','frown'): E[q][~skin]=0
     return E
 REG=['head','ear.L','ear.R','eye.L','eye.R','nose','mouth','neck','torso','upperarm.L','upperarm.R','forearm.L','forearm.R','hand.L','hand.R','thigh.L','thigh.R','lowerleg.L','lowerleg.R','foot.L','foot.R']
-def regions(b,V):
+def regions(b,V,lay):
     """which part of the body each point belongs to"""
     dom=b.W.argmax(1); r=np.zeros(len(V),int); R_=REG.index; B=BONES
     for i,n in enumerate(B):
@@ -48,10 +48,11 @@ def regions(b,V):
     e=eyes_of(b); m={k:V[v] for k,v in b.marks.items()}; h=r==0
     for i,n in((0,'eye.L'),(1,'eye.R')): d=(V-e[i])*[.80,1.15,.8]; r[h&(np.linalg.norm(d,axis=1)<.0205)&(V[:,2]>e[i][2]-.004)]=R_(n)
     for n in 'LR':
-        o=m['earOut'+n]; s=np.sign(o[0]); d=np.hypot((V[:,1]-(o[1]+m['earLow'+n][1])/2-.012)/.036,(V[:,2]-o[2]-.002)/.024); r[h&(d<1)&(V[:,0]*s>abs(m['earLow'+n][0])*.90)]=R_('ear.'+n)
+        o,w=m['earOut'+n],m['earLow'+n]; q=np.sign(o[0]); c=(V[:,1]-(o[1]+w[1])/2+.0065)/(abs(o[1]-w[1])/2+.0185); d=np.hypot(c,(V[:,2]-o[2]-.0005-.0055*c)/.0215); r[h&(d<1)&(V[:,0]*q>abs(w[0])*(.92-.10*(c<-.35)))]=R_('ear.'+n)
     t=m['nose']; r[(r==0)&(np.hypot(V[:,0]/.0195,(V[:,1]-t[1]-.010)/np.where(V[:,1]>t[1],.034,.026))<1)&(V[:,2]>m['wingL'][2]-.006)]=R_('nose'); c=(m['lipU']+m['lipL'])/2; r[(r==0)&(np.hypot(V[:,0]/.032,(V[:,1]-c[1])/.0165)<1)&(V[:,2]>c[2]-.10)]=R_('mouth'); r[b.teeth]=r[b.tongue]=R_('mouth'); return r
 def run(who):
-    b=Body(who); lay=Lay(b); cut,inner=cut_of(b,lay); lay.bodyf=lay.bodyf[~cut]; b.V=even(b,b.V,inner); V=b.V.copy(); n=len(V); E=expressions(b,V,n); S=ends_of(b); S={k:tuple(None if d is None else (even(b,d[0],inner),d[1],d[2]) for d in e) for k,e in S.items()}   # {slider: (minus, plus)} each (skin, heads, tails)
+    b=Body(who); lay=Lay(b); cut,inner=cut_of(b,lay); lay.bodyf=lay.bodyf[~cut]; b.V=even(b,b.V,inner); V=b.V.copy(); n=len(V); E=expressions(b,V,n); jn=np.intersect1d(np.unique(raw(who)['F'][lay.head]),np.unique(raw(who)['F'][lay.bodyf])); jd=cKDTree(V[jn]).query(V)[0]; E={k_:D*(ss(0.,.026,jd)*(jd>1e-6))[:,None] if k_ not in('tongue',) else D for k_,D in E.items()}   # (the neck is another mesh, which the face does not move)
+    S=ends_of(b); S={k:tuple(None if d is None else (even(b,d[0],inner),d[1],d[2]) for d in e) for k,e in S.items()}   # {slider: (minus, plus)} each (skin, heads, tails)
     lv,lf,lr,ls,lg,lt=lash_strips(b); VA=np.r_[V,lv]; WA=np.r_[b.W,np.eye(len(BONES))[np.full(len(lv),BONES.index('head'))]]; EA={}
     for k,D in E.items():
         x=D[lr]
@@ -76,7 +77,7 @@ def run(who):
     # points under the underwear that nobody draws, evened out: they only show cloth the way when a slider is moved
     if len(inner): P.add('guide',g[inner][:,None],'d16'); P.add('guideN',np.round(vn(V,tri(b.F))[inner]*127).astype(np.int8))
     P.add('joints',np.c_[b.J,b.JT].astype(np.float32)); P.add('jointEnds',np.stack([np.c_[e['d'][1],e['d'][2]] for e in ends]).astype(np.float32) if ends else np.zeros((0,len(BONES),6),np.float32))
-    o,w=top4(WA[allp]); q=np.floor(w*255+.5).astype(int); q[:,0]+=255-q.sum(1); P.add('si',o.astype(np.uint8)); P.add('sw',q.astype(np.uint8)); reg=regions(b,V); reg=np.r_[reg,np.where(ls>0,REG.index('eye.L'),REG.index('eye.R'))]
+    o,w=top4(WA[allp]); q=np.floor(w*255+.5).astype(int); q[:,0]+=255-q.sum(1); P.add('si',o.astype(np.uint8)); P.add('sw',q.astype(np.uint8)); reg=regions(b,V,lay); reg=np.r_[reg,np.where(ls>0,REG.index('eye.L'),REG.index('eye.R'))]
     def part(T_,U_,name,lite=0,uvs=None):
         """T_: triangles over points, U_: over picture corners"""
         c=np.stack([T_,U_],2).reshape(-1,2); u,inv=np.unique(c,axis=0,return_inverse=True); tr=inv.reshape(-1,3); _,first=np.unique(tr.ravel(),return_index=True); od=tr.ravel()[np.sort(first)]; mp=np.zeros(len(u),int); mp[od]=np.arange(len(od)); u=u[od]; tr=mp[tr]; P.add(name+'V',g[u[:,0]][:,None],'d16'); P.add(name+'I',tr,'tri')

@@ -123,6 +123,23 @@ export class Tie {
       const o = i * 3; to[o] = from[o] + x; to[o + 1] = from[o + 1] + y; to[o + 2] = from[o + 2] + z;
     }
   }
+  /** The same, evened out along the cloth: over a bust or a belly that has grown it is drawn straight, and does not wrinkle where the skin under it moved less. It never
+      comes nearer to the skin than it was. */
+  ease(from, to, out, tri, times = 22) {
+    const n = this.n, D = new Float32Array(n * 3), S = new Float32Array(n * 3), many = this.many ??= (() => { const m = new Uint16Array(n); for (const p of tri) m[p] += 2; return m; })(); let any = 0;
+    for (let i = 0; i < D.length; i++) any = Math.max(any, Math.abs(D[i] = to[i] - from[i])); if (any < 1e-4) return;
+    let A = Float32Array.from(D), B = S;
+    for (let k = 0; k < times; k++) {
+      B.fill(0); for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3; for (let e = 0; e < 3; e++) { const x = A[a + e], y = A[b + e], z = A[c + e]; B[a + e] += y + z; B[b + e] += x + z; B[c + e] += x + y; } }
+      for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) B[o] = many[i] ? A[o] * .4 + B[o] / many[i] * .6 : A[o];
+      [A, B] = [B, A];
+    }
+    // how much further out it has to be to stay clear: spread wide and evened out too, so that it makes no ridge
+    let s = new Float32Array(n), q = new Float32Array(n); for (let i = 0; i < n; i++) { const o = i * 3; s[i] = Math.max(0, (D[o] - A[o]) * out[o] + (D[o + 1] - A[o + 1]) * out[o + 1] + (D[o + 2] - A[o + 2]) * out[o + 2]); }
+    for (let k = 0; k < 4; k++) { q.set(s); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2], m = Math.max(s[a], s[b], s[c]); if (m > q[a]) q[a] = m; if (m > q[b]) q[b] = m; if (m > q[c]) q[c] = m; } [s, q] = [q, s]; }
+    for (let k = 0; k < 8; k++) { q.fill(0); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; q[a] += s[b] + s[c]; q[b] += s[a] + s[c]; q[c] += s[a] + s[b]; } for (let i = 0; i < n; i++) q[i] = many[i] ? s[i] * .4 + q[i] / many[i] * .6 : s[i]; [s, q] = [q, s]; }
+    for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) to[o] = from[o] + A[o] + out[o] * s[i];
+  }
   /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
   lap(figure, pos, nor, from, tri, mid) {
     const B = figure.pos, N = figure.nor, out = new Float32Array(this.n * 4);
