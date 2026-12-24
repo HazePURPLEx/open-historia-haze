@@ -726,7 +726,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** end a scene with her, then get a reply from the Advisor with a report of that day: her page, the log and Dick's book go up by one. Or let him write the line first and play the scene after. A night with "times: 3" is told to the AI as three nights. "Play the rest of the night" tells of an end that is never counted.
 - **Should:** one night is one, on every page and in what the AI is told.
 - **Why:** `fix/night-counts` put it right on 24 December and was never joined.
-- **State:** the records' half fixed on `fix/hunt-b` (`nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
+- **State:** the records' half fixed, on `try/editor` (`87c0781f7`; `nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
 
 ### C-1 · P2 · A war never tires a country in a game skipped day by day
 - **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
@@ -775,3 +775,114 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Found by:** Claude C, 24 Dec.
 - **What happens:** The same text arrived again a week later.
 - **What it should do:** Once.
+
+**B-90 to B-110 come from Claude B's check of every screen and button, 24 Dec.** [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/hunt-b/README.md).
+
+### B-90 · P3 · JAX is listed as a country
+
+- **How:** the new game's "Home country" and Power's "Another country".
+- **Should:** Only countries.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-91 · P3 · The map's colours are left under the date, or under the phone
+
+- **How:** open the Advisor at 1920; or the phone at 1366.
+- **Should:** Stand clear of both.
+- **State:** fixed, on `try/editor`, `topRow.test.js`.
+
+### B-92 · P2 · The start form's choice is cut in the middle of a sentence
+
+- **How:** begin 6.7.
+- **Should:** Whole.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-93 · P2 · His first message shows the game's record lines
+
+- **How:** send the start form.
+- **Should:** His answers only.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-94 · P3 · The phone's bank and contacts speak of him, not to him
+
+- **How:** "Cash on him", "His father".
+- **Should:** You.
+- **State:** fixed, on `try/editor`.
+
+### B-95 · P3 · "Nobody there has heard of you" beside "known here 3/15"
+
+- **How:** My standing on the first day.
+- **Should:** "Hardly anybody".
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-97 · P2 · A night with two is two on the Warlord's page
+
+- **How:** a night with two, then Your three lives.
+- **Should:** One, as in Dick's book.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-99 · P3 · What he learns is "Economy", and his Fortune a bare number in Your month
+
+- **How:** skip a month with research running.
+- **Should:** Your life; pounds.
+- **State:** fixed, on `try/editor`.
+
+### B-100 · P3 · What he learns in a skip comes after everything else in the events
+
+- **How:** skip a month with research running: 3 January is under 30 January.
+- **Should:** In the order of the days, so that Next event and Intervene go by them too. Intervene counts events, and these aren't in its journal: mind that.
+- **State:** open, **Claude C's half** (`gameplay.js`, the breakthroughs' events).
+
+### B-101 · P1 · The log takes a night with his family, and one of a day to come
+
+- **How:** People, The log, Log a night, his mother's name; or the Advisor's line.
+- **Should:** The scene's own check (`notHis.js`).
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-102 · P3 · The log's table pushes the whole page sideways
+
+- **How:** the log with the Advisor open, 1366 wide.
+- **Should:** In its own box.
+- **State:** fixed, on `try/editor`.
+
+### B-103 · P1 · Fewer times typed in the log leave the nights and the affair there
+
+- **How:** type 0 beside a name.
+- **Should:** Her latest nights go with it.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-104 · P2 · A pregnancy written by hand with no due date is never born
+
+- **How:** Home and family, Change the records by hand.
+- **Should:** A due date worked out.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-106 · P2 · A home in another country keeps him in Hackney
+
+- **How:** 6.7 with a home in Germany: the form says he chose the United Kingdom, and he lives in London.
+- **Should:** For the new scenario's other places.
+- **State:** open, **Claude A's**, when the other places are written.
+
+### B-107 · P3 · America's election is listed twice on My standing
+
+- **How:** a home in the United States.
+- **Should:** Once.
+- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+
+### B-108 · P2 · Russia's influence is 43, "ignored", under Albania's 55
+
+- **How:** Power, The country, Russia, on the first day.
+- **Should:** Its reach in 2016.
+- **State:** open, **Claude C's half** (`countrySums.js`).
+
+### B-109 · P2 · Political, Atlas and Find me do nothing with the Space screen up
+
+- **How:** open Space, press Atlas.
+- **Should:** Leave Space.
+- **State:** fixed, on `try/editor`.
+
+### B-110 · P1 · With the Space screen up, every other screen opens under it
+
+- **How:** open Space, press People: lit in the bar, not to be seen.
+- **Should:** Whatever he opens comes up.
+- **State:** fixed, on `try/editor`.
+
