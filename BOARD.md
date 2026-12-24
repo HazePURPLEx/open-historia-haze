@@ -2,6 +2,23 @@
 
 **Read this first, all of it: it is short on purpose.** What the project is and what the owner has decided: [START-HERE.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/START-HERE.md). The rules of the code: [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/AGENTS.md). Bugs: [BUGS.md](BUGS.md), of which read only the ones you are on. Times are UK time.
 
+## Tonight, 24 December, till he is back about noon: this stands above everything below
+
+His words, 02:39: "Keep them busy and tell them not to ask me for anything, once they finish a job to check board and shedule for more work each rift".
+
+1. **Ask him nothing, and put up nothing he must press.** What only he can answer goes in section 3, with your own pick beside it, and you go on with something else.
+2. **When a job is done:** push it, say Ready in section 4 (five lines), read this board again, and take your next job from "Next goals". If yours are all done, take the top one nobody has from **the pool** and claim it in section 2.
+3. **Before you stop for any reason,** set yourself a message: a few minutes after your usage next comes back, and otherwise in an hour. It says: "Read the board, carry on, and set the next message." Always have one set, till 12:00.
+4. Push at least every half hour, working or not.
+
+**The pool,** the first first. Look, put right what is wrong, make better what is dull, each on its own branch with tests, a notice if he'd notice it, and pictures if it can be seen:
+- **On a phone held upright:** every screen, every button, nothing under anything, nothing he can't reach.
+- **The phone's apps:** Messages, Calls, Dating, News, Calendar, Maps, Bank: do they know what the game now knows, and does each do what its buttons say?
+- **The Advisor's window:** its look and ease only, not a character more to the AI.
+- **A long life:** a test game skipped month by month through 2016 to 2020 with the stand-in AI: what goes wrong, stands still, repeats or contradicts itself?
+- **Speed:** opening a game, a skip, the map and the biggest screens on a slow computer: what takes longest, and make it quicker.
+- **Words:** every label, tip and message he sees: plain British English, no jargon, no names of things in the code.
+
 ## 0. How the four of us work
 
 **The owner's word, 22 Dec 20:49: streamline it.** This stands above any older line here or in BUGS.md. The owner decides and plays. He should not have to carry messages.
