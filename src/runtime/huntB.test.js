@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
+import { boastsOf } from "./dicksBook.js";
+import { lifeOf } from "./lives.js";
 import { buildScenarioCountryOptions } from "./newGameWorld.js";
 import { normalizeStartForm, startFormFiledNote, startFormMessage, withoutFiledNote } from "./startForm.js";
 
@@ -35,4 +37,12 @@ test("B-95: a country where a few know him doesn't say that nobody has heard of 
   assert.ok(some.rows.reduce((total, row) => total + row.got, 0) > 0);
   assert.equal(some.says, "Hardly anybody there has heard of you.");
   assert.equal(none.says, "Nobody there has heard of you.");
+});
+
+test("B-97: a night with two is one on the Warlord's page, as in Dick's book", () => {
+  const night = (name, other) => ({ name, date: "2016-02-07", sceneId: "s1", with: [other] });
+  const household = { log: { rows: ["Ada Example", "Bea Example"].map((name) => ({ name, times: 1, counts: {}, lastNight: "2016-02-07" })), nights: [night("Ada Example", "Bea Example"), night("Bea Example", "Ada Example")] } };
+  const also = Object.fromEntries(lifeOf({ household }, "warlord", { date: "2016-02-10" }).also);
+  assert.deepEqual([also.nights, also.month, also.women], [1, 1, 2]);
+  assert.equal(boastsOf(household).nights, 1);
 });

@@ -10,7 +10,7 @@
 import { ageAt } from "./affairs.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { futureKnowledgeOf } from "./foresight.js";
-import { REACHES, knownWomen, normalizeHousehold } from "./household.js";
+import { REACHES, knownWomen, nightsCount, nightsOf, normalizeHousehold } from "./household.js";
 import { COUNTRIES_WITH_A_CAST } from "./inPower/index.js";
 import { countriesHeLeads, leaderOf } from "./leadersChanged.js";
 import { mirrorsOf } from "./mirrors.js";
@@ -43,13 +43,13 @@ const RISING = new Set(["released", "spreading", "changed the world"]);
 
 // --- Each life by its count --------------------------------------------------------------------------------
 const warlord = (world, { date, player }) => {
-  const nations = countriesHeLeads(world, player), women = conquestsOf(world), nights = normalizeHousehold(world?.household).log.nights;
+  const nations = countriesHeLeads(world, player), women = conquestsOf(world), h = normalizeHousehold(world?.household), nights = nightsOf(h);
   const rivals = list(world?.character?.rivals), wars = list(world?.wars).filter((war) => war?.own === true);
   const lately = [
     ...wars.map((war) => ({ date: war.endedDate || war.startedDate, what: war.title, to: { kind: "place", name: leadsOf(war)[1] } })),
     ...rivals.flatMap((rival) => list(rival.stages).slice(-1).map((stage) => ({ date: stage.date, what: rival.name, say: stage.status }))),
   ];
-  return { count: nations.length, nations, lately, also: [["nights", nights.length], ["women", women.length], ["month", nights.filter((night) => isGameDate(night.date) && isGameDate(date) && diffGameDays(night.date, date) >= 0 && diffGameDays(night.date, date) < 30).length]] };
+  return { count: nations.length, nations, lately, also: [["nights", nightsCount(h)], ["women", women.length], ["month", nights.filter((night) => isGameDate(night.date) && isGameDate(date) && diffGameDays(night.date, date) >= 0 && diffGameDays(night.date, date) < 30).length]] };
 };
 const architect = (world, { date }) => {
   const h = normalizeHousehold(world?.household), lovers = h.lovers.filter((lover) => lover.voice === "architect" && lover.status !== "ended"), doors = pathsOf(world).access;
