@@ -50,3 +50,27 @@ test("a company's page leads to who runs it, what owns it, what it owns and sell
   assert.equal(opens.COO.screen, "people");
   assert.deepEqual(leadsFrom(w, holdingOf(rows, "venture:v2"), rows).map((row) => row.text), ["Bean There"]);
 });
+
+test("two of one name both have a page, and a company's name leads to the company, not to what it sells", () => {
+  const w = world();
+  w.character.businesses.push({ id: "b4", name: "Old Forge", stake: 100, status: "running" }, { id: "b5", name: "Bean There", stake: 100, status: "running", account: true });
+  w.ventures.ventures[0].owner = "Bean There";
+  const rows = holdingsOf(w, "Rowan Vale"), forges = rows.filter((row) => row.name === "Old Forge");
+  assert.equal(forges.length, 2);
+  assert.deepEqual(new Set(forges.map((row) => holdingOf(rows, row.key).business.id)), new Set(["b3", "b4"]));
+  const owner = leadsFrom(w, holdingOf(rows, "venture:v1"), rows, { player: "Rowan Vale" }).find((lead) => lead.label === "Owned by");
+  assert.equal(spotOf(w, owner.to).one, "company:Bean There");
+  assert.equal(spotOf(w, leadsFrom(w, holdingOf(rows, "company:Bean There"), rows, {}).find((lead) => lead.label === "Sells").to).one, "venture:v1");
+});
+
+test("a factory whose pilot has passed says it waits for him, till somebody runs it for him", () => {
+  const w = world(), firm = { id: "b2", name: "Northline Robotics", capital: 0, stage: "pilot", project: {}, orders: [], invoices: [], events: [], entries: [], bills: [], executives: [], arrears: 0, reserve: 0, totals: { equipment: 0 }, period: {} };
+  w.character.businesses[1].bank = 90000;
+  w.ventures.enterprise = { version: 1, date: "2016-05-05", firms: [firm], receipts: [], market: [] };
+  const needs = (world) => holdingOf(holdingsOf(world, "Rowan Vale"), "company:Northline Robotics").needs;
+  assert.deepEqual(needs(w), ["Its pilot has passed: it's ready for you to launch."]);
+  w.character.businesses[1].bank = 10;
+  assert.match(needs(w)[0], /hasn't the money/);
+  firm.stage = "building";
+  assert.deepEqual(needs(w), []);
+});
