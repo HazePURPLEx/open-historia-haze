@@ -31,7 +31,7 @@
 | | Started by | In play |
 |---|---|---|
 | Rocket launch | An event, or now a press | Mended, above |
-| Missiles, bombers, beams, drones, laser, titan, tear, shield, prank and the rest (22) | A line of an event | Yes, by his Actions. They wait their turn now, as launches do |
+| Missiles, bombers, beams, drones, laser, titan, tear, shield, prank and the rest (22) | A line of an event | They can be, by his Actions. They wait their turn now, as launches do |
 | Fireworks | Only a line hardly ever written | Now also a vote he took a side in, or a war his people fought, won |
 | Paratroopers | The same | Now also his own soldiers arriving in a country |
 | Satellites, stations, debris, arrival rings | Structures in space | Globe only before; now the flat map and the Space screen too |
@@ -43,10 +43,10 @@ Space on the bar, then Earth, then Launch today. "See the way there" on a planet
 
 ## Kept, and sent to the AI
 
-One new record, `world.hisSpace` (`src/runtime/space/atWork.js`); all else is worked out from its dates, so one long skip and many short ones come to the same, to the penny. Old saves open unchanged. **A skip (313,158 characters) and an Advisor message (228,132) are byte for byte as before.** With a fleet, only his money, his figures and what he has discovered differ. No new requests. Reduce motion: nothing flies, planets hold still. Tests: 33 new.
+One new record, `world.hisSpace` (`src/runtime/space/atWork.js`); all else is worked out from its dates, so one long skip and many short ones come to the same, to the penny. Old saves open unchanged. **A skip (313,158 characters) and an Advisor message (228,132) are byte for byte as before.** With a fleet, only his money, his figures and what he has discovered differ. No new requests. Reduce motion: nothing flies and the planets hold still (in the code; not looked at in a browser). Also tested only in code, and not yet watched in a game: the fireworks and parachutes, and his own bases on the World globe and on the ground of the Moon and Mars. Tests: 35 new.
 
 ## For him to decide
 
 1. **Should the story know?** It isn't told of his ships and bases, so it won't mention them. A line would do it.
-2. **Prices and pay** are first guesses (a satellite £1.6m, a Moon base about £80m).
+2. **Prices and pay** are first guesses (a satellite £1.6m, a Moon base £74m once his rockets land again, £269m on hired ones).
 3. **Going himself.** Only others go, for now.
