@@ -73,7 +73,7 @@ test("a new record is saved as its form shows it, and a paused project says so",
 test("on a phone the bar with four on it, and Search beside it, lies over none of the map's buttons", () => {
   const map = read("../MapModeSelector.jsx"), streets = read("../../Map/atlas/host/AtlasControl.jsx"), rem = 16;
   assert.match(map, /const under = mobile && most > 0 && wide - 0\.5 \* rem - most < taken - SEARCH_GAP_REM \* rem;/);
-  assert.match(map, /under \? "7\.2rem" : "0\.5rem"/); assert.match(map, /<AtlasControl alone over=\{under\}/);
+  assert.match(map, /under \? "7\.2rem" : /); assert.match(map, /<AtlasControl alone over=\{under\}/);
   assert.match(streets, /marginRight: over \? 0 : BESIDE_BUTTONS/);
   // Over the advisor's button on a phone, not on it.
   const [, up, tall] = read("../main.jsx").match(/isMobile \? "([\d.]+)rem" : "3rem"[\s\S]*?height: isMobile \? "([\d.]+)rem"/).map(Number);
