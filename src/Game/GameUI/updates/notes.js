@@ -193,6 +193,8 @@ const NEW_UPDATES = [
         "There are three maps to press now: Political, Atlas and Space. Atlas is the world with its streets always on. World, which was the same map without them, is gone.",
         "A vote counted today says so under Coming up, and who won.",
         "Business talks nobody touches for a year go quiet. They stay in your Deals as they stood: take one up again there, or tell your Advisor.",
+        "Presidents and Prime Ministers abroad change on the day they really did, in 96 countries, unless your game has gone another way there.",
+        "Nobody writes that somebody who has died is feeling happy.",
         "A vote abroad is recorded when it's told: whoever wins Taiwan's or Portugal's presidency holds it, and nobody says that country still has to vote.",
         "Opening your game no longer plays every launch you ever made again. Each plays once.",
         "A satellite you launch flies off over the map and is gone in a few seconds. It no longer circles the map for ever: find it on the Space screen.",

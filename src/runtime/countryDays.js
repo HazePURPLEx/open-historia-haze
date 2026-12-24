@@ -32,6 +32,7 @@ import { faithDay } from "./regions/his/faith.js";
 import { faithMap, regionsDay } from "./regions/days.js";
 import { standoffsDay } from "./standoff.js";
 import { britishDay } from "./laterBritain.js";
+import { abroadDay } from "./leadersAbroad.js";
 import { landOf } from "./ventureAbroad.js";
 import { normalizeVentures } from "./ventures.js";
 import { votesBegun, votesDay } from "./votes.js";
@@ -41,7 +42,7 @@ import { whereSaid } from "./regions/whereSaid.js";
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
 // (Asked for when a day is run, not as this file loads: some of them play days ahead with this very loop, standoff.js.)
-const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, votesDay, regionsDay, followersDay, movementsDay];
+const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, votesDay, abroadDay, regionsDay, followersDay, movementsDay];
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);

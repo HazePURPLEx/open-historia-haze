@@ -1,0 +1,216 @@
+/*! Open Historia — who takes over abroad, on the day they did © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// France, Germany, America and Britain change hands on the real day by themselves (votesLater.js, laterBritain.js). The rest of the world waited
+// for the AI to remember: left alone, Renzi, Rajoy and Davutoğlu led their countries in 2021, and an election nobody told of was asked for at
+// every skip after it (BUGS.md B-81; HazePURPLEx, 2026-12-24, "Do you think you can split the fixes with B").
+//
+// An office passes to whoever really took it, on that day, only while somebody who really held it before them still does: the one the record
+// began with, or anybody since. With anybody else in it (him, one he put there, one the story made up or chose) nothing of this happens there
+// again. A country he took is left alone, and nobody dead or gone takes over. An election's day is settled the same way, unless it is one the
+// game counts itself.
+//
+// Nothing is told of any of it: no event, and not a letter to the AI. A day of the loop (countryDays.js), only where the calendar goes on after
+// 2016 (votesLater.js goesOn). Pure.
+//
+// Dates: the REIGN list of leaders (to August 2021) and Wikipedia's lists of current leaders and of the transfers of power in 2022, rulers.org
+// and governments' own pages for the rest, looked up on 24 December 2026. A leader none of those gave a day for is left out; whoever came next
+// follows the one before.
+import { compareGameDates, isGameDate } from "./gameDates.js";
+import { electionObligationOf } from "./electionSchedule.js";
+import { frontedFor, samePerson } from "./leadersChanged.js";
+import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { getPoliticalProfile } from "./politicalActors.js";
+import { officeChangeOps } from "./officeChanges.js";
+import { countryNow, votedHere } from "./votes.js";
+import { goesOn, isAbout, isGone, LATER_COUNTRIES } from "./votesLater.js";
+import { takenByHim } from "./wars.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const nameOf = (holder) => String(holder?.name ?? holder ?? "").trim();
+const STATE = "headOfState", HEAD = "headOfGovernment";
+
+// [country, office, who had it on 1 January 2016, [day, who, their party's id on the record (where it has one)], …]. A President who is head of
+// both has both (officeChanges.js). No party, in a line that has some, is one the record hasn't: then none is said to govern. "-" says so for a
+// line that would have none; a president or monarch who doesn't govern has none at all, and changes nothing.
+const ROWS = [
+  ["Taiwan", STATE, "Ma Ying-jeou", ["2016-05-20", "Tsai Ing-wen", "democratic-progressive-party"], ["2024-05-20", "Lai Ching-te", "democratic-progressive-party"]],
+  ["Taiwan", HEAD, "Mao Chi-kuo", ["2024-05-20", "Cho Jung-tai", "democratic-progressive-party"]],
+  ["Portugal", STATE, "Aníbal Cavaco Silva", ["2016-03-09", "Marcelo Rebelo de Sousa"], ["2026-03-09", "António José Seguro"]],
+  ["Portugal", HEAD, "António Costa", ["2024-04-02", "Luís Montenegro", "psd"]],
+  ["Ireland", HEAD, "Enda Kenny", ["2017-06-14", "Leo Varadkar", "fine-gael"], ["2020-06-27", "Micheál Martin", "fianna-fail"], ["2022-12-17", "Leo Varadkar", "fine-gael"], ["2024-04-09", "Simon Harris", "fine-gael"], ["2025-01-23", "Micheál Martin", "fianna-fail"]],
+  ["Ireland", STATE, "Michael D. Higgins", ["2025-11-11", "Catherine Connolly"]],
+  ["Italy", HEAD, "Matteo Renzi", ["2016-12-12", "Paolo Gentiloni", "democratic-party"], ["2018-06-01", "Giuseppe Conte", "five-star-movement"], ["2021-02-13", "Mario Draghi"], ["2022-10-22", "Giorgia Meloni"]],
+  ["Spain", HEAD, "Mariano Rajoy", ["2018-06-02", "Pedro Sánchez", "psoe"]],
+  ["Austria", HEAD, "Werner Faymann", ["2016-05-17", "Christian Kern", "social-democratic-party"], ["2017-12-18", "Sebastian Kurz", "austrian-peoples-party"], ["2019-06-03", "Brigitte Bierlein"], ["2020-01-07", "Sebastian Kurz", "austrian-peoples-party"], ["2021-12-06", "Karl Nehammer", "austrian-peoples-party"], ["2025-03-03", "Christian Stocker", "austrian-peoples-party"]],
+  ["Austria", STATE, "Heinz Fischer", ["2017-01-26", "Alexander Van der Bellen"]],
+  ["Belgium", HEAD, "Charles Michel", ["2019-10-27", "Sophie Wilmès", "reform-movement"], ["2020-10-01", "Alexander De Croo", "open-vld"], ["2025-02-03", "Bart De Wever", "new-flemish-alliance"]],
+  ["Netherlands", HEAD, "Mark Rutte", ["2024-07-02", "Dick Schoof", "pvv"], ["2026-02-23", "Rob Jetten", "d66"]],
+  ["Luxembourg", HEAD, "Xavier Bettel", ["2023-11-17", "Luc Frieden", "christian-social-peoples-party"]],
+  ["Denmark", HEAD, "Lars Løkke Rasmussen", ["2019-06-27", "Mette Frederiksen", "social-democrats"]],
+  ["Denmark", STATE, "Margrethe II", ["2024-01-14", "Frederik X"]],
+  ["Sweden", HEAD, "Stefan Löfven", ["2021-11-30", "Magdalena Andersson", "social-democrats"], ["2022-10-18", "Ulf Kristersson", "moderate-party"]],
+  ["Norway", HEAD, "Erna Solberg", ["2021-10-14", "Jonas Gahr Støre", "labour-party-norway"]],
+  ["Finland", HEAD, "Juha Sipilä", ["2019-06-06", "Antti Rinne", "social-democratic-party"], ["2019-12-10", "Sanna Marin", "social-democratic-party"], ["2023-06-20", "Petteri Orpo", "national-coalition-party"]],
+  ["Finland", STATE, "Sauli Niinistö", ["2024-03-01", "Alexander Stubb"]],
+  ["Iceland", HEAD, "Sigmundur Davíð Gunnlaugsson", ["2016-04-07", "Sigurður Ingi Jóhannsson", "progress"], ["2017-01-11", "Bjarni Benediktsson", "independence"], ["2017-11-30", "Katrín Jakobsdóttir", "left_green"], ["2024-12-21", "Kristrún Frostadóttir", "social_democratic"]],
+  ["Estonia", HEAD, "Taavi Rõivas", ["2016-11-23", "Jüri Ratas", "kesk"], ["2021-01-26", "Kaja Kallas", "reform"], ["2024-07-23", "Kristen Michal", "reform"]],
+  ["Latvia", HEAD, "Laimdota Straujuma", ["2016-02-11", "Māris Kučinskis", "greens-and-farmers"], ["2019-01-23", "Krišjānis Kariņš", "unity"], ["2026-05-28", "Andris Kulbergs"]],
+  ["Lithuania", STATE, "Dalia Grybauskaitė", ["2019-07-12", "Gitanas Nausėda"]],
+  ["Poland", HEAD, "Beata Szydło", ["2017-12-11", "Mateusz Morawiecki", "pis"], ["2023-12-13", "Donald Tusk", "po"]],
+  ["Poland", STATE, "Andrzej Duda", ["2025-08-06", "Karol Nawrocki"]],
+  ["Czech Republic", HEAD, "Bohuslav Sobotka", ["2017-12-06", "Andrej Babiš", "ano"], ["2021-12-17", "Petr Fiala", "ods"], ["2025-12-09", "Andrej Babiš", "ano"]],
+  ["Czech Republic", STATE, "Miloš Zeman", ["2023-03-09", "Petr Pavel"]],
+  ["Slovakia", HEAD, "Robert Fico", ["2018-03-22", "Peter Pellegrini", "smersd"], ["2020-03-21", "Igor Matovič", "olano"], ["2021-04-01", "Eduard Heger", "olano"], ["2023-05-15", "Ľudovít Ódor"], ["2023-10-25", "Robert Fico", "smersd"]],
+  ["Slovenia", HEAD, "Miro Cerar", ["2018-09-13", "Marjan Šarec"], ["2020-03-13", "Janez Janša", "sds"], ["2022-05-26", "Robert Golob"], ["2026-06-04", "Janez Janša", "sds"]],
+  ["Slovenia", STATE, "Borut Pahor", ["2022-12-22", "Nataša Pirc Musar"]],
+  ["Croatia", HEAD, "Zoran Milanović", ["2016-01-22", "Tihomir Orešković", "hdz"], ["2016-10-19", "Andrej Plenković", "hdz"]],
+  ["Croatia", STATE, "Kolinda Grabar-Kitarović", ["2020-02-18", "Zoran Milanović"]],
+  ["Hungary", HEAD, "Viktor Orbán", ["2026-05-09", "Péter Magyar", "-"]],
+  ["Greece", HEAD, "Alexis Tsipras", ["2019-07-08", "Kyriakos Mitsotakis", "nd"]],
+  ["Cyprus", STATE, "Nicos Anastasiades", ["2023-02-28", "Nikos Christodoulides", "-"]],
+  ["Malta", HEAD, "Joseph Muscat", ["2020-01-13", "Robert Abela", "pl"]],
+  ["Montenegro", HEAD, "Milo Đukanović", ["2016-11-28", "Duško Marković", "dps"], ["2020-12-04", "Zdravko Krivokapić"], ["2022-04-28", "Dritan Abazović"], ["2023-10-31", "Milojko Spajić"]],
+  ["Serbia", STATE, "Tomislav Nikolić", ["2017-05-31", "Aleksandar Vučić"]],
+  ["Serbia", HEAD, "Aleksandar Vučić", ["2017-06-29", "Ana Brnabić", "sns"], ["2025-04-16", "Đuro Macut", "sns"]],
+  ["Ukraine", STATE, "Petro Poroshenko", ["2019-05-20", "Volodymyr Zelenskyy"]],
+  ["Moldova", STATE, "Nicolae Timofti", ["2020-12-24", "Maia Sandu"]],
+  ["Georgia", STATE, "Giorgi Margvelashvili", ["2018-12-16", "Salome Zourabichvili"], ["2024-12-29", "Mikheil Kavelashvili"]],
+  ["Armenia", HEAD, "Hovik Abrahamyan", ["2018-05-08", "Nikol Pashinyan", "-"]],
+  ["Russia", HEAD, "Dmitry Medvedev", ["2020-01-16", "Mikhail Mishustin", "united-russia"]],
+  ["Kazakhstan", STATE, "Nursultan Nazarbayev", ["2019-03-20", "Kassym-Jomart Tokayev"]],
+  ["Uzbekistan", STATE, "Islam Karimov", ["2016-09-08", "Shavkat Mirziyoyev"]],
+  ["Uzbekistan", HEAD, "Shavkat Mirziyoyev", ["2016-12-14", "Abdulla Aripov", "liberal-democratic-party"]],
+  ["Kyrgyzstan", STATE, "Almazbek Atambayev", ["2017-11-24", "Sooronbay Jeenbekov"], ["2021-01-28", "Sadyr Japarov"]],
+  ["Mongolia", STATE, "Tsakhiagiin Elbegdorj", ["2017-07-10", "Khaltmaagiin Battulga"], ["2021-06-25", "Ukhnaagiin Khürelsükh"]],
+  ["Turkey", HEAD, "Ahmet Davutoğlu", ["2016-05-24", "Binali Yıldırım", "akp"], ["2018-07-09", "Recep Tayyip Erdoğan", "akp"]],
+  ["Israel", HEAD, "Benjamin Netanyahu", ["2021-06-13", "Naftali Bennett"], ["2022-07-01", "Yair Lapid", "yesh-atid"], ["2022-12-29", "Benjamin Netanyahu", "likud"]],
+  ["Israel", STATE, "Reuven Rivlin", ["2021-07-07", "Isaac Herzog"]],
+  ["Iran", HEAD, "Hassan Rouhani", ["2021-08-03", "Ebrahim Raisi"], ["2024-07-28", "Masoud Pezeshkian"]],
+  ["Iran", STATE, "Ali Khamenei", ["2026-03-08", "Mojtaba Khamenei"]],
+  ["Iraq", HEAD, "Haider al-Abadi", ["2018-10-25", "Adil Abdul-Mahdi"], ["2020-05-07", "Mustafa al-Kadhimi"], ["2022-10-27", "Mohammed Shia' al-Sudani"], ["2026-05-14", "Ali al-Zaidi"]],
+  ["Oman", STATE, "Sultan Qaboos bin Said", ["2020-01-11", "Haitham bin Tariq"]],
+  ["Pakistan", HEAD, "Nawaz Sharif", ["2017-08-01", "Shahid Khaqan Abbasi", "pml-n"], ["2018-06-01", "Nasirul Mulk"], ["2018-08-18", "Imran Khan", "pti"], ["2022-04-11", "Shehbaz Sharif", "pml-n"], ["2023-08-14", "Anwaar-ul-Haq Kakar"], ["2024-03-04", "Shehbaz Sharif", "pml-n"]],
+  ["India", STATE, "Pranab Mukherjee", ["2022-07-25", "Droupadi Murmu"]],
+  ["Bangladesh", HEAD, "Sheikh Hasina", ["2024-08-08", "Muhammad Yunus"], ["2026-02-17", "Tarique Rahman", "bangladesh-nationalist-party"]],
+  ["Sri Lanka", STATE, "Maithripala Sirisena", ["2019-11-18", "Gotabaya Rajapaksa"], ["2022-07-15", "Ranil Wickremesinghe"], ["2024-09-23", "Anura Kumara Dissanayake"]],
+  ["Nepal", HEAD, "Khadga Prasad Sharma Oli", ["2017-06-07", "Sher Bahadur Deuba", "nc"], ["2018-02-15", "Khadga Prasad Sharma Oli", "cpn-uml"], ["2021-07-13", "Sher Bahadur Deuba", "nc"], ["2022-12-25", "Pushpa Kamal Dahal", "cpn-mc"], ["2026-03-27", "Balen Shah"]],
+  ["China", HEAD, "Li Keqiang", ["2023-03-11", "Li Qiang", "ccp"]],
+  ["Japan", HEAD, "Shinzo Abe", ["2020-09-16", "Yoshihide Suga", "jpl-ldp"], ["2021-10-04", "Fumio Kishida", "jpl-ldp"], ["2024-10-01", "Shigeru Ishiba", "jpl-ldp"], ["2025-10-21", "Sanae Takaichi", "jpl-ldp"]],
+  ["Japan", STATE, "Akihito", ["2019-05-01", "Naruhito"]],
+  ["South Korea", STATE, "Park Geun-hye", ["2017-05-10", "Moon Jae-in", "minjoo"], ["2022-05-10", "Yoon Suk Yeol", "saenuri"], ["2025-06-04", "Lee Jae-myung", "minjoo"]],
+  ["Philippines", STATE, "Benigno Aquino III", ["2016-06-30", "Rodrigo Duterte", "-"], ["2022-06-30", "Bongbong Marcos", "-"]],
+  ["Indonesia", STATE, "Joko Widodo", ["2024-10-20", "Prabowo Subianto", "gerindra"]],
+  ["Malaysia", HEAD, "Najib Razak", ["2018-05-10", "Mahathir Mohamad", "pkr"], ["2020-03-01", "Muhyiddin Yassin"], ["2022-11-24", "Anwar Ibrahim", "pkr"]],
+  ["Singapore", HEAD, "Lee Hsien Loong", ["2024-05-15", "Lawrence Wong", "pap"]],
+  ["Thailand", STATE, "King Bhumibol Adulyadej", ["2016-10-13", "King Vajiralongkorn"]],
+  ["Thailand", HEAD, "Prayut Chan-o-cha", ["2023-08-22", "Srettha Thavisin"], ["2024-08-16", "Paetongtarn Shinawatra"], ["2025-09-07", "Anutin Charnvirakul"]],
+  ["Cambodia", HEAD, "Hun Sen", ["2023-08-22", "Hun Manet", "cpp"]],
+  ["Australia", HEAD, "Malcolm Turnbull", ["2018-08-24", "Scott Morrison", "liberal-party-of-australia"], ["2022-05-23", "Anthony Albanese", "australian-labor-party"]],
+  ["New Zealand", HEAD, "John Key", ["2016-12-12", "Bill English", "national-party"], ["2017-10-26", "Jacinda Ardern", "labour-party"], ["2023-11-27", "Christopher Luxon", "national-party"]],
+  ["Canada", HEAD, "Justin Trudeau", ["2025-03-14", "Mark Carney", "liberal-party"]],
+  ["Mexico", STATE, "Enrique Peña Nieto", ["2018-12-01", "Andrés Manuel López Obrador", "morena"], ["2024-10-01", "Claudia Sheinbaum", "morena"]],
+  ["Brazil", STATE, "Dilma Rousseff", ["2016-08-31", "Michel Temer", "pmdb"], ["2019-01-01", "Jair Bolsonaro"], ["2023-01-01", "Luiz Inácio Lula da Silva", "pt"]],
+  ["Argentina", STATE, "Mauricio Macri", ["2019-12-10", "Alberto Fernández", "frente-para-la-victoria"], ["2023-12-10", "Javier Milei"]],
+  ["Chile", STATE, "Michelle Bachelet", ["2018-03-11", "Sebastián Piñera", "-"], ["2022-03-11", "Gabriel Boric", "-"], ["2026-03-11", "José Antonio Kast", "-"]],
+  ["Peru", STATE, "Ollanta Humala", ["2016-07-28", "Pedro Pablo Kuczynski"], ["2018-03-23", "Martín Vizcarra"], ["2020-11-10", "Manuel Merino", "popular-action"], ["2020-11-17", "Francisco Sagasti"], ["2021-07-28", "Pedro Castillo"], ["2022-12-07", "Dina Boluarte"], ["2026-07-28", "Keiko Fujimori", "fuerza-popular"]],
+  ["Colombia", STATE, "Juan Manuel Santos", ["2018-08-07", "Iván Duque", "democratic-center"], ["2022-08-07", "Gustavo Petro"], ["2026-08-07", "Abelardo de la Espriella"]],
+  ["Ecuador", STATE, "Rafael Correa", ["2017-05-24", "Lenín Moreno", "alianza-pais"], ["2021-05-24", "Guillermo Lasso", "creo"], ["2023-11-23", "Daniel Noboa"]],
+  ["Bolivia", STATE, "Evo Morales", ["2019-11-12", "Jeanine Áñez", "ud"], ["2020-11-08", "Luis Arce", "mas"], ["2025-11-08", "Rodrigo Paz", "pdc"]],
+  ["Paraguay", STATE, "Horacio Cartes", ["2018-08-15", "Mario Abdo Benítez", "colorado-party"], ["2023-08-15", "Santiago Peña", "colorado-party"]],
+  ["Uruguay", STATE, "Tabaré Vázquez", ["2020-03-01", "Luis Lacalle Pou", "national-party"], ["2025-03-01", "Yamandú Orsi", "broad-front"]],
+  ["Venezuela", STATE, "Nicolás Maduro", ["2026-01-03", "Delcy Rodríguez", "united_socialist_party_of_venezuela"]],
+  ["Cuba", STATE, "Raúl Castro", ["2018-04-19", "Miguel Díaz-Canel", "pcc"]],
+  ["Guatemala", STATE, "Alejandro Maldonado Aguirre", ["2016-01-14", "Jimmy Morales", "fcn"], ["2020-01-14", "Alejandro Giammattei"], ["2024-01-15", "Bernardo Arévalo"]],
+  ["Honduras", STATE, "Juan Orlando Hernández", ["2022-01-27", "Xiomara Castro", "libre"], ["2026-01-27", "Nasry Asfura", "pnh"]],
+  ["El Salvador", STATE, "Salvador Sánchez Cerén", ["2019-06-01", "Nayib Bukele", "gana"]],
+  ["Costa Rica", STATE, "Luis Guillermo Solís", ["2018-05-08", "Carlos Alvarado Quesada", "citizen-action-party"], ["2022-05-08", "Rodrigo Chaves Robles"], ["2026-05-08", "Laura Fernández"]],
+  ["Panama", STATE, "Juan Carlos Varela", ["2019-07-01", "Laurentino Cortizo", "prd"], ["2024-07-01", "José Raúl Mulino"]],
+  ["Dominican Republic", STATE, "Danilo Medina", ["2020-08-16", "Luis Abinader", "prm"]],
+  ["Jamaica", HEAD, "Portia Simpson-Miller", ["2016-03-03", "Andrew Holness", "jamaica-labour-party"]],
+  ["South Africa", STATE, "Jacob Zuma", ["2018-02-15", "Cyril Ramaphosa", "anc"]],
+  ["Zimbabwe", STATE, "Robert Mugabe", ["2017-11-24", "Emmerson Mnangagwa", "zanu_pf"]],
+  ["Nigeria", STATE, "Muhammadu Buhari", ["2023-05-29", "Bola Tinubu", "apc"]],
+  ["Kenya", STATE, "Uhuru Kenyatta", ["2022-09-13", "William Ruto", "-"]],
+  ["Ghana", STATE, "John Dramani Mahama", ["2017-01-07", "Nana Akufo-Addo", "npp"], ["2025-01-07", "John Dramani Mahama", "ndc"]],
+  ["Ethiopia", HEAD, "Hailemariam Desalegn", ["2018-04-02", "Abiy Ahmed", "eprdf"]],
+  ["Tanzania", STATE, "John Magufuli", ["2021-03-19", "Samia Suluhu Hassan", "chama-cha-mapinduzi"]],
+  ["Zambia", STATE, "Edgar Lungu", ["2021-08-24", "Hakainde Hichilema", "united_party_for_national_development"]],
+  ["Angola", STATE, "José Eduardo dos Santos", ["2017-09-26", "João Lourenço", "mpla"]],
+  ["DR Congo", STATE, "Joseph Kabila", ["2019-01-24", "Félix Tshisekedi"]],
+  ["Senegal", STATE, "Macky Sall", ["2024-04-02", "Bassirou Diomaye Faye"]],
+  ["Sierra Leone", STATE, "Ernest Bai Koroma", ["2018-04-04", "Julius Maada Bio", "slpp"]],
+  ["Liberia", STATE, "Ellen Johnson Sirleaf", ["2018-01-22", "George Weah", "congress-for-democratic-change"], ["2024-01-22", "Joseph Boakai", "unity-party"]],
+  ["Gambia", STATE, "Yahya Jammeh", ["2017-01-19", "Adama Barrow", "udp"]],
+  ["Botswana", STATE, "Ian Khama", ["2018-04-01", "Mokgweetsi Masisi", "bdp"], ["2024-11-01", "Duma Boko", "udc"]],
+  ["Algeria", STATE, "Abdelaziz Bouteflika", ["2019-12-19", "Abdelmadjid Tebboune"]],
+  ["Tunisia", STATE, "Beji Caid Essebsi", ["2019-10-23", "Kais Saied"]],
+  ["Sudan", STATE, "Omar al-Bashir", ["2019-04-12", "Abdel Fattah al-Burhan", "-"]],
+];
+export const ABROAD = Object.freeze(ROWS.map(([country, office, was, ...rows]) => ({ country, office, was, rows: rows.map(([date, name, party = ""]) => ({ date, name, party })) })));
+
+// The elections the record has a day for: the day each was held, and the next one's where that is known. (The rest have no day in the record, so
+// nobody is asked for them.) `beat`: the calendar's own event of it. `held` by whoever really led there, in either office.
+export const VOTES_ABROAD = Object.freeze([
+  { country: "Taiwan", date: "2016-01-16", beat: "cal-2016-01-16-tsai-ing-wen-wins-taiwan-s-presidency" },
+  { country: "Portugal", date: "2016-01-24", next: "2021-01-24" }, { country: "Portugal", date: "2021-01-24" },
+  { country: "Iran", date: "2016-02-26" }, { country: "Ireland", date: "2016-02-26", next: "2020-02-08" }, { country: "Ireland", date: "2020-02-08" },
+  { country: "Peru", date: "2016-04-10", next: "2021-04-11" }, { country: "Peru", date: "2021-04-11" }, { country: "South Korea", date: "2016-04-13" },
+  { country: "Austria", date: "2016-04-24" }, { country: "Philippines", date: "2016-05-09" }, { country: "Vietnam", date: "2016-05-22", next: "2021-05-23", held: ["Truong Tan Sang", "Tran Dai Quang", "Trần Đại Quang"] },
+  { country: "Vietnam", date: "2021-05-23", held: ["Truong Tan Sang", "Tran Dai Quang", "Trần Đại Quang", "Nguyen Phu Trong", "Nguyễn Phú Trọng", "Nguyen Xuan Phuc", "Nguyễn Xuân Phúc"] },
+  { country: "Australia", date: "2016-07-02", next: "2019-05-18" }, { country: "Australia", date: "2019-05-18" }, { country: "Japan", date: "2016-07-10" },
+  { country: "Russia", date: "2016-09-18" }, { country: "Netherlands", date: "2017-03-15" }, { country: "Kenya", date: "2017-08-08" },
+  { country: "Argentina", date: "2017-10-22" }, { country: "Italy", date: "2018-03-04" }, { country: "Colombia", date: "2018-03-11" },
+  { country: "Egypt", date: "2018-03-28", held: ["Abdel Fattah el-Sisi"] }, { country: "Mexico", date: "2018-07-01" }, { country: "Pakistan", date: "2018-07-25" },
+  { country: "Brazil", date: "2018-10-07" }, { country: "India", date: "2019-05-19", held: ["Narendra Modi"] }, { country: "Canada", date: "2019-10-21" },
+]);
+// (Australia went to the polls five weeks before the first day its record has.)
+const EARLY_DAYS = 60;
+
+const until = (date, to) => compareGameDates(date, to) <= 0;
+const left = (world, country) => !country || LATER_COUNTRIES.includes(country) || isGone(world, country) || takenByHim(world, country) || frontedFor(world).some((one) => one.country === country);
+const holderIn = (world, country, office) => nameOf(getPoliticalProfile(world, country)?.government?.[office]);
+// Whether somebody who really held an office by then (`before` the row it is about to pass on) is still in it.
+const really = (line, holder, before) => Boolean(holder) && [line.was, ...line.rows.slice(0, before).map((row) => row.name)].some((name) => samePerson(name, holder) || samePerson(holder, name));
+
+const withRow = (world, line, at) => {
+  const row = line.rows[at], country = countryNow(world, line.country);
+  if (left(world, country)) return world;
+  const holder = holderIn(world, country, line.office);
+  if (samePerson(holder, row.name) || !really(line, holder, at) || !isAbout(world, country, row.name)) return world;
+  const actor = getPoliticalProfile(world, country), government = actor.government || {}, next = { ...world, politicalActors: structuredClone(world.politicalActors) };
+  // (Where the other office goes its own way here, it stays with whoever has it: Vučić had both of Serbia's for a month.)
+  const alone = ABROAD.some((other) => other.country === line.country && other.office !== line.office);
+  const ops = officeChangeOps(world, [{ polityKey: country, office: line.office, name: row.name }]).ops.filter((packed) => !alone || JSON.parse(packed.argsJson).office === line.office);
+  for (const packed of ops) if (!applyPoliticalActorOperation(next, { ...JSON.parse(packed.argsJson), op: packed.op, polityKey: packed.polityKey }).applied) return world;
+  // (Their party governs, where it didn't lead the government before; none does where they are of no party the record has. Who sits beside it
+  // isn't known here, so nobody is said to. A president or a monarch who doesn't govern changes none of it: a line with no party in it.)
+  const governs = list(actor.parties).some((party) => party.id === row.party) ? row.party : "";
+  if (line.rows.some((one) => one.party) && list(actor.parties).length && (list(government.rulingPartyIds)[0] || "") !== governs) applyPoliticalActorOperation(next, { op: "set-government", polityKey: country, patch: { rulingPartyIds: governs ? [governs] : [], coalitionPartyIds: [], coalitionName: null } });
+  return next;
+};
+const withVote = (world, row, { beats, fired, date }) => {
+  const country = countryNow(world, row.country);
+  if (left(world, country) || fired?.[row.beat]?.outcome === "skipped") return world;
+  const due = electionObligationOf(getPoliticalProfile(world, country)?.government);
+  if (!due || compareGameDates(row.date, due.latestDate) > 0 || (Date.parse(due.earliestDate) - Date.parse(row.date)) / 86400000 > EARLY_DAYS || votedHere(world, country, due, beats, date)) return world;
+  // (With somebody else leading there it is another country's election, and the story's to tell.)
+  const lines = ABROAD.filter((line) => line.country === row.country), holders = ["headOfState", "headOfGovernment"].map((office) => holderIn(world, country, office));
+  const same = row.held ? row.held.some((name) => holders.some((holder) => samePerson(name, holder) || samePerson(holder, name))) : lines.length > 0 && lines.every((line) => really(line, holderIn(world, country, line.office), line.rows.length));
+  if (!same) return world;
+  const nextElection = row.next ? { status: "scheduled", kind: due.kind, earliestDate: row.next, latestDate: row.next } : { status: "unknown", kind: "unspecified", reason: "Next election schedule was not established by this result." };
+  const next = { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity } } };
+  return applyPoliticalActorOperation(next, { op: "set-government", polityKey: country, patch: { nextElection }, electionResolution: { id: due.id, kind: due.kind, outcome: "held", reason: "Held on its day." } }).applied ? next : world;
+};
+
+// One day of the loop: the votes held on it, then whoever takes over on it. (What was done on the first day was done by the skip that ended on
+// it. A game begun before this was here has what is behind it gone through once, `leadersAbroad` in the save.)
+export const abroadDay = (state, { date, from, beats, fired = null }) => {
+  if (!goesOn(beats) || !isGameDate(date) || !state.world?.politicalActors?.byPolity) return state;
+  const first = compareGameDates(date, from) <= 0;
+  if (first && state.world.leadersAbroad === true) return state;
+  const falls = (row) => (first ? until(row.date, date) : row.date === date);
+  let world = state.world;
+  for (const row of VOTES_ABROAD) if (falls(row)) world = withVote(world, row, { beats, fired, date });
+  for (const line of ABROAD) line.rows.forEach((row, at) => { if (falls(row)) world = withRow(world, line, at); });
+  if (first) world = { ...world, leadersAbroad: true };
+  return world === state.world ? state : { ...state, world };
+};
