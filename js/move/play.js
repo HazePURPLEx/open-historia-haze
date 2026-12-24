@@ -132,7 +132,7 @@ export const compile = (pair, people, anim, { ground, onShow, done = null } = {}
     const k = (.3 + .34 * h) * cap * env; x[HX] += lx * w * k; x[HZ] += lz * w * k; x[TILT] += w * (1.6 + 6.4 * h) * RAD * env; x[CS] -= wa * (1.2 + 7.4 * h) * RAD * env; x[YAW] += w * (1.5 + 7 * h) * RAD * env; x[CT] -= wa * (2 + 8 * h) * RAD * env; x[NK] += wh * 2.2 * RAD * env; x[NT] += wh * 1.8 * RAD * env;
     const ph = (tt - d.t0) / d.beat, down = .5 + .5 * Math.cos(TAU * ph), move = Math.abs(w); x[HY] -= (.006 + A.bounce * .03) * down * env + (1 - move) * .008 * env; x[CL] += down * A.bounce * 2.4 * RAD * env; x[NN] += (.5 + .5 * Math.cos(TAU * (ph - .16))) * A.bounce * 3 * RAD * env;
     // The free leg gives at the knee, its heel coming up.
-    for (let q = 0; q < 2; q += 1) { const free = soft((q ? wa : -wa) * .5 + .15), o = LEG[q]; x[o + LIFT] += hinge(free * (7 + 15 * h) * RAD * env - x[o + LIFT], 4 * RAD); x[o + KNEE] += free * 5 * RAD * env * (q ? 1 : 1); }
+    for (let q = 0; q < 2; q += 1) { const free = soft((q ? wa : -wa) * .5 + .15), o = LEG[q]; x[o + LIFT] += hinge(free * (7 + 15 * h) * RAD * env - x[o + LIFT], 4 * RAD) * soft(env * 3); x[o + KNEE] += free * 5 * RAD * env * (q ? 1 : 1); }
   };
   // How much they are joined at a moment: then they breathe and drift as one.
   const joined = linksOf.map((l) => (l.length ? 1 : 0)), pairedAt = (t) => { const j = find(t), h = span(j), u = h > 0 ? (t - T[j]) / h : 0; return mix(joined[K[j]], joined[K[round(j + 1)]], soft(u)); };
