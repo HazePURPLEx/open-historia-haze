@@ -726,7 +726,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** end a scene with her, then get a reply from the Advisor with a report of that day: her page, the log and Dick's book go up by one. Or let him write the line first and play the scene after. A night with "times: 3" is told to the AI as three nights. "Play the rest of the night" tells of an end that is never counted.
 - **Should:** one night is one, on every page and in what the AI is told.
 - **Why:** `fix/night-counts` put it right on 24 December and was never joined.
-- **State:** the records' half fixed, on `try/editor` (`87c0781f7`; `nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
+- **State:** the records' half fixed, on `try/editor` (`d5f591f9b`; `nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
 
 ### C-1 · P2 · A war never tires a country in a game skipped day by day
 - **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
@@ -782,7 +782,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the new game's "Home country" and Power's "Another country".
 - **Should:** Only countries.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-91 · P3 · The map's colours are left under the date, or under the phone
 
@@ -794,13 +794,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** begin 6.7.
 - **Should:** Whole.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-93 · P2 · His first message shows the game's record lines
 
 - **How:** send the start form.
 - **Should:** His answers only.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-94 · P3 · The phone's bank and contacts speak of him, not to him
 
@@ -812,13 +812,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** My standing on the first day.
 - **Should:** "Hardly anybody".
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-97 · P2 · A night with two is two on the Warlord's page
 
 - **How:** a night with two, then Your three lives.
 - **Should:** One, as in Dick's book.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-99 · P3 · What he learns is "Economy", and his Fortune a bare number in Your month
 
@@ -836,7 +836,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** People, The log, Log a night, his mother's name; or the Advisor's line.
 - **Should:** The scene's own check (`notHis.js`).
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-102 · P3 · The log's table pushes the whole page sideways
 
@@ -848,13 +848,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** type 0 beside a name.
 - **Should:** Her latest nights go with it.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-104 · P2 · A pregnancy written by hand with no due date is never born
 
 - **How:** Home and family, Change the records by hand.
 - **Should:** A due date worked out.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-106 · P2 · A home in another country keeps him in Hackney
 
@@ -866,7 +866,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** a home in the United States.
 - **Should:** Once.
-- **State:** fixed, on `try/editor` (`87c0781f7`), tested in `huntB.test.js`.
+- **State:** fixed, on `try/editor` (`d5f591f9b`), tested in `huntB.test.js`.
 
 ### B-108 · P2 · Russia's influence is 43, "ignored", under Albania's 55
 

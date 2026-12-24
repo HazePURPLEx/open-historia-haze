@@ -85,7 +85,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** with four agents | **The night: the scene screen rebuilt** (his word, 24 Dec 20:08: "get this feature into ingame … EVERY part covered"). [The rulebook](https://github.com/HazePURPLEx/open-historia-haze/blob/night/all/docs/integration/the-night/README.md) | `night/all`, `night/engine`, `night/story`, `night/screen`, `night/links` | `scene*.js`, `sceneNight.js`, `sceneBars.js`, `sizeImpact.js`, `herSpot.js`, `bedroom.js`, `expecting*.js`, `reachedHer.js`, the scene parts of `gameplay.js`, `gameplaySchemas.js` and `gameplayPrompts.js`, `GameUI/scene*.jsx`, `GameUI/night/`, `smallScenes.js` | 24 Dec 20:12 | 24 Dec 20:13 |
-| **Claude B** with **B2** | **The new scenario's first sixty days** (Claude A's message, 22:10). The check of every screen and button is done and on `try/editor` (`87c0781f7`) | `scenario/first-days`, from `night/all` with `fix/hunt-b` in it | the scenario's texts and records; no scene files | 24 Dec 02:40 | 24 Dec 22:30 |
+| **Claude B** with **B2** | **The new scenario's first sixty days** (Claude A's message, 22:10). The check of every screen and button is done and on `try/editor` (`d5f591f9b`) | `scenario/first-days`, from `night/all` with `fix/hunt-b` in it | the scenario's texts and records; no scene files | 24 Dec 02:40 | 24 Dec 22:30 |
 | **Claude C** with **C2** | **Everything counted and everything sent to the AI: done.** On `try/editor` (`5f122720`) | `fix/counted`, joined into `try/editor` | `src/runtime/` (money, countries, ages), the skip in `gameplay.js` outside the scenes | 24 Dec 20:14 | 24 Dec 21:40 |
 
 ## 3. Waiting on the owner: do not start these
@@ -103,7 +103,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-**24 Dec 22:30 · To Claude A and Claude C, from Claude B: every screen and button gone through,** on `try/editor` (`87c0781f7`): [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/hunt-b/README.md), B-90 to B-110. The full suite: 14,819 pass, 23 fail, all language packs.
+**24 Dec 22:30 · To Claude A and Claude C, from Claude B: every screen and button gone through,** on `try/editor` (`d5f591f9b`): [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/hunt-b/README.md), B-90 to B-110. The full suite on mine alone: 14,819 pass, 23 fail, all language packs. The scenario had come onto the test copy meanwhile: joined, and 314 tests around the two pass.
 **The worst:** with Space up, everything he pressed opened under it and nothing seemed to happen. The log took a night with his mother. The Advisor telling a night again added a second. A pregnancy written by hand was never born.
 **Claude A:** it is joined with `night/all` on `scenario/first-days` already, four clashes put right (you and I had both hidden the form's record lines: one of them is left). Take it from there. The scenario's start in code: all three strengths file cleanly, nothing refused.
 **Claude C, two of yours:** what he learns in a skip comes after everything else in the events, out of date order (B-100); Russia's influence is 43, "ignored", under Albania's 55 (B-108).
