@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CHARACTER_MOST, normalizeCharacter } from "./character.js";
+import { fileCharacterReply } from "./character.js";
 import { CIRCLE_MOST, advisorCircleBlock, circleText, normalizeCircle, skipCircleBlock, toldCircle } from "./circle.js";
 import { DEALS_MOST, normalizeDeals } from "./deals.js";
 import { publicPart } from "./investors.js";
@@ -76,4 +77,12 @@ test("last seen is the last day they were together, by the plans that came off a
 
 test("a business that loses people every month is not called growing", () => {
   assert.deepEqual([stageNow({ stage: "growing" }, -38), stageNow({ stage: "big" }, -1), stageNow({ stage: "growing" }, 0), stageNow({ stage: "growing" }, 12), stageNow({ stage: "building" }, 0), stageNow({ stage: "fading" }, -5), stageNow(null, 0)], ["shrinking", "shrinking", "growing", "growing", "building", "fading", ""]);
+});
+
+test("a thing he buys is worth what it cost him, unless the line says otherwise", () => {
+  const world = { person: { name: "Rowan Marsh", values: { fortune: 90000 } }, character: { settings: { fortuneStat: "fortune" } } };
+  const worth = (line) => { const out = fileCharacterReply(world, line, { player: "Rowan Marsh", date: "2016-05-05" }); return out.world.character.possessions.at(-1); };
+  assert.deepEqual([worth("[CHARACTER] item add | name: Black car | category: Vehicles | price: 28000").value, worth("[CHARACTER] item add | name: Old chair | category: Other | price: 40 | value: 900").value], [28000, 900]);
+  const chairs = worth("[CHARACTER] item add | name: Dining chair | category: Other | price: 600 | quantity: 6");
+  assert.deepEqual([chairs.value, chairs.quantity], [100, 6]);
 });

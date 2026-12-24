@@ -1691,6 +1691,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (kind === "business" && op === "add" && given.account === undefined && REGISTERED.test(`${name} ${oneLine(given.kind, 160)}`)) given.account = "yes";
       // What it cost him in all: the price, and the mortgage taken out with it (runtime/property.js).
       if (kind === "item" && op === "add" && price && given.boughtFor === undefined) given.boughtFor = String(cents(price + (amount(given.owed) || 0)));
+      // (And it is worth that, where the line gives no worth of its own: a car bought for £28,000 was worth nothing from the day he had it.)
+      if (kind === "item" && op === "add" && price && given.value === undefined) given.value = String(cents(amount(given.boughtFor) / Math.max(1, Math.trunc(Number(given.quantity)) || 1)));
       if (kind === "item" && op === "add" && given.got === undefined) given.got = date;
       const made = make({ name, ...given });
       if (!made) continue;
