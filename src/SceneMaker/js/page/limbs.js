@@ -25,6 +25,6 @@ export const createLimbsPanel = (app) => {
   return {
     view, forget() { chosen = null; whose = null; },
     // A press on the picture while something is chosen: it goes there.
-    press(x, y) { if (!chosen) return false; const at = pieces.at(app.who, app.stage.rayAt(x, y)); if (!at) return false; if (at.no) { over.say("It won't stay there. Try somewhere else."); return true; } change((p) => { const o = p.on.find((r) => r.id === chosen); if (o) o.to = { mesh: at.mesh, v: at.v }; }); redraw?.(); return true; },
+    press(x, y) { if (!chosen) return false; const at = pieces.at(app.who, app.stage.rayAt(x, y)); if (!at) return false; change((p) => { const o = p.on.find((r) => r.id === chosen); if (o && at.on !== o.id) o.to = app.placeFrom(at); }); redraw?.(); return true; },
   };
 };

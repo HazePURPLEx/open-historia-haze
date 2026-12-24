@@ -486,7 +486,7 @@ test("the strikes are wired to the map and to the Events panel", () => {
   const layers = read("./StrikeLayers.jsx");
   // The world's strikes, each played once as he comes to its event (strikeQueue.test.js), and when asked.
   assert.match(layers, /useRuntimeState\("world", selectStrikes\)/);
-  assert.match(layers, /strikeQueue\.unread\(unseen\);\s*strikeQueue\.has\(shows\.length > 0 \? \[\.\.\.strikes, \.\.\.shows\] : strikes\);/);
+  assert.match(layers, /strikeQueue\.unread\(unseen\);\s*strikeQueue\.has\(raw && \(shows\.length > 0 \? \[\.\.\.strikes, \.\.\.shows\] : strikes\)\);/);
   assert.match(layers, /subscribeStrikeRequests\(/);
   // Laid out for the map it is on, and never played for someone who asked for no motion.
   assert.match(layers, /planTurnStrikes\(list, endsOf, \{ flat, kmPerPixel, between: BETWEEN \}\)/);

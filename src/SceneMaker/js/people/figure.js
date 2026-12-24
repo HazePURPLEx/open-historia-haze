@@ -53,6 +53,7 @@ export class Figure {
     if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / per);
     const drop = (this.lift || 0) - (data.pos[meta.sole * 3 + 1] + move[meta.sole * 3 + 1]);
     for (let i = 0; i < n; i++) move[i * 3 + 1] += drop;
+    if (this.sculpt) for (let i = 0; i < move.length; i++) move[i] += this.sculpt[i];   // (shaped by hand: sculpt.js. How tall they are, and their bones, are the body's own)
     for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i];
     this.drop = drop; this.height = want.height / 100;
     // bones
@@ -69,7 +70,13 @@ export class Figure {
     this.eyes = { left: at(meta.eyes.left), right: at(meta.eyes.right) };
     this.eyeSize = { left: mix(meta.eyes.left.r, (i) => meta.eyes.left.ends[i][3]), right: mix(meta.eyes.right.r, (i) => meta.eyes.right.ends[i][3]) };
     normals(this.pos, this.tri, this.nor);
-    this.want = want;
+    this.want = want; this.own = { mouth: this.mouth, eyes: this.eyes, eyeSize: this.eyeSize, head: h.slice() }; this.ride();
+  }
+  /** The eyes, and the places of the face that things are put on or that meet somebody, go with the skin round them where that was shaped by hand. */
+  ride() {
+    const { sculpt: S, pos, n } = this, { mouth, eyes, eyeSize, head } = this.own; if (!S) return; const by = (at, r) => { const [x, y, z] = [0, 1, 2].map((c) => at[c] + head[c]), l = []; let far = 0; for (let i = 0; i < n; i++) { const d = (pos[i * 3] - S[i * 3] - x) ** 2 + (pos[i * 3 + 1] - S[i * 3 + 1] - y) ** 2 + (pos[i * 3 + 2] - S[i * 3 + 2] - z) ** 2; if (d < r * r) l.push([i, d]); else far = 1; } void far; if (!l.length) return null; let sx = 0, sy = 0, sz = 0, w = 0, was = 0, now = 0; for (const [i, d] of l) { const k = 1 / (d + 1e-5); sx += S[i * 3] * k; sy += S[i * 3 + 1] * k; sz += S[i * 3 + 2] * k; w += k; } sx /= w; sy /= w; sz /= w; for (const [i, d] of l) { was += Math.sqrt(d); now += Math.hypot(pos[i * 3] - x - sx, pos[i * 3 + 1] - y - sy, pos[i * 3 + 2] - z - sz); } return { to: [at[0] + sx, at[1] + sy, at[2] + sz], size: was ? now / was : 1 }; };
+    this.mouth = Object.fromEntries(Object.entries(mouth).map(([k, at]) => [k, by(at, .02)?.to ?? at])); const e = { left: by(eyes.left, .021), right: by(eyes.right, .021) };
+    this.eyes = { left: e.left?.to ?? eyes.left, right: e.right?.to ?? eyes.right }; this.eyeSize = { left: eyeSize.left * (e.left?.size ?? 1), right: eyeSize.right * (e.right?.size ?? 1) };
   }
 }
 

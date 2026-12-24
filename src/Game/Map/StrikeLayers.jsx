@@ -43,7 +43,8 @@ const BETWEEN = 0.7;
 const REPLAY_GAP_MS = 400;
 const NONE = Object.freeze([]);
 const selectPlayer = (game) => String(game?.country ?? "");
-const selectStrikes = (world) => (Array.isArray(world?.strikes) ? world.strikes : NONE);
+// (Null until the world is read: that a game has none and that it isn't open yet are two things.)
+const selectStrikes = (world) => (!world ? null : Array.isArray(world.strikes) ? world.strikes : NONE);
 // How many kilometres a pixel of the map is, where it is being looked at.
 const kmPerPixelOf = (map) => {
   try {
@@ -232,8 +233,8 @@ const StrikeLayers = () => {
   }, []);
   useEffect(() => {
     strikeQueue.unread(unseen);
-    strikeQueue.has(shows.length > 0 ? [...strikes, ...shows] : strikes);
-  }, [strikes, shows, unseen]);
+    strikeQueue.has(raw && (shows.length > 0 ? [...strikes, ...shows] : strikes));
+  }, [raw, strikes, shows, unseen]);
   useEffect(() => {
     if (!map) return undefined;
     // Where it is on the window: the pad of a launch, the target of anything else.
