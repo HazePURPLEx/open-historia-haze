@@ -74,7 +74,7 @@ export const DickTab = ({ date = "" }) => {
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem 1.8rem" }}>
             {[["Got pregnant", aim.women], ["On the way", aim.onTheWay], ["Born", aim.born]].map(([label, value]) => <div key={label}><div style={soft}>{label}</div><div data-no-translate style={{ color: PAGE, fontSize: "1.5rem", fontWeight: 800 }}>{value}</div></div>)}
           </div>
-          {aim.by.length === 0 && <p>Nobody yet. He says it's only a matter of time.</p>}
+          {aim.by.length + aim.unnamed.length === 0 && <p>Nobody yet. He says it's only a matter of time.</p>}
           {aim.by.map((row) => (
             <div key={row.name} className="pol-line" style={{ borderTop: rule }} data-oh-aim="">
               <span><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></span>
@@ -84,12 +84,13 @@ export const DickTab = ({ date = "" }) => {
               </b>
             </div>
           ))}
+          {aim.unnamed.length > 0 && <div className="pol-line" style={{ borderTop: rule }}><span>Mother not written down</span><b data-no-translate>{aim.unnamed.map((child) => <em key={child.id} style={{ color: PAGE, fontSize: "0.92rem" }}>{[child.name || "Not yet named", child.born && `born ${day(child.born)}`].filter(Boolean).join(", ")}</em>)}</b></div>}
           <div style={{ marginTop: "0.4rem" }}><Link to={{ kind: "family" }}>When one may begin</Link></div>
         </section>
         <section style={leather} aria-label="His numbers">
           <h3 style={heading}>His numbers</h3>
           {!numbers.length && <p>Nothing on the board yet.</p>}
-          {numbers.map(([label, value]) => <div key={label} className="pol-line" style={{ borderTop: rule }}><span>{label}</span><b data-no-translate>{value.toLocaleString("en-GB")}</b></div>)}
+          {numbers.map(([label, value]) => <div key={label} className="pol-line" style={{ borderTop: rule }}><span>{label}</span><b><span data-no-translate>{value.toLocaleString("en-GB")}</span>{label === "Women" && boasts.unlogged > 0 && <em>{`${boasts.unlogged} with no night on the log`}</em>}</b></div>)}
           {boasts.most && <div className="pol-line" style={{ borderTop: rule }}><span>Mostly</span><b data-no-translate>{`${boasts.most.name}, ${boasts.most.count}`}</b></div>}
           {boasts.regular && <div className="pol-line" style={{ borderTop: rule }}><span>His regular</span><b><Link to={{ kind: "person", name: boasts.regular.name }}>{boasts.regular.name}</Link><em data-no-translate>{`${boasts.regular.nights} ${boasts.regular.nights === 1 ? "night" : "nights"}`}</em></b></div>}
         </section>

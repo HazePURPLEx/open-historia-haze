@@ -8,7 +8,7 @@ import {standingWatch} from "./standingWatch.js";
 import { advancePaths, pathsOf } from "./pathOrders.js";
 import { devotionAfter, devotionOf, devotionWord } from "./devotion.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { applyOps, cultsOf, normalizeHousehold, readHouseholdLines, togetherWith } from "./household.js";
+import { applyOps, cultsOf, normalizeHousehold, readHouseholdLines, togetherWith, womenHad } from "./household.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { sceneGate } from "./sceneGate.js";
 import { FORM_OF, SHOTS, SHOT_LABEL, SKILLS, SKILL_LABEL, SKILL_MEANS, doneOf, findForm, formsOf, normalizeForms, skillWord, statusOfForm, withForm, withoutForm } from "./threeFormsRecords.js";
@@ -123,8 +123,7 @@ export const sayForm = (entry) => {
 // Every woman he has had, the latest first: { name, nights, first, last, most, photos: [shots taken], orders }.
 export const conquestsOf = (world) => {
   const h = normalizeHousehold(world?.household);
-  const names = [...new Map([...h.log.rows, ...h.lovers.filter((lover) => lover.firstNight)].map((row) => [fold(row.name), row.name])).values()];
-  return names.map((name) => {
+  return womenHad(h).map((name) => {
     const together = togetherWith(h, name);
     const forms = formsOf(h.forms, name);
     return { name, nights: together?.nights || 0, first: together?.first || "", last: together?.last || "", most: together?.acts?.[0]?.name || "", photos: SHOTS.filter((shot) => forms.some((entry) => entry.kind === "photo" && entry.what === shot && entry.status === "taken")), orders: forms.filter((entry) => entry.kind === "order" && entry.status === "done").length };
