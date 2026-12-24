@@ -518,7 +518,7 @@ const venturesNotes = (beforeRaw, afterRaw) => {
   return notes;
 };
 // His deals, and what he has settled (runtime/deals.js).
-const DEAL_SAID = { accepted: "signed", declined: "you walked away", off: "they pulled out", ended: "ended", talking: "open again" };
+const DEAL_SAID = { accepted: "signed", declined: "you walked away", off: "they pulled out", ended: "ended", quiet: "went quiet", talking: "open again" };
 const dealsNotes = (beforeRaw, afterRaw) => {
   const b = normalizeDeals(beforeRaw);
   const a = normalizeDeals(afterRaw);

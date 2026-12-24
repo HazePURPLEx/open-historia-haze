@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/deals.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, readDealLines, settleDeals, skipDealsBlock, walkAway, withDealsPaid } from "./deals.js";
+import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, pickUp, readDealLines, settleDeals, skipDealsBlock, walkAway, withDealsPaid } from "./deals.js";
 import { fortuneOf } from "./character.js";
 
 // The Booking.com deal of HazePURPLEx's save (2026-12-17), as its two papers had it.
@@ -294,4 +294,55 @@ test("a schedule is a count and a unit: every 3 months is paid every 3 months (B
   assert.match(advisorDealsBlock(kept), /3,000 every 3 months/);
   const open = applyDealOps({ deals: [] }, readDealLines("[DEAL] add | with: Bupa\n[DEAL] offer | with: Bupa | from: them | amount: 3000 | every: 3 months\n[DEAL] offer | with: Bupa | from: them | every: month"), { date: "2016-01-01" }).deals;
   assert.equal(monthlyOf(normalizeDeals(open).deals[0].offers.theirs), 3000);
+});
+
+// "Should business talks nobody touches for a year go quiet?" "Yes" (HazePURPLEx, 2026-12-24 13:23).
+const lines = (text) => readDealLines(text);
+const TALKS = { deals: [
+  { id: "a", with: "Halden Freight", about: "Six loaders", status: "talking", turn: "him", ready: true, started: "2016-03-01", terms: [{ point: "Price", his: "£9,000", theirs: "£8,000" }], offers: { his: { once: 9000 } }, history: [{ date: "2016-05-02", text: "They wrote again" }] },
+  { id: "b", with: "Deane", about: "A depot", status: "accepted", signed: "2016-03-01", pay: { amount: 100, every: "month" }, started: "2016-02-01" },
+] };
+test("talks nobody touches for a year go quiet, and what is signed doesn't", () => {
+  const still = settleDeals(TALKS, "2017-04-02", "2017-05-01").deals;
+  assert.equal(still.deals[0].status, "talking");
+  const after = settleDeals(still, "2017-05-01", "2017-05-02").deals, [quiet, signed] = after.deals;
+  assert.deepEqual([quiet.status, quiet.ready, quiet.next, quiet.history.at(-1)], ["quiet", undefined, undefined, { date: "2017-05-02", text: "It went quiet" }]);
+  assert.deepEqual([quiet.terms, quiet.offers], [normalizeDeals(TALKS).deals[0].terms, normalizeDeals(TALKS).deals[0].offers], "kept as they stood");
+  assert.equal(signed.status, "accepted");
+  // Told to nobody but in one line to the Advisor, and less than while it was open.
+  assert.ok(!skipDealsBlock(after, { to: "2017-06-01" }).includes("Halden"));
+  assert.equal(dealsWithText(after, "Halden Freight"), "");
+  assert.ok(advisorDealsBlock(after).includes("Halden Freight, Six loaders") && !advisorDealsBlock(after).includes("£9,000"));
+  assert.ok(advisorDealsBlock(after).length < advisorDealsBlock(still).length);
+});
+test("a day due ahead, a word in the chat or the other side's move keeps talks open, and an investor's copy has its own day", () => {
+  const with_ = (more) => settleDeals({ deals: [{ ...TALKS.deals[0], ...more }] }, "2017-06-01", "2017-07-01").deals.deals[0].status;
+  assert.equal(with_({}), "quiet");
+  assert.equal(with_({ next: { date: "2017-08-01", what: "Their answer" } }), "talking");
+  assert.equal(with_({ offerId: "offer-1" }), "talking");
+  const touched = applyDealOps(TALKS, lines("[DEAL] term | with: Halden Freight | point: Length | his: two years"), { date: "2017-02-01" }).deals;
+  assert.equal(settleDeals(touched, "2017-06-01", "2017-07-01").deals.deals[0].status, "talking");
+  const wrote = applyDealOps(TALKS, lines("[DEAL] update | with: Halden Freight | did: They asked again"), { date: "2017-03-01", skip: true }).deals;
+  assert.equal(settleDeals(wrote, "2017-06-01", "2017-07-01").deals.deals[0].status, "talking");
+  // One with no day of its own is counted from now.
+  const bare = settleDeals({ deals: [{ id: "c", with: "Nobody" }] }, "2017-06-01", "2017-07-01").deals;
+  assert.equal(bare.deals[0].status, "talking");
+  assert.equal(settleDeals(bare, "2018-06-30", "2018-07-01").deals.deals[0].status, "quiet");
+});
+test("a word from him takes it up where it was left, a skip doesn't, and something else with them is another deal", () => {
+  const quiet = settleDeals(TALKS, "2017-06-01", "2017-07-01").deals;
+  const again = applyDealOps(quiet, lines("[DEAL] update | with: Halden Freight | turn: them"), { date: "2017-09-01" });
+  assert.deepEqual([again.deals.deals.length, again.deals.deals[0].status, again.deals.deals[0].terms[0].his], [2, "talking", "£9,000"]);
+  assert.equal(settleDeals(again.deals, "2018-08-01", "2018-08-31").deals.deals[0].status, "talking");
+  assert.equal(pickUp(quiet, "a", { date: "2017-09-01" }).deals[0].status, "talking");
+  assert.equal(pickUp(quiet, "b").deals[1].status, "accepted");
+  assert.equal(applyDealOps(quiet, lines("[DEAL] update | with: Halden Freight | turn: them"), { date: "2017-09-01", skip: true }).deals.deals[0].status, "quiet");
+  const other = applyDealOps(quiet, lines("[DEAL] add | with: Halden Freight | about: A warehouse"), { date: "2017-09-01" }).deals.deals;
+  assert.deepEqual(other.map((deal) => deal.status), ["quiet", "accepted", "talking"]);
+  // Signed in the same message it is taken up in.
+  assert.equal(applyDealOps(quiet, lines("[DEAL] update | with: Halden Freight | status: accepted | terms: his"), { date: "2017-09-01" }).deals.deals[0].status, "accepted");
+});
+test("a skip of his with nothing signed still lets old talks go quiet", () => {
+  const { world } = withDealsPaid({ deals: { deals: [TALKS.deals[0]] } }, "Him", "2017-06-01", "2017-07-01");
+  assert.equal(world.deals.deals[0].status, "quiet");
 });

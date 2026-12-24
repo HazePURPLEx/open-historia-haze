@@ -173,6 +173,7 @@ const NEW_UPDATES = [
         "With the events and your Advisor both open, the map's buttons use the room there is, and none covers another.",
         "Your week lists only people whose lives touched yours, not somebody you have never met.",
         "A vote counted today says so under Coming up, and who won.",
+        "Business talks nobody touches for a year go quiet. They stay in your Deals as they stood: take one up again there, or tell your Advisor.",
       ],
     }],
   },
