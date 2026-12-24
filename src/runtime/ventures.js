@@ -1285,7 +1285,8 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
   if (!control.marketing && !next.marketing) {
     const takes = businessTrade({ ...next, marketing: "none", autoMarketing: "none", promoSpend: 0 }, 7).revenue * 0.1;
     next.autoMarketing = takes >= MARKETING_LEVELS.standard.floor ? "standard" : takes >= MARKETING_LEVELS.light.floor ? "light" : "none";
-    if (next.autoMarketing !== "none" && !marketingPays(next, next.autoMarketing, { work: assignedWork(next, 30, plans, routines).work, boost })) next.autoMarketing = "none";
+    // (One he bought is marketed as it was when its price was worked out: firmsForSale.js.)
+    if (next.autoMarketing !== "none" && !next.bought && !marketingPays(next, next.autoMarketing, { work: assignedWork(next, 30, plans, routines).work, boost })) next.autoMarketing = "none";
   }
   if (!control.marketing) next.promoSpend = 0;
   if (!control.marketing && next.promo === `${manager}'s marketing`) next.promo = "";
