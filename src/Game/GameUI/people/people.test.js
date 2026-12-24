@@ -119,3 +119,10 @@ test("haven't met has people only: no newspaper, country, company, build or word
   };
   assert.deepEqual(strangersOf(world, everybody(world)).map((one) => one.name).sort(), ["Bryn Fowler", "Marcus Hale", "Sana Malik", "Theo Banks"]);
 });
+
+test("one man with and without his title is one person: his wife's card names him, and he isn't a stranger as well", () => {
+  const world = { circle: { people: [{ name: "Sir Hugh Alder", group: "people", standing: "hostile" }, { name: "Celia Alder", group: "people", partner: "Hugh Alder, husband" }] } };
+  assert.equal(strangersOf(world, everybody(world)).some((one) => one.name === "Hugh Alder"), false);
+  const without = { circle: { people: world.circle.people.slice(1) } };
+  assert.equal(strangersOf(without, everybody(without)).some((one) => one.name === "Hugh Alder"), true, "nobody has a card of him: he is heard of");
+});

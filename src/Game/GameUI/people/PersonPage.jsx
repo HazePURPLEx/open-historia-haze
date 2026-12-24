@@ -87,7 +87,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const lists = peopleListsOf(world, name), affair = affairsOf(household).filter(({ lover }) => lover.name.toLowerCase() === name.toLowerCase());
   const agreed = household.arrangements.filter((arrangement) => arrangementPeople(household, arrangement).some((who) => who.toLowerCase() === name.toLowerCase()));
   const private_ = card ? lifeOf(household, card) : null, rows = leadsTo(world, one, { date, at }), past = pastWith(world, one);
-  const since = togetherSince(one, record), first = name.split(" ")[0];
+  const since = togetherSince(one, record);
   const line = [one.job, toYou(one.tie || tieOf(card)), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
@@ -194,7 +194,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
       </div>
     </div>
     <Past rows={past} />
-    {card && alive && !locked && card.status === "active" && <Fold title={`You and ${first}: invitations, what you know, your marks`}><PersonalLife only={card} world={world} circle={people.circle} household={household} date={date} busy={busy} styles={{ field, card: cardLook, pill }} act={people.personal} /></Fold>}
-    {lines.length > 0 && <Fold title={`What ${first} knows of you two, in their own chat`}>{lines.map((each) => <p key={each} data-no-translate>{each}</p>)}<p>Nobody sees anyone else's.</p></Fold>}
+    {card && alive && !locked && card.status === "active" && <Fold title={`You and ${name}: invitations, what you know, your marks`}><PersonalLife only={card} world={world} circle={people.circle} household={household} date={date} busy={busy} styles={{ field, card: cardLook, pill }} act={people.personal} /></Fold>}
+    {lines.length > 0 && <Fold title={`What ${name} knows of you two, in their own chat`}>{lines.map((each) => <p key={each} data-no-translate>{each}</p>)}<p>Nobody sees anyone else's.</p></Fold>}
   </div>;
 }
