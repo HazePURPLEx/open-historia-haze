@@ -13,7 +13,7 @@ import { normalizeBet } from "./sizeBets.js";
 import { openerOf } from "./sceneOpeners.js";
 import { NIGHT_PACES, closenessOf, howOf, paceOf, turnedDown } from "./nightSums.js";
 import { practicesFor } from "./sceneLedger.js";
-import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
+import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule, whereOf } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
 import { easeText } from "./sceneEase.js";
 import { beginsOf, chanceOn } from "./expectingRecords.js";
@@ -423,13 +423,9 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
   const finish = turn && turn.sexual === false ? "" : finishAsked(asked);
   // The beat after he finished is his break: his bar starts again from near the bottom, whatever the model said.
   const afterHis = list(normalizeScene(scene)?.beats.at(-1)?.came).includes("Him");
-  // The position he has just gone to, or is still in, is one of the beat's, whether or not the answer remembered to name it: never where they only tease, or in
-  // no contact at all.
   const positions = practicesFor(normalizeBedroom(household?.bedroom), names.length).filter((practice) => !practice.finish), named = (act) => positions.find((practice) => fold(practice.name) === fold(act))?.name;
   const wasIn = normalizeScene(scene)?.position || "", picked = Boolean(how?.position) && fold(how.position) !== fold(wasIn);
-  const set = turn?.sexual && how?.position && how.closeness !== "tease" && (picked || list(before?.acts).some((act) => fold(act) === fold(how.position))) ? how.position : "";
-  const withSet = (acts) => (set && !list(acts).some(named) ? [set, ...list(acts)] : acts);
-  // And where his own words, or hers, have taken them to another of the Bedroom's, his setting goes with them: never away from the one he has just picked.
+  // Where his own words, or hers, have taken them to another of the Bedroom's, his setting goes with them: never away from the one he has just picked.
   const went = !picked && !list(payload?.acts).some((act) => how?.position && fold(act) === fold(how.position)) && list(payload?.acts).map(named).filter(Boolean).at(-1);
   const said = normalizeBedroom(household?.bedroom).voices;
   const beat = normalizeSessionBeat({
@@ -444,7 +440,7 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     choices: payload?.choices,
     // Where she chose no sexual contact in this beat (a stop, a pause, a no, time together), nothing is counted from it,
     // whatever the reply says: the game's decision stands over the model's words.
-    acts: turn && turn.sexual === false ? [] : withSet(finish ? [finish, ...list(payload?.acts).filter((act) => fold(act) !== fold(finish))] : payload?.acts),
+    acts: turn && turn.sexual === false ? [] : finish ? [finish, ...list(payload?.acts).filter((act) => fold(act) !== fold(finish))] : payload?.acts,
     turn,
     came: turn && turn.sexual === false ? [] : [...new Set([...cameIn(payload, names), ...(finish ? ["Him"] : [])])]
       .filter((who) => women.find((woman) => woman.name === who)?.part !== "out"),
@@ -459,6 +455,17 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     voices: list(payload?.voices).map((line) => ({ by: said.find((voice) => fold(voice.name) === fold(line?.by))?.name, text: line?.text })),
   });
   return how ? { ...beat, how: howOf({ ...how, position: (turn?.sexual !== false && went) || how.position }) || undefined } : beat;
+};
+// What was done in a beat, for the log, the bests and her page: by the beat's own `how` once it is settled (sceneNight.js withNight), never by which of the
+// Bedroom's practices the answer remembered to name. The position it was in, at Tease as at any other closeness, and in a beat he finishes in, where he did.
+// (A night could read "Sex: 0 · Cum inside: 1".) What is none of the Bedroom's (a dance) stays as the answer has it; a beat with no `how`, or no contact, as it was.
+export const withActsPlayed = (beat, household) => {
+  if (!beat?.how || beat.turn?.sexual === false) return beat;
+  const practices = practicesFor(normalizeBedroom(household?.bedroom), list(beat.women).length || 1), find = (act) => practices.find((practice) => fold(practice.name) === fold(act));
+  const { where, position } = beat.how, finishes = practices.filter((practice) => practice.finish);
+  // (Elsewhere is no one place: only what was named.)
+  const done = list(beat.came).includes("Him") && where ? list(beat.acts).map(find).find((practice) => practice?.finish && whereOf(practice) === where) || (where !== "elsewhere" && finishes.find((practice) => whereOf(practice) === where)) : null;
+  return { ...beat, acts: [find(position)?.name, done?.name, ...list(beat.acts).filter((act) => !find(act))].filter(Boolean) };
 };
 // The scene with one more beat, and its settings as that beat left them.
 export const withSceneBeat = (scene, beat) => {
@@ -521,13 +528,20 @@ export const nightByLabel = (scene, household) => {
   // Missionary, Doggy and Cowgirl: HazePURPLEx, 2026-12-15, "yes fix it").
   const totals = new Map(labels.map((label) => [fold(label), 0]));
   const done = new Set();
-  for (const act of sceneCounts(normalizeScene(scene), { finishes }).acts) {
+  const counted = sceneCounts(normalizeScene(scene), { finishes }).acts;
+  for (const act of counted) {
     const practice = practices.find((entry) => fold(entry.name) === fold(act.name));
     const key = fold(practice?.label || "");
     if (!totals.has(key) || !(act.count > 0)) continue;
     if (practice.finish) totals.set(key, totals.get(key) + act.count);
     else if (!done.has(key)) { done.add(key); totals.set(key, totals.get(key) + 1); }
   }
+  // Finishing inside her is sex, whatever position was or wasn't picked for it: under the label of the Bedroom's first position (as herSpot.js spotPositions has
+  // it), or its Anal where that is what it was and nothing else of theirs is counted.
+  const sex = fold(practices.find((practice) => !practice.finish && !(practice.women > 1) && practice.label)?.label), anal = fold(practices.find((practice) => !practice.finish && fold(practice.name) === "anal")?.label);
+  const finished = (where) => practices.some((practice) => practice.finish && whereOf(practice) === where && counted.some((act) => act.count > 0 && fold(act.name) === fold(practice.name)));
+  if (finished("inside") && totals.get(sex) === 0) totals.set(sex, 1);
+  if (finished("anal") && !totals.get(sex) && !totals.get(anal)) { const key = totals.has(anal) ? anal : sex; if (totals.has(key)) totals.set(key, 1); }
   return labels.map((label) => ({ label, count: totals.get(fold(label)) || 0 }));
 };
 
@@ -623,7 +637,8 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
     ? [...labelled.map((entry) => ({ name: entry.label, count: entry.count })),
       ...[...columns.values()].filter((column) => !practices.some((practice) => fold(practice.counts || practice.name) === fold(column.name) && practice.label))]
     : [...columns.values()];
-  const lines = [`[NIGHT REPORT] ${date || s.started} | ${place || s.place || "where the story was"}`];
+  // (No place given: nothing is said of one. "Where the story was" became how they met on her page.)
+  const lines = [`[NIGHT REPORT] ${[date || s.started, place || s.place].filter(Boolean).join(" | ")}`];
   // (Of several, one who only watched or stopped before anything passed had no such night.)
   for (const name of s.with.filter((who) => tookPart(s, who))) {
     const bride = list(h.brides).some((record) => sameName(record?.name, name));
