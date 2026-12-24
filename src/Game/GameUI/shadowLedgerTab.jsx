@@ -13,6 +13,7 @@ import { Network } from "./pathOrders.jsx";
 import { shadowLedgerOf } from "../../runtime/affairs.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ChildRow, REACH_LABEL } from "./affairsTab.jsx";
+import { RaisedByOthers } from "./hisChildren.jsx";
 import { card as kitCard, faint, soft } from "./window/kit.js";
 
 const TEAL = "#2dd4bf";
@@ -70,6 +71,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
           ))}
         </div>
       )}
+      <RaisedByOthers date={date} fmt={fmt} />
       <div style={{ ...soft, ...faint, marginTop: "0.9rem" }}>The affairs behind it are kept, and edited, on the log in People.</div>
     </div>
   );

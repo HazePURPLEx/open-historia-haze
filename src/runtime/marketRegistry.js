@@ -105,6 +105,9 @@ export const withRegistry = (enterprise, { seed = "", date = "", world = null } 
     if (have.has(legacy.id)) continue;
     r.issuers.push({ ...legacy, location: "London", currency: "GBP", shares: 1000000, float: 1, listed: "", delisted: "", revenue: 0, margin: 0, debt: 0, growth: 0, payout: 0, exposed: false, provenance: "legacy", simulated: true, model: "legacy", aliases: [] });
   }
+  // The firms a scenario names (world.scenarioFirms: { name, sector, price, shares, float, location }): listed from the market's first day and
+  // traded, bought into and taken over as any other. Once each: one he has taken over or broken isn't listed again.
+  for (const firm of list(world?.scenarioFirms)) addIssuer(e, { ...firm, id: "", listed: date, provenance: "scenario" }, { date });
   // A scenario's own firms (its dated quotes): mapped by their own ids, researchable, traded on the scenario's path.
   for (const quote of list(world?.advisorQuotes)) {
     const id = `scenario-${oneLine(quote?.id, 60)}`;

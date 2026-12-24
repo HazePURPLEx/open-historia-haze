@@ -1,0 +1,146 @@
+# The night: the scene screen rebuilt
+
+The owner's go-ahead: HazePURPLEx, 24 Dec 2026, 20:08: "get this feature into ingame … EVERY part covered, it works correctly with other scenes / updating stats etc. Spend time getting it right." Old saves don't matter (20:08): build for new games, but never crash where a record is missing.
+
+The look he played and shaped with Claude A is `/home/claude/bar/screen` (`page.tpl.html`, `close2.js` = the tension bar, `mk.py` shows where the fill bar's code comes from: `../depth/index.html`). Its sums are placeholders: **the sums are below.**
+
+## Lines nobody crosses
+
+- **No picture of the sex, still or moving, and nothing that stands for it.** The pictures are the 24 scenes as they are (kissing, holding, lying close, covers on), matched to positions by `smallScenes.js`. No new ones, no thrusting or rocking, no covers off. No bar slides back and forth: the tension bar only fills, its strings sway.
+- The explicit writing is the AI's, by the Bedroom's own rules. New words of ours on the screen are plain and not explicit.
+- **Adults only, she can always say no.** `sceneGate.js`, `partnerTurn`, `went`, "Stop here", limits: untouched, and they win over every bar. A beat with no sexual contact moves no bar.
+- **Nothing hidden, no penalties, no hidden dice.** Every effect is said on the screen in a line ("Her +14, she loves this pace"). Nothing ever drops or fails as a punishment. The pregnancy number shown is the very number used.
+- No rule or limit he hasn't got here. If something isn't settled below, take the simplest reading, and write it under "Picked" at the end of this file.
+- **Not one more AI request than today,** and a beat's request no longer than today's by more than 200 characters (measure it before and after). No real AI in tests.
+- No matching on words in free text. Practices, powers, bands and labels by their exact names or fields only.
+- Nothing flashes; under three changes a second. No gradients, no purple.
+- Every option on today's screen stays on it.
+
+## How it is kept
+
+As now, **everything is folded from `world.scene.beats`**, so Take that back and Write that again undo exactly their effects. A beat keeps what he set for it, in one new field, `how`:
+
+```js
+beat.how = {
+  closeness: "tease" | "close" | "all",
+  pace: "gentle" | "steady" | "hard" | "rough",
+  position: "Missionary",          // a Bedroom practice by name, or ""
+  where: "inside" | "anal" | "swallowed" | "elsewhere" | "",   // only in a beat he finishes in
+  whom: "Nadia",                   // who he is with (several women), else the only one
+  held: true | absent,             // he held back
+  gift: "Black lace set" | absent, // brought out in this beat
+}
+```
+
+The scene keeps the last of them as its settings (`scene.closeness`, `scene.pace`, `scene.position`), so leaving and coming back changes nothing. Between nights, one record on the world, written as the scene ends and undone with it:
+
+```js
+world.sceneKeeps = {
+  him: { load: 0..120, most: 100.., date },
+  women: { [name]: { fill: 0..100, after: "guilty"|"glowing"|"hooked"|"", known: { pace: true, closeness: true }, nights: n, date } },
+}
+```
+
+## The one engine: `src/runtime/sceneNight.js` (pure, bare node)
+
+```js
+nightOf(world, scene, { date }) => Night | null      // as it stands after its last beat; what the screen draws
+nightAhead(world, scene, { asked, how, date }) => Ahead   // before a beat is written: what it reaches, who peaks, the line for the AI
+withNight(beat, ahead, { world, scene, how }) => beat     // the answer held to it (takes the place of withBarsPushed)
+nightKeeps(world, scene, { date }) => world               // at the end: sceneKeeps, and what each night record needs
+riskOf(world, name, date, fill) => { pct, why }           // the same sum expecting.js uses
+```
+
+`Night`:
+
+```js
+{
+  step: "mood"|"close"|"together"|"peak"|"after",
+  him: { at: 0..100, finishes: n, sensitive: bool },
+  women: [{ name, at: 0..100, finishes: n, sensitive: bool, part }],
+  tension: { at: 0..100, why: ["She's married", "The first time with her"] },
+  closeness, pace, position,                         // what is set now
+  comfort: { at: 0..100, past: bool },               // at the same scale as closeness: tease 30, close 62, all 95
+  spot: { position: "" | name, closeness: "" | word, found: bool, on: bool, tried: n, of: n },
+  creamer: { on: bool, at: 0..100, stage: "" | "Wet" | "Soaked" | "Creamy" | "Everywhere" },
+  load: { at: 0..120, empty: bool, rounds: n },      // percent of the most he can hold; rounds: his stage's
+  fill: { [name]: { at: 0..100, risk: 0..100, why: "" | "condom" | "pill" | "never" | "carrying" } },
+  swallowed: { [name]: 0..100 }, anal: { [name]: 0..100 },   // 0: not shown
+  tags: ["He's sensitive", …], last: { her: +14, him: +11, line: "Her +14, she loves this pace. Him +11." },
+}
+```
+
+## The sums (every number a starting point, in one table at the top of the file)
+
+**A press** is a beat with sexual contact. Him and her:
+
+- `him += 100 / lasts × closeness(.65, .9, 1.15) × pace(.6, 1, 1.3, 1.6) × (1 + .35 × tension) × position(favours him 1.15, both 1, her .9) × The Grip on 1.15 × friction × his drive(.8, .9, 1, 1.15)`
+- `lasts`, in presses at a steady pace, by how attractive she is and his stage (first, second, third, later); between rows by straight line, unrated as 5:
+
+  | | first | second | third | later |
+  | --- | --- | --- | --- | --- |
+  | 5 or less | 6 | 7 | 8 | 9 |
+  | 7 | 3 | 5 | 7 | 9 |
+  | 9 | 2 | 4 | 6 | 8 |
+  | 10 | 2 | 3 | 5 | 8 |
+
+  In his first stage an older woman counts 2 more (10 at most). Each round after the first lasts a quarter longer. **He always gets at least two presses in a round.** A band's old pull on him (virgin 1.3, tight 1.25, accommodating .9) stays.
+- `her += base × closeness(.7, 1, 1.15) × pace × (1 + .35 × tension) × her attraction to him(.8 + .04 × score) × liked position 1.2 × her spot 1.5 × her favourite pace 1.35 × The Creamer's stage(1, 1.06, 1.12, 1.18, 1.24) × he has finished inside her 1.2 × sensitive 1.25 × older 0.8 until her first × friction × her drive`. Tune `base` by playing hundreds of nights in bare node: with ordinary play she finishes about as often as he does up to one and a half times, her first somewhere around her fourth to eighth press; a night on autopilot (All in, Rough, no changes) must come out clearly worse for her than one that finds what she loves.
+- Going further is quicker for both. **Past her comfort is allowed** and says so. Comfort starts where `takesOf` puts it and climbs 6 a press; what lasts is `sceneEase.js`, as now.
+- **What she loves** (a pace, a closeness) is hers for good, from her name as `herSpot.js` does it, and shown once it has been tried. The two spots are one: her position (`herSpot.js`) **at** her closeness.
+- **Friction:** each press in the same position, closeness and pace adds .05 to both, .25 at most. Holding back at the edge doubles it. Changing any of the three lets it go: her bar gets it at once as a push (friction × 40), and it says so.
+- **At 100 he stops there: the peak.** Two choices, Hold back or Let go, and Let go asks where, by the Bedroom's finishes. The AI is told he is on the edge, not that he finishes, until he lets go. His own typed words may do it too (`came`): then where is the finish it named, else inside her where the position is one of sex, else elsewhere.
+- **At 100 she finishes** in that beat, as now, and starts again at 15 with two beats of being very sensitive. Both in one beat is a moment of its own: say so, and keep it as one.
+- Hold back: his bar to 72, then 79, 86, 92; load +4, tension +.05.
+
+**Tension**, 0 to 1. It starts from what is so, each with its reason shown: a boyfriend .10, engaged .18, married .25 (the lover's record: `partnerRole`; other partners .10); he suspects .08; days apart .02 each to .12; the first time with her .15; her first time with him behind her partner's back .08; his tattoo on her .08, half as much again where she is with someone else; the openers "Keep it down", "In the back of the car", "A dare", "Against the door" .06; how last time left her (glowing .05, hooked .10, guilty .10). A press adds .04, .07, .10, .14 by pace. Bringing out lingerie or anything he gave her: .12 the first time, .05 after. A Mirror's move .08. **When he finishes it falls to a third.**
+
+**The Creamer** (the power, if he has it and it isn't Off): `+5, 8, 11, 14` by pace a press, half of it on Low. Stages from 0, 22, 50, 78. Each makes going further easier (comfort +4 a stage), her climb quicker (above), and is told to the AI in one word.
+
+**His load:** full after two days, 110 after four, 120 after six; between, by straight line. A finish takes `100 / his stage's rounds` (household tiers: 3, 4, 6…; no limit: a sixth). Empty, the night goes on: he can still finish, and nothing is added anywhere. **The night no longer ends by itself at the limit.** Each night he empties it, he holds 5 more for good (200 at most), which is what a finish's size is measured by.
+
+**Her fill bar:** goes up only by what left his in a finish inside her. Condom: he finishes, it stays empty, and it says why. Pill: fills, risk 0. Drains by half each night after. Swallowed and anal have small bars of their own, shown once above 0, nothing to do with a child. With several women each has hers.
+
+**A child:** `risk = min(.5, the day's chance (expecting.js) × (.35 + 1.45 × fill/100))`, 0 at an empty bar. Shown beside the bar as it moves, and exactly what is rolled for that night. His setting for new pregnancies stays his: where it is Never the number is 0 and it says so. Nights with no fill (time skips) are as today.
+
+**Positions** favour him, her or both: a field on the practice (`favours`), with starting ones for the names we know, his to change in the Bedroom.
+
+**After a night with someone taken:** hooked where she finished twice or more and is drawn to him (7 or more); glowing where she finished; guilty where she didn't. Shown at the end with its reason, kept for next time (tension above; hooked starts her bar at 15 and she may text first; guilty: she wants to talk first, which is a turn of hers, not a loss).
+
+**Her attraction to him** moves after a night by what happened, half a point at most, shown.
+
+## From his plan, gone over line by line (24 Dec 20:15; these were missing above)
+
+- **A 10/10:** his bar jumps the moment they are together: it starts that round at 5, at 15 for 9 or more, at 25 for 10. After Virgin Phase half of that.
+- **The first time he lasts with a 10/10** (five presses or more in a first round) is a moment the game marks and she remembers. In his first stage, finishing early is told in her own way, kind, flattered or teasing: part of the story, never a failure.
+- **Older women** lead more (her turn comes oftener), and a night with one counts as two towards his next stage. Older: ten years or more older than he is by their recorded births; no births recorded, the band "mature".
+- **Ready again:** his score for her 9 or more, he is sensitive for one beat and not two. Her attraction to him sets how often she makes the first move and how soon she is ready again, as `sceneDrive.js` has it.
+- **Piercings she has** (his ledger, status done; by the kind's exact words in the ledger): the tongue quickens his bar by 1.2 where her mouth is on him; nipples and clit hood hers by 1.15 in the positions where `sceneLedger.js` already has them felt. Said in the line.
+- **Things he gave her:** the first time out tension +.12, after that +.05; and her bar +10 at once. (We have no way of telling lace from a toy without reading words, so they do the same.)
+- **How full he is when he lets go** is told to the AI in one word (light, usual, a lot, more than usual), so the writing matches the bar.
+- **A shower together:** a choice after a finish. It clears the tags and her being sensitive; the bars stay as they are.
+- **Both scores are shown side by side:** his for her and hers for him.
+- **The voices** say what is on the screen, argue with each other, and hint at what she loves when it isn't found yet; a taken woman's compares him with her partner. All in the two short lines of the same answer.
+- **Boyfriend, engaged, married:** `partnerRole` is free text, so it isn't read for this. The lover's record gets a small field of its own (`tie`: dating, engaged, married), filed with it from now on and his to change on her page; empty counts as dating.
+- **His own words on the way:** the bar for his load and hers show as in the picture he approved; no hearts beating, no waves, no sparks, no drips, no outline of a body (he turned each of them down).
+
+Standing rules of his that hold here too: nothing he didn't ask for; no rule or limit added without telling him; what he writes in the box happens as written, unless she says no; the game doesn't judge what he wants by the words in it (B-42: buttons send exact commands, the answer says what happened); English only; the game's presets stay his to see and change in the Bedroom.
+
+## Who has which files
+
+| | | |
+| --- | --- | --- |
+| **1 Engine** | `night/engine` | `sceneNight.js` (new), `sceneBars.js`, `sizeImpact.js`, `sceneEase.js`, `herSpot.js`, `bedroom.js` (favours), their tests, the thousand nights |
+| **2 Story and records** | `night/story` | `gameplay.js` and `gameplaySchemas.js` and `gameplayPrompts.js` (scene parts only), `scene.js`, `sceneDrive.js`, `expecting*.js`, `reachedHer.js`, `sceneRecap.js`, `sceneNights.js` |
+| **3 Screen** | `night/screen` | `GameUI/scene*.jsx`, new `GameUI/night/*`, `smallScenes.js`, catalog strings for them, the update notice, START-HERE |
+| **4 The rest of the game** | `night/links` | every other place that reads a night (People, her page, log, bests, phone, affairs, calendar, skips, Advisor card, Undo, exports), and playing whole nights in the real game |
+
+Another's file: don't touch it; write what you need from them at the end of this file under "Asked for", and tell Claude A in your hand-back. Claude A joins the branches into `night/all`.
+
+## Picked
+
+(add here: what wasn't settled, and what was chosen)
+
+## Asked for
+
+(what one agent needs from another: who asks, whom, what)
