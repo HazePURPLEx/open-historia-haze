@@ -182,7 +182,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           <Row label="Kept quiet by">{record?.secret ? record.cover : ""}</Row>
           <Row label="Suspicion">{record?.secret && record.suspicion ? `${record.suspicion} of 100` : ""}</Row>
           <Row label="Found out">{record?.foundOut ? [day(record.foundOut), record.foundBy].filter(Boolean).join(": ") : ""}</Row>
-          <Row label="Last seen or heard from">{one.seen ? day(one.seen) : ""}</Row>
+          <Row label="Last seen or heard from">{one.seen && !unmet ? day(one.seen) : ""}</Row>
           <Row label="On your phone">{[lists.texts ? `${lists.texts} text${lists.texts === 1 ? "" : "s"}` : "", contact?.number ? "Has your number" : ""].filter(Boolean).join(" · ")}</Row>
           {!locked && alive && (!unmet || contact?.card) && <div className="pol-line"><span>Your black card</span><button type="button" className="oh-win-quiet" disabled={busy} onClick={() => home((h) => withRecord(h, "contacts", { ...(contact || { name }), card: !contact?.card }))}>{contact?.card ? "Take it back" : "Give them one"}</button></div>}
         </Card>

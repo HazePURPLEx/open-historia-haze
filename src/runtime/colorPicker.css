@@ -5,7 +5,7 @@
   border:1px solid var(--oh-ui-line, rgba(255,255,255,.2));
   border-radius:5px; background:var(--oh-ui-surface,#232327); cursor:pointer;
 }
-.oh-color-trigger-swatch { display:block; flex:1; min-width:0; min-height:0; border:1px solid rgba(128,128,128,.45); border-radius:3px; }
+.oh-color-trigger-swatch { align-self:stretch; display:block; flex:1; min-width:0; min-height:0; border:1px solid rgba(128,128,128,.45); border-radius:3px; }
 .oh-color-trigger:disabled { opacity:.5; cursor:not-allowed; }
 .oh-color-trigger:focus-visible,.oh-color-dialog :focus-visible { outline:2px solid var(--oh-ui-accent,#85cbe6); outline-offset:2px; }
 dialog.oh-color-dialog {

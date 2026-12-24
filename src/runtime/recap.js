@@ -9,7 +9,7 @@
 // Pure, and runs in bare node.
 import { normalizeCharacter } from "./character.js";
 import { businessRecap } from "./recapBusiness.js";
-import { normalizeCircle } from "./circle.js";
+import { neverMet, normalizeCircle } from "./circle.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
@@ -88,8 +88,10 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, from = "", 
     : null;
 
   // The people whose lives touched his: those of his circle whose record changed, and those he made plans with.
-  const circleBefore = new Map(normalizeCircle(before?.circle).people.map((person) => [person.name, JSON.stringify(person)]));
-  const touched = normalizeCircle(after?.circle).people.filter((person) => circleBefore.get(person.name) !== JSON.stringify(person)).map((person) => person.name);
+  // (Not one he has never met who only got on with her own life: the Mirrors' weeks, mirrors.js, stood in every skip of a new game.)
+  const record = (person) => JSON.stringify(person.group === "people" && neverMet(person) ? { ...person, deeds: null, lastSeen: "" } : person);
+  const circleBefore = new Map(normalizeCircle(before?.circle).people.map((person) => [person.name, person]));
+  const touched = normalizeCircle(after?.circle).people.filter((person) => { const had = circleBefore.get(person.name); return !had || (JSON.stringify(had) !== JSON.stringify(person) && record(had) !== record(person)); }).map((person) => person.name);
   const withPlans = plans.filter((plan) => plan.status === "done").flatMap((plan) => plan.with.split(/\s*(?:,|&|\band\b)\s*/i)).map((name) => oneLine(name, 80));
   const people = [...new Set([...touched, ...withPlans].filter(Boolean))].slice(0, 12);
 

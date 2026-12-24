@@ -13,7 +13,7 @@ const FEW = 20;
 export const Said = ({ row }) => {
   const name = row.to ? <Link to={row.to}>{row.what}</Link> : <b data-no-translate>{row.what}</b>, more = row.more ? <span data-no-translate>{`, ${row.more}`}</span> : null;
   switch (row.kind) {
-    case "vote": return <>{name}{row.more ? <> <span>in</span> <span data-no-translate>{row.more}</span></> : null} <span>{row.stands ? "is voted on. You're standing." : "is voted on."}</span></>;
+    case "vote": return <>{name}{row.more ? <> <span>in</span> <span data-no-translate>{row.more}</span></> : null} {row.won ? <><span>was counted today:</span> <b data-no-translate>{row.won}</b></> : <span>{row.stands ? "is voted on. You're standing." : "is voted on."}</span>}</>;
     case "plan": return <><PlanName what={row.what} who={row.with} />{more}</>;
     case "away": return <><span>Away:</span> {name}{row.until ? <> <span>until</span> <span data-no-translate>{formatGameDateReadable(row.until, "D MMM")}</span></> : null}</>;
     case "birthday": return <>{name} <span>{row.more ? `turns ${row.more}.` : "has a birthday."}</span></>;

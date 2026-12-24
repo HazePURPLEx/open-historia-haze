@@ -89,3 +89,10 @@ test("his businesses, his press and what waits for him, off the two worlds", () 
   assert.deepEqual(recapFor(withRecap({}, { from: "2016-01-01", to: "2016-02-01", days: 31, business }), "2016-01-01", "2016-02-01").business, business, "kept as it is");
   assert.equal(buildRecap({ before: was, after: was, from: "2016-01-01", to: "2016-02-01" }), null, "nothing moved, nothing told");
 });
+
+test("somebody he has never met, who only got on with her own life, isn't one whose life touched his", () => {
+  const card = (name, more = {}) => ({ name, group: "people", role: "Head of MI5", ...more }), deed = { deeds: [{ date: "2016-01-08", text: "Briefed the Prime Minister" }], lastSeen: "2016-01-08" };
+  const was = { circle: { people: [card("Valeria"), card("Nell", { met: "At his table" }), card("Tom", { group: "friend" }), card("Harriet")] } };
+  const now = { circle: { people: [card("Valeria", deed), card("Nell", { met: "At his table", ...deed }), card("Tom", { group: "friend", ...deed }), card("Harriet", { ...deed, feels: "curious about him" }), card("New Face")] } };
+  assert.deepEqual(buildRecap({ before: was, after: now, from: "2016-01-01", to: "2016-01-08" }).people.sort(), ["Harriet", "Nell", "New Face", "Tom"]);
+});

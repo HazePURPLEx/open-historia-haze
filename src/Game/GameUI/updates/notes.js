@@ -145,6 +145,21 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Found by playing the built game through on a PC (docs/integration/played-on-a-pc/README.md).
+  {
+    id: "2026-12-played-on-a-pc",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Put right by playing it",
+      items: [
+        "Watching a vote counted, both sides' numbers show beside a country's card.",
+        "With the events and your Advisor both open, the map's buttons use the room there is, and none covers another.",
+        "Your week lists only people whose lives touched yours, not somebody you have never met.",
+        "A vote counted today says so under Coming up, and who won.",
+      ],
+    }],
+  },
   // The Advisor's Action cards, a skip that fails, the Events panel's notes, a country's numbers (docs/integration/plain-words/README.md).
   {
     id: "2026-12-plain-words",

@@ -4500,7 +4500,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                       ))}
                     </select>
                     <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.7rem", marginTop: "0.35rem", lineHeight: 1.4 }}>
-                      Display only · fixed 2026 reference rates. The simulation keeps USD accounting; you can change this later.
+                      Only how it is shown, at fixed 2026 rates. You can change it later.
                     </div>
                   </div>
                 )}

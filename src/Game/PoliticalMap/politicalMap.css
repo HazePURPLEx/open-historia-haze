@@ -29,7 +29,9 @@
 .oh-flat-key span i { border-radius: 0; height: 10px; margin-right: -8px; width: 26px; }
 .oh-flat-key span i:last-child { margin-right: 0; }
 .oh-flat-top .oh-flat-watch { border-color: var(--you); max-width: min(100%, 34rem); overflow: hidden; pointer-events: auto; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-@media (min-width: 761px) { .oh-flat-player { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); left: calc(15.4rem + env(safe-area-inset-left, 0px)); position: fixed; } }
+@media (min-width: 761px) { .oh-flat-player { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); left: calc(15.4rem + env(safe-area-inset-left, 0px)); position: fixed; }
+  /* (As wide as the card at the right leaves it: 5.25rem and its 23.2rem.) */
+  .oh-flat[data-card] .oh-flat-player { max-width: max(15rem, calc(100vw - 44.6rem - var(--oh-right-drawer-safe-offset, 0px))); } }
 .oh-flat-player { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-sizing: border-box; display: grid; gap: 8px; max-width: 100%; padding: 10px 12px; pointer-events: auto; width: 29rem; }
 .oh-flat-player-row { align-items: center; display: flex; gap: 8px; }
 .oh-flat-player-row input { accent-color: var(--you); cursor: pointer; flex: 1; height: 44px; margin: 0; min-width: 4rem; }
@@ -88,8 +90,14 @@
 /* Beside the Events panel (eventsWorkspace.css has its width). */
 .oh-flat[data-events] { --beside: calc(clamp(27rem, 34vw, 37.5rem) + .75rem); }
 .oh-flat[data-events] .oh-flat-top { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 28rem - var(--beside) - var(--oh-right-drawer-safe-offset, 0px)); }
+/* (With no card at the right, all the room there is. And where the switch between the maps stands over the bar, the buttons go above it, and the card ends there.) */
+@media (min-width: 761px) {
+  .oh-flat[data-events]:not([data-card]) .oh-flat-top { max-width: calc(100vw - 1.75rem - var(--beside) - var(--oh-right-drawer-safe-offset, 0px)); }
+  body:has([data-oh-map-switch=over]) .oh-flat-card { max-height: calc(100vh - 4.6rem - 7.8rem); }
+  body:has([data-oh-map-switch=over]) .oh-flat[data-events]:not(:has(.oh-flat-player)) .oh-flat-zoom { bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); }
+}
 .oh-flat[data-events] .oh-flat-zoom { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); }
-.oh-flat[data-events] .oh-flat-player { bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 27rem - var(--beside)); }
+.oh-flat[data-events] .oh-flat-player, .oh-flat[data-events][data-card] .oh-flat-player { bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); max-width: max(15rem, calc(100vw - 30rem - var(--beside) - var(--oh-right-drawer-safe-offset, 0px))); }
 .oh-flat[data-events] .oh-flat-said { bottom: calc(16rem + env(safe-area-inset-bottom, 0px)); left: calc(15rem + var(--beside)); }
 
 @media (max-width: 760px) {
