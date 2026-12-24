@@ -67,7 +67,8 @@ const PinButton = ({ label, onClick }) => (
 const PLACE_PARTS = [["plan", "Where you're meeting people"], ["home", "Home"], ["property", "Your properties"], ["business", "Your businesses"], ["regular", "Your regular places"]];
 export const MapsApp = ({ home, today, places, onHome, onShow }) => {
   const near = text(today) || text(home);
-  const show = (name, at = near, province = "") => { showPlaceOnMap(name, at, province); onShow?.(); };
+  // (The phone is put away first: a province's card closes whatever covers a small screen, and putting it away after that opened it again.)
+  const show = (name, at = near, province = "") => { onShow?.(); showPlaceOnMap(name, at, province); };
   return (
     <>
       <AppBar title="Maps" onHome={onHome} />
