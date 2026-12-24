@@ -1,0 +1,142 @@
+/*! Open Historia — where the planets are, and how long it takes to reach them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "true to physics as known … true to the date in the game, told simply" (the space job, 2026-12-24). Each planet goes round the Sun
+// on its own real ellipse, so on any day of the game it stands where it really stood that day (JPL's "Approximate Positions of the
+// Planets", 1800 to 2050; a degree or so past it), and a journey is worked out from that:
+//
+//   rocket    the slow road, half an ellipse from one planet's path to the other's (Hohmann's): it can only set off when the other
+//             planet will be there to meet it, so there is a window, and the next one may be two years away
+//   ion       a weak push that never stops: any day, no quicker to a near planet and much quicker to a far one; not for people
+//   nuclear   the same road as a rocket taken faster: about two thirds of the time, and the window stays open longer
+//   fusion    straight there, speeding up to half way and slowing down from it: any day, weeks and not years
+//
+// All flat (a planet's tilt is a few degrees, and changes a journey by a day or two). Pure, and no chance in it. Days are game dates.
+import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
+
+const DEG = Math.PI / 180, TURN = Math.PI * 2;
+export const AU_KM = 149597870.7;
+const YEAR = 365.25;
+// a (AU), e, mean longitude and longitude of perihelion at J2000 (degrees), and the mean longitude's rate (degrees a century).
+const PATHS = Object.freeze({
+  mercury: [0.38709927, 0.20563593, 252.2503235, 77.45779628, 149472.67411175],
+  venus: [0.72333566, 0.00677672, 181.9790995, 131.60246718, 58517.81538729],
+  earth: [1.00000261, 0.01671123, 100.46457166, 102.93768193, 35999.37244981],
+  mars: [1.52371034, 0.0933941, -4.55343205, -23.94362959, 19140.30268499],
+  ceres: [2.766, 0.0785, 160.7, 153.9, 7819.9],
+  jupiter: [5.202887, 0.04838624, 34.39644051, 14.72847983, 3034.74612775],
+  saturn: [9.53667594, 0.05386179, 49.95424423, 92.59887831, 1222.49362201],
+  uranus: [19.18916464, 0.04725744, 313.23810451, 170.9542763, 428.48202785],
+  neptune: [30.06992276, 0.00859048, -55.12002969, 44.96476227, 218.45945325],
+  pluto: [39.48211675, 0.2488273, 238.92903833, 224.06891629, 145.20780515],
+});
+export const PLANET_KEYS = Object.freeze(Object.keys(PATHS));
+export const pathOf = (key) => (PATHS[key] ? { a: PATHS[key][0], e: PATHS[key][1], peri: PATHS[key][3] * DEG } : null);
+
+const wrap = (angle) => ((((angle + Math.PI) % TURN) + TURN) % TURN) - Math.PI;
+// Kepler's equation: the angle of the ellipse for how much of its year has gone.
+const eccentric = (mean, e) => { let at = mean + e * Math.sin(mean); for (let turn = 0; turn < 8; turn += 1) at -= (at - e * Math.sin(at) - mean) / (1 - e * Math.cos(at)); return at; };
+const daysOf = (date) => { const days = diffGameDays("2000-01-01", date); return days === null || !Number.isFinite(days) ? 0 : days - 0.5; };
+
+// Where a planet is, `days` after J2000: { r (AU), angle, x, y }, seen from the Sun's north, the angle going up as it goes round.
+const placeAt = (key, days) => {
+  const [a, e, long, peri, rate] = PATHS[key];
+  const mean = wrap((long + (rate * days) / 36525 - peri) * DEG), at = eccentric(mean, e);
+  const x = a * (Math.cos(at) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(at), r = Math.hypot(x, y), angle = wrap(Math.atan2(y, x) + peri * DEG);
+  return { r, angle, x: r * Math.cos(angle), y: r * Math.sin(angle) };
+};
+export const planetAt = (key, date) => (PATHS[key] ? placeAt(key, daysOf(date)) : null);
+export const kmBetween = (a, b, date) => { const p = planetAt(a, date), q = planetAt(b, date); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) * AU_KM : null; };
+
+// --- The engines --------------------------------------------------------------------------------------------------------------------
+export const ENGINES = Object.freeze({
+  rocket: { label: "Rocket", window: 15, share: 1, crew: true, says: "The slow road. It has to leave when the planets line up." },
+  ion: { label: "Ion engine", push: 0.0009, top: 45, longer: 1.45, crew: false, says: "A weak push that never stops. It can leave any day, and carries no people." },
+  nuclear: { label: "Nuclear engine", window: 45, share: 0.64, crew: true, says: "About two thirds of the time, and it can leave for longer." },
+  fusion: { label: "Fusion engine", push: 0.05, top: 900, longer: 1, crew: true, says: "Straight there, any day, in weeks and months." },
+});
+export const ENGINE_KEYS = Object.freeze(["rocket", "ion", "nuclear", "fusion"]);
+// How many days to the Moon, 384,400 km away: three, as it took in 1969. (An ion engine takes most of a year to spiral out to it.)
+const TO_MOON = Object.freeze({ rocket: 3, ion: 210, nuclear: 2, fusion: 1 });
+
+// Half an ellipse between two paths, in days.
+const halfWay = (r1, r2) => (((r1 + r2) / 2) ** 1.5 * YEAR) / 2;
+// The slow road from `from` to `to`, set off on a day: how long, and by how far the other planet would miss the meeting.
+const road = (from, to, day) => {
+  const start = placeAt(from, day);
+  let days = halfWay(start.r, PATHS[to][0]);
+  for (let turn = 0; turn < 4; turn += 1) days = halfWay(start.r, placeAt(to, day + days).r);
+  return { days, miss: wrap(placeAt(to, day + days).angle - start.angle - Math.PI) };
+};
+// Speeding up to half way (or to its top speed) and slowing down from there, in days.
+const pushing = (km, { push, top, longer }) => {
+  const m = km * 1000 * longer, v = top * 1000, reach = (v * v) / push;
+  return (m <= reach ? 2 * Math.sqrt(m / push) : (2 * v) / push + (m - reach) / v) / 86400;
+};
+const memo = new Map();
+const kept = (key, make) => { if (memo.has(key)) return memo.get(key); if (memo.size > 600) memo.clear(); const made = make(); memo.set(key, made); return made; };
+
+// The next day the planets line up for the slow road, on or after `date` (the middle of the window; one just past counts while it is open).
+export const nextLining = (from, to, date, open = 0) => kept(`${from}>${to}@${date}:${open}`, () => {
+  const first = daysOf(date) - open;
+  let was = road(from, to, first).miss;
+  // (No two planets keep each other waiting longer than Mars does the Earth, 780 days; Mercury's odd ellipse is why it looks a day at a time.)
+  for (let day = 1; day <= 1000; day += 1) {
+    const now = road(from, to, first + day).miss;
+    if (was !== 0 && was * now <= 0 && Math.abs(was - now) < 1) return addGameDays(date, day - open - (Math.abs(was) < Math.abs(now) ? 1 : 0));
+    was = now;
+  }
+  return "";
+});
+
+// A journey from one place to another with an engine, for whoever is ready on `date`:
+//   { leaves, arrives, days, window: { from, to } | null, now }     `now`: it can set off that very day.
+// Places are the planets, "moon", and "orbit" (round the Earth, reached the day it goes up). null where the engine can't take it there.
+export const journeyOf = (from, to, engine, date) => {
+  const kind = ENGINES[engine];
+  if (!kind || !isGameDate(date) || from === to) return null;
+  const near = new Set([from, to]);
+  if (near.has("orbit") || near.has("moon")) {
+    const other = from === "orbit" || from === "moon" ? to : from;
+    if (!["earth", "orbit", "moon"].includes(other)) return null;
+    const days = near.has("moon") ? TO_MOON[engine] : 0;
+    return { leaves: date, arrives: addGameDays(date, days), days, window: null, now: true };
+  }
+  if (!PATHS[from] || !PATHS[to]) return null;
+  return kept(`${from}>${to}:${engine}@${date}`, () => {
+    if (kind.push) {
+      const day = daysOf(date), start = placeAt(from, day);
+      let days = pushing(Math.hypot(start.x - placeAt(to, day).x, start.y - placeAt(to, day).y) * AU_KM, kind);
+      // (It is sent to where the planet will be.)
+      for (let turn = 0; turn < 12; turn += 1) { const end = placeAt(to, day + days); days = (days + pushing(Math.hypot(start.x - end.x, start.y - end.y) * AU_KM, kind)) / 2; }
+      const whole = Math.max(1, Math.round(days));
+      return { leaves: date, arrives: addGameDays(date, whole), days: whole, window: null, now: true };
+    }
+    const middle = nextLining(from, to, date, kind.window);
+    if (!middle) return null;
+    const window = { from: addGameDays(middle, -kind.window), to: addGameDays(middle, kind.window) }, early = diffGameDays(date, window.from);
+    const leaves = early > 0 ? window.from : date, days = Math.max(1, Math.round(road(from, to, daysOf(leaves)).days * kind.share));
+    return { leaves, arrives: addGameDays(leaves, days), days, window, now: early <= 0 };
+  });
+};
+
+// --- A ship on its way ---------------------------------------------------------------------------------------------------------------
+// Where it is on a day (which may have a part of one in it): { x, y, share } in AU from the Sun. From where one planet was the day it left to where
+// the other is the day it comes, whatever road it takes: half an ellipse for a rocket, nearly a straight line for a fusion engine.
+export const shipAt = ({ from, to, engine, leaves, arrives }, date, part = 0) => {
+  if (!PATHS[from] || !PATHS[to]) return null;
+  const whole = Math.max(1, diffGameDays(leaves, arrives)), share = Math.min(1, Math.max(0, (diffGameDays(leaves, date) + part) / whole));
+  const start = planetAt(from, leaves), end = planetAt(to, arrives);
+  if (engine === "fusion") {
+    const along = share < 0.5 ? 2 * share * share : 1 - 2 * (1 - share) ** 2;
+    return { x: start.x + (end.x - start.x) * along, y: start.y + (end.y - start.y) * along, share };
+  }
+  let sweep = wrap(end.angle - start.angle);
+  if (sweep < 0.35) sweep += TURN; // (Round the Sun the way the planets go.)
+  if (engine === "ion") { const along = share < 0.5 ? 2 * share * share : 1 - 2 * (1 - share) ** 2, r = start.r + (end.r - start.r) * along, angle = start.angle + sweep * share; return { x: r * Math.cos(angle), y: r * Math.sin(angle), share }; }
+  // The ellipse that touches both paths, nearest the Sun at the inner one.
+  const out = end.r > start.r, near = Math.min(start.r, end.r), far = Math.max(start.r, end.r), e = (far - near) / (far + near), a = (far + near) / 2;
+  const at = eccentric(Math.PI * (out ? share : 1 - share), e), r = a * (1 - e * Math.cos(at)), gone = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(at / 2), Math.sqrt(1 - e) * Math.cos(at / 2));
+  const angle = start.angle + sweep * ((out ? gone : Math.PI - gone) / Math.PI);
+  return { x: r * Math.cos(angle), y: r * Math.sin(angle), share };
+};
+// Its whole road, as points to draw a line through.
+export const roadOf = (trip, steps = 60) => { const whole = Math.max(1, diffGameDays(trip.leaves, trip.arrives)); return Array.from({ length: steps + 1 }, (_, at) => shipAt(trip, trip.leaves, (whole * at) / steps)); };

@@ -17,6 +17,9 @@
 // thing more, by their exact names (OWN). Only good comes of any of it: nothing here is ever a cost or a penalty.
 // The game does every sum; nothing of it is told to the AI but what he has discovered, as before. Pure: reads the save as it is.
 
+import { spaceAtWork } from "./space/atWork.js";
+import { spaceTechNamed } from "./space/places.js";
+
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
 const two = (value) => Math.round(value * 100) / 100;
@@ -66,15 +69,17 @@ export const techAtWork = (world, { date = "" } = {}) => {
     for (const [key, value] of Object.entries(OWN[fold(one.name)] || {})) more[key] = (more[key] || 0) + value;
   }
   const points = Object.fromEntries(Object.entries(tiers).map(([key, all]) => [key, pointsFrom(all)])), p = points, extra = (key) => more[key] || 0;
+  // What his satellites and his laboratories off the Earth add (space/atWork.js); nothing where he has none.
+  const up = (world?.person && typeof world.person === "object" && spaceAtWork(world, date, { better: foundIn(science, date).some((one) => fold(one.name) === "small satellites") })) || { growth: 0, costs: 0, soldiers: 0, learning: 0 };
   return {
     points,
     healing: two(1 + p.body * 0.04 + extra("healing")), training: two(1 + p.body * 0.03 + extra("training")),
-    learning: two(1 + p.mind * 0.02), social: two(1 + p.social * 0.03 + extra("social")),
-    companies: { costs: two(Math.max(0.6, 1 - p.money * 0.01 - extra("costs"))), growth: two(1 + p.money * 0.015 + extra("growth")) },
+    learning: two(1 + p.mind * 0.02 + up.learning), social: two(1 + p.social * 0.03 + extra("social")),
+    companies: { costs: two(Math.max(0.6, 1 - p.money * 0.01 - extra("costs") - up.costs)), growth: two(1 + p.money * 0.015 + extra("growth") + up.growth) },
     making: { capacity: two(1 + p.craft * 0.02 + extra("making")), cost: two(Math.max(0.6, 1 - p.craft * 0.008)) },
     workshop: two(1 + p.craft * 0.04 + extra("workshop")),
     hidden: two(1 + p.shadow * 0.04 + extra("hidden")),
-    soldiers: two(1 + p.vault * 0.02 + extra("soldiers")), holding: two(1 + p.vault * 0.02 + extra("holding")), robots: two(1 + p.craft * 0.015 + extra("robots")),
+    soldiers: two(1 + p.vault * 0.02 + extra("soldiers") + up.soldiers), holding: two(1 + p.vault * 0.02 + extra("holding") + up.soldiers), robots: two(1 + p.craft * 0.015 + extra("robots")),
   };
 };
 export const techCounts = (world) => Object.values(techAtWork(world).points).some(Boolean);
@@ -129,5 +134,5 @@ export const techTold = (world) => {
 // What one technology would add, or has: its field's own work, and anything it does besides.
 export const techDoes = (science, tech) => {
   const field = list(science?.settings?.fields).find((entry) => fold(entry?.name) === fold(tech?.field)) || { name: tech?.field }, own = Object.entries(OWN[fold(tech?.name)] || {}).map(([key, value]) => OWN_WORDS[key](value));
-  return { works: worksOf(field), label: WORKS[worksOf(field)].label, does: WORKS[worksOf(field)].does, own };
+  return { works: worksOf(field), label: WORKS[worksOf(field)].label, does: WORKS[worksOf(field)].does, own, ...(spaceTechNamed(tech?.name) ? { opens: spaceTechNamed(tech.name).opens } : {}) };
 };
