@@ -28,7 +28,7 @@ test("starting a business, and what a company is doing, needs and is run by", as
   // The parts of a company's page, and the market's (business/BusinessPages.jsx).
   const render = ({ locked = false, cashDeltaOf, fmt = String } = {}) => {
     const summary = companySummary(fixture.world, "A", name, { cashDeltaOf });
-    return renderToStaticMarkup(h("div", null, h(StartForm, { world: fixture.world, game, locked, desk, onDone: () => {} }), h(CompanyDecisions, { summary, off: locked, desk, player: "A", date: game.gameDate, name }),
+    return renderToStaticMarkup(h("div", null, h(StartForm, { world: fixture.world, game, locked, desk, fmt, onDone: () => {} }), h(CompanyDecisions, { summary, off: locked, desk, player: "A", date: game.gameDate, name }),
       h(CompanyPeriod, { summary, fmt }), h(CompanyPolicy, { world: fixture.world, summary, name, player: "A", locked, desk, fmt }), h(MarketSearch, { world: fixture.world, game, locked, desk, fmt })));
   };
   const summary = companySummary(fixture.world, "A", name);
