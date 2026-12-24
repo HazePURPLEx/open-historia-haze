@@ -57,6 +57,8 @@
 //   clip.sample(t)              both people as they are at t seconds. Any t, in any order; past the end it goes round if it loops → SHOWN-like parts
 //   mover.blend(from, animation, seconds)       → a clip that flows out of a pose, or out of { clip, t }, into the animation. Given an animation (not a
 //                               clip) it starts at once and works the new one out a few milliseconds a picture while they carry on
+//   mover.around                for what they wear that is loose: .wing(who 0|1, side 1|-1, reach, drop, root) → { back, lift } in degrees,
+//                               .tail(who) → degrees about their upright, .push(who, {x,y,z}, r) moves a point out of bodies and floor
 //   mover.play(animation)       the same without anything before it. mover.warm(ms) → true when done: call it a few times while something loads,
 //                               as code is slow the first time it runs
 //   mover.toPoses(animation, i) → a new animation in which what pose i goes on doing (a dance, a talk) has become ordinary poses, one a beat

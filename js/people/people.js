@@ -15,12 +15,12 @@ const attr = (a, k, norm) => new BufferAttribute(a, k, norm);
 // A collar stays on the shoulders when the neck bends; a hem across the lap is one piece, not two legs of cloth.
 const slotRules = (slot, f, pos, sleeveless) => {
   if (slot !== "top" && slot !== "onepiece") return null;
-  const B = f.meta.bones, at = (n) => B.indexOf(n), root = at("spine01"), neck = [at("neck01"), at("neck02"), at("neck03"), at("head")], pair = ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02"].map((n) => [at(n + ".L"), at(n + ".R")]);
+  const B = f.meta.bones, at = (n) => B.indexOf(n), root = at("spine01"), hip = f.data.joints[at("upperleg01.L") * 6 + 1] - .05, neck = [at("neck01"), at("neck02"), at("neck03"), at("head")], pair = ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02"].map((n) => [at(n + ".L"), at(n + ".R")]);
   const arms = sleeveless ? ["L", "R"].map((q) => [at("shoulder01." + q), ["upperarm01.", "upperarm02.", "lowerarm01."].map((n) => at(n + q))]) : [];
   return (i, sum) => {
     for (const [to, from] of arms) for (const n of from) { sum[to] += sum[n] * .3; sum[root] += sum[n] * .7; sum[n] = 0; }
     for (const n of neck) { sum[root] += sum[n]; sum[n] = 0; }
-    const t = Math.min(1, Math.max(0, pos[i * 3] / .26 + .5)), s = t * t * (3 - 2 * t);
+    const t = Math.min(1, Math.max(0, pos[i * 3] / (.26 + .5 * Math.max(0, hip - pos[i * 3 + 1])) + .5)), s = t * t * (3 - 2 * t);
     for (const [l, r] of pair) { const w = sum[l] + sum[r]; sum[l] = w * s; sum[r] = w * (1 - s); }
   };
 };
@@ -167,6 +167,10 @@ class Person {
   #cover() {
     const d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1);
     for (const w of Object.values(this.worn)) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7))) hide[i] = 1; }
+    // skin just under an edge of cloth is still drawn, but drawn in a little, so that no bend brings it through
+    const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
+    for (const w of Object.values(this.worn)) { const c = w.data.tuck; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
+    tuck.needsUpdate = true;
     const out = [];
     if (this.lib.light && d.bodyL) {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;

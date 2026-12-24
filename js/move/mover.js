@@ -1,4 +1,5 @@
 // What the page talks to: one pose being worked on, and everything that can be done to it; and playing. See move.js.
+import { createAround } from "./around.js";
 import { DEG, RAD, add, addMul, clamp, cross, dist, dot, len, mul, norm, put, soft, spin, sub, v3 } from "./math.js";
 import { ARM, BONES, CL, CS, CT, ELB, FDIR, FX, FY, FZ, HX, HY, HZ, KNEE, LEAN, LEG, LIFT, N, NK, NN, NT, ROLL, SIZE, TILT, TRUNK, X, YAW, Z, BEND, PALM, WSIDE } from "./rig.js";
 import { Pair, kindOf } from "./pair.js";
@@ -6,7 +7,7 @@ import { blankPose, copyPose, coupleOf, fromRow, mend, mendAct, mendAnimation, m
 import { SPOTS, nearestSpot } from "./spots.js";
 import { ACTS, LINKS, PARTS } from "./lists.js";
 import { READY_DO, edgeOf, moveBody, prepare, turnBody } from "./ready.js";
-import { blendInto, compile, soon } from "./play.js";
+import { flow, compile, soon } from "./play.js";
 import { faceOf } from "./face.js";
 import { buildStart } from "./starts.js";
 
@@ -120,13 +121,13 @@ export const createMover = ({ ground = () => 0, places = [] } = {}) => {
     compile: (animation) => compile(pair, people, mendAnimation(animation), { ground: G, onShow: () => { dirty = true; } }),
     // A danced, talked or swayed stretch as ordinary poses, one to a beat, that he can change one by one → a new animation.
     toPoses: (animation, index) => { const anim = mendAnimation(animation), p = anim.poses[index]; if (!p?.act || !ready()) return anim; const was = copyPose(now), clip = api.compile(anim), d = clip.dances.find((o) => Math.abs(o.t0 - clip.starts[index]) < .01), t0 = clip.starts[index], long = clip.holds[index], beat = d ? d.beat : Math.max(.5, long / Math.max(2, Math.round(long / 1.1))), many = Math.min(48, Math.max(1, Math.round(long / beat))), made = []; for (let n = 0; n < many; n += 1) { const t = t0 + (n + (d ? .42 : .5)) * long / many, q = copyPose(p); clip.set(t, false); for (let i = 0; i < 2; i += 1) { pair.base[i].set(clip.rows[i]); fromRow(q, i, pair.b[i], G, pair.base[i]); } Object.assign(q, { act: null, hold: 0, time: Math.max(.1, long / many), ease: "smooth" }); made.push(mend(q)); } made.at(-1).time = anim.poses.length > 1 ? p.time : long / many; anim.poses.splice(index, 1, ...made); now = was; load(now); solve({ step: false }); return anim; },
-    blend: (from, animation, seconds = .8) => (animation?.sample ? blendInto(pair, people, from?.clip ? from : mend(from), animation, seconds, { ground: G }) : soon(pair, people, from?.clip ? from : mend(from), mendAnimation(animation), seconds, { ground: G, onShow: () => { dirty = true; } })),
+    blend: (from, animation, seconds = .8) => (animation?.sample ? flow(pair, people, from?.clip ? from : mend(from), animation, seconds, { ground: G, onShow: () => { dirty = true; } }) : soon(pair, people, from?.clip ? from : mend(from), mendAnimation(animation), seconds, { ground: G, onShow: () => { dirty = true; } })),
     play: (what, o = {}) => { held = null; clip = what?.sample ? what : soon(pair, people, null, mendAnimation(what), 0, { ground: G, onShow: () => { dirty = true; } }); time = o.from || 0; speed = o.speed || 1; onEnd = o.onEnd || null; clip.sample(time); dirty = true; return clip; }, stop: () => stop(),
     // The first time anything runs it is slow. Called now and then with a few milliseconds while something loads, this gets that over with → true when done.
     warm: (ms = 4) => { if (!ready()) return true; if (!warmth) { const a = mendAnimation({ poses: [blankPose(), { ...blankPose(), links: [{ key: "kiss", who: "him" }, { key: "back", who: "him", part: "handR" }, { key: "neck", who: "her", part: "handL" }, { key: "hold", who: "him", part: "handL", side: "R" }], hold: 3 }] }); warmth = { clip: soon(pair, people, null, a, 0, { ground: G }), n: 0 }; } const w = warmth, t0 = performance.now(); if (w.n > 60) return true; while (performance.now() - t0 < ms && w.n <= 60) { if (!w.clip.work(ms)) return false; if (!w.clip.real.prepare(ms)) return false; w.clip.real.set(w.n * .1, false); w.n += 1; } if (w.n > 60) { load(now); if (!clip) solve({ step: false }); return true; } return false; },
     get playing() { return Boolean(clip); }, get time() { return time; }, get clip() { return clip; }, set speed(v) { speed = clamp(+v || 1, .1, 4); },
     update: (dt) => { let moved = dirty; dirty = false; if (clip) { if (clip.pending && !clip.span) { const c = clip; if (!c.work(5)) return moved; clip = c.real; } time += clamp(dt || 0, 0, .1) * speed; if (clip.then && time >= clip.span) { time -= clip.span; clip = clip.then; } if (!clip.loop && time >= clip.length) { time = clip.length; clip.sample(time); const f = onEnd; clip = null; onEnd = null; f?.(); return true; } if (clip.loop && time > clip.length * 1000) time %= clip.length; clip.sample(time); dirty = false; moved = true; } return moved; },
-    dispose: () => { stop(); held = null; people[0] = people[1] = null; for (const B of pair.b) { B.person = null; B.bones = null; } }, pair,
+    dispose: () => { stop(); held = null; people[0] = people[1] = null; for (const B of pair.b) { B.person = null; B.bones = null; } }, pair, around: createAround(pair, G),
   };
   const stop = () => { clip = null; onEnd = null; };
   void warned; void DEG; void BONES; void SIZE; void HY; void Z; void cross; void worldOf; void ACTS; void edgeOf; void BEND; void PALM; void WSIDE; return api;
