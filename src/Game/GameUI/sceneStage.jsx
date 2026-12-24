@@ -37,6 +37,24 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
   return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window, and the rain outside" : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
 };
 
+// The small moving picture beside the story (runtime/smallScenes.js says which): fetched once the screen is open, drawn thirty times a second, given back when
+// it shuts. Where 3D can't run there is none, and the screen is as it was.
+export const SmallPicture = ({ picture, him = null, her = null }) => {
+  const box = React.useRef(null), small = React.useRef(null), [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
+  const people = JSON.stringify([him, her]), first = React.useRef(people);
+  React.useEffect(() => {
+    let gone = false; const canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block"; box.current.append(canvas); const [one, two] = JSON.parse(first.current);
+    (async () => { const { openSmall } = await import("../../SceneMaker/js/small/index.js"); if (gone) return; const made = await openSmall(canvas, { base: BASE, still: reduceMotionEnabled(), people: { him: one || {}, her: two || {} } }); if (gone) { made.dispose(); return; } small.current = made; setState("ready"); })().catch((error) => { console.warn("The scene's small picture can't be shown here.", error); if (!gone) setState("none"); });
+    return () => { gone = true; small.current?.dispose(); small.current = null; canvas.remove(); };
+  }, []);
+  React.useEffect(() => {
+    const made = small.current; if (state !== "ready" || !made) return; if (first.current !== people) { first.current = people; const [one, two] = JSON.parse(people); made.people({ him: one || {}, her: two || {} }); }
+    void made.show(picture).catch((error) => console.warn("That picture can't be shown.", error)).finally(() => setThere(true));
+  }, [state, picture, people]);
+  if (state === "none") return null;
+  return <div className="oh-scene-stage" role="img" aria-label="A small moving picture of the scene" data-picture={picture} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+};
+
 // The maker itself, over everything, opened from the scene screen.
 export const SceneMakerWindow = ({ you = "", onClose }) => {
   const box = React.useRef(null), close = React.useRef(onClose), [failed, setFailed] = React.useState(false); close.current = onClose;

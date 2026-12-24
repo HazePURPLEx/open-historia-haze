@@ -4,12 +4,12 @@ import { createCrew } from "./crew.js";
 import { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, blankPose, blankAnimation, copyPose, mend, mendAnimation } from "./move/move.js";
 import { createLoading, startPage } from "./page/page.js";
 import { loadPeople, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE } from "./people/people.js";
-import { KINDS as EXTRAS, MOST as EXTRAS_MOST, SLIDERS as EXTRA_SLIDERS, SPOTS as EXTRA_SPOTS, mendAll as mendExtras, soundTo as placeFrom, staysApart } from "./parts/parts.js";
+import { KINDS as EXTRAS, MOST as EXTRAS_MOST, FREE_MOST, SLIDERS as EXTRA_SLIDERS, SPOTS as EXTRA_SPOTS, mendAll as mendExtras, soundTo as placeFrom, staysApart } from "./parts/parts.js";
 import { mendPieces, PIECES, PIECES_MOST, PIECE_SLIDERS } from "./parts/pieces.js";
 import { loadInside } from "./people/inside.js";
 import { createStage } from "./stage/stage.js";
 
-export const lists = { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE, blankPose, blankAnimation, copyPose, mend, mendAnimation, EXTRAS, EXTRAS_MOST, EXTRA_SLIDERS, EXTRA_SPOTS, mendExtras, placeFrom, staysApart, PIECES, PIECES_MOST, PIECE_SLIDERS, mendPieces };
+export const lists = { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE, blankPose, blankAnimation, copyPose, mend, mendAnimation, EXTRAS, EXTRAS_MOST, FREE_MOST, EXTRA_SLIDERS, EXTRA_SPOTS, mendExtras, placeFrom, staysApart, PIECES, PIECES_MOST, PIECE_SLIDERS, mendPieces };
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
 
 export const openMaker = async (root, { base = "assets/", ask = null, you = "", known = [], reach, back = null, light = weak(), quality = "auto" } = {}) => {

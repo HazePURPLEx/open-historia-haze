@@ -1,7 +1,7 @@
 // The panel at the side (from the bottom on a phone): one thing at a time. Ready poses and faces, the two of them together, who they are,
 // their bodies, their clothes, the place, and the words.
 import { button, choice, colours, el, icon, slider, tile } from "./ui.js"; import { CELLS, COLS } from "./stills/cells.js"; import { HOLD, STAYS, WHO, secs } from "./scene.js"; import { answering, cleanWords, shared, tidyWords } from "./words.js"; import { linkName, wordsFor } from "./hold.js";
-export const TOOLS = [["pose", "Pose"], ["together", "Together"], ["people", "People"], ["body", "Body"], ["clothes", "Clothes"], ["extras", "Extras"], ["place", "Place"], ["words", "Words"]];
+export const TOOLS = [["pose", "Pose"], ["together", "Together"], ["people", "People"], ["body", "Body"], ["shape", "Shape"], ["clothes", "Clothes"], ["extras", "Extras"], ["place", "Place"], ["words", "Words"]];
 // Which sliders go together, and what to look at while they are changed: [part, how far away, from which side].
 export const AREAS = [["Whole body", ["muscle", "abs", "height", "weight"], ["whole", 0, 20]], ["Chest and shoulders", ["neck", "shoulders", "chest", "bust"], ["chest", 1.5, 35]], ["Arms", ["arms"], ["chest", 1.7, 15]], ["Middle", ["abs", "muscle", "waist", "stomach"], ["middle", 1.6, 40]], ["Hips and bum", ["hips", "bum"], ["hips", 1.85, 130]], ["Legs", ["thighs", "calves", "legs"], ["knees", 1.9, 30]], ["Face", [], ["head", .62, 18]]];
 const KINDS = [["top", "Tops", ["chest", 1.6, 20]], ["bottom", "Bottoms", ["hips", 2, 25]], ["onepiece", "Dresses and one-pieces", ["whole", 0, 20]], ["night", "Nightwear", ["whole", 0, 20]], ["under", "Underwear", ["whole", 0, 20]], ["shoes", "Shoes", ["feet", 1.1, 35]], ["hair", "Hair", ["head", .95, 30]], ["small", "Glasses and jewellery", ["head", .72, 25]], ["skin", "Skin and eyes", ["head", .7, 12]]];
@@ -10,7 +10,7 @@ const KINDS = [["top", "Tops", ["chest", 1.6, 20]], ["bottom", "Bottoms", ["hips
 export const sheetOf = (app, name) => (CELLS[name] ? { url: app.still(name), cells: CELLS[name], cols: COLS } : null);
 export const createTools = (app) => {
   const { over, mover, signal } = app, panel = el("section", { class: "panel", hidden: true, "aria-label": "Tools" }), bar = el("nav", { class: "tools", "aria-label": "Tools" }, TOOLS.map(([key, label]) => el("button", { "data-tool": key, "aria-expanded": "false", onclick: () => app.openTool(app.tool === key ? null : key) }, icon(key, 22), el("span", {}, label))));
-  const tab = { pose: "ready", together: "stand", body: "Whole body", clothes: "top", extras: "extras" }, join = { who: "her", part: "" }; let refresh = [], area = null;
+  const tab = { pose: "ready", together: "stand", body: "Whole body", shape: "brush", clothes: "top", extras: "extras" }, join = { who: "her", part: "" }; let refresh = [], area = null;
   // Who this is about: everybody in the scene, by name once they have one.
   const both = (after) => { const all = app.everybody(); return choice("Which of them", all.map((o) => [`${o.id}:${o.w}`, o.name]), () => `${app.front()}:${app.who}`, (k) => { const [id, w] = k.split(":"); app.turnTo(id, w); app.fitting && app.fit(); after ? after() : show(); }, { cls: all.length > 3 ? "chips who" : "seg who" }); };
   const tabs = (name, list) => choice("Part of this panel", list, () => tab[name], (k) => { tab[name] = k; show(); }, { cls: list.length > 3 ? "chips tabs-in" : "seg" });
@@ -58,6 +58,7 @@ export const createTools = (app) => {
       const shape = () => person().shape, put = (keys) => app.edit(() => { for (const k of keys) delete shape()[k]; }, { people: app.who }), few = list.find(([n]) => n === tab.body)[1], area_ = AREAS.find(([n]) => n === tab.body)?.[2]; if (area_) look(area_);
       return [both(), chips("Part of the body", list.map(([n]) => [n, n]), () => tab.body, (k) => { tab.body = k; show(); }), el("div", { class: "group" }, few.map((s) => slide({ label: s.label, min: s.min, max: s.max, start: s.default, step: s.step || (s.max - s.min) / 100, get: () => shape()[s.key] ?? s.default, set: (v) => { if (v === s.default) delete shape()[s.key]; else shape()[s.key] = v; app.reshape(app.who); }, words: s.unit ? (v) => `${Math.round(v)} ${s.unit}` : null, ends: s.ends }))), el("div", { class: "pair" }, button("Put these back", () => { put(few.map((s) => s.key)); show(); }), button("Put all back", () => { put(mine.map((s) => s.key)); show(); }))];
     },
+    shape: () => app.shaper.view({ both, group, chips, slide, colours: palette(), tabs, show }),
     // --- Clothes ----------------------------------------------------------------------------------------------------------------------------
     clothes: () => {
       if (app.colours?.on) return app.colours.view({ both, group, slide, show });

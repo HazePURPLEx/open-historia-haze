@@ -24,8 +24,9 @@ import { comfortChoice, SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../r
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { madeFor, moveFor, movesFrom, othersFor, saidFor, showsThem, shownWith } from "../../runtime/sceneMoves.js";
-import { SceneMakerWindow, SceneStage } from "./sceneStage.jsx";
+import { madeFor, moveFor, movesFrom, othersFor, saidFor, shownWith } from "../../runtime/sceneMoves.js";
+import { pictureFor } from "../../runtime/smallScenes.js";
+import { SceneMakerWindow, SceneStage, SmallPicture } from "./sceneStage.jsx";
 import { HIM, LIBIDO_STEPS, contextChoices, driveOfScene, lastTimeOf, libidoOf, libidoStep, tiredWord, wantWord, withLibido, youWantWord, withoutLibido } from "../../runtime/sceneDrive.js";
 
 const selectParticipant = world => world?.scene ? closingParticipant(world,world.scene) : "";
@@ -96,7 +97,8 @@ const CSS = `
 .oh-scene-seg button{min-height:36px;padding:0 12px;border:0;background:rgba(244,241,234,.05);color:#e7e3da;font-size:13px;cursor:pointer;font-family:inherit}
 .oh-scene-seg button+button{border-left:1px solid rgba(255,255,255,0.14)}
 .oh-scene-seg button[aria-pressed="true"]{background:#3a2a0e;color:#fde68a;font-weight:600}
-.oh-scene-stage{position:sticky;top:8px;z-index:3;flex:none;height:clamp(200px,40vh,430px);border-radius:14px;overflow:hidden;background:#15110e}
+.oh-scene-side{flex:none;width:clamp(260px,22vw,380px);margin:clamp(0px,2vw,20px) 0 0 clamp(0px,2vw,20px);position:sticky;top:clamp(0px,2vw,20px);align-self:flex-start}.oh-scene-side:empty{display:none}
+.oh-scene-stage{position:relative;aspect-ratio:4/5;max-height:80vh;width:100%;border-radius:16px;overflow:hidden;background:#15110e;border:1px solid rgba(244,241,234,.12);box-sizing:border-box}
 .oh-scene-stage>div{position:absolute;inset:0}.oh-scene-stage>span{position:absolute;inset:0;background:#15110e;display:grid;place-content:center;color:#bfc5cb;font-size:14px}
 .oh-scene-chip.own{border-color:rgba(214,165,75,.6);background:rgba(214,165,75,.10);color:#f0cd8b;font-weight:600}
 .oh-scene-chip.own[aria-pressed="true"]{background:#d6a54b;border-color:#d6a54b;color:#1b140a}
@@ -112,7 +114,8 @@ const CSS = `
 @keyframes ohSceneUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .oh-scene.still *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion: reduce){.oh-scene *{animation:none!important;transition:none!important}}
-@media (max-width: 760px){.oh-scene-body{grid-template-columns:minmax(0,1fr)}.oh-scene-main{border-right:0;padding:12px}.oh-scene-stage{height:42vh;margin:0 -12px;border-radius:0}.oh-scene-head{padding:10px 12px;gap:8px}.oh-scene-head .oh-scene-btn{min-height:44px;flex:1 1 auto}.oh-scene-chip{min-height:44px}.oh-scene-track{padding:10px 4px 8px}.oh-scene-track li span:last-child{font-size:11px}}
+@media (max-width: 1100px){.oh-scene:has(.oh-scene-side){flex-direction:column;align-items:center;justify-content:flex-start}.oh-scene-side{position:static;width:min(1120px,100%);margin:0;align-self:center}.oh-scene-stage{aspect-ratio:auto;height:38vh;border-radius:0}.oh-scene:has(.oh-scene-side) .oh-scene-card{margin:0;align-self:center;border-radius:0}}
+@media (max-width: 760px){.oh-scene-body{grid-template-columns:minmax(0,1fr)}.oh-scene-main{border-right:0;padding:12px}.oh-scene-head{padding:10px 12px;gap:8px}.oh-scene-head .oh-scene-btn{min-height:44px;flex:1 1 auto}.oh-scene-chip{min-height:44px}.oh-scene-track{padding:10px 4px 8px}.oh-scene-track li span:last-child{font-size:11px}}
 `;
 
 const Heart = ({ color, heat }) => (
@@ -365,6 +368,8 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   return (
     <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
+      {/* Beside the story where there is room, above it where there isn't: a move of his own while it is shown, and otherwise the small picture for where the night is. */}
+      <div className="oh-scene-side">{now ? <SceneStage move={{ key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) }} him={him} her={her} others={others} /> : <SmallPicture picture={pictureFor({ step, asked: busy && draft?.move ? [...run.asked, draft.move] : run.asked, practices: bedroom.practices, beats: run.beats.length })} him={him} her={group ? madeFor(made, herName, "her") : her} />}</div>
       <div className="oh-scene-card">
         <div className="oh-scene-head">
           <div style={{ flex: 1, minWidth: 200 }}>
@@ -407,7 +412,6 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 
         <div className="oh-scene-body">
           <section className="oh-scene-main" aria-label="The scene">
-            {moves.length ? <SceneStage move={now ? { key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) } : null} shown={step === "after" || (showsThem(step) && showing !== "window")} him={him} her={her} others={others} /> : null}
             {run.beats.length > 1 ? (
               <details className="oh-scene-box" style={{ color: "#9ca3af" }}>
                 <summary style={{ cursor: "pointer" }}>Earlier in the scene</summary>

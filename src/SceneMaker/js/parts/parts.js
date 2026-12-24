@@ -7,6 +7,8 @@
 //     kind: of KINDS. place: of SPOTS. both: one on each side. size .3..3 (all of it), long / wide .3..3, curve -1..1, lean and turn in degrees,
 //     up / round: moved along the place, -1..1. colour: "skin", "hair" or "#rrggbb"; inner: the inside of an ear, the skin of a wing.
 //     shape: for `drawn`, [[x, y] …], -1..1 each way, as he drew it.
+//     path, thick, taper, tip: for `free`, a part drawn on the body by hand (the Shape tool): [[x, y, z] ...] in metres from where it stands, in the space of the
+//     bone it stands on, drawn as it is on her left (on the right it is turned over); how thick, -1 (wider) .. 1 (thinner) to its end, "round" or "point".
 //   mend(record) makes a sound one of anything, or null. It never throws. (No three.js in the lists, so the page can show them at once.)
 import * as THREE from "three";
 
@@ -18,11 +20,12 @@ export const KINDS = [
   { key: "bat", label: "Bat wing", place: "upperback", both: true, colour: "#3a2a2a" }, { key: "feather", label: "Feathered wing", place: "upperback", both: true, colour: "#e9e4da" },
   { key: "tentacle", label: "Tentacle", place: "upperback", both: true, colour: "skin" }, { key: "listener", label: "Listening ear", place: "ears", both: true, colour: "skin" },
   { key: "gem", label: "Gem", place: "forehead", both: false, colour: "#58c7b8" }, { key: "drawn", label: "Draw your own", place: "crown", both: false, colour: "skin" },
+  { key: "free", label: "Drawn part", place: "chest", both: false, colour: "skin" },
 ];
 // Where one can be: [bone, label, sides]. `sides`: it can be one on each side.
 export const SPOTS = [["crown", "Top of the head", true], ["forehead", "Forehead", true], ["temples", "Temples", true], ["ears", "Ears", true], ["cheeks", "Cheeks", true], ["chin", "Chin", false], ["nape", "Back of the neck", false], ["shoulders", "Shoulders", true], ["upperback", "Upper back", true], ["spine", "Down the back", false], ["lowerback", "Base of the back", false], ["chest", "Chest", true], ["belly", "Belly", true], ["hips", "Hips", true], ["thighs", "Thighs", true], ["knees", "Knees", true], ["upperarms", "Upper arms", true], ["forearms", "Forearms", true], ["hands", "Backs of the hands", true], ["shins", "Shins", true], ["heels", "Heels", true]].map(([key, label, sides]) => ({ key, label, sides }));
 export const SLIDERS = [["size", "Size", .3, 3, 1], ["long", "Length", .3, 3, 1], ["wide", "Width", .3, 3, 1], ["curve", "Curve", -1, 1, 0], ["lean", "Lean", -90, 90, 0], ["turn", "Turn", -180, 180, 0], ["up", "Up and down", -1, 1, 0], ["round", "Round", -1, 1, 0]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
-export const MOST = 12;
+export const MOST = 12, FREE_MOST = 60, FAR = 5;   // (as many of the ready ones, and as many drawn by hand; and how far from where it stands a drawn one can reach, in metres)
 
 const num = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or), hex = (v, or) => (v === "skin" || v === "hair" || /^#[0-9a-f]{6}$/i.test(v || "") ? v : or);
 // Where he pressed: a point of the skin (`mesh`, `v`); or of a limb that was put on (`on`: which, `m`: which of its skins, `p`: the point), and then `mesh`
@@ -31,9 +34,10 @@ export const soundTo = (t) => ({ mesh: t.mesh === "head" ? "head" : "body", v: t
 export const mend = (r) => {
   const kind = KINDS.find((k) => k.key === r?.kind); if (!kind) return null; const spot = SPOTS.find((s) => s.key === r.place) || SPOTS.find((s) => s.key === kind.place);
   const shape = (Array.isArray(r.shape) ? r.shape : []).filter((p) => Array.isArray(p) && p.length > 1 && p.every(Number.isFinite)).slice(0, 160).map(([x, y]) => [num(x, -1.5, 1.5, 0), num(y, -1.5, 1.5, 0)]);
-  return { id: String(r.id || Math.random().toString(36).slice(2, 9)).slice(0, 20), kind: kind.key, place: spot.key, ...(typeof r.name === "string" && r.name ? { name: r.name.slice(0, 40) } : {}), both: (spot.sides || Boolean(r.to)) && (r.both ?? kind.both) === true, ...Object.fromEntries(SLIDERS.map((s) => [s.key, num(r[s.key], s.min, s.max, s.default)])), colour: hex(r.colour, kind.colour), ...(r.joins === false ? { joins: false } : {}), ...(r.to && Number.isInteger(r.to.v) && r.to.v >= 0 ? { to: soundTo(r.to) } : {}), ...(r.inner ? { inner: hex(r.inner, "#d9a08c") } : {}), shine: num(r.shine, 0, 1, kind.key === "gem" ? 1 : .35), ...(kind.key === "drawn" ? { shape } : {}) };
+  return { id: String(r.id || Math.random().toString(36).slice(2, 9)).slice(0, 20), kind: kind.key, place: spot.key, ...(typeof r.name === "string" && r.name ? { name: r.name.slice(0, 40) } : {}), both: (spot.sides || Boolean(r.to)) && (r.both ?? kind.both) === true, ...Object.fromEntries(SLIDERS.map((s) => [s.key, num(r[s.key], s.min, s.max, s.default)])), colour: hex(r.colour, kind.colour), ...(r.joins === false ? { joins: false } : {}), ...(r.to && Number.isInteger(r.to.v) && r.to.v >= 0 ? { to: soundTo(r.to) } : {}), ...(r.inner ? { inner: hex(r.inner, "#d9a08c") } : {}), shine: num(r.shine, 0, 1, kind.key === "gem" ? 1 : .35), ...(kind.key === "drawn" ? { shape } : {}), ...(kind.key === "free" ? { path: soundPath(r.path), thick: num(r.thick, .002, .2, .02), taper: num(r.taper, -1, 1, .5), tip: r.tip === "point" ? "point" : "round" } : {}) };
 };
-export const mendAll = (list) => (Array.isArray(list) ? list : []).map(mend).filter(Boolean).slice(0, MOST);
+const soundPath = (path) => { const l = (Array.isArray(path) ? path : []).filter((p) => Array.isArray(p) && p.length > 2 && p.slice(0, 3).every((v) => Number.isFinite(v) && Math.abs(v) <= FAR)).slice(0, 160).map((p) => p.slice(0, 3).map((v) => Math.round(v * 1e4) / 1e4)); return l.length > 1 ? l : [[0, 0, 0], [0, .03, .08], [0, .1, .13]]; };
+export const mendAll = (list) => { let ready = 0, free = 0; return (Array.isArray(list) ? list : []).map(mend).filter((r) => r && (r.kind === "free" ? (free += 1) <= FREE_MOST : (ready += 1) <= MOST)); };
 
 // --- Making them ----------------------------------------------------------------------------------------------------------------------------
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t;
@@ -49,6 +53,15 @@ const along = (g, path, thick, { flat = 1, twist = 0, ridge = null } = {}) => {
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; return g;
 };
 const arc = (len, bend, n = 12, side = 0) => { const p = [V(0, 0, 0)]; let a = 0, x = 0, y = 0, z = 0; for (let i = 1; i <= n; i += 1) { a += bend / n; y += Math.cos(a) * len / n; z -= Math.sin(a) * len / n; x += side * len / n * (i / n); p.push(V(x, y, z)); } return p; };
+// What he drew: round all along the line, closed at both ends, its rings closer together where it ends.
+const sweep = ({ path, thick, taper, tip }) => {
+  let pts = path.map((p) => V(...p)).filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 1e-4); if (pts.length < 2) pts = [pts[0], pts[0].clone().add(V(0, 0, .01))]; const line = pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, "centripetal") : new THREE.LineCurve3(...pts); line.arcLengthDivisions = Math.max(60, pts.length * 6); const L = line.getLength(), wide = (u) => thick * (taper < 0 ? 1 - taper * 1.5 * u : 1 - taper * .92 * u), a = Math.min(wide(0), L * .45), b = Math.min(wide(1) * (tip === "point" ? 6 : 1), L * .5), at = [];
+  for (let k = 0; k <= 6; k += 1) at.push(a * (1 - Math.cos(k / 6 * Math.PI / 2))); const mid = L - a - b, n = Math.max(2, Math.min(120, Math.ceil(mid / Math.max(.004, thick * .5)))); for (let k = 1; k < n; k += 1) at.push(a + mid * k / n); for (let k = 0; k <= 8; k += 1) at.push(L - b * (tip === "point" ? 1 - k / 8 : 1 - Math.sin(k / 8 * Math.PI / 2)));
+  const round = (s) => { const r = wide(s / L); let k = 1; if (s < a) k = Math.sqrt(Math.max(0, 1 - (1 - s / a) ** 2)); if (L - s < b) { const e = Math.max(0, (L - s) / b); k = Math.min(k, tip === "point" ? e * (1.5 - .5 * e) : Math.sqrt(Math.max(0, 1 - (1 - e) ** 2))); } return r * k; };
+  const sides = 20, P = [], ix = [], q0 = new THREE.Quaternion(), X = V(1, 0, 0), t0 = V(0, 0, 0), t1 = V(0, 0, 0), c = V(0, 0, 0), e = V(0, 0, 0); line.getTangentAt(0, t0); X.addScaledVector(t0, -t0.x); if (X.lengthSq() < 1e-3) X.set(0, 1, 0).addScaledVector(t0, -t0.y); X.normalize();
+  at.forEach((s, r) => { const u = Math.min(1, Math.max(0, s / L)); line.getPointAt(u, c); line.getTangentAt(u, t1); X.applyQuaternion(q0.setFromUnitVectors(t0, t1)).addScaledVector(t1, -X.dot(t1)).normalize(); t0.copy(t1); e.crossVectors(t1, X); const w = round(s); for (let k = 0; k < sides; k += 1) { const v = k / sides * Math.PI * 2, x = Math.cos(v) * w, y = Math.sin(v) * w; P.push(c.x + X.x * x + e.x * y, c.y + X.y * x + e.y * y, c.z + X.z * x + e.z * y); } if (r) for (let k = 0; k < sides; k += 1) { const i = (r - 1) * sides + k, j = (r - 1) * sides + (k + 1) % sides; ix.push(i, j, i + sides, j, j + sides, i + sides); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); const N = g.attributes.normal, end = at.length - 1; for (const [r, way] of [[0, -1], [end, 1]]) { line.getTangentAt(r ? 1 : 0, t1).multiplyScalar(way); for (let k = 0; k < sides; k += 1) N.setXYZ(r * sides + k, t1.x, t1.y, t1.z); } return g;
+};
 // A shell with a hollow: ears, fins. `edge(t)`: half as wide, from the bottom to the tip; it cups forwards.
 const shell = (len, wide, edge, cup, bend) => { const rows = 16, cols = 10, P = [], U = [], ix = [], n = cols + 1; for (const side of [0, 1]) for (let r = 0; r <= rows; r += 1) { const t = r / rows, w = edge(t) * wide; for (let c = 0; c <= cols; c += 1) { const u = c / cols * 2 - 1, thick = .10 * wide * (1 - u * u) * Math.sqrt(Math.max(0, 1 - t * .9)); P.push(u * w, t * len, -cup * wide * (1 - u * u) * Math.sin(Math.PI * Math.min(1, t * .9 + .1)) - bend * len * t * t + (side ? -thick - .004 * wide : 0)); U.push(side, u); } } const base = n * (rows + 1); for (const side of [0, 1]) for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) { const a = side * base + r * n + c, b = a + n; if (side) ix.push(a, b, a + 1, a + 1, b, b + 1); else ix.push(a, a + 1, b, a + 1, b + 1, b); } for (let r = 0; r < rows; r += 1) for (const c of [0, cols]) { const a = r * n + c, b = a + n; if (c) ix.push(a, a + base, b, b, a + base, b + base); else ix.push(a, b, a + base, b, b + base, a + base); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
 const joined = (list) => { const P = [], ix = []; for (const g of list) { const at = P.length / 3; P.push(...g.attributes.position.array); for (const i of g.index.array) ix.push(i + at); g.dispose(); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
@@ -77,6 +90,7 @@ const make = (r) => {
     case "spikes": return [joined(Array.from({ length: 9 }, (_, i) => { const t = i / 8, k = .4 + .6 * Math.sin(Math.PI * (t * .8 + .12)), g = along(tube(10, 10), arc(.075 * L * k, .8 + c * 1.6, 8), (u) => .016 * W * k * (1 - u) ** .8 + .001); g.rotateX(-1.25); g.translate(0, -t * .40, 0); return g; }))];
     case "gem": { const g = new THREE.OctahedronGeometry(.013 * r.wide, 0); g.scale(1, 1.25 * L, .55); return [g]; }
     case "drawn": { const pts = (r.shape?.length > 2 ? r.shape : [[-.5, 0], [-.35, .6], [0, 1], [.35, .6], [.5, 0]]).map(([x, y]) => new THREE.Vector2(x * .06 * W, y * .06 * L)); if (THREE.ShapeUtils.area(pts) < 0) pts.reverse(); const b = Math.min(.011, .16 * Math.min(.12 * W, .12 * L)); const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: .004, bevelEnabled: true, bevelThickness: b, bevelSize: b * .8, bevelOffset: -b * .8, bevelSegments: 5, curveSegments: 6 }); g.translate(0, 0, -.002); const bend = c * 6; if (bend) { const p = g.attributes.position; for (let i = 0; i < p.count; i += 1) p.setZ(i, p.getZ(i) - bend * p.getY(i) ** 2 * 1.5); } g.computeVertexNormals(); return [g]; }
+    case "free": return [sweep(r)];
     case "bat": case "feather": return wingOf(r);
     default: return [];
   }
@@ -113,7 +127,7 @@ const nearestSkin = (person, far, faces) => {
 const onSkin = (person, { mesh, v }, side) => {
   const g = person[mesh].geometry, P = g.attributes.position.array, n = P.length / 3; let at = Math.min(v, n - 1); if (side && Math.sign(P[at * 3]) !== side) { const [x, y, z] = [-P[at * 3], P[at * 3 + 1], P[at * 3 + 2]]; let near = 9; for (let i = 0; i < n; i += 1) { const d = Math.hypot(P[i * 3] - x, P[i * 3 + 1] - y, P[i * 3 + 2] - z); if (d < near) { near = d; at = i; } } }
   const I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let c = 0; for (let k = 1; k < 4; k += 1) if (W[at * 4 + k] > W[at * 4 + c]) c = k; const bone = person.figure.data.meta.bones[I[at * 4 + c]], h = person.rest[bone].head, N = g.attributes.normal.array, out = V(N[at * 3], N[at * 3 + 1], N[at * 3 + 2]).normalize();
-  return { bone, at: [0, 1, 2].map((k) => P[at * 3 + k] - h[k] - out.getComponent(k) * .006), out: out.toArray(), low: mesh === "body" && LOW(person, bone, [P[at * 3], P[at * 3 + 1], P[at * 3 + 2]], out) };
+  const own = person.figure.data.pos, p = person[mesh].V?.[at]; return { bone, right: (own && p !== undefined ? own[p * 3] : P[at * 3]) < -1e-4, at: [0, 1, 2].map((k) => P[at * 3 + k] - h[k] - out.getComponent(k) * .006), out: out.toArray(), low: mesh === "body" && LOW(person, bone, [P[at * 3], P[at * 3 + 1], P[at * 3 + 2]], out) };
 };
 // Where each place is on this very body: { bone, at, out (which way it stands), side }. In the bone's own space, which at rest is the room's.
 const placeOf = (person, r, side) => {
@@ -147,8 +161,10 @@ const placeOf = (person, r, side) => {
 };
 
 export const createExtras = (person, { skin = () => "#c99b7d", hair = () => "#4a3022" } = {}) => {
-  let list = [], pieces = [], version = -1, grown = null; const at = V(0, 0, 0), want = V(0, 0, 0), up = V(0, 1, 0), look = V(0, 0, 0);
-  const colour = (c) => (c === "skin" ? skin() : c === "hair" ? hair() : c), clear = () => { for (const p of pieces) { p.group.removeFromParent(); p.mesh.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); } pieces = []; };
+  let list = [], pieces = [], version = -1, grown = null, nudged = 0; const at = V(0, 0, 0), want = V(0, 0, 0), up = V(0, 1, 0), look = V(0, 0, 0);
+  const colour = (c) => (c === "skin" ? skin() : c === "hair" ? hair() : c), drop = (l) => { for (const p of l) { p.group.removeFromParent(); p.mesh.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); } }, clear = () => { drop(pieces); pieces = []; };
+  // Whether a drawn part is turned over there.
+  const over = (spot, side) => (side ? side < 0 : Boolean(spot.right));
   const material = (r, inside) => { const soft = ["feather", "fluffy", "cat", "bunny"].includes(r.kind), gem = r.kind === "gem"; const m = new THREE.MeshStandardMaterial({ color: colour(inside ? r.inner || r.colour : r.colour), roughness: gem ? .08 : soft ? .92 : mix(.75, .22, r.shine), metalness: gem ? .15 : 0, side: ["bat", "elf", "cat", "bunny", "fin"].includes(r.kind) ? THREE.DoubleSide : THREE.FrontSide, flatShading: gem }); if (inside && r.kind === "bat") { m.transparent = true; m.opacity = .94; } if (["elf", "cat", "bunny"].includes(r.kind)) { m.color.set("#ffffff"); const a = new THREE.Color(colour(r.colour)), b = new THREE.Color(r.inner ? colour(r.inner) : r.kind === "elf" ? colour(r.colour) : "#d9a493"); m.onBeforeCompile = (s) => { s.uniforms.outer = { value: a }; s.uniforms.inner = { value: b }; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPart;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPart = uv;"); s.vertexShader = s.vertexShader.replace("#include <uv_pars_vertex>", "#include <uv_pars_vertex>\n#ifndef USE_UV\nattribute vec2 partUv;\n#endif"); s.vertexShader = s.vertexShader.replace("vPart = uv;", "vPart = partUv;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vPart; uniform vec3 outer, inner;").replace("#include <color_fragment>", "float isIn = (1. - vPart.x) * smoothstep(1., .55, abs(vPart.y)); diffuseColor.rgb = mix(outer, inner, isIn);").replace("smoothstep(1., .55, abs(vPart.y))", "(1. - smoothstep(.55, .98, abs(vPart.y)))"); }; m.customProgramCacheKey = () => "ear"; }
     if (SWING[r.kind]?.reach) { const u = m.userData.u = { talk: { value: 0 }, now: { value: 0 }, light: { value: new THREE.Color(colour(r.inner || "#7fe3ff")) }, cups: { value: r.kind === "tentacle" ? 1 : 0 } }; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 along; varying vec2 vAlong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = along;");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vAlong; uniform float talk, now, cups; uniform vec3 light;").replace("#include <color_fragment>", `#include <color_fragment>
@@ -156,10 +172,12 @@ export const createExtras = (person, { skin = () => "#c99b7d", hair = () => "#4a
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(1.), .30), under_ * cups * .8); diffuseColor.rgb *= 1. + cups * under_ * (lip_ * .22 - well_ * .55); diffuseColor.rgb *= mix(1., .82, smoothstep(.0, 1., vAlong.x) * (1. - cups));`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         float run_ = .5 + .5 * sin(vAlong.x * 26. - now * 5.), spot_ = smoothstep(.62, .95, run_); totalEmissiveRadiance += light * talk * smoothstep(.30, .85, vAlong.x) * (.22 + 1.5 * spot_);`); }; m.customProgramCacheKey = () => "reach"; }
     return m; };
-  const build = () => {
-    clear(); for (const r of list) for (const side of r.both && !r.to?.on ? [1, -1] : [0]) {
+  const build = () => { clear(); for (const r of list) add(r); version = person.version; grown = person.grown; nudged = person.nudged || 0; };
+  const add = (r) => {
+    for (const side of r.both && !r.to?.on ? [1, -1] : [0]) {
       const spot = placeOf(person, r, side), bone = spot.hold || person.bones?.[spot.bone]; if (!bone) continue; const group = new THREE.Group(), hinge = new THREE.Group(), swing = SWING[r.kind], out = V(...spot.out).normalize(); group.position.set(...spot.at); group.add(hinge); let mesh;
       if (swing) { const g = tube(swing.n * 3, r.kind === "antenna" ? 8 : swing.sides || 12); mesh = [new THREE.Mesh(g, material(r))]; }
+      else if (r.kind === "free") { const flip = over(spot, side); mesh = [new THREE.Mesh(sweep(flip ? { ...r, path: r.path.map(([x, y, z]) => [-x, y, z]) } : r), material(r))]; hinge.rotateY(r.turn * rad * (flip ? -1 : 1)); hinge.rotateX(r.lean * rad); }
       else {
         const [a, b] = make(r); for (const g of [a, b]) if (g?.attributes.uv && ["elf", "cat", "bunny", "fin"].includes(r.kind)) g.setAttribute("partUv", g.attributes.uv); mesh = [new THREE.Mesh(a, material(r))]; if (b) mesh.push(new THREE.Mesh(b, material(r, true))); if (b) mesh[1].material.side = THREE.DoubleSide;
         // It grows along its own +Y, leaning out the way the place faces, and its front stays towards the person's front.
@@ -167,7 +185,7 @@ export const createExtras = (person, { skin = () => "#c99b7d", hair = () => "#4a
         hinge.rotateY(r.turn * rad * (side || 1)); if (wing) hinge.rotateZ(r.lean * rad); else { hinge.rotateX(r.lean * rad); }
       }
       hinge.scale.setScalar(r.size); mesh.forEach((m) => { m.userData.extra = r.id; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; hinge.add(m); }); bone.add(group); const p = { r, side, group, hinge, mesh, swing, out, person, low: spot.low, stir: 0, chain: null, home: hinge.quaternion.clone() }; if (swing) swingOf(p, 0, true); pieces.push(p);
-    } version = person.version; grown = person.grown;
+    }
   };
   // The chain in the room's space, pulled to where it would hang by itself; drawn back in its own place.
   const swingOf = (p, dt, fresh, alive = false) => {
@@ -186,7 +204,14 @@ export const createExtras = (person, { skin = () => "#c99b7d", hair = () => "#4a
   return {
     set(next) { list = mendAll(next); build(); }, get list() { return list; }, get reaching() { return pieces.filter((p) => p.swing?.reach && p.r.joins !== false && !p.low); },
     recolour() { build(); },
-    update(dt = 0, alive = false) { if (list.length && (version !== person.version || (grown !== person.grown && list.some((r) => r.to?.on)))) build(); let on = false; clock += dt; for (const p of pieces) { if (p.swing) { p.stir = Math.min(1, Math.max(0, (p.stir || 0) + (alive ? dt : -dt) * .8)); on = swingOf(p, dt, false, alive) || (alive && Boolean(p.swing.live)) || on; } else if (alive && ["bat", "feather", "cat", "bunny"].includes(p.r.kind)) { const wing = /bat|feather/.test(p.r.kind), a = wing ? Math.sin(clock * 1.3) * .05 : Math.max(0, Math.sin(clock * .9 + (p.side || 0)) - .96) * 4; p.hinge.quaternion.copy(p.home); if (wing) p.hinge.rotateY(a * (p.side || 1)); else p.hinge.rotateZ(a * .4); } } void up; return on; },
+    // One of them changed, while a hand is still drawing it; the others go on as they are.
+    one(record) { const r = mend(record); if (!r) return; list = [...list.filter((x) => x.id !== r.id), r]; drop(pieces.filter((p) => p.r.id === r.id)); pieces = pieces.filter((p) => p.r.id !== r.id); add(r); },
+    // Where one like this stands, for whoever draws it: the way from the room into its own space, and whether it is turned over there.
+    frame(r, side = 0) { const spot = placeOf(person, r, side), bone = spot.hold || person.bones?.[spot.bone]; if (!bone) return null; bone.updateWorldMatrix(true, false); return { into: new THREE.Matrix4().makeTranslation(...spot.at).premultiply(bone.matrixWorld).invert(), over: over(spot, side) }; },
+    // What of them is under a line into the room: { far, point, r, side, over } or null.
+    at(line) { const caster = new THREE.Raycaster(line.origin, line.direction); let best = null; for (const p of pieces) for (const m of p.mesh) { m.updateWorldMatrix(true, false); const [h] = caster.intersectObject(m, false); if (h && (!best || h.distance < best.far)) best = { far: h.distance, point: h.point.toArray(), r: p.r, side: p.side }; } return best; },
+    update(dt = 0, alive = false) { if (list.length && nudged !== (person.nudged || 0) && version === person.version) { nudged = person.nudged; for (const p of pieces) if (!p.r.to?.on) p.group.position.set(...placeOf(person, p.r, p.side).at); }   // (the skin is being shaped under them)
+      if (list.length && (version !== person.version || (grown !== person.grown && list.some((r) => r.to?.on)))) build(); let on = false; clock += dt; for (const p of pieces) { if (p.swing) { p.stir = Math.min(1, Math.max(0, (p.stir || 0) + (alive ? dt : -dt) * .8)); on = swingOf(p, dt, false, alive) || (alive && Boolean(p.swing.live)) || on; } else if (alive && ["bat", "feather", "cat", "bunny"].includes(p.r.kind)) { const wing = /bat|feather/.test(p.r.kind), a = wing ? Math.sin(clock * 1.3) * .05 : Math.max(0, Math.sin(clock * .9 + (p.side || 0)) - .96) * 4; p.hinge.quaternion.copy(p.home); if (wing) p.hinge.rotateY(a * (p.side || 1)); else p.hinge.rotateZ(a * .4); } } void up; return on; },
     dispose() { clear(); list = []; },
   };
 };
