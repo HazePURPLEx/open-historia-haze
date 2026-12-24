@@ -1023,9 +1023,9 @@ const RequestsTodayCaption = () => {
             <span>
                 {cost.lookups
                     ? (segmented
-                        ? `a skip uses 1 request, at most ${cost.max} when the model looks things up, plus one per extra segment`
+                        ? `a skip uses 1 request, at most ${cost.max} when the model looks things up, plus one for each extra part`
                         : `a skip uses 1 request, at most ${cost.max} when the model looks things up`)
-                    : (segmented ? "a skip uses 1 request, plus one per extra segment" : "a skip uses 1 request")}
+                    : (segmented ? "a skip uses 1 request, plus one for each extra part" : "a skip uses 1 request")}
             </span>
             {day.lastJump ? <> · the last used <span data-no-translate>{day.lastJump.used}</span></> : null}
         </div>

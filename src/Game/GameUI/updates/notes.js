@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       items: [
         "An Action you approve is \"added to your Actions\", not \"queued\", and when one can't be added the message says what to do.",
         "When a time skip goes wrong, it says so without the machinery.",
+        "What the game changed in a skip is told in whole sentences, and the notes meant for the AI are folded away under them.",
         "Something you learn reads \"now knows Basic Fitness (Body)\", not \"a tier 1 advance\".",
       ],
     }],
