@@ -369,7 +369,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readRostraWaveDeliveries, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
-import { publicOffice, roleNow, withRolesNow } from "../../runtime/rostraNow.js";
+import { publicOffice, roleNow } from "../../runtime/rostraNow.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { barsAhead, barsText, withBarsHeld, withBarsPushed } from "../../runtime/sceneBars.js";
 import { aiTakings } from "../../runtime/ais.js";
@@ -11193,8 +11193,9 @@ const applySimulationResult = async ({
       knownNames: knownPolityNames(worldWithImpacts),
       persons: rostraPersonsOf(worldWithImpacts, nextGame),
       own: ownAccountNames(worldWithImpacts, nextGame),
+      now: (person) => roleNow(worldWithImpacts, person),
     });
-    worldWithImpacts = { ...worldWithImpacts, socialFeed: withSkipPosts(worldWithImpacts.socialFeed, withRolesNow(worldWithImpacts, posts)) };
+    worldWithImpacts = { ...worldWithImpacts, socialFeed: withSkipPosts(worldWithImpacts.socialFeed, posts) };
     if (posts.length < normalizeArray(result.socialPosts).length) {
       logDebugEvent("turn", `Social posts: ${posts.length} of ${normalizeArray(result.socialPosts).length} kept; the rest named no person, quoted nothing there is or repeated a post.`, undefined, { verbose: true });
     }
@@ -14663,7 +14664,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-  const read = (posts, feed, latest) => withRolesNow(latest, readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) }));
+  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game), now: (person) => roleNow(latest, person) });
   const { payload } = await runJsonTask("rostraFeed", {
     signal,
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
@@ -14870,7 +14871,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     const apart = rostraWrittenApart(world, bundle.game);
     const mine = normalizeString(bundle.game?.country);
     const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-    const read = (posts, feed, latest) => withRolesNow(latest, readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) }));
+    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game), now: (person) => roleNow(latest, person) });
     const readDeliveries = (candidate, latest) => {
       const managers = apart ? managersOf(latest, rostraAccounts(latest, mine), { player: rostraAccounts(latest, mine)[0]?.name || mine }) : [];
       return readRostraWaveDeliveries({

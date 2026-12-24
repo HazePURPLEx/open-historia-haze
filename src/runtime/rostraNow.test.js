@@ -8,9 +8,9 @@ import assert from "node:assert/strict";
 import { withNewLeaders } from "./leadersChanged.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "./rostraLife.js";
 import { networkOf } from "./rostraNetwork.js";
-import { leadersSaid, publicOffice, roleNow, withRolesNow } from "./rostraNow.js";
+import { leadersSaid, publicOffice, roleNow } from "./rostraNow.js";
 import { normalizeRostra } from "./rostraPeople.js";
-import { withPlayerPost } from "./socialFeed.js";
+import { readSkipPosts, withPlayerPost } from "./socialFeed.js";
 
 const ME = "Rowan Marsh", UK = "United Kingdom", US = "United States";
 const actor = (name, title, { system = "parliamentary_republic", state = name } = {}) => ({ politicalSystem: { type: system }, leader: { name, title }, government: { headOfGovernment: name, headOfState: state } });
@@ -62,16 +62,15 @@ test("who has lost an office is a former one: in what is posted, on their page, 
   assert.equal(leadersSaid(w, ME), "Who leads now: President of the United States: Bernie Sanders, not Barack Obama.");
   assert.match(rostraLifeRules(w, period), /Bernie Sanders, not Barack Obama/);
   assert.match(rostraLeaderRules(w, { country: UK, round: 2 }), /Bernie Sanders, not Barack Obama/);
-  const posts = withRolesNow(w, [
-    { id: "p1", author: "Barack Obama", role: "President of the United States", country: US, reach: "leader", text: "a" },
-    { id: "p2", author: "David Cameron", role: "Prime Minister", country: UK, text: "b" },
-    { id: "p3", author: "Bernie Sanders", role: "Senator", country: US, reach: "official", text: "c" },
-    { id: "p4", author: "Queen Elizabeth II", role: "Queen", country: UK, reach: "leader", text: "d" },
-    { id: "p5", author: "Barack Obama", role: "Reader of long books", country: US, reach: "famous", text: "e" },
-    { id: "p6", author: "Priya Nair", role: "Nurse", country: UK, text: "f" },
-    { id: "p7", author: ME, kind: "player", role: "", country: ME, text: "g" },
-  ]);
-  assert.deepEqual(posts.map((post) => [post.role, post.reach]), [["Former President of the United States", "famous"], ["Former Prime Minister of the United Kingdom", "famous"], ["President of the United States", "leader"], ["Queen", "leader"], ["Reader of long books", "famous"], ["Nurse", undefined], ["", undefined]]);
+  const posts = readSkipPosts([
+    { author: "Barack Obama", role: "President of the United States", country: US, reach: "leader", text: "a" },
+    { author: "David Cameron", role: "Prime Minister", country: UK, text: "b" },
+    { author: "Bernie Sanders", role: "Senator", country: US, reach: "official", text: "c" },
+    { author: "Queen Elizabeth II", role: "Queen", country: UK, reach: "leader", text: "d" },
+    { author: "Barack Obama", role: "Reader of long books", country: US, reach: "famous", text: "e" },
+    { author: "Priya Nair", role: "Nurse", country: UK, text: "f" },
+  ], { from: period.from, to: period.to, round: 2, knownNames: [UK, US], now: (person) => roleNow(w, person) });
+  assert.deepEqual(posts.map((post) => [post.role, post.reach]), [["Former President of the United States", "famous"], ["Former Prime Minister of the United Kingdom", "famous"], ["President of the United States", "leader"], ["Queen", "leader"], ["Reader of long books", "famous"], ["Nurse", undefined]]);
   // As he last posted, on his page today.
   assert.equal(roleNow(w, { author: "Barack Obama", role: "President of the United States", country: US, reach: "leader" }).role, "Former President of the United States");
   // One who comes back to it is no former one, and in a world where nobody has changed nothing is said or altered.
@@ -79,7 +78,7 @@ test("who has lost an office is a former one: in what is posted, on their page, 
   assert.deepEqual(back.rostra.left.map((one) => one.name), ["David Cameron", "Bernie Sanders"]);
   assert.equal(roleNow(back, { author: "Barack Obama", role: "President of the United States", country: US, reach: "leader" }).role, "President of the United States");
   assert.equal(leadersSaid(world(), ME), "");
-  assert.deepEqual(withRolesNow({}, [{ author: "A" }]), [{ author: "A" }]);
+  assert.deepEqual(roleNow({}, { author: "A" }), { author: "A" });
 });
 
 test("his own followers are never lost, however many companies he has", () => {

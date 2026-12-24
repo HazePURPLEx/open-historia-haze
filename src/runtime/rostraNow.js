@@ -6,7 +6,6 @@
 //   publicOffice(world, player, name)   what he holds under that name, for all to see: { role, fame, leads } or null
 //   leadersSaid(world, name)            who leads now where that has changed in this game, but for him, in a line; "" where nothing has
 //   roleNow(world, person)              somebody who posts, { author, role, country, reach }, as they stand now
-//   withRolesNow(world, posts)          a period's posts, each with what its author is
 //
 // By the country's record and by names alone (samePerson), never by what a post says. Pure.
 import { hisOffices, leaderOf, samePerson } from "./leadersChanged.js";
@@ -49,4 +48,3 @@ export const roleNow = (world, person) => {
   const inIt = person.reach === "leader" || (left.title && [left.title, officeText(left)].some((title) => fold(title) === fold(person.role)));
   return inIt ? { ...person, role: `Former ${left.title || "leader"}${/ of /.test(left.title) ? "" : ` of ${withThe(left.country)}`}`, reach: "famous" } : person;
 };
-export const withRolesNow = (world, posts) => (world?.politicalActors ? list(posts).map((post) => (post?.kind === "player" ? post : roleNow(world, post))) : list(posts));

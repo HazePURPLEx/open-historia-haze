@@ -428,7 +428,8 @@ const exactPolity = (value, byFold) => byFold.get(fold(value)) || "";
 // `knownNames` every polity name the world knows (countryInfoPanel.js
 // knownPolityNames); `from` and `to` the period's dates; `round` the round the
 // skip lands on.
-export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [], own = [] } = {}) => {
+// `now`: a poster as the countries' records have them today (rostraNow.js roleNow), so nobody posts as the Prime Minister they no longer are.
+export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [], own = [], now = (person) => person } = {}) => {
   // A post "from" a player who is one person speaks for a country there is not: dropped (personPlayerRules).
   const personFolds = new Set(personsOf(persons).map(({ name }) => fold(name)));
   // `own`: the names of his accounts (rostraNetwork.js accountsOf). Nobody else posts from one; a post may name one.
@@ -519,7 +520,7 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
   for (const entry of [...read.values()].sort((a, b) => compareGameDates(a.date, b.date) || a.place - b.place)) {
     const id = `p${number}`;
     const post = normalizeSocialPost({
-      ...entry,
+      ...now(entry),
       id,
       round,
       quote: entry.quote?.id || (entry.quote ? ids.get(entry.quote.place) : ""),
