@@ -36,7 +36,7 @@ import { ADVISOR_SLIDE } from "./advisorSlide.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { MAP_CARD_OPENED, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "../../runtime/mobileUi.js";
-import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, WAR_ROOM_BUTTON_REM, useDockGeometry, usesPhoneForChats } from "./hudDock.js";
+import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, WAR_ROOM_BUTTON_REM, barRoomRem, noteRightDrawer, useDockGeometry, usesPhoneForChats } from "./hudDock.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { openPower } from "./power/openPower.js";
 import { openPlan } from "./plan/plan.js";
@@ -91,24 +91,26 @@ const ADVISOR_DEFAULT_WIDTH = 400; // (320 till the one look: six words a line. 
 // short of the 4rem game-menu button at 0.5rem. 0.5 + 4 + 0.5 gap + 18 + 0.5 =
 // 23.5rem, which also clears the bottom-left toolbar and search button.
 const ADVISOR_LEFT_CLEARANCE_REM = 23.5;
-const clampAdvisorWidth = (px) => {
+// (`bar`: the bar of six is wider than that. It gives up its names for the drawer, hudDock.js, and the drawer stops short of the rest of it: on a
+// window with no room for its usual width beside them, it is as narrow as it goes.)
+const clampAdvisorWidth = (px, bar = false) => {
   const viewport = typeof window !== "undefined" ? window.innerWidth : 1280;
   const rem = typeof document !== "undefined"
     ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     : 16;
   // A window too narrow to leave that room (a phone) still gets the default width.
   const max = Math.max(
-    viewport - ADVISOR_LEFT_CLEARANCE_REM * rem,
-    Math.min(ADVISOR_DEFAULT_WIDTH, viewport - 16),
+    viewport - (bar ? barRoomRem() : ADVISOR_LEFT_CLEARANCE_REM) * rem,
+    Math.min(bar ? ADVISOR_MIN_WIDTH : ADVISOR_DEFAULT_WIDTH, viewport - 16),
   );
   return Math.round(Math.min(Math.max(px, Math.min(ADVISOR_MIN_WIDTH, max)), max));
 };
-const readAdvisorWidth = () => {
+const readAdvisorWidth = (bar = false) => {
   try {
     const saved = Number(localStorage.getItem("oh-advisor-width"));
-    if (Number.isFinite(saved) && saved > 0) return clampAdvisorWidth(saved);
+    if (Number.isFinite(saved) && saved > 0) return clampAdvisorWidth(saved, bar);
   } catch { /* private-mode storage — fall through to default */ }
-  return clampAdvisorWidth(ADVISOR_DEFAULT_WIDTH);
+  return clampAdvisorWidth(ADVISOR_DEFAULT_WIDTH, bar);
 };
 const baseStyle = {
   position: "fixed",
@@ -384,7 +386,7 @@ const Main = ({
   const [isCountryOpen, setIsCountryOpen] = useState(false);
   const [isWarRoomOpen, setIsWarRoomOpen] = useState(false);
   const [shouldLoadWarRoom, setShouldLoadWarRoom] = useState(false);
-  const [advisorWidth, setAdvisorWidth] = useState(readAdvisorWidth);
+  const [advisorWidth, setAdvisorWidth] = useState(() => readAdvisorWidth());
   // A starter message queued for the advisor's input box — set when something
   // OUTSIDE the advisor panel (the Actions panel's "Help brainstorm actions"
   // button) opens it wanting to prime the conversation, rather than opening it
@@ -708,10 +710,11 @@ const Main = ({
 
   // Called on every pointermove while the user drags the advisor's edge.
   const handleAdvisorResize = useCallback((px) => {
-    const w = clampAdvisorWidth(px);
+    const w = clampAdvisorWidth(px, joined);
     draggedAdvisorWidthRef.current = w;
     document.documentElement.style.setProperty(ADVISOR_WIDTH_VAR, `${w}px`);
-  }, []);
+    noteRightDrawer(w);
+  }, [joined]);
 
   // Committed and saved once, when the drag ends. The variable already holds
   // it, so nothing moves on release.
@@ -725,10 +728,12 @@ const Main = ({
 
   // Keep the saved width valid if the window shrinks below it.
   useEffect(() => {
-    const onResize = () => setAdvisorWidth((w) => clampAdvisorWidth(w));
+    // (From the width he gave it, so that it has it again when the window is as wide as it was.)
+    const onResize = () => setAdvisorWidth(readAdvisorWidth(joined));
+    onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, []);
+  }, [joined]);
 
   const advisorCssWidth = `var(${ADVISOR_WIDTH_VAR}, ${advisorWidth}px)`;
   // Where the HUD beside the drawer (date widget, flag, advisor button) sits.
@@ -748,6 +753,10 @@ const Main = ({
   // (Either way it keeps clear of a notch or rounded corner on the right, like
   // the drawer; the inset is 0 on a desktop.)
   const rightDrawerOpen = isAdvisorOpen || isCountryOpen || isWarRoomOpen;
+  useLayoutEffect(() => {
+    noteRightDrawer(rightDrawerOpen && !isMobile ? advisorWidth : 0);
+    return () => noteRightDrawer(0);
+  }, [rightDrawerOpen, isMobile, advisorWidth]);
   // The diplomacy toasts (chat.jsx) sit left of the open drawer rather than
   // over the reply the player is reading in it; following the width variable
   // keeps them there through a drag. Not on a phone, where the drawer is the

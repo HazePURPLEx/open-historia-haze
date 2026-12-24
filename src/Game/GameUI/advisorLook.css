@@ -11,9 +11,10 @@
 /* Whoever he talks to is the heading; Start a scene, Clear and the way out beside it; a new contact and a group where the others are, in the list. */
 .oh-advisor-drawer[data-one-look] .oh-advisor-recipients { padding: .7rem .9rem; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-recipient-top { flex-wrap: wrap; min-height: 2.75rem; }
-.oh-advisor-drawer[data-one-look] .oh-advisor-recipient-trigger { background: none; border: none; border-radius: 10px; color: #f4f1ea; flex: 0 1 auto; font-size: 1.25rem; justify-content: flex-start; min-height: 2.5rem; padding: .2rem .35rem; }
+/* (As wide as the row leaves it: a long name is cut short there, and doesn't push the way out to a row below.) */
+.oh-advisor-drawer[data-one-look] .oh-advisor-recipient-trigger { background: none; border: none; border-radius: 10px; color: #f4f1ea; flex: 1 1 0; min-width: 7.5rem; font-size: 1.25rem; justify-content: flex-start; min-height: 2.5rem; padding: .2rem .35rem; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-recipient-trigger:hover { background: rgba(244, 241, 234, .07); }
-.oh-advisor-drawer[data-one-look] .oh-advisor-recipient-actions { align-items: center; display: flex; flex: 1 0 auto; justify-content: flex-end; order: 1; }
+.oh-advisor-drawer[data-one-look] .oh-advisor-recipient-actions { align-items: center; display: flex; flex: 0 0 auto; justify-content: flex-end; margin-left: auto; order: 1; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-add-contact { border-radius: 999px; color: #f0cd8b; flex: 0 0 auto; order: 2; padding: .35rem .8rem; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-recipients:not(:has(.oh-advisor-recipient-trigger[aria-expanded="true"])) .oh-advisor-add-contact { display: none; }
 /* (A row of their own.) */
@@ -27,6 +28,9 @@
 .oh-advisor-drawer[data-one-look] .oh-advisor-contact-editor { border-radius: 12px; max-height: 44vh; overflow-y: auto; }
 body:has(.oh-advisor-drawer[data-one-look] .oh-advisor-contact-editor) .oh-advisor-start-form { display: none; }
 
+/* (Put by for later it is one line, and takes the room of one.) */
+.oh-advisor-drawer[data-one-look] .oh-advisor-start-form:not(:has(> section)) { flex: 0 0 auto !important; min-height: 0 !important; }
+
 /* To read: his own words in gold on the right, the answer as plain text the width of the window. */
 .oh-advisor-drawer[data-one-look] .oh-advisor-messages { gap: 1.4rem; padding: 1.1rem 1.1rem 1.4rem; scrollbar-color: #3a424b transparent; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-speaker { font-weight: 700; letter-spacing: 0; }
@@ -37,14 +41,16 @@ body:has(.oh-advisor-drawer[data-one-look] .oh-advisor-contact-editor) .oh-advis
 .oh-advisor-drawer[data-one-look] .oh-advisor-message-body .advisor-markdown { --oh-md-accent: #d6a54b; color: inherit; line-height: inherit; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-message-body .advisor-markdown :is(h1, h2, h3) { color: #f4f1ea; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-message-body .advisor-markdown blockquote { background: rgba(244, 241, 234, .05); border-left-color: #d6a54b; }
+/* (A wide table scrolls in its box: a number or a word is not cut in two to make it fit.) */
+.oh-advisor-drawer[data-one-look] .oh-md-table-wrap :is(th, td) { min-width: 4.4rem; overflow-wrap: break-word; }
 .oh-advisor-drawer[data-one-look] :is(.oh-advisor-message-time, .oh-advisor-contact-detail) { color: #a9b0b7; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-thinking { background: none; border-left: none; color: #bfc5cb; padding: 0; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-notice { background: #171c22; border: 1px solid rgba(244, 241, 234, .12); border-left: 3px solid #d6a54b; border-radius: 12px; color: #e9e6df; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-message-history { border-radius: 999px; color: #d8dce0; }
 
 /* To write. */
-.oh-advisor-drawer[data-one-look] .oh-advisor-request-modes { gap: .28rem; padding: .6rem .9rem .2rem; }
-.oh-advisor-drawer[data-one-look] .oh-advisor-request-mode { background: transparent; border-radius: 999px; color: #bfc5cb; flex: 0 0 auto; font-size: .8rem; font-weight: 600; min-height: 2.1rem; padding: .2rem .5rem; }
+.oh-advisor-drawer[data-one-look] .oh-advisor-request-modes { flex-wrap: wrap; gap: .2rem; padding: .6rem .7rem .2rem; }
+.oh-advisor-drawer[data-one-look] .oh-advisor-request-mode { background: transparent; border-radius: 999px; color: #bfc5cb; flex: 0 0 auto; font-size: .76rem; font-weight: 600; min-height: 2.1rem; padding: .2rem .34rem; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-request-mode svg { display: none; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-request-mode[aria-pressed="true"] { background: rgba(214, 165, 75, .16); color: #f4f1ea; }
 .oh-advisor-drawer[data-one-look] .oh-advisor-commands { padding: .35rem .9rem .2rem; }
@@ -64,4 +70,23 @@ body:has(.oh-advisor-drawer[data-one-look] .oh-advisor-contact-editor) .oh-advis
   .oh-advisor-drawer[data-one-look] :is(.oh-advisor-request-mode, .oh-advisor-contact-action, .oh-advisor-add-contact, .oh-advisor-start-form button, .oh-advisor-message-body button) { min-height: 2.5rem; }
   .oh-advisor-drawer[data-one-look] [data-oh-record-change] button { min-height: 0; padding: .55rem .35rem !important; margin: -.4rem 0; }
   .oh-advisor-drawer[data-one-look] .oh-advisor-composer-input { font-size: 1rem; }
+}
+
+/* A short window: a phone held sideways, or a small one with a start form, an identity and a story ahead of the clock all said above the talk. What he
+   writes in was pushed off the bottom: here the form gives way first, and the modes are one row that scrolls. */
+@media (max-height: 700px) {
+  .oh-advisor-drawer[data-one-look] .oh-advisor-start-form { max-height: 40% !important; min-height: 3.4rem !important; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-request-modes { flex-wrap: nowrap; }
+}
+@media (max-height: 480px) {
+  .oh-advisor-drawer[data-one-look] .oh-advisor-start-form { min-height: 0 !important; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-recipients { padding: .35rem .9rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-recipient-trigger { font-size: 1.1rem; min-width: 4.5rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-recipient-actions .oh-tap { min-height: 2.25rem; min-width: 2.25rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-contact-list { max-height: 40vh; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-messages { padding: .4rem 1.1rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-request-modes { padding: .25rem .7rem .1rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-request-mode { min-height: 1.8rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-commands { padding: .2rem .9rem .1rem; }
+  .oh-advisor-drawer[data-one-look] .oh-advisor-composer { padding: .3rem .9rem .4rem; }
 }

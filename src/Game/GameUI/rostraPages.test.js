@@ -29,3 +29,10 @@ test("a name on a profile leads to their own page, a company's to the company, a
   assert.match(pages, /account\.ven \? <Link to=\{\{ kind: "company", id: account\.ven, name: account\.name \}\}>/);
   assert.match(phone, /<SocialPanel [^\n]*onReading=\{readingRostra\} startWith=\{openFor\.rostra \|\| ""\}/);
 });
+
+test("Back from his own company's page is its profile, on his own page, and not the feed", () => {
+  const social = readFileSync(new URL("./social.jsx", import.meta.url), "utf8");
+  assert.match(social, /const own = accounts\.find\(\(entry\) => entry\.name === startWith\);/);
+  assert.match(social, /if \(own\) \{ setProfile\(null\); setTabState\("mine"\); setPickedAccount\(own\.key\); \}/);
+  assert.match(social, /const reading = profile\?\.author \|\| \(tab === "mine" \? account\.name : ""\);/, "the phone is told which of his own he is reading");
+});

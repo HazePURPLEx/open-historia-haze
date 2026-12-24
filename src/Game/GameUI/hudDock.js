@@ -66,8 +66,23 @@ export const BAR_SCREENS = Object.freeze(["you", "people", "business", "power", 
 export const BAR_WIDTH_REM = 44;
 export const BAR_SMALL_REM = 30;
 const BAR_NAMES_QUERY = "(min-width: 1040px)";
-const namesFit = () => typeof window === "undefined" || !window.matchMedia || window.matchMedia(BAR_NAMES_QUERY).matches;
-const onWidth = (tell) => { const query = window.matchMedia?.(BAR_NAMES_QUERY); query?.addEventListener?.("change", tell); return () => query?.removeEventListener?.("change", tell); };
+// Search beside it, with the gaps before and after.
+const BAR_SEARCH_REM = 3.2;
+// How much of the window a drawer on the right has (main.jsx: the Advisor's): the bar gives up its names where they would lie over it, with
+// Search on the very box he writes in, and the drawer goes no wider than the bar without them leaves (`barRoomRem`).
+let drawer = 0;
+const drawerTells = new Set();
+export const noteRightDrawer = (px) => { const now = Math.max(0, Number(px) || 0); if (now === drawer) return; drawer = now; for (const tell of [...drawerTells]) tell(); };
+export const barRoomRem = (named = false) => tidy(DOCK_LEFT_REM + (named ? BAR_WIDTH_REM : BAR_SMALL_REM) + BAR_SEARCH_REM);
+const remNow = () => (typeof document !== "undefined" && typeof getComputedStyle === "function" && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16;
+export const namesFit = () => typeof window === "undefined" || !window.matchMedia || (window.matchMedia(BAR_NAMES_QUERY).matches && (!drawer || window.innerWidth - drawer >= barRoomRem(true) * remNow()));
+const onWidth = (tell) => {
+    const query = window.matchMedia?.(BAR_NAMES_QUERY);
+    query?.addEventListener?.("change", tell);
+    window.addEventListener("resize", tell);
+    drawerTells.add(tell);
+    return () => { query?.removeEventListener?.("change", tell); window.removeEventListener("resize", tell); drawerTells.delete(tell); };
+};
 
 // Whether the dock shows the Government: a game with any institution.
 export const showsGovernment = (world) => keepsGovernment(world);
