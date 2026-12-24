@@ -20,7 +20,7 @@ export class Pair {
   constructor() {
     this.b = [new Body("him"), new Body("her")]; this.ground = () => 0; this.base = [new Float64Array(SIZE), new Float64Array(SIZE)];
     this.look = [{ eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }, { eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }]; this.camera = v3(0, 1.5, 4); this.eyes = [[0, 0], [0, 0]];
-    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.pushed = [[v3(), v3()], [v3(), v3()]]; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
+    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.chosen = [[0, 0], [0, 0]]; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.pushed = [[v3(), v3()], [v3(), v3()]]; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
   }
 
   // ── one line of the sum: how a place on a body moves when each part of it gives ──
@@ -135,6 +135,8 @@ export class Pair {
       const own = B.x, shape = list.reduce((a, l) => (l.w > a.w ? l : a), list[0]), set2 = shape.keep?.[b === shape.who ? 0 : 1] ? null : HANDS[kindOf(shape.key) === 20 ? (shape.style === "laced" ? "laced" : "clasp") : (SPOTS[shape.key] || PALM).shape]; if (set2) for (let j = 0; j < 5; j += 1) { const at = ARM[k] + FING + j; own[at] = mix(own[at], set2[j] + (own[at] - this.base[b][at]) * .5, Math.min(1, sum) * (pass ? 0 : 1)); }
       if (sum > 1) mul(to, to, 1 / sum); else if (sum < 1) { if (this.free[b][k]) put(t8, this.free[b][k]); else { B.handGoal(t8, k); this.clearOf(b, k, t8); } addMul(to, to, t8, 1 - sum); } this.holds[b][k] = Math.min(1, sum); B.arm(k, to, q, Math.min(1, sum) * .96, this.swung[b][k]); B.bent[k] = true;
     }
+    // An arm round the shoulders goes behind the neck: its elbow points up and to the other's back, not across their chest.
+    for (const l of links) if (l.key === "around" && l.w > 0) { const B = this.b[l.who], ring = B.circle[l.k], Q = this.b[1 - l.who]; spin(t4, Q.Q[5], Z); mul(t4, t4, -1); spin(t5, Q.Q[5], Y); addMul(t4, t4, t5, .75); const u = dot(t4, ring.u), v = dot(t4, ring.v); if (Math.hypot(u, v) > .05) { let o = Math.atan2(v, u); if (o < -1.4) o += 2 * Math.PI; this.swung[l.who][l.k] = mix(this.swung[l.who][l.k], o, soft(l.w)); if (!this.track || this.track.look) this.bendTo(l.who, l.k, this.swung[l.who][l.k]); } }
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.track) { if (!this.track.look) this.bendTo(b, k, this.track.arm[b][k]); } else this.elbows(b, k);
   }
   bendTo(b, k, o) { const h = this.holds[b][k]; this.b[b].arm(k, this.wrists[b][k], h > 0 ? this.turns[b][k] : null, h * .96, o); }
@@ -156,9 +158,9 @@ export class Pair {
     const B = this.b[b], c = B.circle[k], C = Math.cos(o), S = Math.sin(o), e = t3, sh = B.P[B.a[k].ids[2]]; for (let i = 0; i < 3; i += 1) e[i] = c.c[i] + (c.u[i] * C + c.v[i] * S) * c.r; let sum = 0;
     for (let who = 0; who < 2; who += 1) { if (who !== b && !this.together) continue; const O = this.b[who], self = who === b; for (let i = 0; i < (self ? 3 : 6); i += 1) { const s = O.solids[i]; for (let j = self ? 1 : 0; j < 5; j += 1) { if (j < 2) lerp(t4, sh, e, .5 + j * .25); else if (j === 2) put(t4, e); else lerp(t4, e, c.end, (j - 2) * .3); sub(t5, t4, s.c); const d = len(t5) || 1e-5, r0 = Math.max(s.a, s.b, s.v) + .05; if (d > r0) continue; mul(t5, t5, 1 / d); const p = hinge(radius(O, s, t5) * (self ? .9 : .97) + (j < 3 ? .042 : .032) - d, .012); sum += p * p * (self ? .5 : 1); } } } void own; return sum; }
   elbows(b, k) {
-    const B = this.b[b], fixed = this.fixed; if (fixed && fixed[0] === b && fixed[1] === k) { this.bendTo(b, k, fixed[2]); return; } const o0 = this.swung[b][k]; let o = o0, at = this.inside(b, k, o); if (at < 1e-6) return; const cost = (v, e) => e * 130 + (v - o0) * (v - o0) * .06;
+    const B = this.b[b], fixed = this.fixed; if (fixed && fixed[0] === b && fixed[1] === k) { this.bendTo(b, k, fixed[2]); return; } const o0 = this.swung[b][k]; this.chosen[b][k] = o0; let o = o0, at = this.inside(b, k, o); if (at < 1e-6) return; const cost = (v, e) => e * 130 + (v - o0) * (v - o0) * .06;
     // Both ways round are tried, and mixed by how good each is, so that it never flips from one to the other.
-    let sum = 0, all = 0; for (const s of [-1, 1]) { let v = o0 + s * .12, step = .3; for (let n = 0; n < 6; n += 1) { const e = .05, f0 = cost(v, this.inside(b, k, v)), f1 = cost(v + e, this.inside(b, k, v + e)), f2 = cost(v - e, this.inside(b, k, v - e)), g = (f1 - f2) / (2 * e), h = Math.max((f1 + f2 - 2 * f0) / (e * e), Math.abs(g) / step, .1); v = clamp(v - g / h, -1.9, 2.4); } const w = Math.exp(-cost(v, this.inside(b, k, v)) * 9); sum += w; all += w * v; } if (sum > 1e-12) o = all / sum;
+    let sum = 0, all = 0; for (const s of [-1, 1]) { let v = o0 + s * .12, step = .3; for (let n = 0; n < 6; n += 1) { const e = .05, f0 = cost(v, this.inside(b, k, v)), f1 = cost(v + e, this.inside(b, k, v + e)), f2 = cost(v - e, this.inside(b, k, v - e)), g = (f1 - f2) / (2 * e), h = Math.max((f1 + f2 - 2 * f0) / (e * e), Math.abs(g) / step, .1); v = clamp(v - g / h, o0 - 1.9, o0 + 2.4); } const w = Math.exp(-cost(v, this.inside(b, k, v)) * 9); sum += w; all += w * v; } if (sum > 1e-12) o = all / sum; this.chosen[b][k] = o;
     const h = this.holds[b][k]; B.arm(k, this.wrists[b][k], h > 0 ? this.turns[b][k] : null, h * .96, o); }
 
   // ── legs ──
