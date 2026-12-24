@@ -6,6 +6,9 @@
 .oh-people-screen .oh-people { gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }
 .oh-people-screen .oh-people-page { gap: 1.1rem; }
 .oh-people-screen .oh-person { gap: .5rem; }
+.oh-person-looks { align-self: flex-start; flex: none; margin-left: auto; }
+.oh-people-screen .oh-person-look { align-items: baseline; color: var(--ink); display: flex; flex-wrap: wrap; font-size: .95rem; gap: .35rem .6rem; margin-top: .4rem; }
+.oh-person-look > span { white-space: normal !important; }
 .oh-people-screen .oh-person-top b { display: block; font-size: 1.06rem; font-weight: 700; line-height: 1.25; }
 .oh-people-screen .oh-person-top em { font-size: .9rem; line-height: 1.35; }
 .oh-person-wants { color: var(--soft); font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }

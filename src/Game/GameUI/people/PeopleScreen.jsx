@@ -16,6 +16,7 @@ import { mix } from "../../PoliticalMap/paint.js";
 import { getPlaceFinder } from "../../Map/whereHeIs.js";
 import { BedroomTab } from "../bedroom.jsx";
 import { PersonForm } from "../circleForm.jsx";
+import { LOOKS_LABEL, looksBadge } from "../circleKit.jsx";
 import { CultsTab } from "../cults.jsx";
 import { SettingsForm, toYou } from "../household.jsx";
 import { usesPhoneForChats } from "../hudDock.js";
@@ -40,8 +41,10 @@ const Find = ({ find, onFind }) => <label className="oh-people-find"><small>Find
 const START = Object.freeze({ tab: "circle", name: "", who: "" });
 let kept = START, keptIn = "";
 
+// How they look, on every card of somebody rated: the number here, its word on their page.
+const LooksNumber = ({ rating }) => (rating ? <span className="oh-person-looks" title={LOOKS_LABEL[rating]} aria-label={`Attractiveness ${rating} out of 10`} data-no-translate style={looksBadge(rating)}>{rating}</span> : null);
 const Tile = ({ one, line, onOpen }) => <button type="button" className="ohc-card oh-person" data-oh-person={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }} onClick={onOpen}>
-  <span className="oh-person-top"><Face name={one.name} colour={one.colour} /><span><b data-no-translate>{one.name}</b><em data-no-translate>{line}</em></span></span>
+  <span className="oh-person-top"><Face name={one.name} colour={one.colour} /><span><b data-no-translate>{one.name}</b><em data-no-translate>{line}</em></span><LooksNumber rating={one.rating || one.card?.rating} /></span>
   {one.wants && <span className="oh-person-wants"><span>Wants</span> <b data-no-translate>{midLine(one.wants)}</b></span>}
   {one.owes && <span className="oh-person-wants"><span>Owes you</span> <b data-no-translate>{midLine(one.owes)}</b></span>}
   {one.heard && <span className="oh-person-wants"><span>You've heard:</span> <b data-no-translate>{clip(one.heard, 130)}</b></span>}

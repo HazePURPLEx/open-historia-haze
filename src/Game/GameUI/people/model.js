@@ -7,7 +7,7 @@ import { affairsOf } from "../../../runtime/affairs.js";
 import { ageOn } from "../../../runtime/ages.js";
 import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
-import { cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
+import { canRateLooks, cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../../runtime/inPower/index.js";
 import { seenColour } from "../../../runtime/partyColour.js";
 import { plansWith } from "../../../runtime/phoneReplies.js";
@@ -97,6 +97,9 @@ const byLatest = (a, b) => String(b.seen || "").localeCompare(String(a.seen || "
 
 // An enemy on his Blood Roll (warlordsLedgerRecords.js), while it isn't over between them.
 const ENEMY = Object.freeze({ crossed: "Crossed you", warned: "You've warned them", "at war": "At war with you" });
+// How good-looking they are, out of 10, as his records rate a grown-up of any kind (household.js): 0 for nobody rated. "its important to keep
+// appreance and attraciivness indicator please" (HazePURPLEx, 2026-12-24 00:42).
+const ratingOf = (household, name, age) => (canRateLooks(household, name, age ?? NaN) ? Number(household.profiles.find((one) => fold(one.name) === fold(name))?.attraction) || 0 : 0);
 // Everybody: [{ name, card, record, stage, place, group, gone, job, tie, age, colour, wants, seen, office }]. `card` is null for one the
 // household alone keeps (a card he took off, or past the most a circle holds); `record` is then hers there.
 export const everybody = (world, date = "") => {
@@ -104,7 +107,7 @@ export const everybody = (world, date = "") => {
   const lovers = new Set(affairsOf(h).filter(({ lover }) => lover.status !== "ended").map(({ lover }) => fold(lover.name)));
   const rows = people.map((card) => {
     const lover = lovers.has(fold(card.name)), office = offices.get(fold(card.name)) || null, [place, group] = placeOf(card, office, lover);
-    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: card.lastSeen, office };
+    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: card.lastSeen, office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
     return { ...one, colour: toneOf(one) };
   });
   const has = new Set(rows.map((one) => fold(one.name))), born = new Set(h.children.map((child) => fold(child.name)));

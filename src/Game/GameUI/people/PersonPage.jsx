@@ -52,10 +52,12 @@ export const WaysIn = ({ meet = "", knows }) => <Card title="How you could meet"
   {!meet && !knows.length && <p>Through nobody you know, yet.</p>}
 </Card>;
 // The top of anybody's page: who they are, and what he can do.
-export function Hero({ one, line, children }) {
+// `looks`: how they look, in words, and `rating`, right under the name.
+export function Hero({ one, line, looks = "", rating = 0, children }) {
   return <section className="ohc-card oh-person-hero" aria-label={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }}>
     <Face name={one.name} colour={one.colour} big />
-    <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>{children}</div>
+    <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>
+      {(looks || rating > 0) && <p className="oh-person-look">{rating > 0 && <span style={looksBadge(rating)} aria-label={`Attractiveness ${rating} out of 10: ${LOOKS_LABEL[rating]}`}>{rating} {LOOKS_LABEL[rating]}</span>}{looks && <span data-no-translate>{looks}</span>}</p>}{children}</div>
   </section>;
 }
 export function Past({ rows, title = "What's happened" }) {
@@ -89,7 +91,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
   const notes = [card?.notes || contact?.notes, record?.notes && !String(card?.notes || "").includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ");
   return <div className="oh-person-page">
-    <Hero one={one} line={line}>
+    <Hero one={one} line={line} looks={profile.looks || record?.looks || ""} rating={rating}>
       {alive && <div className="oh-person-press">
         {unmet && !locked && <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(name, one.job))}>Meet them</button>}
         {!locked && texting && <button type="button" data-strong={unmet ? undefined : ""} onClick={text}>Text</button>}
@@ -127,8 +129,6 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         <Card title="Who they are" at={6}>
           {!works && card && card.status !== "active" && <Row label="They are">{STATUS_LABEL[card.status]}</Row>}
           <Row label="Species">{card?.species}</Row>
-          <Said label="Appearance">{profile.looks || record?.looks}</Said>
-          {rating ? <div className="pol-line"><span>Attractiveness</span><b><span style={{ ...looksBadge(rating), fontSize: "0.82rem" }}>{LOOKS_LABEL[rating]}</span></b></div> : null}
           <Said label="Personality">{profile.personality}</Said>
           <Said label="Their life">{profile.life}</Said>
           {!works && <Said label="Where you'd find them">{card?.where}</Said>}

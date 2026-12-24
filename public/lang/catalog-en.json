@@ -2623,6 +2623,7 @@
  "Attraction to him (1 to 10)",
  "Attraction: {{attraction}}/10",
  "Attractiveness",
+ "Attractiveness {{rating}} out of 10: {{rating2}}",
  "Attrition",
  "Atyrau",
  "Auch",

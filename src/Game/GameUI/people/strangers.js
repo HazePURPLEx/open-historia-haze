@@ -38,7 +38,7 @@ export const strangersOf = (world, rows, { date = "", beats = [], player = "", n
   for (const one of people) { const who = fold(clean(one.partner).split(",")[0]); if (who) known.set(who, [...(known.get(who) || []), { name: one.name, how: clean(one.partner).split(",").slice(1).join(",").trim() }]); }
   const knows = (name) => known.get(fold(name)) || [];
 
-  for (const one of rows) if (one.place === "new") put({ key: `card:${one.card.id}`, name: one.name, job: one.job, age: one.age, group: one.card.talent ? "gift" : near.has(fold(one.name)) ? "near" : "heard", colour: one.colour, heard: clean(one.card.notes || one.card.where), card: one.card, office: one.office, knows: knows(one.name), good: clean(one.card.talent) });
+  for (const one of rows) if (one.place === "new") put({ key: `card:${one.card.id}`, name: one.name, job: one.job, age: one.age, group: one.card.talent ? "gift" : near.has(fold(one.name)) ? "near" : "heard", colour: one.colour, heard: clean(one.card.notes || one.card.where), card: one.card, office: one.office, rating: one.rating, knows: knows(one.name), good: clean(one.card.talent) });
   // Whoever he asked his AI for, till he has met them (foundPeople.js); on his cards already, their way in is said on theirs.
   for (const one of foundOf(world)) if (!one.met) { const had = all.find((each) => fold(each.name) === fold(one.name)); if (had) had.meet = one.meet; else put({ key: `found:${one.id}`, id: one.id, name: one.name, job: one.job, age: ageOn(one.born, date), group: "found", colour: FOUND, heard: one.known, where: one.place, meet: one.meet, real: Boolean(one.real), knows: knows(one.name) }); }
   // Those his own records name: who somebody of his is with, who her partner is, and who is on the board of a company.
