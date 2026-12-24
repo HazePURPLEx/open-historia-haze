@@ -1,38 +1,33 @@
-// The small scenes as scenes to begin from: how the two are laid or sat, and two to four poses that give the same quiet movement, all of it his to change.
-// The poses are read out of the scene's own `move`: it is watched for a while, and wherever it stays a moment becomes a pose.
-//   STARTERS: [{ key, label, place, covers, wear, view }]   sceneFrom(small, settle) -> a move { name, words, loop, poses }   (settle(pose): as the mover lays them; mover.settled)
-import { LYING } from "./lying.js"; import { SITTING } from "./sitting.js"; import { ABED, WHO, X, Y, Z } from "./kit.js"; import { blankPose, copyPose, mend } from "../move/pose.js"; import { upOf } from "../stage/bed-covers.js";
-const HEADS = /^(kiss|kisscheek|kissbrow|brows|cheeks)$/, STEP = .1, STAY = 5.5;   // (what holds two heads together; how often it is looked at; how far a neck may stray and still be staying, in degrees)
-
-// What `move` does to necks, chests and faces, moment by moment, as numbers: for each of them [nod, turn, tilt, lean], and beside those { smile, shut, open }.
-export const watch = (move, long = 36) => {
-  const seen = []; for (let t = 0; t < long; t += STEP) {
-    const v = { him: [0, 0, 0, 0], her: [0, 0, 0, 0] }, f = { him: {}, her: {} }, on = (axis) => (axis === X ? 0 : axis === Y ? 1 : 2);
-    try { move({ t, breath: { him: 0, her: 0 }, blink: () => 0, neck: (w, axis, deg) => { v[w][on(axis)] += deg; }, add: (w, bone, axis, deg) => { if (axis === X && /^spine0/.test(bone)) v[w][3] += deg; else if (/^(neck0|head)/.test(bone)) v[w][on(axis)] += deg; }, face: (w, o) => { f[w] = o; } }); } catch { return []; }
-    const at = [...v.him, ...v.her]; if (!at.every(Number.isFinite)) return []; seen.push({ t, at, f });
-  } return seen;
-};
-const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), mean = (l) => l[0].at.map((_, i) => l.reduce((s, m) => s + m.at[i], 0) / l.length), feel = (l, w, k) => l.reduce((s, m) => s + (Number(m.f[w][k]) || 0), 0) / l.length;
-/** Where it stays: [{ from, to, at, him: { smile, shut }, her: … }], two to four of them, one after the other. */
+// The small scenes as scenes to begin from: how the two are laid or sat, and two to four moments of how they move as poses, all of it his to change.
+// The poses are read off the two themselves: the small scene is gone through on them, unseen, and wherever they stay a moment they are taken as they are then (move/like.js).
+//   STARTERS: [{ key, label, place, covers, wear, view }]   sceneFrom(small, { people, mover, stage }) -> a move { name, words, loop, poses }; its `seen` says when each pose was taken and how near it came
+import { LYING } from "./lying.js"; import { SITTING } from "./sitting.js"; import { ABED, WHO, alive, quiet } from "./kit.js"; import { blankPose } from "../move/pose.js"; import { seenNow } from "../move/like.js"; import { upOf } from "../stage/bed-covers.js";
+const LONG = 22, STEP = .1, NEAR = .022, STAY = .9;   // (seconds that are looked at, how often; how far a face may stray, in metres, and still be staying, and for how long at least)
+const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), mean = (l, f) => l.reduce((s, m) => s + f(m), 0) / l.length;
+/** Where they stay: [{ from, to, t }], two to four of them in their order, the first being where the scene begins and the others as unlike as they come. `seen`: [{ t, at }], at: numbers, in metres. */
 export const stays = (seen) => {
-  if (seen.length < 20) return []; const made = (l) => ({ from: l[0].t, to: l.at(-1).t, at: mean(l), ...Object.fromEntries(WHO.map((w) => [w, { smile: feel(l, w, "smile"), shut: feel(l, w, "shut") }])) }), runs = []; let run = [seen[0]];
-  for (const m of seen.slice(1)) { if (far(m.at, mean(run.slice(-12))) < STAY) run.push(m); else { runs.push(run); run = [m]; } } runs.push(run); const out = [];
-  for (const l of runs) { if (l.length * STEP < 1.2) continue; const s = made(l), last = out.at(-1); if (last && far(last.at, s.at) < STAY + 1) { last.to = s.to; continue; } if (out.length > 1 && far(out[0].at, s.at) < STAY) break; out.push(s); if (out.length === 4) break; } if (out.length > 1) return out;
+  if (seen.length < 20) return []; const runs = []; let run = [seen[0]]; for (const m of seen.slice(1)) { const last = run.slice(-8); if (far(m.at, last[0].at.map((_, i) => mean(last, (o) => o.at[i]))) < NEAR) run.push(m); else { runs.push(run); run = [m]; } } runs.push(run);
+  const all = runs.filter((l) => (l.length - 1) * STEP >= STAY).map((l) => { const m = l[Math.floor(l.length * .6)]; return { from: l[0].t, to: l.at(-1).t, t: m.t, at: m.at }; }); const out = all.slice(0, 1);
+  while (out.length && out.length < 4) { let best = null, most = NEAR * 1.3; for (const s of all) { const d = Math.min(...out.map((o) => far(o.at, s.at))); if (d > most) { most = d; best = s; } } if (!best) break; out.push(best); } if (out.length > 1) return out.sort((a, b) => a.t - b.t);
   // It never stays, or never goes: the two moments that are most unlike each other.
-  let best = [seen[0], seen.at(-1)], most = -1; for (let i = 0; i < seen.length; i += 4) for (let j = i + 25; j < seen.length; j += 4) { const d = far(seen[i].at, seen[j].at); if (d > most + .05) { most = d; best = [seen[i], seen[j]]; } } return best.map((m) => made([m]));
+  let two = [seen[0], seen.at(-1)], most = -1; for (let i = 0; i < seen.length; i += 4) for (let j = i + 25; j < seen.length; j += 4) { const d = far(seen[i].at, seen[j].at); if (d > most + 1e-4) { most = d; two = [seen[i], seen[j]]; } } return two.map((m) => ({ from: m.t, to: m.t, t: m.t, at: m.at }));
 };
-const faceOf = ({ smile, shut }, asleep) => (asleep ? ["asleep", 1] : shut > .72 ? ["closed", 1] : smile > .34 ? ["smile", Math.min(1, smile * 1.4)] : ["tender", .8]);
-const STAND = { nod: 0, turn: 1, tilt: 2 };
-export const sceneFrom = (small, settle = (p) => p) => {
-  const first = blankPose(); first.both = { x: 0, z: 0, yaw: 0 }; first.hold = 2; small.pose(first, { WHO }); const laid = settle(mend(first)), all = stays(watch(small.move || (() => {}))), near = laid.links.some((l) => HEADS.test(l.key)), heads = (s) => Math.hypot(...[0, 1, 4, 5].map((i) => s.at[i])) + Math.abs(s.at[3]) + Math.abs(s.at[7]);
-  const least = Math.min(...all.map(heads)), poses = (all.length ? all : [null]).map((s, i) => {
-    const q = copyPose(laid); if (!s) return q; const next = all[i + 1], apart = near && heads(s) > Math.max(7, least + 4); if (apart) q.links = q.links.filter((l) => !HEADS.test(l.key));
-    WHO.forEach((w, k) => { const v = s.at.slice(k * 4, k * 4 + 4); if (!near || apart) { for (const [n, j] of Object.entries(STAND)) q[w].head[n] += v[j]; q[w].chest.lean += v[3]; } const [key, much] = faceOf(s[w], !near && all.every((o) => o[w].shut > .95 && o[w].smile < .2)); q[w].face = { key, much }; });
-    const long = s.to - s.from; q.hold = Math.round(Math.min(6, Math.max(.4, long)) * 10) / 10; q.time = Math.round(Math.min(6, Math.max(1.2, next && next.from - s.to > .3 ? next.from - s.to : long < .1 ? 4.5 : 1.8)) * 10) / 10; return q;
-  });
-  // Two who stand and sway go on swaying.
-  if (small.tick && !small.covers) for (const q of poses) { q.act = { key: "sway", size: .3, tempo: 10 }; q.hold = Math.max(q.hold, 5); }
-  return { v: 1, name: small.label, words: [], what: "", loop: true, poses: poses.map(mend) };
+const faceOf = ({ smile, shut }, asleep) => (asleep ? ["asleep", 1] : shut > .66 ? ["closed", 1] : smile > .3 ? ["smile", Math.min(1, smile * 1.4)] : ["tender", .8]);
+export const sceneFrom = (small, { people, mover, stage = {} }) => {
+  const first = blankPose(); first.both = { x: 0, z: 0, yaw: 0 }; small.pose(first, { WHO }); const laid = JSON.parse(JSON.stringify(mover.pose(first).pose ?? mover.current())), all = { stage, scene: stage.scene, people }, V = people.him.root.position;
+  // Gone through just as the small scene shows it (index.js). Seen without the swaying of the two as one, which is put into where they stand instead.
+  const go = alive(people, small.move || quiet()), stand = () => { for (const w of WHO) people[w].root.updateMatrixWorld(true); }; go(0); stand(); small.start?.(all); go(1 / 60);
+  const place = (w, at) => V.clone().set(...at).applyMatrix4(people[w].bones.head.matrixWorld).toArray(), seen = [], asleep = {}; try {
+    for (let t = STEP; t < LONG; t += STEP) { go(t); stand(); seen.push({ t, at: WHO.flatMap((w) => [...place(w, people[w].mouth.lips), ...place(w, people[w].eyes.left), ...place(w, people[w].eyes.right)]), f: Object.fromEntries(WHO.map((w) => { const f = people[w].face; return [w, { smile: f.smile, shut: Math.min(f.blinkL, f.blinkR), looks: Math.abs(f.lookX) + Math.abs(f.lookY) }]; })) }); }
+    for (const w of WHO) asleep[w] = seen.every((m) => m.f[w].shut > .9 && m.f[w].smile < .45);
+    const chosen = stays(seen), shots = chosen.map((s) => { go(s.t); const bones = seenNow(people); small.tick?.({ ...all, t: s.t, dt: 0 }); const r = people.him.root, sway = { yaw: r.rotation.y, at: V.clone().set(laid.both.x, 0, laid.both.z).applyEuler(r.rotation).add(r.position) }; const near = seen.filter((m) => Math.abs(m.t - s.t) < .5), f = Object.fromEntries(WHO.map((w) => [w, { smile: mean(near, (m) => m.f[w].smile), shut: mean(near, (m) => m.f[w].shut), looks: mean(near, (m) => m.f[w].looks) }])); return { s, bones, sway, f }; });
+    small.end?.(all); for (const w of WHO) { people[w].root.rotation.set(0, 0, 0); people[w].root.position.set(0, 0, 0); }
+    const off = [], poses = shots.map(({ s, bones, sway, f }, i) => {
+      const { pose, off: o } = mover.like(laid, bones), next = shots[i + 1]?.s; off.push(o); if (small.tick) { pose.both.yaw += sway.yaw * 180 / Math.PI; pose.both.x = sway.at.x; pose.both.z = sway.at.z; }
+      for (const w of WHO) { const [key, much] = faceOf(f[w], asleep[w]); pose[w].face = { key, much }; }
+      pose.hold = Math.round(Math.min(5, Math.max(.6, s.to - s.from)) * 10) / 10; pose.time = Math.round(Math.min(3.5, Math.max(1.4, next ? next.from - s.to : 2)) * 10) / 10; return pose;
+    });
+    return Object.defineProperty({ v: 1, name: small.label, words: [], what: "", loop: true, poses }, "seen", { value: shots.map(({ s }, i) => ({ t: s.t, ...off[i] })) });   // (not kept with the move)
+  } finally { small.end?.(all); for (const w of WHO) { people[w].root.rotation.set(0, 0, 0); people[w].root.position.set(0, 0, 0); } }
 };
-// (Where a scene has its covers over their heads, they go right up.)
-export const STARTERS = [...LYING, ...SITTING].map((s) => ({ key: `small-${s.key}`, small: s.key, label: s.label, place: s.place || "bedroom", covers: s.covers ? { up: s.covers.people ? 1 : upOf(s.covers.edge) } : null, wear: s.wear || (s.covers ? ABED : null), view: s.view ? [s.view[0], Math.round(s.view[1] * 125) / 100, s.view[2], s.view[3]] : null, from: s }));
+export const STARTERS = [...LYING, ...SITTING].map((s) => ({ key: `small-${s.key}`, small: s.key, label: s.label, place: s.place || "bedroom", covers: s.covers ? { up: upOf(s.covers.edge), ...(SITTING.includes(s) && { arms: false }) } : null, wear: s.wear || (s.covers ? ABED : null), view: s.view ? [s.view[0], Math.round(s.view[1] * 125) / 100, s.view[2], s.view[3]] : null, from: s }));
