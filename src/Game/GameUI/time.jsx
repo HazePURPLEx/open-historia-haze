@@ -3997,6 +3997,7 @@ const DateWidget = ({
         />
 
         <div
+        data-oh-top="right"
         style={{
             ...widgetSurface,
             ...dockStyle,

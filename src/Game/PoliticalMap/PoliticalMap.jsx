@@ -14,6 +14,7 @@ import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { changedSince, countryView2, hisRobots, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
+import { useTopRow } from "./topRow.js";
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
@@ -130,6 +131,9 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     const left = Math.max(0, (top.current?.getBoundingClientRect().left || 0) - 14);
     return box ? [100, wide - box.left + 20, Math.max(70, low + 14), 40 + left] : [20, side + 10, Math.max(20, low), 10 + left];
   }, []);
+
+  const coloursRef = useRef(null);
+  useTopRow(coloursRef, { phone, key: `${spreads.map((one) => one.layer.key).join()}|${Boolean(watch)}|${land}` });
 
   // (On a phone the buttons stand over the land itself: a name half under one can't be read, so none is begun there.)
   const buttons = useRef([]);
@@ -309,7 +313,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       <div className="oh-flat-title"><h1>Political</h1>
         {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}</div>
       {!pick && !watch && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
-      {spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" role="group" aria-label="Colour the map by">
+      {spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" ref={coloursRef} role="group" aria-label="Colour the map by">
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => choose({ layer: key })}>{name}</button>)}
       </div>}
       {on && <MapKey on={on} />}

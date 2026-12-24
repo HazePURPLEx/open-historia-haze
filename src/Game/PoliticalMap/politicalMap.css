@@ -87,6 +87,19 @@
 .oh-flat-card .oh-flat-spend [role=group] button[aria-pressed=true] { background: rgba(255, 192, 74, .16); border-color: var(--you); }
 .oh-flat-card .oh-flat-spend [role=group] button:disabled { opacity: .5; }
 
+/* The colours of the map: one small row at the top, between the way out of the game and the date (topRow.js), or just under them where there
+   isn't the room. The title and what to press are for those who can't see the map: the switch at the foot has its name in gold. */
+@media (min-width: 761px) {
+  .oh-flat-layers { background: rgba(16, 22, 27, .78); border-radius: 999px; box-sizing: border-box; flex-wrap: nowrap; gap: 0; max-width: calc(100vw - 1.5rem); overflow-x: auto; padding: 3px; position: fixed; scrollbar-width: none; top: calc(.85rem + env(safe-area-inset-top, 0px)); width: max-content; z-index: 9990; }
+  .oh-flat-layers button { background: transparent; border-color: transparent; color: var(--soft); flex: none; font-size: 13px; font-weight: 500; min-height: 30px; padding: 3px 10px; }
+  .oh-flat-layers button:hover { background: rgba(244, 241, 234, .08); color: var(--ink); }
+  .oh-flat-layers button[aria-pressed=true] { background: rgba(255, 192, 74, .14); border-color: transparent; color: var(--you); font-weight: 600; }
+  .oh-flat-layers[data-place=below] { left: calc(.75rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 1.5rem - var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)); top: calc(4.1rem + env(safe-area-inset-top, 0px)); }
+  .oh-flat[data-card] .oh-flat-layers[data-place=below] { max-width: calc(100vw - 30rem - var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)); }
+  .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) { top: calc(6.9rem + env(safe-area-inset-top, 0px)); }
+  .oh-flat-top h1, .oh-flat-top > p:not(.oh-flat-key) { clip-path: inset(50%); height: 1px; margin: 0; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
+}
+
 /* Beside the Events panel (eventsWorkspace.css has its width). */
 .oh-flat[data-events] { --beside: calc(clamp(27rem, 34vw, 37.5rem) + .75rem); }
 .oh-flat[data-events] .oh-flat-top { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 28rem - var(--beside) - var(--oh-right-drawer-safe-offset, 0px)); }
@@ -126,5 +139,4 @@
   .oh-flat-card dl { margin-top: 8px; }
   .oh-flat-card dl > div { padding: 7px 0; }
 }
-/* A phone on its side: the colours of the map in one row that slides, clear of the zoom row under them. */
-@media (max-height: 480px) and (min-width: 701px) { .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .oh-flat-layers button { flex: none; } }
+
