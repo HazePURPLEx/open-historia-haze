@@ -56,7 +56,7 @@ export const createHold = (app) => {
 
   // --- What is under the finger --------------------------------------------------------------------------------------------------------------
   const at = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const dotAt = (x, y, touch) => { let best = null; for (const o of dots) { if (!o.shown) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < (touch ? NEAR.touch : NEAR.mouse) && (!best || d < best.d)) best = { d, who: app.sel.who, part: o.p.key }; } return best; };
+  const dotAt = (x, y, touch) => { if (!app.sel) return null; let best = null; for (const o of dots) { if (!o.shown) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < (touch ? NEAR.touch : NEAR.mouse) && (!best || d < best.d)) best = { d, who: app.sel.who, part: o.p.key }; } return best; };
   // Somebody, and the nearest part of them to that point: what is in front counts, not what is behind it.
   const bodyAt = (x, y) => { if (!parts) return null; let hit = null; try { hit = stage.pick(x, y, { only: "people" }); } catch { /* by the nearest part instead */ } const [id, w] = hit?.who ? app.whose(hit.who) : []; if (w && hit.point) { const at_ = app.partsOf(id); let best = null; for (const [part, q] of Object.entries(at_[w] || {})) { if (part === "body") continue; const d = Math.hypot(...q.map((v, i) => v - hit.point[i])); if (!best || d < best.d) best = { d, who: w, part, id }; } return best; } return null; };
   const HIDE = () => { menu.hidden = true; };
@@ -67,7 +67,7 @@ export const createHold = (app) => {
     if (e.button === 2 || e.button === 1 || e.ctrlKey || e.shiftKey) { grab = { id: e.pointerId, look: true, pan: e.button === 1 || e.shiftKey, x, y, on: true }; canvas.classList.add("held"); return; }
     grab = { id: e.pointerId, x, y, sx: x, sy: y, touch, on: false }; if (app.playing) { grab.look = true; grab.tap = "stop"; return; } if (app.fitting || app.colours?.on) { grab.look = true; grab.tap = "fit"; return; }
     if (app.tool === "place") { grab.thing = app.furniture?.at(x, y) || null; grab.look = !grab.thing; grab.tap = "thing"; return; }
-    if (app.at) app.settle(); if (!spin.hidden && spin.at && Math.hypot(spin.at[0] - x, spin.at[1] - y) < (touch ? 26 : 18)) { grab.turn = true; return; }
+    if (app.at) app.settle(); if (!spin.hidden && app.sel?.part && spin.at && Math.hypot(spin.at[0] - x, spin.at[1] - y) < (touch ? 26 : 18)) { grab.turn = true; return; }
     if (pairAt && pair.at && Math.hypot(pair.at[0] - x, pair.at[1] - y) < 26) { grab.hit = { who: "both", part: "body" }; grab.from = pairAt; return; }
     const hit = dotAt(x, y, touch) || bodyAt(x, y); if (hit?.id && hit.id !== app.front()) { const mine = grab; app.turnTo(hit.id, hit.who); grab = mine; touches.set(e.pointerId, [x, y]); parts = app.parts; } if (!hit) { grab.look = true; grab.tap = "none"; return; } const from = parts?.[hit.who]?.[hit.part]; if (!from) { grab.look = true; return; } grab.hit = hit; grab.from = from; grab.fresh = app.sel?.who !== hit.who;
   };

@@ -53,11 +53,11 @@ export const startPage = ({ root, canvas, stage, crew, xray = false, lists, ask 
 
   // --- The people and the place as they should be, changed only where they differ -----------------------------------------------------------
   app.skinHex = (w) => people[w].skinHex || "#c99b7d"; app.hairHex = (w) => people[w].hairHex || "#4a3022";
-  let seeing = null, level = "organs", bare = 0; const inside = () => crew.all().flatMap((c) => (c.seen ? WHO.filter((w) => c.people[w].root.visible).map((w) => c.seen[w]) : [])), all_ = () => crew.all().flatMap((c) => WHO.map((w) => c.people[w]));
+  let seeing = null, level = "organs", bare = 0, fresh = false; const inside = () => crew.all().flatMap((c) => (c.seen ? WHO.filter((w) => c.people[w].root.visible).map((w) => c.seen[w]) : [])), all_ = () => crew.all().flatMap((c) => WHO.map((w) => c.people[w]));
   const snapshot = (...a) => { const on = inside().filter((x) => x.showing); try { for (const x of on) x.show(0, true); for (const p of all_()) p.peel?.(0); return stage.picture(...a); } finally { for (const x of on) x.show(seeing && seeing !== "skin" ? 1 : 0, true); for (const p of all_()) p.peel?.(bare); } };   // (the little pictures are never X-rays)
   app.dressed = (w, id) => dress(w, id); const dress = (w, id = crew.on) => {
     const c = crew.get(id), who = peopleOf(app.scene, id)[w], him = c.people[w], shape = app.shapeOf(w, who), look = app.lookOf(w, who), a = JSON.stringify(shape), b = JSON.stringify(look), [sa, sb] = c.worn[w] || []; if (sa !== a) him.setShape(shape); c.worn[w] = [a, b]; if (sb === b) return;
-    const wait = him.setLook(look); if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { dressing -= 1; if (!app.closed) { repose(); later(); app.wake(500); } }); }
+    const wait = him.setLook(look); if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { dressing -= 1; if (!app.closed) { repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
     c.extras[w].set(lists.mendExtras?.(look.extras) || []); c.extras[w].update(0, false); c.extras[w].recolour?.(); if (look.pieces || c.pieces.get(w).on.length || c.pieces.get(w).off.length) c.pieces.set(w, look.pieces);
   };
   // The whole scene's people: whoever is new to it is made, whoever has left it is let go.
@@ -165,7 +165,7 @@ export const startPage = ({ root, canvas, stage, crew, xray = false, lists, ask 
 
   // --- Saving, opening and keeping what he is doing -----------------------------------------------------------------------------------------------------
   let full = false; const draft = () => { clearTimeout(drafting); drafting = setTimeout(keepDraft, 500); }, keepDraft = () => { clearTimeout(drafting); if (!app.scene) return; const went = note.write("maker-draft", { scene: round(asKept(app.scene)), id: app.id, m: app.m, p: app.p, dirty: app.dirty }); if (went === "full" && !full) over.say("There's no room left in this browser, so what you're doing isn't kept if you close it. Save it as a file, or delete something.", { long: 9000 }); full = went === "full"; };
-  const load = (scene, { id = null, m = 0, p = 0, dirty = false } = {}) => { if (app.playing) app.play(false); hold?.cancel(); app.scene = scene; app.id = id; app.m = Math.min(m, scene.moves.length - 1); app.p = Math.min(p, app.move.poses.length - 1); app.at = null; app.sel = null; clip = null; before = null; folk.forget(); dressAll(); somebody(); set_place(); if (app.tool) app.openTool(null); saved = dirty ? "" : plain(); app.dirty = dirty; repose(); strip.show(); strip.adding(false); strip.near(); top(); hold.showMenu(); app.look("front"); draft(); };
+  const load = (scene, { id = null, m = 0, p = 0, dirty = false } = {}) => { if (app.playing) app.play(false); hold?.cancel(); app.scene = scene; app.id = id; app.m = Math.min(m, scene.moves.length - 1); app.p = Math.min(p, app.move.poses.length - 1); app.at = null; app.sel = null; clip = null; before = null; folk.forget(); fresh = true; dressAll(); somebody(); set_place(); if (app.tool) app.openTool(null); saved = dirty ? "" : plain(); app.dirty = dirty; repose(); strip.show(); strip.adding(false); strip.near(); top(); hold.showMenu(); app.look("front"); draft(); };
   const leave = async () => { if (!app.scene || !app.dirty) return true; const name = app.scene.name || app.move.name, a = await over.ask(`Save ${app.id || app.scene.name ? `"${name}"` : "what you've made"} first?`, (done) => [el("p", {}, "It has changes that aren't saved."), el("div", { class: "acts" }, button("Save", () => done("save"), { class: "main" }), button("Don't save", () => done("no")), button("Cancel", () => done(null), { class: "quiet" }))]); if (a === "save") return app.save(); return a === "no"; };
   const mark = () => { const s = app.scene && snap(); return s && { s, id: app.id, dirty: app.dirty, saved }; }, returnTo = (k) => () => { const o = JSON.parse(k.s); load(o.scene, { id: k.id, m: o.m, p: o.p, dirty: k.dirty }); saved = k.saved; home.close(); };
   // Nobody is shown before they are dressed: a moment the first time, nothing after that.
@@ -231,7 +231,7 @@ export const startPage = ({ root, canvas, stage, crew, xray = false, lists, ask 
 
   // Where he left off, or the beginning.
   const was = thing(note.read("maker-draft")), again = was && soundScene(was.scene, app.places.map((p) => p.id));
-  if (again) { load(again, { id: typeof was.id === "string" && keep.get(was.id) ? was.id : null, m: Math.max(0, was.m | 0), p: Math.max(0, was.p | 0), dirty: Boolean(was.dirty) }); app.layout(); }
+  if (again) { load(again, { id: typeof was.id === "string" && keep.get(was.id) ? was.id : null, m: Math.max(0, was.m | 0), p: Math.max(0, was.p | 0), dirty: Boolean(was.dirty) }); app.layout(); dressed(); }
   else { const s = app.starts.find((x) => /hug|dance/i.test(x.key)) || app.starts[0], a = s.make(); load(soundScene({ name: "", place: s.place || a.place || "living", moves: [a] }, app.places.map((p) => p.id))); app.layout(); home.open(); }
   return { app, dispose() { if (app.closed) return; keepDraft(); app.closed = true; gone.abort(); cancelAnimationFrame(raf); clearTimeout(drafting); clearTimeout(queue); watch.disconnect(); over.dispose(); keep.dispose(); app.shelf.dispose(); folk.dispose(); root.replaceChildren(); root.className = "maker"; } };
 };
