@@ -37,6 +37,9 @@ Object.assign(pack.scenario, {
   ].join("\n"),
 });
 
+// Country figures in pounds, as his own money is: the start asked a British eighteen-year-old and offered him dollars.
+pack.data.game.economicDisplayCurrency = "GBP";
+
 // --- The rules ---
 // The women as 6.6 wrote them, word for word.
 const old = world.chatRules, women = old.slice(old.indexOf("The Mirrors\nSERAPHINA"), old.indexOf("- Where each one stands is on her card")).trim();
