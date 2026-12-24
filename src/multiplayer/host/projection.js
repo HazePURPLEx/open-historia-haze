@@ -153,6 +153,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "science",
   // And the host's inner circle and friends (runtime/circle.js).
   "circle",
+  // And whoever he asked his AI to find (runtime/foundPeople.js).
+  "foundPeople",
   // And his ventures (runtime/ventures.js).
   "ventures",
   // And his deals, and what he has settled (runtime/deals.js).

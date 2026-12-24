@@ -7,8 +7,9 @@ import { normalizeCharacter } from "../../../runtime/character.js";
 import { ageOn } from "../../../runtime/ages.js";
 import { residentsOf } from "../../../runtime/property.js";
 import { AffairsTab } from "../affairsTab.jsx";
+import { Expecting } from "../expecting.jsx";
 import { HomeLife } from "../HomeLife.jsx";
-import { BlackCards, ChronicleList, GiveCard, LogTable, RecordList } from "../household.jsx";
+import { BlackCards, ChronicleList, GiveCard, LogTable, RecordList, toYou } from "../household.jsx";
 import { card, field, pill } from "../window/kit.js";
 import { Link } from "../window/Link.jsx";
 import { Past } from "./PersonPage.jsx";
@@ -28,12 +29,15 @@ export function HomeTab({ world, people, date, open }) {
         <div className="pol-line"><span>Lives with you</span><b>{living.length ? living.map((name, at) => <React.Fragment key={name}>{at ? ", " : ""}<Name circle={circle} name={name} /></React.Fragment>) : "Nobody yet"}</b></div>
       </Part>
       <Part title="Family">
-        {family.map((person) => { const age = ageOn(person.born, date); return <div className="pol-line" key={person.id}><span data-no-translate>{person.stage === "wife" ? "Wife" : person.relationship || person.title || "Family"}</span><b><Name circle={circle} name={person.name} /><em>{person.status === "dead" ? "Passed away" : age}</em></b></div>; })}
+        {family.map((person) => { const age = ageOn(person.born, date); return <div className="pol-line" key={person.id}><span data-no-translate>{person.stage === "wife" ? "Wife" : toYou(person.relationship || person.title || "Family")}</span><b><Name circle={circle} name={person.name} /><em>{person.status === "dead" ? "Passed away" : age}</em></b></div>; })}
         <div className="pol-line"><span>Children</span><b data-no-translate>{household.children.length || "None"}</b></div>
       </Part>
     </div>
-    <Part title="On the way"><RecordList collection="pregnancies" records={household.pregnancies} empty="No pregnancies." {...list} /></Part>
-    <Part title="Your children"><RecordList collection="children" records={household.children} empty="No children yet." {...list} household={null} onOpen={null} /></Part>
+    <Part title="Your children, and on the way"><Expecting /></Part>
+    <details className="ohc-card oh-fold"><summary>Change the records by hand</summary>
+      <small>On the way</small><RecordList collection="pregnancies" records={household.pregnancies} empty="No pregnancies." {...list} />
+      <small>Your children</small><RecordList collection="children" records={household.children} empty="No children yet." {...list} household={null} onOpen={null} />
+    </details>
     {!locked && <Part title="Your time at home"><HomeLife household={household} schedule={world?.schedule} character={world?.character} circle={circle} busy={busy} styles={{ field, card, pill }} send={people.routine} /></Part>}
   </>;
 }

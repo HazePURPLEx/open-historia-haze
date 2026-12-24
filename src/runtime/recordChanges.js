@@ -425,7 +425,7 @@ const circleNotes = (beforeRaw, afterRaw) => {
   const a = normalizeCircle(afterRaw);
   const notes = [];
   const people = compare(b.people, a.people, (r) => fold(r.name));
-  const column = (r) => ({ friend: "Friends", secret: "Secret agents", people: "People" }[r.group] || "Inner circle");
+  const column = (r) => ({ friend: "Friends", secret: "Secret agents", people: "People" }[r.group] || "Your circle");
   for (const r of people.added) notes.push(`${column(r)}: + ${text(r.name, 60)}`);
   for (const r of people.removed) notes.push(`${column(r)}: − ${text(r.name, 60)}`);
   for (const [was, now] of people.changed) {
@@ -623,7 +623,8 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
     if (key === "circle") return without(normalized, ["synced"]);
     // (Nor the last day an always-on power mattered, kept only so that the story is reminded of it: HazePURPLEx, 2026-12-17.)
     if (key === "character") return { ...normalized, powers: normalized.powers.map((power) => (power.always ? without(power, ["uses", "lastUsed"]) : power)) };
-    return key === "household" ? { ...normalized, contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
+    // (Nor a pregnancy nobody has been told of yet: expecting.js.)
+    return key === "household" ? { ...without(normalized, ["expecting"]), contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
   };
   const sections = RECORD_SECTIONS.filter((key) => key === "phone"
     ? phoneContactSnapshot(before?.phone, after?.phone).length > 0

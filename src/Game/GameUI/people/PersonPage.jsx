@@ -17,6 +17,7 @@ import { askAdvisor, commandText } from "../../../runtime/quickCommands.js";
 import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { AffairsTab } from "../affairsTab.jsx";
+import { Expecting } from "../expecting.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, looksBadge, profileOf, recordOf } from "../circleKit.jsx";
 import { RecordForm, RecordList, Together, toYou } from "../household.jsx";
 import { PersonalLife } from "../PersonalLife.jsx";
@@ -52,10 +53,13 @@ export const WaysIn = ({ meet = "", knows }) => <Card title="How you could meet"
   {!meet && !knows.length && <p>Through nobody you know, yet.</p>}
 </Card>;
 // The top of anybody's page: who they are, and what he can do.
-export function Hero({ one, line, children }) {
+export const LOOKS_BIG = Object.freeze({ fontSize: "0.95rem", fontWeight: 800, letterSpacing: 0, padding: "0.12rem 0.65rem", textTransform: "none" });
+// `looks`: how they look, in words, and `rating`, right under the name.
+export function Hero({ one, line, looks = "", rating = 0, children }) {
   return <section className="ohc-card oh-person-hero" aria-label={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }}>
     <Face name={one.name} colour={one.colour} big />
-    <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>{children}</div>
+    <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>
+      {(looks || rating > 0) && <p className="oh-person-look">{rating > 0 && <span style={{ ...looksBadge(rating), ...LOOKS_BIG }} aria-label={`Attractiveness ${rating} out of 10: ${LOOKS_LABEL[rating]}`}>{rating} {LOOKS_LABEL[rating]}</span>}{looks && <span data-no-translate>{looks}</span>}</p>}{children}</div>
   </section>;
 }
 export function Past({ rows, title = "What's happened" }) {
@@ -84,12 +88,12 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const agreed = household.arrangements.filter((arrangement) => arrangementPeople(household, arrangement).some((who) => who.toLowerCase() === name.toLowerCase()));
   const private_ = card ? lifeOf(household, card) : null, rows = leadsTo(world, one, { date, at }), past = pastWith(world, one);
   const since = togetherSince(one, record), first = name.split(" ")[0];
-  const line = [one.job, one.tie || tieOf(card), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
+  const line = [one.job, toYou(one.tie || tieOf(card)), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
   const notes = [card?.notes || contact?.notes, record?.notes && !String(card?.notes || "").includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ");
   return <div className="oh-person-page">
-    <Hero one={one} line={line}>
+    <Hero one={one} line={line} looks={profile.looks || record?.looks || ""} rating={rating}>
       {alive && <div className="oh-person-press">
         {unmet && !locked && <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(name, one.job))}>Meet them</button>}
         {!locked && texting && <button type="button" data-strong={unmet ? undefined : ""} onClick={text}>Text</button>}
@@ -99,7 +103,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         {unmet && <button type="button" onClick={() => askAdvisor(lookWords(name, one.job))}>Look into them</button>}
         {unmet && !locked && texting && <FollowButton world={world} name={name} busy={busy} write={people.write} />}
         {/* A scene with them, for a grown-up he is seeing and has met (runtime/sceneGate.js checks again before it starts). */}
-        {!locked && keepsBedroom(household.bedroom) && !young && !isRealPerson(world, name) && (card ? romance && !neverMet(card) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
+        {!locked && keepsBedroom(household.bedroom) && !young && !isRealPerson(world, name) && one.stage !== "enemy" && (card ? !neverMet(card) && Boolean(romance || recordOf(household, name) || kept.lover || kept.log) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
         {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
         {commands.filter((command) => !texting || command.label !== "Message").map((command) => <button type="button" key={command.label} title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))}>{command.label}</button>)}
       </div>}
@@ -114,6 +118,8 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         </Card>}
         {unmet && notes && <Card title="What you know" at={1}><p className="oh-person-want" data-no-translate>{notes}</p></Card>}
         <LeadsTo rows={rows} />
+        {/* (Nothing where there is none: people.css.) */}
+        <Card title="Children with you" at={4}><Expecting mother={name} /></Card>
         {unmet && <WaysIn meet={meet} knows={knows} />}
         {works && <Card title={card.group === "secret" ? "Your secret agent" : "Working for you"} at={5}>
           <Row label="They are">{STATUS_LABEL[card.status]}</Row>
@@ -127,8 +133,6 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         <Card title="Who they are" at={6}>
           {!works && card && card.status !== "active" && <Row label="They are">{STATUS_LABEL[card.status]}</Row>}
           <Row label="Species">{card?.species}</Row>
-          <Said label="Appearance">{profile.looks || record?.looks}</Said>
-          {rating ? <div className="pol-line"><span>Attractiveness</span><b><span style={{ ...looksBadge(rating), fontSize: "0.82rem" }}>{LOOKS_LABEL[rating]}</span></b></div> : null}
           <Said label="Personality">{profile.personality}</Said>
           <Said label="Their life">{profile.life}</Said>
           {!works && <Said label="Where you'd find them">{card?.where}</Said>}
@@ -187,10 +191,6 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {agreed.length > 0 && <><p>Agreed between you: each time skip logs the nights these cover.</p><RecordList collection="arrangements" records={agreed} household={household} locked={locked} busy={busy} write={home} empty="" adding={false} /></>}
         </Card>}
         {affair.length > 0 && <Card title="The affair" at={8}><AffairsTab household={household} only={name} date={date} locked={locked} busy={busy} write={home} /></Card>}
-        {(kept.pregnancies.length > 0 || kept.children.length > 0) && <Card title="Children" at={9}>
-          {kept.pregnancies.map((each) => <Row key={each.id} label="Pregnant by you">{[each.due ? `due ${day(each.due)}` : "", each.raisedBy ? `${each.raisedBy} thinks it's his` : ""].filter(Boolean).join(" · ") || "Yes"}</Row>)}
-          {kept.children.map((child) => <Row key={child.id} label={child.name || "Not yet named"}>{[child.born ? `born ${day(child.born)}` : "", child.secret ? "secret" : ""].filter(Boolean).join(" · ") || "Yours"}</Row>)}
-        </Card>}
       </div>
     </div>
     <Past rows={past} />

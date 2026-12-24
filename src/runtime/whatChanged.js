@@ -16,6 +16,7 @@ import { businessChanged } from "./businessDays.js";
 import { PART_KEYS } from "./countryParts.js";
 import { normalizeSums } from "./countrySums.js";
 import { countryChanged } from "./countryTold.js";
+import { familyChanged } from "./expecting.js";
 import { politicsChanged } from "./politicsTold.js";
 import { regionsChanged } from "./regions/view.js";
 import { peopleChanged } from "./wants.js";
@@ -25,6 +26,7 @@ const LINES_MOST = 3;
 // In the order he reads them: what touches him first.
 export const SYSTEMS = Object.freeze([
   { system: "business", title: "Your business", lines: businessChanged },
+  { system: "family", title: "Family", lines: familyChanged },
   { system: "people", title: "People", lines: peopleChanged },
   { system: "politics", title: "Politics", lines: politicsChanged },
   { system: "country", title: "The country", lines: countryChanged },

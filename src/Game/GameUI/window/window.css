@@ -91,4 +91,5 @@
   .oh-win .ohc-main { padding: .7rem .8rem 1.2rem; }
   .oh-win .ohc-card { padding: .85rem .9rem; }
   .oh-win-two { gap: .7rem; }
+  .oh-face[data-big] { font-size: 1.35rem; height: 4.2rem; width: 4.2rem; }
 }

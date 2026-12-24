@@ -31,7 +31,7 @@ const world = {
   character: { businesses: [{ id: "b", name: "Nova Ltd", directors: [{ name: "him", role: "Director" }, { name: "Tom Ashby", role: "cto" }, { name: "Greta Holm", role: "cfo" }] }], rivals: [{ id: "r", name: "Vince Tully", who: "a gang boss", status: "at war" }, { id: "r2", name: "Old Enemy", status: "ended" }] },
   schedule: { plans: [{ id: "pl", date: "2016-05-06", part: "evening", what: "Dinner", with: "Priya Nair", kind: "date", status: "planned" }] },
   deals: { deals: [{ id: "d", with: "Callum Reid", about: "The spare key", status: "talking" }] },
-  socialFeed: [{ id: "p1", author: "Inès Morel", role: "Engineer", country: "France", text: "Fixed a tram with a hairpin.", kind: "voice" }, { id: "p2", author: "Rowan Marsh", text: "Hello", kind: "player" }, { id: "p3", author: "Tom Ashby", text: "Hi", kind: "everyday" }],
+  socialFeed: [{ id: "p1", author: "Inès Morel", role: "Engineer", country: "France", text: "Fixed a tram with a hairpin.", kind: "voice", reach: "ordinary" }, { id: "p2", author: "Rowan Marsh", text: "Hello", kind: "player" }, { id: "p3", author: "Tom Ashby", text: "Hi", kind: "everyday" }],
 };
 const rows = everybody(world, DATE), at = (name) => rows.find((one) => one.name === name);
 
@@ -95,4 +95,27 @@ test("the Inner Circle and the Household are one screen, on the one window, on a
   assert.match(bar, /activePanel === "people" && <PeopleScreen /);
   assert.match(bar, /dock\.phone && !dock\.launchers\.includes\("week"\) && activePanel === "week" && <WeekPanel /);
   for (const file of ["./people.css", "../window/window.css", "../window/kit.js"]) assert.doesNotMatch(read(file), /gradient\(/, file);
+});
+
+test("an affair makes somebody close to him, a name spelt two ways is one person, and who is missing says so", () => {
+  const world = {
+    circle: { people: [{ id: "a", name: "Lena Frost", group: "people", stage: "met", status: "active" }, { id: "b", name: "Zoë Brandt", stage: "known", status: "active" }, { id: "c", name: "Ada West", group: "circle", stage: "friend", status: "missing" }, { id: "d", name: "Una Reed", group: "people", stage: "met", status: "active" }] },
+    household: { lovers: [{ id: "l1", name: "Lena Frost", status: "ongoing" }, { id: "l2", name: "Zoe Brandt", status: "ended" }, { id: "l3", name: "Una Reed", status: "ended" }], contacts: [{ id: "c1", name: "Zoe Brandt", number: true }] },
+  };
+  const rows = everybody(world, "2016-05-05"), of = (name) => rows.find((one) => one.name === name);
+  assert.deepEqual([of("Lena Frost").place, of("Lena Frost").group, of("Lena Frost").tie], ["circle", "close", "Lover"]);
+  assert.equal(of("Una Reed").place, "know", "one that is over");
+  assert.equal(rows.filter((one) => /^Zo/.test(one.name)).length, 1);
+  assert.match(of("Ada West").tie, /Missing$/);
+});
+
+test("haven't met has people only: no newspaper, country, company, build or words where a name goes", () => {
+  const world = {
+    circle: { people: [{ id: "a", name: "Ruth Marlow", stage: "family", status: "active", partner: "Divorced, two kids" }, { id: "b", name: "Hannah Cole", stage: "met", status: "active", partner: "Theo Banks, on and off" }] },
+    household: { lovers: [{ id: "l1", name: "Clara Voss", status: "ongoing", cheatingOn: "her husband" }] },
+    character: { identities: [{ id: "i", name: "The Emperor" }], businesses: [{ id: "x", name: "Nova Ltd", directors: [{ name: "Nova Ltd", role: "Director" }, { name: "Marcus Hale", role: "CFO" }] }], builds: [{ id: "build-1", name: "Bolt Mark Two" }] },
+    politicalActors: { byPolity: { "United Kingdom": {} } },
+    socialFeed: [["BBC News", ""], ["United Kingdom", "official"], ["The Emperor", "famous"], ["Bolt Mark Two", "famous"], ["Sana Malik", "famous"], ["Bryn Fowler", "ordinary"]].map(([author, reach], at) => ({ id: `p${at}`, author, text: "Hello.", kind: "voice", ...(reach ? { reach } : {}) })),
+  };
+  assert.deepEqual(strangersOf(world, everybody(world)).map((one) => one.name).sort(), ["Bryn Fowler", "Marcus Hale", "Sana Malik", "Theo Banks"]);
 });

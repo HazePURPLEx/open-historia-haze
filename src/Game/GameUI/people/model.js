@@ -3,10 +3,11 @@
 // Everybody the records know stands in one of three places: his circle (close to him, in power, at work or against him), the people he
 // knows, and those he hasn't met. Which, is read from what their card and the household already keep of them, a stage, a standing, whether
 // they work for him, and never from the words written about them. Nothing is stored, and nobody is made up. Pure.
+import { affairsOf } from "../../../runtime/affairs.js";
 import { ageOn } from "../../../runtime/ages.js";
-import { doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
+import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
-import { cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
+import { canRateLooks, cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../../runtime/inPower/index.js";
 import { seenColour } from "../../../runtime/partyColour.js";
 import { plansWith } from "../../../runtime/phoneReplies.js";
@@ -16,7 +17,8 @@ import { whenInDay } from "../../../runtime/schedule.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
-export const fold = (value) => clean(value).toLowerCase();
+// (As the household and his cards know a name: "Zoë Brandt" and "Zoe Brandt" are one person.)
+export const fold = foldName;
 
 export const TABS = Object.freeze([["circle", "Your circle"], ["know", "People you know"], ["new", "Haven't met"], ["home", "Home and family"], ["followers", "Your followers"], ["memories", "Memories"], ["log", "The log"], ["bedroom", "The bedroom"], ["settings", "Settings"]]);
 export const GROUPS = Object.freeze([["close", "Close to you"], ["power", "In power"], ["work", "At work, and against you"]]);
@@ -30,7 +32,7 @@ const toneOf = (one) => {
   if (card?.standing === "hostile" || one.stage === "enemy") return TONE.against;
   if (group === "power" || (one.place === "new" && office)) return office?.colour || TONE.power;
   if (one.stage === "family") return TONE.family;
-  if (SEEING.has(one.stage) || (!card && group === "close")) return TONE.love;
+  if (one.lover || SEEING.has(one.stage) || (!card && group === "close")) return TONE.love;
   if (one.stage === "friend") return TONE.friend;
   if (card?.group === "secret") return TONE.secret;
   if (card && worksForHim(card)) return TONE.work;
@@ -40,16 +42,19 @@ const toneOf = (one) => {
   return card?.standing === "warm" || card?.standing === "close" ? TONE.friend : TONE.known;
 };
 
+const AWAY_SAID = Object.freeze({ wounded: "Wounded", missing: "Missing", captured: "Captured", exposed: "Exposed", retired: "Retired" });
 // What they are to him, in a word or two. (`relationship` is his own words for it, where he or the story gave any.)
 const STAGE_SAID = Object.freeze({ met: "You've met", known: "You know them", talking: "You're talking", dating: "You're dating", girlfriend: "Girlfriend", wife: "Wife", ex: "Ex", friend: "Friend", family: "Family" });
-export const tieOf = (card) => {
+// `lover`: an affair of theirs is going on (runtime/affairs.js), whatever else their card says.
+export const tieOf = (card, { lover = false } = {}) => {
   if (!card) return "";
   if (card.status === "dead") return "Passed away";
   const stage = card.stage === "girlfriend" && card.hush ? "Secret girlfriend" : STAGE_SAID[card.stage] || "";
   const own = card.relationship && !saysStage(card) ? card.relationship : "";
   const works = card.group === "secret" ? "Secret agent" : worksForHim(card) ? "Works for you" : "";
   const against = card.standing === "hostile" ? "Against you" : "";
-  const said = [own || (stage && !(works && ["met", "known"].includes(card.stage)) ? stage : ""), works, against].filter(Boolean);
+  const away = AWAY_SAID[card.status] || (card.quiet && atWork(card) ? "No word" : "");
+  const said = [lover && !SEEING.has(card.stage) ? "Lover" : "", own || (stage && !((works || lover) && ["met", "known"].includes(card.stage)) ? stage : ""), works, against, away].filter(Boolean);
   return (said.length ? said : ["You haven't met"]).join(" · ");
 };
 
@@ -77,10 +82,10 @@ export const officesOf = (world, date = "") => {
 };
 
 // Which of the three lists somebody is on, and where on it.
-const placeOf = (card, office) => {
+const placeOf = (card, office, lover = false) => {
   if (card.status === "dead") return ["know", "gone"];
   if (card.standing === "hostile") return ["circle", "work"];
-  if (SEEING.has(card.stage) || card.stage === "family") return ["circle", "close"];
+  if (lover || SEEING.has(card.stage) || card.stage === "family") return ["circle", "close"];
   if (!card.stage && !worksForHim(card)) return ["new", card.talent ? "gift" : "near"];
   if (office) return ["circle", "power"];
   if (card.standing === "close" || (card.stage === "friend" && !["neutral", "cold"].includes(card.standing))) return ["circle", "close"];
@@ -92,13 +97,17 @@ const byLatest = (a, b) => String(b.seen || "").localeCompare(String(a.seen || "
 
 // An enemy on his Blood Roll (warlordsLedgerRecords.js), while it isn't over between them.
 const ENEMY = Object.freeze({ crossed: "Crossed you", warned: "You've warned them", "at war": "At war with you" });
+// How good-looking they are, out of 10, as his records rate a grown-up of any kind (household.js): 0 for nobody rated. "its important to keep
+// appreance and attraciivness indicator please" (HazePURPLEx, 2026-12-24 00:42).
+const ratingOf = (household, name, age) => (canRateLooks(household, name, age ?? NaN) ? Number(household.profiles.find((one) => fold(one.name) === fold(name))?.attraction) || 0 : 0);
 // Everybody: [{ name, card, record, stage, place, group, gone, job, tie, age, colour, wants, seen, office }]. `card` is null for one the
 // household alone keeps (a card he took off, or past the most a circle holds); `record` is then hers there.
 export const everybody = (world, date = "") => {
   const people = normalizeCircle(world?.circle).people, h = normalizeHousehold(world?.household), offices = officesOf(world, date);
+  const lovers = new Set(affairsOf(h).filter(({ lover }) => lover.status !== "ended").map(({ lover }) => fold(lover.name)));
   const rows = people.map((card) => {
-    const office = offices.get(fold(card.name)) || null, [place, group] = placeOf(card, office);
-    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), tie: tieOf(card), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: card.lastSeen, office };
+    const lover = lovers.has(fold(card.name)), office = offices.get(fold(card.name)) || null, [place, group] = placeOf(card, office, lover);
+    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: card.lastSeen, office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
     return { ...one, colour: toneOf(one) };
   });
   const has = new Set(rows.map((one) => fold(one.name))), born = new Set(h.children.map((child) => fold(child.name)));

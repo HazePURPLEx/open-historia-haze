@@ -56,7 +56,7 @@ export const CalendarApp = ({ world, today, onHome }) => {
   const { busy, error, setError, write } = usePhoneWrite();
   const close = () => { setOpen(null); setError(""); };
   const save = async (draft) => { if (await write((now) => ({ ...now, schedule: withPlan(now.schedule, { source: "you", kind: draft.with ? "social" : "other", ...draft }) }))) close(); };
-  const nothing = shown.days.every((day) => !day.plans.length && !day.items.length && !day.birthdays.length && !day.votes.length);
+  const nothing = shown.days.every((day) => !day.plans.length && !day.items.length && !day.birthdays.length && !day.votes.length && !day.family);
   return (
     <>
       <AppBar title="Calendar" onHome={onHome} actions={open ? null : <Act quiet onClick={() => setOpen("new")}>Add</Act>} />
@@ -66,11 +66,12 @@ export const CalendarApp = ({ world, today, onHome }) => {
         {!open && <>
           {shown.every.length > 0 && <Section title="Every day"><Line title={shown.every.join(", ")} /></Section>}
           {nothing && <Empty>Nothing else in the next two weeks.</Empty>}
-          {shown.days.filter((day) => day.index > 0 || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.where).map((day) => (
+          {shown.days.filter((day) => day.index > 0 || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family || day.where).map((day) => (
             <Section key={day.date} title={[dayWord(day.date, today), `${dayWord(day.date, today) && day.index > 1 ? "" : `${weekdayOf(day.date)} `}${formatGameDateReadable(day.date, "D MMM")}`].filter(Boolean).join(" · ")}>
               {day.where && <Line title={day.away ? `Away: ${day.where}` : `In ${day.where}`} />}
               {day.votes.map((vote) => <VoteLine key={vote.id} vote={vote} when={vote.won ? "" : "Vote"} />)}
               {day.birthdays.map((entry) => <Line key={entry.name} tone="#fbbf24" title={`${entry.name}'s birthday`} sub={entry.turns === null ? "" : `Turns ${entry.turns}`} />)}
+              {day.family?.map((entry) => <Line key={entry.title} tone="#f9a8d4" title={entry.title} sub={entry.sub} />)}
               {day.items.map((item) => <Line key={item.id || item.what} title={item.what} sub={[item.where, item.with && `with ${item.with}`].filter(Boolean).join(" · ")} />)}
               {day.plans.map((plan) => <Line key={plan.id} tone={plan.kind === "date" ? "#f9a8d4" : "#60a5fa"} when={plan.time ? timeLabel(plan.time) : whenInDay(plan)} title={plan.what} sub={[plan.where, plan.with && `with ${plan.with}`, plan.status === "planned" ? "" : plan.status].filter(Boolean).join(" · ")} onClick={plan.status === "planned" ? () => setOpen(plan) : null} />)}
             </Section>
