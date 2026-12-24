@@ -22,7 +22,7 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   assert.deepEqual(to({ kind: "person", id: "p-1", name: "What she is called now" }), { screen: "circle", name: "Maya Osei" });
   assert.deepEqual(to({ kind: "person", name: "Sophie Lane" }), { screen: "circle", name: "Sophie Lane" });
   assert.equal(to({ kind: "person", name: "Maya" }), null, "part of a name is not that name");
-  assert.equal(to({ kind: "person", name: "Marine Le Pen" }), null, "nor is it known where she is in power");
+  assert.deepEqual([to({ kind: "person", name: "Marine Le Pen" }).place, to({ kind: "person", name: "Somebody Else" })], ["France", null], "somebody in power is found by the whole of their name alone");
   const { person, ...lepen } = to({ kind: "person", name: "Marine Le Pen", country: "France" });
   assert.deepEqual([lepen, Boolean(person)], [{ screen: "power", place: "France", tab: "politicians" }, true]);
   assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "circle", "one he knows has a page of their own first");

@@ -75,17 +75,14 @@ test("Diplomacy list, tabs, unread filter, thread controls and workspace use the
 
 test("Events and Timeline use themeable translucent surfaces without changing skip guards", () => {
   assert.match(time, /const panelSurface = \{[\s\S]*?backgroundColor: "var\(--oh-ui-overlay,/);
-  assert.match(time, /const EventCard = [\s\S]*?background: "var\(--oh-ui-overlay-card,/);
+  // (The events themselves are in the one window's look, as Power is: eventsWorkspace.css.)
+  assert.match(time, /const EventCard = [\s\S]*?className="oh-events-card"/);
   assert.match(time, /const JumpNode = [\s\S]*?background: hovered \? "var\(--oh-ui-hover,/);
   assert.match(time, /background: "var\(--oh-ui-active, rgba\(37,99,235,0\.2\)\)"/);
   assert.match(time, /background: "var\(--oh-ui-overlay-strong, rgba\(0,0,0,0\.25\)\)"/);
   assert.match(time, /const blocked = busy \|\| sceneInProgress;/);
   assert.match(time, /disabled=\{blocked \|\| !customValue\}/);
   assert.match(time, /onClick=\{runCustomJump\}[\s\S]*?background: "var\(--oh-ui-active,/);
-  assert.match(time, /const MetricPill = [\s\S]*?background: "var\(--oh-ui-overlay-card,/);
-  assert.match(time, /const TagPill = [\s\S]*?background: "var\(--oh-ui-overlay-card,/);
-  assert.match(time, /const LinkPill = [\s\S]*?background: "var\(--oh-ui-active,/);
-  assert.match(time, /const ghostButtonStyle = [\s\S]*?background: "var\(--oh-ui-overlay-card,/);
 });
 
 test("Tools / Cheats chrome consumes theme tokens without changing administrative operations", () => {

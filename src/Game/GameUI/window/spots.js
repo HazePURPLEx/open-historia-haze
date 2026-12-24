@@ -3,7 +3,7 @@
 // found by the records' own ids and names, as they are kept, and never by looking for a name in what is written. "null" where the game keeps
 // nothing of it: then a name is only a name. Pure.
 import { lawsOf } from "../../../runtime/laws.js";
-import { castOf } from "../../../runtime/inPower/index.js";
+import { castOf, inPowerNamed, inPowerWhere } from "../../../runtime/inPower/index.js";
 import { tableProvince } from "../../../runtime/regions/provinces.js";
 import { votesOf } from "../../../runtime/votes.js";
 
@@ -17,8 +17,8 @@ const FINDS = {
   person: (world, link, { date }) => {
     const known = theOne(world?.circle?.people, link) || theOne(world?.household?.people, link);
     if (known) return { screen: "circle", name: clean(known.name) };
-    const inPower = clean(link.country) && theOne(castOf(clean(link.country), date), link);
-    return inPower ? { screen: "power", place: clean(link.country), tab: "politicians", person: inPower.id } : null;
+    const country = clean(link.country) || inPowerWhere(link.name), inPower = country && (theOne(castOf(country, date), link) || (clean(link.country) ? null : inPowerNamed(link.name)));
+    return inPower ? { screen: "power", place: country, tab: "politicians", person: inPower.id } : null;
   },
   // A company he runs himself, and one of the group's.
   company: (world, link) => {

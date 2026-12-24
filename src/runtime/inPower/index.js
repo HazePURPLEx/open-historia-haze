@@ -38,6 +38,8 @@ const CASTS = Object.freeze({ "United Kingdom": marked(BRITAIN), "United States"
 export const COUNTRIES_WITH_A_CAST = Object.freeze(Object.keys(CASTS));
 // Everyone in a country as they are on a day; as they were on the first, for no day. `votes`: { "<vote id>": the side that won }.
 export const castOf = (country, date = "", votes = {}) => { const cast = CASTS[country] || []; return date ? cast.map((one) => asOf(one, date, votes)) : cast; };
+// Where somebody of that name is in power, "" for nobody.
+export const inPowerWhere = (name) => { const said = String(name ?? "").trim().toLowerCase(); return (said && Object.entries(CASTS).find(([, cast]) => cast.some((one) => one.name.toLowerCase() === said))?.[0]) || ""; };
 export const inPowerNamed = (name) => { const said = String(name ?? "").trim().toLowerCase(); return said ? Object.values(CASTS).flat().find((one) => one.name.toLowerCase() === said) || null : null; };
 
 // What they have been doing lately, newest first: [{ date, text }]. Worked out from the day, never stored, and the same however often
