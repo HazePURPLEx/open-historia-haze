@@ -81,7 +81,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
   // (Where he is on a day like any other is not said on every one of them.)
   const home = useMemo(() => normalizeSchedule(records.schedule).settings.home, [records.schedule]);
   const routines = useMemo(() => routinesOfWeek(records.schedule, start), [records.schedule, start]);
-  const suggestions = useMemo(() => planSuggestions(records), [records]);
+  const suggestions = useMemo(() => planSuggestions(records, { date: today }), [records, today]);
   const past = useMemo(() => pastPlans(records.schedule, today, 12), [records.schedule, today]);
   const votes = useVoteDays(today);
   const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [sure, setSure] = useState(""), [turning, setTurning] = useState("");
@@ -130,6 +130,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
           </div>)}
           {own.map((plan) => <div key={plan.id} className="oh-plan-line" data-status={plan.status}>
             <p><PlanName what={plan.what} who={plan.with} />{plan.where ? <span data-no-translate>, {plan.where}</span> : null}<span>, </span>{plan.time ? <span data-no-translate>{timeLabel(plan.time)}</span> : <span>{PART_SAID[plan.part] || "any time"}</span>}
+              {plan.status === "planned" && plan.outfit && <em><span>Wearing</span> <span data-no-translate>{plan.outfit}</span></em>}
               {plan.status !== "planned" && <em data-no-translate>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</em>}</p>
             {!locked && <span className="oh-plan-press">
               {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
@@ -165,7 +166,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
     <section aria-label="Last time"><small>Last time</small>
       <div className="ohc-card oh-plan-days">{past.length === 0 ? <p>Nothing played out yet. After your next time skip, what came of each plan shows here.</p> : past.map((plan) => <div key={plan.id} data-status={plan.status}>
         <time><b>{weekdayOf(plan.date)}</b><em data-no-translate>{shortDate(plan.date)}</em></time>
-        <p><b data-no-translate>{plan.what}</b>{plan.outcome ? <span data-no-translate>: {plan.outcome}</span> : plan.status === "planned" ? <> <span>(waiting for the next time skip)</span></> : null}</p>
+        <p><b data-no-translate>{plan.what}</b>{PART_SAID[plan.part] ? <><span>, </span><span>{PART_SAID[plan.part]}</span></> : null}{plan.outcome ? <span data-no-translate>: {plan.outcome}</span> : plan.status === "planned" ? <> <span>(waiting for the next time skip)</span></> : null}</p>
         <span className="oh-win-badge" data-yours={plan.status === "done" ? "" : undefined}>{plan.status === "missed" ? "Missed" : plan.status === "done" ? "Done" : "Waiting"}</span>
       </div>)}</div>
     </section>

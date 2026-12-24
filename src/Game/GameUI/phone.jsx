@@ -20,6 +20,7 @@ import { playerChatsFor } from "../../runtime/playerControlActions.js";
 import { withoutUnseenChats } from "../../runtime/unseenEvents.js";
 import { isSimulationBusy } from "../AI/simulationStatus.js";
 import { unseenEventIdsFor } from "./useUnseenEvents.js";
+import { openCharacterTab } from "./characterTabs.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
@@ -311,7 +312,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenSheet = null,
         {screen === "news" && <NewsApp events={events} about={aboutHim} onShare={(event) => { setSharing(event); setScreen("share"); }} onHome={() => setScreen("home")} />}
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
-        {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={onOpenSheet ? () => onOpenSheet("business") : null} />}
+        {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}

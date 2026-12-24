@@ -112,6 +112,14 @@ export function operatingStatus(w,f) {
   if (f.capacity>400) return "Scaled production";
   return f.run ? "In production" : "First run scheduled";
 }
+// What a factory waits for him to say, in his words, or "": to launch it once its pilot has passed, or to take the orders it is offered. Not where
+// whoever runs it does it for him in the next skip (runFor).
+export const firmAsks = (w,id) => {
+  const f=enterpriseOf(w)?.firms.find(one=>one.id===id);
+  if (!f || !company(w,f) || (runnerOf(w,f) && !f.deferred)) return "";
+  if (f.stage==="pilot") return available(w,f)-committed(f)-f.reserve>=LAUNCH_COST ? "Its pilot has passed: it's ready for you to launch." : "Its pilot has passed, but it hasn't the money for its first line yet.";
+  return f.stage==="launched" && !f.contract && !f.contractStopped ? "It has no regular orders yet: they're there to accept." : "";
+};
 export const expansionCost = 35000000;
 const initial = (player,date) => ({version:1,player,date,firms:[],receipts:[],market:[]});
 const active = (e,id) => e.firms.find(f=>f.id===id);

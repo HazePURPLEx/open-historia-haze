@@ -11,6 +11,7 @@ import { GIFTS, businessesOf, companyAccounts, moneyAYear, reachablePeople, send
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Row, Scroll, Section, Tabs } from "./phoneKit.jsx";
 import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
+import { Link } from "./window/Link.jsx";
 
 const roleOf = (world, name) => cardRoleOf(normalizeCircle(world?.circle).people.find((person) => person.name === name));
 const GOOD = "#4ade80";
@@ -133,8 +134,8 @@ export const GiftsApp = ({ world, fmt, fortune, start = "", onHome, onGiven }) =
 // --- Business ------------------------------------------------------------------------------------------
 
 const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
-// `onOpen`: opens the whole Business screen, on a phone, where the bottom bar has no button for it.
-export const BusinessApp = ({ world, player, fmt, onHome, onOpen = null }) => {
+// `onOpen`: opens the whole Business screen. Each name leads to its own page there.
+export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
   const rows = useMemo(() => businessesOf(world, player), [world, player]);
   const accounts = useMemo(() => companyAccounts(world), [world]);
   const month = rows.reduce((sum, row) => sum + row.month, 0);
@@ -142,13 +143,13 @@ export const BusinessApp = ({ world, player, fmt, onHome, onOpen = null }) => {
     <>
       <AppBar title="Business" onHome={onHome} />
       <Scroll>
-        {onOpen && <button type="button" className="oh-tap" onClick={onOpen} style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", color: INK, cursor: "pointer", display: "block", font: "inherit", fontSize: "0.9rem", fontWeight: 700, margin: "0.6rem 0.8rem", minHeight: "2.75rem", width: "calc(100% - 1.6rem)" }}>All your businesses</button>}
+        <button type="button" className="oh-tap" onClick={onOpen} style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", color: INK, cursor: "pointer", display: "block", font: "inherit", fontSize: "0.9rem", fontWeight: 700, margin: "0.6rem 0.8rem", minHeight: "2.75rem", width: "calc(100% - 1.6rem)" }}>All your businesses</button>
         {!rows.length && !accounts.length && <Empty>No businesses yet. Start one on the Business screen, or tell the Advisor.</Empty>}
         {rows.length > 0 && <Balance label="A month, all told" value={<span style={{ color: month < 0 ? BAD : GOOD }}>{fmt(Math.round(month), { signed: true })}</span>} />}
         {rows.map((row) => (
           <section key={row.venture.id} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", margin: "0.4rem 0.8rem 0.7rem", padding: "0.7rem 0.8rem" }}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-              <span data-no-translate style={{ color: INK, flex: 1, fontSize: "0.92rem", fontWeight: 800 }}>{row.venture.name}</span>
+              <span style={{ color: INK, flex: 1, fontSize: "0.92rem", fontWeight: 800 }}><Link to={{ kind: "company", id: row.venture.id, name: row.venture.name }}>{row.venture.name}</Link></span>
               <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{row.venture.stage}</span>
             </div>
             <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr", marginTop: "0.5rem" }}>
@@ -157,7 +158,7 @@ export const BusinessApp = ({ world, player, fmt, onHome, onOpen = null }) => {
               <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Quality</div><div data-no-translate style={{ color: INK, fontSize: "0.86rem" }}>{Math.round(row.venture.quality)}/100</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Expected next month</div><div data-no-translate style={{ color: row.grows < 0 ? BAD : INK, fontSize: "0.86rem" }}>{row.grows >= 0 ? "+" : "−"}{count(Math.abs(row.grows))}</div></div>
             </div>
-            {row.account && <div style={{ color: INK_SOFT, fontSize: "0.72rem", marginTop: "0.5rem" }}><span data-no-translate>{row.account.name}</span>: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(row.account.bank)}</span></div>}
+            {row.account && <div style={{ color: INK_SOFT, fontSize: "0.72rem", marginTop: "0.5rem" }}><Link to={{ kind: "company", of: "company", name: row.account.name }}>{row.account.name}</Link>: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(row.account.bank)}</span></div>}
             <div style={{ display: "grid", gap: "0.25rem", marginTop: "0.5rem" }}>
               {row.alerts.length
                 ? row.alerts.map((alert) => <div key={alert} style={{ background: "rgba(245,158,11,0.12)", borderRadius: "0.5rem", color: "#fcd34d", fontSize: "0.72rem", padding: "0.35rem 0.5rem" }}>{alert}</div>)

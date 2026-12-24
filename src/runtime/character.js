@@ -11,6 +11,7 @@
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
 import { normalizeIdentityWomen } from "./identityWomen.js";
+import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { scheduleOf } from "./paySchedule.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
@@ -1828,7 +1829,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
     ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
     : done.notes;
-  return { world: moved.world, changed: true, notes, gifts: done.gifts, reply: shown };
+  return { world: withNamesFollowed(world, moved.world), changed: true, notes, gifts: done.gifts, reply: shown };
 };
 
 // His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly

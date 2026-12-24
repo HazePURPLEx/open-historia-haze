@@ -6,6 +6,7 @@ import {withRecordChange} from "../../runtime/recordChanges.js";
 import {assertNoTurnRunning} from "../AI/simulationStatus.js";
 import {companyAccountOf, fortuneOf} from "../../runtime/character.js";
 import {portfolio,valuation,privateIssuer,operatingStatus,businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue, runnerOf} from "../../runtime/enterprise.js";
+import { dayOf } from "./window/kit.js";
 import "./enterprise.css";
 
 const selectWorld = w=>w;
@@ -39,18 +40,18 @@ function Firm({world,f,run,money}) {
     </div>
     <p role="status">{f.events.at(-1)?.text}</p>
     {f.stage==="research" && <p>Complete {f.project.tech} in Science to begin prototype work.</p>}
-    {!live && f.stage!=="research" && <p>Prototype {f.project.prototype} · Pilot {f.project.pilot}</p>}
+    {!live && f.stage!=="research" && <p>Prototype {dayOf(f.project.prototype)} · Pilot {dayOf(f.project.pilot)}</p>}
     {f.stage==="pilot" && <button onClick={()=>send({type:"launch"})}>Launch and commission for {money(7500000)}</button>}
     {(f.stage==="pilot" || (live && !f.contract && !f.contractStopped)) && runner && (f.deferred
       ? <p>On hold: {runner.name} will not launch it or sign distribution until you hand it back. <button onClick={()=>send({type:"resume"})}>Hand it back to {runner.name}</button></p>
       : <p>{runner.name} will {f.stage==="pilot" ? "launch it and sign distribution" : "sign distribution"} during the next time skip. <button onClick={()=>send({type:"defer"})}>Keep this decision for me</button></p>)}
     {live && <>
-      <p>{plan.operator} · {plan.capacity} inputs every 30 days · {plan.defects}% defects · Next run {f.next}</p>
+      <p>{plan.operator} · {plan.capacity} inputs every 30 days · {plan.defects}% defects · Next run {dayOf(f.next)}</p>
       {f.run && <p>Last run delivered {f.run.delivered} units with {f.run.waste} discarded. Compute {money(f.run.compute)}.</p>}
       {f.contract ? <button onClick={()=>send({type:"stopContract"})}>End recurring orders</button> :
         <button onClick={()=>send({type:"contract"})}>Accept recurring orders · {plan.demand} units every 30 days</button>}
       <p>Partner pays {money(1000000)} per unit 30 days after delivery. Materials cost {money(plan.unitCost)} per input.</p>
-      {f.expansion ? <p>{money(reserved(f))} reserved by {f.expansion.by} until {f.expansion.date}</p> :
+      {f.expansion ? <p>{money(reserved(f))} reserved by {f.expansion.by} until {dayOf(f.expansion.date)}</p> :
         backlog(f)>plan.capacity && <details open={!f.deferred}><summary>Expand production</summary>
           <p>Why expand? {backlog(f)} units are waiting against {plan.capacity} base capacity. Add 400 in 14 days.</p>
           <button onClick={()=>send({type:"expand"})}>Approve {money(expansionCost)}</button>
@@ -66,19 +67,19 @@ function Firm({world,f,run,money}) {
           <button>Record signed order</button>
         </form>
         {f.orders.filter(o=>o.left).map(o=><p key={o.id}>{o.client} · {o.left} remaining <button onClick={()=>send({type:"cancel",order:o.id})}>Cancel balance</button></p>)}
-        {f.invoices.map(i=><p key={i.order+i.date}>{i.units} delivered · {money(i.sum)} due {i.date}</p>)}
+        {f.invoices.map(i=><p key={i.order+i.date}>{i.units} delivered · {money(i.sum)} due {dayOf(i.date)}</p>)}
       </details>
     </>}
     <details open={!!offer}><summary>Leadership and automation</summary>
       {f.executives.map(x=><p key={x.id}>{x.role} · {x.name} · {x.rating}/5 · {money(x.salary*100)} per year
         <button onClick={()=>send({type:"dismiss",executive:x.id})}>Dismiss and settle pay</button></p>)}
       {f.arrears>0 && <p role="alert">Unpaid salaries {money(f.arrears)}. Executive bonuses paused.</p>}
-      {f.search ? <p>Search results due {f.search.date}</p> : f.appointment ? <p>{f.appointment.name} starts {f.appointment.date}</p> :
+      {f.search ? <p>Search results due {dayOf(f.search.date)}</p> : f.appointment ? <p>{f.appointment.name} starts {dayOf(f.appointment.date)}</p> :
         <form onSubmit={submit(send,data=>({type:"search",role:read(data,"role")}))}>
           <label>Executive role<select name="role">{["CEO","COO","CFO","CTO","CMO"].map(role=><option key={role}>{role}</option>)}</select></label>
           <button>Search for candidates</button>
         </form>}
-      {offer && <p>{offer.name} · {offer.role} · {offer.rating}/5 · {money(offer.salary*100)} per year · Earliest start {offer.date}
+      {offer && <p>{offer.name} · {offer.role} · {offer.rating}/5 · {money(offer.salary*100)} per year · Earliest start {dayOf(offer.date)}
         <button onClick={()=>send({type:"hire",candidate:offer.id})}>Hire in 7 days</button></p>}
       <p>CEO and CMO increase demand. COO increases throughput. CFO lowers costs. CTO reduces defects.</p>
       <label>Production lead<select value={f.automation} onChange={ev=>send({type:"automate",operator:ev.target.value})}>
@@ -103,7 +104,7 @@ function Firm({world,f,run,money}) {
         <label>Due date<input name="due" type="date" required/></label>
         <button>Schedule payment</button>
       </form>
-      {(f.bills||[]).map(bill=><p key={bill.id}>{bill.label} · {money(bill.sum)} · {bill.date}</p>)}
+      {(f.bills||[]).map(bill=><p key={bill.id}>{bill.label} · {money(bill.sum)} · {dayOf(bill.date)}</p>)}
       {live && <form onSubmit={submit(send,data=>({type:"stock",units:Number(data.get("units"))}))}>
         <label>Stock up at {money(plan.unitCost)} per input<input type="number" min="1" required name="units"/></label>
         <button>Buy materials</button>
@@ -113,8 +114,8 @@ function Firm({world,f,run,money}) {
       <p>Equity includes cash, equipment, stock, unpaid invoices and twice the positive operating margin from three completed runs, less liabilities.</p>
       <p>Capital {money(f.capital)} · Cash change {money(Math.round(b.bank*100)-f.capital)}</p>
       <p>Last skip collected {money(last.collected)} · Costs {money(last.costs)} · Equipment {money(last.equipment)}</p>
-      {f.events.slice(-4).reverse().map((x,i)=><div key={i}>{x.date} · {x.text}</div>)}
-      {f.entries.slice(-12).reverse().map((x,i)=><div key={i}>{x.date} · {x.kind} · {money(x.sum)}</div>)}
+      {f.events.slice(-4).reverse().map((x,i)=><div key={i}>{dayOf(x.date)} · {x.text}</div>)}
+      {f.entries.slice(-12).reverse().map((x,i)=><div key={i}>{dayOf(x.date)} · {x.kind} · {money(x.sum)}</div>)}
     </details>
   </article>;
 }
@@ -147,7 +148,7 @@ export function FirmDesk({id,game,locked,fmt}) {
   const money=n=>fmt(n/100);
   const f=world && Number.isFinite(fortuneOf(world,player)) && enterpriseOf(world)?.firms.find(one=>one.id===id);
   if (!f) return null;
-  return <section className="ohc-card" aria-label="Production" style={{order:4}}><small>Production</small><fieldset className="companyDesk" disabled={locked||busy}>
+  return <section className="ohc-card" aria-label="Production" data-oh-production="" style={{order:4}}><small>Production</small><fieldset className="companyDesk" disabled={locked||busy}>
     <div role="status">{message}</div>
     <Firm {...{world,f,run,money}}/>
   </fieldset></section>;
@@ -165,7 +166,7 @@ export function SharesPanel({game,locked,fmt}) {
     <div role="status">{message}</div>
     <details><summary>Simulated shares · Personal cash {money(Math.round(fortuneOf(world,player)*100))}</summary>
       {(e?.market.length?e.market:marketAt(date)).map(m=><article key={m.id}>
-        <header><strong>{m.name}</strong><span>{money(m.price)} · {m.date}</span></header>
+        <header><strong>{m.name}</strong><span>{money(m.price)} · {dayOf(m.date)}</span></header>
         <p>{m.units} shares · Value {money(holdingValue(m))} · Cost {money(m.basis)}</p>
         <p>Realised {money(m.realised)} · Unrealised {money(holdingValue(m)-m.basis)} · Dividends {money(m.dividends)} · Fees {money(m.fees)}</p>
         {m.last?.error && <p>{m.last.error}</p>}
@@ -181,7 +182,7 @@ export function SharesPanel({game,locked,fmt}) {
       <article>
         <header><strong>{privateFirm.name}</strong><span>Private firm</span></header>
         <p>{privateFirm.units} shares · Value {money(holdingValue(privateFirm))}</p>
-        {privateFirm.offer && <p>{privateFirm.offer.side} {privateFirm.offer.units} · {money(privateFirm.offer.price*privateFirm.offer.units)} · Expires {privateFirm.offer.expires}
+        {privateFirm.offer && <p>{privateFirm.offer.side} {privateFirm.offer.units} · {money(privateFirm.offer.price*privateFirm.offer.units)} · Expires {dayOf(privateFirm.offer.expires)}
           <button onClick={()=>run({type:"acceptPrivate",issuer:privateFirm.id,offer:privateFirm.offer.id})}>Accept agreement</button></p>}
         <form onSubmit={submit(run,data=>({type:"privateOffer",issuer:privateFirm.id,side:read(data,"side"),units:Number(data.get("units"))}))}>
           <label>Trade<select name="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>

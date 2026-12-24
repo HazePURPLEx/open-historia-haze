@@ -2,7 +2,7 @@
 // "Clean up all the places where multiple data is stored so it makes better" (HazePURPLEx, 2026-12-17). Run at the end
 // of each time skip of one person's life sim. What is older than KEPT_DAYS and was only routine is put into totals:
 //
-//   nights by a standing arrangement   counted, by woman and in all (household.js log.earlier, rows' `earlier`)
+//   nights by a standing arrangement   counted, by woman and in all (household.js withNightsPutAway)
 //   the schedule's diary               one line a month: where he was and for how many days
 //   money lines                        one line in and one out a month, each way of paying apart, the sums the same
 //   deeds on people's cards            the latest DEEDS_KEPT of the old ones
@@ -13,6 +13,7 @@
 //
 // Pure.
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { withNightsPutAway } from "./household.js";
 
 export const KEPT_DAYS = 92;
 const DEEDS_KEPT = 6;
@@ -37,15 +38,8 @@ const grouped = (rows, isOld, join) => {
 };
 
 const tidyNights = (household, old) => {
-  const nights = list(household?.log?.nights);
-  const gone = nights.filter((night) => night.arrangement && !night.report && old(night));
-  if (!gone.length) return household;
-  const key = (night) => `${night.date}|${night.arrangement}|${[night.name, ...list(night.with)].map((name) => String(name).toLowerCase()).sort().join("+")}`;
-  const fold = (name) => String(name ?? "").trim().toLowerCase();
-  const by = new Map();
-  for (const night of gone) by.set(fold(night.name), (by.get(fold(night.name)) || 0) + 1);
-  return { ...household, log: { ...household.log, nights: nights.filter((night) => !gone.includes(night)), earlier: (Number(household.log.earlier) || 0) + new Set(gone.map(key)).size,
-    rows: list(household.log.rows).map((row) => (by.has(fold(row.name)) ? { ...row, earlier: (Number(row.earlier) || 0) + by.get(fold(row.name)) } : row)) } };
+  const away = (night) => Boolean(night?.arrangement) && !night.report && old(night);
+  return list(household?.log?.nights).some(away) ? { ...household, log: withNightsPutAway(household, away).log } : household;
 };
 
 // Used before the schedule trims its oldest rows as well as at end of turn.

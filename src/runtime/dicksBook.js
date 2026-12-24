@@ -1,7 +1,8 @@
 /*! Open Historia — Dick's little black book: filing it, how he is doing, telling the AI © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The records are dicksBookRecords.js. Pure.
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { isKnownPerson, normalizeHousehold, personLines, personOf, togetherWith } from "./household.js";
+import { HER_OWN, bedroomSummary, foldName, groupsCount, isKnownPerson, nightsOf, normalizeHousehold, personLines, personOf, togetherWith, totalTimes, womenHad } from "./household.js";
+import { expectingOf } from "./expecting.js";
 import { pactStatusOf } from "./dicksBookRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { sceneGate } from "./sceneGate.js";
@@ -57,7 +58,7 @@ const UNOPENED = ["Factory sealed. Never opened. A TRAGEDY.", "All this, and nob
 const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // { word, says, days }: from the last night he had.
 export const moodOf = (household, date) => {
-  const last = normalizeHousehold(household).log.rows.map((row) => row.lastNight).filter(isGameDate).sort().at(-1) || "";
+  const last = nightsOf(household).map((night) => night.date).concat(normalizeHousehold(household).log.rows.map((row) => row.lastNight)).filter(isGameDate).sort().at(-1) || "";
   if (!last || !isGameDate(date)) return { word: "Unopened", says: UNOPENED[seedOf(date) % UNOPENED.length], days: null };
   const days = Math.max(0, diffGameDays(last, date));
   const [, word, lines] = MOODS.filter(([from]) => days >= from).at(-1);
@@ -66,18 +67,29 @@ export const moodOf = (household, date) => {
 // The titles he has earned, from the log alone: [{ title, why, got }], the next one last and not got.
 const TITLES = [[1, "Open for Business", "his first woman"], [3, "Hat-Trick Hero", "three women"], [5, "High Five", "five women"], [10, "Double Figures", "ten women"], [20, "The People's Champion", "twenty women"], [35, "Father of the Nation", "thirty-five women"], [50, "His Majesty", "fifty women"], [100, "The Second Coming", "a hundred women"]];
 export const titlesOf = (household) => {
-  const women = normalizeHousehold(household).log.rows.filter((row) => row.times > 0).length;
+  const women = womenHad(household).length;
   const got = TITLES.filter(([from]) => women >= from).map(([, title, why]) => ({ title, why, got: true }));
   const next = TITLES.find(([from]) => women < from);
   return next ? [...got, { title: next[1], why: next[2], got: false }] : got;
 };
-// What he has to boast of: { women, nights, most: {name, count}, regular: {name, nights}, loves: how many love his size }.
+// What he has to boast of, each figure the one every other page has (household.js, "What the log adds up to"): { women, unlogged: how many of them have no night on the log, nights, times, orgasms: theirs,
+// groups: nights with more than one, most: { name, count } he does most, regular: { name, nights }, loves: how many love his size }.
 export const boastsOf = (household) => {
-  const h = normalizeHousehold(household);
-  const rows = h.log.rows.filter((row) => row.times > 0);
-  const regular = rows.map((row) => ({ name: row.name, nights: togetherWith(h, row.name)?.nights || 0 })).sort((a, b) => b.nights - a.nights)[0] || null;
-  const acts = h.log.columns.filter((column) => column !== "orgasm").map((column) => ({ name: column, count: rows.reduce((sum, row) => sum + (row.counts[column] || 0), 0) })).sort((a, b) => b.count - a.count);
-  return { women: rows.length, times: rows.reduce((sum, row) => sum + row.times, 0), orgasms: rows.reduce((sum, row) => sum + (row.counts.orgasm || 0), 0), most: acts[0]?.count ? acts[0] : null, regular, loves: h.profiles.filter((profile) => profile.size === "loves").length };
+  const h = normalizeHousehold(household), { nights, mostOften } = bedroomSummary(h);
+  const by = womenHad(h).map((name) => ({ name, nights: togetherWith(h, name)?.nights || 0 })), regular = [...by].sort((a, b) => b.nights - a.nights)[0];
+  return { women: by.length, unlogged: by.filter((one) => !one.nights).length, nights, times: totalTimes(h), groups: groupsCount(h), orgasms: h.log.rows.reduce((sum, row) => sum + (row.counts[HER_OWN] || 0), 0), most: mostOften, regular: regular?.nights ? regular : null, loves: h.profiles.filter((profile) => profile.size === "loves").length };
+};
+// His aim ("his goal is to spread his sperm", HazePURPLEx, 2026-12-24): what has come of it, by the records of his children and those on the way (expecting.js),
+// and nothing of one she hasn't told him of. { women: how many he has got pregnant, onTheWay, born, by: [{ name, onTheWay: [{ id, due, week, expecting }],
+// children: [{ id, name, born, age }] }], unnamed: the children with no mother written down }: whoever is due soonest first, then whoever has most by him.
+export const aimOf = (world, date) => {
+  const shown = expectingOf(world, date), by = new Map();
+  const at = (name) => { const key = foldName(name); if (!by.has(key)) by.set(key, { name, onTheWay: [], children: [] }); return by.get(key); };
+  for (const { id, mother, due, week, expecting } of shown.pregnancies) at(mother).onTheWay.push({ id, due, week, expecting });
+  for (const { id, name, mother, born, age } of shown.children) if (mother) at(mother).children.push({ id, name, born, age });
+  const unnamed = shown.children.filter((child) => !child.mother).map(({ id, name, born, age }) => ({ id, name, born, age }));
+  const rows = [...by.values()].sort((a, b) => (a.onTheWay[0]?.due || "9999").localeCompare(b.onTheWay[0]?.due || "9999") || b.children.length - a.children.length || a.name.localeCompare(b.name));
+  return { women: rows.length, onTheWay: shown.pregnancies.length, born: shown.children.length, by: rows, unnamed };
 };
 
 // --- What the AI is told ----------------------------------------------------------------------------

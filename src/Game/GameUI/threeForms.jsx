@@ -115,7 +115,7 @@ const AskForm = ({ voice, kind, records, date, label, placeholder = "", button =
     <form onSubmit={(event) => { event.preventDefault(); if (ready) void ask(); }} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.55rem" }} aria-label={label}>
       <Who women={records.women} value={name} onChange={setName} />
       {options
-        ? <select value={what} onChange={(event) => setWhat(event.target.value)} aria-label={label} style={{ ...field, flex: "1 1 8rem", width: "auto" }}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
+        ? <select value={what} onChange={(event) => setWhat(event.target.value)} aria-label={label} style={{ ...field, flex: "1 1 8rem", minWidth: 0, width: "auto" }}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
         : kind !== "trying" && <input value={what} onChange={(event) => setWhat(event.target.value)} placeholder={placeholder} aria-label={label} style={{ ...field, flex: "3 1 12rem", width: "auto" }} data-no-translate />}
       <button type="submit" disabled={!ready} style={{ ...pill(voice), opacity: ready ? 1 : 0.5 }}>{button}</button>
     </form>
@@ -156,7 +156,7 @@ const Cults = ({ voice, records }) => {
   const cults = records.h.cults.filter((cult) => cult.voice === voice);
   if (!cults.length) return null;
   return (
-    <Part title="His cults" help="How devoted each member is goes by how you treat her: nights, gifts and a word from you raise it, weeks of nothing lower it. At nothing she walks out, and one treated badly may turn on you.">
+    <Part title="Your cults" help="How devoted each member is goes by how you treat her: nights, gifts and a word from you raise it, weeks of nothing lower it. At nothing she walks out, and one treated badly may turn on you.">
       <div className="ohc-cards">
         {cults.map((cult) => (
           <div key={cult.id} style={card} data-oh-form-cult="">
@@ -216,7 +216,7 @@ export const WarlordWomen = ({ date, player, round, locked }) => {
             <div key={row.name} style={card} data-oh-conquest="">
               <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
                 <b style={{ color: INK, fontSize: "1.05rem" }}><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></b>
-                <span style={{ color: "#f28b82", fontSize: "0.88rem", fontWeight: 700 }}>{row.nights === 1 ? "Once" : `${row.nights} times`}</span>
+                <span style={{ color: "#f28b82", fontSize: "0.88rem", fontWeight: 700 }}>{row.nights === 1 ? "One night" : `${row.nights} nights`}</span>
               </div>
               <div style={soft}>{row.first ? <>First <span data-no-translate>{row.first}</span></> : null}{row.last && row.last !== row.first ? <> · last <span data-no-translate>{row.last}</span></> : null}{row.most ? <> · mostly <span data-no-translate>{row.most}</span></> : null}</div>
               <Photos name={row.name} records={records} locked={locked} date={date} />
@@ -274,7 +274,7 @@ export const ArchitectWomen = ({ date, player, round, locked }) => {
         {!locked && <AskForm voice="architect" kind="terms" records={records} date={date} label="The arrangement" placeholder="A flat in Mayfair, and Thursdays are mine" button="Offer it" />}
         <Entries kind="terms" records={records} locked={locked} empty="No arrangements yet." />
       </Part>
-      <Part title="Training" help="Each night you work on one moves her on: learning, good, then his.">
+      <Part title="Training" help="Each night you work on one moves her on: learning, good, then yours.">
         {!locked && <AskForm voice="architect" kind="training" records={records} date={date} label="What to train" options={SKILLS.map((key) => [key, `${SKILL_LABEL[key]}: ${SKILL_MEANS[key]}`])} />}
         {training.length === 0 ? <div style={soft}>Nobody in training yet.</div> : (
           <div className="ohc-cards">
@@ -308,24 +308,24 @@ export const ParagonWomen = ({ date, player, round, locked }) => {
   return (
     <div data-oh-form="paragon" style={{ marginBottom: "1.4rem" }}>
       <Problem error={records.error} />
-      <Part first title="What he says, what he does" help="A one-woman man, to hear him tell it.">
+      <Part first title="What you say, what you do" help="A one-woman man, to hear you tell it.">
         {!locked && <AskForm voice="paragon" kind="says" records={records} date={date} label="What you tell her" placeholder="There's nobody else. Only you." button="Tell her" />}
-        {life.length === 0 ? <div style={soft}>He has not promised anyone anything yet.</div> : life.map((entry) => (
+        {life.length === 0 ? <div style={soft}>You haven't promised anyone anything yet.</div> : life.map((entry) => (
           <div key={entry.id} style={{ ...card, display: "flex", flexWrap: "wrap", gap: "0.5rem 1rem", marginBottom: "0.5rem" }} data-oh-double-life="">
             <div style={column}>
-              <div style={{ ...soft, color: TONES.paragon, fontWeight: 700 }}>What he says</div>
+              <div style={{ ...soft, color: TONES.paragon, fontWeight: 700 }}>What you say</div>
               <div data-no-translate style={{ color: INK, fontSize: "0.84rem" }}>{`“${entry.what}”`}</div>
               <div style={soft}>To <span data-no-translate>{entry.name}</span>{entry.date ? <>, <span data-no-translate>{entry.date}</span></> : null}</div>
             </div>
             <div style={column}>
-              <div style={{ ...soft, color: entry.since.length ? "#f28b82" : "#86efac", fontWeight: 700 }}>What he does</div>
+              <div style={{ ...soft, color: entry.since.length ? "#f28b82" : "#86efac", fontWeight: 700 }}>What you do</div>
               {entry.since.length === 0 ? <div style={soft}>Nothing since. So far it is true.</div> : entry.since.map((other) => <div key={other.name} style={{ color: INK, fontSize: "0.95rem" }}><span data-no-translate>{other.name}</span> <span style={soft}>{other.nights === 1 ? "once" : `${other.nights} times`}</span></div>)}
             </div>
             {!locked && <button type="button" disabled={records.busy} aria-label="Remove" style={{ ...action("danger"), alignSelf: "flex-start" }} onClick={() => void records.change((forms) => withoutForm(forms, entry.id))}>×</button>}
           </div>
         ))}
       </Part>
-      <Part title="Piercings" help="His to ask for. On her tongue, nipples or clit hood it changes how things feel; anywhere else is looks.">
+      <Part title="Piercings" help="Yours to ask for. On her tongue, nipples or clit hood it changes how things feel; anywhere else is looks.">
         {!locked && <AskForm voice="paragon" kind="piercing" records={records} date={date} label="Where" options={PIERCINGS.map((where) => [where, where.charAt(0).toUpperCase() + where.slice(1)])} />}
         <Entries kind="piercing" records={records} locked={locked} empty="None asked for yet." />
       </Part>

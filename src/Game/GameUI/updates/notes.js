@@ -85,6 +85,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/household.js "What the log adds up to", dicksBook.js aimOf, GameUI/dickTab.jsx (docs/integration/dicks-book/README.md).
+  {
+    id: "2026-12-dicks-book-again",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Dick's book adds up",
+      items: [
+        "Every night is counted once, for the right woman, and every page says the same: his book, the log, her own page, the ledgers and the Bedroom.",
+        "A night with two or more of them is one night, and what you did is counted once, not once for each of them.",
+        "A shared night your Advisor or a time skip tells of counts for each woman who was there.",
+        "His page starts with his aim: how many he has got pregnant, by whom, who is due and when, and the children born.",
+        "The names in his book lead to their pages.",
+      ],
+    }],
+  },
   // GameUI/people/, runtime/foundPeople.js (docs/integration/one-look/people.md). The other screens of the one look join this card.
   {
     id: "2026-12-one-look",
@@ -100,6 +116,7 @@ const NEW_UPDATES = [
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
         "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
         "Science has what you're working on and when it'll be done, what you've found and what it does for you, your AIs, your robots, the Workshop, your labs and rivals, and your projects. It opens on a phone too.",
+        "Give a company a new name and it keeps what it owns, its deals, its shares and its Rostra account.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],
     }],

@@ -4,6 +4,7 @@
 // record line (character.js `build`), so the money moves as it does for one.
 
 import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
+import { Link } from "./window/Link.jsx";
 import { ShowOff } from "./press.jsx";
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -54,7 +55,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
         character: { ...world.character, builds: (world.character?.builds || []).map((entry) => (entry.id === build.id ? { ...entry, product: build.name } : entry)) },
       };
     }).catch((error) => setNote(String(error?.message || error)));
-    if (made) setNote(`${build.name} is on the Ventures tab now. Launch it there when you're ready to sell.`);
+    if (made) setNote(`${build.name} is under Your companies now. Launch it there when you're ready to sell.`);
   };
   return (
     <>
@@ -94,7 +95,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
                 <button type="button" disabled={off} style={button} onClick={() => setBetter({ id: build.id, does: "" })}>Improve it</button>
                 {showing !== build.id && <button type="button" disabled={off} style={button} onClick={() => setShowing(build.id)}>Show it off</button>}
-                {build.product ? <span style={soft}>Sold on the Ventures tab</span> : !build.companion && <button type="button" disabled={off} style={button} onClick={() => void sell(build)}>Turn it into a product</button>}
+                {build.product ? <span style={soft}><span>Sold as</span> <Link to={{ kind: "company", name: build.product }}>{build.product}</Link></span> : !build.companion && <button type="button" disabled={off} style={button} onClick={() => void sell(build)}>Turn it into a product</button>}
               </div>
             )) : null}
             {showing === build.id && build.status === "ready" && !locked ? <ShowOff build={build} game={game} onClose={() => { setShowing(""); setNote(""); }} /> : null}

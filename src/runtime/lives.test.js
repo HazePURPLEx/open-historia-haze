@@ -83,3 +83,13 @@ test("nothing of it is saved, and nothing of it is told to the AI", () => {
   for (const file of ["../Game/AI/gameplay.js", "../Game/AI/main.jsx"]) assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), "utf8"), /runtime\/lives\.js/, file);
   assert.doesNotMatch(readFileSync(new URL("../Game/GameUI/lives/lives.css", import.meta.url), "utf8"), /gradient|purple|violet/);
 });
+
+test("no deed is with, or about an affair with, anybody under 18, of no age on record, who truly lives, or of his family", () => {
+  const w = world(), lover = (id, name, more = {}) => ({ id, name, status: "ongoing", voice: "architect", cheatingOn: `${name}'s husband`, partnerKnows: "nothing", reach: ["money"], stages: [], ...more });
+  w.household.lovers.push(lover("l-4", "Young One"), lover("l-5", "Theresa May"), lover("l-6", "No Age"), lover("l-7", "Said Sixteen", { age: "16" }));
+  w.circle.people.push({ id: "c-9", name: "His Mother", born: "1960-01-01", stage: "family" }); w.household.contacts = [{ name: "His Mother", age: "56" }];
+  const barred = /Young One|Theresa May|No Age|Said Sixteen|His Mother/;
+  for (const life of LIVES) for (const { key, pick } of deedsOf(w, life, { date, player })) assert.ok(!pick.some(([, name]) => barred.test(name)), `${life} ${key}: ${pick.map(([, name]) => name)}`);
+  assert.ok(deed("architect", "seat", w).pick.some(([name]) => name === "Harriet Penrose") && deed("paragon", "bury", w).pick.some(([, name]) => name === "Harriet Penrose"));
+  for (const life of LIVES) for (const none of [null, undefined]) assert.equal(lifeOf(none, life).count, 0);
+});

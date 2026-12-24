@@ -6,6 +6,7 @@ import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { deedsOf, lifeOf } from "../../../runtime/lives.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { usesPhoneForChats } from "../hudDock.js";
 import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
 import { draftAction } from "../plan/plan.js";
 import { Link } from "../window/Link.jsx";
@@ -46,7 +47,9 @@ function Deed({ deed }) {
 
 export function LifeHead({ life, facts = [] }) {
   const world = useRuntimeState("world", (value) => value), { date, player } = useRuntimeState("game", selectGame) || {};
-  const now = useMemo(() => lifeOf(world, life, { date, player }), [world, life, date, player]), deeds = useMemo(() => deedsOf(world, life, { date, player }), [world, life, date, player]);
+  const now = useMemo(() => lifeOf(world, life, { date, player }), [world, life, date, player]), all = useMemo(() => deedsOf(world, life, { date, player }), [world, life, date, player]);
+  // (One done on Power is there where Power is: a game played as one person.)
+  const powered = useRuntimeState("world", usesPhoneForChats), deeds = powered ? all : all.filter((deed) => !deed.to);
   const say = LIFE[life], { her } = now;
   return <div className="oh-life" data-life={life}>
     <section className="ohc-card oh-life-top" aria-label={say.name}>

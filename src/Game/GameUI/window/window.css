@@ -90,6 +90,8 @@
   .oh-win-nav button { border-radius: 0; min-height: 2.9rem; padding: .5rem .7rem; }
   .oh-win-nav button[aria-pressed=true] { background: transparent; box-shadow: inset 0 -3px 0 var(--gold); }
   .oh-win .oh-win-quiet { min-height: 2.75rem; }
+  /* (Every button is tall enough for a thumb, whatever look of its own it has; a name in a line stays in its line.) */
+  .oh-win .ohc-main button:not(.oh-link) { min-height: 2.5rem; }
   .oh-win .ohc-main { padding: .7rem .8rem 1.2rem; }
   .oh-win .ohc-card { padding: .85rem .9rem; }
   .oh-win-two { gap: .7rem; }

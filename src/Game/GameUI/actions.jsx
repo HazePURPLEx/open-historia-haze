@@ -1420,7 +1420,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
 
     if (Page) return <Page {...{ game, sharedGame, isTouch, turnRunning, onOpenAdvisor, saveError, inputRef, inputValue, handleKeyDown, handleSubmit, isSubmitting, handleImprove, handleStopImprove, isImproving, improveFailure,
         handleDelete, handleEdit, handleQueueSuggestion, refreshSuggestions, isSuggesting, hasRequestedSuggestions, suggestionError, suggestionFallback, suggestions: shownSuggestions, queued: queuedSuggestionIds, refused: refusedOrders }}
-        write={(text) => { setInputValue(text); setFiscalDraft(null); }} happened={happened || Boolean(happenedOrder(inputValue))} setHappened={setHappened}
+        write={(text) => { setInputValue(text); setFiscalDraft(null); }} happened={happened || Boolean(happenedOrder(inputValue))} setHappened={happenedOrder(inputValue) ? () => {} : setHappened}
         fiscalNote={fiscalDraft ? fiscalTermsLabel(fiscalDraft.intent, game.economicDisplayCurrency) : ""} fellBack={suggestionsFellBack(suggestions)}
         orders={submittedActions.map(({ normalized, originalIndex }) => ({ order: normalized, index: originalIndex, locked: turnRunning && movesUnit(normalized), block: orderEditBlock(normalized, { turnRunning, sharedGame, roundPhase }), terms: normalized.fiscalIntent ? fiscalTermsLabel(normalized.fiscalIntent, game.economicDisplayCurrency) : "" }))} />;
     return (

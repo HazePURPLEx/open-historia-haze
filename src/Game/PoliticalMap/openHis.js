@@ -5,8 +5,9 @@ import { openPower } from "../GameUI/power/openPower.js";
 import { openPeople, openPersonPage } from "../GameUI/personOpen.js";
 
 const TABS = Object.freeze({ properties: "properties", possessions: "possessions", business: "corporation", study: "work", robots: "robots" });
-export const openHis = ({ open, name }) => {
-  if (TABS[open]) openCharacterTab(TABS[open]);
+export const openHis = ({ open, name, kind = "" }) => {
+  // (A business its own page, not the list.)
+  if (TABS[open]) openCharacterTab(TABS[open], kind === "business" ? name : "");
   else if (open === "power") openPower({ tab: "standing" });
   else if (open === "circle") openPersonPage(name);
   else if (open === "household") openPeople({ tab: "followers" });
