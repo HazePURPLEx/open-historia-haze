@@ -520,6 +520,6 @@ test("where he finishes is counted when he presses it, whatever the answer calls
     const night = say(more); assert.equal(hisFinishes(night), 1); assert.equal(night.beats.at(-1).him, 100); assert.deepEqual(sceneCounts(night).came, { Him: 1 });
     assert.deepEqual(nightByLabel(night, household), [{ label: "Sex", count: 1 }, { label: "Cum inside (vaginal)", count: 1 }]);
   }
-  assert.equal(hisFinishes(say({ came: ["Him"] }, { sexual: false, response: "stops" })), 0);   // (she stopped: nothing is counted)
+  const no = beatFromAnswer(scene, { text: "y", came: ["Him"], acts: ["Inside her"] }, { asked, turn: { sexual: false, response: "stops" } }); assert.deepEqual([no.came, no.acts], [[], []]);   // (she stopped: nothing is counted)
   const two = normalizeScene({ ...scene, with: ["Sarah", "Maya"] }); assert.deepEqual(beatFromAnswer(two, { text: "y", came: ["her", "Maya"] }, { asked: "Missionary" }).came, ["Maya"]);
 });
