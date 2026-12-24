@@ -9,7 +9,7 @@ import { reachedHer } from "../../runtime/reachedHer.js";
 import { nightEnds, nightOf } from "../../runtime/sceneNight.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { NightEnding } from "./night/Ending.jsx";
-import { writtenOf } from "./night/nightView.js";
+import { cardSaid } from "./night/nightView.js";
 
 const LINGER = 4600;
 const CSS = `.oh-ending{position:fixed;inset:0;z-index:10050;background:#0b0908;color:#f0e6d6;font-family:Figtree,Inter,system-ui,sans-serif}
@@ -41,10 +41,10 @@ export const SceneEnding = ({ scene, writing = false, text = "", player = "", on
   const [was] = React.useState(() => ({ world, night: nightOf(world, scene, { date }), ends: nightEnds(world, scene, { date }), reached: reachedHer(world?.household, scene) })), [cells, setCells] = React.useState(Boolean(was.reached));
   // Saved once the scene is off his world; its card is there then, plain at first, and the written one in its place (AI/gameplay.js endScene).
   const saved = Boolean(world) && world.scene?.id !== scene.id, card = world?.pendingSceneCompletion, mine = card?.id === `scene-${scene.id}` ? card : null, plain = React.useRef(null), [written, setWritten] = React.useState("");
-  React.useEffect(() => { if (!mine) return; if (!plain.current) plain.current = mine; else if (mine.at !== plain.current.at) setWritten(writtenOf(mine.text, plain.current.text)); }, [mine]);
+  React.useEffect(() => { if (!mine) return; if (!plain.current) plain.current = mine; else if (mine.at !== plain.current.at) setWritten(cardSaid(mine.text)); }, [mine]);
   const nothing = !scene.beats?.length;
   React.useEffect(() => { if (nothing) shut.current(); }, [nothing]);
   if (nothing) return null;
-  return createPortal(<><NightEnding scene={scene} night={was.night} ends={was.ends} before={was.world} after={saved ? world : null} text={written || text || (writing ? "" : String(plain.current?.text || "").split("\n\n")[0])} writing={writing} quiet={cells} player={player || country} onClose={() => shut.current()} />
+  return createPortal(<><NightEnding scene={scene} night={was.night} ends={was.ends} before={was.world} after={saved ? world : null} text={written || text || (writing ? "" : cardSaid(plain.current?.text))} writing={writing} quiet={cells} player={player || country} onClose={() => shut.current()} />
     {cells ? <Cells line={was.reached.line} onClose={() => setCells(false)} /> : null}</>, document.body);
 };

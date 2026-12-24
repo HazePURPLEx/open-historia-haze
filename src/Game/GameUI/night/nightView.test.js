@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { fillSaid, fillWhy, nightChanged, partOf, pastHer, voicesOf, wholeNight, writtenOf } from "./nightView.js";
+import { cardSaid, fillSaid, fillWhy, nightChanged, partOf, pastHer, voicesOf, wholeNight } from "./nightView.js";
 import { nightEnds, nightOf } from "../../../runtime/sceneNight.js"; import { pictureFor, wearIn, wideView } from "../../../runtime/smallScenes.js"; import { SMALL } from "../../../SceneMaker/js/small/index.js";
 const bedroom = { voices: [{ name: "Dick", when: "always" }, { name: "Hers", when: "sex" }] };
 const world = { household: { bedroom: { practices: [{ name: "Missionary", label: "Sex" }, { name: "Inside her", finish: true, label: "Cum inside (vaginal)" }] }, profiles: [{ name: "Nadia Karim", age: "27" }] } };
@@ -37,7 +37,6 @@ test("across the top each picture is seen from nearer, and nobody is less covere
   for (const one of SMALL) { assert.deepEqual(wideView(one.key, one.view, 0.8), one.view); assert.ok(wideView(one.key, one.view, 2.5)[1] < one.view[1]); }
   assert.equal(wearIn("edge", "him", {}).look.wear.bottom, undefined); assert.equal(wearIn("edge", "her", {}).look.wear.under, "bra"); assert.deepEqual(wearIn("sofa", "her", { look: { hair: "bob" } }), { look: { hair: "bob" } });
 });
-test("the ending has the write-up's own words, without the counts and the filing the chat's card has under them", () => {
-  const plain = "It ended.\n\nSex: 1\n\n[NIGHT REPORT] x";
-  assert.equal(writtenOf("One.\n\nTwo.\n\nSex: 1\n\n[NIGHT REPORT] y", plain), "One.\n\nTwo."); assert.equal(writtenOf("One.\n\n[NIGHT REPORT] y", "It ended."), "One."); assert.equal(writtenOf("Only this.", plain), "Only this.");
+test("the ending has the words and the counts of the card, and none of the lines it is filed by", () => {
+  assert.equal(cardSaid("One.\n\nTwo.\n\nSex: 1 · Nadia: 2\n\n[NIGHT REPORT] 2017-07-15 | Her flat\nActs: Sex 1"), "One.\n\nTwo.\n\nSex: 1 · Nadia: 2"); assert.equal(cardSaid("Only this."), "Only this."); assert.equal(cardSaid(undefined), "");
 });

@@ -432,3 +432,13 @@ test("her no wins in the real thing too: a position she declines is not gone on 
   assert.match(calls.find((call) => call.task === "sceneEnd").prompt, /She has said no tonight to: Doggy, All in\./);
   assert.ok(!home().log.columns.includes("doggy"));
 });
+
+test("finishing inside her where he has it at Tease, as every night starts, is sex on the log, in the position he picked", { todo: "scene.js beatFromAnswer leaves the position out of a beat at Tease, the one he finishes in too (agent 2)" }, async () => {
+  begin();
+  await beat();
+  await beat("Missionary", {}, { position: "Missionary" });
+  await beat("Cowgirl", {}, { position: "Cowgirl" });
+  await beat("Finish: Inside her");
+  await end();
+  assert.deepEqual([home().log.rows[0].counts["cum inside (vaginal)"], home().log.rows[0].counts.sex], [1, 1]);
+});
