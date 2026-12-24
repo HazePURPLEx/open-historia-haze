@@ -5,7 +5,7 @@ import { blankAnimation, copyPose } from "./pose.js";
 
 const keep = (m, o) => ({ ...m.current(), ...o });
 // Standing in the middle of the floor, `gap` apart, him on the left.
-const apart = (m, gap, floor) => { m.pose(null); m.together({ gap }); if (floor) m.together({ move: floor }); return m; };
+const apart = (m, gap, floor) => { m.pose(null); m.together({ gap: gap + Math.max(0, m.touch() - .24) }); if (floor) m.together({ move: floor }); return m; };
 const face = (m, him, her, hl = "eyes", wl = "eyes") => { m.set("him", "face", "key", him); m.set("her", "face", "key", her); m.set("him", "head", "look", hl); m.set("her", "head", "look", wl); };
 
 const LIST = [
