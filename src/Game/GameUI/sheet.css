@@ -26,3 +26,7 @@
   .oh-sheet-along > button { flex: none; }
   .oh-sheet .oh-sheet-hero .oh-sheet-money { text-align: left; }
 }
+
+/* What he did last came to, or what stopped it: in sight wherever on the page he did it. */
+.oh-sheet .oh-sheet-said { background: #14171b; border: 1px solid #f28b82; border-radius: 10px; margin: 0 0 .7rem; padding: .55rem .8rem; position: sticky; top: 0; z-index: 3; }
+.oh-sheet .oh-sheet-said[data-done] { border-color: #4ade80; color: #86efac; }

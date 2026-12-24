@@ -7,6 +7,7 @@
 // game.
 
 import React, { useMemo, useState } from "react";
+import { withNamesFollowed } from "../../runtime/companyNames.js";
 import { keepEditedCompanyDecisions } from "../../runtime/companyDesk.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -391,7 +392,7 @@ const LaunchRow = ({ venture, today, busy, locked, onLaunch }) => {
 };
 
 // Everything his ventures' pages write with, once for the Business window (business/BusinessPages.jsx).
-export const useVentures = (game) => {
+export const useVentures = (game, { begin = null } = {}) => {
   const stored = useRuntimeState("world", selectVentures);
   const ownerNames = useRuntimeState("world", selectOwnerNames);
   const owners = useMemo(() => ({ ...JSON.parse(ownerNames || "{}"), him: [String(game?.country || ""), ...(JSON.parse(ownerNames || "{}").him || [])] }), [ownerNames, game?.country]);
@@ -408,13 +409,14 @@ export const useVentures = (game) => {
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const clear = () => { setError(""); setSaid(""); };
   const writeWorld = async (change) => {
+    begin?.();
     setBusy(true);
-    setError("");
-    setSaid("");
+    clear();
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withRecordChange(world, keepEditedCompanyDecisions(world, change(world), game?.country || ""), { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, keepEditedCompanyDecisions(world, withNamesFollowed(world, change(world)), game?.country || ""), { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -433,6 +435,7 @@ export const useVentures = (game) => {
   const save = async (values) => {
     // Two of one name cannot be kept: say so, rather than close the form on nothing saved.
     if (ventures.some((venture) => venture.id !== values.id && venture.name.trim().toLowerCase() === String(values.name).trim().replace(/\s+/g, " ").toLowerCase())) {
+      begin?.();
       setError("You already have a venture of that name.");
       return false;
     }

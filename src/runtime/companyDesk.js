@@ -490,7 +490,7 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
   const bills = cents(ventures.reduce((sum, venture) => sum + (venture.last?.days > 0 ? ((venture.last.spent || 0) * 7) / venture.last.days : 0), 0));
   let bottleneck = "none";
   let recommendation = "Carry on as you are.";
-  let reason = "Nothing is holding it back.";
+  let reason = "Nothing is holding it back.", shortOf = "";
   if ((Number(firm.bank) || 0) < committed) {
     bottleneck = "insolvency";
     recommendation = `Fund it with ${pounds(committed - (Number(firm.bank) || 0))} or let commitments lapse.`;
@@ -501,6 +501,7 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
     reason = result > 0 ? `It is profitable (${pounds(result)} last period) but only ${pounds(Math.max(0, available))} is free after what is protected and committed, less than a week of its bills.` : `Only ${pounds(Math.max(0, available))} is free after what is protected and committed.`;
   } else if (short) {
     bottleneck = "staff";
+    shortOf = short.id;
     recommendation = `Hire for ${short.name}.`;
     reason = `It needs ${staffNeeded(short, boostOf(short, owners))} staff and has ${Number(short.staff) || 0}: growth and quality suffer without them.`;
   } else if (full) {
@@ -526,5 +527,5 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
   // What he knows of the coming months, where the campaign keeps a market (marketRegistry.js sectorOutlook).
   const future = futureKnowledgeOf(world).known ? sectorOutlook(enterpriseOf(world), world?.ventures?.enterprise?.date || "", 180)[0] : null;
   if (future && bottleneck === "none") { recommendation = `Grow into ${future.label.toLowerCase()}.`; reason = `You know its demand rises about ${future.change}% over the next six months.`; }
-  return { period, company: firm.name, foresight: future, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, decisions: list(policy.decisions).filter((row) => ["waits", "approval", "approved"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
+  return { period, company: firm.name, foresight: future, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, shortOf, decisions: list(policy.decisions).filter((row) => ["waits", "approval", "approved"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
 };

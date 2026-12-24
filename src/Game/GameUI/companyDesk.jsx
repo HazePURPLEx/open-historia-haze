@@ -24,14 +24,16 @@ const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.4
 const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };
 const ROLE_LABEL = { seat: "a seat on its board", influence: "a seat and a say in its dividend", control: "control" };
 
-export const useDesk = (game) => {
+// `begin`: what is told when he does something, so that what the screen said last goes.
+export const useDesk = (game, { begin = null } = {}) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const clear = () => { setError(""); setMessage(""); };
   const write = async (change, what = "Business desk") => {
+    begin?.();
     setBusy(true);
-    setError("");
-    setMessage("");
+    clear();
     try {
       assertNoTurnRunning();
       let text = "";
@@ -49,7 +51,7 @@ export const useDesk = (game) => {
       setBusy(false);
     }
   };
-  return { busy, error, message, write };
+  return { busy, error, message, write, clear };
 };
 
 // To two figures: nobody plans to the last pound.
