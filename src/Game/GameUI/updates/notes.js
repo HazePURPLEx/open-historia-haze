@@ -53,6 +53,67 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // All of the one look together (docs/integration/one-look/plan.md), which reaches him at once: what each part of it is, is in the cards below.
+  {
+    id: "2026-12-six-places",
+    kind: "major",
+    date: "2026-12-24",
+    banners: [{
+      theme: "oneLook",
+      scene: "six",
+      title: "One look",
+      subtitle: "Six places, and everything leads somewhere",
+      lead: "Every screen of your life has been made again, to look and work the same way. You, People, Business, Power, Science and Plan are one bar along the bottom, on a computer and on a phone.",
+      sections: [
+        { heading: "Six places", icon: "map", items: [
+          "People has your circle, whoever you know and those you haven't met, with how attractive each of them is.",
+          "You has who you are and your three lives. Business has your companies, your money and your deals.",
+          "Plan has your week and your Actions. Science has your discoveries, your robots and your projects.",
+        ] },
+        { heading: "Everything leads somewhere", icon: "star", items: [
+          "Press a gold name, a person, a company, a place or a vote, and you're on its page. Back takes you where you were.",
+          "The events, your phone, Rostra and your Advisor have bigger writing and the same names to press.",
+        ] },
+      ],
+    }, {
+      theme: "oneLook",
+      scene: "lives",
+      title: "Three lives",
+      subtitle: "One for each side of you",
+      lead: "The Warlord, the Architect and the Paragon each have an aim now, deeds only that life does, and a count of how far you've come.",
+      sections: [
+        { heading: "An aim for each", icon: "flag", items: [
+          "Take a nation, place a child, give the world something it loves. Write it puts a deed's words in your Actions, for you to change.",
+          "Years to come has every event ahead that you remember, and a way to use each before it happens.",
+        ] },
+        { heading: "A child on the way", icon: "people", items: [
+          "A pregnancy is lived now: scans, the first kick, a name to choose, and a birth with its hour and weight.",
+          "Dick's book adds up: every night is counted once, for the right woman.",
+        ] },
+      ],
+    }, {
+      theme: "oneLook",
+      scene: "years",
+      title: "Five years on",
+      subtitle: "Quicker, and nothing forgotten",
+      lead: "Made-up lives were played from 2016 to the end of 2020, a month at a time, and what went wrong in them is put right. Every line of what's new is behind the logo in the main menu.",
+      sections: [
+        { heading: "What you do counts", icon: "gear", items: [
+          "A discovery does something for good: for your body, your companies, your soldiers and your votes.",
+          "Each business says why it earns or loses, and what would help.",
+        ] },
+        { heading: "Nothing forgotten", icon: "book", items: [
+          "Investors keep their shares and signed deals go on paying, however many come after.",
+          "There's room for four hundred people in your life.",
+        ] },
+        { heading: "Quicker", icon: "sun", items: [
+          "Every window opens sooner, You and Power in half the time or less.",
+          "The game's own part of a month's skip takes a quarter less.",
+        ] },
+      ],
+      button: "Begin",
+    }],
+  },
   // runtime/keepLive.js, circle.js toldCircle, people.js togetherDays, ventures.js stageNow (docs/integration/long-life/README.md).
   {
     id: "2026-12-a-long-life",
