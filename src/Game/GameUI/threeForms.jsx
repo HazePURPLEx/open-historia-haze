@@ -216,7 +216,7 @@ export const WarlordWomen = ({ date, player, round, locked }) => {
             <div key={row.name} style={card} data-oh-conquest="">
               <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
                 <b style={{ color: INK, fontSize: "1.05rem" }}><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></b>
-                <span style={{ color: "#f28b82", fontSize: "0.88rem", fontWeight: 700 }}>{row.nights === 1 ? "Once" : `${row.nights} times`}</span>
+                <span style={{ color: "#f28b82", fontSize: "0.88rem", fontWeight: 700 }}>{row.nights === 1 ? "One night" : `${row.nights} nights`}</span>
               </div>
               <div style={soft}>{row.first ? <>First <span data-no-translate>{row.first}</span></> : null}{row.last && row.last !== row.first ? <> · last <span data-no-translate>{row.last}</span></> : null}{row.most ? <> · mostly <span data-no-translate>{row.most}</span></> : null}</div>
               <Photos name={row.name} records={records} locked={locked} date={date} />
