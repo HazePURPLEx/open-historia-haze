@@ -27,7 +27,7 @@ const TONE = {
   held: "#4ade80", contested: "#fbbf24", lost: "#9ca3af",
 };
 const LABEL = {
-  crossed: "Crossed him", warned: "Warned", "at war": "At war", broken: "Broken", bowed: "Bowed", ended: "Ended",
+  crossed: "Crossed you", warned: "Warned", "at war": "At war", broken: "Broken", bowed: "Bowed", ended: "Ended",
   held: "Held", contested: "Contested", lost: "Lost",
 };
 const VOICE_LABEL = { warlord: "Warlord", architect: "Architect", paragon: "Paragon" };
@@ -78,14 +78,14 @@ const LedgerForm = ({ kind, initial, identities, rivals, busy, onSave, onCancel 
       {rival ? null : text("where", "Where")}
       {choice("status", "How it stands", (rival ? RIVAL_STATUSES : TURF_STATUSES).map((status) => [status, LABEL[status]]))}
       {text("why", "Why it changed (if it did)")}
-      {rival && text("wronged", "What they did to him", { wide: true })}
-      {rival && text("taken", "What he has taken from them", { wide: true })}
+      {rival && text("wronged", "What they did to you", { wide: true })}
+      {rival && text("taken", "What you've taken from them", { wide: true })}
       {rival && text("allies", "Who stands with them")}
       {rival && choice("voice", "The voice it answers to", LEDGER_VOICES.map((voice) => [voice, VOICE_LABEL[voice]]))}
-      {!rival && text("runBy", "Run for him by (empty: himself)", { list: "oh-ledger-identities" })}
+      {!rival && text("runBy", "Run for you by (empty: yourself)", { list: "oh-ledger-identities" })}
       {!rival && (
         <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
-          <span>It pays him</span>
+          <span>It pays you</span>
           <input type="number" min={0} step="any" value={values.pays ?? ""} onChange={(event) => set("pays", event.target.value)} style={field} />
         </label>
       )}
@@ -128,14 +128,14 @@ const LedgerCard = ({ kind, record, sheet, date, fmt, locked, busy, write }) => 
       {kind === "rival" ? (
         <>
           <Line label="Who" value={record.who} />
-          <Line label="Crossed him by" value={record.wronged} />
-          <Line label="He has taken" value={record.taken} />
+          <Line label="Crossed you by" value={record.wronged} />
+          <Line label="You've taken" value={record.taken} />
           <Line label="With them" value={record.allies} />
         </>
       ) : (
         <>
           <Line label="What" value={[record.kind, record.where].filter(Boolean).join(", ")} />
-          <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>Run by: </span>{record.runBy ? `${record.runBy}${identity ? " (identity)" : ""}` : "himself"}</div>
+          <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>Run by: </span>{record.runBy ? `${record.runBy}${identity ? " (identity)" : ""}` : "yourself"}</div>
           <Line label="Pays" value={record.pays ? `${fmt(record.pays)} a ${record.per}${paying ? identity ? `, in cash to ${record.runBy}` : ", in cash" : " (stopped: it is lost)"}` : ""} />
           <Line label="Contested by" value={record.contestedBy} />
         </>
@@ -200,8 +200,8 @@ export const WarlordsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
       <LifeHead life="warlord" facts={[["Enemies", sheet.rivals.length], ["At war", atWar], ["Turf held", held], ["Turf brings a month", fmt(monthly)]]} />
       {children}
       <Command />
-      <Half kind="rival" title="The Blood Roll" records={[...sheet.rivals].sort(byStanding)} empty="No enemies yet. Someone who crosses him goes here, with how the feud stands and what he has taken." {...common} />
-      <Half kind="turf" title="Turf" records={[...sheet.turf].sort(byStanding)} empty="No turf yet. A place he holds goes here; the game pays what it brings every time skip while it is held or contested." {...common} />
+      <Half kind="rival" title="The Blood Roll" records={[...sheet.rivals].sort(byStanding)} empty="No enemies yet. Someone who crosses you goes here, with how the feud stands and what you've taken." {...common} />
+      <Half kind="turf" title="Turf" records={[...sheet.turf].sort(byStanding)} empty="No turf yet. A place you hold goes here; the game pays what it brings every time skip while it is held or contested." {...common} />
     </div>
   );
 };

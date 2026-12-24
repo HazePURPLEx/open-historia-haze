@@ -32,11 +32,6 @@ const byAge = (value) => {
   const age = ageNumber(value);
   return age === null ? "" : age < ADULT ? "under" : "adult";
 };
-// Whether anything written down says somebody is under 18 on `date`: her card, or his records of her.
-export const saidUnderAge = (world, name, date = "") => {
-  const household = normalizeHousehold(world?.household), card = findPerson(world?.circle, name, { loose: false }), names = [clean(card?.name), clean(name)].filter(Boolean).map(fold);
-  return [bySaid(card?.born, date), ...[...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter((record) => names.includes(fold(record?.name))).map((record) => byAge(record.age))].includes("under") || !adultByRecords(household, clean(card?.name) || clean(name));
-};
 // What the records say of somebody's age on a day: "under" 18, "adult", or "" where none of them settles it.
 export const ageSaid = (world, name, { date = "", household = normalizeHousehold(world?.household) } = {}) => {
   const card = findPerson(world?.circle, name, { loose: false }), known = clean(card?.name) || name;
@@ -47,6 +42,8 @@ export const ageSaid = (world, name, { date = "", household = normalizeHousehold
   ];
   return said.includes("under") || !adultByRecords(household, known) ? "under" : said.includes("adult") ? "adult" : "";
 };
+// Whether anything written down says somebody is under 18 on `date`: her card, or his records of her.
+export const saidUnderAge = (world, name, date = "") => ageSaid(world, name, { date }) === "under";
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
 // `needsAge`: those whose age is on no record, where that is all that is missing.
 export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => {

@@ -69,22 +69,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // runtime/household.js "What the log adds up to", dicksBook.js aimOf, GameUI/dickTab.jsx (docs/integration/dicks-book/README.md).
-  {
-    id: "2026-12-dicks-book-again",
-    kind: "minor",
-    date: "2026-12-24",
-    banners: [{
-      title: "Dick's book adds up",
-      items: [
-        "Every night is counted once, for the right woman, and every page says the same: his book, the log, her own page, the ledgers and the Bedroom.",
-        "A night with two or more of them is one night, and what you did is counted once, not once for each of them.",
-        "A shared night your Advisor or a time skip tells of counts for each woman who was there.",
-        "His page starts with his aim: how many he has got pregnant, by whom, who is due and when, and the children born.",
-        "The names in his book lead to their pages.",
-      ],
-    }],
-  },
   // runtime/lives.js, GameUI/lives/ (docs/integration/three-lives/README.md).
   {
     id: "2026-12-three-lives",
@@ -114,6 +98,22 @@ const NEW_UPDATES = [
         "What changed for you comes first when you open a turn again, and each part of it opens its page.",
         "Next event stays in reach however long the event is.",
         "Your week is easier to read: what it was on the left, what it came to on the right.",
+      ],
+    }],
+  },
+  // runtime/household.js "What the log adds up to", dicksBook.js aimOf, GameUI/dickTab.jsx (docs/integration/dicks-book/README.md).
+  {
+    id: "2026-12-dicks-book-again",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Dick's book adds up",
+      items: [
+        "Every night is counted once, for the right woman, and every page says the same: his book, the log, her own page, the ledgers and the Bedroom.",
+        "A night with two or more of them is one night, and what you did is counted once, not once for each of them.",
+        "A shared night your Advisor or a time skip tells of counts for each woman who was there.",
+        "His page starts with his aim: how many he has got pregnant, by whom, who is due and when, and the children born.",
+        "The names in his book lead to their pages.",
       ],
     }],
   },

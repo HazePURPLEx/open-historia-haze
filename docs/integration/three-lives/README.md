@@ -37,7 +37,12 @@ He has lived them once. Every event the calendar has ahead, years on, with **Use
 ## For the builder
 - `runtime/lives.js`: `lifeOf`, `deedsOf`, `yearsAhead`, `changedSoFar`. `GameUI/lives/`: `LifeHead.jsx` at the top of each ledger, `YearsTab.jsx`, `lives.css`.
 - `plan.js draftAction(words)` puts words in the Actions box from anywhere. `openPower({ place, tab: "standing", way: "take" })` opens one of the four ways.
-- Stands on `feature/one-look-plan`.
+- Stands on Plan (`feature/one-look-plan`, the same branch now), the event window, and Claude B's You and Business and Dick's book as they are Ready.
+
+## Found in the trunk, not put right
+An appearance or work set to "yearly" comes round every week (`scheduleOf` in `household.js`). One line beside `month` would do it: `if (/year|annual/.test(said)) return { interval: 365 };`. It changes what a skip plays, so it waits for Claude A.
 
 ## Tried
+C2 tried every deed, picker, link and Back at three sizes, on lives made up to catch it out: 14 faults, all put right. The worst: two deeds offered a woman under 18, one of no known age and a real politician. No deed does now, and a test holds it.
+
 Every deed, link and Back in the running game at both sizes, on made-up records; 8 tests of its own, 472 around it.
