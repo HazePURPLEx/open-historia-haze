@@ -22,7 +22,7 @@ import { citiesIn, provinceTable } from "./regions/provinces.js";
 import { realCountry } from "./regions/real.js";
 import { countryNamed, whereSaid } from "./regions/whereSaid.js";
 import { industryHold } from "./industry.js";
-import { STANDINGS, landOf, peopleOf, shareIn, standingOf, tradeOf } from "./ventureAbroad.js";
+import { STANDINGS, landOf, peopleOf, shareIn, standingOf, tradeKey, tradeOf } from "./ventureAbroad.js";
 import { USUAL_TIERS, withPaid } from "./ventureTiers.js";
 import { GROWING_STAGES, VENTURES_MOST, VENTURE_KINDS, WORTH_YEARS, businessTrade, isClientWork, isPlace, kindOf, monthlyIncome, normalizeVentures, ownerOf, payerOf, readVentureLines, staffNeeded, usualOf, venturesOwners, withVenture } from "./ventures.js";
 
@@ -115,8 +115,11 @@ export const BAD_TIMES = 25, BARGAIN = 0.5;
 export const badTimes = (world, country) => { const growth = sumsOf(world, country)?.now?.growth; return Number.isFinite(growth) && growth < BAD_TIMES; };
 const LEAST_PART = 0.25; // (one that hardly pays still costs a quarter of what it sells in a year)
 const priceOf = (venture) => three(Math.max(makesAYear(venture) * WORTH_YEARS, businessTrade(venture, 30).revenue * YEAR * LEAST_PART));
+// His businesses put in order once for as long as the save has them so: every card of his asks what is for sale. (Only ever read.)
+const orders = new WeakMap();
+const recordOf = (world) => { const raw = world?.ventures; if (!raw || typeof raw !== "object") return normalizeVentures(raw); if (!orders.has(raw)) orders.set(raw, normalizeVentures(raw)); return orders.get(raw); };
 export const firmsFor = (world, { country: said, trade: wanted, date = "" }) => {
-  const country = countryNamed(said), trade = tradeSaid(wanted), record = normalizeVentures(world?.ventures), home = clean(world?.person?.home), cheap = badTimes(world, country);
+  const country = countryNamed(said), trade = tradeSaid(wanted), record = recordOf(world), home = clean(world?.person?.home), cheap = badTimes(world, country);
   if (!country || !trade || !peopleOf(country)) return [];
   const had = new Set(record.ventures.map((one) => one.id)), names = new Set(record.ventures.map((one) => fold(one.name)));
   return Object.keys(FIRM_SIZES).flatMap((size) => {
@@ -173,15 +176,17 @@ const joined = (record, his, firm) => {
 // { size, venture, price, makes, cheap, now, then, hold, joins, short } — `now` and `then`: where he stands in the trade there without it and
 // with it (ventureAbroad.js STANDINGS); `hold`: how much more they would need him for (industry.js); `short`: what he hasn't got of the price.
 export const rivalOf = (world, player, saved, { date = "" } = {}) => {
-  const record = normalizeVentures(world?.ventures), his = record.ventures.find((one) => one.id === saved?.id), trade = tradeOfHis(his), home = clean(world?.person?.home), owners = venturesOwners(world, player);
+  const record = recordOf(world), his = record.ventures.find((one) => one.id === saved?.id), trade = tradeOfHis(his), home = clean(world?.person?.home), owners = venturesOwners(world, player);
   const country = his && countryNamed(landOf(his, home));
   if (!his || !trade || !country || !GROWING_STAGES.includes(his.stage) || ownerOf(his, owners) === "other") return null;
   const payer = payerOf(his, owners), sheet = normalizeCharacter(world?.character);
   const holds = payer.company ? companyAccountOf(sheet, payer.company)?.bank ?? 0 : payer.identity ? sheet.identities.find((one) => fold(one.name) === fold(payer.identity))?.fortune ?? 0 : fortuneOf(world, player), known = Number.isFinite(holds) && holds !== null;
   const firms = firmsFor(world, { country, trade, date }).sort((a, b) => a.price - b.price), firm = firms.filter((one) => !known || one.price <= holds).at(-1) || firms[0];
   if (!firm) return null;
-  const after = { ventures: [...record.ventures, firm.venture] }, held = (all) => industryHold(all, country, home).reduce((sum, one) => sum + one.worth, 0);
-  return { ...firm, country, now: standingOf(record, his, home), then: standingOf(after, his, home), hold: Math.max(0, held(after) - held(record)), joins: joinsInto(world, his, firm.venture), short: known ? Math.max(0, firm.price - holds) : 0, payer: payer.company || payer.identity || "" };
+  // (Only his in this trade, and those that supply them: nothing else of his changes by it, and there may be sixty.)
+  const trades = record.ventures.filter((one) => tradeKey(one) === tradeKey(his)), beside = new Set(trades.flatMap((one) => [one.id, one.branchOf, ...list(one.suppliedBy)])), near = { ventures: record.ventures.filter((one) => beside.has(one.id)) };
+  const after = { ventures: [...near.ventures, firm.venture] }, held = (all) => industryHold(all, country, home).reduce((sum, one) => sum + one.worth, 0);
+  return { ...firm, country, now: standingOf(near, his, home), then: standingOf(after, his, home), hold: Math.max(0, held(after) - held(near)), joins: joinsInto(world, his, firm.venture), short: known ? Math.max(0, firm.price - holds) : 0, payer: payer.company || payer.identity || "" };
 };
 export const standingWord = (at) => STANDINGS[at]?.[1] || "";
 

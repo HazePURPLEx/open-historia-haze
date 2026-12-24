@@ -39,6 +39,9 @@ company, at home, in Germany and in India, on the game's own sums with no AI. So
 - **`feature/science-that-counts`** goes in beside it: only `notes.js` meets, both adding at the top. The two together pass, and what he has
   discovered shows in the estimate for a new business.
 
+- **Time:** with sixty businesses the new lines take about 0.2 seconds to work out as the page opens, on this slow machine. They took 8 at first:
+  finding a country by its name (`whereSaid.js` `countryNamed`) read the whole map each time. It doesn't now, which helps every skip too.
+
 ## Left as it was, and what is his to decide
 
 - **JAX may spend up to half of what he holds on new places.** With £1bn, a £0.5m hotel he bought spent £220m of it in two years. The card says
