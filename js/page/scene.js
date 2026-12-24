@@ -12,7 +12,7 @@ export const secs = (s) => `${Number(s.toFixed(1))} s`;
 
 const soundPose = (p) => (thing(p) && thing(p.him) && thing(p.her) ? { ...p, time: num(p.time, ...TIME, 1.2), hold: num(p.hold, ...HOLD, 0), links: Array.isArray(p.links) ? p.links.filter(thing) : [] } : null);
 export const soundMove = (m) => { const o = thing(m), poses = (Array.isArray(o?.poses) ? o.poses : []).map(soundPose).filter(Boolean); if (!poses.length) return null; return { ...o, v: 1, name: line(o.name, 60) || "Move", words: cleanWords(o.words), what: line(o.what, 200), poses, loop: o.loop !== false }; };
-export const soundPerson = (p) => ({ shape: thing(p?.shape) ? Object.fromEntries(Object.entries(p.shape).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {}, look: thing(p?.look) || {}, ...(line(p?.name, 60) ? { name: line(p.name, 60) } : {}), ...(line(p?.npc, 80) ? { npc: line(p.npc, 80) } : {}) });
+export const soundPerson = (p) => ({ shape: thing(p?.shape) ? Object.fromEntries(Object.entries(p.shape).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {}, look: thing(p?.look) || {}, ...(line(p?.name, 60) ? { name: line(p.name, 60) } : {}), ...(line(p?.npc, 80) ? { npc: line(p.npc, 80) } : {}), ...(line(p?.id, 40) ? { id: line(p.id, 40) } : {}) });
 const soundThings = (list) => (Array.isArray(list) ? list.filter((f) => thing(f) && f.id !== undefined).map((f) => ({ ...f, x: num(f.x, -9, 9, 0), z: num(f.z, -9, 9, 0), yaw: num(f.yaw, -1e4, 1e4, 0), away: Boolean(f.away) })) : null);
 export const soundScene = (raw, places = null) => {
   const o = thing(raw); if (!o) return null;
