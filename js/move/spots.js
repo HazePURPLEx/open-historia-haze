@@ -4,10 +4,9 @@ import { RAD, add, addMul, clamp, cross, dot, lerp, mix, mul, norm, put, set, so
 import { N, X, Y, Z } from "./rig.js";
 const a = v3(), b = v3(), c = v3(), d = v3(), p = v3(), m = v3(), T = ["root", "spine05", "spine04", "spine03", "spine02", "spine01"], next = ["spine05", "spine04", "spine03", "spine02", "spine01", "neck01"];
 
-// On the trunk: `h` from 0 at the hips to 6 at the neck; `th` round it, 0 in front, 90 degrees on their own left, 180 behind.
+// On the trunk, as it is with what they wear: `h` from 0 at the hips to 6 at the neck; `th` round it, 0 in front, 90 degrees on their own left, 180 behind.
 export const onTrunk = (body, h, th, o, n) => {
-  const i = clamp(Math.floor(h), 0, 5), f = h - i, id = N[T[i]], id2 = N[next[i]], g = body.girth[T[i]], g2 = body.girth[T[Math.min(5, i + 1)]], q = body.Q[id], s = Math.sin(th), k = Math.cos(th), w = mix(g[2], g2[2], f), r = k > 0 ? mix(g[0], g2[0], f) : mix(g[1], g2[1], f);
-  mul(a, body.off[id2], f); set(b, w * s, 0, r * k); add(a, a, b); spin(a, q, a); add(o, body.P[id], a); set(b, s / w, 0, k / r); norm(b, b); spin(n, q, b); return o;
+  const i = clamp(Math.floor(h), 0, 5), f = h - i, id = N[T[i]], y0 = body.R[id][1], y1 = body.R[N[next[i]]][1]; return body.cover.surface(id, y0 + (y1 - y0) * f, th, o, n);
 };
 // Round somebody's back, as far as an arm of length `most` goes: first to their side, then on along the back. Whoever is broad is held further
 // round the side. Gives how many degrees short of the middle.

@@ -65,7 +65,7 @@ export const createHold = (app) => {
     if (e.button === 1) e.preventDefault(); const [x, y] = at(e), touch = e.pointerType === "touch"; app.touch = touch; over.shut(false); touches.set(e.pointerId, [x, y]); canvas.setPointerCapture?.(e.pointerId);
     if (touches.size === 2) { if (grab?.on) finish(false); grab = null; const [a, b] = [...touches.values()]; two = { mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], far: Math.hypot(a[0] - b[0], a[1] - b[1]) }; return; } if (touches.size > 2) return;
     if (e.button === 2 || e.button === 1 || e.ctrlKey || e.shiftKey) { grab = { id: e.pointerId, look: true, pan: e.button === 1 || e.shiftKey, x, y, on: true }; canvas.classList.add("held"); return; }
-    grab = { id: e.pointerId, x, y, sx: x, sy: y, touch, on: false }; if (app.playing) { grab.look = true; grab.tap = "stop"; return; } if (app.fitting) { grab.look = true; return; }
+    grab = { id: e.pointerId, x, y, sx: x, sy: y, touch, on: false }; if (app.playing) { grab.look = true; grab.tap = "stop"; return; } if (app.fitting) { grab.look = true; grab.tap = "fit"; return; }
     if (app.tool === "place") { grab.thing = app.furniture?.at(x, y) || null; grab.look = !grab.thing; grab.tap = "thing"; return; }
     if (app.at) app.settle(); if (!spin.hidden && spin.at && Math.hypot(spin.at[0] - x, spin.at[1] - y) < (touch ? 26 : 18)) { grab.turn = true; return; }
     if (pairAt && pair.at && Math.hypot(pair.at[0] - x, pair.at[1] - y) < 26) { grab.hit = { who: "both", part: "body" }; grab.from = pairAt; return; }
@@ -88,7 +88,7 @@ export const createHold = (app) => {
   const up = (e) => {
     touches.delete(e.pointerId); if (two) { if (touches.size < 2) two = null; if (!touches.size) grab = null; return; } if (!grab || grab.id !== e.pointerId) return; const g = grab;
     if (g.on) { finish(e.type === "pointerup"); grab = null; app.wake(); return; } grab = null; canvas.classList.remove("held"); if (e.type !== "pointerup") return;
-    if (g.tap === "stop") app.play(false); else if (g.tap === "thing") app.furniture?.press(g.thing); else if (g.tap === "none") app.select(null); else if (g.hit) { hint(); offer = null; app.select(g.hit.who === "both" ? null : g.fresh ? { who: g.hit.who, part: null } : { who: g.hit.who, part: g.hit.part }); }
+    if (g.tap === "stop") app.play(false); else if (g.tap === "fit") app.pressBody?.(...at(e)); else if (g.tap === "thing") app.furniture?.press(g.thing); else if (g.tap === "none") app.select(null); else if (g.hit) { hint(); offer = null; app.select(g.hit.who === "both" ? null : g.fresh ? { who: g.hit.who, part: null } : { who: g.hit.who, part: g.hit.part }); }
   };
   const hint = (x, y, words) => { tag.hidden = !words; if (words) { tag.textContent = words; tag.style.transform = `translate(${Math.min(app.width - 160, x + 16)}px,${Math.max(6, y - 34)}px)`; } };
   const on = (what, f, how = {}) => canvas.addEventListener(what, f, { signal, ...how }); on("pointerdown", down); on("pointermove", move); on("pointerup", up); on("pointercancel", up); on("pointerleave", () => { if (!grab) { hover = null; hint(); place(); } }); on("contextmenu", (e) => e.preventDefault()); on("wheel", (e) => { e.preventDefault(); stage.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? .01 : .0016))); app.looked(); }, { passive: false });

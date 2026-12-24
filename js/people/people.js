@@ -218,13 +218,13 @@ class Person {
   /** Parts of the body taken off (parts/pieces.js): null, or { bones: a Set of the bones gone, body, head: which points of each mesh are gone }. */
   takeOff(off = null) { this.off = off; this.#cover(); }
   #cut() {
-    const { off } = this, cut = (mesh, gone, whole) => { const from = whole ?? mesh.geometry.index.array, keep = []; for (let i = 0; i < from.length; i += 3) if (!gone || !gone(from[i]) || !gone(from[i + 1]) || !gone(from[i + 2])) keep.push(from[i], from[i + 1], from[i + 2]); mesh.geometry.setIndex(attr(from.constructor.from(keep), 1)); };
+    const { off } = this, cut = (mesh, gone, whole) => { const from = whole ?? mesh.geometry.index.array, keep = []; for (let i = 0; i < from.length; i += 3) if (!gone || !(gone(from[i]) || gone(from[i + 1]) || gone(from[i + 2]))) keep.push(from[i], from[i + 1], from[i + 2]); mesh.geometry.setIndex(attr(from.constructor.from(keep), 1)); };
     if (off || this.wasOff) { this.wholeHead ??= this.head.geometry.index.array; cut(this.head, off?.head && ((v) => off.head[v]), this.wholeHead); if (off?.body) cut(this.body, (v) => off.body[v]); }
     const headless = Boolean(off?.bones.has("head")); this.lashes.visible = !headless; this.eyeL.visible = !headless && !off?.eyes?.has("L"); this.eyeR.visible = !headless && !off?.eyes?.has("R"); for (const m of this.extras ?? []) m.visible = !headless;
     for (const [slot, w] of Object.entries(this.worn)) {
       if (w.hair) { w.mesh.visible = !headless; continue; } if (!off && !this.wasOff) continue;
       const own = slot === "bottom" || slot === "under", I = w.mesh.geometry.attributes.skinIndex.array, W = w.mesh.geometry.attributes.skinWeight.array, bones = this.figure.data.meta.bones, k = W.BYTES_PER_ELEMENT === 1 ? 255 : 1;
-      if (!own) w.whole ??= w.mesh.geometry.index.array; cut(w.mesh, off && slot !== "under" ? (v) => { let sum = 0; for (let c = 0; c < 4; c += 1) if (off.bones.has(bones[I[v * 4 + c]])) sum += W[v * 4 + c]; return sum / k > .5; } : null, own ? null : w.whole);
+      if (!own) w.whole ??= w.mesh.geometry.index.array; if (off) w.cutFrom = own ? w.mesh.geometry.index.array : w.whole; cut(w.mesh, off && slot !== "under" ? (v) => { let sum = 0; for (let c = 0; c < 4; c += 1) if (off.bones.has(bones[I[v * 4 + c]])) sum += W[v * 4 + c]; return sum / k > .5; } : null, own ? null : w.whole);
     }
     this.wasOff = Boolean(off);
   }

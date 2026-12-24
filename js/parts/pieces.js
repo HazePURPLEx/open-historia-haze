@@ -27,75 +27,102 @@ export const mendPieces = (r) => {
 };
 
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rad = Math.PI / 180;
-const NAMES = ["position", "normal", "uv", "part", "scalpy", "beardy", "skinIndex", "skinWeight"];
-
-// Which points of the two skins a part has: by the bones that hold it, or, on the face, by the pack's own marks (`region`) where it has them.
-const marks = (person, { p, q }) => {
-  const names = person.figure.data.meta.bones, out = {};
+// How much of each point of the two skins (or of a garment) belongs to a part, 0..1: by the bones that hold it, or, on the face, by the pack's own marks.
+const byBones = (g, names, has) => { const n = g.attributes.position.count, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, k = W.BYTES_PER_ELEMENT === 1 ? 255 : 1, f = new Float32Array(n); for (let v = 0; v < n; v += 1) { let sum = 0; for (let c = 0; c < 4; c += 1) if (has.has(names[I[v * 4 + c]])) sum += W[v * 4 + c]; f[v] = sum / k; } return f; };
+const spreadOut = (f, I, P, times) => { // marks made soft, so that a cut through them runs smooth; points in one place count as one
+  const key = new Map(), one = new Int32Array(f.length); for (let v = 0; v < f.length; v += 1) { const k = place3(P, v); if (!key.has(k)) key.set(k, v); one[v] = key.get(k); }
+  let a = f; for (let t = 0; t < times; t += 1) { const sum = new Float32Array(f.length), n = new Float32Array(f.length); for (let i = 0; i < I.length; i += 1) { const x = one[I[i]], y = one[I[i % 3 === 2 ? i - 2 : i + 1]]; sum[x] += a[y]; n[x] += 1; sum[y] += a[x]; n[y] += 1; } a = a.map((v, i) => { const x = one[i]; return n[x] ? .5 * a[x] + .5 * sum[x] / n[x] : v; }); }
+  return a;
+};
+const boneAt = (person, g, v) => { const I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let c = 0; for (let k = 1; k < 4; k += 1) if (W[v * 4 + k] > W[v * 4 + c]) c = k; return person.figure.data.meta.bones[I[v * 4 + c]]; };
+const place3 = (P, v) => `${Math.round(P[v * 3] * 2e4)},${Math.round(P[v * 3 + 1] * 2e4)},${Math.round(P[v * 3 + 2] * 2e4)}`;
+const bonesOf = (person, { p, q }) => { const { bones: names, parents } = person.figure.data.meta, has = new Set(p.bones?.(q) || []); if (has.size) names.forEach((n, i) => { let at = i; while (at >= 0 && at !== undefined) { if (has.has(names[at])) { has.add(n); break; } at = parents[at]; } }); return has; };
+// A head comes off straight across the middle of its neck.
+const aboveNeck = (person, P) => { const r = person.rest, c = V(...(r.neck02 ?? r.head).head), n = V(...r.head.head).sub(V(...(r.neck02 ?? r.neck01).head)).normalize(), f = new Float32Array(P.length / 3); for (let v = 0; v < f.length; v += 1) f[v] = Math.min(1, Math.max(0, .5 + ((P[v * 3] - c.x) * n.x + (P[v * 3 + 1] - c.y) * n.y + (P[v * 3 + 2] - c.z) * n.z) / .03)); return f; };
+const fields = (person, s) => {
+  const names = person.figure.data.meta.bones, out = {}, has = bonesOf(person, s);
   for (const mesh of ["body", "head"]) {
-    const g = person[mesh].geometry, n = g.attributes.position.count, gone = new Uint8Array(n);
-    if (p.bones) { const has = new Set(p.bones(q)), I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, k = W.BYTES_PER_ELEMENT === 1 ? 255 : 1; for (let v = 0; v < n; v += 1) { let sum = 0; for (let c = 0; c < 4; c += 1) if (has.has(names[I[v * 4 + c]])) sum += W[v * 4 + c]; gone[v] = sum / k > .5 ? 1 : 0; } }
-    else { const at = person.figure.data.meta.regions?.indexOf(q ? `${p.key}.${q}` : p.key) ?? -1, R = person.figure.data[mesh === "head" ? "headR" : "bodyR"]; if (at >= 0 && R) for (let v = 0; v < n; v += 1) gone[v] = R[v] === at ? 1 : 0; }
-    out[mesh] = gone;
+    const g = person[mesh].geometry, n = g.attributes.position.count; if (s.p.key === "head") { out[mesh] = aboveNeck(person, g.attributes.position.array); continue; } if (has.size) { out[mesh] = byBones(g, names, has); continue; }
+    const at = person.figure.data.meta.regions?.indexOf(s.q ? `${s.p.key}.${s.q}` : s.p.key) ?? -1, R = person.figure.data[mesh === "head" ? "headR" : "bodyR"], f = new Float32Array(n);
+    if (at >= 0 && R) { for (let v = 0; v < n; v += 1) f[v] = R[v] === at ? 1 : 0; out[mesh] = spreadOut(f, wholeOf(person, mesh), g.attributes.position.array, 2); } else out[mesh] = f;
   }
   return out;
 };
-export const hasPiece = (person, part) => { const s = split(part); if (!s) return false; const m = marks(person, s); return m.body.includes(1) || m.head.includes(1); };
+const wholeOf = (person, mesh) => (mesh === "head" ? person.wholeHead ?? person.head.geometry.index.array : person.figure.data.bodyI);
+export const hasPiece = (person, part) => { const s = split(part); if (!s) return false; if (s.p.bones) return bonesOf(person, s).size > 0; return (person.figure.data.meta.regions?.indexOf(s.q ? `${s.p.key}.${s.q}` : s.p.key) ?? -1) >= 0; };
 
-// The rim where some faces of a mesh stop: closed rings of its points, in order. Points in the same place count as one (a seam in the picture isn't a hole).
-const rings = (I, P) => {
-  const key = new Map(), one = (v) => { const k = `${Math.round(P[v * 3] * 2e4)},${Math.round(P[v * 3 + 1] * 2e4)},${Math.round(P[v * 3 + 2] * 2e4)}`; if (!key.has(k)) key.set(k, v); return key.get(k); }, edge = new Map();
-  for (let i = 0; i < I.length; i += 3) for (let c = 0; c < 3; c += 1) { const a = one(I[i + c]), b = one(I[i + (c + 1) % 3]); if (a === b) continue; const back = `${b}|${a}`; if (edge.has(back)) edge.delete(back); else edge.set(`${a}|${b}`, [a, b]); }
-  const next = new Map(); for (const [a, b] of edge.values()) next.set(a, b); const out = [];
-  while (next.size) { const [from] = next.keys(), ring = []; let v = from; while (next.has(v)) { const to = next.get(v); next.delete(v); ring.push(v); v = to; } if (ring.length > 5) out.push(ring); }
+// Some faces of a mesh, cut clean through where the part begins. Points are the mesh's own, or lie on one of its edges; `rim` is the cut's own line.
+const carve = (g, faces, f, inside, whole) => {
+  const pts = [], ix = [], known = new Map(), rim = [], P = g.attributes.position.array, val = (v) => (inside ? f[v] - .5 : .5 - f[v]);
+  const own = (v) => { let i = known.get(v); if (i === undefined) { known.set(v, i = pts.length); pts.push([v, v, 0]); } return i; };
+  const mid = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b), k = lo * 1e6 + hi + .5; let i = known.get(k); if (i === undefined) { known.set(k, i = pts.length); pts.push([lo, hi, val(lo) / (val(lo) - val(hi))]); } return i; };
+  for (let i = 0; i < faces.length; i += 3) {
+    const t = [faces[i], faces[i + 1], faces[i + 2]], on = t.map((v) => val(v) > 0), n = on[0] + on[1] + on[2]; if (!n) continue; if (n === 3) { if (whole) ix.push(own(t[0]), own(t[1]), own(t[2])); continue; }
+    const at = n === 1 ? on.indexOf(true) : (on.indexOf(false) + 1) % 3, a = t[at], b = t[(at + 1) % 3], c = t[(at + 2) % 3];
+    if (n === 1) { const x = mid(a, b), y = mid(a, c); ix.push(own(a), x, y); rim.push([x, y]); } else { const x = mid(b, c), y = mid(a, c); ix.push(own(a), own(b), x, own(a), x, y); rim.push([x, y]); }
+  }
+  const pos = new Float32Array(pts.length * 3); pts.forEach(([a, b, t], i) => { for (let c = 0; c < 3; c += 1) pos[i * 3 + c] = P[a * 3 + c] * (1 - t) + P[b * 3 + c] * t; });
+  return { g, pts, ix, rim, pos };
+};
+// The lines of a cut made into closed rings, over both skins at once (a cut may cross from one to the other).
+const ringsOf = (cuts) => {
+  const next = new Map(), out = []; cuts.forEach((c, m) => { for (const [a, b] of c.rim) { const x = place3(c.pos, a), y = place3(c.pos, b); if (x !== y) next.set(x, { to: y, m, v: a }); } });
+  while (next.size) { const [from] = next.keys(), ring = []; let k = from; while (next.has(k)) { const e = next.get(k); next.delete(k); ring.push(e); k = e.to; } if (ring.length > 5) out.push(ring); }
   return out;
 };
-// A round end over a ring: `rows` of points from the rim to a middle that stands out by `out` of the ring's own width. Each new point is a mix of the rim's.
-const capOf = (ring, P, out = .42, rows = 4) => {
-  const mid = V(), n = V(), a = V(), b = V(); for (const v of ring) mid.add(a.fromArray(P, v * 3)); mid.divideScalar(ring.length);
-  ring.forEach((v, i) => { a.fromArray(P, v * 3).sub(mid); b.fromArray(P, ring[(i + 1) % ring.length] * 3).sub(mid); n.add(a.cross(b)); }); n.normalize().negate();   // (away from the faces that are left)
-  const wide = ring.reduce((s, v) => s + a.fromArray(P, v * 3).distanceTo(mid), 0) / ring.length, pos = [], from = [], ix = [], m = ring.length;
-  for (let r = 0; r <= rows; r += 1) { const t = r / rows, k = Math.cos(t * Math.PI / 2), up = Math.sin(t * Math.PI / 2) * wide * out; for (let i = 0; i < m; i += 1) { a.fromArray(P, ring[i] * 3).sub(mid).multiplyScalar(k).add(mid).addScaledVector(n, up); pos.push(a.x, a.y, a.z); from.push(ring[i]); } }
+// A round end over a ring: `rows` of points from the rim to a middle that stands out by `out` of the ring's own width.
+const capOf = (ring, cuts, out = .42, rows = 5) => {
+  const at = (e) => V().fromArray(cuts[e.m].pos, e.v * 3), R = ring.map(at), mid = V(), n = V(), a = V(), b = V(), m = R.length; for (const p of R) mid.add(p); mid.divideScalar(m);
+  R.forEach((p, i) => { a.copy(p).sub(mid); b.copy(R[(i + 1) % m]).sub(mid); n.add(a.cross(b)); }); n.normalize().negate();   // (away from the faces that are left)
+  const wide = R.reduce((s, p) => s + p.distanceTo(mid), 0) / m, pos = [], from = [], ix = [];
+  let S = R; for (let r = 0; r <= rows; r += 1) { const t = r / rows, k = Math.cos(t * Math.PI / 2), up = Math.sin(t * Math.PI / 2) * wide * out; if (r) for (let e = 0; e < 14; e += 1) S = S.map((p, i) => V().copy(p).multiplyScalar(2).add(S[(i + 1) % m]).add(S[(i + m - 1) % m]).multiplyScalar(.25)); S.forEach((p, i) => { a.copy(p).sub(mid); const h = a.dot(n); a.addScaledVector(n, -h).multiplyScalar(k).add(mid).addScaledVector(n, h * k * k + up); pos.push(a.x, a.y, a.z); from.push(ring[i]); }); }
   for (let r = 0; r < rows; r += 1) for (let i = 0; i < m; i += 1) { const j = (i + 1) % m, x = r * m + i, y = r * m + j; ix.push(x, x + m, y, y, x + m, y + m); }
   return { pos, from, ix, mid, n, wide };
 };
-
-// One mesh's faces (some of them) with round ends, as numbers: what is copied, and what closes the place it came from.
-const gather = (mesh, faces, closed) => {
-  const g = mesh.geometry, P = g.attributes.position.array, to = new Map(), src = [], ix = []; for (const v of faces) { if (!to.has(v)) { to.set(v, src.length); src.push(v); } ix.push(to.get(v)); }
-  const caps = closed ? rings(faces, P).map((r) => capOf(r, P)) : [], extra = caps.flatMap((c) => c.from), all = [...src, ...extra], n = all.length, out = new THREE.BufferGeometry();
-  for (const name of NAMES) { const a = g.attributes[name]; if (!a) continue; const k = a.itemSize, arr = new a.array.constructor(n * k); for (let i = 0; i < n; i += 1) for (let c = 0; c < k; c += 1) arr[i * k + c] = a.array[all[i] * k + c]; out.setAttribute(name, attr(arr, k, a.normalized)); }
-  const pos = out.attributes.position.array; let at = src.length; for (const c of caps) { pos.set(c.pos, at * 3); for (const i of c.ix) ix.push(i + at); at += c.from.length; }
-  out.setIndex(ix); if (caps.length) { const soft = new THREE.BufferGeometry(); soft.setAttribute("position", attr(pos, 3)); soft.setIndex(ix); soft.computeVertexNormals(); const N = out.attributes.normal.array, S = soft.attributes.normal.array; for (let i = src.length * 3; i < N.length; i += 1) N[i] = S[i]; soft.dispose(); }
-  return { geometry: out, caps };
+// A shape out of carved faces, with whatever each point of the mesh has (its picture, its bones, its looks), and the round ends that are given to it.
+const shape = (cut, caps = [], cuts = [cut], morph = false) => {
+  const g = new THREE.BufferGeometry(), base = cut.pts.length, pts = cut.pts.map((p) => [cut.g, ...p]), ix = [...cut.ix], pos = [...cut.pos]; for (const c of caps) { const at = pts.length; for (const e of c.from) { const [a, b, t] = cuts[e.m].pts[e.v]; pts.push([cuts[e.m].g, a, b, t]); } for (const x of c.pos) pos.push(x); for (const i of c.ix) ix.push(i + at); }
+  const n = pts.length; g.setAttribute("position", attr(new Float32Array(pos), 3));
+  for (const [name, A] of Object.entries(cut.g.attributes)) { if (name === "position" || name === "skinIndex" || name === "skinWeight") continue; const k = A.itemSize, arr = new A.array.constructor(n * k); pts.forEach(([s, a, b, t], i) => { const S = s.attributes[name]?.array; if (S) for (let c = 0; c < k; c += 1) arr[i * k + c] = S[a * k + c] * (1 - t) + S[b * k + c] * t; }); g.setAttribute(name, attr(arr, k, A.normalized)); }
+  const SI = cut.g.attributes.skinIndex.array, SW = cut.g.attributes.skinWeight.array, I = new SI.constructor(n * 4), W = new SW.constructor(n * 4), top = SW.BYTES_PER_ELEMENT === 1 ? 255 : 1;
+  pts.forEach(([s, a, b, t], i) => { const si = s.attributes.skinIndex.array, sw = s.attributes.skinWeight.array; if (!t) { for (let c = 0; c < 4; c += 1) { I[i * 4 + c] = si[a * 4 + c]; W[i * 4 + c] = sw[a * 4 + c]; } return; } const sum = new Map(); for (let c = 0; c < 4; c += 1) { const x = sw[a * 4 + c] * (1 - t), y = sw[b * 4 + c] * t; if (x) sum.set(si[a * 4 + c], (sum.get(si[a * 4 + c]) || 0) + x); if (y) sum.set(si[b * 4 + c], (sum.get(si[b * 4 + c]) || 0) + y); }
+    const best = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4), all = best.reduce((x, y) => x + y[1], 0) || 1; let left = top; best.forEach(([bone, w], c) => { const v = top === 255 ? Math.round(w / all * 255) : w / all; I[i * 4 + c] = bone; W[i * 4 + c] = v; left -= v; }); W[i * 4] += left; });
+  g.setAttribute("skinIndex", attr(I, 4)); g.setAttribute("skinWeight", attr(W, 4, top === 255)); g.setIndex(ix);
+  const N = g.attributes.normal; if (N && n > base) { const soft = new THREE.BufferGeometry(); soft.setAttribute("position", g.attributes.position); soft.setIndex(ix.slice(cut.ix.length)); soft.computeVertexNormals(); const S = soft.attributes.normal.array, one = N.array.constructor === Float32Array ? 1 : 32767; for (let i = base * 3; i < n * 3; i += 1) N.array[i] = S[i] * one; }
+  if (morph) for (const key of ["position", "normal"]) { const M = cut.g.morphAttributes[key]; if (!M) continue; g.morphTargetsRelative = cut.g.morphTargetsRelative; g.morphAttributes[key] = M.map((A) => { const arr = new Float32Array(n * 3); for (let i = 0; i < base; i += 1) { const [, a, b, t] = pts[i]; for (let c = 0; c < 3; c += 1) arr[i * 3 + c] = A.array[a * 3 + c] * (1 - t) + A.array[b * 3 + c] * t; } return attr(arr, 3); }); }
+  return g;
 };
-const facesOf = (mesh, whole, gone, inside) => { const out = []; for (let i = 0; i < whole.length; i += 3) { const all = gone[whole[i]] && gone[whole[i + 1]] && gone[whole[i + 2]]; if (Boolean(all) === inside) out.push(whole[i], whole[i + 1], whole[i + 2]); } return out; };
 
 export const createPieces = (people) => {
-  const state = { him: { off: [], on: [] }, her: { off: [], on: [] } }, shown = { him: [], her: [] }, stumps = { him: [], her: [] }; let versions = { him: -1, her: -1 };
-  const wholeOf = (person, mesh) => (mesh === "head" ? person.wholeHead ?? person.head.geometry.index.array : person.figure.data.bodyI), clear = (list) => { for (const x of list.splice(0)) { x.group?.removeFromParent(); for (const m of x.meshes) { m.removeFromParent(); m.geometry.dispose(); } x.skeleton?.dispose(); for (const m of x.mats || []) m.dispose(); } };
+  const state = { him: { off: [], on: [] }, her: { off: [], on: [] } }, shown = { him: [], her: [] }, stumps = { him: [], her: [] }; let built = { him: "", her: "" }; const stamp = () => `${people.him.version}/${people.her.version}`;
+  const clear = (list) => { for (const x of list.splice(0)) { x.group?.removeFromParent(); for (const m of x.meshes) { m.removeFromParent(); if (!m.userData.shared) m.geometry.dispose(); } x.skeleton?.dispose(); for (const m of x.mats || []) m.dispose(); } };
+  const skinned = (person, g, mat, like, skeleton = person.skeleton, on = person.root) => { const m = new THREE.SkinnedMesh(g, mat); m.bind(skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = like.castShadow; m.receiveShadow = like.receiveShadow; m.renderOrder = like.renderOrder; if (like.customDepthMaterial) m.customDepthMaterial = like.customDepthMaterial; on.add(m); return m; };
   const takeOff = (who) => {
-    const person = people[who], parts = state[who].off.map(split).filter(Boolean); clear(stumps[who]); person.wholeHead ??= person.head.geometry.index.array; if (!parts.length) { if (person.off) person.takeOff(null); return; }
-    const body = new Uint8Array(person.body.geometry.attributes.position.count), head = new Uint8Array(person.head.geometry.attributes.position.count), bones = new Set(), eyes = new Set();
-    for (const s of parts) { const m = marks(person, s); m.body.forEach((x, i) => { if (x) body[i] = 1; }); m.head.forEach((x, i) => { if (x) head[i] = 1; }); for (const b of s.p.bones?.(s.q) || []) bones.add(b); if (s.p.key === "eye") eyes.add(s.q); }
-    person.takeOff({ body, head, bones, eyes });
-    // Only the round ends, over what is left.
-    for (const [name, gone] of [["body", body], ["head", head]]) { if (!gone.includes(1)) continue; const left = facesOf(person[name], wholeOf(person, name), gone, false), P = person[name].geometry.attributes.position.array, meshes = []; const before = new Set(rings(wholeOf(person, name), P).map((r) => [...r].sort((a, b) => a - b)[0]));
-      for (const ring of rings(left, P)) { const neck = person.rest.neck02?.head || person.rest.head.head, high = ring.reduce((t, v) => t + P[v * 3 + 1], 0) / ring.length; if (before.has([...ring].sort((a, b) => a - b)[0]) && !(bones.has("head") && Math.abs(high - neck[1]) < .10)) continue; const c = capOf(ring, P, .30), g = new THREE.BufferGeometry(), src = person[name].geometry; for (const nm of NAMES) { const a = src.attributes[nm]; if (!a || nm === "position") continue; const k = a.itemSize, arr = new a.array.constructor(c.from.length * k); c.from.forEach((v, i) => { for (let e = 0; e < k; e += 1) arr[i * k + e] = a.array[v * k + e]; }); g.setAttribute(nm, attr(arr, k, a.normalized)); } g.setAttribute("position", attr(new Float32Array(c.pos), 3)); g.setIndex(c.ix); const N = g.attributes.normal; g.computeVertexNormals(); void N;
-        const m = new THREE.SkinnedMesh(g, person[name].material); m.bind(person.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; person.root.add(m); meshes.push(m); }
-      stumps[who].push({ meshes }); }
+    const person = people[who], parts = state[who].off.map(split).filter(Boolean), names = person.figure.data.meta.bones; clear(stumps[who]); person.wholeHead ??= person.head.geometry.index.array; if (!parts.length) { if (person.off) person.takeOff(null); return; }
+    const f = { body: new Float32Array(person.body.geometry.attributes.position.count), head: new Float32Array(person.head.geometry.attributes.position.count) }, bones = new Set(), eyes = new Set();
+    for (const s of parts) { const m = fields(person, s); for (const mesh of ["body", "head"]) m[mesh].forEach((x, i) => { if (x > f[mesh][i]) f[mesh][i] = x; }); for (const b of bonesOf(person, s)) bones.add(b); if (s.p.key === "eye") eyes.add(s.q); }
+    const gone = (F) => Uint8Array.from(F, (x) => (x > .5 ? 1 : 0)); person.takeOff({ body: gone(f.body), head: gone(f.head), bones, eyes });
+    // The faces a cut goes through, and a round end over each place something came from; a sleeve or a leg of cloth ends as cleanly.
+    const cuts = ["body", "head"].map((m) => carve(person[m].geometry, wholeOf(person, m), f[m], false, false)), caps = ringsOf(cuts).map((r) => capOf(r, cuts, .30)), meshes = [];
+    cuts.forEach((c, i) => { const mine = i === 0 ? caps : []; if (c.ix.length || mine.length) meshes.push(skinned(person, shape(c, mine, cuts), person.body.material, person.body)); });
+    if (bones.size) for (const [slot, w] of Object.entries(person.worn)) { if (w.hair || slot === "under" || !w.mesh.visible) continue; const g = w.mesh.geometry, c = carve(g, w.cutFrom ?? w.whole ?? g.index.array, byBones(g, names, bones), false, false); if (c.ix.length) meshes.push(skinned(person, shape(c), w.mat, w.mesh)); }
+    stumps[who].push({ meshes });
   };
   const putOn = (who) => {
     const wearer = people[who]; clear(shown[who]);
     for (const r of state[who].on) {
-      const from = people[r.of], s = split(r.part), m = marks(from, s), names = from.figure.data.meta.bones, parents = from.figure.data.meta.parents, group = new THREE.Group(), meshes = [], mats = []; if (!m.body.includes(1) && !m.head.includes(1)) continue;
-      const hang = s.p.bones ? (s.q ? `${s.p.root}.${s.q}` : s.p.root) : "head", list = s.p.bones ? s.p.bones(s.q) : ["head"], bones = list.map((n) => { const b = new THREE.Bone(); b.name = n; return b; }), at = new Map(list.map((n, i) => [n, i])), base = from.rest[hang].head, big = (h) => h.map((v, c) => base[c] + (v - base[c]) * r.size), heads = list.map((n) => big(from.rest[n].head));   // (its size goes into its shape, never into a bone: joints bend by turns alone)
-      list.forEach((n, i) => { const up = names[parents[names.indexOf(n)]], j = at.get(up); if (j === undefined) { group.add(bones[i]); bones[i].position.set(...heads[i].map((v, c) => v - heads[at.get(hang)][c])); } else { bones[j].add(bones[i]); bones[i].position.set(...heads[i].map((v, c) => v - heads[j][c])); } });
-      const skeleton = new PeopleSkeleton(bones, heads.map((h) => new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2]))); let mid = null, out = null;
-      for (const name of ["body", "head"]) { if (!m[name].includes(1)) continue; const faces = facesOf(from[name], wholeOf(from, name), m[name], true), { geometry, caps } = gather(from[name], faces, true), P = geometry.attributes.position.array, I = geometry.attributes.skinIndex.array, W = geometry.attributes.skinWeight.array; for (let i = 0; i < P.length; i += 1) P[i] = base[i % 3] + (P[i] - base[i % 3]) * r.size;
-        for (let i = 0; i < I.length; i += 1) { const j = at.get(names[I[i]]); I[i] = j ?? at.get(hang); if (!W[i]) I[i] = at.get(hang); }
-        const skin = r.colour ? from[name].material.clone() : from[name].material, mesh = new THREE.SkinnedMesh(geometry, skin); mesh.bind(skeleton, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = from[name].customDepthMaterial; wearer.root.add(mesh); meshes.push(mesh); if (r.colour) mats.push(skin); const c = caps.sort((a, b) => b.wide - a.wide)[0]; if (c && !mid) { mid = V(...big(c.mid.toArray())); out = c.n.clone(); } }
-      group.userData.pivot = mid || V(...heads[at.get(hang)]); group.userData.away = out ? out.negate() : V(0, 1, 0); shown[who].push({ r, group, meshes, mats, skeleton, bones, list, from, hang: V(...heads[at.get(hang)]) });
+      const from = people[r.of], s = split(r.part); if (!hasPiece(from, r.part)) continue; const f = fields(from, s), { bones: names, parents } = from.figure.data.meta, group = new THREE.Group(), meshes = [], mats = [], has = bonesOf(from, s);
+      const hang = s.p.bones ? (s.q ? `${s.p.root}.${s.q}` : s.p.root) : "head", list = has.size ? names.filter((n) => has.has(n)) : ["head"], bones = list.map((n) => { const b = new THREE.Bone(); b.name = n; return b; }), at = new Map(list.map((n, i) => [n, i])), base = from.rest[hang].head, big = (h) => [0, 1, 2].map((c) => base[c] + (h[c] - base[c]) * r.size), heads = list.map((n) => big(from.rest[n].head));   // (its size goes into its shape, never into a bone: joints bend by turns alone)
+      list.forEach((n, i) => { const up = names[parents[names.indexOf(n)]], j = n === hang ? undefined : at.get(up), o = heads[j ?? at.get(hang)]; (j === undefined ? group : bones[j]).add(bones[i]); bones[i].position.set(...heads[i].map((v, c) => v - o[c])); });
+      const skeleton = new PeopleSkeleton(bones, heads.map((h) => new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2]))), cuts = ["body", "head"].map((m) => carve(from[m].geometry, wholeOf(from, m), f[m], true, true)), caps = ringsOf(cuts).map((ring) => capOf(ring, cuts, .42)), wide = [...caps].sort((a, b) => b.wide - a.wide)[0];
+      const mine = (g) => { const P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; for (let i = 0; i < P.length; i += 1) P[i] = base[i % 3] + (P[i] - base[i % 3]) * r.size; for (const A of g.morphAttributes.position || []) for (let i = 0; i < A.array.length; i += 1) A.array[i] *= r.size; for (let i = 0; i < I.length; i += 1) I[i] = (W[i] ? at.get(names[I[i]]) : undefined) ?? at.get(hang); return g; };
+      const put = (g, mat, like, own = false) => { const m = skinned(wearer, mine(g), own ? (mats.push(mat = mat.clone()), mat) : mat, like, skeleton); meshes.push(m); return m; };
+      cuts.forEach((c, i) => { const ends = i === (cuts[0].ix.length ? 0 : 1) ? caps : []; if (!c.ix.length && !ends.length) return; const face = i === 1 && s.p.key === "head", like = face ? from.head : from.body, m = put(shape(c, ends, cuts, face), like.material, like); if (face) m.userData.face = from.head; });
+      if (s.p.key === "head") { // a head has its eyes, its lashes and its hair
+        for (const [m, mat] of [[from.lashes, from.lash], [from.worn.hair?.mesh, from.worn.hair?.mat]]) if (m) { const g = m.geometry, all = new Float32Array(g.attributes.position.count).fill(1), x = put(shape(carve(g, g.index.array, all, true, true), [], undefined, m === from.lashes), mat, m); if (m === from.lashes) x.userData.face = from.lashes; }
+        for (const eye of [from.eyeL, from.eyeR]) { const e = new THREE.Mesh(eye.geometry, eye.material); e.userData.shared = true; e.userData.eye = eye; e.scale.copy(eye.scale).multiplyScalar(r.size); e.position.copy(eye.position).multiplyScalar(r.size); bones[at.get("head")].add(e); meshes.push(e); }
+      }
+      group.userData.pivot = wide ? V(...big(wide.mid.toArray())) : V(...heads[at.get(hang)]); group.userData.away = wide ? wide.n.clone().negate() : V(0, 1, 0); shown[who].push({ r, group, meshes, mats, skeleton, bones, list, from, hang: V(...heads[at.get(hang)]) });
     }
     place(who);
   };
@@ -105,19 +132,26 @@ export const createPieces = (people) => {
     const bone = wearer.figure.data.meta.bones[I[v * 4 + best]], p = X.fromArray(g.attributes.position.array, v * 3).toArray(), n = Y.fromArray(g.attributes.normal.array, v * 3).normalize(), hold = wearer.bones[bone], rest = wearer.rest[bone].head, { pivot, away } = x.group.userData;
     q0.setFromUnitVectors(away, n); q1.setFromAxisAngle(n, x.r.turn * rad); q0.premultiply(q1); const side = V(0, 1, 0).cross(n); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize(); q0.premultiply(q1.setFromAxisAngle(side, x.r.lean * rad)).premultiply(q1.setFromAxisAngle(V().crossVectors(n, side), x.r.tip * rad));
     x.group.quaternion.copy(q0); const back = V().copy(pivot).sub(x.hang).applyQuaternion(q0); x.group.position.set(p[0] - rest[0] - back.x - n.x * .004, p[1] - rest[1] - back.y - n.y * .004, p[2] - rest[2] - back.z - n.z * .004); hold.add(x.group); } };
-  const follow = () => { for (const who of ["him", "her"]) for (const x of shown[who]) if (!x.r.still) x.list.forEach((n, i) => { if (x.bones[i].parent !== x.group) x.bones[i].quaternion.copy(x.from.bones[n].quaternion); }); };
-  const build = (who) => { takeOff(who); putOn(who); versions[who] = people[who].version; follow(); };
-  const lone = new Uint8Array(0); void lone;
+  const follow = () => { for (const who of ["him", "her"]) for (const x of shown[who]) if (!x.r.still) x.list.forEach((n, i) => { if (x.bones[i].parent !== x.group) x.bones[i].quaternion.copy(x.from.bones[n].quaternion); });
+    for (const who of ["him", "her"]) for (const x of shown[who]) for (const m of x.meshes) { const f = m.userData.face; if (f && m.morphTargetInfluences) f.morphTargetInfluences.forEach((v, i) => { m.morphTargetInfluences[i] = x.r.still ? 0 : v; }); if (m.userData.eye) m.quaternion.copy(m.userData.eye.quaternion); } };
+  const build = (who) => { takeOff(who); putOn(who); built[who] = stamp(); follow(); };
   return {
+    has: (who, part) => hasPiece(people[who], part),
+    // Where a part goes first, before he presses where he wants it.
+    start(who, part) {
+      const s = split(part), r = people[who].rest, k = s?.q === "R" ? "R" : "L", sh = r[`upperarm01.${k}`].head, h = r.head.head; if (!s) return null;
+      const [mesh, x, y, z] = !s.p.bones ? ["head", 0, h[1] + .13, h[2] + .2] : s.p.key === "arm" ? ["body", sh[0], sh[1] - .16, sh[2] - .02] : s.p.key === "leg" || s.p.key === "foot" ? ["body", sh[0] * .4, r.spine03.head[1], sh[2] - .3] : ["body", sh[0] * .62, sh[1] + .06, sh[2]];
+      const g = people[who][mesh].geometry, P = g.attributes.position.array; let v = 0, near = 9; for (let i = 0; i < P.length / 3; i += 1) { const d = Math.hypot(P[i * 3] - x, P[i * 3 + 1] - y, P[i * 3 + 2] - z); if (d < near && (mesh === "head" || /spine|clavicle/.test(boneAt(people[who], g, i)))) { near = d; v = i; } } return { mesh, v };
+    },
     set(who, r) { state[who] = mendPieces(r); build(who); }, get: (who) => state[who],
     // After the bones are set; true while anything is on.
-    update() { for (const who of ["him", "her"]) if ((state[who].on.length || state[who].off.length) && versions[who] !== people[who].version) build(who); follow(); return shown.him.length + shown.her.length > 0; },
+    update() { for (const who of ["him", "her"]) if ((state[who].on.length || state[who].off.length) && built[who] !== stamp()) build(who); follow(); return shown.him.length + shown.her.length > 0; },
     // The point of somebody's skin under a line into the room, as they stand now: { mesh, v } or null.
     at(who, ray) {
       const person = people[who], a = V(), b = V(), c = V(), hit = V(), m = new THREE.Matrix4(), sk = person.skeleton; person.root.updateMatrixWorld(true); const mats = sk.bones.map((x, i) => new THREE.Matrix4().multiplyMatrices(x.matrixWorld, sk.boneInverses[i]).elements); let best = null, near = 1e9; void m;
       for (const mesh of ["body", "head"]) { const g = person[mesh].geometry, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, n = P.length / 3, Q = new Float32Array(n * 3), k = W.BYTES_PER_ELEMENT === 1 ? 255 : 1;
         for (let v = 0; v < n; v += 1) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let e = 0; e < 4; e += 1) { const w = W[v * 4 + e] / k; if (!w) continue; const t = mats[I[v * 4 + e]]; Q[v * 3] += w * (t[0] * x + t[4] * y + t[8] * z + t[12]); Q[v * 3 + 1] += w * (t[1] * x + t[5] * y + t[9] * z + t[13]); Q[v * 3 + 2] += w * (t[2] * x + t[6] * y + t[10] * z + t[14]); } }
-        const ix = wholeOf(person, mesh); for (let i = 0; i < ix.length; i += 3) { a.fromArray(Q, ix[i] * 3); b.fromArray(Q, ix[i + 1] * 3); c.fromArray(Q, ix[i + 2] * 3); if (!ray.intersectTriangle(a, b, c, true, hit)) continue; const d = hit.distanceTo(ray.origin); if (d < near) { near = d; const da = hit.distanceTo(a), db = hit.distanceTo(b), dc = hit.distanceTo(c); best = { mesh, v: da < db && da < dc ? ix[i] : db < dc ? ix[i + 1] : ix[i + 2], point: hit.toArray() }; } } }
+        const ix = wholeOf(person, mesh); for (let i = 0; i < ix.length; i += 3) { a.fromArray(Q, ix[i] * 3); b.fromArray(Q, ix[i + 1] * 3); c.fromArray(Q, ix[i + 2] * 3); if (!ray.intersectTriangle(a, b, c, true, hit)) continue; const d = hit.distanceTo(ray.origin); if (d < near) { near = d; const da = hit.distanceTo(a), db = hit.distanceTo(b), dc = hit.distanceTo(c); const v = da < db && da < dc ? ix[i] : db < dc ? ix[i + 1] : ix[i + 2]; best = { mesh, v, point: hit.toArray(), ...(mesh === "body" && /^(root|pelvis)/.test(boneAt(person, g, v)) && g.attributes.normal.array[v * 3 + 2] > -.2 ? { no: true } : {}) }; } } }
       return best;
     },
     dispose() { for (const w of ["him", "her"]) { clear(shown[w]); clear(stumps[w]); if (people[w].off) people[w].takeOff(null); } },
