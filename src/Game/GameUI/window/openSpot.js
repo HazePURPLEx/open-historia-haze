@@ -11,7 +11,7 @@ import { setDoors } from "./trail.js";
 
 const shut = () => window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "map" } }));
 export const DOORS = Object.freeze({
-  power: ({ place, tab, person }) => openPower({ place, tab, person }),
+  power: ({ place, tab, person, way }) => openPower({ place, tab, person, way }),
   you: ({ tab }) => openCharacterTab(tab),
   business: ({ tab, one }) => openCharacterTab(tab, one),
   people: ({ tab, name, who }) => openPeople({ tab, name, who }),

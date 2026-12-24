@@ -6,6 +6,7 @@
 // Flat colours, a war-red accent: no gradient, nothing purple.
 
 import React, { useState } from "react";
+import { LifeHead } from "./lives/LifeHead.jsx";
 import { Command } from "./pathOrders.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { turfMonthly } from "../../runtime/warlordsLedger.js";
@@ -196,17 +197,9 @@ export const WarlordsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
   const common = { adding, setAdding, sheet, date, fmt, locked, busy, write };
   return (
     <div data-oh-warlords-ledger="">
-      <Command />
-      <div style={{ ...card, alignItems: "center", background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
-        <div style={{ flex: "1 1 14rem" }}>
-          <div style={{ color: "#f28b82", fontSize: "0.96rem", fontWeight: 800 }}>The Warlord's Ledger</div>
-          <div style={soft}>Kept by the Warlord: who has crossed him, and what he holds.</div>
-        </div>
-        <div><div style={soft}>Enemies</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{sheet.rivals.length}{atWar ? <span style={{ color: RED, fontSize: "0.88rem" }}>{` · ${atWar} at war`}</span> : null}</div></div>
-        <div><div style={soft}>Turf held</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{held}</div></div>
-        <div><div style={soft}>Turf brings a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(monthly)}</div></div>
-      </div>
+      <LifeHead life="warlord" facts={[["Enemies", sheet.rivals.length], ["At war", atWar], ["Turf held", held], ["Turf brings a month", fmt(monthly)]]} />
       {children}
+      <Command />
       <Half kind="rival" title="The Blood Roll" records={[...sheet.rivals].sort(byStanding)} empty="No enemies yet. Someone who crosses him goes here, with how the feud stands and what he has taken." {...common} />
       <Half kind="turf" title="Turf" records={[...sheet.turf].sort(byStanding)} empty="No turf yet. A place he holds goes here; the game pays what it brings every time skip while it is held or contested." {...common} />
     </div>

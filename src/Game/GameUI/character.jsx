@@ -14,6 +14,8 @@ import { bookOwner } from "../../runtime/dicksBook.js";
 import { DickTab } from "./dickTab.jsx";
 import { MirrorTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
+import { YearsTab } from "./lives/YearsTab.jsx";
+import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
@@ -338,6 +340,7 @@ const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectUnits = (world) => world?.hisUnits;
 const selectScience = (world) => world?.science ?? null;
+const selectRemembers = (world) => futureKnowledgeOf(world).known;
 const selectHasMirrors = (world) => Array.isArray(world?.household?.mirrors) && world.household.mirrors.length > 0;
 
 // Those of them with a page of their own (mirrorsRecords.js `craves`), each by her form and first name, for the tabs: as
@@ -363,6 +366,8 @@ export const SheetScreen = ({ which, onClose }) => {
   const ventures = useRuntimeState("world", selectVentures);
   const units = useRuntimeState("world", selectUnits);
   const science = useRuntimeState("world", selectScience);
+  // Whether he has lived the years to come (foresight.js), for their page (lives/YearsTab.jsx).
+  const remembers = useRuntimeState("world", selectRemembers);
   // The women from his past lives, where the scenario has them (mirrorsTab.jsx).
   const hasMirrors = useRuntimeState("world", selectHasMirrors);
   const hersPages = useRuntimeState("world", selectHers);
@@ -463,7 +468,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.9rem 0 0.45rem" }}>{label}</div>;
   // Which of the sheet's pages there are in this game, and what each is called.
   const makes = Boolean(sheet.builds?.length || sheet.powers.some((power) => power.act === "build")), form = mirrorFormOf;
-  const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "workshop" || key === "robots" ? makes : placeOfTab(key).page !== "politics" || canBrowsePolitics);
+  const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : key === "workshop" || key === "robots" ? makes : placeOfTab(key).page !== "politics" || canBrowsePolitics);
   const nameOf = (key) => (form(key) ? hers[form(key)] : key === "book" ? hisVoice : TABS.find(([one]) => one === key)?.[1] || "");
   const [windowName, all] = WINDOWS[which], pages = all.map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
   const { page } = placeOfTab(tab), along = pages.find(([one]) => one === page)?.[2] || [];
@@ -545,6 +550,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {mirrorFormOf(tab) && hers[mirrorFormOf(tab)] && <MirrorTab key={tab} form={mirrorFormOf(tab)} date={game?.gameDate || ""} fmt={fmt} />}
         {tab === "book" && hisVoice && <DickTab date={game?.gameDate || ""} />}
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt}><ArchitectWomen {...mine} /></ShadowLedgerTab>}
+        {tab === "years" && <YearsTab />}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
         {tab === "possessions" && (<>

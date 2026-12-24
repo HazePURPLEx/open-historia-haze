@@ -8,6 +8,7 @@
 // Flat colours, a teal accent: no gradient, nothing purple.
 
 import React, { useMemo } from "react";
+import { LifeHead } from "./lives/LifeHead.jsx";
 import { Network } from "./pathOrders.jsx";
 import { shadowLedgerOf } from "../../runtime/affairs.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -35,17 +36,9 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
   const reach = Object.entries(ledger.reach);
   return (
     <div data-oh-shadow-ledger="">
-      <Network />
-      <div style={{ ...card, alignItems: "center", background: "rgba(45,212,191,0.06)", border: "1px solid rgba(45,212,191,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
-        <div style={{ flex: "1 1 14rem" }}>
-          <div style={{ color: "#5eead4", fontSize: "0.96rem", fontWeight: 800 }}>The Shadow Ledger</div>
-          <div style={soft}>Kept by the Architect: the families his children are raised in, and what they reach.</div>
-        </div>
-        <div><div style={soft}>Families</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{ledger.families.length}</div></div>
-        <div><div style={soft}>Children</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{ledger.children}</div></div>
-        <div><div style={soft}>They give a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(ledger.monthly || 0)}</div></div>
-      </div>
+      <LifeHead life="architect" facts={[["They give a month", fmt(ledger.monthly || 0)]]} />
       {children}
+      <Network />
       {reach.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginBottom: "0.8rem" }}>
           <span style={{ ...soft, marginRight: "0.2rem" }}>Its reach:</span>

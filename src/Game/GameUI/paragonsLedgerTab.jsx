@@ -8,6 +8,7 @@
 // Flat colours, a green and gold accent: no gradient, nothing purple.
 
 import React, { useState } from "react";
+import { LifeHead } from "./lives/LifeHead.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { partyStanding, royaltiesMonthly, standingText } from "../../runtime/paragonsLedger.js";
 import { GIFT_KINDS, GIFT_RELEASES, GIFT_STATUSES, MOVEMENT_STATUSES, normalizeMovement, withCountries, withParagonStage } from "../../runtime/paragonsLedgerRecords.js";
@@ -246,22 +247,11 @@ export const ParagonsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
   const politicalActors = useRuntimeState("world", selectPolitics);
   const discoveries = useRuntimeState("world", selectDiscoveries);
   const world = { politicalActors };
-  const out = sheet.gifts.filter((gift) => ["released", "spreading", "changed the world"].includes(gift.status)).length;
-  const reached = new Set([...sheet.gifts.flatMap((gift) => gift.adoptedBy), ...sheet.movements.flatMap((movement) => movement.countries.map((country) => country.name))].map((name) => name.toLowerCase())).size;
   const parties = sheet.movements.reduce((sum, movement) => sum + movement.countries.filter((country) => partyStanding(world, country.name, movement).found).length, 0);
   const common = { adding, setAdding, sheet, world, discoveries, date, fmt, locked, busy, write };
   return (
     <div data-oh-paragons-ledger="">
-      <div style={{ ...card, alignItems: "center", background: "rgba(74,222,128,0.06)", border: "1px solid rgba(74,222,128,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
-        <div style={{ flex: "1 1 14rem" }}>
-          <div style={{ color: "#86efac", fontSize: "0.96rem", fontWeight: 800 }}>The Paragon's Ledger</div>
-          <div style={soft}>Kept by the Paragon: what he brings to the world, and the movements it starts.</div>
-        </div>
-        <div><div style={soft}>Gifts out in the world</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{out}</div></div>
-        <div><div style={soft}>Countries reached</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{reached}</div></div>
-        <div><div style={soft}>Parties</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{parties}</div></div>
-        <div><div style={soft}>Royalties a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(royaltiesMonthly(sheet))}</div></div>
-      </div>
+      <LifeHead life="paragon" facts={[["Parties", parties], ["Royalties a month", fmt(royaltiesMonthly(sheet))]]} />
       {children}
       <Half kind="gift" title="Gifts" records={sheet.gifts} empty="Nothing given yet. An invention, a paper, a cure or a work he brings to the world goes here, with whose name is on it and who has taken it up." {...common} />
       <Half kind="movement" title="Movements" records={sheet.movements} empty="No movement yet. One he founds goes here, from its first followers to a party in a country's politics." {...common} />

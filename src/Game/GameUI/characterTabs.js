@@ -8,13 +8,13 @@ import { usesPhoneForChats } from "./hudDock.js";
 import { POLITICS_GROUP, POLITICS_TABS } from "./politics/model.js";
 import { openPlan } from "./plan/plan.js";
 import { openPower } from "./power/openPower.js";
-export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["settings", "Settings"], ...POLITICS_TABS];
+export const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["corporation", "Corporation"], ["ventures", "Ventures"], ["market", "The market"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["powers", "Powers"], ["workshop", "Workshop"], ["robots", "Robots"], ["mirrors", "The Mirrors"], ["hers-warlord", "Her page"], ["hers-architect", "Her page"], ["hers-paragon", "Her page"], ["book", "The book"], ["ledger", "Warlord"], ["shadow", "Architect"], ["paragon", "Paragon"], ["years", "Years to come"], ["identities", "Identities"], ["settings", "Settings"], ...POLITICS_TABS];
 // The windows those pages are on (docs/integration/one-look/plan.md: "You" and "Business" on the bar, each on the one window), as { "<window>": [its
 // name, [[page, name, [the pages of the sheet on it, the first first]]]] }. A page of more than one has them along its top.
 export const WINDOWS = Object.freeze({
   you: ["You", [
     ["overview", "Overview", ["overview"]], ["body", "Body and looks", ["body"]], ["powers", "Powers", ["powers"]], ["things", "Things", ["possessions", "properties"]], ["work", "Work and study", ["work"]],
-    ["identities", "Who you are", ["identities"]], ["mirrors", "The Mirrors", ["mirrors", "hers-warlord", "hers-architect", "hers-paragon"]], ["ledgers", "The ledgers", ["ledger", "shadow", "paragon", "book"]],
+    ["identities", "Who you are", ["identities"]], ["mirrors", "The Mirrors", ["mirrors", "hers-warlord", "hers-architect", "hers-paragon"]], ["ledgers", "Your three lives", ["ledger", "shadow", "paragon", "years", "book"]],
     POLITICS_GROUP, ["settings", "Settings", ["settings"]],
   ]],
   business: ["Business", [
