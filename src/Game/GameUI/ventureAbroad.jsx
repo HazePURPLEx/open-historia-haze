@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { millions } from "../../runtime/regions/stats.js";
-import { GROWING_STAGES, monthlyIncome, ownerOf, unitOf } from "../../runtime/ventures.js";
+import { GROWING_STAGES, boostOf, monthlyIncome, ownerOf, unitOf } from "../../runtime/ventures.js";
 import { branchesOf, countriesFor, openCostOf, peopleOf } from "../../runtime/ventureAbroad.js";
 import { pill as kitPill, soft } from "./window/kit.js";
 
@@ -21,7 +21,7 @@ export function VentureAbroad({ record, venture, home, owners, fmt, locked, busy
   return <div style={{ borderTop: "1px solid var(--oh-ui-glass-line, rgba(244,241,234,0.12))", display: "grid", gap: "0.35rem", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
     {there.map((one) => <button type="button" key={one.id} className="oh-tap-row" aria-expanded={open === one.id} onClick={() => onOpen(open === one.id ? "" : one.id)} style={{ alignItems: "baseline", background: "transparent", border: "none", color: "inherit", cursor: "pointer", display: "flex", flexWrap: "wrap", font: "inherit", gap: "0.1rem 0.8rem", justifyContent: "space-between", padding: "0.3rem 0", textAlign: "left", width: "100%" }}>
       <span data-no-translate style={{ fontSize: "0.95rem", fontWeight: 700 }}>{polityDisplayName(one.country)}{one.place && one.place !== one.country ? <span style={soft}> · {one.place}</span> : null}</span>
-      <span style={soft}><span data-no-translate>{count(one.audience)}</span> <span>{unitOf(one)}</span> · <span data-no-translate>{count(one.staff)}</span> <span>staff</span> · <span data-no-translate>{fmt(monthlyIncome(one) - one.costs, { signed: true })}</span> <span>a month</span> <span aria-hidden="true">{open === one.id ? "▴" : "▾"}</span></span>
+      <span style={soft}><span data-no-translate>{count(one.audience)}</span> <span>{unitOf(one)}</span> · <span data-no-translate>{count(one.staff)}</span> <span>staff</span> · <span data-no-translate>{fmt(monthlyIncome(one, boostOf(one, owners)) - one.costs * boostOf(one, owners).costs, { signed: true })}</span> <span>a month</span> <span aria-hidden="true">{open === one.id ? "▴" : "▾"}</span></span>
     </button>)}
     {waiting.map((one) => <div key={one} style={{ ...soft, alignItems: "center", color: "#86efac", display: "flex", gap: "0.6rem" }}>
       <span><span>Opens at the next count in</span> <span data-no-translate>{one}</span>{cost ? <span data-no-translate>{` · ${fmt(cost)}`}</span> : null}</span>

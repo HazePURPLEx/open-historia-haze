@@ -101,6 +101,7 @@ const available = (w,f) => Math.max(0,cash(w,f)-reserved(f)-f.arrears);
 const committed = f => (f.bills||[]).reduce((sum,b)=>sum+b.sum,0) +
   f.executives.reduce((sum,x)=>sum+Math.max(0,Math.round(x.salary*100*diffGameDays(x.date,f.payday)/365)-(x.accrued||0)),0);
 export function operatingStatus(w,f) {
+  if (f.stage==="pilot" && available(w,f)-committed(f)-f.reserve<LAUNCH_COST) return "Waiting for the money for its first line";
   if (f.stage!=="launched") return f.stage;
   if (f.arrears || f.bills?.some(b=>b.overdue)) return "Payment overdue";
   if (f.expansion) return "Expanding";
@@ -203,7 +204,7 @@ export function businessCommand(world,player,date,cmd) {
       }
       case "launch":
         requireThat(f.stage==="pilot","Complete the pilot first.");
-        requireThat(available(w,f)>=LAUNCH_COST+committed(f)+f.reserve,"Funds are committed to payroll or bills.");
+        requireThat(available(w,f)>=LAUNCH_COST+committed(f)+f.reserve,shortOfLine(available(w,f)-committed(f)-f.reserve,f.name));
         w=launchLine(w,e,f,date);
         break;
       case "contract":
@@ -245,7 +246,10 @@ export function businessCommand(world,player,date,cmd) {
 }
 
 // Commissioning the first production line (his "launch", or whoever runs the firm for him: runFor).
-const LAUNCH_COST=7500000;
+export const LAUNCH_COST=7500000;
+// What a firm is short of for its first line, in words.
+const lineShort=free=>pounds(Math.ceil((LAUNCH_COST-Math.max(0,free))/100)*100);
+const shortOfLine=(free,name)=>"The first production line costs "+pounds(LAUNCH_COST)+", and "+name+" is "+lineShort(free)+" short of it, with what is committed and kept back. Put more into it first.";
 function launchLine(w,e,f,date) {
   w=move(w,e,f,-LAUNCH_COST,"Commission production line",date);
   record(f,date,"equipment",LAUNCH_COST);
@@ -323,7 +327,7 @@ function produce(w,e,f,date) {
     f.invoices.push({order:o.id,units,sum,date:addGameDays(date,o.terms)});
     o.delivered=[...(o.delivered||[]),{date,units}];
   }
-  report(f,date,operator+" delivered "+f.run.delivered+" units.");
+  report(f,date,operator+" delivered "+f.run.delivered+(f.run.delivered===1?" unit.":" units."));
   return collect(w,e,f,date);
 }
 
@@ -347,7 +351,7 @@ export function settleEnterprise(world,from,to) {
     for (let date=dates()[0];date;date=dates()[0]) {
       if (appointmentDay===date) appointmentDay=null;
       if (f.stage==="building" && f.project.prototype===date) { f.stage="prototype"; report(f,date,"Prototype ready for pilot testing."); }
-      if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,runnerOf(w,f,date) && !f.deferred ? "Pilot passed." : "Pilot passed. Launch needs your approval."); }
+      if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,available(w,f)-committed(f)-f.reserve<LAUNCH_COST ? "Pilot passed. "+lineShort(available(w,f)-committed(f)-f.reserve)+" short to launch." : runnerOf(w,f,date) && !f.deferred ? "Pilot passed." : "Pilot passed. Launch needs your approval."); }
       w=collect(w,e,f,date);
       if (f.next===date && f.contract) {
         const units=productionPlan(w,f).demand;

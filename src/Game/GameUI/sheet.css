@@ -16,6 +16,8 @@
 .oh-sheet-grid > div { margin: 0 !important; }
 .oh-sheet-figures { display: grid; gap: .6rem 1rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); margin: .6rem 0; }
 .oh-sheet .oh-business-starts { margin-top: 0; }
+/* (What waits is a sentence: it runs on under itself, not off the side.) */
+.oh-sheet .oh-win-row > em { flex: 0 1 70%; }
 /* (A card whose parts all had nothing to say.) */
 .oh-sheet .ohc-card:has(> small:only-child) { display: none; }
 

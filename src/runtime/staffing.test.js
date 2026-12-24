@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { churnOf, companyBoost, growthOf, settleVentures, staffCover, staffNeeded, STAFF_SHORT_GROWTH, workOn } from "./ventures.js";
 
-const app = (extra = {}) => ({ name: "Z-Bills", kind: "app", stage: "big", audience: 27000, quality: 90, momentum: "steady", market: 0, ...extra });
+const app = (extra = {}) => ({ name: "Z-Bills", kind: "app", stage: "big", audience: 27000, quality: 90, momentum: "steady", market: 0, subscription: 10, paying: 100, ...extra });
 
 test("one staff for each of its kind's share of its audience; a COO stretches it; none for orders or under the first", () => {
   assert.equal(staffNeeded(app()), 5);
@@ -37,6 +37,6 @@ test("a skip short of staff wears its quality; JAX hires to the need and pays th
   assert.ok(jax.last.wages > 0);
   assert.ok(run.notes.some((note) => /JAX: .*hired \d/.test(note)));
   // With no money to pay them, he hires none.
-  const broke = settleVentures({ settings: { manager: "JAX" }, ventures: [app({ auto: true, started: "2016-01-01", rate: 0 })] }, "2016-03-01", "2016-03-08", { funds: () => 0 }).ventures.ventures[0];
+  const broke = settleVentures({ settings: { manager: "JAX" }, ventures: [app({ auto: true, started: "2016-01-01", rate: 0, subscription: 0, paying: 0 })] }, "2016-03-01", "2016-03-08", { funds: () => 0 }).ventures.ventures[0];
   assert.equal(Number(broke.staff) || 0, 0);
 });

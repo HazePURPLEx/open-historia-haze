@@ -28,13 +28,16 @@ import { residentsOf } from "../../runtime/property.js";
 import { placeProperty } from "../Map/placingProperty.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { CompaniesPage, CompanyPage, MarketPage, VentureDetail } from "./business/BusinessPages.jsx";
+import { companyKey } from "./business/keys.js";
 import { holdingOf, holdingsOf } from "./business/model.js";
 import { useVentures } from "./ventures.jsx";
 import "./people/people.css";
 import "./sheet.css";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
-import { TABS, WINDOWS, mirrorFormOf, onWantedTab, openCharacterTab, placeOfTab, takeWantedTab } from "./characterTabs.js";
+import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
+import "./window/openSpot.js";
+import { goTo } from "./window/trail.js";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab } from "./deals.jsx";
@@ -389,8 +392,8 @@ export const SheetScreen = ({ which, onClose }) => {
   useEffect(() => {
     if (!canBrowsePolitics && placeOfTab(tab).page === "politics") setAt({ tab: "overview", one: "" });
   }, [canBrowsePolitics, tab]);
-  // A page of the other window opens that one.
-  const openTab = (key) => (placeOfTab(key).screen === which ? setTab(key) : openCharacterTab(key));
+  // A page of the other window opens that one, with a Back to this.
+  const openTab = (key) => (placeOfTab(key).screen === which ? setTab(key) : goTo({ screen: placeOfTab(key).screen, tab: key, one: "" }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = inSharedGame();
@@ -475,8 +478,8 @@ export const SheetScreen = ({ which, onClose }) => {
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
   const holding = which === "business" && one ? holdingOf(holdings, one) : null, listed = { said: windowName, go: () => setTab("corporation") };
-  // A company's own record: its form, and taking it off his sheet.
-  const businessForm = (initial, done) => <RecordForm collection="businesses" fresh={!initial.id} initial={initial} categories={common.categories} identities={sheet.identities} busy={busy} onCancel={done} onSave={async (values) => { if (await write((c) => withCharacterRecord(c, "businesses", values))) done(); }} />;
+  // A company's own record: its form (`done`: the name it is kept under, or ""), and taking it off his sheet.
+  const businessForm = (initial, done) => <RecordForm collection="businesses" fresh={!initial.id} initial={initial} categories={common.categories} identities={sheet.identities} busy={busy} onCancel={() => done("")} onSave={async (values) => { if (await write((c) => withCharacterRecord(c, "businesses", values))) done(String(values.name).trim()); }} />;
   const recordOf = { form: businessForm, remove: (record) => write((c) => withoutCharacterRecord(c, "businesses", record.id)) };
 
   return (
@@ -534,7 +537,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {page === "companies" && !one && <CompaniesPage game={game} world={businessWorld} rows={holdings} desk={desk} fmt={fmt} locked={locked} show={show} onShow={setShow} onOpen={openOne} onMarket={() => setTab("market")}
           addRecord={(done) => businessForm({ account: true }, done)} />}
         {one && !holding && <p>That business is no longer kept.</p>}
-        {holding?.kind === "company" && <CompanyPage key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} fmt={fmt} locked={locked} busy={busy} write={write} edit={recordOf} onGone={() => setTab("corporation")}
+        {holding?.kind === "company" && <CompanyPage key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} fmt={fmt} locked={locked} busy={busy} write={write} edit={recordOf} onNamed={(name) => openOne(companyKey(name))} onGone={() => setTab("corporation")}
           said={holding.business?.notes || ""} books={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />}
         {holding?.kind === "venture" && <VentureDetail key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} fmt={fmt} locked={locked} onGone={() => setTab("corporation")} />}
         {tab === "market" && <MarketPage game={game} world={businessWorld} desk={desk} fmt={fmt} locked={locked} />}

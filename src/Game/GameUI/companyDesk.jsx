@@ -7,11 +7,12 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
-import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
+import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, whatItTakes, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
+import { LAUNCH_COST, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
 import { SECTORS, picksOf, searchIssuers, sectorOutlook } from "../../runtime/marketRegistry.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { aisOf } from "../../runtime/ais.js";
+import { howLong } from "../../runtime/firmSays.js";
 import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { card, field as kitField, pill as kitPill, soft } from "./window/kit.js";
@@ -22,7 +23,6 @@ const button = kitPill();
 const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" };
 const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };
 const ROLE_LABEL = { seat: "a seat on its board", influence: "a seat and a say in its dividend", control: "control" };
-const BOTTLENECK_LABEL = { none: "Nothing holding it back", cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand" };
 
 export const useDesk = (game) => {
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,9 @@ export const useDesk = (game) => {
   return { busy, error, message, write };
 };
 
-export const StartForm = ({ world, game, locked, desk, onDone }) => {
+// To two figures: nobody plans to the last pound.
+const roughly = (value) => Number(Number(value || 0).toPrecision(2));
+export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
   const kinds = useMemo(() => startKinds(), []);
   const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
   const ais = aisOf(world?.character);
@@ -60,6 +62,9 @@ export const StartForm = ({ world, game, locked, desk, onDone }) => {
   const set = (key) => (event) => { const value = event.target.value; setValues((now) => ({ ...now, [key]: value })); };
   const robotics = values.kind === "robotics";
   const tech = manufacturingTech(world || {});
+  // What one like this takes to get going, and what it makes once it has (companyDesk.js whatItTakes).
+  const { kind, operator, ai, ownership, company, startingCash } = values;
+  const takes = useMemo(() => (world ? whatItTakes(world, String(game?.country || ""), String(game?.gameDate || ""), { kind, operator, ai, ownership, company, startingCash }) : null), [world, game?.country, game?.gameDate, kind, operator, ai, ownership, company, startingCash]);
   if (locked) return null;
   const submit = async (event) => {
     event.preventDefault();
@@ -118,7 +123,12 @@ export const StartForm = ({ world, game, locked, desk, onDone }) => {
           ) : null}
         </div>
         <div style={soft}>{values.ownership === "company" ? "Only the starting cash you enter moves from your account. The company pays its own costs from then on." : "In your own name it pays into and out of your account. Nothing moves now."}</div>
+        {takes && <div style={{ color: "#f4f1ea", fontSize: "0.96rem", lineHeight: 1.45 }}>
+          <span>{takes.pays === null ? "Run like this it wouldn't pay its way within a year." : takes.out < 50 ? `It pays its way from the start, and makes about ${fmt(roughly(takes.makes))} a month after a year.` : `It costs about ${fmt(roughly(takes.out))} before it pays its way, in about ${howLong(takes.pays)}, and makes about ${fmt(roughly(takes.makes))} a month after a year.`}</span>
+          {takes.held !== null && takes.held < takes.out && <> <span style={{ color: "#fdba74" }}>{ownership === "company" ? `${fmt(takes.held)} in the company isn't enough to get it there.` : `The ${fmt(takes.held)} you have isn't enough to get it there.`}</span></>}
+        </div>}
       </>)}
+      {robotics && <div style={soft}>{`Once its pilot is passed its first production line costs ${fmt(LAUNCH_COST / 100)}, and what goes into each unit about ${fmt(4000)}.`}</div>}
       <div style={row}>
         <button type="submit" disabled={desk.busy} style={button}>{robotics ? "Found it" : "Start it"}</button>
         <button type="button" style={{ ...button, background: "transparent", borderColor: "rgba(244,241,234,0.2)" }} onClick={onDone}>Not now</button>
@@ -134,11 +144,8 @@ export const CompanyPeriod = ({ summary, fmt }) => {
   const tone = period.operatingResult === null ? "inherit" : period.operatingResult < 0 ? "#f28b82" : "#86efac";
   return (
     <>
-      <div style={{ padding: "0.6rem", background: "rgba(125,211,252,0.055)", borderRadius: 8, marginBottom: "0.55rem" }}>
-        <div style={{ ...row, justifyContent: "space-between", marginBottom: "0.4rem" }}>
-          <strong style={{ fontSize: "0.79rem" }}>Last period</strong>
-          {period.days !== null ? <span style={soft}>{period.from} → {period.to} · {period.days} {period.days === 1 ? "day" : "days"}</span> : <span style={soft}>Dates unavailable</span>}
-        </div>
+      <div style={{ marginBottom: "0.55rem" }}>
+        <div style={{ ...soft, marginBottom: "0.4rem" }}>{period.days !== null ? `${period.from} → ${period.to} · ${period.days} ${period.days === 1 ? "day" : "days"}` : "Dates unavailable"}</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))", gap: "0.55rem" }}>
           <div><div style={soft}>Operating result</div><strong style={{ color: tone }}>{formatResult(period.operatingResult)}</strong></div>
           <div><div style={soft}>Result per day</div><strong>{formatResult(period.days && period.operatingResult !== null ? period.operatingResult / period.days : null)}</strong></div>
@@ -165,14 +172,14 @@ export const CompanyPeriod = ({ summary, fmt }) => {
 // What waits for his word, and what the company would do.
 export const CompanyDecisions = ({ summary, off, desk, player, date, name }) => (
   <>
-      <div data-no-translate style={{ color: "#f4f1ea", fontSize: "1rem", fontWeight: 600 }}>{summary.recommendation}</div>
-      <div data-no-translate style={soft}>{summary.reason}</div>
       {summary.decisions.map((decision) => (
         <div key={decision.id} style={{ ...row, marginTop: "0.3rem" }}>
           <span data-no-translate style={{ fontSize: "0.92rem", flex: 1 }}>{decision.text}</span>
           {decision.status === "approval" && !off ? <button type="button" style={button} onClick={() => desk.write((current) => authoriseProject(current, player, name, decision.id, { date }), "Approve")}>Approve</button> : null}
         </div>
       ))}
+      <div data-no-translate style={{ color: "#f4f1ea", fontSize: "1rem", fontWeight: 600, marginTop: summary.decisions.length ? "0.7rem" : 0 }}>{summary.recommendation}</div>
+      <div data-no-translate style={soft}>{summary.reason}</div>
   </>
 );
 // Who runs it, on what terms.

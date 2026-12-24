@@ -65,7 +65,7 @@ const childLine = (child, date) => {
     child.name || "a child not yet named",
     child.born ? `born ${child.born}${age !== null ? `, ${age === 0 ? "under a year" : `${age}`} old` : ""}` : "",
     child.raisedBy ? `raised by ${child.raisedBy}${child.secret ? " as his own" : ""}` : "",
-    child.secret ? `her partner's suspicion ${child.suspicion}/100` : "",
+    child.secret ? { you: "her partner knows", unsure: "her partner isn't sure" }[child.life?.thought] || `her partner's suspicion ${child.suspicion}/100` : "",
     child.path ? `heading for: ${child.path}` : "",
   ].filter(Boolean).join(", ");
 };

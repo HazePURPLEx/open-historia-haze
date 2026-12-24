@@ -9,7 +9,13 @@ const ALSO = Object.freeze({ usa: "United States", us: "United States", "u.s.": 
 let lands = null;
 // How many live in each country of the map: a Map, by name.
 export const countriesOfMap = () => { if (!lands) { lands = new Map(); for (const one of provinceTable()) lands.set(one.from, (lands.get(one.from) || 0) + one.people); } return lands; };
-export const countryNamed = (said) => ALSO[fold(said)] || [...countriesOfMap().keys()].find((name) => fold(name) === fold(said)) || "";
+// (Each name of the map folded once: it was two hundred every time it was asked, and a man with sixty companies asks thousands of times.)
+let folded = null;
+export const countryNamed = (said) => {
+  if (!folded) { folded = new Map(); for (const name of countriesOfMap().keys()) if (!folded.has(fold(name))) folded.set(fold(name), name); }
+  const wanted = fold(said);
+  return ALSO[wanted] || folded.get(wanted) || "";
+};
 // { country, place }, `place` a province's name or "", or null.
 export const whereSaid = (said) => {
   const text = clean(said), whole = countryNamed(text);

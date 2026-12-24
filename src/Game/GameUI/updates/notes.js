@@ -87,6 +87,56 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/expecting.js, GameUI/expecting.jsx (docs/integration/expecting/README.md).
+  {
+    id: "2026-12-expecting",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "A child on the way",
+      items: [
+        "A pregnancy is lived now: she tells you, there are scans, the first kick, a name to choose, and a birth with its hour and weight. Twins, now and then.",
+        "A husband may believe the child is his, wonder, or find out. Then he stays, goes, or is left. What she decides is hers.",
+        "You can offer to be there, keep quiet, pay, have a test done, say the child is yours, or keep out of it.",
+        "People, under Home and family, asks when one may begin: Let it happen, Only when I'm trying, or Never. It starts on Never, as your game has always been.",
+        "Your children have days of their own: a first smile, a first word, first steps, school and every birthday.",
+        "Scans, due dates and your children's birthdays are on your phone's Calendar, and a skip ends with your family's news.",
+      ],
+    }],
+  },
+  // runtime/rostraNow.js, rostraLife.js, rostraNetwork.js (docs/integration/rostra-again/README.md).
+  {
+    id: "2026-12-rostra-again",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Rostra knows who you are",
+      items: [
+        "Win an office and Rostra shows it. Everybody there has heard of you, and your followers grow to match.",
+        "Somebody who loses an office is a former one there, in what they post next and on their page.",
+        "Your own followers no longer start again from nothing once you have forty companies.",
+        "People who post about your companies know how each is doing.",
+        "A company you open abroad speaks from the account of the one it came from.",
+      ],
+    }],
+  },
+  // runtime/ventures.js, firmSays.js, firmsForSale.js, companyDesk.js, industry.js (docs/integration/business-again/README.md).
+  {
+    id: "2026-12-business-again",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Your businesses make sense",
+      items: [
+        "An app, a game or a channel no longer goes bankrupt by growing. It takes on people only as fast as it can pay them.",
+        "Each business says why it loses money, when it will pay its way, or what stops it growing.",
+        "Before you start one, you see about what it costs to get going and what it makes after a year.",
+        "Buy out a rival from your business's own page. Its places, people and customers become yours. Apps and games have rivals too.",
+        "Lead a trade in a country and it counts in your standing there. Own over half of it and it counts for more.",
+        "A security firm or an agency under one of your companies wins new clients again, and unpaid bills stop at three months' worth.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",

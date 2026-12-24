@@ -17,6 +17,7 @@ import { askAdvisor, commandText } from "../../../runtime/quickCommands.js";
 import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { AffairsTab } from "../affairsTab.jsx";
+import { Expecting } from "../expecting.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, looksBadge, profileOf, recordOf } from "../circleKit.jsx";
 import { RecordForm, RecordList, Together, toYou } from "../household.jsx";
 import { PersonalLife } from "../PersonalLife.jsx";
@@ -117,6 +118,8 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         </Card>}
         {unmet && notes && <Card title="What you know" at={1}><p className="oh-person-want" data-no-translate>{notes}</p></Card>}
         <LeadsTo rows={rows} />
+        {/* (Nothing where there is none: people.css.) */}
+        <Card title="Children with you" at={4}><Expecting mother={name} /></Card>
         {unmet && <WaysIn meet={meet} knows={knows} />}
         {works && <Card title={card.group === "secret" ? "Your secret agent" : "Working for you"} at={5}>
           <Row label="They are">{STATUS_LABEL[card.status]}</Row>
@@ -188,10 +191,6 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {agreed.length > 0 && <><p>Agreed between you: each time skip logs the nights these cover.</p><RecordList collection="arrangements" records={agreed} household={household} locked={locked} busy={busy} write={home} empty="" adding={false} /></>}
         </Card>}
         {affair.length > 0 && <Card title="The affair" at={8}><AffairsTab household={household} only={name} date={date} locked={locked} busy={busy} write={home} /></Card>}
-        {(kept.pregnancies.length > 0 || kept.children.length > 0) && <Card title="Children" at={9}>
-          {kept.pregnancies.map((each) => <Row key={each.id} label="Pregnant by you">{[each.due ? `due ${day(each.due)}` : "", each.raisedBy ? `${each.raisedBy} thinks it's his` : ""].filter(Boolean).join(" · ") || "Yes"}</Row>)}
-          {kept.children.map((child) => <Row key={child.id} label={child.name || "Not yet named"}>{[child.born ? `born ${day(child.born)}` : "", child.secret ? "secret" : ""].filter(Boolean).join(" · ") || "Yours"}</Row>)}
-        </Card>}
       </div>
     </div>
     <Past rows={past} />

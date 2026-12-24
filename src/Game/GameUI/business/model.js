@@ -6,7 +6,7 @@ import { companySummary } from "../../../runtime/companyDesk.js";
 import { companyTree, shareholdersOf } from "../../../runtime/corporation.js";
 import { normalizeDeals } from "../../../runtime/deals.js";
 import { businessesOf } from "../../../runtime/phoneLife.js";
-import { VENTURE_KINDS, normalizeVentures, ownerOf, payerOf, venturesOwners } from "../../../runtime/ventures.js";
+import { DIRECTOR_ROLES, VENTURE_KINDS, directorRoleOf, normalizeVentures, ownerOf, payerOf, venturesOwners } from "../../../runtime/ventures.js";
 import { companyKey, ventureKey } from "./keys.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -48,7 +48,7 @@ export const leadsFrom = (world, one, rows, { player = "", manager = "" } = {}) 
     const { business } = one, directors = business?.directors || [];
     const runs = business?.account ? companySummary(world, player, one.name)?.manager : null;
     if (runs && !["none", "directors"].includes(runs.kind) && runs.name) add("Run day to day by", runs.name, person(runs.name));
-    for (const each of directors) if (each.name !== "him" && !same(each.name, player)) add(each.role || "Director", each.name, person(each.name));
+    for (const each of directors) if (each.name !== "him" && !same(each.name, player)) add(DIRECTOR_ROLES[directorRoleOf(each.role)]?.label || each.role || "Director", each.name, person(each.name));
     if (one.under) add("Owned by", one.under, company(one.under));
     for (const row of rows) if (row.kind === "company" && same(row.under, one.name)) add("Owns", row.name, company(row.name));
     for (const row of rows) if (row.kind === "venture" && !row.gone && same(row.under, one.name)) add("Sells", row.name, venture(row), STAGE_SAID[row.stage]);

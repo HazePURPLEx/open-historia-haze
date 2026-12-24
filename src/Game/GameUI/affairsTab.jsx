@@ -11,6 +11,7 @@ import { affairsOf, ageAt } from "../../runtime/affairs.js";
 import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord, withoutRecord } from "../../runtime/household.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { action, card, faint, field, nameLink, pill, soft, tag } from "./window/kit.js";
+import { Expecting } from "./expecting.jsx";
 
 const STATUS_TONE = { ongoing: "#4ade80", paused: "#fbbf24", ended: "#9ca3af", "found out": "#f87171" };
 const STATUS_LABEL = { ongoing: "Ongoing", paused: "Paused", ended: "Ended", "found out": "Found out" };
@@ -127,6 +128,8 @@ const AffairCard = ({ affair, date, fmt, locked, busy, write, identities, onOpen
           {children.map((child) => <ChildRow key={child.id} child={child} date={date} fmt={fmt} />)}
         </div>
       )}
+      {/* (On her own page it stands by itself: people/PersonPage.jsx.) */}
+      {onOpen && (pregnancies.length > 0 || children.length > 0) && <div style={{ marginTop: "0.4rem" }}><Expecting mother={lover.name} /></div>}
       {lover.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{lover.notes}</div> : null}
       {timeline && (
         <div style={{ marginTop: "0.35rem" }}>

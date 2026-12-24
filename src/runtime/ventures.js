@@ -182,8 +182,11 @@ export const GROWING_STAGES = Object.freeze(["launched", "growing", "big"]);
 // below that. Short of them its growth falls with the share it has (never below STAFF_SHORT_GROWTH of itself) and its
 // quality slips, up to QUALITY_SLIP_A_MONTH points a month with nobody; staff past the need are work on it (workOn).
 export const STAFF_SHORT_GROWTH = 0.2;
-// The quality a business loses for each time skip that finds its bills unpaid.
+// The quality a business loses for each month that finds its bills unpaid. (It was for each time skip; the books are done four times a
+// month now, businessDays.js, and four times as fast as this was meant a café that was a week short of money had nobody left in it.)
 export const UNPAID_QUALITY = 2;
+// The most it can owe: so many months of what it costs to run. Nobody gives it more credit than that. (An empty club ran up £966,000.)
+export const CREDIT_MONTHS = 3;
 export const QUALITY_SLIP_A_MONTH = 3;
 // One an AI of his runs (`aiRun`, withAiStaff) needs nobody, however big it grows, and is short of nobody: the AI does the
 // work its staff would. Never a place people visit.
@@ -194,8 +197,13 @@ export const staffNeeded = (venture, boost = NO_BOOST) => {
   if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff) / able) : 0;
   if (isClientWork(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.max(0, Math.ceil((Number(venture.audience) || 0) / (per * able * crowdBy(venture))) - 1) : 0;
   if (!per || venture?.orders > 0 || !GROWING_STAGES.includes(venture?.stage)) return 0;
-  return Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * able));
+  return Math.min(Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * able)), staffItCanPay(venture));
 };
+// Never more of them than STAFF_PART of what it takes would pay ("not checked: apps and games … they lose money when they are big",
+// business-rework/plan.md): one for every 5,000 users costs five times what 5,000 users bring, so every app, game and channel with a
+// manager grew until it was bankrupt, at any size. A small one he runs by himself; one that earns gets its people as it earns them.
+export const STAFF_PART = 0.5;
+const staffItCanPay = (venture) => { const wage = wagePaid(venture) / 12; return wage > 0 ? Math.floor((businessTrade(venture, 30).revenue * STAFF_PART) / wage) : Infinity; };
 // The share of its need its staff meet, 0 to 1 (1 where it needs nobody).
 export const staffCover = (venture, boost = NO_BOOST) => {
   const need = staffNeeded(venture, boost);
@@ -461,6 +469,8 @@ const tradeOf = (raw, kind = "business") => {
     // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
     // paid first at the next skip, and until then its staff walk and its quality and momentum fall (settleVentures).
     ...(Number(raw.owed) > 0 ? { owed: cents(Number(raw.owed)) } : {}),
+    // The day its staff last walked out over it: once a month at most.
+    ...(dateOf(raw.unpaidOn) ? { unpaidOn: dateOf(raw.unpaidOn) } : {}),
     // The part of a point of quality its want of staff has worn off and not yet taken (settleVentures).
     ...(Number(raw.wear) > 0 ? { wear: Math.min(0.999, Number(raw.wear)) } : {}),
     price: cents(Math.max(0, number(raw.price))),
@@ -1189,6 +1199,24 @@ export const audienceFlow = (opening, v, { campaign, launch, release, churn, tot
     campaign: take(forecast?.campaign ?? campaign), launch: take(forecast?.launch ?? launch), organic: remaining };
 };
 
+// The staff whoever runs one that sells no orders wants it to have: its need; and a client firm's hires ahead of the work, for a tenth more
+// clients than it has and one over, no faster than CLIENT_HIRES a month; with nobody to spare it could take on no one new.
+// (A month since it last did, by the calendar: the books are done four times in one, businessDays.js.) { needed, ahead }
+export const staffWanted = (venture, { from, to, boost = NO_BOOST } = {}) => {
+  const need = staffNeeded(venture, boost);
+  if (!isClientWork(venture)) return { needed: need, ahead: false };
+  const has = Number(venture.staff) || 0, ahead = !(isGameDate(venture.hiredOn) && isGameDate(to) && diffGameDays(venture.hiredOn, to) < SITE_EVERY_DAYS);
+  const next = staffNeeded({ ...venture, audience: Math.min(VENTURE_KINDS[venture.kind].reach, venture.audience * 1.1 + 1) }, boost);
+  const pace = has + (ahead ? Math.max(2, Math.ceil(has * CLIENT_HIRES)) * Math.max(1, (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30) / 30) : 0);
+  return { needed: Math.max(need, Math.min(next, Math.floor(pace))), ahead };
+};
+// Whether marketing would bring one more than it costs: not a place with no room for them, nor one that grows as fast as it can without.
+// What it adds in a month, by a year of what each of them brings, beside a month of what it costs.
+const marketingPays = (venture, level, { work, boost }) => {
+  if (isPlace(venture) && venture.audience >= roomIn(venture) * SITE_FULL) return false;
+  const grows = (autoMarketing) => growthOf({ ...venture, autoMarketing }, 30, { work, boost }).monthly, month = businessTrade({ ...venture, autoMarketing: level }, 30, venture.audience, { boost });
+  return !(venture.audience > 0) || (grows(level) - grows("none")) * (month.revenue / venture.audience) * 12 >= month.promo;
+};
 // Its manager's turn (JAX in Fate: settings.manager), before it grows: an update every AUTO_UPDATE_DAYS, a point of
 // quality each; staff for what its orders need and a fifth more, as many as the money it has (`funds`) and a month of
 // its takings can pay a month of; and an offer kept running at a tenth of what it takes. Its prices are his.
@@ -1227,7 +1255,8 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     const monthWage = wagePaid(next) / 12;
     const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
     const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
-    const staff = Math.max(least, Math.min(needed, affordable));
+    // (Nobody for orders that bring nothing: one with no price yet hired until the money was gone.)
+    const staff = Math.max(least, month.ordered + month.sold > 0 ? Math.min(needed, affordable) : 0);
     if (staff > has) hired = staff - has;
     if (staff < has) let_ = has - staff;
     next.staff = staff;
@@ -1237,13 +1266,7 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
     // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
     // takings can pay a month of; none past it, its manager's work being the most already.
     const has = Number(next.staff) || 0;
-    // A client firm's manager hires ahead of the work, for a tenth more clients than it has and one over, no faster than
-    // CLIENT_HIRES a month; with nobody to spare it could take on no one new.
-    // (A month since it last did, by the calendar: the books are done four times in one, businessDays.js.)
-    const mayHireAhead = isClientWork(next) && !(isGameDate(next.hiredOn) && isGameDate(to) && diffGameDays(next.hiredOn, to) < SITE_EVERY_DAYS);
-    const ahead = isClientWork(next) ? staffNeeded({ ...next, audience: Math.min(VENTURE_KINDS[next.kind].reach, next.audience * 1.1 + 1) }, boost) : 0;
-    const pace = has + (mayHireAhead ? Math.max(2, Math.ceil(has * CLIENT_HIRES)) * Math.max(1, (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30) / 30) : 0);
-    const needed = isClientWork(next) ? Math.max(staffNeeded(next, boost), Math.min(ahead, Math.floor(pace))) : staffNeeded(next, boost);
+    const { needed, ahead: mayHireAhead } = staffWanted(next, { from, to, boost });
     if (needed > 0 || has > 0) {
       const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
       const monthWage = wagePaid(next) / 12;
@@ -1262,6 +1285,8 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
   if (!control.marketing && !next.marketing) {
     const takes = businessTrade({ ...next, marketing: "none", autoMarketing: "none", promoSpend: 0 }, 7).revenue * 0.1;
     next.autoMarketing = takes >= MARKETING_LEVELS.standard.floor ? "standard" : takes >= MARKETING_LEVELS.light.floor ? "light" : "none";
+    // (One he bought is marketed as it was when its price was worked out: firmsForSale.js.)
+    if (next.autoMarketing !== "none" && !next.bought && !marketingPays(next, next.autoMarketing, { work: assignedWork(next, 30, plans, routines).work, boost })) next.autoMarketing = "none";
   }
   if (!control.marketing) next.promoSpend = 0;
   if (!control.marketing && next.promo === `${manager}'s marketing`) next.promo = "";
@@ -1371,13 +1396,14 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const boost = boostOf(next, owners);
     // Its bills left unpaid last time: half its staff walk out, its quality falls UNPAID_QUALITY and its momentum with
     // it; what it owes is charged again now, first (and is owed again by the caller where it still cannot be paid).
-    const arrears = next.owed || 0;
+    const arrears = next.owed || 0, patient = isGameDate(next.unpaidOn) && diffGameDays(next.unpaidOn, to) < SITE_EVERY_DAYS;
+    if (!patient) delete next.unpaidOn;
     if (arrears > 0) {
-      const walked = Number(next.staff) > 0 ? Math.ceil(next.staff / 2) : 0;
+      const walked = !patient && Number(next.staff) > 0 ? Math.ceil(next.staff / 2) : 0;
       if (walked) { next.staff -= walked; if (next.managerHired) next.managerHired = Math.max(0, next.managerHired - walked); }
-      next.quality = Math.max(0, next.quality - UNPAID_QUALITY);
+      if (!patient) { next.quality = Math.max(0, next.quality - UNPAID_QUALITY); next.unpaidOn = to; }
       next.momentum = "falling";
-      notes.push(`${venture.name}: ${money(arrears)} of its bills unpaid${walked ? `, ${walked} of its staff walked out` : ""}, quality down ${UNPAID_QUALITY}`);
+      notes.push(`${venture.name}: ${money(arrears)} of its bills unpaid${walked ? `, ${walked} of its staff walked out` : ""}${patient ? "" : `, quality down ${UNPAID_QUALITY}`}`);
       delete next.owed;
     }
     // A place opening more locations: those he asked for, or its manager's when it is nearly full, each with its staff;
@@ -1538,7 +1564,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (!isPlace(next) && !isClientWork(next) && reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
     if (income > 0) payments.push({ ventureId: next.id, name: venture.name, amount: income, days: liveDays, ...how });
-    if (cost > 0) costs.push({ ventureId: next.id, name: venture.name, amount: cost, days, ...how });
+    if (cost > 0) costs.push({ ventureId: next.id, name: venture.name, amount: cost, days, ...(arrears > 0 ? { credit: cents(Math.max(arrears, costsToRun(next) * boost.costs * CREDIT_MONTHS * share)) } : {}), ...how });
     next.earned = cents(income - cost);
     next.history = [...next.history, { date: to, from, days, operatingResult: cents(gross - wholeCost), audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
     return next;
@@ -1737,10 +1763,10 @@ const ADVISOR_GRAMMAR = [
   "Pick the kind that is exactly it: a café, club or gym is a place, a consultancy or security firm is client work, and each starts with its usual prices, staff and wages, so give only what he sets otherwise. A PLACE makes its money from the regulars its locations hold (orders and price, or a gym's subscription): full, it grows only by opening more: open: <how many more, opened and paid for at the next time skip>; locations: <how many it has now>; rent each: <a month>. CLIENT WORK is paid a fee by each client (fee: <a month>) and takes on only as many as its staff can handle: it grows by hiring. Both can charge more the better they are, up to twice the usual at quality 100. kind: business is for one that fits none of these.",
   "What it is (about), where given, is settled and his: whatever is told, built or said of it fits it. Write about: only for one that has none, from what he has said of it, never as a log of changes: a line never writes over it, and he changes it himself on its card in Ventures.",
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | tiers: <every price tier it has, cheapest first, each with its price a month: Free 0, Premium 5, Pro 12> (an app or online business; the game works out how many are on each and moves them, so never give numbers of people) | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
-  "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
+  "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience (an app 5,000 users, a game 10,000, a shop 2,000, a channel 100,000), at most what half its takings pay: short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Abroad: open in: <a country, or a city in it>, on one that is out: it opens there too, paid for at the next count, with a manager of its own. One begun abroad from the first day: country: <that country>, on its add line.",
   "known for: <cheap, the best, good to work for, not to be crossed or none, his word> | supplied by: <companies of his that supply it, for lower costs>.",
-  "BUYING a firm, with its people, places and customers: [VENTURE] buy | kind: <a place, client work, shop, or a supplier: food, logistics, energy, pharma, robotics, semiconductors, telecoms, aerospace, media, banking, property> | in: <country or city> | size: <small, medium or large> | owner: <his company that pays, or him>. The game names it, prices it and takes the money: say neither.",
+  "BUYING a firm, with its people and customers: [VENTURE] buy | kind: <a place, client work, shop, app, game, or a supplier: food, logistics, energy, pharma, robotics, semiconductors, telecoms, aerospace, media, banking, property> | in: <country or city> | size: <small, medium or large> | owner: <his company that pays, or him>. The game names it, prices it and takes the money: say neither.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "A new one built on another of his (its technology, its customers): built on: <that one's exact name>. It starts nearly as good, and some of that one's people come over to it.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
