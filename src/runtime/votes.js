@@ -17,6 +17,7 @@ import { LEFT_THE_EU, feelingOf, statPushOf, supportMoved, withNewsCapped, withS
 import { electionObligationOf, electionWhen } from "./electionSchedule.js";
 import { jumpTargetDate } from "./jumpDates.js";
 import { personStatValue } from "./person.js";
+import { techAtWork } from "./techAtWork.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
@@ -205,7 +206,7 @@ export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote
 const saved = (world, vote) => ({ ...world, votes: [...normalizeVotes(world?.votes).filter((one) => one.id !== vote.id), { id: vote.id, ...(vote.race ? { race: normalizeRace(vote.race) } : {}), pushes: vote.pushes.slice(-PUSHES_MOST), ...(vote.result ? { result: vote.result } : {}) }] });
 
 // --- What he did for a side ------------------------------------------------------------------------------------------------
-const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * (row.scale || 1) * 100) / 100;
+const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * (row.scale || 1) * 100) / 100;
 // A skip's pushes weighed by how known he was as it began, once, for its result to be told and saved by the same numbers.
 export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, points: row.size === "wins" ? 0 : pointsOf(world, row) }));
 // One done in one place alone (`in: Yorkshire`): it counts for the whole country what it would have, and all of it from there, by how

@@ -11,6 +11,13 @@ import { paceOf } from "./science.js";
 import { pointsFrom, techAtWork, techDoes, techCountries, techInWar, techNeeds, techParts, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
 import { boostOf, venturesOwners } from "./ventures.js";
 import { strengthOf } from "./wars.js";
+import { beginBuild, buildTakes, buildTerms } from "./workshopRecords.js";
+import { normalizePerson, readPersonLines, settlePersonDrift } from "./person.js";
+import { settleRoutines, normalizeSchedule } from "./schedule.js";
+import { weighed } from "./votes.js";
+import { movementsOf, withMovementIn } from "./movements.js";
+import { provinceTable } from "./regions/provinces.js";
+import { addGameDays, diffGameDays } from "./gameDates.js";
 
 const FIELDS = [["Body", "fitness"], ["Mind", "intellect"], ["Social", "charm"], ["Money", "business"], ["Craft", ""], ["Shadow", ""], ["The Vault", ""]].map(([name, stat]) => ({ name, stat }));
 const TREE = [["Basic Fitness", "Body", 1], ["Peak Conditioning", "Body", 4], ["A Degree", "Mind", 2], ["Lobbying", "Social", 4], ["Running a Business", "Money", 2], ["Venture Capital", "Money", 4], ["Robotics", "Craft", 3], ["Product Manufacturing", "Craft", 2], ["Digital Ghost", "Shadow", 3], ["Energy Weapons", "The Vault", 7]].map(([name, field, tier]) => ({ name, field, tier, requires: [], effects: [] }));
@@ -77,12 +84,93 @@ test("his factories make more, for less", () => {
 test("his own soldiers count for more in a war, robots more again, and the other side is as it was", () => {
   const work = techAtWork(worldWith("Energy Weapons", "Robotics"));
   assert.ok(techInWar(work, { kind: "robots" }, false) > techInWar(work, { kind: "units" }, false) && techInWar(work, { kind: "units" }, false) > 1.4); assert.equal(techInWar(null, { kind: "units" }, false), 1);
-  void strengthOf;
+});
+
+// --- What a review found by measuring each of the fifty-five (24 December) ---------------------------------------------------------------
+const STATS = [["charm", "Charm"], ["publicProfile", "Public profile"], ["suspicion", "Suspicion"], ["fitness", "Fitness"], ["intellect", "Intellect"]].map(([key, label]) => ({ key, label, decimals: 0, minimum: 0, maximum: 100 }));
+const living = (values, ...found) => { const world = worldWith(...found); return { ...world, person: normalizePerson({ home: "United Kingdom", stats: STATS, values, drift: { suspicion: { toward: 0, perMonth: 2 }, publicProfile: { toward: 0, perMonth: 1.5 } } }) }; };
+const lines = (world, line, times) => { for (let at = 0; at < times; at += 1) world = { ...readPersonLines(world, line, { date: "2016-04-01" }).world }; return world; };
+
+test("his soldiers count for more on whichever side they stand, the attacked one too", () => {
+  const land = { of: new Map(), at: new Map() }, army = { size: 50, quality: 50, reach: 10, condition: 100, called: 0 };
+  const war = (side) => ({ id: "w", sideA: ["Big"], sideB: ["Small"], fight: { on: "2016-03-01", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "large" }], came: [], help: [{ side, from: "2016-03-01", thousands: 40, condition: 100, his: true, force: { kind: "guards", id: "ironside", name: "Ironside", count: 4000, each: 10 } }], taken: [], news: [] } });
+  const strength = (side, ...found) => strengthOf({ ...worldWith(...found), forces: { Big: army, Small: army } }, land, war(side), "2016-04-01", { lost: [{ lost: 0, of: 10 }, { lost: 0, of: 10 }], touches: false })[side];
+  for (const side of [0, 1]) for (const way of ["go", "stay"]) assert.ok(strength(side, "Energy Weapons")[way] > strength(side)[way], `${way} on side ${side}`);
+  assert.deepEqual(strength(1, "Robotics").go, strength(1).go, "guards are no robots");
+});
+
+test("a rise of one or two at a time comes to as much more as it says, and no more", () => {
+  const all = (values, line, times, ...found) => lines(living(values, ...found), line, times).person.values, tech = techAtWork(worldWith("Lobbying"));
+  const plain = all({ publicProfile: 10 }, "[STATS] publicProfile | +2", 20).publicProfile - 10, more = all({ publicProfile: 10 }, "[STATS] publicProfile | +2", 20, "Lobbying").publicProfile - 10;
+  assert.equal(plain, 40); assert.ok(Math.abs(more - 40 * tech.social) <= 1, `${more}`);
+  const small = all({ publicProfile: 10 }, "[STATS] publicProfile | +1", 60, "Running a Business").publicProfile - 10; assert.equal(small, 60, "what it isn't about");
+  const hidden = techAtWork(worldWith("Digital Ghost")).hidden, up = all({ suspicion: 10 }, "[STATS] suspicion | +2", 20, "Digital Ghost").suspicion - 10; assert.ok(Math.abs(up - 40 / hidden) <= 1, `${up}`);
+  assert.deepEqual(lines(living({ publicProfile: 10 }), "[STATS] publicProfile | +2", 3).person.owed, undefined, "nothing kept where nothing is found");
+  assert.deepEqual(lines(living({ publicProfile: 10 }, "Lobbying"), "[STATS] publicProfile | 50", 1).person.values.publicProfile, 50, "a number set is that number");
+});
+
+test("suspicion fades faster by itself, however the days are cut, and nothing else does", () => {
+  const fade = (world, step) => { let at = "2016-04-01"; for (let day = 0; day < 180; day += step) { const to = addGameDays(at, step); world = settlePersonDrift(world, { from: at, to }).world; at = to; } return world.person.values; };
+  const plain = fade(living({ suspicion: 60, publicProfile: 40 }), 180), ghost = fade(living({ suspicion: 60, publicProfile: 40 }, "Digital Ghost"), 180);
+  assert.equal(plain.suspicion, 48); assert.ok(ghost.suspicion < 45); assert.equal(ghost.publicProfile, plain.publicProfile);
+  for (const step of [1, 9, 30]) assert.equal(fade(living({ suspicion: 60, publicProfile: 40 }, "Digital Ghost"), step).suspicion, ghost.suspicion);
+});
+
+test("what he trains every week does more, which is where training is", () => {
+  const trained = (...found) => { const world = { ...living({ fitness: 20 }, ...found), schedule: normalizeSchedule({ entries: [{ id: "gym", kind: "routine", what: "Gym", every: "daily", builds: "fitness +6" }] }) }, plans = Array.from({ length: 90 }, (_, at) => ({ date: addGameDays("2016-04-01", at + 1), items: [{ id: "gym" }] })); return settleRoutines(world, plans, {}).world.person.values.fitness - 20; };
+  assert.ok(trained("Peak Conditioning") > trained() * 1.25, `${trained()} ${trained("Peak Conditioning")}`);
+});
+
+test("an injury heals faster once, however often its day is written back", () => {
+  const world = worldWith("Peak Conditioning"); let character = world.character, heals = "2016-05-10";
+  for (let at = 0; at < 4; at += 1) { character = applyCharacterOps(character, [{ kind: "injury", op: at ? "update" : "add", fields: { what: "Broken arm", heals } }], { date: "2016-04-01", engineWorld: world }).character; const now = character.health.injuries[0].heals; if (at) assert.equal(now, heals); heals = now; }
+});
+
+test("what his own numbers say he knows already is at work too, and one written down twice counts once", () => {
+  const wise = { ...living({ intellect: 60 }) }; assert.ok(techAtWork(wise).learning > 1, "nobody can research it again");
+  assert.equal(techAtWork(living({ intellect: 10 })).learning, 1);
+  const once = worldWith("Robotics"); assert.equal(techAtWork({ ...once, science: { ...once.science, discoveries: [...once.science.discoveries, ...once.science.discoveries] } }).workshop, techAtWork(once).workshop);
+  assert.equal(techAtWork({ person: { home: "", stats: [], values: {} }, science: once.science }).workshop, 1, "a country's science is its own sheet's");
+});
+
+// --- Ten that did next to nothing of their own --------------------------------------------------------------------------------------------
+const TEN = [["Self-Defence", "Body", 2], ["Firearms Training", "Body", 2], ["Strategic Thinking", "Mind", 3], ["A Second Language", "Mind", 1], ["Polyglot", "Mind", 3], ["Style and Grooming", "Social", 1], ["Persuasion", "Social", 2], ["Community Organising", "Social", 1], ["Practical Trade", "Craft", 1], ["Computing", "Craft", 1]].map(([name, field, tier]) => ({ name, field, tier, requires: [], effects: [] }));
+const knowing = (...found) => { const world = worldWith(); return { ...world, science: { ...world.science, tree: [...TREE, ...TEN], discoveries: found.map((name) => ({ name, date: "2016-03-01" })) } }; };
+
+test("each of the ten says one plain thing, and it is so", () => {
+  for (const tech of TEN) assert.ok(techDoes(knowing().science, tech).own.length, tech.name);
+  const guard = { kind: "guards" }, robot = { kind: "robots" }, at = (force, holding, ...found) => techInWar(techAtWork(knowing(...found)), force, holding);
+  assert.deepEqual([at(guard, false, "Firearms Training"), at(guard, true, "Firearms Training"), at(robot, false, "Firearms Training")], [1.2, 1, 1]);
+  assert.deepEqual([at(guard, true, "Self-Defence"), at(guard, false, "Self-Defence")], [1.2, 1]);
+  assert.deepEqual([at(guard, false, "Strategic Thinking"), at({ kind: "units" }, true, "Strategic Thinking")], [1.1, 1.1]);
+  const owners = (world) => venturesOwners({ ...world, person: { ...world.person, home: "United Kingdom" } }, "Rowan Marsh"), growth = (venture, ...found) => boostOf({ id: "v", name: "V", owner: "Rowan Marsh", ...venture }, owners(knowing(...found))).growth;
+  assert.ok(Math.abs(growth({ kind: "cafe", country: "France" }, "Polyglot") / growth({ kind: "cafe", country: "France" }) - 1.25) < 0.001);
+  assert.equal(growth({ kind: "cafe" }, "Polyglot", "A Second Language"), growth({ kind: "cafe" })); assert.equal(growth({ kind: "cafe", country: "United Kingdom" }, "Polyglot"), growth({ kind: "cafe", country: "United Kingdom" }));
+  assert.ok(Math.abs(growth({ kind: "app" }, "Computing") / growth({ kind: "app" }) - 1.1) < 0.001); assert.equal(growth({ kind: "cafe" }, "Computing"), growth({ kind: "cafe" }));
+  assert.ok(withTechOnStat(knowing("Style and Grooming"), { key: "charm" }, 100) > withTechOnStat(knowing("Style and Grooming"), { key: "reputation" }, 100) * 1.2);
+  const push = (...found) => weighed(knowing(...found), [{ size: "large" }])[0].points; assert.ok(Math.abs(push("Persuasion") / push() - 1.15) < 0.01, `${push()} ${push("Persuasion")}`);
+});
+
+test("a trade makes the parts cheaper and the days are said as they are", () => {
+  const { workshop, parts } = techAtWork(knowing("Practical Trade")), before = beginBuild([], { name: "Rover", size: "machine" }, "2016-04-01"), after = beginBuild([], { name: "Rover", size: "machine", workshop, parts }, "2016-04-01");
+  assert.equal(before.cost, 4000); assert.equal(after.cost, 3400); assert.equal(buildTerms("machine", { workshop, parts }).cost, after.cost);
+  assert.deepEqual([buildTakes("machine", {}), buildTakes("machine", { workshop: 2 }), buildTakes("robot", { workshop: 2 }), buildTakes("gadget", { workshop: 2 })], ["a week", "4 days", "a day", "an evening"]);
+  const line = [{ kind: "build", op: "add", fields: { name: "Rover", size: "machine", does: "Digs" } }], paid = (world) => applyCharacterOps(world.character, line, { date: "2016-04-01", engineWorld: world });
+  assert.equal(paid(knowing()).delta - paid(knowing("Practical Trade")).delta, -600);
+  assert.ok(diffGameDays("2016-04-01", beginBuild([], { name: "Rover", size: "machine", workshop: 9 }, "2016-04-01").build.ready) >= 1);
+});
+
+test("his movement grows faster with somebody who knows how to organise one", () => {
+  const GB = "United Kingdom", lands = Object.fromEntries(provinceTable().flatMap((one) => one.areas.map((area) => [area, one.from]))), after = (...found) => {
+    const world = withMovementIn({ ...knowing(...found), regionOwnershipOverrides: lands, person: { home: GB, at: GB, stats: STATS, values: { publicProfile: 20 } }, politicalActors: { byPolity: { [GB]: { politicalSystem: { type: "parliamentary_republic", representation: "electoral" }, parties: [], government: { approval: 38, stability: 79 } } } } }, { name: "New Dawn", creed: "Work for everyone", place: "Leeds" }, { date: "2016-05-05" }).world;
+    return Object.values(movementsOf(runDays(world, { from: "2016-05-05", to: "2016-11-05", beats: [] }).world)[0].backers.by).reduce((sum, n) => sum + n, 0);
+  };
+  const plain = after(), organised = after("Community Organising"); assert.ok(organised > plain * 1.1, `${plain} ${organised}`);
 });
 
 test("what he reads says what it does, in plain words", () => {
   const said = techTold(worldWith("Energy Weapons", "Venture Capital")).map((one) => one.words).join("\n");
-  assert.match(said, /soldiers fight \d+% better/); assert.match(said, /companies grow \d+% faster/);
+  assert.match(said, /All your soldiers fight \d+% better/); assert.match(said, /Your companies grow \d+% faster/); assert.doesNotMatch(said, /\b(?:he|his|him)\b/i, "it speaks to him");
   const does = techDoes(worldWith().science, TREE.find((one) => one.name === "Robotics"));
   assert.deepEqual([does.works, does.own.length], ["craft", 2]);
 });

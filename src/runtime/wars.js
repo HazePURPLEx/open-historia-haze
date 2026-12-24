@@ -182,8 +182,8 @@ const partThat = (fight, side, date, all, what) => Math.max(0, Math.min(1, mixed
 export const strengthOf = (world, land, war, date, { lost = landLost(world, land, war), touches = true } = {}) => {
   const fight = normalizeFight(war.fight), leads = leadsOf(war);
   return [0, 1].map((side) => {
-    // (What he has discovered makes his own soldiers and robots count for more: techAtWork.js.)
-    const tech = side === 0 && list(fight.help).some(isHisForce) ? techAtWork(world, { date }) : null, armed = (countsFor, row) => countsFor(row) * (row.force ? techInWar(tech, row.force, countsFor === staysOf) : 1);
+    // (What he has discovered makes his own soldiers and robots count for more, whichever side they stand beside: techAtWork.js.)
+    const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, armed = (countsFor, row) => countsFor(row) * (row.force ? techInWar(tech, row.force, countsFor === staysOf) : 1);
     const his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : armedOf(world, leads[side], date);
     // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
     const share = his ? 1 : Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0);

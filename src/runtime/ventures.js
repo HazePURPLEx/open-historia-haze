@@ -11,7 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
-import { techAtWork, withTechBoost } from "./techAtWork.js";
+import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
 import { toldOnce } from "./toldOnce.js";
 import { isHisOrder } from "./hisActionLines.js";
 import { aiDirectorsFor, aiRoutines } from "./ais.js";
@@ -715,8 +715,8 @@ export const venturesOwners = (world, player = "") => {
   // (And which countries are doing well, for those that trade there: goodTimes.js.)
   const times = goodTimesOf(world);
   const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
-  const tech = techAtWork(world), knows = tech.companies.costs !== 1 || tech.companies.growth !== 1;
-  return { ...known, accounts, boosts, ...(knows ? { tech } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
+  const tech = techAtWork(world), knows = helpsCompanies(tech);
+  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -730,7 +730,7 @@ export const boostOf = (venture, owners = null) => {
   const supplied = owners?.supplied?.[venture?.id] || 0, more = moreFor(venture, owners);
   const cheaper = supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
   // (Good times where it trades: so many more customers.)
-  const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech) : cheaper;
+  const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind) }) : cheaper;
   return more ? { ...known, times: 1 + more } : known;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.

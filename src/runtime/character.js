@@ -1432,7 +1432,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
       if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
-      const begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, faster: techAtWork(engineWorld).workshop }, date);
+      const known = techAtWork(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
       if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
       const holder = holderOfLine(), many = begun.more || countOf(begun.build);
@@ -1457,7 +1457,10 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (target) { c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => injury !== target) } }; notes.push(`${target.what} healed`); }
         continue;
       }
-      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: healedBy(c, dateFrom(fields.heals, date), parseLooseDate(fields.since, date) || date, techAtWork(engineWorld).healing), notes: oneLine(fields.notes, 300) };
+      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: "", notes: oneLine(fields.notes, 300) };
+      // (The day the game gave for it, written back to it, is that day: worked out again each time, it healed twice over.)
+      const heals = dateFrom(fields.heals, date);
+      record.heals = target?.heals && heals === target.heals ? heals : healedBy(c, heals, record.since, techAtWork(engineWorld).healing);
       const at = target ? c.health.injuries.indexOf(target) : -1;
       const injuries = at < 0 ? [...c.health.injuries, record] : c.health.injuries.map((injury, index) => (index === at ? { ...injury, ...Object.fromEntries(Object.entries(record).filter(([key, value]) => value && key !== "since" && key !== "what")) } : injury));
       c = { ...c, health: { ...c.health, injuries } };
