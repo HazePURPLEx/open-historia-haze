@@ -454,8 +454,8 @@ const GroupNights = ({ household, onOpen }) => {
   return (
     <div style={{ marginTop: "0.8rem" }}>
       <div style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.3rem" }}>Group nights</div>
-      {rows.map((row) => (
-        <div key={`${row.date}${row.names.join()}`} style={{ ...soft, display: "flex", gap: "0.5rem", marginBottom: "0.2rem" }}>
+      {rows.map((row, at) => (
+        <div key={`${at}${row.date}${row.names.join()}`} style={{ ...soft, display: "flex", gap: "0.5rem", marginBottom: "0.2rem" }}>
           <span data-no-translate style={{ color: "rgba(244,241,234,0.6)", minWidth: "4.8rem" }}>{row.date ? day(row.date) : "undated"}</span>
           <span style={{ flex: 1 }}>
             <span>With</span>{" "}

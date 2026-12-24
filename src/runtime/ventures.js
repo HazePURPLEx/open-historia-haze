@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { withNamesFollowed } from "./companyNames.js";
 import { toldOnce } from "./toldOnce.js";
 import { isHisOrder } from "./hisActionLines.js";
 import { aiDirectorsFor, aiRoutines } from "./ais.js";
@@ -1072,7 +1073,7 @@ export const fileVentureReply = (world, reply, { date = "", mayLaunch = true } =
   const ops = readVentureLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch });
-  return { world: done.changed ? { ...world, ventures: done.ventures } : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
+  return { world: done.changed ? withNamesFollowed(world, { ...world, ventures: done.ventures }) : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
 };
 
 // --- A time skip ----------------------------------------------------------------------------------------

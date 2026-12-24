@@ -450,6 +450,12 @@ const nightExtras = (night) => {
 };
 const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '()-]{0,30}$/u; // brackets for a night label's column ("Cum inside (anal)")
 const normalizeColumns = (value) => [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))].slice(0, HOUSEHOLD_MOST.columns);
+// What nights no longer listed had come to (withNightsPutAway): `earlier` how many, `earlierGroups` how many with more than one, `earlierStage` how many
+// more his stage had counted, and `twice` what was done on them that is in more than one woman's line.
+const putAwayOf = (log, columns) => {
+  const twice = Object.fromEntries(columns.map((column) => [column, count(log?.twice?.[column])]).filter(([, value]) => value)), stage = Math.trunc(Number(log?.earlierStage)) || 0;
+  return { ...(count(log?.earlier) ? { earlier: count(log.earlier) } : {}), ...(count(log?.earlierGroups) ? { earlierGroups: count(log.earlierGroups) } : {}), ...(stage ? { earlierStage: stage } : {}), ...(Object.keys(twice).length ? { twice } : {}) };
+};
 const normalizeLogRow = (raw, columns) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
@@ -500,7 +506,11 @@ const uniqueBy = (records, key) => {
 
 export const emptyHousehold = () => normalizeHousehold({});
 
-export const normalizeHousehold = (raw) => {
+// One already in shape is known again (`inShape`), so that what only reads it needn't shape it once more for every woman there is.
+const shaped = new WeakSet();
+export const normalizeHousehold = (raw) => { const h = shapeHousehold(raw); shaped.add(h); return h; };
+const inShape = (household) => (household && typeof household === "object" && shaped.has(household) ? household : normalizeHousehold(household));
+const shapeHousehold = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const columns = normalizeColumns(source.log?.columns);
   const rows = [];
@@ -549,7 +559,7 @@ export const normalizeHousehold = (raw) => {
     ...(expecting.length ? { expecting } : {}),
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
     lovers,
-    log: { columns, rows, nights, ...(count(source.log?.earlier) ? { earlier: count(source.log.earlier) } : {}) },
+    log: { columns, rows, nights, ...putAwayOf(source.log, columns) },
     cults,
     // What his three forms keep of his women (threeFormsRecords.js).
     forms: normalizeForms(source.forms),
@@ -614,8 +624,8 @@ const resolvedFields = (h, kind, fields) => {
   return next;
 };
 // A person renamed (a Bride's, girlfriend's, lover's or contact's newName) is renamed on every record of hers, so her
-// lover record and her line of the log follow her (review, 2026-12-10). A list that already has the new name keeps
-// its own record of it.
+// lover record and her line of the log follow her (review, 2026-12-10). Where a list has the new name
+// already, the two are one: its own record of it, with what only the other said.
 // (Her line of the log joins the one that has the new name already: her nights are all under it.)
 const rowsMoved = (rows, from, name) => {
   const mine = rows.find((row) => same(row.name, from)), there = rows.find((row) => same(row.name, name));
@@ -625,10 +635,21 @@ const rowsMoved = (rows, from, name) => {
   const earlier = (there.earlier || 0) + (mine.earlier || 0);
   return rows.filter((row) => row !== mine).map((row) => (row === there ? { ...row, times: row.times + mine.times, counts, lastNight: [row.lastNight, mine.lastNight].sort().at(-1), ...(earlier ? { earlier } : {}) } : row));
 };
+const filled = (kept, other) => Object.fromEntries([...Object.entries(other), ...Object.entries(kept).filter(([key, value]) => (value !== "" && value !== null && value !== undefined && value !== false && !(Array.isArray(value) && !value.length)) || !(key in other))]);
 const renamedEverywhere = (h, from, to) => {
   const name = oneLine(to, 80);
   if (!name || !from || same(from, name)) return h;
-  const move = (records, key = "name", unique = true) => (unique && records.some((r) => same(r[key], name)) ? records : records.map((r) => (same(r[key], from) ? { ...r, [key]: name } : r)));
+  const move = (records, key = "name", unique = true) => {
+    const there = unique && records.find((r) => same(r[key], name)), mine = there && records.find((r) => same(r[key], from));
+    if (!there) return records.map((r) => (same(r[key], from) ? { ...r, [key]: name } : r));
+    if (!mine) return records;
+    const first = [there.firstNight, mine.firstNight].filter(Boolean).sort()[0];
+    return records.filter((r) => r !== mine).map((r) => (r === there ? { ...filled(there, mine), ...(first ? { firstNight: first } : {}) } : r));
+  };
+  // (A scene that had her under both names is one night of hers, and what it filed twice is taken off.)
+  const twice = h.log.nights.filter((night) => night.sceneId && same(night.name, from) && h.log.nights.some((other) => other.sceneId === night.sceneId && same(other.name, name)));
+  h = twice.length ? { ...h, log: { ...h.log, nights: h.log.nights.filter((night) => !twice.includes(night)), rows: twice.reduce((rows, night) => rowsLess(rows, night, actsOfNight(h, night)), h.log.rows) } } : h;
+  const alone = (others, who) => [...new Map(others.map((other) => (same(other, from) ? name : other)).filter((other) => !same(other, who)).map((other) => [foldName(other), other])).values()];
   const family = records => records.map(row => row.care ? {...row,care:{...row.care,informed:move(row.care.informed)}} : row);
   return {
     ...h,
@@ -644,7 +665,10 @@ const renamedEverywhere = (h, from, to) => {
     log: {
       ...h.log,
       rows: rowsMoved(h.log.rows, from, name),
-      nights: h.log.nights.map((night) => ({ ...night, ...(same(night.name, from) ? { name } : {}), ...(night.with?.length ? { with: night.with.map((other) => (same(other, from) ? name : other)) } : {}) })),
+      nights: h.log.nights.map((night) => {
+        const who = same(night.name, from) ? name : night.name, { with: others, ...rest } = night, left = others?.length ? alone(others, who) : [];
+        return { ...rest, name: who, ...(left.length ? { with: left } : {}) };
+      }),
     },
   };
 };
@@ -668,37 +692,64 @@ export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => ti
 //
 // Every page that says how many goes by these (his book, the log, her page, the ledgers, the Bedroom), so that they all say the same.
 //
-// The nights he has had, each once, in the order they were filed: [{ date, names, rows: [her night in the log], sceneId }]. A night with several
-// is one: a scene by its id, a standing arrangement's by the arrangement and its day, any other by its day, its place and who was there. The same
-// women there again the same day is another, as each of them then has two.
-const nightsKept = new WeakMap();
-export const nightsOf = (household) => nightsIn(normalizeHousehold(household));
-const nightsIn = (h) => {
-  const kept = nightsKept.get(h.log.nights);
-  if (kept) return kept;
-  const nights = new Map(), turns = new Map();
-  for (const night of h.log.nights) {
-    const who = foldName(night.name), standing = night.arrangement && night.arrangement !== FROM_SKIP && !night.report;
-    const base = night.sceneId ? `scene|${night.sceneId}` : standing ? `standing|${night.arrangement}|${night.date}`
-      : night.with?.length ? `with|${night.date}|${foldName(String(night.report || "").split(" | ")[0])}|${[who, ...night.with.map(foldName)].sort().join("+")}` : `alone|${who}|${night.date}`;
-    const turn = turns.get(`${base}|${who}`) || 0, key = `${base}|${turn}`;
-    turns.set(`${base}|${who}`, turn + 1);
-    const at = nights.get(key) || { date: night.date, names: [], rows: [], ...(night.sceneId ? { sceneId: night.sceneId } : {}) };
-    at.rows.push(night);
-    for (const name of [night.name, ...(night.with || [])]) if (!at.names.some((other) => same(other, name))) at.names.push(name);
-    nights.set(key, at);
-  }
-  const all = [...nights.values()];
-  nightsKept.set(h.log.nights, all);
-  return all;
+// Whoever a night's `with` names is one of his women where the records have her as that, or know her and nothing in them says she isn't grown. (It is
+// written by the AI: "her sister", or nobody at all, is a word there and not a woman.)
+const grownIn = (h, name) => {
+  const hers = (rows) => rows.find((row) => same(row.name, name)) || null;
+  return adultOnRecord(h, { name, bride: hers(h.brides), girlfriend: hers(h.girlfriends), lover: hers(h.lovers), contact: hers(h.contacts), profile: hers(h.profiles), cults: cultsOf(h, name) });
 };
-// How many they are, with an arrangement's nights of months ago, counted and no longer listed (tidyLife.js). (A row's `times` is another sum: a night can
-// be more than one, and he can type it.)
-export const nightsCount = (household) => { const h = normalizeHousehold(household); return nightsIn(h).length + (h.log.earlier || 0); };
-// Every woman he has had, by name: on his log or his list of lovers, there on a night with another, or carrying or raising a child of his.
+const womanIn = (h) => {
+  const his = new Set([...h.log.rows, ...h.lovers].map((row) => foldName(row.name))), known = new Set(peopleIn(h).map(foldName)), kept = new Map();
+  return (name) => {
+    const key = foldName(name);
+    if (!kept.has(key)) kept.set(key, his.has(key) || (known.has(key) && grownIn(h, name)));
+    return kept.get(key);
+  };
+};
+// The nights he has had, each once, in the order they were filed: [{ date, names, rows: [her night in the log], sceneId }]. A night with several
+// is one: a scene by its id, a standing arrangement's by the arrangement and its day. Any other is one with whatever else of that day names the same
+// night: her line names one of them, or theirs names her, where neither says another place, and nobody has two lines in it. One who has a line of her
+// own that day is counted by it, and by another's word of her only where she has none (a log from before her line was filed too).
+const nightsKept = new WeakMap();
+export const nightsOf = (household) => nightsIn(inShape(household));
+const nightsIn = (h) => {
+  if (nightsKept.has(h)) return nightsKept.get(h);
+  const all = [], byKey = new Map(), byDay = new Map(), own = new Set(), told = [], place = (row) => foldName(String(row.report || "").split(" | ")[0]);
+  const begin = (row, at) => { const night = { date: row.date, names: [], rows: [row], at, ...(row.sceneId ? { sceneId: row.sceneId } : {}) }; all.push(night); return night; };
+  h.log.nights.forEach((row, at) => {
+    own.add(`${row.date}|${foldName(row.name)}`);
+    const key = row.sceneId ? `scene|${row.sceneId}` : row.arrangement && row.arrangement !== FROM_SKIP && !row.report ? `standing|${row.arrangement}|${row.date}` : "";
+    if (!key) told.push([row, at]);
+    else if (byKey.has(key)) byKey.get(key).rows.push(row);
+    else byKey.set(key, begin(row, at));
+  });
+  // (Those that name another first: a line that names nobody finds the night it is of among them.)
+  for (const [row, at] of [...told.filter(([row]) => row.with?.length), ...told.filter(([row]) => !row.with?.length)]) {
+    const day = byDay.get(row.date) || [], where = place(row), named = (night) => Boolean(row.with?.some((other) => night.rows.some((one) => same(one.name, other)))), names = (night) => night.rows.some((one) => one.with?.some((other) => same(other, row.name)));
+    const free = day.filter((night) => !night.rows.some((one) => same(one.name, row.name) || (where && place(one) && place(one) !== where)));
+    const its = free.find((night) => named(night) && names(night)) || free.find(named) || (row.with?.length ? null : free.find(names));
+    if (its) { its.rows.push(row); its.at = Math.min(its.at, at); } else byDay.set(row.date, [...day, begin(row, at)]);
+  }
+  const woman = womanIn(h);
+  for (const night of all) {
+    const names = new Map(night.rows.map((row) => [foldName(row.name), row.name]));
+    for (const other of night.rows.flatMap((row) => row.with || [])) if (!names.has(foldName(other)) && !own.has(`${night.date}|${foldName(other)}`) && woman(other)) names.set(foldName(other), other);
+    night.names = [...names.values()];
+  }
+  const nights = all.sort((a, b) => a.at - b.at).map(({ at: _at, ...night }) => night);
+  nightsKept.set(h, nights);
+  return nights;
+};
+// How many they are, and how many with more than one, with those counted and no longer listed. (A row's `times` is another sum: a night can be more
+// than one, and he can type it.)
+export const nightsCount = (household) => { const h = inShape(household); return nightsIn(h).length + (h.log.earlier || 0); };
+export const groupsCount = (household) => { const h = inShape(household); return nightsIn(h).filter((night) => night.names.length > 1).length + (h.log.earlierGroups || 0); };
+// Every woman he has had, by name: with a night on his log, a first night on her record, or carrying or raising a child of his. (One on his list of
+// lovers with none of these isn't yet.)
 export const womenHad = (household) => {
-  const h = normalizeHousehold(household);
-  const names = [...h.log.rows.map((row) => row.name), ...h.lovers.map((lover) => lover.name), ...h.log.nights.flatMap((night) => [night.name, ...(night.with || [])]), ...h.pregnancies.map((one) => one.mother), ...h.children.map((child) => child.mother)];
+  const h = inShape(household);
+  const names = [...h.log.rows.filter((row) => row.times || row.earlier).map((row) => row.name), ...nightsIn(h).flatMap((night) => night.names), ...h.lovers.filter((lover) => lover.firstNight).map((lover) => lover.name),
+    ...[...new Set([...h.pregnancies, ...h.children].map((one) => one.mother).filter(Boolean))].filter((name) => grownIn(h, name))];
   return [...new Map(names.filter(Boolean).map((name) => [foldName(name), name])).values()];
 };
 // What a night counted for her: by its report, the arrangement it was of, or as it was filed.
@@ -707,29 +758,59 @@ const actsOfNight = (h, night) => {
   const read = actsFrom(said);
   return said ? Object.fromEntries(Object.entries(read.__labels).map(([key, label]) => [label.toLowerCase().replace(/^count /, ""), Number(read[key]) || 0])) : night.counts || {};
 };
+// Her line of the log without one of her nights, and what it had brought: gone with her last one.
+const rowsLess = (rows, night, brought) => rows.flatMap((row) => {
+  if (!same(row.name, night.name)) return [row];
+  const times = Math.max(0, row.times - (night.times || 1)), counts = Object.fromEntries(Object.entries(row.counts).map(([column, value]) => [column, Math.max(0, value - (brought[column] || 0))]).filter(([, value]) => value));
+  return times || row.earlier ? [{ ...row, times, counts }] : [];
+});
 // { column: how many } over them all. What was done on a night with several is in each of their rows whole (scene.js sceneNightReport files the
 // night's acts with every woman there), and is counted here once; her own peaks are hers alone.
 export const HER_OWN = "orgasm";
-export const actTotals = (household) => {
-  const h = normalizeHousehold(household), totals = {};
-  for (const row of h.log.rows) for (const [column, value] of Object.entries(row.counts)) totals[column] = (totals[column] || 0) + value;
-  for (const { rows, sceneId } of nightsIn(h)) {
-    if (rows.length < 2 || !(sceneId || (rows[0].report && rows.every((night) => night.report === rows[0].report)))) continue;
-    const acts = rows.map((night) => actsOfNight(h, night));
+const twiceIn = (h) => {
+  const shared = nightsIn(h).filter(({ rows, sceneId }) => rows.length > 1 && (sceneId || (rows[0].report && rows.every((night) => night.report === rows[0].report)))), twice = {};
+  if (!shared.length) return twice;
+  // (He can type a line of the log lower than her nights come to: what is no longer on it is on it no second time either.)
+  const together = new Set(shared.flatMap(({ rows }) => rows)), left = new Map(h.log.rows.map((row) => [foldName(row.name), { ...row.counts }]));
+  for (const night of h.log.nights) if (!together.has(night)) {
+    const hers = left.get(foldName(night.name));
+    if (hers) for (const [column, value] of Object.entries(actsOfNight(h, night))) hers[column] = Math.max(0, (hers[column] || 0) - value);
+  }
+  for (const { rows } of shared) {
+    const acts = rows.map((night) => {
+      const hers = left.get(foldName(night.name)) || {};
+      return Object.fromEntries(Object.entries(actsOfNight(h, night)).map(([column, value]) => { const kept = Math.min(value, hers[column] || 0); hers[column] = (hers[column] || 0) - kept; return [column, kept]; }));
+    });
     for (const column of new Set(acts.flatMap(Object.keys))) {
-      if (column === HER_OWN || !totals[column]) continue;
-      const counts = acts.map((one) => one[column] || 0);
-      totals[column] = Math.max(Math.max(...counts), totals[column] - (counts.reduce((sum, value) => sum + value, 0) - Math.max(...counts)));
+      const counts = acts.map((one) => one[column] || 0), over = counts.reduce((sum, value) => sum + value, 0) - Math.max(...counts);
+      if (column !== HER_OWN && over) twice[column] = (twice[column] || 0) + over;
     }
   }
+  return twice;
+};
+export const actTotals = (household) => {
+  const h = inShape(household), totals = {}, twice = twiceIn(h);
+  for (const row of h.log.rows) for (const [column, value] of Object.entries(row.counts)) totals[column] = (totals[column] || 0) + value;
+  for (const column of Object.keys(totals)) totals[column] = Math.max(0, totals[column] - (twice[column] || 0) - (h.log.twice?.[column] || 0));
   return totals;
 };
+// The log without some of its nights, and every sum of it as it was: how many there were, how many with more than one, how many of each woman's, what was
+// done on them that stands in two lines, and what his stage goes by. For the arranged ones of months ago (tidyLife.js) and the oldest past what is kept.
+export const withNightsPutAway = (household, away) => {
+  const h = inShape(household), gone = new Set(h.log.nights.filter(away));
+  if (!gone.size) return h;
+  const next = { ...h, log: { ...h.log, nights: h.log.nights.filter((night) => !gone.has(night)) } }, was = nightsIn(h), now = nightsIn(next);
+  const hers = (nights) => { const by = new Map(); for (const night of nights) for (const name of night.names) by.set(foldName(name), (by.get(foldName(name)) || 0) + 1); return by; }, before = hers(was), after = hers(now);
+  const nights = was.length - now.length, stage = stageKeys(h.log.nights).size - stageKeys(next.log.nights).size - nights, twice = twiceIn(h), left = twiceIn(next), groups = (all) => all.filter((night) => night.names.length > 1).length;
+  return normalizeHousehold({ ...next, log: { ...next.log, earlier: (h.log.earlier || 0) + nights, earlierGroups: (h.log.earlierGroups || 0) + groups(was) - groups(now), earlierStage: (h.log.earlierStage || 0) + stage,
+    twice: Object.fromEntries([...new Set([...Object.keys(twice), ...Object.keys(h.log.twice || {})])].map((column) => [column, (h.log.twice?.[column] || 0) + (twice[column] || 0) - (left[column] || 0)])),
+    rows: h.log.rows.map((row) => { const key = foldName(row.name), more = (before.get(key) || 0) - (after.get(key) || 0); return more > 0 ? { ...row, earlier: (row.earlier || 0) + more } : row; }) } });
+};
 // What his stage goes by where it goes by nights or scenes, as it has always been counted, so that no stage he has reached is taken back.
+const stageKeys = (nights) => new Set(nights.map((night) => (night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`)));
 const stageNights = (household, { scenes = false } = {}) => {
-  const seen = new Set();
   // Played scenes only: never a night a standing arrangement logged.
-  for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
-  return seen.size + (scenes ? 0 : household.log.earlier || 0);
+  return stageKeys(scenes ? household.log.nights.filter((night) => !night.arrangement) : household.log.nights).size + (scenes ? 0 : (household.log.earlier || 0) + (household.log.earlierStage || 0));
 };
 // Played scenes by partner: each woman of a night counts 1 the first time and `samePartner` (½ in Fate) every time
 // after, so new partners raise his stage faster than the same one again. In the order they were played; a night is
@@ -780,7 +861,7 @@ const actLabel = (h, column) => h.bedroom.practices.find((practice) => foldName(
 // The Bedroom tab's summary: nights, different partners, the stage, and what is done most (the log's column with the
 // highest total), with its total. Counts only: the game's own records, nothing the AI writes.
 export const bedroomSummary = (household) => {
-  const h = normalizeHousehold(household);
+  const h = inShape(household);
   const top = Object.entries(actTotals(h)).filter(([column, total]) => column !== HER_OWN && total > 0).sort((a, b) => b[1] - a[1])[0] || null;
   return { nights: nightsCount(h), times: totalTimes(h), partners: statCounts(h).partners, stage: stageIn(h), mostOften: top ? { name: actLabel(h, top[0]), count: top[1] } : null };
 };
@@ -789,11 +870,11 @@ export const bedroomSummary = (household) => {
 // { nights, first, last, regular, acts: [{ name, count }] (most first), recent: [{ date, with }] (newest first, 5) }.
 // Null where the log has nothing of her.
 export const togetherWith = (household, name) => {
-  const h = normalizeHousehold(household);
+  const h = inShape(household);
   const is = (other) => same(other, name);
   const nights = nightsIn(h).filter((night) => night.names.some(is));
   const row = h.log.rows.find((entry) => is(entry.name)) || null;
-  if (!nights.length && !row) return null;
+  if (!nights.length && !row?.times && !row?.earlier) return null;
   const dates = nights.map((night) => night.date).filter(Boolean).sort();
   const lover = h.lovers.find((entry) => is(entry.name));
   const regular = h.arrangements.find((entry) => entry.active !== false && arrangementPeople(h, entry).some(is));
@@ -1094,18 +1175,18 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
       const day = fields.date ? when(fields.date) : "";
       const gone = day ? h.log.nights.findLast((night) => night.date === day && same(night.name, name)) : null;
       if (!gone) return { household: h, notes };
-      const left = h.log.nights.filter((night) => night !== gone);
-      const again = left.some((night) => night.date === day && same(night.name, name));
-      // (The others of a group's night no longer had her in it.)
-      const nights = again ? left : left.map((night) => (night.date === day && night.with?.some((other) => same(other, name)) ? { ...night, with: night.with.filter((other) => !same(other, name)) } : night));
-      const brought = actsOfNight(h, gone);
-      const row = h.log.rows.find((entry) => same(entry.name, name));
-      const times = Math.max(0, (row?.times || 0) - (gone.times || 1));
-      const counts = Object.fromEntries(Object.entries(row?.counts || {}).map(([column, value]) => [column, Math.max(0, value - (brought[column] || 0))]).filter(([, value]) => value));
-      const rows = h.log.rows.flatMap((entry) => (entry !== row ? [entry] : times || row.earlier ? [{ ...row, times, counts, lastNight: nights.filter((night) => same(night.name, name)).map((night) => night.date).sort().at(-1) || "" }] : []));
-      // One who was on his list of lovers for that night alone comes off it with it.
-      const only = !times && !row?.earlier;
-      const lovers = h.lovers.filter((lover) => !(only && same(lover.name, name) && lover.firstNight === day && !lover.bride && !lover.cheatingOn && !lover.notes));
+      // (One another woman was only on by this line goes with it. The others of a group's night no longer had her in it.)
+      const night = nightsIn(h).find((one) => one.rows.includes(gone)), others = (night?.rows || []).filter((one) => one !== gone), along = !gone.shared && others.length && others.every((one) => one.shared) ? others : [];
+      const out = [gone, ...along], left = h.log.nights.filter((one) => !out.includes(one)), again = left.some((one) => one.date === day && same(one.name, name));
+      const without = (one) => { const { with: said, ...rest } = one, kept = (said || []).filter((other) => !same(other, name)); return { ...rest, ...(kept.length ? { with: kept } : {}) }; };
+      const nights = left.map((one) => (one.with?.some((other) => same(other, name)) && (others.includes(one) || (!again && one.date === day)) ? without(one) : one));
+      const rows = out.reduce((all, one) => rowsLess(all, one, actsOfNight(h, one)), h.log.rows).map((row) => (out.some((one) => same(one.name, row.name)) ? { ...row, lastNight: nights.filter((one) => same(one.name, row.name)).map((one) => one.date).sort().at(-1) || "" } : row));
+      // Her first night was that one: it is the next she had now. One who was on his list of lovers for it alone comes off it with it.
+      const lovers = h.lovers.flatMap((lover) => {
+        if (lover.firstNight !== day || !out.some((one) => same(one.name, lover.name))) return [lover];
+        const next = nights.filter((one) => same(one.name, lover.name)).map((one) => one.date).filter(Boolean).sort()[0] || "";
+        return next || rows.some((row) => same(row.name, lover.name)) || lover.bride || lover.cheatingOn || lover.notes ? [{ ...lover, firstNight: next }] : [];
+      });
       return { household: { ...h, lovers, log: { ...h.log, nights, rows } }, notes: [`the night of ${day} with ${name} taken out`] };
     }
     const at = fields.date ? when(fields.date) || date : date;
@@ -1157,13 +1238,19 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = stageIn(h).tier;
-    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(sceneId ? { sceneId } : {}), ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}), ...nightExtras({ times: count(fields.times), counts: mine === "other" ? Object.fromEntries(counted) : {}, shared: Boolean(fields.__shared) }) }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(sceneId ? { sceneId } : {}), ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}), ...nightExtras({ times: count(fields.times), counts: mine === "other" ? Object.fromEntries(counted) : {}, shared: Boolean(fields.__shared) }) }] } };
     const tierNow = stageIn(next).tier;
-    return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
+    return { household: next.log.nights.length >= HOUSEHOLD_MOST.nights ? keptNights(next) : next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
   return { household: h, notes };
 };
 
+// Past the most that are kept, the arranged ones go first and then the oldest, two hundred at a time.
+const keptNights = (household) => {
+  const h = inShape(household), arranged = h.log.nights.filter((night) => night.arrangement && !night.report), away = new Set((arranged.length >= PUT_AWAY ? arranged : h.log.nights).slice(0, PUT_AWAY));
+  return withNightsPutAway(h, (night) => away.has(night));
+};
+const PUT_AWAY = 200;
 // A band as the Bedroom names it ("virgin" is its "Virgin"), or as written where it names none.
 const bandOn = (h, band) => bandsOf(h.bedroom).find((known) => foldName(known) === foldName(band)) || oneLine(band, 40);
 // The women of a night who were in the first band moved up one, now he has slept with them.
@@ -1180,6 +1267,14 @@ const bandUpAfterNight = (h, names) => {
 // one is not filed, and a night with others is theirs alone. The name is read first as the records know people, so "Sara" is still Sara
 // Lindgren where a robot is called Sara. A child or a cult may have the name.
 const OF_A_PERSON = new Set(["bride", "girlfriend", "lover", "contact", "profile", "sister", "member", "spoke", "night", "suspicion", "arrangement", "pregnancy"]);
+// (`young`: nor a night, a lover or an arrangement of somebody the world's own records say is under 18.)
+const NOT_YOUNG = new Set(["night", "lover", "arrangement"]);
+const withoutYoung = (h, op, young) => {
+  if (!young || !op || op.op === "remove" || !NOT_YOUNG.has(op.kind) || !op.fields) return op;
+  const known = peopleIn(h), one = (name) => Boolean(oneLine(name)) && young(nameIn(known, name)), others = nightWith(op.fields.with), kept = others.filter((name) => !one(name));
+  if (one(op.fields.name) || (op.kind === "arrangement" && kept.length < others.length)) return null;
+  return kept.length === others.length ? op : { ...op, fields: { ...op.fields, with: kept } };
+};
 const withoutRobots = (h, op, robot) => {
   if (!robot || !op || op.op === "remove" || !OF_A_PERSON.has(op.kind) || !op.fields) return op;
   const known = peopleIn(h), one = (name) => Boolean(oneLine(name)) && robot(nameIn(known, name)), others = nightWith(op.fields.with), kept = others.filter((name) => !one(name));
@@ -1198,7 +1293,7 @@ export const applyOps = (household, ops, options = {}) => {
   let h = normalizeHousehold(household);
   let changed = 0;
   const notes = [];
-  for (const op of list(ops).map((one) => withoutRobots(h, one, options.robot)).flatMap((one) => (one ? [one, ...sharedBy(h, one)] : []))) {
+  for (const op of list(ops).map((one) => withoutYoung(h, withoutRobots(h, one, options.robot), options.young)).flatMap((one) => (one ? [one, ...sharedBy(h, one)] : []))) {
     if (!op || !RECORD_KINDS.has(op.kind)) continue;
     const before = JSON.stringify(h);
     const done = applyOne(h, op, options);
@@ -1564,7 +1659,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 
 // The records with a reply's [HOUSEHOLD] lines (and, with `reports`, its night and household reports) filed:
 // { household, changed, notes, reply (without the lines) }.
-export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], robot = null } = {}) => {
+export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], robot = null, young = null } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
   const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...(reports ? readProfileCards(reply) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
@@ -1575,7 +1670,7 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
         (fields.date && fields.date !== date)) return [];
     return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
   });
-  const done = applyOps(h, trustedOps, { date, cult, robot });
+  const done = applyOps(h, trustedOps, { date, cult, robot, young });
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 

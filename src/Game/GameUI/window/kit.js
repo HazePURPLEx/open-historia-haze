@@ -2,6 +2,10 @@
 // The look of window.css for the forms and lists that were written with a look of their own, each its own copy of the same six
 // (household.jsx, cults.jsx, affairsTab.jsx, circleForm.jsx). Never a gradient, never purple. (`--tap`: how tall a thing to press is,
 // window.css: taller on a phone.)
+import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+
+// A day as he reads it, "5 May 2016", never "2016-05-05"; anything else as it is.
+export const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || String(date ?? "");
 export const soft = { color: "#bfc5cb", fontSize: "0.88rem", lineHeight: 1.5 };
 export const faint = { color: "rgba(244,241,234,0.6)" };
 export const field = {

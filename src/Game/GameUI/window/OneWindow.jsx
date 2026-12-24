@@ -9,6 +9,9 @@ import { useWayBack } from "./trail.js";
 import "../politics/politics.css";
 import "./window.css";
 
+// i18n-ignore: what he writes in, of what can stand on a page by itself (not a search, a tick or a choice).
+const WRITTEN = "textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=file], [type=color])";
+
 // `tabs`: [[key, name]], none for a window of one page; `beside`: what stands beside its name (the countries, on Power). `page`: a new page
 // has another, so that it begins at its top. `spot`: where he is in it, { screen, … }, for coming
 // back (trail.js); `said`: what a Back to it says, its name where nothing else is given. `up`, { said, go }: from a
@@ -18,15 +21,22 @@ export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = n
   // (Before it is first painted, or it is seen without its look for a moment.)
   useLayoutEffect(() => { ensureScreenStyles(); }, []);
   // (Nor what he has begun to fill in on any form in it, till it is sent or gone.)
-  const writing = useRef(null);
-  useEscape(() => { if (!hold && !writing.current?.isConnected) onClose(); });
+  // A field that is on no form, an amount to pay himself, holds the first Escape alone: nothing tells the window when that one is done with.
+  const writing = useRef(null), begun = useRef(null);
+  useEscape(() => {
+    const field = begun.current;
+    begun.current = null;
+    if (!hold && !writing.current?.isConnected && !(field?.isConnected && field.value)) onClose();
+  });
   const came = useWayBack(spot && { ...spot, said }), back = came || (up && { go: up.go, said: up.said });
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // i18n-ignore: the window's classes.
   const look = `ohc-screen oh-win ${className}`.trim();
-  return <section className={look} role="dialog" aria-label={name} onInput={(event) => { writing.current = event.target.closest?.("form") || writing.current; }} onSubmit={() => { writing.current = null; }}>
+  return <section className={look} role="dialog" aria-label={name} 
+    onInput={({ target }) => { const form = target.closest?.("form"); if (form) writing.current = form; else if (target.matches?.(WRITTEN)) begun.current = target; }}
+    onClickCapture={({ target }) => { if (target.closest?.("button")) begun.current = null; }} onSubmit={() => { writing.current = null; }}>
     <header className="ohc-header">
       {back && <button type="button" className="oh-win-back" aria-label="Back" onClick={back.go}><span aria-hidden="true">‹ </span><span data-no-translate>{back.said}</span></button>}
       <h2>{name}</h2>
