@@ -720,3 +720,10 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Found by:** Claude C, 24 Dec, reading the history job.
 - **What happens:** Everyone in the world reads the history. The AI was told to keep his private life out of it only when a skip carried that job. Asked on its own after a skip, as in his game, it got his closed chats and Actions without that rule. No leak was seen; his save wasn't looked at.
 - **What it should do:** Always be told. What is private has a paragraph of its own.
+
+### B-96 · P1 · The Advisor telling a night again adds a second one, and the counts of a night don't agree
+
+- **How:** end a scene with her, then get a reply from the Advisor with a report of that day: her page, the log and Dick's book go up by one. Or let him write the line first and play the scene after. A night with "times: 3" is told to the AI as three nights. "Play the rest of the night" tells of an end that is never counted.
+- **Should:** one night is one, on every page and in what the AI is told.
+- **Why:** `fix/night-counts` put it right on 24 December and was never joined.
+- **State:** the records' half fixed on `fix/hunt-b` (`nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
