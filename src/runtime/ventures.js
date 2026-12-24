@@ -1746,7 +1746,8 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
     work ? `he planned ${work} session${work === 1 ? "" : "s"} ${owner === "other" ? "helping with" : "of work on"} it this period` : "",
     venture.auto ? `run by ${manager || "its manager"}: the game ships its updates, staffs it and markets it every skip` : "",
     // (By how much is told once, exactly, at the end: skipVenturesReminder. Two figures let the story take its pick.)
-    days && Math.round(grows) ? `the game ${grows > 0 ? "grows" : "shrinks"} it by itself this period, to the figure under Ventures' Numbers` : "",
+    // (Nor of one that stands still: a full cafe five years running "grows this period", by one of its 776.)
+    days && Math.round(grows) && Math.abs(grows) >= (venture.audience >= 100 ? venture.audience / 100 : 0) ? `the game ${grows > 0 ? "grows" : "shrinks"} it by itself this period, to the figure under Ventures' Numbers` : "",
     abroadSaid(venture, all, owners),
   ].filter(Boolean);
   return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? `, ${venture.platform}` : ""}; ${whose}): ${parts.join("; ")}`;

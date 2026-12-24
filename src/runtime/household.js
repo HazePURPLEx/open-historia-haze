@@ -158,10 +158,13 @@ const pastDate = (value, ref) => parseLooseDate(value, ref, { direction: "past" 
 
 // --- The records ------------------------------------------------------------------------
 
+// One of his records whose card says she has died (withPartings below): marked on the record itself, as nothing here sees the cards.
+const diedOn = (raw) => (raw?.died === true ? { died: true } : {});
+const living = (record) => !record.died;
 const normalizeBride = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300) };
+  return { id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300), ...diedOn(raw) };
 };
 // A girlfriend: a woman he is with, not (yet) wed ("in the other tab with brides can you also add girlfriends",
 // HazePURPLEx, 2026-12-10). On the Roster beside the Brides; she leaves it the day she becomes his Bride.
@@ -182,6 +185,7 @@ const normalizeGirlfriend = (raw) => {
       ...(Number.isFinite(suspicion) && suspicion > 0 ? { suspicion: Math.min(100, suspicion) } : {}),
     } : {}),
     ...(dateOf(raw.foundOut) ? { foundOut: dateOf(raw.foundOut), ...(oneLine(raw.foundBy, 200) ? { foundBy: oneLine(raw.foundBy, 200) } : {}) } : {}),
+    ...diedOn(raw),
   };
 };
 // An affair, kept on her lover record ("an in-depth system instead of just cheated", HazePURPLEx, 2026-12-12): how it
@@ -230,6 +234,7 @@ const normalizeLover = (raw) => {
   const reach = reachOf(raw.reach);
   return {
     id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), firstNight: dateOf(raw.firstNight), cheatingOn: oneLine(raw.cheatingOn, 120), bride: raw.bride === true, rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300),
+    ...diedOn(raw),
     status: affairStatusOf(raw.status) || "ongoing",
     stages: list(raw.stages).map(normalizeStage).filter(Boolean).slice(-40),
     voice: choiceOf(raw.voice, AFFAIR_VOICES),
@@ -285,7 +290,7 @@ const normalizeMember = (raw) => {
   if (!name) return null;
   return { id: oneLine(raw.id, 60), name, rank: oneLine(raw.rank, 30), joined: dateOf(raw.joined ?? raw.bloomed), notes: oneLine(raw.notes, 300),
     // How devoted she is (devotion.js), and whether she has turned on it.
-    devotion: devotionOf(raw.devotion), ...(raw.betrayed === true || yes(raw.betrayed) ? { betrayed: true } : {}) };
+    devotion: devotionOf(raw.devotion), ...(raw.betrayed === true || yes(raw.betrayed) ? { betrayed: true } : {}), ...diedOn(raw) };
 };
 const withFollowers = (raw) => { const followers = normalizeFollowers(raw?.followers); return followers ? { followers } : {}; };
 const normalizeCult = (raw) => {
@@ -2033,15 +2038,58 @@ const arrangementPeopleIn = (h, arrangement) => {
   }
   return [...new Map(names.map((name) => [foldName(name), name])).values()];
 };
+// Whoever of his records has died, by name.
+const goneIn = (h) => new Set([...h.brides, ...h.girlfriends, ...h.lovers, ...h.cults.flatMap((cult) => cult.members)].filter((record) => record.died).map((record) => foldName(record.name)));
+// What a death or a parting ends, as the cards tell it (people.js settleAges): `parted`: [{ name, died: true }] for the dead and
+// [{ name, since }] for whoever is his ex, and the day. The dead are marked on every record they are on, so nobody counts them, spends
+// a night with them or speaks of them as there. A standing arrangement with one who has died, or from before she left him, stops; and an
+// affair still "ongoing" is over, unless they have spent a night together since. The same object where nothing changed. (In a life
+// played to 2020 a girlfriend who left in February came round every Friday till the end, and a lover's nights went on after her death.)
+export const withPartings = (household, parted = [], { date = "" } = {}) => {
+  const h = normalizeHousehold(household);
+  const dead = new Set(list(parted).filter((one) => one.died).map((one) => foldName(one.name)));
+  const left = new Map(list(parted).filter((one) => !one.died && isGameDate(one.since)).map((one) => [foldName(one.name), one.since]));
+  let changed = false;
+  const mark = (records) => records.map((record) => {
+    if (dead.has(foldName(record.name)) === (record.died === true)) return record;
+    changed = true;
+    const { died: _died, ...rest } = record;
+    return dead.has(foldName(record.name)) ? { ...rest, died: true } : rest;
+  });
+  let next = { ...h, brides: mark(h.brides), girlfriends: mark(h.girlfriends), lovers: mark(h.lovers), cults: h.cults.map((cult) => ({ ...cult, members: mark(cult.members) })) };
+  if (dead.size || left.size) {
+    next.arrangements = h.arrangements.map((arrangement) => {
+      if (!arrangement.active) return arrangement;
+      const people = arrangementPeopleIn(h, arrangement).map(foldName);
+      const over = (key) => dead.has(key) || (left.has(key) && (!arrangement.from || diffGameDays(arrangement.from, left.get(key)) > 0));
+      if (!people.length || !people.every(over)) return arrangement;
+      changed = true;
+      return { ...arrangement, active: false };
+    });
+    const made = new Set(h.arrangements.map((arrangement) => arrangement.id));
+    for (const lover of h.lovers) {
+      const key = foldName(lover.name), since = left.get(key);
+      if (!["ongoing", "paused"].includes(lover.status) || !(dead.has(key) || since)) continue;
+      const again = !dead.has(key) && (h.log.nights.some((night) => same(night.name, lover.name) && !made.has(night.arrangement) && diffGameDays(since, night.date) > 0)
+        || lover.stages.some((stage) => stage.date && diffGameDays(since, stage.date) > 0));
+      if (again) continue;
+      changed = true;
+      next = withAffairStatusIn(next, lover.id, "ended", { date: dead.has(key) ? date : since, why: dead.has(key) ? "she died" : "they parted" });
+    }
+  }
+  return changed ? normalizeHousehold(next) : household;
+};
 // The records after a period from `from` to `to`: each active arrangement's nights logged, one a woman a day (a
 // night already logged that day is not logged again). { household, nights: [{ name, date }] }.
 // Days in `skip` (a Set of dates: the days the schedule has him away, runtime/schedule.js awayDays) are not logged.
 export const settleArrangements = (household, from, to, { skip = null } = {}) => {
   let h = normalizeHousehold(household);
+  // (Never one of them who has died.)
+  const gone = goneIn(h);
   const nights = [];
   for (const arrangement of h.arrangements) {
     if (!arrangement.active) continue;
-    const people = arrangementPeopleIn(h, arrangement);
+    const people = arrangementPeopleIn(h, arrangement).filter((name) => !gone.has(foldName(name)));
     if (!people.length) continue;
     const acts = actsFrom(arrangement.acts);
     for (const date of occasionsOf(arrangement, from, to)) {
@@ -2153,7 +2201,7 @@ export const SECRET_GIRLFRIEND_RULE = "A SECRET girlfriend is never public: no e
 export const SKIP_HOUSEHOLD_MOST = 3000;
 const SKIP_ROOM = 21, ADVISOR_ROOM = 17;
 export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) => {
-  const h = normalizeHousehold(household);
+  const all = normalizeHousehold(household), h = { ...all, brides: all.brides.filter(living), girlfriends: all.girlfriends.filter(living) };
   const join = (parts) => parts.filter(Boolean).join(", ");
   const short = (text, most = 80) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
   const lines = [];
@@ -2196,7 +2244,7 @@ export const householdNews = (before, after, from, to) => {
   if (!isGameDate(from) || !isGameDate(to) || diffGameDays(from, to) <= 0) return [];
   const inPeriod = (at) => isGameDate(at) && diffGameDays(from, at) > 0 && diffGameDays(at, to) >= 0;
   const news = [];
-  for (const contact of talkingTo(h)) {
+  for (const contact of talkingTo(h).filter(living)) {
     const last = contact.lastSpoke || contact.since;
     if (!isGameDate(last)) continue;
     const quietOn = addGameDays(last, QUIET_DAYS);
@@ -2216,8 +2264,8 @@ export const householdNews = (before, after, from, to) => {
     }
     return out;
   };
-  for (const bride of h.brides) for (const mark of marks(bride.since)) news.push({ date: mark.date, text: `${mark.what} since ${bride.name} became his Bride` });
-  for (const girlfriend of h.girlfriends) for (const mark of marks(girlfriend.since)) news.push({ date: mark.date, text: `${mark.what} with ${girlfriend.name}` });
+  for (const bride of h.brides.filter(living)) for (const mark of marks(bride.since)) news.push({ date: mark.date, text: `${mark.what} since ${bride.name} became his Bride` });
+  for (const girlfriend of h.girlfriends.filter(living)) for (const mark of marks(girlfriend.since)) news.push({ date: mark.date, text: `${mark.what} with ${girlfriend.name}` });
   for (const child of h.children) {
     if (!child.secret || child.suspicion < 50) continue;
     const was = b.children.find((other) => (child.name && same(other.name, child.name)) || (same(other.mother, child.mother) && other.born === child.born));
@@ -2265,7 +2313,7 @@ export const keeperRole = (name, household) => {
 // are never on the stats).
 export const statCounts = (household) => {
   const h = normalizeHousehold(household);
-  return { brides: h.brides.length, children: h.children.filter((child) => !child.secret).length, partners: womenHad(h).length };
+  return { brides: h.brides.filter(living).length, children: h.children.filter((child) => !child.secret).length, partners: womenHad(h).length };
 };
 // The world with the player's stats following the records, where the scenario has those stats.
 export const withHouseholdStats = (world, player) => {
@@ -2469,6 +2517,7 @@ const peopleLinesOf = (known, most = 40, circle = null) => {
   const sorted = people.sort((a, b) => weight(a) - weight(b) || latest(b).localeCompare(latest(a)) || a.name.localeCompare(b.name));
   return sorted.slice(0, most).map((p) => {
     const what = [
+      [p.bride, p.girlfriend, p.lover].some((record) => record?.died) ? "DEAD" : "",
       p.bride ? "Bride" : "",
       p.girlfriend ? "girlfriend" : "",
       ...(p.cults || []).map(({ cult, member }) => `${cult.name}${member.rank ? `: ${member.rank}` : ""}`),
@@ -2545,12 +2594,12 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
   const known = persons.length;
   const line = [
     stageTextIn(h),
-    `Brides: ${h.brides.map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
-    h.girlfriends.length ? `Girlfriends: ${h.girlfriends.map((g) => `${g.name}${secretGirlfriendText(g) ? ` (${secretGirlfriendText(g)})` : ""}`).join(", ")}` : "",
+    `Brides: ${h.brides.filter(living).map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
+    h.girlfriends.some(living) ? `Girlfriends: ${h.girlfriends.filter(living).map((g) => `${g.name}${secretGirlfriendText(g) ? ` (${secretGirlfriendText(g)})` : ""}`).join(", ")}` : "",
     // The lovers he has been with lately, and how many more ("what happens when he has like 200 partners", HazePURPLEx,
     // 2026-12-11: every name in every Advisor message). Partners still counts them all (statCounts).
     (() => {
-      const lovers = h.lovers.filter((l) => !l.bride);
+      const lovers = h.lovers.filter((l) => !l.bride && living(l));
       const last = new Map(h.log.rows.map((row) => [foldName(row.name), row.lastNight]));
       const shown = latestBy(lovers, (l) => last.get(foldName(l.name)) || l.firstNight, ADVISOR_LOVERS_MOST);
       return `Lovers: ${shown.map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}${lovers.length > shown.length ? `, and ${lovers.length - shown.length} more before them (on the Lovers & Log tab)` : ""}`;
@@ -2593,7 +2642,8 @@ const bandsAndAttractionAsk = (h) => {
   if (!bands.length) return [];
   const records = [...h.brides, ...h.girlfriends, ...h.lovers, ...h.contacts, ...h.profiles];
   const ageOf = (name) => records.filter((record) => same(record.name, name)).map((record) => Number(String(record.age ?? "").match(/\d{1,3}/)?.[0])).find((age) => Number.isFinite(age) && age > 0);
-  const names = [...new Map(records.map((record) => [foldName(record.name), record.name])).values()].filter(Boolean);
+  const gone = new Set(records.filter((record) => record.died).map((record) => foldName(record.name)));
+  const names = [...new Map(records.map((record) => [foldName(record.name), record.name])).values()].filter((name) => name && !gone.has(foldName(name)));
   const missing = names.filter((name) => {
     const age = ageOf(name);
     if (age !== undefined && age < 18) return false;

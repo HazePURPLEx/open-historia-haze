@@ -89,6 +89,10 @@ test("the skip is told what the game grows each by itself this period, and to wr
   assert.match(block, /the game grows it by itself this period, to the figure under Ventures' Numbers/);
   assert.match(block, /Write an audience line only for an event that is itself about something else moving it/);
   assert.match(block, /Nothing fades for want of/);
+  // A full cafe stands still, whatever one of its regulars does.
+  const cafe = skipVenturesBlock({ ventures: [{ name: "Bean", kind: "cafe", stage: "launched", audience: 776, quality: 81, staff: 6, sites: 1 }] }, { days: 31 });
+  assert.match(cafe, /776 regulars of the 800/);
+  assert.doesNotMatch(cafe, /grows this period|grows it by itself/);
 });
 
 test("an old save's venture faded only by the old rule is back to steady and launched", () => {

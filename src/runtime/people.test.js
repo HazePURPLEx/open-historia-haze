@@ -200,3 +200,63 @@ test("where they met comes from her lover's record when no list says", () => {
   assert.equal(after.circle.people[0].met, "St Hilda's College, Oxford");
   assert.equal(after.household.contacts[0].met, "St Hilda's College, Oxford");
 });
+
+// A life played month by month to 2020 (2026-12-24): what twenty months had made of the cards.
+test("someone he spends nights with was seen on the last of them, and the dead grow no older", async () => {
+  const { circleText } = await import("./circle.js");
+  const { settleAges } = await import("./people.js");
+  const w = sync({
+    circle: normalizeCircle({ people: [{ name: "Priya Nair", group: "people", stage: "girlfriend", born: "1992-08-12", lastSeen: "2016-01-01" }, { name: "Ana Ruiz", group: "people", stage: "wife", born: "1994-05-02", lastSeen: "2016-01-01" }, { name: "Lorraine Marsh", title: "His mother", born: "1966-10-02", status: "dead" }] }),
+    household: normalizeHousehold({ brides: [{ name: "Ana Ruiz", age: "21" }], girlfriends: [{ name: "Priya Nair", age: "23" }], log: { rows: [{ name: "Priya Nair", times: 3, lastNight: "2017-07-28" }] } }),
+    phone: { threads: [] },
+  });
+  assert.equal(card(w, "Priya Nair").lastSeen, "2017-07-28");
+  const told = circleText(w.circle, { date: "2017-08-01" }).split("\n");
+  assert.match(told.find((line) => line.includes("Priya")), /age 24; .*last seen 2017-07-28/);
+  assert.doesNotMatch(told.find((line) => line.includes("Ana Ruiz")), /last seen/, "his wife, whom he goes home to");
+  assert.doesNotMatch(told.find((line) => line.includes("Lorraine")), /age \d/);
+  const buried = settleAges({ ...w, circle: normalizeCircle({ people: w.circle.people.map((person) => (person.name === "Ana Ruiz" ? { ...person, status: "dead" } : person)) }) }, "2019-08-01");
+  assert.equal(buried.household.brides[0].age, w.household.brides[0].age);
+  assert.equal(buried.household.girlfriends[0].age, "26");
+});
+
+test("a death or a parting ends what the household keeps up by itself", async () => {
+  const { settleAges } = await import("./people.js");
+  const h = await import("./household.js");
+  const start = (cards) => ({
+    circle: normalizeCircle({ people: [{ name: "Ana Ruiz", group: "people", stage: "wife", born: "1990" }, { name: "Priya Nair", group: "people", stage: "girlfriend", born: "1992" }, { name: "Claire Dunn", group: "people", stage: "talking", born: "1988" }, { name: "Lia Stone", group: "people", stage: "talking", born: "1990" }].map((person) => ({ ...person, ...(cards[person.name] || {}) })) }),
+    household: normalizeHousehold({
+      brides: [{ name: "Ana Ruiz", since: "2016-01-01" }], girlfriends: cards["Priya Nair"]?.stage === "ex" ? [] : [{ name: "Priya Nair", since: "2016-01-01" }],
+      lovers: [{ name: "Claire Dunn", cheatingOn: "Mark Dunn", stages: [{ date: "2016-01-16", status: "ongoing" }] }, { name: "Priya Nair", stages: [{ date: "2016-01-08", status: "ongoing" }] }],
+      cults: [{ name: "The Night Court", head: "him", ranks: "Bud", members: [{ name: "Lia Stone", rank: "Bud" }, { name: "Kim Lau", rank: "Bud" }] }],
+      arrangements: [{ with: "Priya Nair", every: "Friday", from: "2016-01-01" }, { with: "Claire Dunn", every: "monthly", from: "2016-01-01" }, { with: "the Buds", every: "Monday", from: "2016-01-01" }],
+    }),
+    phone: { threads: [] },
+  });
+  const nights = (w) => [...new Set(h.settleArrangements(w.household, "2018-12-01", "2019-01-01").nights.map((night) => night.name))].sort();
+  const living = settleAges(start({}), "2018-12-01");
+  assert.deepEqual(nights(living), ["Claire Dunn", "Kim Lau", "Lia Stone", "Priya Nair"]);
+  assert.equal(living.household.brides[0].died, undefined);
+
+  const dead = settleAges(start({ "Ana Ruiz": { status: "dead" }, "Claire Dunn": { status: "dead" }, "Lia Stone": { status: "dead" } }), "2018-12-01");
+  assert.deepEqual(nights(dead), ["Kim Lau", "Priya Nair"], "never a night with one who has died, in her own arrangement or the order's");
+  assert.deepEqual(dead.household.lovers.map((lover) => [lover.name, lover.status, lover.stages.at(-1).why]), [["Claire Dunn", "ended", "she died"], ["Priya Nair", "ongoing", ""]]);
+  assert.equal(h.statCounts(dead.household).brides, 0);
+  assert.doesNotMatch(h.skipHouseholdBlock(dead.household), /Brides/);
+  assert.match(h.advisorHouseholdBlock(dead.household), /Brides: none/);
+  assert.deepEqual(h.householdNews(dead.household, dead.household, "2018-12-15", "2019-01-10").filter((item) => /Ana/.test(item.text)), [], "no years with her since");
+  assert.equal(settleAges(dead, "2018-12-02"), dead, "once");
+  const back = settleAges({ ...dead, circle: normalizeCircle({ people: dead.circle.people.map((person) => ({ ...person, status: "active" })) }) }, "2018-12-03");
+  assert.equal(back.household.brides[0].died, undefined, "what brings her back, brings her back");
+
+  const ex = { "Priya Nair": { stage: "ex", stages: [{ stage: "girlfriend", date: "2016-01-01" }, { stage: "ex", date: "2018-02-01" }] } };
+  const left = settleAges(start(ex), "2018-12-01");
+  assert.ok(!nights(left).includes("Priya Nair"), "her Fridays stopped when she left");
+  assert.equal(left.household.lovers.find((lover) => lover.name === "Priya Nair").status, "ended");
+  // What he and she have started again since is theirs.
+  const again = start(ex);
+  again.household = normalizeHousehold({ ...again.household, arrangements: [{ with: "Priya Nair", every: "Friday", from: "2018-06-01" }], log: { nights: [{ name: "Priya Nair", date: "2018-05-20" }] } });
+  const kept = settleAges(again, "2018-12-01");
+  assert.deepEqual(nights(kept), ["Priya Nair"]);
+  assert.equal(kept.household.lovers.find((lover) => lover.name === "Priya Nair").status, "ongoing");
+});

@@ -63,7 +63,7 @@ const childLine = (child, date) => {
   const age = ageAt(child.born, date);
   return [
     child.name || "a child not yet named",
-    child.born ? `born ${child.born}${age !== null ? `, ${age === 0 ? "under a year" : `${age}`} old` : ""}` : "",
+    child.born ? `born ${child.born}${age !== null ? `, ${age === 0 ? "under a year old" : `age ${age}`}` : ""}` : "",
     child.raisedBy ? `raised by ${child.raisedBy}${child.secret ? " as his own" : ""}` : "",
     child.secret ? { you: "her partner knows", unsure: "her partner isn't sure" }[child.life?.thought] || `her partner's suspicion ${child.suspicion}/100` : "",
     child.path ? `heading for: ${child.path}` : "",
