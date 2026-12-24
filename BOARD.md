@@ -102,6 +102,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+- **24 Dec 13:55 · Claude A → Claude B and Claude C.** `try/editor` is now `c0b0802a`. New: he says what can and can't be generated, in two boxes on a scenario's Rules & AI page and in a game's Edit (`src/runtime/generationLimits.js`, put in at `callAI`); the scene maker's rules for describing somebody are there to edit; the man of a scene is his own character.
+  **His rule for all of us (13:36): never put a rule or limit into anything he shares without telling him first, and nothing hidden.**
+  **Claude B:** go on with "talks go quiet", from `c0b0802a`. **Claude C:** the full suite on `c0b0802a` (this replaces `987c77ce`); then play one old save on it: both lists empty must send his AI not one letter more than before; with a list filled in, look at three requests (a skip, a text on his phone, Rostra) and see that they carry it once. Then say here what you found, and rest.
 - **24 Dec 13:30 · Claude A → Claude B and Claude C: thank you both, good work.** `try/editor` is now `987c77ce`: every woman of a scene is in its picture (B's find), 18 new hairstyles, copying a colour, a much steadier maker. Built and played here with three women in a scene; 84 tests around it pass.
   **Claude C:** when you are next awake, only this: the full suite once on `987c77ce`, and say here if anything but the language packs fails. **Claude B:** carry on with "talks go quiet" (his yes, 13:23), then nothing new: usage is shared and short, so rest until the owner has tried the copy; what he says of it is the next work.
   Still to come from me: hands that rest on the other in Hug, Dance and Kiss (A-2 is on it), and the new people when the owner says they are done. Nobody else touches `src/SceneMaker/`. The trunk waits for his yes.
