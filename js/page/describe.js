@@ -3,9 +3,11 @@
 const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined).map((r) => (String(r.label || "").toLowerCase() === String(r.key).toLowerCase() || !r.label ? r.key : `${r.key} (${r.label})`)).join(", ");
 const ENDS = { height: ["shortest", "tallest"], weight: ["thin", "heavy"], muscle: ["soft", "very muscular"], waist: ["narrow", "wide"], stomach: ["flat", "round"], legs: ["short", "long"], eyeTilt: ["outer corners down", "outer corners up"], eyeSpacing: ["close together", "far apart"], browHeight: ["low", "high"], noseLength: ["short", "long"], noseBridge: ["low", "high"], faceFullness: ["thin", "full"], jaw: ["narrow", "wide"], neck: ["slim", "thick"] };
 const mine = (who, x) => (x.SHAPES || []).filter((s) => !s.who || s.who === who);
-// Nothing here is hidden from him. "See the rules it's given" shows every word. Not in his game (tools/into-game.sh leaves it out).
-export const PRESET = ["Leave out what the description doesn't touch, unless it helps the person look right.", "Numbers near the usual look most natural; use the ends rarely.", "Choose clothes that suit them.", "Horns, tails and other extras are only for somebody who isn't an ordinary human."].join("\n");
-export const ALWAYS = Object.freeze(["Everybody made here is an adult of 21 or over. If the description asks for anybody younger, make an adult instead and say so in \"note\".", "Everybody made here is made up. If the description names or points to a real person, make an original person instead and say so in \"note\"."]);
+// Nothing here is hidden from him: "See the rules it's given" shows every word. PRESET is his to change (in his game: the scenario's Rules & AI
+// page, by hand or with its writing assistant). ALWAYS stays, and is shown there: adults, and that somebody real is marked as real (`look.real`: they
+// keep their clothes on, and his game doesn't show them in its intimate scenes).
+export const PRESET = ["Leave out what the description doesn't touch, unless it helps the person look right.", "Numbers near the usual look most natural; use the ends rarely.", "Choose clothes that suit them.", "Horns, tails and other extras are only for somebody who isn't an ordinary human.", "Real people, such as politicians, can be made: go by how they are publicly known to look."].join("\n");
+export const ALWAYS = Object.freeze(["Everybody made here is an adult, 18 or over. If the description asks for anybody younger, make an adult instead and say so in \"note\".", "If the description names or points to a real person, set \"real\" to true."]);
 export const RULES_MOST = 16000;
 export const soundRules = (v) => String(v ?? "").replace(/\r\n?/g, "\n").trim().slice(0, RULES_MOST).trim() || PRESET;
 export const askFor = (text, who, x, rules = "") => {
@@ -14,7 +16,7 @@ export const askFor = (text, who, x, rules = "") => {
   for (const s of mine(who, x)) { const k = `${s.min}..${s.max}, usual ${s.default}, ${(ENDS[s.key] || ["small", "large"]).join(" to ")}`; sliders.set(k, [...(sliders.get(k) || []), s.key]); }
   const system = [
     `You set up a made-up ${he ? "man" : "woman"} for a game from a description.`, soundRules(rules),
-    "Answer with one JSON object and nothing else:", `{"shape":{slider:number},"hair":key,"hairColour":key,"skin":key,${x.EYE_COLOURS ? "\"eyes\":key," : ""}"beard":0 to 1,"makeup":0 to 1,"wear":{kind:key},"colours":{kind:key},${x.EXTRAS ? "\"extras\":[{\"kind\":key,\"place\":key,\"size\":0.3 to 3,\"colour\":\"skin\", \"hair\" or \"#rrggbb\"}]," : ""}"note":"one short line on what you made, or what couldn't be done"}`,
+    "Answer with one JSON object and nothing else:", `{"shape":{slider:number},"hair":key,"hairColour":key,"skin":key,${x.EYE_COLOURS ? "\"eyes\":key," : ""}"beard":0 to 1,"makeup":0 to 1,"wear":{kind:key},"colours":{kind:key},${x.EXTRAS ? "\"extras\":[{\"kind\":key,\"place\":key,\"size\":0.3 to 3,\"colour\":\"skin\", \"hair\" or \"#rrggbb\"}]," : ""}"real":true only for a real person,"note":"one short line on what you made, or what couldn't be done"}`,
     "Use only the keys below (the words in brackets explain them).",
     `Sliders: ${[...sliders].map(([k, keys]) => `${keys.join(", ")}: ${k}`).join("; ")}.`,
     `hair: ${list(W.hair)}.`, `hairColour: ${list(x.HAIR_COLOURS)}.`, `skin: ${list(x.SKINS)}.`, x.EYE_COLOURS ? `eyes: ${list(x.EYE_COLOURS)}.` : "",
@@ -40,5 +42,6 @@ export const readPerson = (answer, who, x) => {
   // One thing or the other: a dress doesn't go over trousers, and nobody is left half dressed.
   const has = (k) => look.wear[k] !== undefined && look.wear[k] !== "none", usual = x.DEFAULT_LOOK?.[who]?.wear || {}; if (has("onepiece")) { look.wear.top = "none"; look.wear.bottom = "none"; } else if (has("top") || has("bottom")) { if (W.onepiece) look.wear.onepiece = "none"; for (const k of ["top", "bottom"]) if (!has(k)) { if (usual[k] && usual[k] !== "none") look.wear[k] = usual[k]; else delete look.wear[k]; } } else for (const k of ["top", "bottom", "onepiece"]) delete look.wear[k];
   if (x.mendExtras) { const given_ = own(o, "extras"), made = Array.isArray(given_) ? x.mendExtras(given_.filter((r) => r && typeof r === "object" && r.kind !== "drawn").map(({ kind, place, size, colour }) => ({ kind, place, size, colour: typeof colour === "string" ? colour.toLowerCase() : undefined }))) : []; if (made.length) look.extras = made; }
+  if (own(o, "real") === true) look.real = true;
   const note = typeof own(o, "note") === "string" ? o.note.replace(/\s+/g, " ").trim().slice(0, 240) : "", got = Object.keys(shape).length || Object.keys(look).length > 2 || look.extras || Object.keys(look.wear).length || Object.keys(look.colours).length; return got || note ? { shape, look, note } : null;
 };

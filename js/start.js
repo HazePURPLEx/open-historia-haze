@@ -1,4 +1,4 @@
-// Opens the maker on this page. (His game calls openMaker itself, without `ask`: there nobody is made by an AI.)
+// Opens the maker on this page. (His game calls openMaker itself, with its own AI as `ask`.)
 import { openMaker } from "./main.js"; import { askFor, readPerson } from "./page/describe.js";
 
 // Asks Claude, where the page can: one request each time it is called, words only.

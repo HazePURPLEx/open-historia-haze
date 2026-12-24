@@ -1,6 +1,6 @@
 // The page: everything on the screen but the picture itself. It lives in one element (`root`, class "maker"), keeps nothing outside it, and
-// `dispose()` gives everything back. `ask`, only in the page of its own (start.js), lets him describe somebody in words:
-// { send({ system, user, signal }), askFor, readPerson } (describe.js). His game gives none, and has nothing of it.
+// `dispose()` gives everything back. `ask`, if the page it is in has an AI, lets him describe somebody in words:
+// { send({ system, user, signal }), askFor, readPerson, rules() } (describe.js; `rules` gives his own, or nothing for the preset ones).
 import { Raycaster } from "three"; import { button, choice, el, icon, createOver, toggle } from "./ui.js"; import { WHO, copy, createPast, moveAlone, round, soundMove, soundScene, thing } from "./scene.js";
 import { MOST, addOne, asKept, bringBack, bringFront, everybody, fitMove, frontOf, idsOf, inRoom, moveOf, peopleOf, poseAlone, poseKept, poseOf, putWith, someoneInFront, standIns, takeOut } from "./others.js";
 import { createKeep, giveFile, newId, note } from "./keep.js"; import { createStrip } from "./strip.js"; import { createHold } from "./hold.js"; import { createTools } from "./tools.js"; import { createHome } from "./home.js"; import { createFolk } from "./folk.js"; import { createThings } from "./things.js"; import { createExtrasPanel } from "./extras.js"; import { skinName } from "../people/skin-name.js"; import { createLimbsPanel } from "./limbs.js"; import { createColours } from "./colours.js"; import { createCoach } from "./coach.js";
