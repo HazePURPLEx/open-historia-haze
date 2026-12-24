@@ -7,6 +7,7 @@ import { affairsOf } from "../../../runtime/affairs.js";
 import { ageOn } from "../../../runtime/ages.js";
 import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { togetherDays } from "../../../runtime/people.js";
 import { canRateLooks, cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../../runtime/inPower/index.js";
 import { seenColour } from "../../../runtime/partyColour.js";
@@ -105,9 +106,10 @@ const ratingOf = (household, name, age) => (canRateLooks(household, name, age ??
 export const everybody = (world, date = "") => {
   const people = normalizeCircle(world?.circle).people, h = normalizeHousehold(world?.household), offices = officesOf(world, date);
   const lovers = new Set(affairsOf(h).filter(({ lover }) => lover.status !== "ended").map(({ lover }) => fold(lover.name)));
+  const together = togetherDays(world);
   const rows = people.map((card) => {
     const lover = lovers.has(fold(card.name)), office = offices.get(fold(card.name)) || null, [place, group] = placeOf(card, office, lover);
-    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: card.lastSeen, office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
+    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: [card.lastSeen, together.get(foldName(card.name)) || ""].sort().at(-1), office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
     return { ...one, colour: toneOf(one) };
   });
   const has = new Set(rows.map((one) => fold(one.name))), born = new Set(h.children.map((child) => fold(child.name)));

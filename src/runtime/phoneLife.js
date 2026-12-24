@@ -18,7 +18,7 @@ import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
 import { withDateSeen } from "./phoneGroups.js";
 import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
-import { GROWING_STAGES, VENTURE_KINDS, boostOf, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
+import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -197,7 +197,7 @@ export const businessesOf = (world, player = "") => {
     if (Number.isFinite(held) && held > 0 && venture.last?.lost > 0) alerts.push("It turned orders away last time.");
     if (growing && grows < 0) alerts.push("It's shrinking.");
     return {
-      venture, people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
+      venture, stage: stageNow(venture, grows), people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
       account: payer.company ? { name: payer.company, bank: character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 } : null,
     };
   }).sort((a, b) => b.month - a.month);

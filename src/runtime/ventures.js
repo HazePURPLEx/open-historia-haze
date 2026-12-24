@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { keepLive } from "./keepLive.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { toldOnce } from "./toldOnce.js";
 import { isHisOrder } from "./hisActionLines.js";
@@ -365,7 +366,7 @@ const normalizeVenture = (raw) => {
   if (!name) return null;
   const kind = kindOf(raw.kind) || "other";
   const rate = Number(raw.rate);
-  const { releases, ...launch } = launchOf(raw, uniqueIds(list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases)));
+  const { releases, ...launch } = launchOf(raw, uniqueIds(keepLive(list(raw.releases).map(normalizeRelease).filter(Boolean), VENTURES_MOST.releases, (release) => (release.status === "planned" ? 0 : 1))));
   return {
     id: oneLine(raw.id, 60) || `venture-${slug(name)}`,
     name,
@@ -522,7 +523,6 @@ export const normalizeVentures = (raw) => {
     if (!venture || seen.has(fold(venture.name))) continue;
     seen.add(fold(venture.name));
     ventures.push(venture);
-    if (ventures.length >= VENTURES_MOST.ventures) break;
   }
   // The scenario's settings: who runs a venture he hands over (`manager`: "JAX" in Fate; the panel says "Auto-manage"
   // where none is named).
@@ -530,7 +530,8 @@ export const normalizeVentures = (raw) => {
   const enterprise = source.enterprise;
   // `books`: the day his businesses last did their books to, and the skip that did them (businessDays.js).
   const books = isGameDate(source.books?.to) ? { to: source.books.to, ...(isGameDate(source.books.on) ? { on: source.books.on } : {}) } : null;
-  return { ventures, settings: manager ? { manager } : {}, ...(books ? { books } : {}),
+  // (Sixty of his at once; those he has closed make room for a new one, the oldest first.)
+  return { ventures: keepLive(ventures, VENTURES_MOST.ventures, (venture) => (venture.stage === "closed" ? 1 : 0)).slice(0, VENTURES_MOST.ventures), settings: manager ? { manager } : {}, ...(books ? { books } : {}),
     ...(enterprise?.version === 1 && Array.isArray(enterprise.firms) && Array.isArray(enterprise.receipts)
       && Array.isArray(enterprise.market) ? { enterprise } : {}) };
 
@@ -808,7 +809,7 @@ export const withVenture = (record, values) => {
   if (at >= 0) v = { ...v, ventures: renamedBase(v.ventures, v.ventures[at].name, made.name) };
   // Another venture of that name already: refused, as normalizeVentures would drop one of the two.
   if (v.ventures.some((venture) => venture.id !== made.id && fold(venture.name) === fold(made.name))) return v;
-  if (at < 0 && v.ventures.length >= VENTURES_MOST.ventures) return v;
+  if (at < 0 && v.ventures.filter((venture) => venture.stage !== "closed").length >= VENTURES_MOST.ventures) return v;
   return normalizeVentures({ ...v, ventures: at < 0 ? [...v.ventures, made] : v.ventures.map((venture, index) => (index === at ? made : venture)) });
 };
 export const withoutVenture = (record, id) => {
@@ -1178,6 +1179,10 @@ export const expectedMonthly = (saved, { routines = null, boost = NO_BOOST } = {
   const venture = withAiStaff(saved, routines);
   return Math.round(growthOf(venture, 30, { work: assignedWork(venture, 30, [], routines).work, boost }).monthly);
 };
+
+// How it is doing, as he is told it, by what the next month brings (`grows`: expectedMonthly): one kept as "growing" that loses people every month is shrinking.
+// (Only said: the stage it is kept at is the Advisor's and the skip's to change.)
+export const stageNow = (venture, grows) => (["launched", "growing", "big"].includes(venture?.stage) && grows < 0 ? "shrinking" : venture?.stage || "");
 
 export const payingUsers = v => v.tiers?.length
   ? tierUsers(v.tiers, v.audience).reduce((sum, t) => sum + (t.price > 0 ? t.users : 0), 0)

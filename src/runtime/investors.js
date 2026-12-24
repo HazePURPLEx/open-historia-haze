@@ -12,6 +12,7 @@
 //
 // Only he accepts, refuses, floats or trades. Who comes and what they offer is worked out from how things stood before the
 // time skip, so the story tells the same. Pure.
+import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { settleEnterprise } from "./enterprise.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -58,7 +59,8 @@ const normalizeOffer = (raw) => {
 };
 const normalizeFloat = (raw) => (oneLine(raw?.company, 100) && Number(raw.price) > 0 ? { company: oneLine(raw.company, 100), base: cents(raw.base), marked: cents(raw.marked), mood: Math.max(0.4, Math.min(2.5, Number(raw.mood) || 1)), price: Math.round(Number(raw.price) * 10000) / 10000, since: dateOf(raw.since), history: list(raw.history).map((row) => ({ date: dateOf(row?.date), price: Math.round((Number(row?.price) || 0) * 10000) / 10000 })).filter((row) => row.date && row.price > 0).slice(-HISTORY_MOST) } : null);
 export const normalizeInvestors = (raw) => ({
-  offers: list(raw?.offers).map(normalizeOffer).filter(Boolean).filter((offer, index, all) => all.findIndex((one) => one.id === offer.id) === index).slice(-OFFERS_MOST),
+  // (One he took holds that investor's shares for as long as the company is his: it never goes.)
+  offers: keepLive(list(raw?.offers).map(normalizeOffer).filter(Boolean).filter((offer, index, all) => all.findIndex((one) => one.id === offer.id) === index), OFFERS_MOST, (offer) => (offer.status === "accepted" ? 0 : offer.status === "offered" ? 2 : 1)),
   floats: list(raw?.floats).map(normalizeFloat).filter(Boolean).filter((one, index, all) => all.findIndex((other) => fold(other.company) === fold(one.company)) === index),
   seeking: [...new Set(list(raw?.seeking).map((name) => oneLine(name, 100)).filter(Boolean))].slice(0, 30),
   gifts: list(raw?.gifts).map((one) => (oneLine(one?.company, 100) && oneLine(one?.who, 100) && Number(one.percent) > 0 ? { company: oneLine(one.company, 100), who: oneLine(one.who, 100), percent: Math.round(Math.min(100, Number(one.percent)) * 100) / 100, date: dateOf(one.date) } : null)).filter(Boolean).slice(-60),

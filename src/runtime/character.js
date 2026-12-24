@@ -10,6 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
+import { keepLive } from "./keepLive.js";
 import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
@@ -35,6 +36,8 @@ import { keepFor } from "./units.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
+// Each no longer than that, what is over (`done`) the first to go: a new job is never refused for the ones he has left.
+const upTo = (key, rows, done) => keepLive(rows, CHARACTER_MOST[key], (row) => (done(row) ? 1 : 0)).slice(0, CHARACTER_MOST[key]);
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
 // "setting up": bought or founded and not open yet, so earning nothing ("the business seem to have a income before
 // started", HazePURPLEx, 2026-12-14); it pays from the skip that opens it (status running).
@@ -604,7 +607,7 @@ export const normalizeCharacter = (raw) => {
   const possessions = withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item");
   const outfits = normalizeOutfits(source.outfits, possessions);
   return {
-    businesses: withIds(list(source.businesses).map(normalizeBusiness).filter(Boolean).slice(0, CHARACTER_MOST.businesses), "biz"),
+    businesses: withIds(upTo("businesses", list(source.businesses).map(normalizeBusiness).filter(Boolean), (firm) => ["closed", "sold"].includes(firm.status)), "biz"),
     possessions,
     // Clothes he has saved to put on together (runtime/belongings.js).
     ...(outfits.length ? { outfits } : {}),
@@ -618,18 +621,18 @@ export const normalizeCharacter = (raw) => {
     // The AIs he built and the job each does (ais.js).
     ...(mindsSettled(aisOf(source), source.builds).length ? { ais: mindsSettled(aisOf(source), source.builds) } : {}),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
-    identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
+    identities: withIds(upTo("identities", list(source.identities).map(normalizeIdentity).filter(Boolean), (one) => one.status === "burned"), "identity"),
     // Who gets him out when the police have him, by name: one of his people (standoff.js). None: an ordinary lawyer.
     ...(oneLine(source.lawyer, 100) ? { lawyer: oneLine(source.lawyer, 100) } : {}),
     // The identity he is wearing now (its id), or "" for himself.
     wearing: oneLine(source.wearing, 60),
     // The cash he has on him, apart from his bank (his Fortune): never below nothing.
     cash: cents(Math.max(0, Number(source.cash) || 0)),
-    studies: withIds(list(source.studies).map(normalizeStudy).filter(Boolean).slice(0, CHARACTER_MOST.studies), "study"),
-    jobs: withIds(list(source.jobs).map(normalizeJob).filter(Boolean).slice(0, CHARACTER_MOST.jobs), "job"),
+    studies: withIds(upTo("studies", list(source.studies).map(normalizeStudy).filter(Boolean), (study) => ["finished", "dropped out"].includes(study.status)), "study"),
+    jobs: withIds(upTo("jobs", list(source.jobs).map(normalizeJob).filter(Boolean), (job) => ["left", "fired"].includes(job.status)), "job"),
     // The Warlord's Ledger (runtime/warlordsLedgerRecords.js): the Blood Roll of his enemies, and the turf he holds.
-    rivals: withIds(list(source.rivals).map(normalizeRival).filter(Boolean).slice(0, CHARACTER_MOST.rivals), "rival"),
-    turf: withIds(list(source.turf).map(normalizeTurf).filter(Boolean).slice(0, CHARACTER_MOST.turf), "turf"),
+    rivals: withIds(upTo("rivals", list(source.rivals).map(normalizeRival).filter(Boolean), (rival) => ["broken", "bowed", "ended"].includes(rival.status)), "rival"),
+    turf: withIds(upTo("turf", list(source.turf).map(normalizeTurf).filter(Boolean), (one) => one.status === "lost"), "turf"),
     // The Paragon's Ledger (runtime/paragonsLedgerRecords.js): what he brings to the world, and his movements.
     gifts: withIds(list(source.gifts).map(normalizeGift).filter(Boolean).slice(0, CHARACTER_MOST.gifts), "gift"),
     movements: withIds(list(source.movements).map(normalizeMovement).filter(Boolean).slice(0, CHARACTER_MOST.movements), "movement"),

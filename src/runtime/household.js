@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { keepLive } from "./keepLive.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
 import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
@@ -578,7 +579,7 @@ const shapeHousehold = (raw) => {
     // is, what rank). Read only: the cults are what is kept and written.
     order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),
     contacts: withIds(uniqueBy(list(source.contacts).map(normalizeContact).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.contacts), "contact", (r) => r.name),
-    arrangements: withIds(list(source.arrangements).map(normalizeArrangement).filter(Boolean).slice(0, HOUSEHOLD_MOST.arrangements), "arr", (r) => r.with),
+    arrangements: withIds(keepLive(list(source.arrangements).map(normalizeArrangement).filter(Boolean), HOUSEHOLD_MOST.arrangements, (one) => (one.active ? 0 : 1)).slice(0, HOUSEHOLD_MOST.arrangements), "arr", (r) => r.with),
     profiles: withIds(uniqueBy(list(source.profiles).map(normalizeProfile).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.profiles), "profile", (r) => r.name),
     // The player's own rules for sex (runtime/bedroom.js, the Bedroom tab).
     bedroom: normalizeBedroom(source.bedroom),

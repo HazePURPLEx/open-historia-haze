@@ -17,6 +17,7 @@
 // else on a scheduled day is a clash, told to the next skip and shown in the panel. Nothing here asks the AI for
 // anything; it is told (advisorScheduleBlock, whereaboutsBlock, skipScheduleBlock) and answers with lines
 // (readScheduleLines), and the sums are the game's. Pure, and runs in bare node.
+import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { tidyDiary } from "./tidyLife.js";
 import { normalizeBusinessRecap } from "./recapShape.js";
@@ -174,7 +175,7 @@ export const normalizeRecap = (raw) => {
 export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
-    entries: list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean).slice(0, SCHEDULE_MOST.entries),
+    entries: keepLive(list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean), SCHEDULE_MOST.entries, (entry) => (entry.active ? 0 : 1)).slice(0, SCHEDULE_MOST.entries),
     away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.away),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
