@@ -3,7 +3,7 @@
 //   x.show(1); each frame x.update(dt) after the bones are set; x.at(raycaster) -> { key, name, says } or null; x.dispose()
 // It is fitted to whoever it is given by their own `rest`, `mouth` and `eyes` and the outside of their body as it is now, so no size or pose is special.
 // Long bones run from joint to joint; the spine, the ribs and what is behind them bend with the back.
-import { Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Raycaster, ShaderMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, EqualDepth, GreaterDepth, FrontSide } from "three";
+import { Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Raycaster, ShaderMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, EqualDepth, FrontSide } from "three";
 import { openPack } from "./data.js";
 import { skinned } from "./skeleton.js";
 
@@ -17,7 +17,7 @@ export const KINDS = {
   human: {
     name: "Human", heart: 64, breaths: 13,
     organs: {
-      skull: { name: "Skull", says: "Eight bones locked together round the brain, and fourteen more for the face.", bone: true, parts: ["skull"] },
+      skull: { name: "Skull", says: "Eight bones locked together round the brain, and fourteen more for the face.", bone: true, clear: .52, parts: ["skull"] },
       jaw: { name: "Jaw", says: "The only bone of the head that moves, and the strongest in the face.", bone: true, parts: ["jaw"] },
       teeth: { name: "Teeth", says: "The hardest thing in the body. A grown-up has up to thirty-two.", bone: true, colour: "#f6f1e6", parts: ["teeth_up", "teeth_low"] },
       hyoid: { name: "Hyoid", says: "A small bone in the throat that holds up the tongue and touches no other bone.", bone: true, parts: ["hyoid"] },
@@ -25,9 +25,9 @@ export const KINDS = {
       back: { name: "Spine", says: "Twelve bones behind the chest and five in the small of the back, one on top of another round the spinal cord.", bone: true, parts: [...each("T", 12), ...each("L", 5)] },
       discs: { name: "Discs", says: "Soft pads between the bones of the back. They flatten by day, so you are taller in the morning.", bone: true, colour: "#a9bcc4", parts: ["discs"] },
       sacrum: { name: "Sacrum", says: "Five bones that grew into one, where the back meets the hips.", bone: true, parts: ["sacrum"] },
-      ribs: { name: "Ribs", says: "Twelve pairs. They lift and open with each breath.", bone: true, parts: ribs },
-      cartilage: { name: "Rib cartilage", says: "It joins the ribs to the breastbone and bends, so that the chest can move.", bone: true, colour: "#a9bcc4", parts: sides("cartilage") },
-      sternum: { name: "Breastbone", says: "The shield in front of the heart.", bone: true, parts: ["sternum"] },
+      ribs: { name: "Ribs", says: "Twelve pairs. They lift and open with each breath.", bone: true, clear: .16, parts: ribs },
+      cartilage: { name: "Rib cartilage", says: "It joins the ribs to the breastbone and bends, so that the chest can move.", bone: true, clear: .30, colour: "#a9bcc4", parts: sides("cartilage") },
+      sternum: { name: "Breastbone", says: "The shield in front of the heart.", bone: true, clear: .36, parts: ["sternum"] },
       clavicle: { name: "Collarbone", says: "The strut that holds the shoulder out from the chest. The bone most often broken.", bone: true, parts: sides("clavicle") },
       scapula: { name: "Shoulder blade", says: "It slides over the ribs, held almost only by muscle.", bone: true, parts: sides("scapula") },
       humerus: { name: "Upper arm bone", says: "The funny bone is a nerve that runs behind its lower end.", bone: true, parts: sides("humerus") },
@@ -41,9 +41,9 @@ export const KINDS = {
       tibia: { name: "Shin bone", says: "It takes nearly all the weight below the knee.", bone: true, parts: sides("tibia") },
       fibula: { name: "Calf bone", says: "Thin, beside the shin. Its lower end is the bump on the outside of the ankle.", bone: true, parts: sides("fibula") },
       foot: { name: "Foot bones", says: "Twenty-six in each foot, in arches that give like a spring.", bone: true, parts: sides("foot", "toes") },
-      brain: { name: "Brain", says: "About 1.4 kilograms, and it uses a fifth of all your energy.", colour: "#d3a59b", clear: 0, parts: ["brain"], within: true },
-      cerebellum: { name: "Cerebellum", says: "The little brain at the back: balance, and moving smoothly.", colour: "#c08f88", clear: 0, parts: ["cerebellum"], within: true },
-      brainstem: { name: "Brain stem", says: "It keeps the heart and the breath going while you sleep.", colour: "#dcc0a4", clear: 0, parts: ["brainstem"], within: true },
+      brain: { name: "Brain", says: "About 1.4 kilograms, and it uses a fifth of all your energy.", colour: "#d3a59b", clear: 0, parts: ["brain"] },
+      cerebellum: { name: "Cerebellum", says: "The little brain at the back: balance, and moving smoothly.", colour: "#c08f88", clear: 0, parts: ["cerebellum"] },
+      brainstem: { name: "Brain stem", says: "It keeps the heart and the breath going while you sleep.", colour: "#dcc0a4", clear: 0, parts: ["brainstem"] },
       eyes: { name: "Eyes", says: "They move faster than anything else you have.", colour: "#b9bdbb", clear: 0, parts: ["eyes"] },
       kidneys: { name: "Kidneys", says: "They clean all of your blood about forty times a day.", colour: "#8d3f35", clear: .05, parts: sides("kidney") },
       ureters: { name: "Ureters", says: "The two tubes from the kidneys down to the bladder.", colour: "#c9a067", clear: 0, parts: ["ureters"] },
@@ -197,19 +197,19 @@ const SHARED = { dim: null, users: new Set() };
 const VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-attribute vec4 tint; attribute vec3 air; attribute float beat; attribute vec3 middle;
-uniform float breath, pulse; varying vec3 vN, vV; varying vec4 vT; varying vec3 vP;
+attribute vec4 tint; attribute vec3 air; attribute float beat, veil; attribute vec3 middle;
+uniform float breath, pulse; varying vec3 vN, vV; varying vec4 vT; varying float vC; varying vec3 vP;
 void main() {
   #include <skinbase_vertex>
   vec3 objectNormal = normal;
   #include <skinnormal_vertex>
   vec3 transformed = position + air * breath + (middle - position) * beat * pulse; vP = position;
   #include <skinning_vertex>
-  vec4 at = modelViewMatrix * vec4(transformed, 1.); vV = -at.xyz; vN = normalMatrix * objectNormal; vT = tint; gl_Position = projectionMatrix * at;
+  vec4 at = modelViewMatrix * vec4(transformed, 1.); vV = -at.xyz; vN = normalMatrix * objectNormal; vT = tint; vC = veil; gl_Position = projectionMatrix * at;
 }`;
 const FRAG = /* glsl */`
 #include <common>
-uniform float show, clear, wet, ghost; varying vec3 vN, vV; varying vec4 vT; varying vec3 vP;
+uniform float show, clear, wet; varying vec3 vN, vV; varying vec4 vT; varying float vC; varying vec3 vP;
 void main() {
   vec3 n = normalize(vN), v = normalize(vV); if (!gl_FrontFacing) n = -n; float f = 1. - abs(dot(n, v)), o = vT.a;
   float key = max(0., dot(n, normalize(vec3(-.45, .62, .64)))), low = max(0., dot(n, normalize(vec3(.75, -.1, .35)))), sky = .5 + .5 * n.y;
@@ -218,7 +218,7 @@ void main() {
   key = smoothstep(-.05, 1.05, key * .92 + .08 * n.z); vec3 lit = c * (warm * (.10 + 1.02 * key) * mix(.22, 1., o) + cool * (.16 * low + .15 * sky) * o * o) + c * c * .16 * (1. - o);
   vec3 h = normalize(normalize(vec3(-.45, .62, .64)) + v); lit += wet * (.22 * pow(max(0., dot(n, h)), 34.) + .05 * pow(max(0., dot(n, h)), 8.)) * o;
   float rim = pow(f, 2.6); lit += mix(vec3(.60, .82, 1.) * .42, mix(c, vec3(1., .86, .8), .5) * .35, wet) * rim * (.35 + .65 * o);
-  float a = mix(1. - clear, 1., clamp(rim * 1.3 + (1. - o) * .25, 0., 1.) * step(.001, clear)); gl_FragColor = vec4(lit, a * show * ghost);
+  float k = clear * vC, a = mix(1. - k, 1., clamp(rim * 1.3 + (1. - o) * .25, 0., 1.) * step(.001, k)); gl_FragColor = vec4(lit, a * show);
   #include <colorspace_fragment>
 }`;
 const GLASS = /* glsl */`
@@ -273,24 +273,22 @@ class Inside {
     this.root = new Group(); this.root.name = "inside"; this.root.visible = false; this.root.userData.inside = true; person.root.add(this.root);
     this.u = { breath: { value: 0 }, pulse: { value: 0 }, show: { value: 0 } }; this.meshes = []; this.organs = []; this.#build();
   }
-  #material(clear, wet, extra = {}, ghost = 1) { return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, clear: { value: clear }, wet: { value: wet }, ghost: { value: ghost } }, transparent: true, toneMapped: false, ...extra }); }
+  #material(clear, wet, extra = {}) { return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, clear: { value: clear }, wet: { value: wet } }, transparent: true, toneMapped: false, ...extra }); }
   #mesh(g, mat, order) { const m = new SkinnedMesh(g, mat); m.bind(this.skeleton, new Matrix4()); m.frustumCulled = false; m.renderOrder = order; m.userData.inside = true; this.root.add(m); this.meshes.push(m); return m; }
   #build() {
     const { data } = this.lib, F = fit(this.person, data.meta), parts = Object.fromEntries(data.meta.parts.map((p) => [p[0], p])); this.version = this.person.version;
     if (this.skeleton) this.skeleton.fit(F.struts); else this.skeleton = new Within(this.person, F.struts);
-    const bones = [], soft_ = []; Object.entries(this.kind.organs).forEach(([key, o]) => (o.bone ? bones : soft_).push([key, o]));
+    const bones = [], cage = [], soft_ = []; Object.entries(this.kind.organs).forEach(([key, o]) => (!o.bone ? soft_ : o.clear ? cage : bones).push([key, o]));
     const again = this.meshes.length > 0, make = (list) => this.#geometry(list, F, parts);
     if (again) { for (const s of this.solid) { const g = make(s.list); for (const m of s.meshes) m.geometry = g; s.g.dispose(); s.g = g; } this.#glass(); return; }
     this.solid = []; const add = (list, build) => { const g = make(list), s = { list, g, key: list.length === 1 ? list[0][0] : null, meshes: build(g) }; this.solid.push(s); return s; };
-    // bones first and solid; each organ over them, the farthest first; and what lies behind a bone shows a little through it
-    add(bones, (g) => [this.#mesh(g, this.#material(0, 0), 10)]);
-    for (const one of soft_) {
-      const o = one[1], s = add([one], (g) => {
-        const first = this.#mesh(g, new ShaderMaterial({ vertexShader: VERT, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: this.u, colorWrite: false, transparent: true }), 20), colour = this.#mesh(g, this.#material(o.clear || 0, 1, { depthFunc: EqualDepth, depthWrite: false }), 20);
-        const through = this.#mesh(g, this.#material(0, 1, { depthFunc: GreaterDepth, depthWrite: false }, o.within ? .62 : .26), 15); return [first, colour, through];
-      }); this.organs.push(s);
-    }
-    this.organs[0].meshes[0].onBeforeRender = (r, sc, camera) => this.#order(camera); this.#glass();
+    // Bones first, solid. Those that stand in front of something (the skull, the ribs, the breastbone) are drawn as if behind it all, then the organs over
+    // them, the farthest first, then such of them again as are in front, half clear.
+    const block = () => new ShaderMaterial({ vertexShader: VERT, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: this.u, colorWrite: false, transparent: true }), over = { depthFunc: EqualDepth, depthWrite: false };
+    if (bones.length) add(bones, (g) => [this.#mesh(g, this.#material(0, 0), 10)]);
+    if (cage.length) add(cage, (g) => [this.#mesh(g, this.#material(0, 0, { depthWrite: false }), 11), this.#mesh(g, block(), 50), this.#mesh(g, this.#material(1, 0, over), 51)]);
+    for (const one of soft_) this.organs.push(add([one], (g) => [this.#mesh(g, block(), 20), this.#mesh(g, this.#material(one[1].clear || 0, 1, over), 20)]));
+    if (this.organs.length) this.organs[0].meshes[0].onBeforeRender = (r, sc, camera) => this.#order(camera); this.#glass();
   }
   /** The farthest organ is drawn first: worked out from where the camera was in the last picture. */
   #order(camera) {
@@ -300,7 +298,7 @@ class Inside {
   #geometry(list, F, parts) {
     const { pos, nor, open, tri } = this.lib.data, index = this.skeleton.index, all = list.flatMap(([key, o]) => (o.places || [{}]).flatMap((place) => o.parts.map((n) => ({ key, o, place, part: parts[n], how: F.out[n] })).filter((a) => a.part && a.how)));
     const one = list.length === 1 && list[0][1], tubes = one?.course && !(one.places && !one.places.length) && LIMB[one.course], rings = tubes ? tubes.reduce((s, p) => s + ((p.length - 1) * 5 + 1) * 2, 0) : 0;
-    const n = all.reduce((a, b) => a + b.part[2], 0) + rings * 6, t = all.reduce((a, b) => a + b.part[4], 0) + (tubes ? (rings - tubes.length * 2) * 12 : 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(t * 3), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), C = new Uint8Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n), Mid = new Float32Array(n * 3), keys = [], v = new Vector3(), v2 = new Vector3(), c = new Color();
+    const n = all.reduce((a, b) => a + b.part[2], 0) + rings * 6, t = all.reduce((a, b) => a + b.part[4], 0) + (tubes ? (rings - tubes.length * 2) * 12 : 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(t * 3), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), C = new Uint8Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n), Q = new Uint8Array(n).fill(255), Mid = new Float32Array(n * 3), keys = [], v = new Vector3(), v2 = new Vector3(), c = new Color();
     let a = 0, f = 0; const box = new Vector3(), load = new Map();
     for (const { key, o, place, part: [name, from, count, tf, tn], how } of all) {
       c.set(o.colour || BONE); const col = [c.r, c.g, c.b].map((x) => Math.round(255 * Math.sqrt(x))), start = a, mid = new Vector3(), size = place.size || 1, thin = F.her && /^(rib|skull|humerus|radius|ulna|fibula|tibia|femur|clavicle)/.test(name) ? .0005 : 0;
@@ -309,7 +307,7 @@ class Inside {
         how.to(x, y, z, v); how.to(x + nx * e, y + ny * e, z + nz * e, v2).sub(v).normalize(); v.addScaledVector(v2, -thin); P[a * 3] = v.x; P[a * 3 + 1] = v.y; P[a * 3 + 2] = v.z; N[a * 3] = v2.x; N[a * 3 + 1] = v2.y; N[a * 3 + 2] = v2.z; mid.add(v);
         if (name === "eyes") { const d = Math.hypot(Math.abs(x) - .0275, y - 1.527, z - .159), r = Math.hypot(Math.abs(x) - .0275, y - 1.527) / d; if (z > .159 && r < .52) { const e = r < .2 ? [16, 18, 22] : [92, 120, 132]; C.set(e, a * 4); C[a * 4 + 3] = 255; col.eye = true; } }
         const w = how.on(x, y, z); for (let h = 0; h < Math.min(4, w.length); h++) { SI[a * 4 + h] = index[w[h][0]] ?? 0; SW[a * 4 + h] = w[h][1]; } load.set(w[0][0], (load.get(w[0][0]) || 0) + 1);
-        if (col.eye) col.eye = false; else { C[a * 4] = col[0]; C[a * 4 + 1] = col[1]; C[a * 4 + 2] = col[2]; C[a * 4 + 3] = open[i]; } this.#air(name, x, y, z, F.k, A, a * 3); if (o.beats) B[a] = o.beats * (name === "aorta" ? soft(1.22, 1.30, y) * .2 : 1);
+        if (col.eye) col.eye = false; else { C[a * 4] = col[0]; C[a * 4 + 1] = col[1]; C[a * 4 + 2] = col[2]; C[a * 4 + 3] = open[i]; } if (o.bone) Q[a] = 255 * (o.clear || 0) * (name === "skull" ? soft(1.500, 1.545, y) : 1); this.#air(name, x, y, z, F.k, A, a * 3); if (o.beats) B[a] = o.beats * (name === "aorta" ? soft(1.22, 1.30, y) * .2 : 1);
       }
       mid.divideScalar(count); box.addScaledVector(mid, count);
       if (o.beats) for (let i = start; i < a; i++) mid.toArray(Mid, i * 3);
@@ -318,7 +316,7 @@ class Inside {
     }
     if (tubes) this.#course(tubes, F, { P, N, I, SI, SW, C, index }, a, f, keys);
     // a normal bent by the thigh of the fit is made whole again; and what beats beats about the heart's own middle
-    const g = new BufferGeometry(), put = (k, arr, s, norm) => g.setAttribute(k, new BufferAttribute(arr, s, norm)); g.setIndex(new BufferAttribute(I, 1)); put("position", P, 3); put("normal", N, 3); put("skinIndex", SI, 4); put("skinWeight", SW, 4); put("tint", C, 4, true); put("air", A, 3); put("beat", B, 1); put("middle", Mid, 3);
+    const g = new BufferGeometry(), put = (k, arr, s, norm) => g.setAttribute(k, new BufferAttribute(arr, s, norm)); g.setIndex(new BufferAttribute(I, 1)); put("position", P, 3); put("normal", N, 3); put("skinIndex", SI, 4); put("skinWeight", SW, 4); put("tint", C, 4, true); put("air", A, 3); put("beat", B, 1); put("veil", Q, 1, true); put("middle", Mid, 3);
     g.userData = { keys, at: box.divideScalar(n || 1), w: [...load].sort((x, y) => y[1] - x[1])[0]?.[0] || "root" }; return g;
   }
   /** The vessels of the arms, the legs and the neck, run along the bones they lie beside. */
