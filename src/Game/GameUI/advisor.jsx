@@ -75,6 +75,7 @@ import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
+import { SceneEnding } from "./sceneEnding.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RewindPicker } from "./rewindPicker.jsx";
 import { backTo, canGoBack, rewindNote, withMoment } from "../../runtime/rewind.js";
@@ -2216,6 +2217,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const characterRef = useRef(characterNow);
     useEffect(() => { characterRef.current = characterNow; }, [characterNow]);
     const [sceneHidden, setSceneHidden] = useState(false);
+    const [ending, setEnding] = useState(null);
+    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
     const [sceneBusy, setSceneBusy] = useState("");
     const [sceneError, setSceneError] = useState("");
     const [scenePicker, setScenePicker] = useState(null);
@@ -2364,6 +2367,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (sceneBusy) return;
         setSceneBusy("end");
         setSceneError("");
+        // While the night is written up, the cells, where there is an egg to reach (sceneEnding.jsx).
+        setEnding(sceneStored);
         try {
             setSceneDraft({ move: "", text: "" });
             const ended = await endScene({ how, onText: text => setSceneDraft({ move: "", text }) });
@@ -2371,6 +2376,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             await flushSceneCompletion(ended.completion);
             setSceneHidden(false);
         } catch (error) {
+            setEnding(null);
             setSceneError(String(error?.message || error));
         } finally {
             setSceneBusy("");
@@ -2753,8 +2759,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     }, [mapRef, updateMessages]);
 
     // Before the panel's first opening: only a scene kept on the world (a save loaded mid-scene) or one asked for.
-    if (!hasOpened) return sceneShown || scenePicker ? (
+    if (!hasOpened) return sceneShown || scenePicker || ending ? (
         <>
+        {endingShown}
         {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} /> : null}
         {scenePicker ? <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
         </>
@@ -3102,6 +3109,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow}
             onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} />
         ) : null}
+        {endingShown}
         {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}
         {scenePicker ? (
             <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)}

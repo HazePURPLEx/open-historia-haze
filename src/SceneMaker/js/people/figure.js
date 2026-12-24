@@ -1,0 +1,140 @@
+// One person's body: the sliders moved into one shape, once, whenever they change. Then plain skinning.
+import { shapesOf } from "./names.js";
+
+/** Smooth outward direction at every point, from the triangles round it. */
+export const normals = (pos, tri, out) => {
+  out.fill(0);
+  for (let i = 0; i < tri.length; i += 3) {
+    const a = tri[i] * 3, b = tri[i + 1] * 3, c = tri[i + 2] * 3;
+    const ax = pos[a], ay = pos[a + 1], az = pos[a + 2], ux = pos[b] - ax, uy = pos[b + 1] - ay, uz = pos[b + 2] - az, vx = pos[c] - ax, vy = pos[c + 1] - ay, vz = pos[c + 2] - az;
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    out[a] += x; out[a + 1] += y; out[a + 2] += z; out[b] += x; out[b + 1] += y; out[b + 2] += z; out[c] += x; out[c + 1] += y; out[c + 2] += z;
+  }
+  for (let i = 0; i < out.length; i += 3) { const l = 1 / (Math.hypot(out[i], out[i + 1], out[i + 2]) || 1); out[i] *= l; out[i + 1] *= l; out[i + 2] *= l; }
+  return out;
+};
+/** Triangles over drawn corners -> triangles over points. */
+export const onPoints = (tri, V) => { const o = new Uint32Array(tri.length); for (let i = 0; i < o.length; i++) o[i] = V[tri[i]]; return o; };
+/** Values at points -> values at drawn corners. */
+export const spread = (from, V, k, to) => { for (let i = 0; i < V.length; i++) for (let c = 0, a = i * k, b = V[i] * k; c < k; c++) to[a + c] = from[b + c]; return to; };
+
+export class Figure {
+  constructor(data) {
+    this.data = data; const m = this.meta = data.meta;
+    this.n = data.pos.length / 3;
+    this.pos = new Float32Array(data.pos); this.move = new Float32Array(data.pos.length); this.nor = new Float32Array(data.pos.length);
+    this.tri = new Uint32Array(data.headI.length + data.bodyI.length); this.tri.set(onPoints(data.headI, data.headV)); this.tri.set(onPoints(data.bodyI, data.bodyV), data.headI.length);
+    this.joints = new Float32Array(data.joints); this.k = new Float32Array(m.ends.length);
+    this.shapes = shapesOf(m.who); this.radii = m.radii.slice(); this.girth = {};
+    this.set({});
+  }
+  /** k: how far each end of each slider is pulled. Height is last: found so that the crown is just as high as asked. */
+  set(shape) {
+    const { data, meta, k, move, n } = this, want = {};
+    for (const s of this.shapes) { const v = Math.min(s.max, Math.max(s.min, shape[s.key] ?? s.default)); want[s.key] = v; }
+    move.fill(0);
+    const add = (e, c) => {
+      const d = data[`m${e}d`], ix = data[`m${e}i`], q = c * 1e-4;
+      if (ix) for (let i = 0, j = 0; i < ix.length; i++, j += 3) { const p = ix[i] * 3; move[p] += d[j] * q; move[p + 1] += d[j + 1] * q; move[p + 2] += d[j + 2] * q; }
+      else for (let i = 0; i < move.length; i++) move[i] += d[i] * q;
+    };
+    const height = this.shapes.find((s) => s.key === "height");
+    meta.ends.forEach((e, i) => { k[i] = 0; if (e.k === "height") return; const c = Math.max(0, want[e.k] * e.s); if (c) add(i, k[i] = c); });
+    const tall = (a) => a[meta.crown * 3 + 1] - a[meta.sole * 3 + 1];
+    const miss = want.height / 100 - (tall(data.pos) + tall(move)), e = meta.ends.findIndex((x) => x.k === "height" && x.s === (miss < 0 ? -1 : 1));
+    const d = data[`m${e}d`], per = (d[meta.crown * 3 + 1] - d[meta.sole * 3 + 1]) * 1e-4;
+    if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / per);
+    const drop = (this.lift || 0) - (data.pos[meta.sole * 3 + 1] + move[meta.sole * 3 + 1]);
+    for (let i = 0; i < n; i++) move[i * 3 + 1] += drop;
+    for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i];
+    this.drop = drop; this.height = want.height / 100;
+    // bones
+    const J = this.joints, je = data.jointEnds, nj = J.length; J.set(data.joints);
+    for (let i = 0; i < k.length; i++) if (k[i]) for (let j = 0, o = i * nj; j < nj; j++) J[j] += je[o + j] * k[i];
+    for (let j = 1; j < nj; j += 3) J[j] += drop;
+    const mix = (base, ends) => { let v = base; for (let i = 0; i < k.length; i++) if (k[i]) v += ends(i) * k[i]; return v; };
+    const hs = this.height / meta.height, dense = (i) => meta.ends[i].k === "height";
+    this.radii = meta.radii.map((r, b) => mix(r, (i) => dense(i) ? 0 : meta.radiiEnds[i][b]) * hs);
+    this.girth = Object.fromEntries(Object.entries(meta.girth).map(([b, g], bi) => [b, g.map((r, c) => mix(r, (i) => dense(i) ? 0 : meta.girthEnds[i][bi][c]) * hs)]));
+    this.shape = shape; const h = J.subarray(meta.bones.indexOf("head") * 6, meta.bones.indexOf("head") * 6 + 3);
+    const at = (l) => l.at.map((v, c) => mix(v, (i) => l.ends[i][c]) + (c === 1 ? drop : 0) - h[c]);
+    this.mouth = Object.fromEntries(Object.entries(meta.land).map(([n, l]) => [n, at(l)]));
+    this.eyes = { left: at(meta.eyes.left), right: at(meta.eyes.right) };
+    this.eyeSize = { left: mix(meta.eyes.left.r, (i) => meta.eyes.left.ends[i][3]), right: mix(meta.eyes.right.r, (i) => meta.eyes.right.ends[i][3]) };
+    normals(this.pos, this.tri, this.nor);
+    this.want = want;
+  }
+}
+
+/** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
+export class Tie {
+  constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
+    const B = figure.data.pos, BN = figure.restNor ??= normals(B, figure.tri, new Float32Array(B.length)), n = pos.length / 3, m = B.length / 3, cell = .03;
+    const grid = figure.grid ??= (() => { const g = new Map(); for (let i = 0; i < m; i++) { if (figure.skip?.[i]) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
+    function key(x, y, z) { return (Math.floor(x / cell) + 100) * 1e6 + (Math.floor(y / cell) + 100) * 1e3 + Math.floor(z / cell) + 100; }
+    this.start = new Uint32Array(n + 1); const ix = [], we = [], cand = [];
+    /** Fills `cand` with the body points round a place: how far, which, how squarely they face it. Gives the nearest distance, and the nearest of any facing. */
+    const round = (i, R, min) => {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], fx = Math.floor(x / cell) + 100, fy = Math.floor(y / cell) + 100, fz = Math.floor(z / cell) + 100; let best = 9, any = 9;
+      cand.length = 0;
+      for (let a = fx - R; a <= fx + R; a++) for (let b = fy - R; b <= fy + R; b++) for (let c = fz - R; c <= fz + R; c++) {
+        const l = grid.get(a * 1e6 + b * 1e3 + c); if (!l) continue;
+        for (const j of l) {
+          const d = Math.hypot(B[j * 3] - x, B[j * 3 + 1] - y, B[j * 3 + 2] - z); if (d > R * cell) continue; if (d < any) any = d;
+          const f = nor[i * 3] * BN[j * 3] + nor[i * 3 + 1] * BN[j * 3 + 1] + nor[i * 3 + 2] * BN[j * 3 + 2]; if (f < min) continue;
+          cand.push([d, j, Math.max(.02, f - min), 0]); if (d < best) best = d;
+        }
+      }
+      return [best, any];
+    };
+    for (let i = 0; i < n; i++) {
+      let sum = 0, best = 9, any = 9;
+      for (let R = 2; R <= 14 && !cand.length || R === 2; R += 3) [best, any] = round(i, R, facing);
+      // a turned-in hem faces the other way: it follows the skin beside it, never a hand that happens to face it from afar
+      if (!cand.length || best > any + .04) for (let R = Math.max(2, Math.ceil(any / cell)); R <= 14; R += 3) { [best] = round(i, R, -2); if (cand.length) break; }
+      const s = reach + best * .5;
+      for (const q of cand) { const t = (q[0] - best) / s; q[3] = t < 1 ? (1 - t * t) ** 2 * q[2] : 0; }
+      cand.sort((p, q) => q[3] - p[3]); if (cand.length > keep) cand.length = keep;
+      const low = cand.length === keep ? cand[keep - 1][3] * .98 : 0, a = ix.length;
+      for (const q of cand) { const w = q[3] - low; if (w > 0) { ix.push(q[1]); we.push(w); sum += w; } }
+      if (!sum) { ix.push(cand[0]?.[1] ?? 0); we.push(1); sum = 1; }
+      for (let j = a; j < ix.length; j++) we[j] /= sum;
+      this.start[i + 1] = ix.length; cand.length = 0;
+    }
+    this.ix = Uint16Array.from(ix); this.we = Float32Array.from(we); this.n = n;
+  }
+  /** Where the points go for the body's shape now. */
+  move(figure, from, to) {
+    const { start, ix, we } = this, d = figure.move;
+    for (let i = 0; i < this.n; i++) {
+      let x = 0, y = 0, z = 0;
+      for (let j = start[i]; j < start[i + 1]; j++) { const p = ix[j] * 3, w = we[j]; x += d[p] * w; y += d[p + 1] * w; z += d[p + 2] * w; }
+      const o = i * 3; to[o] = from[o] + x; to[o + 1] = from[o + 1] + y; to[o + 2] = from[o + 2] + z;
+    }
+  }
+  /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
+  lap(figure, pos, nor, from) {
+    const B = figure.pos, N = figure.nor, out = new Float32Array(this.n * 4);
+    for (let i = 0; i < this.n; i++) {
+      let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
+      for (let j = this.start[i]; j < this.start[i + 1]; j++) { const p = this.ix[j] * 3, w = this.we[j]; x += B[p] * w; y += B[p + 1] * w; z += B[p + 2] * w; a += N[p] * w; b += N[p + 1] * w; c += N[p + 2] * w; }
+      const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.014 + .22 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, (nor[o + 2] + .25) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
+      out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
+    }
+    return out;
+  }
+  /** The bones each point follows: the four strongest of its body points. */
+  bones(figure, rule) {
+    const { si, sw } = figure.data, I = new Uint8Array(this.n * 4), W = new Uint8Array(this.n * 4), sum = new Float32Array(80);
+    for (let i = 0; i < this.n; i++) {
+      sum.fill(0);
+      for (let j = this.start[i]; j < this.start[i + 1]; j++) for (let k = 0, p = this.ix[j] * 4; k < 4; k++) sum[si[p + k]] += sw[p + k] * this.we[j];
+      rule?.(i, sum);
+      let left = 255; const top = [];
+      for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < 80; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
+      const t = top.reduce((a, q) => a + Math.max(0, q[1]), 0) || 1;
+      top.forEach(([b, v], k) => { const w = k ? Math.round(Math.max(0, v) / t * 255) : 0; I[i * 4 + k] = b; W[i * 4 + k] = w; left -= w; }); W[i * 4] = left;
+    }
+    return { I, W };
+  }
+}

@@ -271,6 +271,7 @@ export const AI_TASK_ROUTING = [
     { key: "rostraMessage", label: "Rostra DMs", hint: "Small/mid-tier: one person's private reply", group: "Player" },
     { key: "phoneText", label: "Phone Texts", hint: "Small/mid-tier: a text from someone in his life", group: "Player" },
     { key: "phoneGroup", label: "Phone Group Chats", hint: "Small/mid-tier: what a group chat says back", group: "Player" },
+    { key: "makerPerson", label: "Scene Maker", hint: "Small/mid-tier: one person from your description, when you ask for one", group: "Player" },
     { key: "datingProfiles", label: "Dating App", hint: "Small/mid-tier: the next people on his dating app", group: "Player" },
     { key: "newPerson", label: "Somebody New", hint: "Small/mid-tier: one new person, when you ask for one", group: "Player" },
     { key: "sceneBeat", label: "Scene Screen", hint: "Mid/high-tier: each beat of a scene on the scene screen", group: "Player" },
