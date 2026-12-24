@@ -211,7 +211,7 @@ export const keepsCircle = (world) => normalizeCircle(world?.circle).people.leng
 
 // A name without emphasis or the titles before it: "**Ronin**", "General Storm", "Agent Ronin", "Dr. Vex".
 const TITLE = /^(?:general|gen|agent|special agent|dr|doctor|lady|lord|sir|dame|captain|capt|commander|cmdr|colonel|col|major|minister|admiral|lieutenant|lt|sergeant|sgt|professor|prof|mr|mrs|ms|miss|madam|director|chancellor|ambassador|senator|governor|marshal|field marshal|chief|prince|princess|duke|duchess|count|countess|baron|baroness|father|brother|sister|master)\.?\s+/i;
-const plainName = (value) => {
+export const plainName = (value) => {
   let name = oneLine(value, 120).replace(/[*_`"“”]+/g, "").trim();
   for (let step = 0; step < 3 && TITLE.test(name); step += 1) name = name.replace(TITLE, "").trim();
   return name;

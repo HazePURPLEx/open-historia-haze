@@ -2297,6 +2297,8 @@ const PRINTED = Object.freeze({ chronicle: 80, contacts: 60, lovers: 150, profil
 // The lovers the Advisor's household line names, those with the latest nights.
 export const ADVISOR_LOVERS_MOST = 30;
 // The `most` records with the latest dates (undated last), in their own order.
+// A profile kept only for whether she is on birth control (expecting.js withBirthControl), which is his and told to nobody.
+export const onlyControl = (profile) => Boolean(profile.control) && !Object.entries(profile).some(([key, value]) => !["id", "name", "control"].includes(key) && value);
 const latestBy = (records, dateOf, most) => {
   if (records.length <= most) return records;
   const kept = new Set([...records].sort((a, b) => String(dateOf(b) || "").localeCompare(String(dateOf(a) || ""))).slice(0, most));
@@ -2321,7 +2323,7 @@ export const recordText = (household, which) => {
     ].join("\n");
   }).join("\n\n") : "CULTS\nnone";
   if (which === "contacts") return [`TALKING TO`, `(${talkingTo(h).length}${talkingTo(h).length > PRINTED.contacts ? `, the ${PRINTED.contacts} spoken to last` : ""}): ${latestBy(talkingTo(h), (c) => c.lastSpoke || c.since, PRINTED.contacts).map((c) => join([c.name, c.met && `met ${c.met}`, c.since && `since ${c.since}`, c.lastSpoke && `last spoke ${c.lastSpoke}`, c.number ? "has his number" : "", c.card ? "has his black card" : "", c.status, c.notes])).join(" | ") || "none"}`].join("\n");
-  if (which === "profiles") return [`WHO THEY ARE${h.profiles.length > PRINTED.profiles ? ` (${PRINTED.profiles} of ${h.profiles.length})` : ""}`, ...(h.profiles.length ? h.profiles.slice(0, PRINTED.profiles).map((p) => `${p.name}: ${join([p.personality, p.life && `life: ${p.life}`, p.likes && `likes: ${p.likes}`, p.limits && `won't: ${p.limits}`, p.notes])}`) : ["none"])].join("\n");
+  if (which === "profiles") { const told = h.profiles.filter((p) => !onlyControl(p)); return [`WHO THEY ARE${told.length > PRINTED.profiles ? ` (${PRINTED.profiles} of ${told.length})` : ""}`, ...(told.length ? told.slice(0, PRINTED.profiles).map((p) => `${p.name}: ${join([p.personality, p.life && `life: ${p.life}`, p.likes && `likes: ${p.likes}`, p.limits && `won't: ${p.limits}`, p.notes])}`) : ["none"])].join("\n"); }
   if (which === "arrangements") return [`STANDING ARRANGEMENTS (logged by the game as they come round)`, ...(h.arrangements.length ? h.arrangements.map((a) => join([`${a.with}: ${a.every}`, a.acts && `acts ${a.acts}`, a.from && `from ${a.from}`, a.until && `until ${a.until}`, a.active ? "" : "paused", a.notes])) : ["none"])].join("\n");
   if (which === "ledger") return [
     `BLOODLINE LEDGER`,
@@ -2553,7 +2555,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
       const shown = latestBy(lovers, (l) => last.get(foldName(l.name)) || l.firstNight, ADVISOR_LOVERS_MOST);
       return `Lovers: ${shown.map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}${lovers.length > shown.length ? `, and ${lovers.length - shown.length} more before them (on the Lovers & Log tab)` : ""}`;
     })(),
-    inRoom((more) => `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}${more && expectedText(p) ? ` ${expectedText(p)}` : ""}`).join("; ") || "none"}`, ADVISOR_ROOM),
+    inRoom((more) => `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}${more && expectedText(p) ? ` ${expectedText(p)}` : ""}`).join("; ") || "none"}`, filing ? ADVISOR_ROOM : 0),
     `Children: ${h.children.map((c) => `${c.name || saidSex(c.life?.sex, "a girl", "a boy", "unnamed")} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
     ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.map((member) => member.name).join(", ") || "nobody yet"}`),
     ((talking) => (talking.length ? `Talking to: ${talking.map((c) => `${c.name}${c.stage === "dating" ? " (dating)" : ""}${c.card ? " (black card)" : ""}`).join(", ")}` : ""))(talkingTo(h, circle)),
