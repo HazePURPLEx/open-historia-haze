@@ -2769,11 +2769,24 @@ export const withoutRecord = (household, collection, id) => {
   if (!HOUSEHOLD_COLLECTIONS.includes(collection)) return h;
   return normalizeHousehold({ ...h, [collection]: h[collection].filter((entry) => entry.id !== id) });
 };
-// The log with one woman's line set as typed (times and counts), or taken off (times 0 and no counts).
-export const withLogRow = (household, { name, times = 0, counts = {} }) => {
-  const h = normalizeHousehold(household);
+// The log with one woman's line set as typed (times and counts), or taken off (times 0 and no counts). Typed fewer times than she has nights, her
+// latest go with it, and all they brought: the nights had stayed, on her page and in his book, with nobody's line to them (B-103, 2026-12-24).
+export const withLogRow = (household, { name, times = 0, counts: typed = {} }) => {
+  let h = normalizeHousehold(household), counts = typed;
   const label = oneLine(name, 80);
   if (!label) return h;
+  const line = () => h.log.rows.find((entry) => same(entry.name, label)), before = line();
+  if (before && count(times) < before.times) {
+    const dated = () => h.log.nights.filter((night) => same(night.name, label)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    for (let left = dated(); left.length && left.length + (before.earlier || 0) > count(times); ) {
+      h = normalizeHousehold(applyOne(h, { kind: "night", op: "remove", resolved: true, fields: { name: label, date: left.at(-1).date } }, { date: left.at(-1).date }).household);
+      const now = dated();
+      if (now.length >= left.length) break;
+      left = now;
+      if (Object.entries(typed).every(([column, value]) => count(value) === (before.counts[column] || 0))) counts = line()?.counts || {};
+    }
+    if (!count(times)) counts = {};
+  }
   const columns = normalizeColumns([...h.log.columns, ...Object.keys(counts)]);
   const was = h.log.rows.find((entry) => same(entry.name, label));
   const row = normalizeLogRow({ name: label, times, counts, lastNight: was?.lastNight, earlier: was?.earlier }, columns);

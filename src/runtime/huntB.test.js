@@ -5,7 +5,7 @@ import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
 import { boastsOf } from "./dicksBook.js";
-import { applyOps, normalizeHousehold } from "./household.js";
+import { applyOps, normalizeHousehold, togetherWith, withLogRow } from "./household.js";
 import { notHis, refusedByHand } from "./notHis.js";
 import { prepareHouseholdFiling } from "../Game/AI/householdFiling.js";
 import { lifeOf } from "./lives.js";
@@ -64,4 +64,15 @@ test("B-101: no night, agreed night or affair with his family, by hand or by the
   const said = async (text) => (await prepareHouseholdFiling(text, { advisor: true }, { gameDate: "2016-01-31", round: 1, country: "Rowan Marsh" }))(world).world.household.log.rows.map((row) => row.name);
   assert.deepEqual(await said("[HOUSEHOLD] night add | name: Lorraine Marsh | date: 2016-01-20"), []);
   assert.deepEqual(await said("[HOUSEHOLD] night add | name: Ada Example | date: 2016-01-20"), ["Ada Example"]);
+});
+
+test("B-103: fewer times typed in the log take her latest nights with them, and none takes her off it", () => {
+  let h = normalizeHousehold({});
+  for (const date of ["2016-01-20", "2016-01-21", "2016-01-25"]) h = applyOps(h, [{ kind: "night", op: "add", fields: { name: "Ada Example", date, sex: "2", __byHand: true } }], { date }).household;
+  const row = h.log.rows[0]; assert.deepEqual([row.times, row.counts.sex, boastsOf(h).nights], [3, 6, 3]);
+  const two = withLogRow(h, { ...row, times: 2 });
+  assert.deepEqual([boastsOf(two).nights, togetherWith(two, "Ada Example").nights, togetherWith(two, "Ada Example").last, two.log.rows[0].times, two.log.rows[0].counts.sex], [2, 2, "2016-01-21", 2, 4]);
+  const none = withLogRow(h, { ...row, times: 0 });
+  assert.deepEqual([none.log.rows, none.log.nights, none.lovers, boastsOf(none).women], [[], [], [], 0]);
+  assert.equal(boastsOf(withLogRow(h, { ...row, times: 5 })).nights, 3, "more times than nights is as it was: a night can be more than one");
 });
