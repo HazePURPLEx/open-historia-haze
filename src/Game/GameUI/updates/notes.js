@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // scenarios/Fate-Rise-to-Power-1.0-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  {
+    id: "2026-12-rise-to-power",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "A new story: Fate: Rise to Power",
+      items: [
+        "London, 1 January 2016. You're 18, nearly broke, and you've sworn revenge on the company that priced your mother's treatment out of reach.",
+        "Pick how strong you start: the genius, the ring awake, or every power at once. Any power can be put to sleep or woken on your Powers page.",
+        "That company is real. Buy its shares, take it over, break it or expose it. The man who runs it is your first enemy.",
+        "The three voices only tempt you. What you do is always up to you.",
+        "The form you send at the start no longer fills the chat with the game's own notes.",
+      ],
+    }],
+  },
   // runtime/hisChildren.js: the Warlord's and the Paragon's own counts of his children.
   {
     id: "2026-12-his-children",

@@ -28,7 +28,7 @@ import { confirmBusinessTransfer, heldProposalId, prepareHouseholdFiling } from 
 import AdvisorRecovery from "./AdvisorRecovery.jsx";
 import StartFormPanel from "./startForm.jsx";
 import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdvisorThread } from "./phoneOpen.js";
-import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withPlayerName } from "../../runtime/startForm.js";
+import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withoutFiledNote, withPlayerName } from "../../runtime/startForm.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
@@ -890,7 +890,7 @@ const questionBefore = (rows, at) => {
 const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = false, speakerName = "Advisor", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment }) => {
     const { text, chartConfig, chartProblem, messageDrafts: parsedDrafts, publicDrafts, publicProblems, institutionDrafts, deployments, deployProblems } = msg.role === "advisor"
         ? parseAdvisorReply(msg.text, { allowedUnitTypes: allowedUnitTypes ? allowedUnitTypes.split(",") : null, canPlaceDeployments: canExecute, streaming: Boolean(msg.streaming) })
-        : { text: msg.text, chartConfig: null, chartProblem: "", messageDrafts: null, institutionDrafts: null, deployments: null };
+        : { text: withoutFiledNote(msg.text), chartConfig: null, chartProblem: "", messageDrafts: null, institutionDrafts: null, deployments: null };
     // Each letter's own id (advisorDrafts.js draftIdOf), which the message sent
     // from it carries: how its button knows it went.
     const messageDrafts = Array.isArray(parsedDrafts)
