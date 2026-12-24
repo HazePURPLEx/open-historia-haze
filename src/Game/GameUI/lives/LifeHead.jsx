@@ -60,7 +60,7 @@ export function LifeHead({ life, facts = [] }) {
       <dl>{now.also.map(([key, value]) => <div key={key}><dt>{ALSO[key]}</dt><dd data-no-translate>{value}</dd></div>)}{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd data-no-translate>{value}</dd></div>)}</dl>
     </section>
     <div className="oh-win-two">
-      {!inSharedGame() && <section className="ohc-card oh-win-wide" aria-label={say.only}><small>{say.only}</small>{deeds.map((deed) => <Deed key={deed.key} deed={deed} />)}<em>These go in the box for your Actions, on Plan. Change them as you like: nothing happens till you add them.</em></section>}
+      {!inSharedGame() && <section className="ohc-card oh-win-wide" aria-label={say.only}><small>{say.only}</small>{deeds.map((deed) => <Deed key={deed.key} deed={deed} />)}<em>These go in the box under Your actions. Change them as you like: nothing happens till you add them.</em></section>}
       {her && <section className="ohc-card" aria-label="In it with you"><small>{her.back ? "In it with you" : "Not with you yet"}</small>
         <p className="oh-life-her"><Link to={{ kind: "person", name: her.name }}>{her.name}</Link>{her.job ? <em data-no-translate>{her.job}</em> : null}</p>
         <p>{her.back ? "She's yours again, and what you write above has her in it." : KNOWS[her.knows]}</p>

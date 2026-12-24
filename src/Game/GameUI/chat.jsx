@@ -5872,7 +5872,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, act
         {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
         {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
-        {activePanel === "plan" && <PlanScreen onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
+        {activePanel === "plan" && <PlanScreen name={dock.bar ? "Actions" : "Plan"} onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
         {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
     </>;
     // Played as one person: the bar of six, with the Advisor and the phone (window/BarButton.jsx). On a phone those two stand over the map, and are out
@@ -5888,7 +5888,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, act
             </div>
             <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
                 {!mobile && <>{advisor}{phone}<hr /></>}
-                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Plan", "plan"]].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
+                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Actions", "plan"]].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
             </nav>
             {mobile && <div className="oh-bar-apart" style={activePanel || advisorOpen ? { visibility: "hidden" } : undefined}>{phone}{advisor}</div>}
         </>;

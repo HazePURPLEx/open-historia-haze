@@ -9,6 +9,7 @@ import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
 import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
 import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
+import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { useFlatMap } from "../PoliticalMap/store.js";
@@ -45,10 +46,10 @@ const MapIcon = () => (
   </svg>
 );
 
-const WorldIcon = () => (
+const AtlasIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M2 19l6-9 4 5 3-4 7 8z" />
-    <circle cx="17" cy="6" r="2" />
+    <circle cx="12" cy="12" r="10" />
+    <path d="m16 7-2 7-7 3 3-7z" />
   </svg>
 );
 
@@ -169,11 +170,15 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
   const isDiplo = mapMode === "diplomatic" && !onMoon && !stale;
   const isWorld = flat && mapMode === "world" && !onMoon, isPolitical = !isDiplo && !isWorld && !onMoon;
+  // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
+  // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
+  const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
+  useEffect(() => { if (atlasOff) toggleAtlas(); }, [atlasOff]);
   // Where he is, while the map knows (Map/whereHeIs.js): a game played as one person.
   const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets,
-  // and the flat map keeps the Moon and Mars a press further away, on World.
+  // and the flat map keeps the Moon and Mars a press further away, on the Atlas.
   const apart = isMobile && flat, few = apart && isPolitical;
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && !onMoon && (
@@ -246,7 +251,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             first under search. */}
         {isMobile && <div ref={streets} style={{ display: "flex", gap: "0.4rem" }}>
           {apart && findMe}
-          <AtlasControl alone over={under} away={flat && !isWorld} onAway={() => setMode("world")} />
+          {(!flat || isWorld) && <AtlasControl alone over={under} always={flat} />}
         </div>}
 
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}
@@ -265,7 +270,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical], ...(flat ? [["world", "World", "The world, with its sea, hills and streets", WorldIcon, isWorld]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"
@@ -381,7 +386,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             </button>
           ))}
 
-          {!isMobile && <AtlasControl compact={wordless} away={flat && !isWorld} onAway={() => setMode("world")} />}
+          {!isMobile && (!flat || isWorld) && <AtlasControl compact={wordless} always={flat} />}
           {!apart && findMe}
 
           {/* The legend, hidden, comes back from here without leaving the diplomatic map. */}

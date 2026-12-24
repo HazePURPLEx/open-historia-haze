@@ -79,12 +79,12 @@ const NEW_UPDATES = [
       scene: "six",
       title: "One look",
       subtitle: "Six places, and everything leads somewhere",
-      lead: "Every screen of your life has been made again, to look and work the same way. You, People, Business, Power, Science and Plan are one bar along the bottom, on a computer and on a phone.",
+      lead: "Every screen of your life has been made again, to look and work the same way. You, People, Business, Power, Science and Actions are one bar along the bottom, on a computer and on a phone.",
       sections: [
         { heading: "Six places", icon: "map", items: [
           "People has your circle, whoever you know and those you haven't met, with how attractive each of them is.",
           "You has who you are and your three lives. Business has your companies, your money and your deals.",
-          "Plan has your week and your Actions. Science has your discoveries, your robots and your projects.",
+          "Actions has what you do next and your week. Science has your discoveries, your robots and your projects.",
         ] },
         { heading: "Everything leads somewhere", icon: "star", items: [
           "Press a gold name, a person, a company, a place or a vote, and you're on its page. Back takes you where you were.",
@@ -173,6 +173,7 @@ const NEW_UPDATES = [
         "With the events and your Advisor both open, the map's buttons use the room there is, and none covers another.",
         "Your week lists only people whose lives touched yours, not somebody you have never met.",
         "The Political map's buttons are one small row at the top, beside the date, and no longer lie over the map.",
+        "There are three maps to press now: Political, Atlas and Space. Atlas is the world with its streets always on. World, which was the same map without them, is gone.",
         "A vote counted today says so under Coming up, and who won.",
         "Business talks nobody touches for a year go quiet. They stay in your Deals as they stood: take one up again there, or tell your Advisor.",
         "A vote abroad is recorded when it's told: whoever wins Taiwan's or Portugal's presidency holds it, and nobody says that country still has to vote.",
@@ -255,11 +256,11 @@ const NEW_UPDATES = [
     banners: [{
       title: "Six buttons, on a computer and on a phone",
       items: [
-        "You, People, Business, Power, Science and Plan are one bar, each with its name, and gold while it's open. The Advisor and your phone are beside them.",
+        "You, People, Business, Power, Science and Actions are one bar, each with its name, and gold while it's open. The Advisor and your phone are beside them.",
         "On a phone held upright they are along the bottom, and everything opens from there: You, Business, Power and Science too. A screen fills all the rest.",
         "Your phone is the whole screen on a phone, with room for every app.",
-        "The map's buttons no longer lie on top of one another, so you can get back from the World map with one press.",
-        "Actions are in Plan now, and your projects are in Science.",
+        "The map's buttons no longer lie on top of one another, so you can get back to the Political map with one press.",
+        "What you do next and your week are both in Actions, and your projects are in Science.",
         "The search on the map no longer covers the map's buttons, and puts itself away when you open something.",
       ],
     }],
@@ -325,7 +326,7 @@ const NEW_UPDATES = [
         "Haven't met has whoever is near you, in the news or in power, and how you could get to them. Somebody new, who fits this asks your AI for one person to meet, once each time you press it.",
         "You and Business take the place of Character: who you are and what you have in one, your companies and your money in the other.",
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
-        "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
+        "Actions takes the place of the Week Planner too: your week a day at a time, what you do next, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
         "Science has what you're working on and when it'll be done, what you've found and what it does for you, your AIs, your robots, the Workshop, your labs and rivals, and your projects. It opens on a phone too.",
         "Your Advisor has the same look: bigger writing, a little wider, whoever you're talking to at the top, and all your commands in one row. Drag its edge to make it the width you like.",
         "Give a company a new name and it keeps what it owns, its deals, its shares and its Rostra account.",
