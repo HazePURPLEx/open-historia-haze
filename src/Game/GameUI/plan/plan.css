@@ -25,17 +25,26 @@
 .oh-plan-when > label { align-items: center; color: var(--soft); display: inline-flex; font-size: .88rem; gap: .45rem; }
 .oh-plan-when > .oh-win-quiet { margin-left: auto; }
 .oh-plan .oh-plan-ideas small { margin-bottom: .3rem; }
-.oh-plan-ideas button { color: var(--ink) !important; }
+.oh-plan-ideas button:not(.oh-win-quiet) { color: var(--ink); }
+.oh-plan-ideas .oh-win-top .oh-win-quiet { border: none; color: var(--gold); padding: 0 .5rem; }
 .oh-plan-picker input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); color-scheme: dark; font: inherit; font-size: .95rem; min-height: var(--tap); min-width: 0; padding: .4rem .7rem; }
 .oh-plan-picker form { display: grid; gap: .5rem; grid-template-columns: 2fr 1fr 1fr auto; }
 .oh-plan .oh-plan-do, .oh-plan form .oh-plan-do { background: var(--gold); border: none; border-radius: 999px; color: #14181c; cursor: pointer; font: 700 .92rem inherit; font-family: inherit; justify-self: start; min-height: var(--tap); padding: .4rem 1.3rem; }
 .oh-plan .oh-plan-do:disabled { cursor: default; opacity: .45; }
 
+/* On a phone a day has its name and "+ Plan" on a line of their own, and what is on it below, as wide as the page. */
 @media (max-width: 760px) {
-  .oh-plan-days > div { gap: .2rem .8rem; grid-template-columns: 3.6rem minmax(0, 1fr); }
-  .oh-plan-days > div > :is(.oh-plan-add, .oh-win-badge) { grid-column: 2; justify-self: start; margin-left: 0; }
+  .oh-plan-days > div { gap: .1rem .8rem; grid-template-columns: 4.9rem minmax(0, 1fr); }
+  .oh-plan-days > div > .oh-win-badge { grid-column: 2; justify-self: start; margin-left: 0; }
+  .oh-plan-days > div[data-oh-week-day] { grid-template-columns: minmax(0, 1fr) auto; padding: .35rem 0 .6rem; }
+  .oh-plan-days > [data-oh-week-day] > time { align-items: baseline; display: flex; gap: .5rem; grid-row: 1; }
+  .oh-plan-days > [data-oh-week-day] > div { grid-column: 1 / -1; grid-row: 2; }
+  .oh-plan-days > [data-oh-week-day] > .oh-plan-add { grid-column: 2; grid-row: 1; }
   .oh-plan :is(.oh-plan-line, .oh-plan-days > div) .oh-win-quiet, .oh-plan select { min-height: 2.75rem; }
-  .oh-plan-picker { grid-column: 1 / -1; margin-left: -4.4rem; }
+  .oh-plan-line { align-items: center; padding: 0; }
+  .oh-plan-line > p { flex: 1 1 11rem; }
+  .oh-plan-press, .oh-plan-sure { align-items: center; }
+  .oh-plan-picker { padding: .7rem; }
   .oh-plan-picker form { grid-template-columns: minmax(0, 1fr); }
 }
 /* Actions. */
@@ -60,8 +69,12 @@
 .oh-acts-idea > button { flex: none; }
 /* (The editor, the standing goal and the note of an AI that failed are the Actions panel's own, with looks of their own.) */
 .oh-acts :is(button, textarea, input, span) { font-family: inherit !important; }
-.oh-acts > div:last-child { background: rgba(244, 241, 234, .035) !important; border-color: var(--line) !important; border-radius: 13px !important; padding: .9rem 1.1rem !important; }
-.oh-acts > button:last-child { background: transparent !important; border: 1px solid rgba(244, 241, 234, .2) !important; border-radius: 999px !important; color: var(--soft) !important; font-size: .88rem !important; font-weight: 600 !important; justify-self: start; min-height: 2.4rem; padding: .3rem 1rem !important; width: auto !important; }
+.oh-acts [data-action-editing] { background: transparent !important; border: none !important; padding: 0 !important; }
+.oh-acts [data-action-editing] textarea, .oh-acts [data-action-editing] input { background: rgba(0, 0, 0, .3) !important; border-radius: 9px !important; font-size: .95rem !important; }
+.oh-acts :is([data-action-editing], .oh-acts-goal) button.oh-tap-row:not([aria-expanded]) { background: transparent !important; border: 1px solid rgba(244, 241, 234, .3) !important; border-radius: 999px !important; color: var(--ink) !important; font-size: .88rem !important; font-weight: 700 !important; min-height: var(--tap); padding: .35rem 1.05rem !important; }
+.oh-acts [data-action-editing] button.oh-tap-row:last-child:not(:disabled) { background: var(--gold) !important; border-color: var(--gold) !important; color: #14181c !important; }
+.oh-acts .oh-acts-goal > div { background: rgba(244, 241, 234, .035) !important; border-color: var(--line) !important; border-radius: 13px !important; padding: .9rem 1.1rem !important; }
+.oh-acts .oh-acts-goal > button { background: transparent !important; border: 1px solid rgba(244, 241, 234, .2) !important; border-radius: 999px !important; color: var(--soft) !important; font-size: .88rem !important; font-weight: 600 !important; min-height: 2.4rem; padding: .3rem 1rem !important; width: auto !important; }
 
 @media (max-width: 760px) {
   .oh-acts .oh-order-row { grid-template-columns: 1.4rem minmax(0, 1fr); }

@@ -70,6 +70,6 @@ export function ActionsPage(panel) {
           return <div key={action.id} className="oh-acts-idea"><div>{title && <b>{title}</b>}<p>{action.text}</p></div><button type="button" className="oh-win-quiet" disabled={has} onClick={() => void handleQueueSuggestion(action)}>{has ? "✓ Added" : "Add it"}</button></div>; })}
       </article>)}
     </section>
-    <StandingGoal country={game.country} round={game.round} gameDate={game.gameDate} isOpen open={goal} onToggle={() => setGoal((was) => !was)} />
+    <section className="oh-acts-goal"><StandingGoal country={game.country} round={game.round} gameDate={game.gameDate} isOpen open={goal} onToggle={() => setGoal((was) => !was)} /></section>
   </div>;
 }

@@ -1,0 +1,50 @@
+/*! Open Historia — what is coming up: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/comingUp.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { comingUp } from "./comingUp.js";
+
+const today = "2016-01-07";
+const world = () => ({
+  person: { name: "Rowan Marsh" },
+  schedule: {
+    settings: { home: "London" },
+    plans: [{ id: "p-1", date: "2016-01-22", part: "evening", what: "Boxing", with: "Kane Okoro", status: "planned" }, { id: "p-2", date: "2016-01-04", part: "evening", what: "Dinner", status: "done" }, { id: "p-3", date: "2016-01-07", time: "20:00", what: "Supper", where: "Bocca di Lupo", status: "planned" }],
+    entries: [{ id: "a-1", kind: "appearance", what: "Radio", every: "monthly", from: "2016-01-13" }, { id: "a-2", kind: "appearance", what: "The lecture", every: "yearly", from: "2016-09-01" }, { id: "a-3", kind: "appearance", what: "Stopped", every: "weekly", active: false }, { id: "r-1", kind: "routine", what: "Gym", every: "daily" }],
+    away: [{ id: "w-1", date: "2016-02-03", until: "2016-02-06", where: "Geneva" }],
+  },
+  circle: { people: [{ id: "c-1", name: "Maya Osei", born: "1990-01-09" }, { id: "c-2", name: "Joan Reed", born: "1950-02-01", status: "dead" }, { id: "c-3", name: "Ash Lee", born: "1991" }] },
+  household: { people: [{ name: "Sophie Lane" }], pregnancies: [{ mother: "Sophie Lane", due: "2016-05-20", conceived: "2015-08-28" }] },
+  character: { studies: [{ name: "Night school", status: "attending", ends: "2016-06-30" }, { name: "Imperial", status: "finished", ends: "2016-06-20" }], builds: [{ id: "b-1", name: "Sentinel", size: "robot", ready: "2016-03-01", status: "building" }] },
+  ventures: { ventures: [{ id: "v-1", name: "Wave", kind: "app", releases: [{ id: "rel-1", what: "Wave 2.0", date: "2016-02-20", status: "planned" }, { id: "rel-0", what: "Wave 1", date: "2016-01-01", status: "out" }] }] },
+  deals: { deals: [{ id: "d-1", with: "Northgate", status: "talking", next: { date: "2016-01-19", what: "Their offer runs out" } }, { id: "d-2", with: "Gone Ltd", status: "declined", next: { date: "2016-01-20", what: "Nothing" } }, { id: "d-3", with: "Booking", about: "Rooms", status: "accepted", signed: "2015-01-01", ends: "2016-12-01" }] },
+});
+const said = (rows) => rows.map((row) => `${row.date} ${row.kind} ${row.what}`);
+
+test("every day ahead that his records give, soonest first, and none of what is over", () => {
+  const rows = said(comingUp(world(), today, { votes: [{ id: "us", name: "US president", country: "United States", date: "2016-11-08" }] }));
+  for (const one of ["2016-01-07 plan Supper", "2016-01-09 birthday Maya Osei", "2016-01-13 appearance Radio", "2016-01-19 deal Their offer runs out", "2016-01-22 plan Boxing", "2016-02-03 away Geneva", "2016-02-20 release Wave 2.0", "2016-03-01 build Sentinel",
+    "2016-05-20 baby Sophie Lane", "2016-06-30 study Night school", "2016-09-01 appearance The lecture", "2016-11-08 vote US president", "2016-12-01 deal-ends Rooms"]) assert.ok(rows.includes(one), `${one} in\n${rows.join("\n")}`);
+  assert.deepEqual(rows, rows.slice().sort((a, b) => a.slice(0, 10).localeCompare(b.slice(0, 10))));
+  assert.ok(!rows.some((row) => /Dinner|Joan|Ash Lee|Stopped|Gym|Imperial|Wave 1$|Nothing/.test(row)), rows.join("\n"));
+});
+
+test("a name leads to its page, and a plan keeps who it is with", () => {
+  const rows = comingUp(world(), today), of = (kind) => rows.find((row) => row.kind === kind);
+  assert.deepEqual([of("birthday").to, of("birthday").more, of("release").to.id, of("deal").to.id], [{ kind: "person", name: "Maya Osei" }, "26", "v-1", "d-1"]);
+  assert.deepEqual([of("plan").more, rows.find((row) => row.what === "Boxing").with], ["Bocca di Lupo, 8pm", "Kane Okoro"]);
+  assert.equal(of("away").until, "2016-02-06");
+});
+
+test("research is said by the day it should be done, and not while it is stalled", () => {
+  const research = (more) => ({ ...world(), science: { tree: [{ name: "Self-Defence", field: "Body", tier: 1 }], research: [{ id: "r", tech: "Self-Defence", progress: 90, funding: "standard", started: "2015-12-01", ...more }] } });
+  const row = comingUp(research({}), today).find((one) => one.kind === "research");
+  assert.ok(row && row.date > today, JSON.stringify(row));
+  assert.equal(comingUp(research({ stalled: true }), today).some((one) => one.kind === "research"), false);
+});
+
+test("a year ahead at most, an empty life has nothing, and a game without a date has none", () => {
+  const w = world(); w.schedule.plans.push({ id: "far", date: "2018-01-01", part: "morning", what: "Far off", status: "planned" });
+  assert.ok(!said(comingUp(w, today)).some((row) => /Far off/.test(row)));
+  assert.deepEqual([comingUp({}, today), comingUp(world(), ""), comingUp(null, today)], [[], [], []]);
+});

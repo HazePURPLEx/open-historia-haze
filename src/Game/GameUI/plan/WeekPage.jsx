@@ -35,6 +35,16 @@ const weekdayOf = (date) => WEEKDAYS[((diffGameDays("2001-01-01", date) % 7) + 7
 const shortDate = (date) => formatGameDateReadable(date, "D MMM");
 const partOrder = (plan) => { const at = PLAN_PARTS.indexOf(plan.part); return at < 0 ? -1 : at; };
 
+// The first few of each kind of thing he does, then all of them.
+const FEW = 6;
+function Ideas({ group, plans, busy, onAdd }) {
+  const [all, setAll] = useState(false);
+  return <div className="oh-plan-ideas"><small>{group}</small><div className="oh-win-top">
+    {(all ? plans : plans.slice(0, FEW)).map((plan) => <button type="button" key={plan.what} disabled={busy} data-no-translate onClick={() => onAdd(plan)}>{plan.what}</button>)}
+    {plans.length > FEW && <button type="button" className="oh-win-quiet" aria-expanded={all} onClick={() => setAll((was) => !was)}>{all ? "Show fewer" : `Show all ${plans.length}`}</button>}
+  </div></div>;
+}
+
 // What he adds to a day: something the game knows he does, or anything he types. `asked`: a plan with somebody, asked for from their page,
 // which wants only its time.
 function Picker({ date, asked, suggestions, busy, onAdd, onClose }) {
@@ -49,15 +59,13 @@ function Picker({ date, asked, suggestions, busy, onAdd, onClose }) {
       <button type="button" className="oh-win-quiet" onClick={onClose}>Close</button>
     </div>
     {asked ? <button type="button" className="oh-plan-do" disabled={busy} onClick={() => add(asked)}>Plan it</button> : <>
-      {suggestions.map(({ group, plans }) => <div key={group} className="oh-plan-ideas"><small>{group}</small>
-        <div className="oh-win-top">{plans.map((plan) => <button type="button" key={plan.what} disabled={busy} data-no-translate onClick={() => add(plan)}>{plan.what}</button>)}</div>
-      </div>)}
       <form onSubmit={(event) => { event.preventDefault(); if (form.what.trim()) add({ what: form.what.trim(), with: form.with.trim(), where: form.where.trim(), kind: "other" }); }}>
         <input {...said("what")} aria-label="Something else: what you'll do" placeholder="Something else: what you'll do" />
         <input {...said("with")} aria-label="With (optional)" placeholder="With (optional)" />
         <input {...said("where")} aria-label="Where (optional)" placeholder="Where (optional)" />
         <button type="submit" className="oh-plan-do" disabled={busy || !form.what.trim()}>Add</button>
       </form>
+      {suggestions.map(({ group, plans }) => <Ideas key={group} group={group} plans={plans} busy={busy} onAdd={add} />)}
     </>}
   </div>;
 }
@@ -76,7 +84,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
   const suggestions = useMemo(() => planSuggestions(records), [records]);
   const past = useMemo(() => pastPlans(records.schedule, today, 12), [records.schedule, today]);
   const votes = useVoteDays(today);
-  const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [sure, setSure] = useState("");
+  const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [sure, setSure] = useState(""), [turning, setTurning] = useState("");
   // Where the Advisor's story has gone ahead of the clock (runtime/storyDate.js): its plans are in a week this one
   // does not show until the clock catches up.
   const [ahead, setAhead] = useState("");
@@ -126,12 +134,15 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
             {!locked && <span className="oh-plan-press">
               {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
               {plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today && <button type="button" className="oh-win-quiet" onClick={() => askForScene({ with: peopleOfPlan(plan), place: plan.where || "", start: true, plan: plan.id })}>Start the night</button>}
+              {turning === plan.id ? <>
               {plan.status === "planned" && outfits.length > 0 && <select value={plan.outfit || ""} disabled={busy} aria-label={`What to wear to ${plan.what}`} onChange={(event) => { const outfit = event.target.value; void write((s) => withPlan(s, { ...plan, outfit })); }}>
                 <option value="">What to wear</option>{outfits.map((outfit) => <option key={outfit.id} value={outfit.name}>{outfit.name}</option>)}
               </select>}
               {/* A routine of it, on each day of the week it is planned: the Schedule's, kept every week from now. */}
               {plan.status === "planned" && <button type="button" className="oh-win-quiet" title="Do this every week: it becomes a routine on these days, and you never plan it again" disabled={busy} onClick={() => void write((s) => withPlanAsRoutine(s, plan.id, start))}>Every week</button>}
               <button type="button" className="oh-win-quiet" data-danger="" aria-label={`Remove ${plan.what}`} disabled={busy} onClick={() => void write((s) => withoutPlan(s, plan.id))}>Remove</button>
+                <button type="button" className="oh-win-quiet" onClick={() => setTurning("")}>Done</button>
+              </> : <button type="button" className="oh-win-quiet" aria-label={`Change ${plan.what}`} onClick={() => setTurning(plan.id)}>Change</button>}
             </span>}
           </div>)}
           {day.nights.length > 0 && <div className="oh-plan-line"><p><span>Night:</span> <Names names={day.nights} /></p></div>}
