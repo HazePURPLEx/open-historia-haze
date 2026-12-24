@@ -43,7 +43,7 @@ export function CompaniesPage({ game, world, rows, desk, fmt, locked, show, onSh
   const empire = useMemo(() => empireOf(world, player, { date }), [world, player, date]);
   const live = rows.filter((row) => !row.gone), companies = live.filter((row) => row.kind === "company"), sells = live.filter((row) => row.kind === "venture"), gone = rows.filter((row) => row.gone);
   const asking = companies.filter((row) => row.needs.length);
-  const made = (name) => { setStarting(""); if (name) onOpen(name, true); };
+  const made = (name) => { setStarting(""); if (name) onOpen(name); };
   return <div className="oh-people-page">
     {live.length > 0 && <EmpireCard empire={empire} fmt={fmt} />}
     {start.error && <p role="alert" className="oh-people-error">{start.error}</p>}
@@ -51,7 +51,7 @@ export function CompaniesPage({ game, world, rows, desk, fmt, locked, show, onSh
     {asking.length > 0 && <article className="ohc-card" aria-label="Waiting for you"><small>Waiting for you</small>{asking.map((row) => <button type="button" className="oh-win-row" key={row.key} onClick={() => onOpen(row.key)}><span data-no-translate>{row.name}</span><em data-no-translate>{row.needs[0]}</em></button>)}</article>}
     {!locked && (starting === "business" ? <StartForm world={world} game={game} locked={locked} desk={start} fmt={fmt} onDone={() => setStarting("")} />
       : starting === "venture" ? <NewVenture desk={desk} fmt={fmt} onDone={made} />
-      : starting === "record" ? addRecord(() => setStarting(""))
+      : starting === "record" ? addRecord(made)
       : <div className="oh-person-press oh-business-starts"><button type="button" data-strong="" onClick={() => setStarting("business")}>Start a business</button><button type="button" onClick={() => setStarting("venture")}>Start a venture</button><button type="button" onClick={onMarket}>Buy a firm</button><button type="button" onClick={() => setStarting("record")}>Write one in by hand</button></div>)}
     {!rows.length && <p>Nothing started yet. Start one here, or tell the Advisor what you want to make.</p>}
     {show !== "ventures" && show !== "closed" && <Tiles name="Your companies" rows={companies} fmt={fmt} onOpen={onOpen} />}
@@ -67,7 +67,7 @@ const look = (one) => ({ name: one.name, colour: one.colour });
 const Needs = ({ children, none }) => <Card title="Needs from you" at={2}>{none ? <p>Nothing right now.</p> : children}</Card>;
 
 // One company: `books` its account and directors, `edit` its record's form and `remove` what takes it off his sheet (character.jsx has them).
-export function CompanyPage({ game, world, one, rows, desk: ventures, fmt, locked, busy, write, books, edit, said, onGone }) {
+export function CompanyPage({ game, world, one, rows, desk: ventures, fmt, locked, busy, write, books, edit, said, onNamed, onGone }) {
   const player = game.country, date = game.gameDate, { business, row } = one, name = one.name;
   const desk = useDesk(game), [editing, setEditing] = useState(false), [sure, setSure] = useState(false);
   const summary = useMemo(() => (business?.account ? companySummary(world, player, name, { cashDeltaOf: companyCashDelta }) : null), [world, player, name, business?.account]);
@@ -98,7 +98,7 @@ export function CompanyPage({ game, world, one, rows, desk: ventures, fmt, locke
     </Hero>
     {desk.error && <p role="alert" className="oh-people-error">{desk.error}</p>}
     {desk.message && <p role="status" style={{ color: "#86efac" }}>{desk.message}</p>}
-    {editing && edit.form(business, () => setEditing(false))}
+    {editing && edit.form(business, (now) => { setEditing(false); if (now && now !== name) onNamed(now); })}
     <div className="oh-person-two">
       <div>
         <Card title="How it's doing" at={1}>
@@ -133,7 +133,7 @@ export function CompanyPage({ game, world, one, rows, desk: ventures, fmt, locke
         </Needs>}
         <FirmDesk id={business?.id} game={game} locked={locked} fmt={fmt} />
         {business && (business.account || business.bank > 0) && <div data-oh-books="" style={{ order: 5 }}><Card title="The books">{books(business)}</Card></div>}
-        {summary && <Card title="Last period" at={8}><CompanyPeriod summary={summary} fmt={fmt} /></Card>}
+        {summary && (summary.period.operatingResult !== null || summary.policy.review?.actions?.length > 0 || summary.summary?.text) && <Card title="Last period" at={8}><CompanyPeriod summary={summary} fmt={fmt} /></Card>}
         {summary && <details className="ohc-card oh-fold" style={{ order: 10 }}><summary>Who runs it, and on what terms</summary><CompanyPolicy world={world} summary={summary} name={name} player={player} locked={locked} desk={desk} fmt={fmt} /></details>}
       </div>
     </div>

@@ -9,6 +9,7 @@ import { companyTree, empireOf, shareholdersOf, withCompanyParent, withProductOw
 import { giveShares, takeShares } from "../../runtime/investors.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { card, field as kitField, pill as kitPill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const selectRecords = (world) => JSON.stringify({ character: world?.character ?? null, ventures: world?.ventures ?? null, deals: world?.deals ?? null });
 // The people on his cards he could give shares to (living, by name).
@@ -68,7 +69,7 @@ export const Shareholders = ({ holders, value, fmt, locked, busy, takeBack }) =>
 // One product, and where it can move.
 export const Product = ({ product, owner, homes, locked, busy, move, fmt }) => (
   <div style={{ ...row, borderTop: "1px solid rgba(244,241,234,0.05)", padding: "0.3rem 0" }} data-oh-product="">
-    <span data-no-translate style={{ fontSize: "0.96rem", fontWeight: 700 }}>{product.name}</span>
+    <b style={{ fontSize: "0.96rem" }}><Link to={{ kind: "company", id: product.id, name: product.name }}>{product.name}</Link></b>
     <span style={soft}>{STAGE[product.stage] || product.stage}</span>
     <span data-no-translate style={{ ...soft, color: product.year < 0 ? "#f28b82" : "#86efac" }}>{`${fmt(product.year, { signed: true })}/yr`}</span>
     {product.staff ? <span style={soft}>{`${product.staff} staff`}</span> : null}

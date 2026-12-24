@@ -17,14 +17,16 @@ import "./window.css";
 export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, said = name, up = null, hold = false, onClose, children }) {
   // (Before it is first painted, or it is seen without its look for a moment.)
   useLayoutEffect(() => { ensureScreenStyles(); }, []);
-  useEscape(() => { if (!hold) onClose(); });
+  // (Nor what he has begun to fill in on any form in it, till it is sent or gone.)
+  const writing = useRef(null);
+  useEscape(() => { if (!hold && !writing.current?.isConnected) onClose(); });
   const came = useWayBack(spot && { ...spot, said }), back = came || (up && { go: up.go, said: up.said });
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // i18n-ignore: the window's classes.
   const look = `ohc-screen oh-win ${className}`.trim();
-  return <section className={look} role="dialog" aria-label={name}>
+  return <section className={look} role="dialog" aria-label={name} onInput={(event) => { writing.current = event.target.closest?.("form") || writing.current; }} onSubmit={() => { writing.current = null; }}>
     <header className="ohc-header">
       {back && <button type="button" className="oh-win-back" aria-label="Back" onClick={back.go}><span aria-hidden="true">‹ </span><span data-no-translate>{back.said}</span></button>}
       <h2>{name}</h2>

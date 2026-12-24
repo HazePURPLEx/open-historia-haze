@@ -144,11 +144,8 @@ export const CompanyPeriod = ({ summary, fmt }) => {
   const tone = period.operatingResult === null ? "inherit" : period.operatingResult < 0 ? "#f28b82" : "#86efac";
   return (
     <>
-      <div style={{ padding: "0.6rem", background: "rgba(125,211,252,0.055)", borderRadius: 8, marginBottom: "0.55rem" }}>
-        <div style={{ ...row, justifyContent: "space-between", marginBottom: "0.4rem" }}>
-          <strong style={{ fontSize: "0.79rem" }}>Last period</strong>
-          {period.days !== null ? <span style={soft}>{period.from} → {period.to} · {period.days} {period.days === 1 ? "day" : "days"}</span> : <span style={soft}>Dates unavailable</span>}
-        </div>
+      <div style={{ marginBottom: "0.55rem" }}>
+        <div style={{ ...soft, marginBottom: "0.4rem" }}>{period.days !== null ? `${period.from} → ${period.to} · ${period.days} ${period.days === 1 ? "day" : "days"}` : "Dates unavailable"}</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))", gap: "0.55rem" }}>
           <div><div style={soft}>Operating result</div><strong style={{ color: tone }}>{formatResult(period.operatingResult)}</strong></div>
           <div><div style={soft}>Result per day</div><strong>{formatResult(period.days && period.operatingResult !== null ? period.operatingResult / period.days : null)}</strong></div>
@@ -175,14 +172,14 @@ export const CompanyPeriod = ({ summary, fmt }) => {
 // What waits for his word, and what the company would do.
 export const CompanyDecisions = ({ summary, off, desk, player, date, name }) => (
   <>
-      <div data-no-translate style={{ color: "#f4f1ea", fontSize: "1rem", fontWeight: 600 }}>{summary.recommendation}</div>
-      <div data-no-translate style={soft}>{summary.reason}</div>
       {summary.decisions.map((decision) => (
         <div key={decision.id} style={{ ...row, marginTop: "0.3rem" }}>
           <span data-no-translate style={{ fontSize: "0.92rem", flex: 1 }}>{decision.text}</span>
           {decision.status === "approval" && !off ? <button type="button" style={button} onClick={() => desk.write((current) => authoriseProject(current, player, name, decision.id, { date }), "Approve")}>Approve</button> : null}
         </div>
       ))}
+      <div data-no-translate style={{ color: "#f4f1ea", fontSize: "1rem", fontWeight: 600, marginTop: summary.decisions.length ? "0.7rem" : 0 }}>{summary.recommendation}</div>
+      <div data-no-translate style={soft}>{summary.reason}</div>
   </>
 );
 // Who runs it, on what terms.
