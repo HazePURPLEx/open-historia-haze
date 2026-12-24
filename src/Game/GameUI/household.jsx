@@ -11,7 +11,7 @@ import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import {
   PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, arrangementCounts, arrangementPeople, knownWomen, allRanks, stageOf, totalTimes,
   withHouseholdSettings, withLogColumns, withLogRow, withRecord, withoutRecord,
-  groupNights,
+  groupNights, nightsCount,
 } from "../../runtime/household.js";
 import { action, card, faint, field, nameLink, pill, soft } from "./window/kit.js";
 
@@ -46,16 +46,16 @@ const PERSON_OF = { brides: (r) => r.name, girlfriends: (r) => r.name, lovers: (
 // A woman's rank, from her first cult.
 const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
-  brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
-  girlfriends: (r, h) => [r.secret ? `SECRET from ${r.deceiving || "everyone"}` : "", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : "", r.foundOut ? `found out${r.foundBy ? ` by ${r.foundBy}` : ""} ${r.foundOut}` : "", r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
-  pregnancies: (r) => [r.kind, r.due && `due ${r.due}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
-  children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${r.born}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
+  brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${day(r.since)}`].filter(Boolean).join(" · "),
+  girlfriends: (r, h) => [r.secret ? `SECRET from ${r.deceiving || "everyone"}` : "", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : "", r.foundOut ? `found out${r.foundBy ? ` by ${r.foundBy}` : ""} ${day(r.foundOut)}` : "", r.age, r.job, rankIn(h, r.name), r.since && `since ${day(r.since)}`].filter(Boolean).join(" · "),
+  pregnancies: (r) => [r.kind, r.due && `due ${day(r.due)}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
+  children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${day(r.born)}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
   chronicle: (r) => r.text,
-  lovers: (r, h) => [r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
-  order: (r, h) => [r.rank, r.bloomed && `since ${r.bloomed}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
-  contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${r.lastSpoke}`].filter(Boolean).join(" · "),
+  lovers: (r, h) => [r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${day(r.firstNight)}`].filter(Boolean).join(" · "),
+  order: (r, h) => [r.rank, r.bloomed && `since ${day(r.bloomed)}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
+  contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${day(r.lastSpoke)}`].filter(Boolean).join(" · "),
   profiles: (r) => [r.age, r.job, r.personality].filter(Boolean).join(" · "),
-  arrangements: (r, h) => [r.every, r.what, Object.entries(arrangementCounts(r.acts)).map(([label, value]) => `+${value} ${label}`).join(", ") || (r.acts && !r.what ? r.acts : ""), r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
+  arrangements: (r, h) => [r.every, r.what, Object.entries(arrangementCounts(r.acts)).map(([label, value]) => `+${value} ${label}`).join(", ") || (r.acts && !r.what ? r.acts : ""), r.active ? "" : "paused", r.from && `from ${day(r.from)}`, r.until && `until ${day(r.until)}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
 };
 
 // Dates a new record usually starts on the game's own day.
@@ -456,7 +456,7 @@ const GroupNights = ({ household, onOpen }) => {
       <div style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.3rem" }}>Group nights</div>
       {rows.map((row) => (
         <div key={`${row.date}${row.names.join()}`} style={{ ...soft, display: "flex", gap: "0.5rem", marginBottom: "0.2rem" }}>
-          <span data-no-translate style={{ color: "rgba(244,241,234,0.6)", minWidth: "4.8rem" }}>{row.date || "undated"}</span>
+          <span data-no-translate style={{ color: "rgba(244,241,234,0.6)", minWidth: "4.8rem" }}>{row.date ? day(row.date) : "undated"}</span>
           <span style={{ flex: 1 }}>
             <span>With</span>{" "}
             {row.names.map((name, index) => (
@@ -503,7 +503,7 @@ export const LogTable = ({ household, locked, write, today, onOpen = null }) => 
   return (
     <>
       <div style={{ fontSize: "1rem", fontWeight: 700, margin: "0.2rem 0 0.5rem" }}>
-        <span>Times</span> <span data-no-translate>{total}{stage.by === "nights" ? ` · ${stage.count} nights` : stage.by === "scenes" ? ` · ${stage.count} played scenes` : ""}{stage.tier ? ` (${stage.tier})` : ""}</span>
+        <span>Nights</span> <span data-no-translate>{nightsCount(household)}</span> · <span>Times, with each of them</span> <span data-no-translate>{total}</span>{(stage.by === "scenes" || stage.tier) && <span data-no-translate>{`${stage.by === "scenes" ? ` · ${stage.count} played ${stage.count === 1 ? "scene" : "scenes"}` : ""}${stage.tier ? ` (${stage.tier})` : ""}`}</span>}
       </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ borderCollapse: "collapse", fontSize: "0.88rem", width: "100%" }}>
@@ -527,7 +527,7 @@ export const LogTable = ({ household, locked, write, today, onOpen = null }) => 
                     {locked ? (row.counts[name] || 0) : <LogNumber label={name} value={row.counts[name] || 0} onCommit={(count) => write((h) => withLogRow(h, { ...row, counts: { ...row.counts, [name]: count } }))} />}
                   </td>
                 ))}
-                <td style={cell} data-no-translate>{row.lastNight || ""}</td>
+                <td style={cell} data-no-translate>{row.lastNight ? day(row.lastNight) : ""}</td>
               </tr>
             ))}
           </tbody>

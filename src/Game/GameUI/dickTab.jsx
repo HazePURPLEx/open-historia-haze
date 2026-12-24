@@ -160,7 +160,7 @@ export const DickTab = ({ date = "" }) => {
             <div key={review.name} style={{ borderTop: rule, padding: "0.4rem 0" }} data-oh-review="">
               {review.says && <div data-no-translate style={{ color: PAGE, fontSize: "0.95rem" }}>{`“${review.says}”`}</div>}
               {review.first && <div style={soft}>First sight: <span data-no-translate>{`“${review.first}”`}</span></div>}
-              <div data-no-translate style={{ color: GILT, fontSize: "0.86rem", fontWeight: 700 }}>{review.name}{review.date ? `, ${review.date}` : ""}</div>
+              <div data-no-translate style={{ color: GILT, fontSize: "0.86rem", fontWeight: 700 }}>{review.name}{review.date ? `, ${day(review.date)}` : ""}</div>
             </div>
           ))}
         </section>
@@ -170,7 +170,7 @@ export const DickTab = ({ date = "" }) => {
             {BESTS.filter(([key]) => h.bests.records[key]).map(([key, label]) => (
               <div key={key} style={{ alignItems: "baseline", borderTop: rule, display: "flex", gap: "0.7rem", padding: "0.35rem 0" }}>
                 <span data-no-translate style={{ color: GILT, fontSize: "1.1rem", fontWeight: 900, minWidth: "1.6rem" }}>{h.bests.records[key].count}</span>
-                <span style={{ flex: 1 }}><span style={{ color: PAGE, display: "block", fontSize: "0.95rem", fontWeight: 700 }}>{label}</span><span data-no-translate style={soft}>{[h.bests.records[key].with, h.bests.records[key].date].filter(Boolean).join(", ")}</span></span>
+                <span style={{ flex: 1 }}><span style={{ color: PAGE, display: "block", fontSize: "0.95rem", fontWeight: 700 }}>{label}</span><span data-no-translate style={soft}>{[h.bests.records[key].with, h.bests.records[key].date && day(h.bests.records[key].date)].filter(Boolean).join(", ")}</span></span>
               </div>
             ))}
           </section>

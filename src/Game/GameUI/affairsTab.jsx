@@ -9,6 +9,7 @@ import React, { useMemo, useState } from "react";
 import { DateInput } from "./dateInput.jsx";
 import { affairsOf, ageAt } from "../../runtime/affairs.js";
 import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord, withoutRecord } from "../../runtime/household.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { action, card, faint, field, nameLink, pill, soft, tag } from "./window/kit.js";
 import { Expecting } from "./expecting.jsx";
@@ -25,6 +26,7 @@ const Tag = ({ tone, children }) => (
 );
 const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>{label}: </span>{value}</div> : null);
 
+const day = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 const ageText = (born, date) => {
   const age = ageAt(born, date);
   return age === null ? "" : age === 0 ? "under a year" : `${age}`;
@@ -32,7 +34,7 @@ const ageText = (born, date) => {
 
 export const ChildRow = ({ child, date, fmt }) => (
   <div data-oh-affair-child="" style={{ borderLeft: "2px solid rgba(244,241,234,0.12)", marginTop: "0.25rem", paddingLeft: "0.5rem" }}>
-    <div style={{ fontSize: "0.95rem", fontWeight: 700 }}><span data-no-translate>{child.name || "Not yet named"}</span>{child.born ? <span style={{ ...soft, fontWeight: 400 }}> · born <span data-no-translate>{child.born}</span>{ageText(child.born, date) ? <>, <span data-no-translate>{ageText(child.born, date)}</span></> : null}</span> : null}</div>
+    <div style={{ fontSize: "0.95rem", fontWeight: 700 }}><span data-no-translate>{child.name || "Not yet named"}</span>{child.born ? <span style={{ ...soft, fontWeight: 400 }}> · born <span data-no-translate>{day(child.born)}</span>{ageText(child.born, date) ? <>, <span data-no-translate>{ageText(child.born, date)}</span></> : null}</span> : null}</div>
     <div data-no-translate style={soft}>{[child.raisedBy ? `raised by ${child.raisedBy}${child.secret ? " as his own" : ""}` : "", child.secret ? `suspicion ${child.suspicion}/100` : "", child.path ? `heading for ${child.path}` : ""].filter(Boolean).join(" · ")}</div>
   </div>
 );
@@ -117,10 +119,10 @@ const AffairCard = ({ affair, date, fmt, locked, busy, write, identities, onOpen
       <Line label="Kept from" value={lover.deceiving} />
       <Line label="They meet" value={lover.meets} />
       <Line label="Kept quiet by" value={lover.cover} />
-      <Line label="Together" value={[lover.firstNight ? `since ${lover.firstNight}` : "", lastNight ? `last ${lastNight}` : "", times ? `${times} times` : ""].filter(Boolean).join(" · ")} />
+      <Line label="Together" value={[lover.firstNight ? `since ${day(lover.firstNight)}` : "", lastNight ? `last ${day(lastNight)}` : "", times ? `${times} ${times === 1 ? "time" : "times"}` : ""].filter(Boolean).join(" · ")} />
       <Line label="She gives you" value={lover.allowance ? `${fmt(lover.allowance)} a ${lover.allowanceEvery}${lover.allowanceTo ? `, into ${lover.allowanceTo}'s account` : ""}${lover.status !== "ongoing" ? " (stopped while it is not ongoing)" : monthly ? ` (${fmt(monthly)} a month)` : ""}` : ""} />
       {pregnancies.map((pregnancy) => (
-        <div key={pregnancy.id} style={{ color: "#f9a8d4", fontSize: "0.92rem", fontWeight: 700, marginTop: "0.3rem" }}>Pregnant by you{pregnancy.due ? <>, due <span data-no-translate>{pregnancy.due}</span></> : null}{pregnancy.raisedBy ? <>, to be raised by <span data-no-translate>{pregnancy.raisedBy}</span> as his own</> : null}</div>
+        <div key={pregnancy.id} style={{ color: "#f9a8d4", fontSize: "0.92rem", fontWeight: 700, marginTop: "0.3rem" }}>Pregnant by you{pregnancy.due ? <>, due <span data-no-translate>{day(pregnancy.due)}</span></> : null}{pregnancy.raisedBy ? <>, to be raised by <span data-no-translate>{pregnancy.raisedBy}</span> as his own</> : null}</div>
       ))}
       {children.length > 0 && (
         <div style={{ marginTop: "0.35rem" }}>

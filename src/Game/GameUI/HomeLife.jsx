@@ -1,5 +1,8 @@
 import React from "react";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { homeRoutine } from "../../runtime/homeLife.js";
+
+const day = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
 const stack = { display:"grid", minWidth:0, gap:"0.5rem", overflowWrap:"anywhere" };
 const labels = { family:"Family evenings", hobby:"Hobby afternoons", rest:"Mornings off" };
@@ -40,7 +43,7 @@ export function HomeLife({ household, schedule, character, circle, styles, busy,
       const care = p.care;
       const ref = {collection,id:p.id};
       return <article key={collection+p.id} style={{...card,...stack}}>
-        <strong>{p.name || p.mother} · {p.due || p.born}</strong>
+        <strong>{p.name || p.mother} · {day(p.due || p.born)}</strong>
         {p.raisedBy && <div>Raised by {p.raisedBy}</div>}
         <div>Preparation · {care?.prepared || 0} / Family evenings · {care?.visits || 0}</div>
         <button style={{...pill(!care?.active),justifySelf:"start"}} onClick={() => send({...ref,type:"care",active:!care?.active})}>
@@ -48,7 +51,7 @@ export function HomeLife({ household, schedule, character, circle, styles, busy,
         </button>
         {(p.secret || p.kind === "secret") && <details>
           <summary>Private parentage</summary>
-          {care?.informed.map(o => <p key={o.id}>{o.date} · {circle.people.find(c=>c.id===o.id)?.name || "Former contact"}</p>)}
+          {care?.informed.map(o => <p key={o.id}>{day(o.date)} · {circle.people.find(c=>c.id===o.id)?.name || "Former contact"}</p>)}
           <form style={stack} onSubmit={e=>{
             e.preventDefault();
             const data = new FormData(e.currentTarget);
