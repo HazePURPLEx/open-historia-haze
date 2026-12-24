@@ -69,7 +69,7 @@ export const createHold = (app) => {
     if (app.tool === "place") { grab.thing = app.furniture?.at(x, y) || null; grab.look = !grab.thing; grab.tap = "thing"; return; }
     if (app.at) app.settle(); if (!spin.hidden && spin.at && Math.hypot(spin.at[0] - x, spin.at[1] - y) < (touch ? 26 : 18)) { grab.turn = true; return; }
     if (pairAt && pair.at && Math.hypot(pair.at[0] - x, pair.at[1] - y) < 26) { grab.hit = { who: "both", part: "body" }; grab.from = pairAt; return; }
-    const hit = dotAt(x, y, touch) || bodyAt(x, y); if (hit?.id && hit.id !== app.front()) { app.turnTo(hit.id, hit.who); parts = app.parts; } if (!hit) { grab.look = true; grab.tap = "none"; return; } grab.hit = hit; grab.from = parts[hit.who][hit.part]; grab.fresh = app.sel?.who !== hit.who;
+    const hit = dotAt(x, y, touch) || bodyAt(x, y); if (hit?.id && hit.id !== app.front()) { app.turnTo(hit.id, hit.who); parts = app.parts; } if (!hit) { grab.look = true; grab.tap = "none"; return; } const from = parts?.[hit.who]?.[hit.part]; if (!from) { grab.look = true; return; } grab.hit = hit; grab.from = from; grab.fresh = app.sel?.who !== hit.who;
   };
   const start = () => { const { hit, turn } = grab; grab.on = true; HIDE(); offer = null; app.begin(); if (turn) { turning = app.PARTS.find((p) => p.key === app.sel.part); return; } if (app.sel?.who !== hit.who || app.sel?.part !== hit.part) { if (hit.who === "both") app.sel = null; else app.select(hit, { quiet: true }); } mover.grab(hit.who, hit.part); grab.offset = stage.toScreen(grab.from); canvas.classList.add("held"); };
   const move = (e) => {
