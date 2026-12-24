@@ -698,7 +698,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What it should do:** Say it with the country's numbers.
 
 ### B-79 · P3 · A line about somebody dead is filed on them
-- **State:** open.
+- **State:** fixed on `try/editor` (`2e1e58362`), 24 Dec. Not checked by anyone else yet.
 - **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** "feels happy" on Tom Ashby after his death.
 - **What it should do:** Leave it out, and say so.
@@ -710,7 +710,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What it should do:** Let the answer say by its id that it didn't happen here.
 
 ### B-81 · P2 · Leaders and elections abroad wait for the AI for ever
-- **State:** open.
+- **State:** fixed on `try/editor` (`2e1e58362`), 24 Dec. Not checked by anyone else yet.
 - **Found by:** Claude C and C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** Left alone, Renzi, Rajoy and Davutoğlu lead in 2021, and 22 elections are overdue by June 2019, Taiwan's of January 2016 among them.
 - **What it should do:** Change on the real day by themselves where he has changed nothing. Waits for his yes: section 3 of the board.
