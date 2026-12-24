@@ -72,6 +72,7 @@ export const CREAM_STAGES = Object.freeze(["", "Wet", "Soaked", "Creamy", "Every
 export const SHOWER_MOVE = "Take a shower together";
 const TENSE_OPENERS = Object.freeze(["door", "car", "dare", "quiet"]);
 // Where a piercing of hers is felt (sceneLedger.js says it in words), by the positions' exact names.
+// i18n-ignore: the Bedroom's names, folded, never shown
 const TONGUE_IN = new Set(["blowjob", "69", "double blowjob"]);
 const NIPPLES_IN = new Set(["missionary", "legs over shoulders", "cowgirl", "reverse cowgirl", "lotus", "spooning", "edge of the bed", "standing/against the wall"]);
 const HOOD_IN = new Set(["missionary", "cowgirl", "reverse cowgirl", "lotus", "going down on her", "69"]);
@@ -122,16 +123,18 @@ const nightFor = (world, scene, date = "") => {
   // (No stages at all: as one in the middle of them. Not yet in the first one: as in it.)
   const at = !stage.tiers.length ? 1 : Math.max(0, tierAt), firstStage = stage.tiers.length > 0 && at === 0;
   const power = (name) => { const found = character.powers.find((entry) => fold(entry.name) === name); return !found || fold(found.setting) === "off" ? "" : fold(found.setting) || "on"; };
+  // (What only asks after a person doesn't read hundreds of nights again for it.)
+  const light = { ...w, character, household: { ...h, log: { ...h.log, nights: [] } } };
   const women = names.map((name) => {
     const profile = profileOf(h, name), keep = keepOf(w, name), row = list(h.log?.rows).find((entry) => same(entry.name, name));
     const nights = Math.max(Number(row?.times) || 0, Number(keep?.nights) || 0), last = [row?.lastNight, keep?.date].filter(isGameDate).sort().at(-1) || "";
     const forms = list(h.forms).filter((form) => form.status === "done" && same(form.name, name));
     const pierced = (what) => forms.some((form) => form.kind === "piercing" && fold(form.what) === what);
     const rated = Number(profile?.attraction) >= 1 ? Math.min(10, Number(profile.attraction)) : 0, knownSpot = spotKnown(profile);
-    const hers = herScoreOf({ ...w, household: h }, name, { except: scene.id }), ease = easeOf(profile), H = SUMS.her;
+    const hers = herScoreOf(light, name, { except: scene.id }), ease = easeOf(profile), H = SUMS.her;
     return {
       name, keep, nights, his: rated, score: rated || 5, hers, band: fold(profile?.band),
-      older: olderThanHim({ ...w, household: h }, name, day), taken: tieOf({ household: raw }, name), days: nights && last && day ? Math.max(0, diffGameDays(last, day)) : 0,
+      older: olderThanHim(light, name, day), taken: tieOf({ household: raw }, name), days: nights && last && day ? Math.max(0, diffGameDays(last, day)) : 0,
       tattoo: forms.some((form) => form.kind === "tattoo"), tongue: pierced("tongue"), nipples: pierced("nipples"), hood: pierced("clit hood"),
       liked: new Set(clean(profile?.likes).split(/[,;]/).map(fold).filter(Boolean)), tried: list(profile?.tried).map(fold),
       spot: knownSpot || secretSpotOf(bedroom, name), spotWas: Boolean(knownSpot), closeness: lovedCloseness(name), pace: lovedPace(name),
@@ -141,7 +144,7 @@ const nightFor = (world, scene, date = "") => {
       own: [
         [H.experience[profile?.experience] || 1, { none: "it's all new to her", plenty: "she knows what she likes" }[profile?.experience]],
         [H.easeFrom + (H.easeAdds * ease) / 100, ease < 40 ? "she's still getting used to him" : ease >= 75 ? "she's used to him" : ""],
-        [H.drawnFrom + H.drawnAdds * hers, hers >= 7 ? "she's very drawn to him" : ""], driveOf({ ...w, household: h }, name),
+        [H.drawnFrom + H.drawnAdds * hers, hers >= 7 ? "she's very drawn to him" : ""], driveOf(light, name),
       ],
       // (Their texts today count from the start: dirtyTexts.js.)
       startsAt: Math.max(keep?.after === "hooked" ? SUMS.start.hooked : SUMS.start.her, day ? startsAt(heatOf(w, name, day)) || 0 : 0),
@@ -153,7 +156,7 @@ const nightFor = (world, scene, date = "") => {
   return {
     world: w, h, bedroom, names, women, positions, sexLabel, day, scene, stage: at, firstStage, rounds: stage.most || SUMS.noLimit,
     spots: spotPositions(bedroom), mirrors: new Set(mirrorMoves({ household: h }, names).map((entry) => fold(entry.move))),
-    creamer: power("the creamer"), grip: power("the grip"), slowTime: power("slow time"), recovers, drive: driveOf({ ...w, household: h }, HIM),
+    creamer: power("the creamer"), grip: power("the grip"), slowTime: power("slow time"), recovers, drive: driveOf(light, HIM),
     him: w.sceneKeeps?.him || null, startHim: (best >= 10 ? SUMS.start.ten : best >= 9 ? SUMS.start.nine : SUMS.start.him) * (firstStage ? 1 : 0.5),
     ready: (woman) => Math.max(0, SUMS.sensitive.him - (woman.score >= 9 ? 1 : 0) - recovers.length),
   };
@@ -180,7 +183,7 @@ const tensionAtStart = (night) => {
 const atStart = (night) => {
   const tension = tensionAtStart(night);
   return {
-    him: { at: night.startHim, finishes: 0, soft: 0, presses: 0, holds: 0 },
+    him: { at: night.startHim, finishes: 0, soft: 0, climbs: 0, presses: 0, holds: 0 },
     women: night.women.map((woman) => ({ name: woman.name, at: woman.startsAt, finishes: 0, soft: 0, part: "", comfort: woman.comfort, inside: false, fill: fillOn(woman.keep, night.day), swallowed: 0, anal: 0, found: woman.spotWas, pace: woman.keep?.known?.pace === true, closeness: woman.spotWas || woman.keep?.known?.closeness === true, tried: [...woman.tried], lasted: false })),
     tension: tension.at, why: tension.why, cream: 0, load: loadOn(night.him, night.day), emptied: false,
     closeness: closenessOf(night.scene.closeness) || "close", pace: paceOf(night.scene.pace) || "steady", position: "", whom: night.names[0],
@@ -276,10 +279,12 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     ]);
     if (was.him.finishes) why.push(`round ${was.him.finishes + 1} lasts longer`);
     if (night.slowTime) why.push("Slow Time makes him last");
-    s.him.at = Math.min(was.him.presses ? 100 : S.firstPressMost, was.him.at + by);
-    if (together) s.him.presses += 1;
+    s.him.at = Math.min(was.him.climbs ? 100 : S.firstPressMost, was.him.at + by);
+    if (together) s.him.climbs += 1;
     last.why.him.push(...why);
   }
+  // (`presses`: how long he has lasted, holding back and staying on the edge among them.)
+  if (together) s.him.presses += 1;
   last.him = Math.round(finishing ? 100 - was.him.at : s.him.at - was.him.at);
 
   // --- Her, and whoever else is there
@@ -336,7 +341,7 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     last.came.unshift(HIM);
     last.finish = { name: s.whom, where, added: Math.round(added), safe, empty: !had, full: had ? FULLNESS.find(([from]) => had >= from)[1] : "nothing left" };
     s.tension *= S.tension.finish;
-    s.him = { at: night.startHim, finishes: was.him.finishes + 1, soft: night.ready(about), presses: 0, holds: 0 };
+    s.him = { at: night.startHim, finishes: was.him.finishes + 1, soft: night.ready(about), climbs: 0, presses: 0, holds: 0 };
     if (night.recovers.length && s.him.soft < S.sensitive.him) last.why.him.push(`${and(night.recovers)}: ready again sooner`);
   }
   last.line = lineOf(last, s, night);
@@ -365,13 +370,16 @@ const played = (night) => beatsOf(night.scene).reduce((state, beat) => stepOn(st
 // expecting.js rolls this very percent for a night whose record keeps how full she was. `why` it is 0 where it is:
 // she is carrying already, a condom, the pill, his own setting, or not one of her days.
 export const riskOf = (world, name, date, fill, { condom = false } = {}) => {
-  const household = normalizeHousehold(world?.household), none = (why) => ({ pct: 0, why });
+  return riskIn(world || {}, normalizeHousehold(world?.household), name, date, fill, condom);
+};
+const riskIn = (world, household, name, date, fill, condom) => {
+  const none = (why) => ({ pct: 0, why });
   if ([...list(household.pregnancies), ...list(household.expecting)].some((entry) => same(entry.mother, name))) return none("carrying");
   if (condom) return none("condom");
   if (onBirthControl(household, name)) return none("pill");
   const begins = household.settings?.begins;
   if (!["let", "trying"].includes(begins) || (begins === "trying" && !list(household.forms).some((form) => form.kind === "trying" && form.status === "trying" && same(form.name, name)))) return none("never");
-  const chance = isGameDate(date) ? chanceWith(world || {}, household, name, date) : 0;
+  const chance = isGameDate(date) ? chanceWith(world, household, name, date) : 0;
   return chance > 0 ? { pct: riskPct(chance, fill), why: "" } : none("days");
 };
 
@@ -398,7 +406,7 @@ const drawn = (s, night) => {
     spot: { position: hers.found ? about.spot : "", closeness: hers.closeness ? about.closeness : "", pace: hers.pace ? about.pace : "", found: hers.found, on, tried: hers.tried.filter((name) => night.spots.some((spot) => fold(spot) === name)).length, of: night.spots.length },
     creamer: { on: Boolean(night.creamer), at: whole(s.cream), stage: CREAM_STAGES[cream] },
     load: { at: Math.round(clamp(s.load, 0, LOAD_MOST)), empty: s.load <= 0, rounds: night.rounds, most: mostOf(night.him) },
-    fill: Object.fromEntries(s.women.map((woman) => { const { pct, why } = riskOf(night.world, woman.name, night.day, whole(woman.fill), { condom: s.condom }); return [woman.name, { at: whole(woman.fill), risk: pct, why }]; })),
+    fill: Object.fromEntries(s.women.map((woman) => { const { pct, why } = riskIn(night.world, night.h, woman.name, night.day, whole(woman.fill), s.condom); return [woman.name, { at: whole(woman.fill), risk: pct, why }]; })),
     swallowed: pcts("swallowed"), anal: pcts("anal"),
     friction: Math.round(s.friction * 100),
     tags: [
@@ -414,9 +422,10 @@ export const nightOf = (world, scene, { date = "" } = {}) => { const night = nig
 // What the beat will keep: his settings, and what he pressed where the button says it (each by its exact words).
 const FASTER = Object.freeze({ "fuck harder": "hard", "fuck rough": "rough" });
 const howFor = (night, was, asked, given) => {
-  const said = saidOf(asked), how = { closeness: was.closeness, pace: was.pace, position: was.position, whom: was.whom, ...howOf({ closeness: night.scene.closeness, pace: night.scene.pace, position: night.scene.position }), ...howOf(given) };
+  const said = saidOf(asked), how = { closeness: was.closeness, pace: was.pace, position: was.position, ...howOf({ closeness: night.scene.closeness, pace: night.scene.pace, position: night.scene.position }), ...howOf(given) };
   how.position = night.positions.get(fold(said))?.name || night.positions.get(fold(how.position))?.name || "";
-  how.whom = night.names.find((name) => same(name, how.whom)) || was.whom;
+  // (Not chosen: left open, for the one the answer has him inside, else whoever he was with.)
+  how.whom = night.names.find((name) => same(name, how.whom)) || (night.names.length > 1 ? "" : was.whom);
   const at = NIGHT_PACES.indexOf(how.pace), least = FASTER[fold(said)];
   if (least) how.pace = NIGHT_PACES[Math.max(at, NIGHT_PACES.indexOf(least))];
   // (The step is taken from where the last beat was, once, whether or not the screen has moved the setting itself.)
@@ -482,7 +491,7 @@ export const withNight = (beat, ahead, { world, scene, how = null, date = "" } =
   const position = positionIn({ ...beat, how: full }, night) || was.position, done = { ...full, ...(position ? { position } : {}) };
   delete done.where;
   if (came.includes(HIM)) { delete done.held; done.where = whereIn({ ...beat, how: full }, night, position); }
-  const next = { ...beat, came, how: howOf(done) }, s = stepOn(was, next, night);
+  const s = stepOn(was, { ...beat, came, how: howOf(done) }, night), next = { ...beat, came, how: howOf({ ...done, whom: s.whom }) };
   return { ...next, him: came.includes(HIM) ? 100 : whole(s.him.at), women: bars(s, came), depth: isSex(night, s.position) ? CLOSENESS_AT[s.closeness] : 0 };
 };
 
@@ -498,7 +507,7 @@ export const nightEnds = (world, scene, { date = "" } = {}) => {
   const hadPart = (name) => night.names.length < 2 || beats.some((beat) => { const part = list(beat.women).find((woman) => same(woman?.name, name))?.part; return !part || !["watching", "out"].includes(part); });
   const both = beats.some((beat) => list(beat.came).includes(HIM) && list(beat.came).length > 1);
   const women = Object.fromEntries(s.women.filter((woman) => hadPart(woman.name)).map((woman) => {
-    const w = night.women.find((one) => one.name === woman.name), risk = riskOf(night.world, woman.name, night.day, whole(woman.fill), { condom: s.condom });
+    const w = night.women.find((one) => one.name === woman.name), risk = riskIn(night.world, night.h, woman.name, night.day, whole(woman.fill), s.condom);
     // What it does to how drawn to him she is: up to half a point, for what went well, and never down.
     const moved = Math.min(SUMS.drawnNight, (woman.finishes ? 0.2 : 0) + (woman.finishes > 1 ? 0.1 : 0) + (woman.found && !w.spotWas ? 0.1 : 0) + (both && woman.finishes ? 0.1 : 0) + (woman.lasted ? 0.1 : 0));
     const kept = Number(w.keep?.drawn) || 0, more = Math.max(0, Math.min(moved, SUMS.drawnMost - kept, 10 - w.hers));
@@ -513,7 +522,8 @@ export const nightEnds = (world, scene, { date = "" } = {}) => {
 };
 // That, written on the world: sceneKeeps for the next night, and on this night's own rows of the log (once they are filed,
 // beside expecting.js withNightCame) `fill`, which the chance of a child is rolled by, and `older`, for a night that counts
-// as two towards his next stage. The same scene is only ever kept once.
+// as two towards his next stage. The same scene is only ever kept once. (Once it is, a night begins from what it left:
+// what the end of the night shows is asked for before it, nightOf and nightEnds.)
 export const nightKeeps = (world, scene, { date = "" } = {}) => {
   const ends = nightEnds(world, scene, { date });
   if (!ends) return world;
@@ -529,7 +539,7 @@ export const nightKeeps = (world, scene, { date = "" } = {}) => {
     };
   }
   const nights = list(world?.household?.log?.nights), end = (row) => Object.entries(ends.women).find(([name]) => same(name, row?.name))?.[1];
-  const onRow = (row) => { const hers = id && row?.sceneId === id ? end(row) : null; return hers ? { ...row, fill: ends.condom ? 0 : hers.fill, ...(hers.older ? { older: true } : {}) } : row; };
+  const onRow = (row) => { const hers = id && row?.sceneId === id ? end(row) : null; return hers ? { ...row, fill: ends.condom ? 0 : kept ? whole(Number(keepOf(world, row.name)?.fill)) : hers.fill, ...(hers.older ? { older: true } : {}) } : row; };
   return {
     ...world, ...(kept ? {} : { sceneKeeps: { ...keeps, ...(id ? { scene: id } : {}), him: { load: ends.him.load, most: ends.him.most, date: ends.day }, women } }),
     ...(nights.some((row) => onRow(row) !== row) ? { household: { ...world.household, log: { ...world.household.log, nights: nights.map(onRow) } } } : {}),

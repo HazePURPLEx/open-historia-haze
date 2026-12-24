@@ -34,7 +34,7 @@ import { Controls } from "./night/Controls.jsx";
 import { Hero } from "./night/Hero.jsx";
 import { Story } from "./night/Story.jsx";
 import { NIGHT_CSS } from "./night/nightStyles.js";
-import { CLOSENESS, PACES, STEPS, partOf, voicesOf, wholeNight } from "./night/nightView.js";
+import { CLOSENESS, PACES, STEPS, notesOf, partOf, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
 
 const selectWorld = (world) => world ?? null;
 // Each woman's colour in a group scene: rose first, as with one; never purple.
@@ -165,7 +165,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           <div className="oh-night-status" role="status">{player ? <span>{player} · </span> : null}<span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span> · <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : error ? "Response needs attention" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span></div>
         </div>
         <section aria-label="The scene">
-          <Story beats={run.beats.map((one) => one.text)} busy={busy} draft={draft?.text || ""} move={busy === "beat" ? draft?.move || "" : ""} line={night.last.line} waiting={busy === "end" ? "The night is being written up…" : busy ? (run.beats.length ? "The next beat is being written…" : "The scene is beginning…") : "…"} />
+          <Story beats={run.beats.map((one) => one.text)} busy={busy} draft={draft?.text || ""} move={busy === "beat" ? draft?.move || "" : ""} line={night.last.line} why={whySaid(night.last)} notes={notesOf(night)} waiting={busy === "end" ? "The night is being written up…" : busy ? (run.beats.length ? "The next beat is being written…" : "The scene is beginning…") : "…"} />
           {night.tags.length ? <div className="oh-night-tags">{night.tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
           {busy === "beat" && onStop ? <div className="oh-night-quiet"><button type="button" onClick={onStop}>Stop</button></div> : null}
           {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}

@@ -27,6 +27,12 @@ export const partOf = (night, asked = []) => {
   return ["mood", "close"].includes(night.step) && !asked.some((move) => moveAlone(move) === BED_MOVE) ? night.step : "together";
 };
 
+// Every reason the last beat moved each bar, hers first, and what in it was a moment worth keeping.
+export const whySaid = (last) => [["Her", last?.why?.her], ["Him", last?.why?.him]].filter(([, why]) => list(why).length).map(([who, why]) => `${who}: ${why.join(", ")}.`);
+export const notesOf = (night) => {
+  const moments = list(night.last.moments), close = CLOSENESS_LABEL[night.spot.closeness];
+  return [moments.includes("spot") ? `★ ${[night.spot.position, close].filter(Boolean).join(", ")}: her sweet spot. She'll remember it.` : "", moments.includes("lasted") ? "The first time you've lasted like that with her. She'll remember it." : ""].filter(Boolean);
+};
 // The two voices of the newest beat, his and hers: { name, by, says }, either of them null where it said nothing. His is called what the Bedroom's card calls it.
 export const voicesOf = (beat, bedroom) => {
   const cards = list(bedroom?.voices), said = list(beat?.voices).filter((voice) => clean(voice?.text)), when = (voice) => cards.find((card) => fold(card.name) === fold(voice.by))?.when;

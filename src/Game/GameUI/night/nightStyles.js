@@ -34,7 +34,7 @@ export const NIGHT_CSS = `
 .oh-night-chat .you{font-size:15px;font-weight:600;color:#9ccaf3;margin:0 0 8px}
 .oh-night-chat .new{font:24px/1.5 Georgia,serif}.oh-night-chat .new.long{font-size:20px;line-height:1.6}
 .oh-night-chat .opened{min-height:calc(100% + 22px)}
-.oh-night-chat .wait{color:var(--mu)}.oh-night-why{margin-top:8px!important;color:#ffb39a;font-weight:500}
+.oh-night-chat .wait{color:var(--mu)}.oh-night-why{margin-top:8px!important;color:#ffb39a;font-weight:500}.oh-night-why summary{cursor:pointer}.oh-night-chat .oh-night-why p{font-size:15px;font-weight:400;color:var(--mu);margin-top:4px}
 .oh-night-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.oh-night-tags span{font-size:14px;background:var(--cr);color:#4a1f2c;border-radius:99px;padding:2px 12px;font-weight:500}
 .oh-night-hers{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;background:#b3265a;border-radius:14px;padding:10px 16px}
 .oh-night-hers p{flex:1;min-width:150px;font-weight:600}.oh-night-hers button{min-height:38px;background:#7d1a40}
