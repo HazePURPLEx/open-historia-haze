@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/time.jsx, eventsWorkspace.css, whatChanged.jsx, YourWeek.jsx (docs/integration/one-look/events.md).
+  {
+    id: "2026-12-events-one-look",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Events in the new look",
+      items: [
+        "Events now look like Power: bigger words, one card for each, and a line down its side that says whether it's your life, your country or the world.",
+        "Every name leads somewhere. Press who was there, who said it or a business of yours for their page, or a place to fly there. Back brings you to the event again.",
+        "What changed for you comes first when you open a turn again, and each part of it opens its page.",
+        "Next event stays in reach however long the event is.",
+        "Your week is easier to read: what it was on the left, what it came to on the right.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",

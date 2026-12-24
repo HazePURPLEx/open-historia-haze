@@ -130,6 +130,28 @@
 .oh-events-changed small { margin:.5rem 0 .1rem; }
 .oh-events-workspace .oh-events-changed p { color:var(--ink); font-size:.96rem; line-height:1.45; margin:0 0 .25rem; overflow-wrap:anywhere; }
 
+/* His own period (YourWeek.jsx): what it was, and beside it what it came to. */
+.oh-week { background:rgba(244,241,234,.035); border:1px solid var(--line); border-radius:13px; min-width:0; padding:.15rem 1.1rem; }
+.oh-week .oh-events-fold b { font-size:1.12rem; font-weight:800; }
+.oh-week .oh-events-fold > span > span { color:var(--soft); font-weight:500; margin-left:.4rem; }
+.oh-week-parts { align-items:start; display:grid; gap:1rem 1.6rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); padding:.3rem 0 .9rem; }
+.oh-week-parts > div { min-width:0; }
+.oh-week-parts small { margin-bottom:.1rem; }
+.oh-week-waiting { background:rgba(214,165,75,.12); border-radius:10px; grid-column:1/-1; padding:.7rem .9rem .3rem; }
+.oh-week-row { align-items:baseline; border-top:1px solid var(--line); color:var(--ink); display:flex; font-size:.95rem; gap:.3rem 1rem; justify-content:space-between; line-height:1.4; padding:.4rem 0; }
+.oh-week-parts small + .oh-week-row,.oh-week-parts small + div > .oh-week-row:first-child { border-top:none; }
+.oh-week-row > span { min-width:0; overflow-wrap:anywhere; }
+.oh-week-row > b { flex:none; font-weight:600; max-width:60%; text-align:right; }
+.oh-week-row[data-soft] { border-top:none; color:var(--soft); font-size:.9rem; padding:.15rem 0; }
+.oh-week [data-up="true"] { color:#9be3b4; }
+.oh-week [data-up="false"] { color:#f7b0a9; }
+/* The game's own cards with a choice in them (nativeEvents/), in the same colours. */
+.oh-events-workspace { --oh-ui-accent:#d6a54b; --oh-ui-active:rgba(214,165,75,.14); --oh-ui-focus:#d6a54b; --oh-ui-hover:rgba(214,165,75,.2); --oh-ui-line:rgba(244,241,234,.16); --oh-ui-muted:#bfc5cb; --oh-ui-overlay-card:rgba(244,241,234,.035); --oh-ui-overlay-header:transparent; --oh-ui-raised:transparent; --oh-ui-text:#f4f1ea; }
+.oh-events-workspace .oh-ne-card { border-left-width:4px; border-radius:13px; font-size:1rem; padding:.95rem 1.1rem; }
+.oh-events-workspace .oh-ne-title { font-size:1.22rem; font-weight:800; }
+.oh-events-workspace :is(.oh-ne-date,.oh-ne-tag,.oh-ne-hint,.oh-ne-reason,.oh-ne-status) { font-size:.88rem; }
+.oh-events-workspace .oh-ne-choice { border-radius:999px; font-weight:700; }
+
 .oh-events-index { align-self:start; display:flex; flex-direction:column; gap:.25rem; min-width:0; }
 .oh-events-index-list { display:none; }
 .oh-events-index-select { display:block; }
