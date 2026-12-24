@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 
 const DAY = "2016-02-01", HIM = "Alex Marsh", NADIA = "Nadia Vale", ROSA = "Rosa Lind", MIA = "Mia Torres";
 const store = {}, calls = [];
-let answer = {}, skip = {};
+let answer = {}, skip = {}, writes = {};
 const json = (data) => Response.json(data ?? null);
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input, "http://localhost"), key = url.pathname.split("/").at(-1);
@@ -28,7 +28,7 @@ globalThis.provider = async (prompt, _history, opts) => {
     const { scene } = store.world;
     return { toolInput: { text: "They go on.", him: 30, her: 30, women: scene.with.map((name) => ({ name, bar: 30, part: "with" })), own: 0, depth: 50, herMove: "", herMoveBy: "", choices: ["Go on", "Slow down", "Stop"], acts: [], came: [], liked: "", went: "on", kept: [], betTaken: false, ...answer } };
   }
-  if (opts.taskKey === "sceneEnd") return { toolInput: { summary: "They spent the night together.", chronicle: "They were together.", report: "", women: store.world.scene.with.map((name) => ({ name, feels: "closer to him", learned: "", personality: "", experience: "", size: "", nextText: "Morning.", fantasy: "", verdict: "Good.", firstSight: "" })) } };
+  if (opts.taskKey === "sceneEnd") return { toolInput: { summary: "They spent the night together.", chronicle: "They were together.", report: "", women: store.world.sceneNights.at(-1).with.map((name) => ({ name, feels: "closer to him", learned: "", personality: "", experience: "", size: "", nextText: "Morning.", fantasy: "", verdict: "Good.", firstSight: "" })), ...writes } };
   if (opts.taskKey === "jumpForward") return { toolInput: { events: [], stopDate: skip.to, summary: "Quiet days.", clearActions: false, characterUpdates: [], ...skip } };
   return globalThis.unexpected(opts.taskKey);
 };
@@ -42,6 +42,9 @@ const { affairsOf } = await import("./affairs.js");
 const { boastsOf, moodOf } = await import("./dicksBook.js");
 const { undoRecordChange } = await import("./recordChanges.js");
 const { conquestsOf } = await import("./threeForms.js");
+const { nightEnds, nightOf, standsOn } = await import("./sceneNight.js");
+const { rollOf } = await import("./expectingRecords.js");
+const { leftWith } = await import("./afterHim.js");
 const game = await import("../Game/AI/gameplay.js");
 
 const PRACTICES = [
@@ -52,7 +55,7 @@ const PRACTICES = [
 const LABELS = "Oral (him), Sex, Anal, Cum inside (vaginal), Cum inside (anal), Swallowed cum";
 const start = (over = {}, more = {}) => {
   for (const key of Object.keys(store)) delete store[key];
-  calls.length = 0; answer = {}; skip = {};
+  calls.length = 0; answer = {}; skip = {}; writes = {};
   Object.assign(store, { game: { country: HIM, gameDate: DAY, startDate: "2016-01-01", round: 3, language: "English" }, events: [], actions: [], chat: [], advisor: [] });
   const { household = {}, ...world } = over;
   store.world = normalizeWorldState({
@@ -64,7 +67,11 @@ const start = (over = {}, more = {}) => {
   Object.assign(store.game, more);
 };
 const begin = (women = [NADIA], over = {}) => { store.world = { ...store.world, scene: newScene({ with: women, place: "The flat", date: store.game.gameDate, ...over }) }; };
-const beat = async (move = "", said = {}, { protection = "none", pace = "steady", ...how } = {}) => { answer = said; return (await game.playSceneBeat({ move, protection, pace, ...how })).beats.at(-1); };
+// One beat as the screen sends it: the move, what he has set, and what the pretend answer says of it.
+const beat = async (move = "", said = {}, { protection = "none", again = false, ...how } = {}) => { answer = said; return (await game.playSceneBeat({ move, protection, how, ...(again ? { again } : {}) })).beats.at(-1); };
+const night = () => nightOf(store.world, store.world.scene, { date: store.game.gameDate });
+// Pressed on till he is on the edge, as the screen's own button does it: no answer here says who finishes, the game does.
+const toTheEdge = async (how = { closeness: "all", pace: "steady" }, move = "Missionary") => { for (let at = 0; night().him.at < 100; at += 1) { assert.ok(at < 40, "he gets there"); await beat(move, {}, how); } };
 const end = () => game.endScene();
 const home = () => normalizeHousehold(store.world.household);
 
@@ -73,12 +80,18 @@ const held = (scene) => {
   const finishes = PRACTICES.filter((one) => one.finish).map((one) => one.name), { came, acts } = sceneCounts(normalizeScene(scene), { finishes });
   return { his: came.Him || 0, hers: Object.fromEntries(scene.with.map((name) => [name, came[name] || 0])), inside: acts.find((one) => one.name === "Inside her")?.count || 0 };
 };
-const agrees = (scene, { nights = 1 } = {}) => {
+const agrees = (scene, { nights = 1, ends = null } = {}) => {
   const h = home(), beats = held(scene);
   for (const name of scene.with) {
     const row = h.log.rows.find((one) => one.name === name), rows = h.log.nights.filter((night) => night.sceneId === scene.id && night.name === name);
     assert.equal(rows.length, 1, `${name}: one night in the log`);
     assert.equal(row.lastNight, scene.started);
+    // How full she was is on her own night, the number the screen ended on, and no more of it kept anywhere else.
+    if (ends) {
+      const mine = ends.women[name];
+      assert.equal(rows[0].fill, mine.fill, `${name}: how full she was`);
+      assert.deepEqual([standsOn(store.world, name, scene.started).fill, store.world.sceneKeeps.women[name].after], [mine.fill, mine.after]);
+    }
     if (nights === 1) {
       assert.equal(row.counts.orgasm || 0, beats.hers[name], `${name}: her own in the log`);
       assert.equal(row.counts["cum inside (vaginal)"] || 0, beats.inside);
@@ -102,25 +115,40 @@ beforeEach(() => start());
 test("an ordinary night is one night on every page, with what the beats came to", async () => {
   begin();
   await beat();
-  await beat("Missionary", { acts: ["Missionary"] });
-  await beat("Cowgirl", { acts: ["Cowgirl"], came: [NADIA] });
-  await beat("Finish: Inside her", { acts: ["Inside her"], came: ["Him"] });
-  const { scene } = store.world, { completion } = await end();
-  const beats = agrees(scene);
-  assert.deepEqual([beats.his, beats.inside], [1, 1]);
+  await toTheEdge();
+  await beat("Hold back");
+  await toTheEdge({ closeness: "all", pace: "hard" }, "Cowgirl");
+  await beat("Finish: Inside her");
+  const { scene } = store.world, last = night(), ends = nightEnds(store.world, scene, { date: DAY }), { completion } = await end();
+  const beats = agrees(scene, { ends });
+  assert.deepEqual([beats.his, beats.inside, beats.hers[NADIA]], [1, 1, last.women[0].finishes], "the log, and the screen's own count");
+  assert.deepEqual([last.fill[NADIA].at, last.load.at], [ends.women[NADIA].fill, ends.him.load]);
+  assert.equal(home().bests.records.held.count, 1);
+  assert.equal(home().bests.records.positions.count, 2);
   assert.equal(store.world.scene, undefined);
   assert.match(completion.text, /Sex: 1/);
-  assert.equal(calls.filter((call) => call.task === "sceneBeat").length, 4, "one request a beat");
+  assert.equal(calls.filter((call) => call.task === "sceneBeat").length, scene.beats.length, "one request a beat");
+  assert.equal(calls.filter((call) => call.task === "sceneEnd").length, 1);
+});
+
+test("the write-up's words go on the night already saved, and nothing of it is counted twice", async () => {
+  writes = { summary: "They laughed a good deal.", chronicle: "They laughed a good deal.", report: "[HOUSEHOLD] night add | name: Nadia Vale | date: 2016-02-01 | sex: 5" };
+  const { scene, ends } = await ordinary();
+  agrees(scene, { ends });
+  assert.equal(home().log.rows[0].counts.sex, 1);
+  assert.equal(store.world.sceneNights.at(-1).summary, "They laughed a good deal.");
+  assert.equal(home().dick.reviews.length, 1);
+  assert.equal(store.world.recordChanges.length, 1);
 });
 
 // An ordinary night with her, all of it: a finish inside her, her own before it.
 const ordinary = async (women = [NADIA], over = {}, { protection = "none" } = {}) => {
   begin(women, over);
   await beat("", {}, { protection });
-  await beat("Missionary", { acts: ["Missionary"], came: [women[0]] }, { protection });
-  await beat("Finish: Inside her", { acts: ["Inside her"], came: ["Him"] }, { protection });
-  const { scene } = store.world;
-  return { scene, ...(await end()) };
+  await toTheEdge({ closeness: "all", pace: "steady", protection, whom: women[0] });
+  await beat("Finish: Inside her", {}, { protection, whom: women[0] });
+  const { scene } = store.world, shown = night(), ends = nightEnds(store.world, scene, { date: store.game.gameDate });
+  return { scene, shown, ends, ...(await end()) };
 };
 // The Advisor's chat has its summary: what the panel does once it is saved there.
 const told = () => { const { pendingSceneCompletion: _told, ...rest } = store.world; store.world = rest; };
@@ -209,7 +237,12 @@ test("two nights on one day are two, and the second is not the first again", asy
   agrees(second.scene, { nights: 2 });
   assert.notEqual(first.scene.id, second.scene.id);
   const row = home().log.rows[0];
-  assert.deepEqual([row.times, row.counts.orgasm, row.counts["cum inside (vaginal)"], home().bests.places[0].count], [2, 2, 2, 2]);
+  assert.deepEqual([row.times, row.counts.orgasm || 0, row.counts["cum inside (vaginal)"], home().bests.places[0].count], [2, first.ends.women[NADIA].finishes + second.ends.women[NADIA].finishes, 2, 2]);
+  // He comes to the second with what the first left him, and she with what it left in her.
+  assert.equal(second.ends.him.load, Math.max(0, first.ends.him.load - Math.round(100 / 3)));
+  assert.ok(second.ends.women[NADIA].fill > first.ends.women[NADIA].fill);
+  assert.deepEqual(home().log.nights.map((one) => one.fill), [first.ends.women[NADIA].fill, second.ends.women[NADIA].fill]);
+  assert.equal(store.world.sceneKeeps.women[NADIA].nights, 2);
 });
 
 test("a beat taken back takes what it did, and one written again repeats it once", async () => {
@@ -263,4 +296,105 @@ test("a night, then nine months: the log stands, one night the skip tells is one
   assert.equal(nightsCount(home()), 2);
   assert.deepEqual(home().bests, h.bests);
   assert.ok(home().children.length + home().pregnancies.length <= 2);
+});
+
+test("empty, the night goes on: he still finishes, nothing more is left in her, and he holds more from then on", async () => {
+  begin();
+  await beat();
+  const fills = [];
+  for (let round = 0; round < 4; round += 1) { await toTheEdge(); await beat("Finish: Inside her"); fills.push(night().fill[NADIA].at); if (night().him.sensitive) { await beat("Take a shower together"); } }
+  assert.equal(night().load.empty, true);
+  assert.equal(night().him.finishes, 4);
+  assert.equal(fills[3], fills[2], "nothing is added once he is empty");
+  const { scene } = store.world, ends = nightEnds(store.world, scene, { date: DAY });
+  await end();
+  assert.equal(agrees(scene, { ends }).his, 4);
+  assert.deepEqual([store.world.sceneKeeps.him.load, store.world.sceneKeeps.him.most], [0, 105]);
+});
+
+test("the number beside her bar is the one the morning after goes by, for woman after woman and night after night", async () => {
+  let took = 0, not = 0;
+  for (let at = 0; at < 24; at += 1) {
+    const name = `${["Ada", "Bea", "Cleo", "Dora"][at % 4]} ${["Stone", "Finch", "Harrow", "Pell", "Quill", "Rook"][at % 6]}`, date = `2016-02-${String(1 + at).padStart(2, "0")}`;
+    start({ circle: { people: [{ id: "w1", name, born: "1986-05-05", stage: "dating", status: "active", group: "friend" }] } }, { gameDate: date });
+    const { ends } = await ordinary([name]), { risk } = ends.women[name];
+    await skipTo(1);
+    const expects = Boolean(home().expecting?.length || home().pregnancies.length);
+    assert.equal(expects, rollOf(`${name.toLowerCase()}|${date}`, "night") < risk / 100, `${name}, ${date}, ${risk}%`);
+    if (expects) took += 1; else not += 1;
+  }
+  assert.ok(took && not, "both came up");
+});
+
+test("nine months after a night that took, there is one child of his, hers, and the night that made it is still one night", async () => {
+  let ended = null, date = "";
+  for (let at = 1; at < 29 && !home().expecting?.length; at += 1) { date = `2016-02-${String(at).padStart(2, "0")}`; start({}, { gameDate: date }); ended = await ordinary(); told(); await ordinary(); await skipTo(1); }
+  assert.equal(home().expecting.length, 1, "twice in one day is one child, not two");
+  await skipTo(300);
+  assert.ok(home().children.length >= 1);
+  assert.ok(home().children.every((child) => child.mother === NADIA));
+  assert.deepEqual([home().pregnancies.length, nightsCount(home())], [0, 2]);
+  assert.equal(standsOn(store.world, NADIA, store.game.gameDate).fill, 0);
+  assert.ok(ended.ends.women[NADIA].risk > 0);
+});
+
+test("how a night leaves a married woman is on her page and in her texts until their next one, a skip's too", async () => {
+  const taken = { household: { lovers: [{ id: "l1", name: NADIA, cheatingOn: "Tom Vale", tie: "married", partnerKnows: "suspects", firstNight: "2015-12-01" }], profiles: [{ name: NADIA, experience: "plenty", attraction: 9 }] } };
+  // He finishes at once and it is over: she hasn't.
+  start(taken);
+  begin();
+  await beat();
+  await beat("Missionary", {}, { closeness: "all", pace: "steady" });
+  await beat("Finish: Inside her");
+  await end();
+  assert.equal(store.world.sceneKeeps.women[NADIA].after, "guilty");
+  assert.deepEqual(leftWith(store.world, NADIA, "2016-02-03"), { after: "guilty", days: 2 });
+  // The next night the screen says why there is more in the air, and she speaks first.
+  told();
+  store.game.gameDate = "2016-02-04";
+  begin();
+  await beat("");
+  assert.ok(night().tension.why.some((why) => /last time/i.test(why)), night().tension.why.join("; "));
+  await game.cancelScene(store.world.scene.id);
+  // One the skip tells comes after it: how the played one left her is no longer how she is.
+  store.game.gameDate = "2016-02-05";
+  await skipTo(10, { characterUpdates: [`night | with: ${NADIA} | dates: 2016-02-08`] });
+  assert.equal(togetherWith(home(), NADIA).last, "2016-02-08");
+  assert.equal(leftWith(store.world, NADIA, store.game.gameDate), null);
+});
+test("and the screen stops saying it then too", { todo: "sceneNight.js reads sceneKeeps' after by itself (agent 1; leftWith says when it is over)" }, async () => {
+  start({ household: { lovers: [{ id: "l1", name: NADIA, cheatingOn: "Tom Vale", tie: "married" }], log: { columns: [], rows: [{ name: NADIA, times: 2, lastNight: "2016-01-30" }], nights: [] } }, sceneKeeps: { him: null, women: { [NADIA]: { fill: 0, after: "guilty", known: {}, nights: 1, date: "2016-01-20" } } } });
+  begin();
+  await beat();
+  assert.ok(!night().tension.why.some((why) => /last time/i.test(why)), night().tension.why.join("; "));
+});
+
+test("a shower, or a talk first because of how last time left her, is no boundary of hers in what the two of them have", async () => {
+  start({ household: { lovers: [{ id: "l1", name: NADIA, cheatingOn: "Tom Vale", tie: "married" }] }, sceneKeeps: { him: null, women: { [NADIA]: { fill: 0, after: "guilty", known: {}, nights: 1, date: "2016-01-20" } } } });
+  begin();
+  assert.equal((await beat()).turn.response, "together");
+  await toTheEdge();
+  await beat("Finish: Inside her");
+  await beat("Take a shower together");
+  await end();
+  const { encounters } = home().personal[0];
+  assert.deepEqual([encounters.length, encounters[0].blocked], [1, false]);
+  told();
+  // Her no still is one.
+  begin();
+  await beat();
+  await toTheEdge();
+  await beat("Something else", { went: "no" });
+  await end();
+  assert.equal(home().personal[0].encounters[1].blocked, true);
+});
+
+test("a night with an older woman counts as two towards his next stage, and its Undo takes back both", async () => {
+  start({ circle: { people: [{ id: "p1", name: ROSA, born: "1965-03-01", stage: "dating", status: "active", group: "friend" }] } });
+  const { completion, scene } = await ordinary([ROSA]);
+  assert.equal(home().log.nights.find((one) => one.sceneId === scene.id).older, true);
+  assert.deepEqual([stageOf(home()).count, nightsCount(home())], [2, 1]);
+  told();
+  undo(completion.recordChangeId);
+  assert.deepEqual([stageOf(home()).count, home().log.nights.length, store.world.sceneKeeps], [0, 0, undefined]);
 });
