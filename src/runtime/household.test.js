@@ -499,7 +499,12 @@ test("a group night: one chronicle entry for it, each woman's night with who els
   assert.deepEqual(ops.filter((op) => op.kind !== "spoke").map((op) => [op.kind, op.fields.text || op.fields.mother]), [["pregnancy", "Ava"], ["chronicle", "With Mia, Ava and Sofia: All three at the gala."]]);
   // A night logged by hand may name the others too.
   const byHand = (await import("./household.js")).applyOps(filed, [{ kind: "night", op: "add", fields: { name: "Sofia", date: "2016-02-05", with: "Mia and Ava" } }], { date: "2016-02-05" }).household;
+<<<<<<< HEAD
   assert.deepEqual(byHand.log.nights.filter((night) => night.date === "2016-02-05").map((night) => [night.name, night.with]), [["Sofia", ["Mia", "Ava"]], ["Mia", ["Sofia", "Ava"]], ["Ava", ["Sofia", "Mia"]]], "each of them has had the night");
+=======
+  // (And it is each of theirs, as a report's is: nightCounts.test.js.)
+  assert.deepEqual(byHand.log.nights.filter((night) => night.date === "2016-02-05").map((night) => [night.name, night.with]), [["Sofia", ["Mia", "Ava"]], ["Mia", ["Sofia", "Ava"]], ["Ava", ["Sofia", "Mia"]]]);
+>>>>>>> origin/fix/night-counts
 });
 
 // "Is it possible for advisors to update talking to stats automatically?" (HazePURPLEx, 2026-12-10).

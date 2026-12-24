@@ -103,7 +103,7 @@ export const prepareHouseholdFiling = async (reply, options = {}, game = {}) => 
   }
   return prepareFiling(reply, options, game);
 };
-const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "", typed = [] } = {}, game = {}) => {
+const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], sceneFinishes = 0, asked = null, proposalId = "", typed = [] } = {}, game = {}) => {
   const original = String(reply ?? "");
   // `typed`: the record lines he typed himself in the message, already filed as his (main.jsx): the reply's repeat of
   // one is not his purchase again.
@@ -117,7 +117,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   const whole = vetted ? withFences((pendingPayment ? parts.reverse() : parts).filter(Boolean).join("\n\n"), withoutFences(original).blocks) : original;
   const { text, blocks } = withoutFences(whole);
   if (vetted && (vetted.held.length || orders.length)) {
-    const inner = HAS_SOMETHING.test(text) ? await prepareHouseholdFiling(whole, { speaker, advisor, mayLaunch, fromSkip, sceneId, sceneParticipants }, game) : (world) => ({ world, reply: whole, notes: [] });
+    const inner = HAS_SOMETHING.test(text) ? await prepareHouseholdFiling(whole, { speaker, advisor, mayLaunch, fromSkip, sceneId, sceneParticipants, sceneFinishes }, game) : (world) => ({ world, reply: whole, notes: [] });
     return (world) => {
       const id = proposalId || `proposal-${String(game?.round ?? "")}-${String(game?.gameDate || "")}-${original.length}`;
       let start = withProposal(world, { id, player: String(game?.country || ""), date: String(game?.gameDate || ""), lines: vetted.held });
@@ -147,10 +147,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
-          const done = fileReply(household, text, { date, reports: true, robot, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
+          const done = fileReply(household, text, { date, reports: true, hers: true, robot, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
           return { ...done, reply: withoutReportBlocks(done.reply) };
         })()
-        : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, robot, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
+        : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, sceneFinishes, robot, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
       // The character sheet is the Advisor's alone to change.
       const sheetOnly = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the Warlord's Ledger on it (runtime/warlordsLedger.js): his enemies and his turf, the Advisor's too.

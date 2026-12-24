@@ -1,8 +1,12 @@
 /*! Open Historia — Dick's little black book: filing it, how he is doing, telling the AI © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The records are dicksBookRecords.js. Pure.
 import { diffGameDays, isGameDate } from "./gameDates.js";
+<<<<<<< HEAD
 import { HER_OWN, bedroomSummary, foldName, isKnownPerson, nightsOf, normalizeHousehold, personLines, personOf, togetherWith, totalTimes, womenHad } from "./household.js";
 import { expectingOf } from "./expecting.js";
+=======
+import { actsDone, hisTimes, isKnownPerson, nightsCount, normalizeHousehold, personLines, personOf, togetherWith } from "./household.js";
+>>>>>>> origin/fix/night-counts
 import { pactStatusOf } from "./dicksBookRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { sceneGate } from "./sceneGate.js";
@@ -72,6 +76,7 @@ export const titlesOf = (household) => {
   const next = TITLES.find(([from]) => women < from);
   return next ? [...got, { title: next[1], why: next[2], got: false }] : got;
 };
+<<<<<<< HEAD
 // What he has to boast of, each figure the one every other page has (household.js, "What the log adds up to"): { women, nights, times, orgasms: theirs,
 // groups: nights with more than one, most: { name, count } he does most, regular: { name, nights }, loves: how many love his size }.
 export const boastsOf = (household) => {
@@ -89,6 +94,15 @@ export const aimOf = (world, date) => {
   for (const { id, name, mother, born, age } of shown.children) if (mother) at(mother).children.push({ id, name, born, age });
   const rows = [...by.values()].sort((a, b) => (a.onTheWay[0]?.due || "9999").localeCompare(b.onTheWay[0]?.due || "9999") || b.children.length - a.children.length || a.name.localeCompare(b.name));
   return { women: rows.length, onTheWay: shown.pregnancies.length, born: shown.children.length, by: rows };
+=======
+// What he has to boast of: { women, nights (one with several is one), times (the log's), orgasms (theirs), his (his own, by the scenes that
+// kept them), most: {name, count}, regular: {name, nights}, loves: how many love his size }.
+export const boastsOf = (household) => {
+  const h = normalizeHousehold(household);
+  const rows = h.log.rows.filter((row) => row.times > 0);
+  const regular = rows.map((row) => ({ name: row.name, nights: togetherWith(h, row.name)?.nights || 0 })).sort((a, b) => b.nights - a.nights)[0] || null;
+  return { women: rows.length, nights: nightsCount(h), his: hisTimes(h), times: rows.reduce((sum, row) => sum + row.times, 0), orgasms: rows.reduce((sum, row) => sum + (row.counts.orgasm || 0), 0), most: actsDone(h)[0] || null, regular, loves: h.profiles.filter((profile) => profile.size === "loves").length };
+>>>>>>> origin/fix/night-counts
 };
 
 // --- What the AI is told ----------------------------------------------------------------------------

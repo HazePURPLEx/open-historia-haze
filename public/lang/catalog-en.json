@@ -800,7 +800,11 @@
  "A night only goes on your records if something happened.",
  "A night report no longer puts a woman in the Order because a name in her line, like a partner called Rose, looks like a rank.",
  "A night with several women now gets one chronicle entry, telling each woman's part of it, instead of one entry for each woman.",
+<<<<<<< HEAD
  "A night with two or more of them is one night, and what you did is counted once, not once for each of them.",
+=======
+ "A night with two women is one night of yours and one of each of theirs. Two nights with her on one day are two.",
+>>>>>>> origin/fix/night-counts
  "A night with {{andList}}",
  "A night with {{herName}}",
  "A night with {{names}}",
@@ -7012,6 +7016,7 @@
  "Every nation is yours.",
  "Every nation yours, and no night alone.",
  "Every new customer the time skip brings is a sale.",
+ "Every night counted once",
  "Every night counts, even on the same day",
  "Every night is counted once, for the right woman, and every page says the same: his book, the log, her own page, the ledgers and the Bedroom.",
  "Every night on its own screen, by his stage, her band and her looks",
@@ -15782,6 +15787,7 @@
  "Play the interview",
  "Play the night",
  "Play the rest of the night",
+ "Play the rest of the night now counts how it ends, as the story tells it.",
  "Play the video (loads YouTube)",
  "Play the week",
  "Play this moment out as a scene: you make the moves, and how it ends goes into the record.",
@@ -21027,6 +21033,7 @@
  "The Advisor sees your plans and can add one when you arrange something in a chat, like dinner on Friday.",
  "The Advisor sets things up in one go",
  "The Advisor summary could not be saved. It will be retried.",
+ "The Advisor telling the same night again no longer adds another, and taking a night out takes everything it brought.",
  "The Advisor uses your systems",
  "The Advisor's Action tab drafts it from your own words, and no longer swaps your numbers for the game's records.",
  "The Advisor's borders and highlighted rows follow your theme too.",
@@ -25572,7 +25579,11 @@
  "Your new troops here come in along it: levies, drafts and reinforcements.",
  "Your new troops here gather at this place as a swarm, under one general of their own: levies, drafts and reinforcements.",
  "Your next choice can reflect a preferred pace, comfort or a favourite from a previous meeting.",
+<<<<<<< HEAD
  "Your nights",
+=======
+ "Your nights are counted the same everywhere: her card, the log, the affairs, Dick's book, the Bedroom and what the Advisor knows.",
+>>>>>>> origin/fix/night-counts
  "Your office",
  "Your old chats have moved to Messages, and chats with several people are now group chats.",
  "Your old map",

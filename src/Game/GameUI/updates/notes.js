@@ -53,6 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+<<<<<<< HEAD
   // runtime/lives.js, GameUI/lives/ (docs/integration/three-lives/README.md).
   {
     id: "2026-12-three-lives",
@@ -200,6 +201,20 @@ const NEW_UPDATES = [
         "Many have something of their own. Persuasion counts in a vote, Community Organising grows your movements, Firearms Training makes your guards better, a second language helps your companies abroad, Investing brings better offers for them, Advanced Combat keeps your soldiers fresh longer.",
         "Big ones do more: Robotics, Energy Weapons, Lattice Warden Armour, Product Manufacturing, Lobbying. The Science screen says what under each one.",
         "Share a discovery with a country, on Science under Discoveries. Its people live better by it, and it comes to depend on you, which counts when you want to be listened to there, or to take it over. Share a weapon and its army fights better too, unless your own soldiers face it.",
+=======
+  // Every count of a night (runtime/household.js nightsOnce; docs/integration/night-counts/README.md).
+  {
+    id: "2026-12-night-counts",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Every night counted once",
+      items: [
+        "Your nights are counted the same everywhere: her card, the log, the affairs, Dick's book, the Bedroom and what the Advisor knows.",
+        "A night with two women is one night of yours and one of each of theirs. Two nights with her on one day are two.",
+        "The Advisor telling the same night again no longer adds another, and taking a night out takes everything it brought.",
+        "Play the rest of the night now counts how it ends, as the story tells it.",
+>>>>>>> origin/fix/night-counts
       ],
     }],
   },
