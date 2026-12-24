@@ -39,6 +39,7 @@
  "\"{{name}}\" is kept exactly as it is. Say how it is drawn, and the map takes its projection.",
  "\"{{name}}\" is the detailed map of: {{map}}. Deleting it frees {{value}}; those scenarios will show their basemap until it's downloaded again. Delete it?",
  "\"{{sourceName}}\" will have no territory, but its country record will remain available to edit.",
+ "\"{{title}}\" didn't happen here: {{why}}",
  "\"{{title}}\" is already queued ({{id}}), so no new proposal was offered.",
  "\"{{title}}\" was carried out in a recent skip, so no new proposal was offered.",
  "\"{{to}}\" already has Political Actor state under \"{{clash}}\"; a rename cannot merge two political ledgers.",

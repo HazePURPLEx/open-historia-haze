@@ -829,6 +829,7 @@ import {
   dateKey,
   firstSkipIncludesScriptedOrigin,
   scriptedBeatsInSpan,
+  takePreventedBeats,
   withoutBeatIds,
   validateScriptedEventBindings,
   reconcileScriptedEventBindings,
@@ -21277,7 +21278,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
           keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, beats: calendarBeats(), land: warLand }) : null) : "",
-          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
+          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage, life: Boolean(state.life) }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
           // Last of all, what he did: that and nothing else (runtime/hisOwnDoing.js).
@@ -21416,6 +21417,13 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
                 due = partitioned.eligibleBeats;
                 attemptSkippedNativeBeats = [...preSkippedNativeBeats, ...partitioned.skippedBeats];
               } catch (error) { return error.message; }
+            }
+            // (One that something he did has stopped, by a line of the answer's own.)
+            const prevented=state.life?takePreventedBeats(candidate,due):[];
+            if(prevented.length){
+              due=due.filter(beat=>!prevented.some(entry=>entry.beat===beat));
+              attemptSkippedNativeBeats=[...attemptSkippedNativeBeats,...prevented];
+              for(const {beat,reason} of prevented)noteReceipt(draft,"adjusted",`"${beat.title}" (${beat.date}) did not happen here: ${reason}.`,receiptPlayerNote("scriptedBeatPrevented",{title:beat.title,why:reason}));
             }
             acceptedDue=due;
             for(const adjustment of reconcileScriptedEventBindings(candidate.events,due))
