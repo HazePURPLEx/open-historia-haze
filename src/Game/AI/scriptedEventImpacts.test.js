@@ -168,7 +168,7 @@ test("the time skip merges the authored impacts before the answer's world change
   const ensure = gameplay.indexOf("ensureScriptedEventsWithImpacts(candidate.events,due");
   const validate = gameplay.indexOf("const worldChangeError = await validateGeneratedWorldChanges(candidate");
   assert.ok(ensure > 0 && validate > ensure);
-  assert.match(gameplay, /buildScriptedEventsInstruction\(scriptedBeats, \{ language: scriptedLanguage \}\), buildScriptedImpactsInstruction\(scriptedBeats\)/);
+  assert.match(gameplay, /buildScriptedEventsInstruction\(scriptedBeats, \{ language: scriptedLanguage, life: Boolean\(state\.life\) \}\), buildScriptedImpactsInstruction\(scriptedBeats\)/);
 });
 
 // The id the event names it by rides in the skip's answer (gameplaySchemas.js

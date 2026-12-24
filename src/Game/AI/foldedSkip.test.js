@@ -391,7 +391,7 @@ test("every skip is folded, with Save AI requests on or off, decided once", () =
   assert.match(body, /toolTransform: \(tool\) => foldJumpTool\(tool, riders\)/);
   assert.match(body, /if \(state\.folded && agentJobs\.length && segmentGeneration\?\.source !== "fallback"\) state\.foldedAgentAnswer = payload\[AGENT_REPORTS_FIELD\];/, "reports are read only where agents were due");
   assert.match(body, /const dueAgentJobs = state\.folded && isFinalSegment \?/, "the agents report once, with the last segment");
-  assert.match(body, /const dueHistoryJob = state\.folded && isFinalSegment \? buildSkipHistoryJob\(state\.foldedPrep\?\.history\?\.brief(?:, \{ privateLife: Boolean\(state\.life\) \})?\) : "";/, "and so does the history fold");
+  assert.match(body, /const dueHistoryJob = state\.folded && isFinalSegment \? buildSkipHistoryJob\(state\.foldedPrep\?\.history\?\.brief\) : "";/, "and so does the history fold");
   // The prompt asks only for what the function carries.
   assert.match(body, /const agentJobs = riders\.agentReports \? dueAgentJobs : \[\];/);
   assert.match(body, /const historyJob = riders\.history \? dueHistoryJob : "";/);

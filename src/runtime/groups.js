@@ -27,6 +27,7 @@ import { normalizeMilitaryStats } from "./militaryStats.js";
 import { populationFigureOf } from "./populationFigure.js";
 import { firstSentence } from "../../server/sentences.js";
 import { homeSentence } from "./person.js";
+import { officeText, openOffices } from "./hisOffice.js";
 
 export const GROUP_NAME_MAX = 80;
 export const GROUP_DESCRIPTION_MAX = 1200;
@@ -383,11 +384,15 @@ export const playerIsPerson = (world, playerName) => {
 // "she": the game does not know which, and the player's own words say it.
 const describePlayerPersonForPrompt = (world, key, group, regions, { regionName, maxRegions }) => {
   const description = group.description ? `: ${group.description.replace(/\n+/g, " ")}` : ".";
+  const leads = openOffices(world, key).filter((one) => one.leads);
   return [
     `[${key} Is One Person, Not a Country]`,
-    `${key}, whom the player plays, is one private person, not a state or an organisation${description}`,
-    `${key} owns no land and has none of a state's means: no government, army, diplomats or intelligence service. ${key} cannot sign a treaty for a country, declare war as one, be annexed or govern one, unless the story makes ${key} the ruler of somewhere.`,
-    `Governments, companies and people deal with ${key} as a private person, at a person's scale and by what they know of ${key}: no state negotiates with ${key} as a power, spies on ${key} as a rival state or sends ${key} its envoys.`,
+    `${key}, whom the player plays, is one ${leads.length ? "" : "private "}person, not a state or an organisation${description}`,
+    // (Leading a country as its record says: told here that he had no government, and under [His Office] that he led one.)
+    ...(leads.length ? [`${key} is ${leads.map(officeText).join(" and ")}: that government, its army, diplomats and services answer to ${key}, and other states deal with ${key} as its leader. The land is the country's, not ${key}'s.`] : [
+      `${key} owns no land and has none of a state's means: no government, army, diplomats or intelligence service. ${key} cannot sign a treaty for a country, declare war as one, be annexed or govern one, unless the story makes ${key} the ruler of somewhere.`,
+      `Governments, companies and people deal with ${key} as a private person, at a person's scale and by what they know of ${key}: no state negotiates with ${key} as a power, spies on ${key} as a rival state or sends ${key} its envoys.`,
+    ]),
     ...(homeSentence(world, key) ? [homeSentence(world, key)] : []),
     ...(regions.length ? [`People or forces under ${key}'s control hold ${describeArea(regions, regionName, maxRegions)}; the land stays its countries'.`] : []),
   ].join("\n");

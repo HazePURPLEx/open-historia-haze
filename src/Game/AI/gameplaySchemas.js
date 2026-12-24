@@ -2344,6 +2344,8 @@ export const EVENT_CONSOLIDATOR_SCHEMA = {
       items: HISTORY_ERA_ITEM,
     },
     document: textSchema("Only for a directive that asks for a single document: the WHOLE history document as it should read from now on."),
+    // His private past, a paragraph a year (runtime/privatePast.js), read row by row there.
+    privateYears: { type: "array", description: "Only where the directive asks.", items: HISTORY_YEAR_ITEM },
   },
   required: ["summary"],
   additionalProperties: false,

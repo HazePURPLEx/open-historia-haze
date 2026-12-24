@@ -25,7 +25,7 @@ const pack = (op, polityKey, args) => ({ op, polityKey, argsJson: JSON.stringify
 
 // An event's officeChanges as written: lines "country~office~name~party~died" (the answer's compact form; `died` where whoever held it
 // before has died), or objects { polityKey, office, name, party, died }.
-export const readOfficeChanges = (value) => (typeof value === "string"
+export const readOfficeChanges = (value) => (Array.isArray(value) && value.some((row) => typeof row === "string") ? value.flatMap((row) => (typeof row === "string" ? readOfficeChanges(row) : [row])) : typeof value === "string"
   ? value.split(/\n|;/).map((line) => line.trim()).filter(Boolean).map((line) => {
     const [polityKey, office, name, ...rest] = line.split("~").map(clean), isDied = (part) => part.toLowerCase() === "died";
     return { polityKey, office, name, party: rest.find((part) => !isDied(part)), ...(rest.some(isDied) ? { died: true } : {}) };

@@ -156,6 +156,7 @@ import { normalizeCircle } from "./circle.js";
 import { syncPeople } from "./people.js";
 import { changeSubject } from "./worldChanges.js";
 import { normalizeThread } from "./lifeThreads.js";
+import { normalizePrivatePast } from "./privatePast.js";
 import { normalizeKnownBy, normalizeLifeKind } from "./lifeEvents.js";
 import { BECAUSE } from "./lifeBecause.js";
 import { normalizeVentures } from "./ventures.js";
@@ -4661,6 +4662,7 @@ export const normalizeWorldState = (world) => {
     consolidatedHistory: normalizeConsolidatedHistory(nextWorld.consolidatedHistory),
     historyDocument: normalizeHistoryDocument(nextWorld.historyDocument),
     canonFacts: normalizeCanonFacts(nextWorld.canonFacts),
+    ...(nextWorld.privatePast ? { privatePast: normalizePrivatePast(nextWorld.privatePast) } : {}),
     promptSnapshot: normalizePromptSnapshot(nextWorld.promptSnapshot),
     promptReference: normalizePromptReference(nextWorld.promptReference),
     internationalReputation,

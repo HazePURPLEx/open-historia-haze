@@ -113,7 +113,9 @@ export const feelingOf = (world, country) => {
   const kept = sumsOf(world, country);
   if (kept) return { support: headOf(kept.now, "support"), stability: headOf(kept.now, "stability") };
   const government = governmentOf(world, country);
-  return pair({ support: num(government?.approval), stability: num(government?.stability) });
+  // (Nobody has asked yet how a government this new is liked: the middle. Its record is empty then, and its numbers could never begin.)
+  const stability = num(government?.stability);
+  return pair({ support: num(government?.approval) ?? (world?.person?.home && stability !== null ? 50 : null), stability });
 };
 // How far its leader's own standing has moved since they took over, past what really happened.
 export const supportMoved = (world, country) => { const kept = sumsOf(world, country); return kept ? kept.now.leader - kept.start.leader - (kept.real ? kept.real.now.leader - 50 : 0) : 0; };
@@ -236,12 +238,12 @@ export const withStatPushes = (world, pushes, date) => [...new Set(list(pushes).
   .reduce((next, country) => withSumsOnRecord(withSumsAt(withSumsBegun(next, country, date), country, date, pushes.filter((push) => push.country === country)), country), world);
 // Somebody new leads it (leadersChanged.js): the leader's own standing starts afresh from where the country's began, and what the
 // last one had earned or lost goes with them. What was done to the country itself stays, and people's trust in its system.
-export const sumsOnNewLeader = (world, { country, date, before = null }) => {
+export const sumsOnNewLeader = (world, { country, date, before = null, was: earlier = before }) => {
   const entry = sumsOf(world, country);
   if (!entry) {
-    // Before his country's numbers have begun, its record is where they will begin from, and a change of government takes its
-    // Support off (politicalActorOps.js): it stays, or they never would.
-    const was = fold(country) === fold(world?.person?.home) ? governmentOf(before, country) : null, key = getPoliticalProfileKey(world, country), actor = key && world.politicalActors.byPolity[key];
+    // Before a country's numbers have begun, its record is where they will begin from, and a change of government takes its
+    // Support off (politicalActorOps.js): it stays, or they never would. (In a game played as one person: France had none for good after Macron.)
+    const was = world?.person?.home ? governmentOf(earlier, country) : null, key = getPoliticalProfileKey(world, country), actor = key && world.politicalActors.byPolity[key];
     return num(was?.approval) !== null && actor?.government && num(actor.government.approval) === null
       ? { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity, [key]: { ...actor, government: { ...actor.government, approval: was.approval } } } } } : world;
   }
@@ -257,6 +259,8 @@ export const sumsOnNewLeader = (world, { country, date, before = null }) => {
 export const statsDay = (state, { date, given }) => {
   let next = state.world;
   const counted = given.staff?.at(-1);
+  // (What the calendar's own events do to a country counts there from that day, whether or not its numbers had begun.)
+  for (const push of given.stats) if (push.real) next = withSumsBegun(next, push.country, date);
   for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => fold(push.country) === fold(country)));
   // (Where enough people work for him that a country would notice, its numbers are followed from then on.)
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);

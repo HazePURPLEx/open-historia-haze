@@ -8,6 +8,7 @@ import { createNativeAgreementCollector,settleNativeAgreementPayments,executeNat
 import { fiscalActionDirective, createManualFiscalDraft } from "../../runtime/fiscalAction.js";
 import { nationalTreasuryView } from "../../runtime/nationalTreasuryView.js";
 import { nextTask } from "../../runtime/nextTask.js";
+import { PRIVATE_PAST_FIELD, privateEventsDue, privatePastJob, privatePastResume, withPrivateYears } from "../../runtime/privatePast.js";
 import { primeRuntimeCountryStats } from "../../runtime/runtimeStore.js";
 import { requestTreasuryOpeningAssessment } from "./treasuryOpeningAssessment.js";
 import { requestTreasuryBudgetAssessment } from "./treasuryBudgetAssessment.js";
@@ -573,6 +574,7 @@ import {
   HISTORY_CONSOLIDATION,
   HISTORY_TIERS_OUTPUT,
   applyHistoryDocumentUpdate,
+  PUBLIC_HISTORY_RULE,
   buildHistoryDocumentDirective,
   HISTORY_JOB_FENCES,
   buildSkipHistoryJob,
@@ -829,6 +831,7 @@ import {
   dateKey,
   firstSkipIncludesScriptedOrigin,
   scriptedBeatsInSpan,
+  takePreventedBeats,
   withoutBeatIds,
   validateScriptedEventBindings,
   reconcileScriptedEventBindings,
@@ -6253,7 +6256,12 @@ const historyConsolidationVariables = async (bundle, events, chats, actions = []
     chatsToConsolidate: buildDetailedChatHistoryText(chats, { limit: chats.length || 1, messageLimit: 100 }),
     eventsToConsolidate: buildEventHistoryText(events, { limit: events.length || 1, regionName: await promptRegionNamer(bundle.world) }),
   })),
-  historyDocumentContext: buildHistoryDocumentDirective(bundle.world, { span: yearSpanOf(events) }),
+  // (A life's: the history is public, so nothing private goes in it, asked by a skip or on its own; what is private has a place of its own.)
+  historyDocumentContext: [
+    ...(lifeFocusOn(bundle.world, normalizeString(bundle.game?.country)) ? [PUBLIC_HISTORY_RULE] : []),
+    buildHistoryDocumentDirective(bundle.world, { span: yearSpanOf(events) }),
+    privatePastJob(privateEventsDue(bundle.events, bundle.world?.privatePast), bundle.world?.privatePast, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) || undefined }),
+  ].filter(Boolean).join("\n\n"),
 });
 
 // What a pass in tiers needs besides its answer (runtime/historyTiers.js): the
@@ -6275,6 +6283,7 @@ const consolidationResume = (plan, bundle, { campaignId, world }) => ({
   throughEventId: plan.throughEvent?.id || "",
   throughRound: bundle.game.round,
   baseRevision: world.historyDocument?.revision ?? 0,
+  privatePast: privatePastResume(privateEventsDue(bundle.events, bundle.world?.privatePast)),
   ...historyTierContext(bundle, plan.eventsToConsolidate),
   eventCount: plan.eventsToConsolidate.length,
   chatCount: plan.closedChats.length,
@@ -6431,8 +6440,10 @@ const applySkipHistoryFold = (bundle, skipFold = null) => {
     startYear: Number(skipFold.resume?.startYear),
   });
   logDebugEvent("ai", `History consolidated in ${skipFold.ownRequest ? "a request of its own after the time skip" : "the time skip's own answer"}: ${skipFold.resume?.eventCount ?? 0} events, ${skipFold.resume?.chatCount ?? 0} chats folded; history document ${documentUpdate.mode}.${skipFold.reason ? ` (${skipFold.reason})` : ""}`);
+  const privatePast = withPrivateYears(world.privatePast, skipFold.privateYears, skipFold.resume?.privatePast);
   return normalizeWorldState({
     ...world,
+    ...(privatePast ? { privatePast } : {}),
     consolidatedHistory: [...world.consolidatedHistory, entry],
     historyDocument: documentUpdate.historyDocument,
     canonFacts: documentUpdate.canonFacts,
@@ -9863,6 +9874,9 @@ const applySimulationResult = async ({
     }
     result = held.result;
   }
+  // (The game's own: a vote's result, how a war of this skip goes, what a country he has demanded did, a scripted beat, whose id is
+  // not kept on the event.)
+  const gamesOwn = new Set();
   const generatedEvents = normalizeArray(result.events)
     .map((entry, index) => {
       const normalized = normalizeGeneratedEvent({
@@ -9870,6 +9884,7 @@ const applySimulationResult = async ({
         source: entry?.source || result.generation?.source || "ai",
       }, index);
       noteMalformedImpacts(receipt, entry, normalized);
+      if (normalized && (entry.vote || entry.war || entry.standoff || entry.scriptedBeat)) gamesOwn.add(normalized);
       return normalized;
     })
     .filter(Boolean);
@@ -9885,7 +9900,7 @@ const applySimulationResult = async ({
   const filedEvents = [...normalizeArray(result.filedEvents)];
   // (And one under a headline already on the record lately: the same event told again, eventDedup.js.)
   const unrepeated = dedupeGeneratedEvents(priorEvents, generatedEvents);
-  const dedupedEvents = dropRetoldHeadlines(priorEvents, unrepeated);
+  const dedupedEvents = dropRetoldHeadlines(priorEvents, unrepeated, { own: (event) => gamesOwn.has(event) });
   if (dedupedEvents.length < generatedEvents.length) {
     const fresh = new Set(dedupedEvents);
     const notExact = new Set(unrepeated);
@@ -14802,6 +14817,7 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
         ownRequest: true,
         resume,
         baseRevision: resume.baseRevision,
+        privateYears: payload?.[PRIVATE_PAST_FIELD],
         ...judged,
       });
     });
@@ -20594,6 +20610,7 @@ const foldedTurnReview = ({ context, merged, state }) => {
       due: true,
       resume: fold.resume,
       baseRevision: fold.baseRevision,
+      privateYears: state.foldedHistoryAnswer?.[PRIVATE_PAST_FIELD],
       ...judgeSkipHistoryAnswer(state.foldedHistoryAnswer, { currentText: fold.currentText, span: fold.span, eraChars: fold.eraChars }),
     };
   }
@@ -20965,8 +20982,11 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const amendCount = context.amend
         ? Math.max(1, normalizeArray(context.amend.failures?.events).length, normalizeArray(context.amend.failures?.orders).length)
         : 0;
-      const minEvents = context.amend ? 1 : Math.max(pacedMin, scriptedBeats.length);
-      const maxEvents = context.amend ? amendCount + 1 : Math.max(pacedMax, scriptedBeats.length + 1);
+      // (In a life real history's own events stand beside the mix: a year asked for 13 to 20, and the two came to 28.)
+      const lifeNeeds = deeds ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }).total + scriptedBeats.length : 0;
+      const [plainMin, plainMax] = lifeNeeds > pacedMax ? [Math.max(pacedMin, lifeNeeds - 3), lifeNeeds + 1] : [pacedMin, pacedMax];
+      const minEvents = context.amend ? 1 : Math.max(plainMin, scriptedBeats.length);
+      const maxEvents = context.amend ? amendCount + 1 : Math.max(plainMax, scriptedBeats.length + 1);
       // targetDate reaches only these two variables (promptContext.js), so the
       // expensive context — region catalog, city seed, territory index — is built
       // once for the whole jump and only the dates move per segment.
@@ -21119,7 +21139,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const dueAgentJobs = state.folded && isFinalSegment ? normalizeArray(state.foldedPrep?.agentJobs) : [];
       // So does the history fold, when one is due and this skip carries it
       // (prepareSkipHistoryFold): last of all, as a job of its own.
-      const dueHistoryJob = state.folded && isFinalSegment ? buildSkipHistoryJob(state.foldedPrep?.history?.brief, { privateLife: Boolean(state.life) }) : "";
+      const dueHistoryJob = state.folded && isFinalSegment ? buildSkipHistoryJob(state.foldedPrep?.history?.brief) : "";
       // What this segment's function carries, weighed before the prompt is
       // built so the prompt asks for nothing the function leaves out
       // (foldedSkip.js fitSkipRiders). The board and the history field are
@@ -21273,7 +21293,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
           keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, beats: calendarBeats(), land: warLand }) : null) : "",
-          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
+          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage, life: Boolean(state.life) }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
           // Last of all, what he did: that and nothing else (runtime/hisOwnDoing.js).
@@ -21320,7 +21340,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // date validator below to report).
           sortTimelineEventsChronologically(candidate);
           const eventCount = normalizeArray(candidate?.events).length;
-          if (mode !== "auto" && (eventCount < minEvents || eventCount > maxEvents)) {
+          // (Too few in one person's life sim is told by its own mix, of his country's news and the roundups alone: too few of
+          // his life is no fault, and told of it the next skip makes something up for him. lifeEvents.js lifeMixTally.
+          // Nor is it too many to have written the scripted beats beside the mix it was asked for, which has no place for them.)
+          if (mode !== "auto" && ((eventCount < minEvents && !state.life) || eventCount > maxEvents + (state.life ? scriptedBeats.length : 0))) {
             // Never sent back, on any attempt (the owner's call, 2026-09-26): asking
             // again is a whole second request, and a period with fewer or more events
             // than it asked for is still a period. The model is told, at the top of
@@ -21350,13 +21373,14 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
             playerNames: focusContext.playerNames,
           });
           if (shareShortfall) noteReceipt(draft, "short", shareShortfall.text, state.life ? null : worldShareNote(shareShortfall));
-          const focusShortfall = playerFocusShortfall(candidate?.events, {
+          // (Nor the player's focus in a life: its skip is told no focus, and was then told off for falling short of one.)
+          const focusShortfall = state.life ? null : playerFocusShortfall(candidate?.events, {
             focus: focusContext.focus,
             isPlayerEvent: focusContext.isPlayerEvent,
             material: playerMaterial,
             playerName: focusContext.playerName,
           });
-          if (focusShortfall) noteReceipt(draft, "short", focusShortfall.text, state.life ? null : focusShareNote({ ...focusShortfall, total: eventCount }));
+          if (focusShortfall) noteReceipt(draft, "short", focusShortfall.text, focusShareNote({ ...focusShortfall, total: eventCount }));
           // Each segment is checked against ITS OWN span, so an event dated outside
           // the segment is caught while the model can still fix it rather than at the
           // end of the whole round.
@@ -21408,6 +21432,13 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
                 due = partitioned.eligibleBeats;
                 attemptSkippedNativeBeats = [...preSkippedNativeBeats, ...partitioned.skippedBeats];
               } catch (error) { return error.message; }
+            }
+            // (One that something he did has stopped, by a line of the answer's own.)
+            const prevented=state.life?takePreventedBeats(candidate,due):[];
+            if(prevented.length){
+              due=due.filter(beat=>!prevented.some(entry=>entry.beat===beat));
+              attemptSkippedNativeBeats=[...attemptSkippedNativeBeats,...prevented];
+              for(const {beat,reason} of prevented)noteReceipt(draft,"adjusted",`"${beat.title}" (${beat.date}) did not happen here: ${reason}.`,receiptPlayerNote("scriptedBeatPrevented",{title:beat.title,why:reason}));
             }
             acceptedDue=due;
             for(const adjustment of reconcileScriptedEventBindings(candidate.events,due))

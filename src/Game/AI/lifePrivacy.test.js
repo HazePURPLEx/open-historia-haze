@@ -78,7 +78,7 @@ test("the world's own tasks load the game without his private life, and the rest
   assert.match(gameplay, /const events = eventsKnownTo\(\(await readEventsState\(\)\.catch\(\(\) => \[\]\)\) \|\| \[\], author\);/, "a texter's recent events");
   assert.match(gameplay, /buildTemplateVariables\(bundle, \{ taskKey: "rostraMessage", eventsKnownBy: author \}\)/);
   assert.match(gameplay, /audience: \[normalizeString\(context\.bundle\.game\.country\)\]/, "a shared game's other players");
-  assert.match(gameplay, /buildSkipHistoryJob\(state\.foldedPrep\?\.history\?\.brief, \{ privateLife: Boolean\(state\.life\) \}\)/);
+  assert.match(gameplay, /historyDocumentContext: \[\s*\/?[^\n]*lifeFocusOn\(bundle\.world[^\n]*\[PUBLIC_HISTORY_RULE\]/, "the history's own rule, asked by a skip or on its own");
   assert.match(read("../GameUI/phone.jsx"), /const events = useMemo\(\(\) => publicEvents\(allEvents\), \[allEvents\]\);/, "the News app");
   assert.match(read("../../runtime/campaignLore.js"), /event\?\.life === "life"/, "the history export");
   assert.match(read("./historyConsolidation.js"), /getUnconsolidatedEvents\(publicEvents\(bundle\?\.events\), world\)/);

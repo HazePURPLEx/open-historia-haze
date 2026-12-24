@@ -327,6 +327,17 @@ test("the player playing a person is told to the AI as one private person, never
   assert.match(describePlayerGroupForPrompt(world, "Cartel del Norte"), /Is a Group, Not a Country/);
 });
 
+// C2, 2026-12-24: made Prime Minister, he was told to the AI as having "no government, army, diplomats or intelligence service" and
+// as no state's business, at every skip, beside [His Office] saying he led one.
+test("a person who leads a country is told as its leader, in fewer words than a private one", () => {
+  const world = personWorld(), before = describePlayerGroupForPrompt(world, "Alex Carter");
+  world.politicalActors = { schemaVersion: 1, byPolity: { "United Kingdom": { government: { headOfGovernment: { name: "Alex Carter", title: "Prime Minister" } } } } };
+  const text = describePlayerGroupForPrompt(world, "Alex Carter");
+  assert.match(text, /Alex Carter is Prime Minister of the United Kingdom: that government, its army, diplomats and services answer to Alex Carter/);
+  assert.doesNotMatch(text, /private person|no government|no state negotiates/);
+  assert.ok(text.length < before.length, `${text.length} against ${before.length}`);
+});
+
 test("a person who comes to hold ground through people under them is told where", () => {
   const world = { ...personWorld(), groupAreas: { r9: "Alex Carter" } };
   const text = describePlayerGroupForPrompt(world, "Alex Carter", { regionName: (id) => (id === "r9" ? "Soho" : "") });

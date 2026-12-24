@@ -122,12 +122,14 @@ export const electionCorrectionReview=(plan,world,events,{stopDate,eventCeiling,
 const NOTE_PREFIX="Election obligation remains outstanding: ";
 // Recompute at final commit, including Intervene. A note from the longer
 // journal is not evidence that the shorter prefix missed an election.
-// (`life`: told to the AI alone. In one person's life a vote abroad the AI has still to tell is no business of his.)
+// (`life`: not told here at all. In one person's life a vote abroad the AI has still to tell is no business of his, and the next
+// skip is given every one of them again as overdue under [Election obligations]: up to twelve were said twice at each skip.)
 export const refreshElectionCoverageReceipt=(receipt,rows,world,stopDate,{life=false}={})=>{
   if(!receipt)return;
   receipt.notes=receipt.notes.filter(note=>!String(note.text??"").startsWith(NOTE_PREFIX));
+  if(life)return;
   for(const row of outstandingElectionObligations(rows,world,stopDate)){
-    noteReceipt(receipt,"short",NOTE_PREFIX+row.polity+" ("+row.id+"). No canonical resolution was applied; keep the obligation overdue and address it in a later period.",life?null:electionOwedNote(row));
+    noteReceipt(receipt,"short",NOTE_PREFIX+row.polity+" ("+row.id+"). No canonical resolution was applied; keep the obligation overdue and address it in a later period.",electionOwedNote(row));
   }
 };
 

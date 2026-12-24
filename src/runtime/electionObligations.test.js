@@ -231,6 +231,10 @@ test("A3c final coverage reports only still-current obligations and recomputes f
   const dueCut=truncateTurn(journalTurn({events:[early,afterDeadline,{...resolution,date:"2026-02-18"}],electionAttention:rows}),2,{originDate});
   refreshElectionCoverageReceipt(receipt,dueCut.result.electionAttention,world,dueCut.closingDate);
   assert.equal(receipt.notes.length,2);
+  // One person's life: the next skip's own list says them, so they are not said twice; an old save's note goes too.
+  refreshElectionCoverageReceipt(receipt,rows,world,"2026-02-20",{life:true});
+  assert.deepEqual(receipt.notes.map(n=>n.text),["Unrelated note"]);
+  assert.match(describeElectionAttention(planElectionAttention(world,{originDate:"2026-02-20",targetDate:"2026-03-01"})),/overdue; head-of-state/);
   assert.equal(outstandingElectionObligations(rows,full,"2026-02-20").length,0);
   const dissolved=structuredClone(world);dissolved.polityOverrides.Country.status="dissolved";
   assert.equal(outstandingElectionObligations(rows,dissolved,"2026-02-20").length,0);

@@ -110,7 +110,9 @@ export const lifeMixTally = (events, targets) => {
   const counts = { life: 0, country: 0, world: 0 };
   for (const event of list(events)) {
     const kind = normalizeLifeKind(event?.life);
-    if (kind) counts[kind] += 1;
+    // (Real history's own events are asked for beside the roundups, each on its own: counted among them, a skip that wrote
+    // both as it was told was called wrong at the next, "5 world roundups where exactly 2 were asked". C2, 2026-12-24.)
+    if (kind && !(kind === "world" && text(event?.scriptedBeat))) counts[kind] += 1;
   }
   if (!targets) return { counts, short: "" };
   const off = [];

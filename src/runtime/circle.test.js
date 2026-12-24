@@ -363,3 +363,17 @@ test("a card's role too long to fit is cut at a clause or a word, never mid-word
   assert.equal(circle.people[0].role, "Third-year Medical Sciences at Pembroke; high hurdles for Oxford University Athletic Club");
   assert.equal(normalizeCircle(circle).people[0].role, circle.people[0].role);
 });
+
+test("a skip's line about somebody dead isn't filed on them, unless it brings them back", () => {
+  const dead = { people: [{ id: "tom", name: "Tom Ashby", group: "people", status: "dead", feels: "proud of you", deeds: [] }] };
+  for (const line of ["circle update | name: Tom Ashby | feels: happy", "circle update | name: Tom Ashby | where: at his desk | deed: finished the loader", "circle update | name: Tom Ashby | status: dead | feels: at peace"]) {
+    const filed = fileCircleSkipLines({ circle: dead }, [line], { date: "2016-05-01" });
+    assert.equal(filed.changed, false, line);
+    assert.match(filed.notes[0], /Tom Ashby is dead/);
+  }
+  assert.equal(fileCircleSkipLines({ circle: dead }, ["circle update | name: Tom Ashby | status: active | feels: grateful"], { date: "2016-05-01" }).world.circle.people[0].status, "active");
+  // The skip that has him die may still say how.
+  const alive = { people: [{ ...dead.people[0], status: "active" }] };
+  const died = fileCircleSkipLines({ circle: alive }, ["circle update | name: Tom Ashby | status: dead", "circle deed | name: Tom Ashby | deed: died getting the others out"], { date: "2016-05-01" }).world.circle.people[0];
+  assert.deepEqual([died.status, died.deeds.at(-1).text], ["dead", "died getting the others out"]);
+});

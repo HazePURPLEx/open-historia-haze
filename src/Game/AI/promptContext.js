@@ -54,6 +54,7 @@ import { withHisName } from "../../runtime/toldOnce.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
 import { homeCountryOf, lifeCountries, lifeFocusOn, requireLifeCountryScope } from "./lifeFocus.js";
 import { eventsKnownTo, isPrivateLifeEvent, publicEvents } from "../../runtime/lifeEvents.js";
+import { privatePastText } from "../../runtime/privatePast.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -2951,6 +2952,7 @@ export const buildPromptContext = async (bundle, {
             ]
           : []),
         "",
+        ...(SKIP_TASKS.has(taskKey) && bundle.world?.privatePast ? [privatePastText(bundle.world.privatePast), ""] : []),
         "RECENT EVENTS:",
         campaignRecentEvents,
         ...(relatedPastEvents ? ["", relatedPastEvents] : []),

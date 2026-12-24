@@ -301,3 +301,19 @@ test("the world roundup recurs by its nature: a new one under the same heading i
   // A non-roundup event under a roundup's old heading is not refused for it either.
   assert.deepEqual(dropRetoldHeadlines(record, [{ date: "2016-01-12", title: "The world this week", description: "x", life: "country" }]).length, 1);
 });
+
+// C2, 2026-12-24: "I fix a neighbour's radio", ordered again months later and told under the same headline, was kept off the
+// timeline as a retelling: the Action never happened, stayed on his list as overdue, and was asked for again at every skip.
+test("an event the record says is new is kept under an old headline: an Action's outcome, a scripted beat, the game's own", async () => {
+  const { dropRetoldHeadlines } = await import("./eventDedup.js");
+  const told = (title, more = {}) => ({ date: "2016-06-03", title, description: "x", life: "life", impacts: { actionIds: [] }, ...more });
+  const record = [told("He fixes a neighbour's radio", { impacts: { actionIds: ["a-1"] } }), told("The Boat Race"), told("The war between A and B: How It Goes", { life: "country" })];
+  const again = told("He fixes a neighbour's radio", { impacts: { actionIds: ["a-2"] } }), beat = told("The Boat Race", { life: "country" }), war = told("The war between A and B: How It Goes", { life: "country" });
+  assert.deepEqual(dropRetoldHeadlines(record, [again, beat, war], { own: (event) => event === war || event === beat }), [again, beat, war]);
+  // Two Actions alike, done in one skip, are both told; one Action told twice in one answer is told once.
+  const third = { ...again, impacts: { actionIds: ["a-3"] } };
+  assert.deepEqual(dropRetoldHeadlines(record, [again, third, { ...again, description: "y" }]), [again, third]);
+  // Nothing on the record says these are new, so they are still a retelling.
+  assert.deepEqual(dropRetoldHeadlines(record, [told("He fixes a neighbour's radio"), told("The war between A and B: How It Goes", { life: "country" })]), []);
+  assert.deepEqual(dropRetoldHeadlines([], [again, told("He fixes a neighbour's radio", { description: "y" })]), [again]);
+});

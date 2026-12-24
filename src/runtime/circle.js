@@ -338,6 +338,8 @@ const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "de
 // `robot`: whether a name is a robot's he built and nobody else's (robotPeople.js); no card is made of one.
 export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0, robot = null } = {}) => {
   let c = normalizeCircle(circle);
+  // (Those dead before it began: "feels happy" was filed on Tom Ashby after his funeral, BUGS.md B-79. A skip that has one die may still say how.)
+  const dead = new Set(skip ? c.people.filter((person) => person.status === "dead").map((person) => person.id) : []);
   const notes = [];
   let added = 0;
   let places = room;
@@ -358,6 +360,10 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
       continue;
     }
     if (!found && skip && added >= SKIP_ADDS_MOST) continue;
+    if (found && dead.has(found.id) && ["", "dead"].includes(statusOf(fields.status) || "")) {
+      notes.push(`${found.name} is dead: a line about them was left out`);
+      continue;
+    }
     const base = found || { name: fields.name, group: "circle", deeds: [] };
     let next = { ...base };
     const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status", "standing"]);

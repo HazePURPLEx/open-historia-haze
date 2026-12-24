@@ -110,6 +110,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   movedAshore: "{{name}} was placed in the sea and was moved ashore to {{region}}.",
   unnamedMovedAshore: "A land unit was placed in the sea and was moved ashore to {{region}}.",
   datesClamped: "Some event dates fell outside this period and were moved inside it.",
+  scriptedBeatPrevented: "\"{{title}}\" didn't happen in this world. The reason: {{why}}.",
   scriptedBeatWritten: "The scripted event \"{{title}}\" of {{date}} was missing, so the game wrote it in the author's words.",
 
   // Rejected and written again.

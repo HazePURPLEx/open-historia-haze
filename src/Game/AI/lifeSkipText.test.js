@@ -69,3 +69,17 @@ test("what the page takes from the skip's own levers is written there in the wor
   for (const shape of ["Inside argsJson", "- create-power-bloc", "- update-power-bloc", "- set-power-bloc-influence", "- set-strategy", "- set-traits", "- set-perceptions", "- remove-perception", "Dependency order"]) assert.ok(`\n${POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE}`.includes(`\n${shape}`), shape);
   for (const heading of ["[Units and Structures on the Map]", "[Military Feasibility]", "[Taking Ground]", "[How Wars Are Recorded]", "[How Relations and Agreements Are Recorded]", "[Reading the Diplomatic Ledger]"]) assert.ok(gameplay.includes(heading), heading);
 });
+
+test("the regions of the powers in play stay out whichever way the map is written, and what pointed at the old engine goes", () => {
+  const long = PROMPT.replace("Map ownership by power (counts):\nOther powers:\n- United Kingdom — 144 regions", ["Map ownership (this IS the comma-separated region list referenced above):", "Regions of the powers currently in play:",
+    "- United Kingdom [144 regions]: Aberdeen, Alloa", "- Russia [377 regions]: Agalatovo, Alagir", "Every other power, none of them changed: France (112; led by François Hollande)"].join("\n"))
+    + ["[Standing]", "International reputation: 50/100 (mixed).", "", "[Relations and Agreements]", "The relevant slice of the ledger is under What Is in Motion above.",
+      "Relations, agreements and client states are recorded as [How Relations and Agreements Are Recorded] above says.", "", "[Today in the Game]", "Friday.", ""].join("\n");
+  const light = lightLifePrompt(long);
+  for (const gone of ["Agalatovo", "Alloa", "[Standing]", "International reputation", "[Relations and Agreements]"]) assert.ok(!light.includes(gone), gone);
+  for (const kept of ["The countries in play, by exact name: United Kingdom, Russia", "led by François Hollande", "[Today in the Game]\nFriday."]) assert.ok(light.includes(kept), kept);
+  // A relation that is told stays.
+  assert.ok(lightLifePrompt(`${PROMPT}[Relations and Agreements]\nFrance and Germany: 80, close.\n`).includes("France and Germany: 80, close."));
+  const source = read("./gameplay.js");
+  for (const phrase of ["The relevant slice of the ledger is under What Is in Motion above.", "How each change is recorded (the levers,", "Relations, agreements and client states are recorded as ${DIPLOMATIC_LEDGER_RULES_HEADING} above says."]) assert.ok(source.includes(phrase), phrase);
+});

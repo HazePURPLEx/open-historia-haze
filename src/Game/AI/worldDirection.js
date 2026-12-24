@@ -15,6 +15,7 @@
 // Imports only the game-date rules (runtime/gameDates.js, itself import-free):
 // gameplay.js hands in the resolved settings.
 
+import { lineBody, wordLine } from "../../runtime/recordLine.js";
 import { gameDateDayNumber } from "../../runtime/gameDates.js";
 import { firstSentence, withoutFinalTerminal } from "../../../server/sentences.js";
 
@@ -236,6 +237,24 @@ export const withoutBeatIds = (events, beats) => {
     return cleaned;
 };
 
+// "prevented | event: <id> | why: <what he did>" among the skip's record lines: a real event that something of his has stopped. It has no event, the
+// engine writes none in its place, and it moves no country. By the calendar's ids alone; one the answer tells all the same, in an event that names it,
+// has happened. (HazePURPLEx, 2026-12-24, of the skip's report: "Should your AI be able to say this didn't happen here".)
+const PREVENTED = wordLine("prevented");
+export const takePreventedBeats = (answer, due) => {
+    const said = answer?.characterUpdates, lines = typeof said === "string" ? said.split(/\r?\n/) : asArray(said);
+    const prevented = [], rest = [];
+    for (const line of lines) {
+        const found = typeof line === "string" ? PREVENTED.exec(line) : null;
+        if (!found) { rest.push(line); continue; }
+        const row = Object.fromEntries(lineBody(found[1]).split("|").map((part) => /^\s*(event|why)\s*:\s*(.*)$/i.exec(part)).filter(Boolean).map(([, key, value]) => [key.toLowerCase(), value.trim()]));
+        const beat = row.event ? asArray(due).find((one) => beatKey(one?.id) === beatKey(row.event)) : null;
+        if (beat && row.why && !beatIsWritten(beat, answer?.events) && !prevented.some((one) => one.beat === beat)) prevented.push({ beat, reason: row.why.slice(0, 200).replace(/[.\s]+$/, "") });
+    }
+    if (rest.length !== lines.length) answer.characterUpdates = typeof said === "string" ? rest.join("\n") : rest;
+    return prevented;
+};
+
 // A provider's tag is a reference, not the authority to fire a beat. Prefer
 // an exact ID, then a uniquely truncated ID; keep one source per eligible beat.
 // Missing beats are materialized by ensureScriptedEvents, as in the old native
@@ -358,7 +377,8 @@ export const ensureScriptedEvents = (events, beats, { language = "" } = {}) => {
 // What the period is told about its beats: in the user message, beside the
 // receipt, because they are this period's and not the whole game's. Each with
 // its id, which the event that tells it carries in scriptedBeat (beatIsWritten).
-export const buildScriptedEventsInstruction = (beats, { language = "" } = {}) => {
+// `life`: one person's, where what he does may have stopped one of them (takePreventedBeats).
+export const buildScriptedEventsInstruction = (beats, { language = "", life = false } = {}) => {
     const list = asArray(beats);
     if (!list.length) return "";
     const inLanguage = translated(language);
@@ -392,7 +412,8 @@ export const buildScriptedEventsInstruction = (beats, { language = "" } = {}) =>
         + (inLanguage
             ? `Write each of them in ${language}, on the date given, keeping the names of its people and places as the entry gives them. `
             : "")
-        + "They are history in this world: nothing you write may contradict or pre-empt them. Use exact eligible IDs; the engine restores missing authored beats and applies each beat only once.\n"
+        + (life ? "They are history in this world: contradict none, and leave none out. Only one that what he has done has stopped gets no event, but this line in characterUpdates: prevented | event: <id> | why: <what he did>. Use exact IDs.\n"
+            : "They are history in this world: nothing you write may contradict or pre-empt them. Use exact eligible IDs; the engine restores missing authored beats and applies each beat only once.\n")
         + rows.join("\n") + (said ? `\n[Each of them: ${said.trim().slice(1)}` : "");
 };
 
