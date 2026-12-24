@@ -10,6 +10,7 @@
 // (a time skip's, from a chat or an event) is marked as the story's. Nothing is
 // written while a turn is being worked out, nor in a shared game (the host's world).
 
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -18,6 +19,7 @@ import { directLawCountries, domesticHome } from "../../runtime/domesticPolitics
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+const dayWords = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
 const selectGame = (game) => ({
   country: String(game?.country ?? ""),
@@ -117,7 +119,7 @@ const LawCard = ({ law, locked, onAmend, onRepeal, onStrike }) => {
       <button type="button" onClick={() => setOpen((value) => !value)} style={{ alignItems: "baseline", background: "transparent", border: "none", color: "white", cursor: "pointer", display: "flex", fontFamily: "inherit", gap: "0.5rem", padding: 0, textAlign: "left", width: "100%" }}>
         <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, textDecoration: repealed ? "line-through" : "none" }}>{law.title}</span>
         {law.source === "story" && <span title="Passed in the story: a chat or a time skip" style={{ ...soft, border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", flex: "0 0 auto", fontSize: "0.75rem", padding: "0.05rem 0.45rem" }}>From the story</span>}
-        <span style={{ ...soft, flex: "0 0 auto" }}>{repealed ? <>Repealed {law.repealed}</> : <>Since {law.enacted}</>}</span>
+        <span style={{ ...soft, flex: "0 0 auto" }}>{repealed ? <>Repealed {dayWords(law.repealed)}</> : <>Since {dayWords(law.enacted)}</>}</span>
       </button>
       {!open && law.summary ? <div data-no-translate style={{ ...soft, marginTop: "0.25rem" }}>{law.summary}</div> : null}
       {open && (

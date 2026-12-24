@@ -362,7 +362,7 @@ export const ChronicleList = ({ records, locked, busy, write }) => {
         return (
           <div key={record.id} style={card}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-              <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{record.date || "undated"}{who ? ` · ${who}` : ""}</span>
+              <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{record.date ? day(record.date) : "undated"}{who ? ` · ${who}` : ""}</span>
               {!locked && (sure === record.id ? (
                 <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withoutRecord(h, "chronicle", record.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
               ) : (

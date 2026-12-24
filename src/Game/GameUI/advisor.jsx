@@ -2784,7 +2784,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         className="oh-tap"
         onClick={async () => {
             if (!hasBootstrapped || loadFailed || saveFailed || contactMutationRef.current || turnInFlightRef.current || sideEffectPendingRef.current || threadSwitchingRef.current) return;
-            if (isTouch && !confirmingClear) { setConfirmingClear(true); return; }
+            if (!confirmingClear) { setConfirmingClear(true); return; }
             setConfirmingClear(false);
             const threadId = activeThreadIdRef.current;
             threadSwitchingRef.current = true;
@@ -2797,7 +2797,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             }
         }}
         disabled={!hasBootstrapped || loadFailed || isLoading || sideEffectsBusy}
-        title={confirmingClear ? "Tap again to clear the chat" : "Clear chat"}
+        title={confirmingClear ? "Press again to clear the chat" : "Clear chat"}
         aria-label={confirmingClear ? "Confirm clearing the chat" : "Clear chat"}
         style={confirmingClear
             ? { background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.55)", borderRadius: "8px", color: "#fca5a5", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1, padding: "0 0.6rem", display: "flex", alignItems: "center" }

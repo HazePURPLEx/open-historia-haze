@@ -168,6 +168,8 @@ const NEW_UPDATES = [
     banners: [{
       title: "Plainer words",
       items: [
+        "Dates are said in words, 12 Feb 2017, on the pages that still had them the computer's way.",
+        "Clear asks once before it empties a talk with the Advisor, on a computer too.",
         "An Action you approve is \"added to your Actions\", not \"queued\", and when one can't be added the message says what to do.",
         "When a time skip goes wrong, it says so without the machinery.",
         "What the game changed in a skip is told in whole sentences, and the notes meant for the AI are folded away under them.",
