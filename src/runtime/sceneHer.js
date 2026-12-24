@@ -21,6 +21,7 @@ import { findForm, withForm } from "./threeFormsRecords.js";
 import { knownAsText, metAs, withNightAs, wornBy } from "./identityWomen.js";
 import { withBetsFiled } from "./sizeBets.js";
 import { finishesOf, withScene } from "./sexRecords.js";
+import { tookPart } from "./scene.js";
 import { withReview } from "./dicksBookRecords.js";
 import { herMirrorText, mirrorsOf } from "./mirrors.js";
 import { herFormsBlock } from "./threeForms.js";
@@ -135,7 +136,7 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
   // Any bet of theirs about his size, and what it leaves her taking.
   if (happened) household = withBetsFiled(household, scene);
   // His personal bests, and the place.
-  if (happened) household = { ...household, bests: withScene(household.bests, scene, { finishes: finishesOf(household.bedroom) }).bests };
+  if (happened) household = { ...household, bests: withScene(household.bests, scene, { finishes: finishesOf(household.bedroom), took: scene.with.filter((name) => tookPart(scene, name)) }).bests };
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
   if (happened && bookOwner(world)) {
     for (const name of scene.with) {
