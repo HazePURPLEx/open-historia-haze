@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
+import { powerView } from "../Game/GameUI/power/model.js";
+import { settleExpecting } from "./expecting.js";
 import { boastsOf } from "./dicksBook.js";
-import { applyOps, normalizeHousehold, togetherWith, withLogRow } from "./household.js";
+import { applyOps, normalizeHousehold, togetherWith, withLogRow, withPregnanciesDated, withRecord } from "./household.js";
 import { notHis, refusedByHand } from "./notHis.js";
 import { prepareHouseholdFiling } from "../Game/AI/householdFiling.js";
 import { lifeOf } from "./lives.js";
@@ -13,7 +15,7 @@ import { buildScenarioCountryOptions } from "./newGameWorld.js";
 import { normalizeStartForm, startFormFiledNote, startFormMessage, withoutFiledNote } from "./startForm.js";
 
 test("B-90: his ring's AI is not a country; a government with no land still is", () => {
-  const world = { ownerCodes: ["Japan"], polityOverrides: { Japan: { name: "Japan" }, JAX: { name: "JAX" }, "Free France": { name: "Free France" } }, circle: { people: [{ name: "JAX", title: "Quantum intelligence" }] } };
+  const world = { ownerCodes: ["Japan", "JAX"], polityOverrides: { Japan: { name: "Japan" }, JAX: { name: "JAX" }, "Free France": { name: "Free France" } }, circle: { people: [{ name: "JAX", title: "Quantum intelligence" }] } };
   assert.deepEqual(buildScenarioCountryOptions(world, []).map((one) => one.name), ["Free France", "Japan"]);
   assert.equal(isContactNotCountry(world, "JAX"), true);
   assert.equal(isContactNotCountry(world, "Free France"), false);
@@ -30,6 +32,7 @@ test("B-93: the record lines under his answers go to the Advisor and aren't show
   const sent = `Your start\nBorn: 5 March 1994${startFormFiledNote(["[CIRCLE] add | name: Martin", "[CASH] set | 60"])}`;
   assert.match(sent, /\n\nAlready filed|\nAlready filed/);
   assert.equal(withoutFiledNote(sent), "Your start\nBorn: 5 March 1994");
+  assert.equal(withoutFiledNote(`[NEW LIFE]\nBorn: 5 March 1994${startFormFiledNote(["[CASH] set | 60"])}`), "Born: 5 March 1994");
   assert.equal(withoutFiledNote("How is everyone?"), "How is everyone?");
   assert.equal(startFormFiledNote([]), "");
 });
@@ -75,4 +78,18 @@ test("B-103: fewer times typed in the log take her latest nights with them, and 
   const none = withLogRow(h, { ...row, times: 0 });
   assert.deepEqual([none.log.rows, none.log.nights, none.lovers, boastsOf(none).women], [[], [], [], 0]);
   assert.equal(boastsOf(withLogRow(h, { ...row, times: 5 })).nights, 3, "more times than nights is as it was: a night can be more than one");
+});
+
+test("B-104: a pregnancy written by hand with no due date is lived, and born", () => {
+  const world = (record) => ({ character: { name: "Rowan Marsh", born: "1990-01-01" }, circle: { people: [{ id: "a", name: "Ada Example", group: "people", status: "active", born: "1991-04-01" }] }, household: withRecord(normalizeHousehold({}), "pregnancies", { mother: "Ada Example", kind: "lover", ...record }) });
+  assert.equal(world({ conceived: "2015-12-20" }).household.pregnancies[0].due, "2016-09-25");
+  assert.deepEqual(settleExpecting(world({ conceived: "2015-12-20" }), "2016-01-01", "2016-10-01").births.map((birth) => birth.born), ["2016-09-25"]);
+  const undated = withPregnanciesDated(world({}).household, "2016-01-01").pregnancies[0]; assert.deepEqual([undated.conceived, undated.due], ["2016-01-01", "2016-10-07"]);
+});
+
+test("B-107: America's election is listed once on My standing, not again as the next", () => {
+  const beats = [{ id: "cal-2016-11-08-donald-trump-wins-the-us-election", date: "2016-11-08", title: "Donald Trump Wins the US Election", text: "" }];
+  const world = { person: { home: "United States" }, politicalActors: { byPolity: { "United States": { leader: { name: "Barack Obama", title: "President" }, government: { headOfState: "Barack Obama", nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2016-11-08", latestDate: "2016-11-08" } } } } } };
+  assert.deepEqual(powerView(world, "United States", { date: "2016-01-01", beats }).coming.map((one) => one.name), ["US presidential election"]);
+  assert.deepEqual(powerView(world, "United States", { date: "2016-01-01", beats: [] }).coming.map((one) => one.name), ["The next election"]);
 });

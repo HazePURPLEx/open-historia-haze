@@ -5,3 +5,11 @@ let wanted = null;
 export const takeWantedSpace = () => { const at = wanted; wanted = null; return at; };
 export const openSpace = ({ place = "", craft = "" } = {}) => { wanted = { place, craft }; globalThis.window?.dispatchEvent(new Event(EVENT)); };
 export const onWantedSpace = (take) => { window.addEventListener(EVENT, take); return () => window.removeEventListener(EVENT, take); };
+// Whether it is open, for the map's buttons: with it open, Political and Atlas changed the map under it and seemed to do nothing (B-109, 2026-12-24).
+const SHUT = "oh:shut-space", SHOWN = "oh:space-shown";
+let shown = false;
+export const isSpaceShown = () => shown;
+export const setSpaceShown = (on) => { if (shown === on) return; shown = on; globalThis.window?.dispatchEvent(new Event(SHOWN)); };
+export const onSpaceShown = (take) => { window.addEventListener(SHOWN, take); return () => window.removeEventListener(SHOWN, take); };
+export const shutSpace = () => { if (shown) globalThis.window?.dispatchEvent(new Event(SHUT)); };
+export const onSpaceShut = (take) => { window.addEventListener(SHUT, take); return () => window.removeEventListener(SHUT, take); };

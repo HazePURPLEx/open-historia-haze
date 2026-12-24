@@ -915,7 +915,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         {/* Player-typed text stays verbatim under UI translation. */}
         <div className="oh-advisor-message-body" data-role={msg.role} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
         {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined ? " · " + uiString("Maximum monthly expenditure") + ": " + formatEconomicDisplayMinor(msg.monthlyCeilingMinor,getActiveEconomicDisplayCurrency()) : ""}</div>}
-        {msg.role === "user" ? withoutFiledNote(text) : (
+        {msg.role === "user" ? text : (
             <AdvisorReplyBody
             text={text}
             written={msg.role === "advisor"}

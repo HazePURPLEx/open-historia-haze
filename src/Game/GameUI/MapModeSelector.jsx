@@ -13,7 +13,7 @@ import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { useFlatMap } from "../PoliticalMap/store.js";
-import { openSpace } from "../Space/openSpace.js";
+import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 
@@ -176,6 +176,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   useEffect(() => { if (atlasOff) toggleAtlas(); }, [atlasOff]);
   // Where he is, while the map knows (Map/whereHeIs.js): a game played as one person.
   const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
+  const inSpace = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown);
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets,
   // and the flat map keeps the Moon and Mars a press further away, on the Atlas.
@@ -184,7 +185,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const findMe = whereHeIs && !onMoon && (
     <button
       type="button"
-      onClick={flyToHim}
+      onClick={() => { shutSpace(); flyToHim(); }}
       title={whereHeIs.label ? `${MAP_MODE_LABELS.findMeTitle}: ${whereHeIs.label}` : MAP_MODE_LABELS.findMeTitle}
       aria-label={MAP_MODE_LABELS.findMeTitle}
       data-oh-theme-hud=""
@@ -270,11 +271,11 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"
-              onClick={() => setMode(key)}
+              onClick={() => { shutSpace(); setMode(key); }}
               title={title}
               aria-label={label}
               aria-pressed={on}
@@ -337,6 +338,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             onClick={() => openSpace({ place: onMoon ? body : "" })}
             title="Space: the planets, your satellites and your ships"
             aria-label="Space"
+            aria-pressed={onMoon || inSpace}
             data-oh-theme-hud=""
             style={{
               display: "flex",
@@ -346,10 +348,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
-              background: onMoon ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
-              color: onMoon ? "#ffffff" : "rgba(255,255,255,0.55)",
+              background: onMoon || inSpace ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+              color: onMoon || inSpace ? "#ffffff" : "rgba(255,255,255,0.55)",
               fontSize: "0.75rem",
-              fontWeight: onMoon ? 600 : 400,
+              fontWeight: onMoon || inSpace ? 600 : 400,
               transition: "all 0.15s ease",
             }}
           >

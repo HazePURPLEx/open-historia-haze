@@ -28,6 +28,7 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { SpaceHost } from "../Space/SpaceHost.jsx";
+import { isSpaceShown, shutSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { MapBack } from "./window/MapBack.jsx";
 import { panelIs } from "./window/trail.js";
@@ -842,7 +843,9 @@ const Main = ({
       transform: rightDrawerOpen ? "none" : `translateX(${advisorCssWidth})`,
       transition: `transform ${ADVISOR_SLIDE}`,
     }), [advisorCssWidth, rightDrawerOpen, isMobile]);
+  // (The Space screen lies over them all, and each opened under it, lit in the bar and not to be seen: it gives way to whatever he opens, B-110.)
   const toggleBottomPanel = useCallback((panelName) => {
+    if (isSpaceShown()) { shutSpace(); setActiveBottomPanel(panelName); return; }
     setActiveBottomPanel((currentPanel) => (
       currentPanel === panelName ? null : panelName
     ));
@@ -936,7 +939,7 @@ const Main = ({
   }, [isMobile]);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
-  useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
+  useEffect(() => { panelIs(activeBottomPanel); if (activeBottomPanel) shutSpace(); }, [activeBottomPanel]);
 
   // An interactive event opens from the card of the event a time skip offered,
   // and from the time panel's note while one is offered or in progress (time.jsx
