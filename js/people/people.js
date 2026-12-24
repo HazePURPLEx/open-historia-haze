@@ -115,7 +115,6 @@ class Person {
   setLook(look) {
     if (look?.hair === "long") look = { ...look, hair: "wavy" };   // (a style from before)
     const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours }, show: { ...look?.show } };
-    if (L.real && L.wear.onepiece === "none") for (const k of ["top", "bottom"]) if (L.wear[k] === "none") L.wear[k] = d.wear[k];   // (somebody marked as a real person keeps their clothes on)
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.skin.userData.u.makeup.value = Math.min(1, Math.max(0, +L.makeup || 0)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
     const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, shoes: L.wear.shoes, necklace: L.wear.necklace === "chain" ? "necklace" : "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
@@ -199,7 +198,7 @@ class Person {
   }
   /** How much of a garment is seen, 0..1 (look.show, "all clothes to have a visibility from 0 to 100"): what is seen through is no cover, so the skin and the
       underwear beneath it are drawn. The underwear itself is always whole. */
-  #shown(slot) { if (slot === "under" || slot === "hair" || this.look.real) return 1; const v = this.look.show?.[slot]; return (typeof v !== "number" ? 1 : Math.min(1, Math.max(0, v))) * (this.worn[slot]?.metal ? 1 : 1 - (this.peeled || 0)); }
+  #shown(slot) { if (slot === "under" || slot === "hair") return 1; const v = this.look.show?.[slot]; return (typeof v !== "number" ? 1 : Math.min(1, Math.max(0, v))) * (this.worn[slot]?.metal ? 1 : 1 - (this.peeled || 0)); }
   /** Seen through as far as the skin, 0..1: what is worn over the underwear fades away, whatever they have on. Nothing about them is changed. */
   peel(k) { k = Math.min(1, Math.max(0, k)); if (k === (this.peeled || 0)) return; const was = this.peeled || 0; this.peeled = k; this.#seen(); if ((was === 0) !== (k === 0) || (was === 1) !== (k === 1)) this.#cover(); }
   #seen() {
