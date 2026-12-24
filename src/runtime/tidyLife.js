@@ -13,7 +13,7 @@
 //
 // Pure.
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
-import { FROM_SKIP } from "./household.js";
+import { withNightsAway } from "./household.js";
 
 export const KEPT_DAYS = 92;
 const DEEDS_KEPT = 6;
@@ -42,12 +42,7 @@ const tidyNights = (household, old) => {
   const gone = nights.filter((night) => night.arrangement && !night.report && old(night));
   if (!gone.length) return household;
   // (As household.js nightsOf counts them: an arrangement's day is one night, however many share it; one a skip told, by who was there.)
-  const key = (night) => `${night.date}|${night.arrangement}|${night.arrangement === FROM_SKIP ? [night.name, ...list(night.with)].map((name) => String(name).toLowerCase()).sort().join("+") : ""}`;
-  const fold = (name) => String(name ?? "").trim().toLowerCase();
-  const by = new Map();
-  for (const night of gone) by.set(fold(night.name), (by.get(fold(night.name)) || 0) + 1);
-  return { ...household, log: { ...household.log, nights: nights.filter((night) => !gone.includes(night)), earlier: (Number(household.log.earlier) || 0) + new Set(gone.map(key)).size,
-    rows: list(household.log.rows).map((row) => (by.has(fold(row.name)) ? { ...row, earlier: (Number(row.earlier) || 0) + by.get(fold(row.name)) } : row)) } };
+  return { ...household, log: withNightsAway(household.log, new Set(gone)) };
 };
 
 // Used before the schedule trims its oldest rows as well as at end of turn.

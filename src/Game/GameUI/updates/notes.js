@@ -85,7 +85,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // runtime/household.js "What the log adds up to", dicksBook.js aimOf, GameUI/dickTab.jsx (docs/integration/dicks-book/README.md).
+  // runtime/household.js "What the log adds up to", dicksBook.js aimOf, GameUI/dickTab.jsx (docs/integration/dicks-book/README.md, night-counts/README.md).
   {
     id: "2026-12-dicks-book-again",
     kind: "minor",
@@ -96,6 +96,8 @@ const NEW_UPDATES = [
         "Every night is counted once, for the right woman, and every page says the same: his book, the log, her own page, the ledgers and the Bedroom.",
         "A night with two or more of them is one night, and what you did is counted once, not once for each of them.",
         "A shared night your Advisor or a time skip tells of counts for each woman who was there.",
+        "Your Advisor telling the same night again no longer adds another, and a night taken out takes everything it brought.",
+        "Play the rest of the night now counts how it ends, as the story tells it.",
         "His page starts with his aim: how many he has got pregnant, by whom, who is due and when, and the children born.",
         "The names in his book lead to their pages.",
       ],

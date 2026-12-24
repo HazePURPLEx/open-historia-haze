@@ -62,7 +62,7 @@ export const withSkipNights = (world, lines, { from = "", to = "" } = {}) => {
     for (const date of [...new Set(dates)]) {
       // (The day it lands on is his to play.)
       if (diffGameDays(from, date) < 0 || diffGameDays(date, to) <= 0) continue;
-      const had = household.log.nights.some((night) => night.date === date && fold(night.name) === fold(name) || (!others.length && list(night.with).some((who) => fold(who) === fold(name))));
+      const had = household.log.nights.some((night) => night.date === date && (fold(night.name) === fold(name) || (!others.length && list(night.with).some((who) => fold(who) === fold(name)))));
       if (had || !sceneGate(world, [name], { date }).ok) continue;
       const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP, ...(others.length ? { with: others } : {}) } }], { date });
       if (!done.changed) continue;

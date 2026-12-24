@@ -21,7 +21,7 @@ import { mirrorMoves } from "../../runtime/mirrorMoves.js";
 import { HER_PRIZES, HIS_PRIZES, betTonight, betWords, nextTarget, offerMove, owedWith, prizeMove, tryMove } from "../../runtime/sizeBets.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { comfortChoice, SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
-import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
+import { PLAY_THE_REST, barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useMade } from "../../runtime/makerKeep.js";
 import { madeFor, moveFor, movesFrom, saidFor, showsThem, shownWith } from "../../runtime/sceneMoves.js";
@@ -51,8 +51,6 @@ const andList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0
 // Bedroom's commands (AUTO >, REPORT) for the rest (runtime/scene.js reads either as the scene's end).
 // i18n-ignore: how the scene ended, for its summary (AI/gameplay.js endScene).
 const END_SCENE = "He ends the scene here.";
-// i18n-ignore: how the scene ended, for its summary.
-const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
 // i18n-ignore: how the scene ended, for its summary: he reached the most times he can finish tonight.
 const NIGHT_OVER = "He has finished as many times as he can tonight, and the night ends here.";
 // His finishes tonight, from the last beat's tally (runtime/scene.js runOfScene).

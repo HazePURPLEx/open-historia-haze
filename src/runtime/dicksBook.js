@@ -1,7 +1,7 @@
 /*! Open Historia — Dick's little black book: filing it, how he is doing, telling the AI © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The records are dicksBookRecords.js. Pure.
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { HER_OWN, bedroomSummary, foldName, isKnownPerson, nightsOf, normalizeHousehold, personLines, personOf, togetherWith, totalTimes, womenHad } from "./household.js";
+import { HER_OWN, bedroomSummary, foldName, hisTimes, isKnownPerson, nightsOf, normalizeHousehold, personLines, personOf, togetherWith, totalTimes, womenHad } from "./household.js";
 import { expectingOf } from "./expecting.js";
 import { pactStatusOf } from "./dicksBookRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
@@ -72,12 +72,12 @@ export const titlesOf = (household) => {
   const next = TITLES.find(([from]) => women < from);
   return next ? [...got, { title: next[1], why: next[2], got: false }] : got;
 };
-// What he has to boast of, each figure the one every other page has (household.js, "What the log adds up to"): { women, nights, times, orgasms: theirs,
+// What he has to boast of, each figure the one every other page has (household.js, "What the log adds up to"): { women, nights, times, his: how often he has finished, orgasms: theirs,
 // groups: nights with more than one, most: { name, count } he does most, regular: { name, nights }, loves: how many love his size }.
 export const boastsOf = (household) => {
   const h = normalizeHousehold(household), { nights, mostOften } = bedroomSummary(h);
   const regular = womenHad(h).map((name) => ({ name, nights: togetherWith(h, name)?.nights || 0 })).sort((a, b) => b.nights - a.nights)[0];
-  return { women: womenHad(h).length, nights, times: totalTimes(h), groups: nightsOf(h).filter((night) => night.names.length > 1).length, orgasms: h.log.rows.reduce((sum, row) => sum + (row.counts[HER_OWN] || 0), 0), most: mostOften, regular: regular?.nights ? regular : null, loves: h.profiles.filter((profile) => profile.size === "loves").length };
+  return { women: womenHad(h).length, nights, times: totalTimes(h), his: hisTimes(h), groups: nightsOf(h).filter((night) => night.names.length > 1).length, orgasms: h.log.rows.reduce((sum, row) => sum + (row.counts[HER_OWN] || 0), 0), most: mostOften, regular: regular?.nights ? regular : null, loves: h.profiles.filter((profile) => profile.size === "loves").length };
 };
 // His aim ("his goal is to spread his sperm", HazePURPLEx, 2026-12-24): what has come of it, by the records of his children and those on the way (expecting.js),
 // and nothing of one she hasn't told him of. { women: how many he has got pregnant, onTheWay, born, by: [{ name, onTheWay: [{ id, due, week, expecting }],

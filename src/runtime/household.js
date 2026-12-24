@@ -443,10 +443,26 @@ const normalizeChronicle = (raw) => {
 // The chronicle as the AI, and her own chat, are told it.
 const asTold = (h) => (h.chronicle.some((entry) => entry.own) ? { ...h, chronicle: h.chronicle.flatMap((entry) => (!entry.own ? [entry] : entry.told ? [{ id: entry.id, date: entry.date, text: entry.told }] : [])) } : h);
 // What a night brought to her row where nothing else on it says so, for taking it back out: how many times it was, over one, and its counts;
-// and `shared`: hers by another woman's line of the same night, which her own line takes the place of.
+// and `shared`: hers by another woman's line of the same night, which her own line takes the place of. `his`: how often he finished, by its scene;
+// `hand`: one he logged himself, which no scene or report takes the place of.
 const nightExtras = (night) => {
   const counts = Object.fromEntries(Object.entries(night?.counts || {}).map(([column, value]) => [oneLine(column, 30).toLowerCase(), count(value)]).filter(([column, value]) => COLUMN_RE.test(column) && value).slice(0, HOUSEHOLD_MOST.columns));
-  return { ...(count(night?.times) > 1 ? { times: count(night.times) } : {}), ...(Object.keys(counts).length ? { counts } : {}), ...(night?.shared === true ? { shared: true } : {}) };
+  return { ...(count(night?.times) > 1 ? { times: count(night.times) } : {}), ...(Object.keys(counts).length ? { counts } : {}), ...(night?.shared === true ? { shared: true } : {}), ...(count(night?.his) ? { his: count(night.his) } : {}), ...(night?.hand === true ? { hand: true } : {}) };
+};
+// The log without the nights in `gone`, which are put into its totals: hers under her row, and his, each once (tidyLife.js puts an arrangement's of
+// months ago away so; and past the most that are kept, the oldest of them go first, so that a long skip with many women never drops a scene he played).
+const nightKey = (night) => `${night.date}|${night.arrangement}|${night.arrangement === FROM_SKIP ? [night.name, ...list(night.with)].map(foldName).sort().join("+") : ""}`;
+export const withNightsAway = (log, gone) => {
+  const nights = list(log?.nights).filter((night) => !gone.has(night)), there = new Set(nights.filter((night) => night.arrangement).map(nightKey)), by = new Map();
+  for (const night of gone) by.set(foldName(night.name), (by.get(foldName(night.name)) || 0) + 1);
+  return { ...log, nights, earlier: (Number(log.earlier) || 0) + new Set([...gone].map(nightKey).filter((key) => !there.has(key))).size,
+    rows: list(log.rows).map((row) => (by.has(foldName(row.name)) ? { ...row, earlier: (Number(row.earlier) || 0) + by.get(foldName(row.name)) } : row)) };
+};
+const withNightsFit = (log) => {
+  const over = log.nights.length - HOUSEHOLD_MOST.nights;
+  if (over <= 0) return log;
+  const gone = new Set(log.nights.filter((night) => night.arrangement && !night.report).slice(0, over)), next = gone.size ? withNightsAway(log, gone) : log;
+  return { ...next, nights: next.nights.slice(-HOUSEHOLD_MOST.nights) };
 };
 const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '()-]{0,30}$/u; // brackets for a night label's column ("Cum inside (anal)")
 const normalizeColumns = (value) => [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))].slice(0, HOUSEHOLD_MOST.columns);
@@ -531,8 +547,7 @@ export const normalizeHousehold = (raw) => {
       const others = nightWith(night?.with).filter((other) => !same(other, night?.name));
       return { name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.sceneId ? { sceneId: oneLine(night.sceneId, 60) } : {}), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}), ...(NIGHT_CAME.includes(night?.came) ? { came: night.came } : {}), ...(others.length ? { with: others } : {}), ...nightExtras(night) };
     })
-    .filter((night) => night.name)
-    .slice(-HOUSEHOLD_MOST.nights);
+    .filter((night) => night.name);
   const expecting = uniqueBy(list(source.expecting).map(normalizeExpecting).filter(Boolean), (r) => r.mother).slice(0, HOUSEHOLD_MOST.pregnancies);
   const lovers = withIds(uniqueBy(list(source.lovers).map(normalizeLover).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name);
   const brideNames = list(source.brides).map((bride) => bride?.name);
@@ -549,7 +564,7 @@ export const normalizeHousehold = (raw) => {
     ...(expecting.length ? { expecting } : {}),
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
     lovers,
-    log: { columns, rows, nights, ...(count(source.log?.earlier) ? { earlier: count(source.log.earlier) } : {}) },
+    log: withNightsFit({ columns, rows, nights, ...(count(source.log?.earlier) ? { earlier: count(source.log.earlier) } : {}) }),
     cults,
     // What his three forms keep of his women (threeFormsRecords.js).
     forms: normalizeForms(source.forms),
@@ -695,6 +710,11 @@ const nightsIn = (h) => {
 // How many they are, with an arrangement's nights of months ago, counted and no longer listed (tidyLife.js). (A row's `times` is another sum: a night can
 // be more than one, and he can type it.)
 export const nightsCount = (household) => { const h = normalizeHousehold(household); return nightsIn(h).length + (h.log.earlier || 0); };
+// How many she has had with him: the one number her card, his book and the AI are told. `mine`: her nights of nightsOf; where none are listed (a
+// log from before they were, or a number he typed), as many as the log says, and never more than it does.
+const nightsHers = (row, mine) => { const known = mine + (row?.earlier || 0); return known && row?.times ? Math.min(known, row.times) : known || row?.times || (row ? 1 : 0); };
+// How often he has finished, by the scenes that kept it (`his`; older ones never said it).
+export const hisTimes = (household) => nightsOf(household).reduce((sum, night) => sum + (night.rows[0].his || 0), 0);
 // Every woman he has had, by name: on his log or his list of lovers, there on a night with another, or carrying or raising a child of his.
 export const womenHad = (household) => {
   const h = normalizeHousehold(household);
@@ -706,6 +726,11 @@ const actsOfNight = (h, night) => {
   const said = night.report ? night.report.slice(night.report.lastIndexOf("|") + 1) : night.arrangement ? h.arrangements.find((entry) => entry.id === night.arrangement)?.acts || "" : "";
   const read = actsFrom(said);
   return said ? Object.fromEntries(Object.entries(read.__labels).map(([key, label]) => [label.toLowerCase().replace(/^count /, ""), Number(read[key]) || 0])) : night.counts || {};
+};
+// Her row with one of her nights taken off it, and all it brought. `left`: the nights without it.
+const rowLess = (h, row, night, left) => {
+  const brought = actsOfNight(h, night);
+  return { ...row, times: Math.max(0, row.times - (night.times || 1)), counts: Object.fromEntries(Object.entries(row.counts || {}).map(([column, value]) => [column, Math.max(0, value - (brought[column] || 0))]).filter(([, value]) => value)), lastNight: left.filter((one) => same(one.name, row.name)).map((one) => one.date).sort().at(-1) || "" };
 };
 // { column: how many } over them all. What was done on a night with several is in each of their rows whole (scene.js sceneNightReport files the
 // night's acts with every woman there), and is counted here once; her own peaks are hers alone.
@@ -729,7 +754,8 @@ const stageNights = (household, { scenes = false } = {}) => {
   const seen = new Set();
   // Played scenes only: never a night a standing arrangement logged.
   for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
-  return seen.size + (scenes ? 0 : household.log.earlier || 0);
+  // (Those put away, for each woman of them, as it counted them before they were.)
+  return seen.size + (scenes ? 0 : Math.max(household.log.earlier || 0, household.log.rows.reduce((sum, row) => sum + (row.earlier || 0), 0)));
 };
 // Played scenes by partner: each woman of a night counts 1 the first time and `samePartner` (½ in Fate) every time
 // after, so new partners raise his stage faster than the same one again. In the order they were played; a night is
@@ -798,7 +824,7 @@ export const togetherWith = (household, name) => {
   const lover = h.lovers.find((entry) => is(entry.name));
   const regular = h.arrangements.find((entry) => entry.active !== false && arrangementPeople(h, entry).some(is));
   return {
-    nights: Math.max(nights.length + (row?.earlier || 0), row ? 1 : 0),
+    nights: nightsHers(row, nights.length),
     first: lover?.firstNight || dates[0] || "",
     last: row?.lastNight || dates.at(-1) || "",
     regular: regular ? regular.every : "",
@@ -1098,22 +1124,27 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
       const again = left.some((night) => night.date === day && same(night.name, name));
       // (The others of a group's night no longer had her in it.)
       const nights = again ? left : left.map((night) => (night.date === day && night.with?.some((other) => same(other, name)) ? { ...night, with: night.with.filter((other) => !same(other, name)) } : night));
-      const brought = actsOfNight(h, gone);
-      const row = h.log.rows.find((entry) => same(entry.name, name));
-      const times = Math.max(0, (row?.times || 0) - (gone.times || 1));
-      const counts = Object.fromEntries(Object.entries(row?.counts || {}).map(([column, value]) => [column, Math.max(0, value - (brought[column] || 0))]).filter(([, value]) => value));
-      const rows = h.log.rows.flatMap((entry) => (entry !== row ? [entry] : times || row.earlier ? [{ ...row, times, counts, lastNight: nights.filter((night) => same(night.name, name)).map((night) => night.date).sort().at(-1) || "" }] : []));
+      const row = h.log.rows.find((entry) => same(entry.name, name)), less = row ? rowLess(h, row, gone, nights) : null, times = less?.times || 0;
+      const rows = h.log.rows.flatMap((entry) => (entry !== row ? [entry] : times || row.earlier ? [less] : []));
       // One who was on his list of lovers for that night alone comes off it with it.
       const only = !times && !row?.earlier;
-      const lovers = h.lovers.filter((lover) => !(only && same(lover.name, name) && lover.firstNight === day && !lover.bride && !lover.cheatingOn && !lover.notes));
+      // (Her first night, taken out, is the next she had.)
+      const next = again || row?.earlier ? "" : nights.filter((night) => same(night.name, name)).map((night) => night.date).filter(isGameDate).sort()[0] || "";
+      const lovers = h.lovers.filter((lover) => !(only && same(lover.name, name) && lover.firstNight === day && !lover.bride && !lover.cheatingOn && !lover.notes))
+        .map((lover) => (next && same(lover.name, name) && lover.firstNight === day ? { ...lover, firstNight: next } : lover));
       return { household: { ...h, lovers, log: { ...h.log, nights, rows } }, notes: [`the night of ${day} with ${name} taken out`] };
     }
     const at = fields.date ? when(fields.date) || date : date;
     // A night a time skip logged from its story (skipNights.js), or another woman's line of a night they shared, gives way to the fuller word on
-    // it: the Advisor's line, a report of it, or its scene. Told of after, it had counted as a second night.
+    // it: the Advisor's line, a report of it, or its scene. Told of after, it had counted as a second night. And a line of the Advisor's written
+    // before the scene was played or reported gives way to that, with all it brought.
     if (fields.__shared && at && h.log.nights.some((night) => night.date === at && same(night.name, name) && (!night.arrangement || night.arrangement === FROM_SKIP))) return { household: h, notes };
-    const brief = at && !fields.__byHand && !fields.__shared && fields.__arrangement !== FROM_SKIP ? h.log.nights.find((night) => night.date === at && (night.arrangement === FROM_SKIP || night.shared) && same(night.name, name)) : null;
-    if (brief) return applyOne({ ...h, log: { ...h.log, nights: h.log.nights.filter((night) => night !== brief), rows: h.log.rows.map((row) => (same(row.name, name) ? { ...row, times: Math.max(0, row.times - 1) } : row)) } }, { kind, op, fields: written, soft, resolved }, { date, cult: inCult });
+    const brief = at && !fields.__byHand && !fields.__shared && fields.__arrangement !== FROM_SKIP ? h.log.nights.find((night) => night.date === at && same(night.name, name)
+      && (night.arrangement === FROM_SKIP || night.shared || ((fields.__report || fields.__sceneId) && !night.arrangement && !night.report && !night.sceneId && !night.hand))) : null;
+    if (brief) {
+      const left = h.log.nights.filter((night) => night !== brief);
+      return applyOne({ ...h, log: { ...h.log, nights: left, rows: h.log.rows.map((row) => (same(row.name, name) ? { ...rowLess(h, row, brief, left), lastNight: row.lastNight } : row)) } }, { kind, op, fields: written, soft, resolved }, { date, cult: inCult });
+    }
     // The same woman's night on the same day is filed once, however many times its report is pasted (the date compared
     // first: a long skip's arrangements file thousands of nights against a log of up to 2,000).
     // Fork: a night from a report is told apart by what the report says (where, and its counts), so a second or third
@@ -1131,6 +1162,9 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const byHand = Boolean(fields.__byHand);
     const sceneId = fields.__sceneId ? oneLine(fields.__sceneId, 60) : "";
     if (sceneId && h.log.nights.some(night => night.sceneId === sceneId && same(night.name, name))) return { household: h, notes };
+    // The game plays every night with the Advisor on the scene screen and counts it there: a report of his of that day is that night
+    // told again, however it words it or counts it. (Her own chat's report is a night of its own.)
+    if (report && !sceneId && !fields.__hers && at && h.log.nights.some((night) => night.sceneId && night.date === at && same(night.name, name))) return { household: h, notes };
     if (!sceneId && at && !byHand && h.log.nights.some((night) => night.date === at && same(night.name, name) && (
       (kindOf(night) === mine && (mine === "report" ? night.report === report : mine === "arrangement" ? night.arrangement === arrangement : true))
       || (mine === "other" && kindOf(night) === "report")))) return { household: h, notes };
@@ -1138,26 +1172,32 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     // missionary" and "mood: glowing" had become columns of the log).
     const reserved = new Set(["name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "note", "kind", "bride", "acts", "with",
       "age", "place", "location", "venue", "position", "positions", "mood", "status", "time", "duration", "day", "night", "summary", "outcome", "newName"]);
-    const others = nightWith(fields.with).filter((other) => !same(other, name));
+    // (One of a night already told of with the others there, now said for herself, was with them.)
+    const told = !fields.with && !report && !arrangement && !byHand && at ? h.log.nights.find((night) => night.date === at && !night.arrangement && night.with?.some((other) => same(other, name))) : null;
+    const others = nightWith(told ? [told.name, ...told.with] : fields.with).filter((other) => !same(other, name));
     // "acts: oral 2, anal 1" counts as the reports' Acts line does.
     const fromActs = fields.acts ? actsFrom(fields.acts) : null;
-    const counted = Object.entries({ ...fields, ...(fromActs || {}), __labels: { ...(fields.__labels || {}), ...(fromActs?.__labels || {}) } })
+    const all = Object.entries({ ...fields, ...(fromActs || {}), __labels: { ...(fields.__labels || {}), ...(fromActs?.__labels || {}) } })
       .filter(([key, value]) => !key.startsWith("__") && !reserved.has(key) && /^\s*\d+\s*(?:x|times?)?\s*$/i.test(String(value ?? "")))
       .map(([key, value]) => [oneLine(fields.__labels?.[key] || fromActs?.__labels?.[key] || key, 30).toLowerCase(), count(String(value).match(/\d+/)?.[0])])
       .filter(([column]) => COLUMN_RE.test(column));
+    // ("sex 2, times 3" in an arrangement or a report says how many times it was: it had a column of its own.)
+    const counted = all.filter(([column]) => column !== "times"), many = count(fields.times) || all.find(([column]) => column === "times")?.[1] || 1;
     const columns = normalizeColumns([...h.log.columns, ...counted.map(([column]) => column)]);
     const before = h.log.rows.find((row) => same(row.name, name));
     // "times: 2" is how many times that night (an arrangement's nights say it); one when it says nothing.
     // Her last night is the latest she has had, whichever order the nights are filed in.
     const lastNight = before?.lastNight && (!at || diffGameDays(at, before.lastNight) > 0) ? before.lastNight : at;
-    const row = { name: before?.name || name, times: (before?.times || 0) + (count(fields.times) || 1), counts: { ...(before?.counts || {}) }, lastNight, ...(before?.earlier ? { earlier: before.earlier } : {}) };
+    const row = { name: before?.name || name, times: (before?.times || 0) + many, counts: { ...(before?.counts || {}) }, lastNight, ...(before?.earlier ? { earlier: before.earlier } : {}) };
     for (const [column, value] of counted) if (columns.includes(column) && value) row.counts[column] = (row.counts[column] || 0) + value;
     const rows = before ? h.log.rows.map((entry) => (entry === before ? row : entry)) : [...h.log.rows, row];
     const lovers = h.lovers.some((lover) => same(lover.name, name))
-      ? h.lovers
+      // (A night filed late may be from before what was her first.)
+      ? h.lovers.map((lover) => (same(lover.name, name) && isGameDate(lover.firstNight) && isGameDate(at) && diffGameDays(at, lover.firstNight) > 0 ? { ...lover, firstNight: at } : lover))
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = stageIn(h).tier;
-    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(sceneId ? { sceneId } : {}), ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}), ...nightExtras({ times: count(fields.times), counts: mine === "other" ? Object.fromEntries(counted) : {}, shared: Boolean(fields.__shared) }) }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(sceneId ? { sceneId } : {}), ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}), ...nightExtras({ times: many, counts: mine === "other" ? Object.fromEntries(counted) : {}, shared: Boolean(fields.__shared), his: fields.__his, hand: byHand }) }] } };
+    next.log = withNightsFit(next.log);
     const tierNow = stageIn(next).tier;
     return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
@@ -1564,16 +1604,16 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 
 // The records with a reply's [HOUSEHOLD] lines (and, with `reports`, its night and household reports) filed:
 // { household, changed, notes, reply (without the lines) }.
-export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], robot = null } = {}) => {
+export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], sceneFinishes = 0, hers = false, robot = null } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
   const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...(reports ? readProfileCards(reply) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
   const trustedOps = ops.flatMap(op => {
-    const { __sceneId: _untrusted, ...fields } = op.fields || {};
-    if (op.kind !== "night" || !sceneId) return [{ ...op, fields }];
+    const { __sceneId: _untrusted, __his: _his, __hers: _hers, ...fields } = op.fields || {};
+    if (op.kind !== "night" || !sceneId) return [{ ...op, fields: hers && op.kind === "night" ? { ...fields, __hers: true } : fields }];
     if (!fields.__report || !sceneParticipants.some(name => same(name, fields.name)) ||
         (fields.date && fields.date !== date)) return [];
-    return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
+    return [{ ...op, fields: { ...fields, __sceneId: sceneId, __his: sceneFinishes } }];
   });
   const done = applyOps(h, trustedOps, { date, cult, robot });
   return { ...done, reply: withoutHouseholdLines(reply) };
@@ -1613,6 +1653,7 @@ const readingOf = (h) => ({
   chronicle: h.chronicle.map((entry) => ` ${foldName(entry.text)} `),
   arranged: h.arrangements.map((arrangement) => arrangementPeopleIn(h, arrangement).map(foldName)),
   nights: h.log.nights.map((night) => foldName(night.name)),
+  had: nightsIn(h).reduce((by, night) => { for (const name of night.names) by.set(foldName(name), (by.get(foldName(name)) || 0) + 1); return by; }, new Map()),
 });
 // A Bride's or girlfriend's age, job and looks where her profile does not say them: told once, the profile's the one
 // kept ("red hair, green eyes" on one and "Petite, red-haired" on the other, HazePURPLEx, 2026-12-16).
@@ -1632,6 +1673,7 @@ const personIn = (h, name, reading = readingOf(h)) => {
     contact: h.contacts.find((r) => is(r.name)) || null,
     profile: h.profiles.find((r) => is(r.name)) || null,
     log: h.log.rows.find((r) => is(r.name)) || null,
+    had: nightsHers(h.log.rows.find((r) => is(r.name)), reading.had.get(key) || 0),
     nights: key ? h.log.nights.filter((_, index) => reading.nights[index] === key).slice(-10) : [],
     pregnancies: h.pregnancies.filter((r) => is(r.mother)),
     children: h.children.filter((r) => is(r.mother)),
@@ -1650,7 +1692,7 @@ export const personLines = (household, person) => {
     p.girlfriend ? `His ${p.girlfriend.secret ? "secret " : ""}girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${saidOnce(p.girlfriend, p.profile) ? ` (${saidOnce(p.girlfriend, p.profile)})` : ""}.${secretGirlfriendText(p.girlfriend) ? ` ${secretGirlfriendText(p.girlfriend)}.` : ""}` : "",
     ...(p.cults || []).map(({ cult, member }) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${member.rank || "a member"}${member.joined ? `, since ${member.joined}` : ""}.`),
     p.lover ? `Lover${p.lover.met ? `, met ${p.lover.met}` : ""}${p.lover.firstNight ? `, first night ${p.lover.firstNight}` : ""}${p.lover.cheatingOn ? `, cheating on ${p.lover.cheatingOn}` : ""}.` : "",
-    p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${(countsByLabel(household?.bedroom, p.log.counts) || Object.entries(p.log.counts)).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
+    p.log ? `Nights with him: ${p.had}${Object.keys(p.log.counts).length ? ` (${(countsByLabel(household?.bedroom, p.log.counts) || Object.entries(p.log.counts)).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
     p.arrangements.filter((a) => a.active).length ? `Arranged with him: ${p.arrangements.filter((a) => a.active).map((a) => a.every).join("; ")}.` : "",
     ...p.pregnancies.map((preg) => `${preg.due && expectedText(preg) ? `Due ${preg.due}: his ${preg.life.twins ? "twins" : saidSex(preg.life.sexes[0], "daughter", "son")}` : `Pregnant by him${preg.due ? `, due ${preg.due}` : ""}`}${preg.kind === "secret" ? `; ${preg.raisedBy || "her partner"} ${thoughtSaid(preg, "knows", "isn't sure", "is to believe it his")}` : ""}.`),
     ...p.children.map((child) => `${saidSex(child.life?.sex, "His daughter", "His son", "Child by him")}: ${child.name || "not yet named"}${child.born ? `, born ${child.born}` : ""}${child.secret ? `, secret (raised by ${child.raisedBy || "her partner"}, who ${thoughtSaid(child, "knows", "isn't sure", `believes it his${child.suspicion ? `; suspicion ${child.suspicion}/100` : ""}`)})` : ""}.`),
@@ -2376,7 +2418,7 @@ const peopleLinesOf = (known, most = 40, circle = null) => {
       !p.bride && !p.girlfriend && (stages.has(foldName(p.name)) || (p.contact && !p.lover)) ? STAGE_SAID[stages.get(foldName(p.name))] ?? "talking to" : "",
       p.contact?.card ? "black card" : "",
     ].filter(Boolean).join(", ");
-    const nights = p.log?.times ? `${p.log.times} night${p.log.times === 1 ? "" : "s"}${p.log.lastNight ? `, last ${p.log.lastNight}` : ""}` : "";
+    const nights = p.log?.times ? `${p.had} night${p.had === 1 ? "" : "s"}${p.log.lastNight ? `, last ${p.log.lastNight}` : ""}` : "";
     const kids = p.children.length ? `children: ${p.children.map((child) => `${child.name || "unnamed"}${child.secret ? " (secret)" : ""}`).join(", ")}` : "";
     const carrying = p.pregnancies.length ? `pregnant${p.pregnancies[0].due ? `, due ${p.pregnancies[0].due}` : ""}` : "";
     const arranged = p.arrangements.filter((a) => a.active).map((a) => `arranged ${a.every}`).join(", ");
