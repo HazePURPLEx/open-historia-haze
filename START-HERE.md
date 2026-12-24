@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **24 Dec · His children, by whose ledger, by Claude A.** The Warlord's Ledger counts his bastards, the Paragon's his legitimate children (his word, 20:29). Read from the household as it stands, nothing new kept, nothing sent to the AI: `src/runtime/hisChildren.js`, `src/Game/GameUI/hisChildren.jsx`.
 - **24 Dec · A picture beside every scene, by Claude A.** `src/runtime/smallScenes.js` says which goes with a position or a part of the night; the pictures are `src/SceneMaker/js/small` (two adults close under the covers, or the room; never the act); `SmallPicture` in `sceneStage.jsx`. His own move plays in the same place. Pictures: `docs/integration/scene-ready/small-picture.jpg`.
 - **24 Dec · Shape, by Claude A.** Sculpting by hand and parts drawn straight onto somebody, in the scene maker (`js/page/shape.js`, `js/people/sculpt.js`, kept as `look.sculpt`). Picture: `docs/integration/scene-ready/shape.jpg`.
 - **24 Dec · Body parts go anywhere, by Claude A.** No spot of the body is refused in the scene maker; five more places to pick; parts can stand on added limbs (`to.on`, `src/SceneMaker/js/parts/parts.js` `soundTo`). What reaches for the other one's doesn't link from between the legs, and the page says so. Picture: `docs/integration/scene-ready/parts-anywhere.jpg`.
