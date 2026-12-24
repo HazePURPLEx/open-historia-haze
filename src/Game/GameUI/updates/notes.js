@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "There's room for four hundred people. After a hundred and twenty, whoever you met had no card.",
         "Last seen follows your plans and your nights together, so it no longer stands still for years.",
         "A business that loses people says it's shrinking, and a thing you buy is worth what you paid.",
+        "Your year at university goes up each year, on the day you began.",
       ],
     }],
   },

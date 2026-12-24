@@ -1895,6 +1895,15 @@ export const cardsTakenIn = (reply, character = null) => {
 // of there time", HazePURPLEx's save, 2026-12-13: a degree and its courses ending in June still "attending" in October).
 export const studiesEnding = (character, to) => normalizeCharacter(character).studies
   .filter((study) => study.status === "attending" && study.ends && isGameDate(to) && diffGameDays(study.ends, to) >= 0);
+// The year of a course he is in goes up each year on the day he began it ("Law, year 1" was still year 1 three years on, unless a skip happened to
+// say otherwise). Never past the years since he began, so where the story has put him in his next year already it is let be. (Not a school's: "Year
+// 11" counts from another day.)
+const fullYears = (from, to) => Number(to.slice(0, 4)) - Number(from.slice(0, 4)) - (to.slice(5) < from.slice(5) ? 1 : 0);
+const studyMovedOn = (study, from, to) => {
+  if (study.status !== "attending" || study.kind === "school" || !/^\d$/.test(study.year) || ![study.started, from, to].every((day) => /^\d{4}-\d\d-\d\d$/.test(day))) return study;
+  const since = fullYears(study.started, to), year = Math.min(since + 1, Number(study.year) + since - Math.max(0, fullYears(study.started, from)));
+  return year > Number(study.year) ? { ...study, year: String(year) } : study;
+};
 export const settleCharacterPeriod = (world, player, from, to) => {
   const { world: current, service } = isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0
     ? settleAppointments(world, player, from, to, normalizeCharacter, COMPANY_DIRECTORS_MOST) : { world, service: new Map() };
@@ -1903,6 +1912,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   const ending = studiesEnding(c, to).map((study) => study.id || study.name);
   if (ending.length) c = { ...c, studies: c.studies.map((study) => (ending.includes(study.id || study.name) ? { ...study, status: "finished" } : study)) };
   const finished = c.studies.filter((study) => ending.includes(study.id || study.name)).map((study) => study.name);
+  const studies = c.studies.map((study) => studyMovedOn(study, from, to)), yearsUp = studies.some((study, index) => study !== c.studies[index]);
+  if (yearsUp) c = { ...c, studies };
   const { amount: businessIncome, days } = incomeFor(c, from, to);
   const wages = wagesFor(c, from, to);
   const regular = regularFor(c, from, to);
@@ -2003,7 +2014,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
     }
   }
   // (With what he owed and could not pay: a man with nothing left still owes his rent; settlePersonDrift reads it.)
-  if (!income && !upkeep && !regularPaid && !property.paid && !healed.length) return { world: identityMoved || paidSalaries || finished.length || property.changed ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, unpaid: cents(property.short + owed + regular.out), healed: [], finished };
+  if (!income && !upkeep && !regularPaid && !property.paid && !healed.length) return { world: identityMoved || paidSalaries || finished.length || yearsUp || property.changed ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, unpaid: cents(property.short + owed + regular.out), healed: [], finished };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: businessIncome });
   for (const line of salaryLines) c = withLedger(c, { date: to, ...line });
