@@ -8,7 +8,8 @@ import { runDays } from "./countryDays.js";
 import { gripOf } from "./grip.js";
 import { productionPlan } from "./enterprise.js";
 import { paceOf } from "./science.js";
-import { pointsFrom, techAtWork, techDoes, techCountries, techInWar, techNeeds, techParts, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
+import { pointsFrom, armsIt, techArms, techAtWork, techDoes, techCountries, techInWar, techNeeds, techParts, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
+import { offersComing } from "./investors.js";
 import { boostOf, venturesOwners } from "./ventures.js";
 import { strengthOf } from "./wars.js";
 import { beginBuild, buildTakes, buildTerms } from "./workshopRecords.js";
@@ -190,4 +191,36 @@ test("the country's own numbers follow it day by day, the same however the days 
   const world = sharing("Robotics"), go = (from, to, start) => runDays(start, { from, to }).world, once = go("2016-03-05", "2016-09-05", withSumsBegun(world, "France", "2016-03-05")), twice = go("2016-06-05", "2016-09-05", go("2016-03-05", "2016-06-05", withSumsBegun(world, "France", "2016-03-05"))), none = go("2016-03-05", "2016-09-05", withSumsBegun({ ...world, science: { ...world.science, shared: [] } }, "France", "2016-03-05"));
   assert.ok(sumsOf(once, "France").now.growth > sumsOf(none, "France").now.growth + 1); assert.deepEqual(sumsOf(once, "France").now, sumsOf(twice, "France").now);
   const hold = (one) => gripOf(one, "France", { date: "2016-09-05" }); assert.ok(JSON.stringify(hold(once)).includes("They depend on your Robotics") && !JSON.stringify(hold(none)).includes("They depend"));
+});
+
+test("the fourteen that did least each do the one thing they say", () => {
+  const of = (name, field = "Body", tier = 2) => { const world = worldWith(); world.science = { ...world.science, tree: [...world.science.tree, { name, field, tier }], discoveries: [{ name, field, tier, date: "2016-01-01" }] }; return world; };
+  const plain = techAtWork(worldWith()), said = (world, name) => techDoes(world.science, world.science.tree.find((one) => one.name === name)).own.join();
+  for (const [name, stat, words] of [["Community Coaching", "leadership", /leadership rises 25% faster/], ["Screen Performance", "publicProfile", /Public profile rises 25% faster/], ["Patient Advocacy", "reputation", /reputation rises 25% faster/], ["Investigative Reporting", "connections", /connections rise 25% faster/], ["Ring Precision", "ringControl", /control of the ring rises 25% faster/]]) {
+    const world = of(name, "Craft"); assert.equal(withTechOnStat(world, { key: stat }, 10), 12.5, name); assert.equal(withTechOnStat(world, { key: stat }, -10), -10); assert.match(said(world, name), words); assert.ok(techTold(world).some((line) => /25% faster/.test(line.words)), name);
+  }
+  for (const [name, get, by, words] of [["Basic Fitness", (w) => w.training, 1.18, /training does 15% more/], ["Basic Tradecraft", (w) => w.hidden, 1.1, /suspicion falls 10% faster/], ["Driving Mastery", (w) => w.hidden, 1.15, /suspicion falls 15% faster/], ["Advanced Combat", (w) => w.lasting, 0.8, /wear down 20% more slowly/], ["Pilot's Licence", (w) => w.pace, 1.15, /advance 15% faster/], ["Expert Author", (w) => w.kinds.books, 1.5, /books find readers 50% faster/], ["Professional Qualification", (w) => w.kinds.clients, 1.25, /work for clients grow 25% faster/], ["Music Production", (w) => w.kinds.music, 1.25, /music finds listeners 25% faster/], ["Investing", (w) => w.offers, 1.15, /investors offer 15% more/]]) {
+    const world = of(name, "Body", 1); assert.equal(get(techAtWork(world)), by, name); assert.equal(get(plain), 1); assert.match(said(world, name), words);
+  }
+  const growth = (world, kind) => { const venture = { name: "Q", kind, owner: "Rowan Marsh", staff: 2, quality: 60, audience: 100, subscription: 100, stage: "growing" }; return boostOf(venture, venturesOwners({ ...world, ventures: { ventures: [venture] } }, "Rowan Marsh")).growth; };
+  assert.ok(growth(of("Expert Author"), "book") > growth(worldWith(), "book") * 1.45); assert.equal(growth(of("Expert Author"), "music"), growth(worldWith(), "music")); assert.ok(growth(of("Professional Qualification"), "consultancy") > growth(worldWith(), "consultancy") * 1.2);
+  const offer = (world) => offersComing({ ...world, character: { ...world.character, businesses: [{ name: "Marsh Ltd", value: 800000, stake: 100, status: "active" }] }, investors: { seeking: ["Marsh Ltd"] } }, "2016-01-01", "2016-12-01", {}).find((one) => one.kind === "slice")?.money;
+  assert.ok(offer(worldWith()) > 0 && offer(of("Investing")) > offer(worldWith()) * 1.1);
+});
+
+test("arms he shares with a country make its army better, but never against his own", () => {
+  const shared = (...names) => { const world = worldWith(...names); world.science.shared = names.map((name) => ({ name, country: "Small", date: "2016-03-01" })); return world; };
+  assert.deepEqual([techArms(shared("Energy Weapons"), "Small", "2016-04-01"), techArms(shared("Energy Weapons"), "Big", "2016-04-01"), techArms(shared("Energy Weapons"), "Small", "2016-02-01"), techArms(shared("Robotics"), "Small", "2016-04-01")], [14, 0, 0, 0]);
+  assert.ok(armsIt(worldWith().science, { name: "Energy Weapons", field: "The Vault", tier: 7 }) && !armsIt(worldWith().science, { name: "Robotics", field: "Craft", tier: 3 }));
+  const land = { of: new Map(), at: new Map() }, army = { size: 50, quality: 50, reach: 10, condition: 100, called: 0 };
+  const stays = (world, help) => strengthOf({ ...world, forces: { Big: army, Small: army } }, land, { id: "w", sideA: ["Big"], sideB: ["Small"], fight: { on: "2016-03-01", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "large" }], came: [], help } }, "2016-04-01", { lost: [{ lost: 0, of: 10 }, { lost: 0, of: 10 }], touches: false })[1].stay;
+  assert.ok(stays(shared("Energy Weapons"), []) > stays(worldWith("Energy Weapons"), []) * 1.5);
+  const his = [{ side: 0, from: "2016-03-01", thousands: 40, condition: 100, his: true, force: { kind: "guards", id: "ironside", name: "Ironside", count: 4000, each: 10 } }];
+  assert.equal(stays(shared("Energy Weapons"), his), stays(worldWith("Energy Weapons"), his));
+});
+
+test("where a power of his heals him already, the screen says so", () => {
+  const world = worldWith("Peak Conditioning"); assert.match(techTold(world)[0].words, /^You heal 16% faster$/);
+  world.character = { ...world.character, powers: [{ name: "Regeneration", effects: "healing ×20" }] };
+  assert.equal(techTold(world)[0].words, "You heal 16% faster, on top of your power, which already heals you 20 times faster");
 });

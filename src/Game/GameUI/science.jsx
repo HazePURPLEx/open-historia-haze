@@ -13,7 +13,7 @@ import {
   FUNDING, SCIENTIST_STATUSES, TIERS, applyScienceOps, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, onlyGranted, paceOf, techStatus, withKnownTechs,
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
 } from "../../runtime/science.js";
-import { techDoes, techTold } from "../../runtime/techAtWork.js";
+import { armsIt, techDoes, techTold } from "../../runtime/techAtWork.js";
 import { hasFigures } from "../../runtime/countryParts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -378,6 +378,7 @@ const SciencePanel = ({ onClose }) => {
             return (<>
               <TechDoes science={science} tech={tech} />
               {withThem.length > 0 && <span style={{ ...soft, flexBasis: "100%" }}>Shared with {withThem.map((country) => <button key={country} type="button" title="Stop sharing it" disabled={locked || busy} style={{ ...pill(false), marginLeft: "0.3rem" }} onClick={() => void write((s) => applyScienceOps(s, [{ kind: "unshare", op: "set", fields: { name: found.name, with: country } }], { date: game?.gameDate || "", round: Number(game?.round) || 0 }).science)}><span data-no-translate>{country}</span> ✕</button>)}</span>}
+              {armsIt(science, tech) && <span style={{ ...soft, flexBasis: "100%" }}>Share it with a country and its army fights better too.</span>}
               {!locked && <select aria-label={`Share ${found.name} with a country`} value="" disabled={busy} style={{ ...field, flex: "1 1 12rem" }} onChange={(event) => { const country = event.target.value; if (country) void write((s) => applyScienceOps(s, [{ kind: "share", op: "set", fields: { name: found.name, with: country } }], { date: game?.gameDate || "", round: Number(game?.round) || 0 }).science); }}>
                 <option value="">Share with a country…</option>
                 {countries.filter((country) => !withThem.includes(country)).map((country) => <option key={country} value={country} data-no-translate="">{country}</option>)}

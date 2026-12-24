@@ -730,7 +730,7 @@ export const boostOf = (venture, owners = null) => {
   const supplied = owners?.supplied?.[venture?.id] || 0, more = moreFor(venture, owners);
   const cheaper = supplied ? { ...helped, costs: (helped.costs || 1) * (1 - supplied) } : helped;
   // (Good times where it trades: so many more customers.)
-  const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind) }) : cheaper;
+  const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind), kind: venture?.kind === "music" ? "music" : venture?.kind === "book" ? "books" : isClientWork(venture) ? "clients" : "" }) : cheaper;
   return more ? { ...known, times: 1 + more } : known;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.

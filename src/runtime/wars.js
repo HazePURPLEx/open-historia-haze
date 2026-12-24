@@ -34,7 +34,7 @@
 // two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
 //
 // Pure.
-import { techAtWork, techInWar } from "./techAtWork.js";
+import { techArms, techAtWork, techInWar } from "./techAtWork.js";
 import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
 import { defendersOf } from "./alliances.js";
 import { crisesOf, sumsOf, withSumsAt, withSumsBegun } from "./countrySums.js";
@@ -159,10 +159,12 @@ export const isQuiet = (war, date) => { const fight = normalizeFight(war?.fight)
 const woken = (war, fight, date) => ({ ...fight, woke: date, ...(isQuiet({ ...war, fight }, date) ? { chooses: true } : {}) });
 // Whether help from outside is there on a day: his own people and machines go home again.
 export const isThere = (one, date) => compareGameDates(one.from, date) <= 0 && !(one.to && compareGameDates(one.to, date) <= 0);
-// Its army, the better for whoever he supplies it as (stateContracts.js, a contract for the army), for as long as he does.
+// Its army, the better for what he supplies it with (stateContracts.js, a contract for the army) and for the arms he shares with it
+// (techAtWork.js), for as long as he does.
 const ARMED = Object.freeze({ small: 2, medium: 5, large: 10, huge: 20 });
-const armedOf = (world, who, date) => {
-  const force = armyOf(world, who), more = world.deals ? contractsOf(world.deals, date, who).reduce((sum, { state }) => sum + (state.does === "army" ? ARMED[state.size] : 0), 0) : 0;
+// (Never against him: not where his own stand on the other side.)
+const armedOf = (world, who, date, against = false) => {
+  const force = armyOf(world, who), more = (world.deals ? contractsOf(world.deals, date, who).reduce((sum, { state }) => sum + (state.does === "army" ? ARMED[state.size] : 0), 0) : 0) + (world.science?.shared?.length && !against ? techArms(world, who, date) : 0);
   return more ? { ...force, quality: Math.min(100, force.quality + more) } : force;
 };
 // His own army, as a country's is: what he has sent that is there, in ordinary soldiers, and how worn they are.
@@ -176,6 +178,8 @@ export const ownArmy = (fight, date, countsFor = sentOf) => {
 };
 // What of a side's strength going forward has something of its own to it, by how much of it that is: 1 where nothing has.
 const mixed = (fight, side, date, all, of) => 1 + list(fight.help).filter((one) => one.force?.good && one.side === side && isThere(one, date)).reduce((sum, one) => sum + ((goesOf(one) * one.condition) / 100) * (of(one) - 1), 0) / Math.max(0.001, all);
+// How much faster a side goes for what he has discovered (techAtWork.js), by how much of it is his.
+const knownPace = (world, fight, side, date, all) => { const his = list(fight.help).filter((one) => one.force && one.side === side && isThere(one, date)); return his.length ? 1 + (techAtWork(world, { date }).pace - 1) * Math.min(1, his.reduce((sum, one) => sum + (goesOf(one) * one.condition) / 100, 0) / Math.max(0.001, all)) : 1; };
 const inShape = (fight, side, date, all, shape) => Math.max(0, Math.min(1, list(fight.help).filter((one) => one.side === side && shapeOn(one) === shape && isThere(one, date)).reduce((sum, one) => sum + (goesOf(one) * one.condition) / 100, 0) / Math.max(0.001, all)));
 const partThat = (fight, side, date, all, what) => Math.max(0, Math.min(1, mixed(fight, side, date, all, (one) => (doesIt(one, what) ? 2 : 1)) - 1));
 // What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.
@@ -184,11 +188,11 @@ export const strengthOf = (world, land, war, date, { lost = landLost(world, land
   return [0, 1].map((side) => {
     // (What he has discovered makes his own soldiers and robots count for more, whichever side they stand beside: techAtWork.js.)
     const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, armed = (countsFor, row) => countsFor(row) * (row.force ? techInWar(tech, row.force, countsFor === staysOf) : 1);
-    const his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : armedOf(world, leads[side], date);
+    const against = list(fight.help).some((one) => one.side !== side && one.force), his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : armedOf(world, leads[side], date, against);
     // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
     const share = his ? 1 : Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0);
     const friends = fight.came.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0)
-      .map((one) => ({ who: one.who, weight: weightOf(armedOf(world, one.who, date), EFFORT[one.size], !leads.some((who) => meet(world, land, one.who, who))) }));
+      .map((one) => ({ who: one.who, weight: weightOf(armedOf(world, one.who, date, against), EFFORT[one.size], !leads.some((who) => meet(world, land, one.who, who))) }));
     const helpers = fight.help.filter((one) => one.side === side && isThere(one, date) && !(his && isHisForce(one))), helped = (countsFor) => helpers.reduce((sum, one) => sum + armed(countsFor, one) * ((one.condition ?? 100) / 100), 0);
     const ownAs = (countsFor) => weightOf(his ? ownArmy(fight, date, (row) => armed(countsFor, row)) : lead, share, !touches && !holding), beside = friends.reduce((sum, one) => sum + one.weight, 0);
     const own = ownAs(holding ? staysOf : goesOf), help = helped(holding ? staysOf : goesOf), go = ownAs(goesOf) + beside + helped(goesOf), stay = ownAs(staysOf) + beside + helped(staysOf);
@@ -245,13 +249,15 @@ const ended = (war, date, lost, note) => {
 };
 // What of his own is in a war, a day on: worn by the fighting, rested by a quiet day, and home before it is broken. Nobody with a name
 // dies and no machine is lost (his choice, war-rework/plan.md, "Can you lose your own forces?").
-const worn = (fight, date, hurt = [0, 0], own = false) => {
+// (With what he has discovered: techAtWork.js.)
+const worn = (world, fight, date, hurt = [0, 0], own = false) => {
   if (!fight.help.some((one) => one.force && !one.to)) return fight;
+  const tech = techAtWork(world, { date });
   const home = [], help = fight.help.map((one) => {
     if (!one.force || !isThere(one, date)) return one;
     // (Nobody hits back at those nobody has found yet.)
-    const found = diffGameDays(one.from, date) >= hiddenOf(one), hit = found ? (own && isHisForce(one) ? OWN_WEAR : HIS_WEAR) * hurt[one.side] * wearsOf(one) * wearsIn(one, fight.help, fight.aims[one.side].do !== "attack") : 0;
-    const condition = Math.max(0, Math.min(100, one.condition - hit + MEND + (doesIt(one, "heal") ? HEALS : 0)));
+    const found = diffGameDays(one.from, date) >= hiddenOf(one), hit = found ? (own && isHisForce(one) ? OWN_WEAR : HIS_WEAR) * hurt[one.side] * wearsOf(one) * tech.lasting * wearsIn(one, fight.help, fight.aims[one.side].do !== "attack") : 0;
+    const condition = Math.max(0, Math.min(100, one.condition - hit + MEND * tech.recovery + (doesIt(one, "heal") ? HEALS : 0)));
     if (condition >= SENT_HOME) return { ...one, condition };
     home.push({ date, side: one.side, did: "home", who: one.what });
     return { ...one, condition, to: date };
@@ -301,7 +307,7 @@ export const warDay = (world, land, war, date) => {
   }
   // Talking: nobody fights, armies mend, and on the thirtieth day they have it.
   if (fight.asked) {
-    war = { ...war, fight: { ...worn(fight, date, [0, 0], war.own), on: date, going: {} } };
+    war = { ...war, fight: { ...worn(world, fight, date, [0, 0], war.own), on: date, going: {} } };
     if (diffGameDays(fight.asked.date, date) >= TALKS) return over(fight.asked.side, `${leads[fight.asked.side]} asked for peace, and each side keeps what it holds`);
     return { world: mended(world, war, date), war };
   }
@@ -347,7 +353,7 @@ export const warDay = (world, land, war, date) => {
     const mine = (id) => homes[side].ids.has(id), { go } = strength[side], { stay } = strength[1 - side];
     const back = lost[side].lost > 0 && go > stay * HOME; // one that only defends takes back its own, when it can
     if ((aim.do !== "attack" && !back) || force.condition < WORN_OUT || crisesOf(world, leads[side]).includes("loyalty")) continue;
-    const ahead = go / Math.max(0.001, stay * HOME) - 1, pace = mixed(fight, side, date, go, paceOf), towns = mixed(fight, side, date, go, cityOf), crossing = touches ? 0 : partThat(fight, side, date, go, "water"), flying = partThat(fight, side, date, go, "fly");
+    const ahead = go / Math.max(0.001, stay * HOME) - 1, pace = mixed(fight, side, date, go, paceOf) * knownPace(world, fight, side, date, go), towns = mixed(fight, side, date, go, cityOf), crossing = touches ? 0 : partThat(fight, side, date, go, "water"), flying = partThat(fight, side, date, go, "fly");
     const [line, spear, pincer] = ["line", "spearhead", "pincer"].map((shape) => inShape(fight, side, date, go, shape));
     // (How much of a place's own neighbours this side has: two of them and it is being gone round, all of them and it is cut off.)
     const round = (id) => { const beside = homes[1 - side].ids.has(id) ? homes[1 - side].near(id) : nearOf(side)(id), ours = beside.filter((other) => holder(other) === side).length; return !beside.some((other) => holder(other) === 1 - side) && ours ? CUT_OFF : ours > 1 ? ROUND : 0; };
@@ -391,7 +397,7 @@ export const warDay = (world, land, war, date) => {
     for (const name of [...(isOwn(war, side) ? [] : [leads[side]]), ...strength[side].friends.map((one) => one.who)]) { const force = army(name); armies[name] = { ...force, condition: Math.max(0, force.condition - hurt) }; }
   }
   world = withArmies(world, armies);
-  fight = worn(fight, date, hurts, war.own);
+  fight = worn(world, fight, date, hurts, war.own);
   war = { ...war, fight };
   world = mended(world, war, date);
   // A war that has gone nowhere for six months: whoever was attacking digs in.

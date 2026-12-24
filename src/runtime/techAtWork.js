@@ -17,6 +17,8 @@
 // thing more, by their exact names (OWN). Only good comes of any of it: nothing here is ever a cost or a penalty.
 // The game does every sum; nothing of it is told to the AI but what he has discovered, as before. Pure: reads the save as it is.
 
+import { powerEffectsOf } from "./powerEffects.js";
+
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
 const two = (value) => Math.round(value * 100) / 100;
@@ -37,10 +39,13 @@ export const worksOf = (field) => (WORKS[field?.works] ? field.works : BY_NAME[f
 
 // What one technology does besides: { key: how much more }, by its exact name in the tree. A part of 1: 0.25 is a quarter more.
 export const OWN = Object.freeze({
-  "medical skill": { healing: 0.5 }, "clinical research": { healing: 0.5 }, "peak conditioning": { training: 0.25 },
+  "medical skill": { healing: 0.5, recovery: 0.5 }, "clinical research": { healing: 0.5, recovery: 0.5 }, "peak conditioning": { training: 0.25 }, "basic fitness": { training: 0.15 },
   "self defence": { guardsHold: 0.2 }, "firearms training": { guards: 0.2 }, "strategic thinking": { soldiers: 0.1, holding: 0.1 },
   "a second language": { abroad: 0.1 }, polyglot: { abroad: 0.25 }, "style and grooming": { charm: 0.25 }, persuasion: { votes: 0.15 }, "community organising": { movement: 0.25 },
   "practical trade": { parts: 0.15 }, computing: { online: 0.1 },
+  "community coaching": { leadership: 0.25 }, "screen performance": { fame: 0.25 }, "patient advocacy": { reputation: 0.25 }, "investigative reporting": { connections: 0.25 }, "ring precision": { ring: 0.25 },
+  "music production": { music: 0.25 }, "expert author": { books: 0.5 }, "professional qualification": { clients: 0.25 }, investing: { offers: 0.15 },
+  "basic tradecraft": { hidden: 0.1 }, "driving mastery": { hidden: 0.15 }, "advanced combat": { lasting: 0.2 }, "pilot s licence": { pace: 0.15 },
   "media training": { social: 0.15 }, lobbying: { social: 0.2 }, "networking the elite": { social: 0.2 },
   "running a business": { growth: 0.05 }, "team management": { growth: 0.05 }, "property empire": { costs: 0.05 }, "venture capital": { growth: 0.1 },
   engineering: { workshop: 0.2 }, robotics: { workshop: 0.25, robots: 0.25 }, "efficient motors": { robots: 0.1 }, "product manufacturing": { making: 0.25 },
@@ -52,7 +57,13 @@ const OWN_WORDS = {
   workshop: (v) => `the Workshop is ${pct(v)} faster`, robots: (v) => `your robots fight ${pct(v)} better`, making: (v) => `your factories make ${pct(v)} more`, hidden: (v) => `suspicion falls ${pct(v)} faster`, soldiers: (v) => `your soldiers fight ${pct(v)} better`, holding: (v) => `your soldiers hold ${pct(v)} better`,
   guards: (v) => `your guards fight ${pct(v)} better`, guardsHold: (v) => `your guards hold ${pct(v)} better`, abroad: (v) => `your companies abroad grow ${pct(v)} faster`, online: (v) => `your businesses online grow ${pct(v)} faster`,
   charm: (v) => `your charm rises ${pct(v)} faster`, votes: (v) => `what you do for a side of a vote counts ${pct(v)} more`, movement: (v) => `your movements grow ${pct(v)} faster`, parts: (v) => `parts in the Workshop cost ${pct(v)} less`,
+  recovery: (v) => `your soldiers in a war recover ${pct(v)} faster`, leadership: (v) => `your leadership rises ${pct(v)} faster`, fame: (v) => `your Public profile rises ${pct(v)} faster`, reputation: (v) => `your reputation rises ${pct(v)} faster`, connections: (v) => `your connections rise ${pct(v)} faster`, ring: (v) => `your control of the ring rises ${pct(v)} faster`,
+  music: (v) => `your music finds listeners ${pct(v)} faster`, books: (v) => `your books find readers ${pct(v)} faster`, clients: (v) => `your firms that work for clients grow ${pct(v)} faster`, offers: (v) => `investors offer ${pct(v)} more for your companies`,
+  lasting: (v) => `your soldiers wear down ${pct(v)} more slowly`, pace: (v) => `your soldiers advance ${pct(v)} faster`,
 };
+// Those of them that are one stat of his own, by its key.
+const STAT_OWN = Object.freeze({ charm: "charm", publicprofile: "fame", connections: "connections", reputation: "reputation", leadership: "leadership", ringcontrol: "ring" });
+const COMPANY_OWN = Object.freeze(["music", "books", "clients"]);
 const pct = (value) => `${Math.round(value * 100)}%`;
 
 const tierOf = (value) => Math.max(1, Math.min(10, Math.round(Number(value) || 1)));
@@ -89,7 +100,10 @@ export const techAtWork = (world, { date = "" } = {}) => {
     hidden: two(1 + p.shadow * 0.04 + extra("hidden")),
     soldiers: two(1 + p.vault * 0.02 + extra("soldiers")), holding: two(1 + p.vault * 0.02 + extra("holding")), robots: two(1 + p.craft * 0.015 + extra("robots")),
     guards: two(1 + extra("guards")), guardsHold: two(1 + extra("guardsHold")), abroad: two(1 + extra("abroad")), online: two(1 + extra("online")),
-    charm: two(1 + p.social * 0.03 + extra("social") + extra("charm")), votes: two(1 + extra("votes")), movement: two(1 + extra("movement")), parts: two(Math.max(0.5, 1 - extra("parts"))),
+    // One stat of his at a time: { its key: how much more a rise of it comes to }.
+    stats: Object.fromEntries(Object.entries(STAT_OWN).map(([key, own]) => [key, two(1 + (TECH_FIELDS_STAT.social.has(key) ? p.social * 0.03 + extra("social") : 0) + extra(own))])),
+    kinds: Object.fromEntries(COMPANY_OWN.map((key) => [key, two(1 + extra(key))])), offers: two(1 + extra("offers")),
+    recovery: two(1 + extra("recovery")), lasting: two(Math.max(0.5, 1 - extra("lasting"))), pace: two(1 + extra("pace")), votes: two(1 + extra("votes")), movement: two(1 + extra("movement")), parts: two(Math.max(0.5, 1 - extra("parts"))),
   };
 };
 export const techCounts = (world) => Object.values(techAtWork(world).points).some(Boolean);
@@ -99,16 +113,16 @@ export const techCounts = (world) => Object.values(techAtWork(world).points).som
 export const withTechOnStat = (world, stat, delta) => {
   if (!Number.isFinite(delta) || !delta) return delta;
   const key = fold(stat?.key).replace(/ /g, "");
-  if (!Object.values(TECH_FIELDS_STAT).some((keys) => keys.has(key))) return delta;
+  if (!STAT_OWN[key] && !Object.values(TECH_FIELDS_STAT).some((keys) => keys.has(key))) return delta;
   const work = techAtWork(world);
-  const by = delta > 0 && TECH_FIELDS_STAT.social.has(key) ? (key === "charm" ? work.charm : work.social) : delta > 0 && TECH_FIELDS_STAT.body.has(key) ? work.training : TECH_FIELDS_STAT.shadow.has(key) ? (delta > 0 ? 1 / work.hidden : work.hidden) : 1;
+  const by = delta > 0 && (STAT_OWN[key] || TECH_FIELDS_STAT.social.has(key)) ? work.stats[key] || work.social : delta > 0 && TECH_FIELDS_STAT.body.has(key) ? work.training : TECH_FIELDS_STAT.shadow.has(key) ? (delta > 0 ? 1 / work.hidden : work.hidden) : 1;
   return by === 1 ? delta : delta * by;
 };
 // How much faster suspicion fades by itself (person.js settlePersonDrift).
 export const techFade = (world, stat) => (TECH_FIELDS_STAT.shadow.has(fold(stat?.key).replace(/ /g, "")) ? techAtWork(world).hidden : 1);
-// What his companies' own boost (ventures.js companyBoost) comes to with it. `abroad`, `online`: what this one is.
-export const helpsCompanies = (work) => [work.companies.costs, work.companies.growth, work.abroad, work.online].some((by) => by !== 1);
-export const withTechBoost = (boost, work, { abroad = false, online = false } = {}) => (work ? { ...boost, growth: boost.growth * work.companies.growth * (abroad ? work.abroad : 1) * (online ? work.online : 1), costs: boost.costs * work.companies.costs } : boost);
+// What his companies' own boost (ventures.js companyBoost) comes to with it. `abroad`, `online`, `kind` ("music", "books", "clients"): what this one is.
+export const helpsCompanies = (work) => [work.companies.costs, work.companies.growth, work.abroad, work.online, ...Object.values(work.kinds)].some((by) => by !== 1);
+export const withTechBoost = (boost, work, { abroad = false, online = false, kind = "" } = {}) => (work ? { ...boost, growth: boost.growth * work.companies.growth * (abroad ? work.abroad : 1) * (online ? work.online : 1) * (work.kinds[kind] || 1), costs: boost.costs * work.companies.costs } : boost);
 // One of his forces in a war: how much more it counts for, going forward and standing.
 export const techInWar = (work, force, holding) => (work ? (holding ? work.holding : work.soldiers) * (force?.kind === "robots" ? work.robots : force?.kind === "guards" ? (holding ? work.guardsHold : work.guards) : 1) : 1);
 
@@ -131,22 +145,32 @@ export const techParts = (world, country, date = "") => givenTo(world, country, 
 }, {});
 export const techNeeds = (world, country, date = "") => givenTo(world, country, date).slice(0, 4).map(({ name, tier }, at) => ({ what: `They depend on your ${name}`, worth: Math.max(1, Math.round(tier * 1.2 * 0.75 ** at)) }));
 
+// And its army is the better for those that arm it, as it is for what he supplies it (wars.js armedOf): points of its quality.
+const ARMS_MOST = 20;
+export const techArms = (world, country, date = "") => Math.min(ARMS_MOST, Math.round(givenTo(world, country, date).reduce((sum, { name, tier, works }) => { const own = OWN[fold(name)] || {}; return sum + (works === "vault" ? tier : 0) + 20 * ((own.soldiers || 0) + (own.holding || 0)); }, 0)));
+export const armsIt = (science, tech) => { const { works } = techDoes(science, tech), own = OWN[fold(tech?.name)] || {}; return works === "vault" || Boolean(own.soldiers || own.holding); };
+
 // --- For him to read (GameUI/science.jsx) -----------------------------------------------------------------------------------------------
 const more = (value) => Math.round((value - 1) * 100), less = (value) => Math.round((1 - value) * 100);
 // Everything it all comes to, a line each, only what is there.
 export const techTold = (world) => {
-  const w = techAtWork(world), line = (key, words) => ({ key, words });
+  const w = techAtWork(world), line = (key, words) => ({ key, words }), power = powerEffectsOf(world?.character).healing;
+  const own = (key, base, words) => more(w.stats[key]) > more(base) && line("social", `Your ${words} ${more(w.stats[key])}% faster`);
   return [
-    more(w.healing) > 0 && line("body", `You heal ${more(w.healing)}% faster`), more(w.training) > 0 && line("body", `Training does ${more(w.training)}% more for you`),
+    more(w.healing) > 0 && line("body", power > 1 ? `You heal ${more(w.healing)}% faster, on top of your power, which already heals you ${power} times faster` : `You heal ${more(w.healing)}% faster`), more(w.training) > 0 && line("body", `Training does ${more(w.training)}% more for you`),
     more(w.learning) > 0 && line("mind", `Your research goes ${more(w.learning)}% faster`),
-    more(w.social) > 0 && line("social", `Your name, ${w.charm > w.social ? "" : "charm, "}influence and connections rise ${more(w.social)}% faster`), w.charm > w.social && line("social", `Your charm rises ${more(w.charm)}% faster`),
+    more(w.social) > 0 && line("social", `Your name, charm, influence and connections rise ${more(w.social)}% faster`),
+    own("charm", w.social, "charm rises"), own("publicprofile", w.social, "Public profile rises"), own("connections", w.social, "connections rise"), own("reputation", w.social, "reputation rises"), own("leadership", w.social, "leadership rises"), own("ringcontrol", 1, "control of the ring rises"),
     more(w.votes) > 0 && line("social", `What you do for a side of a vote counts ${more(w.votes)}% more`), more(w.movement) > 0 && line("social", `Your movements grow ${more(w.movement)}% faster`),
     less(w.companies.costs) > 0 && line("money", `Your companies cost ${less(w.companies.costs)}% less to run`), more(w.companies.growth) > 0 && line("money", `Your companies grow ${more(w.companies.growth)}% faster`),
     more(w.abroad) > 0 && line("money", `Your companies abroad grow ${more(w.abroad)}% faster still`), more(w.online) > 0 && line("money", `Your businesses online grow ${more(w.online)}% faster still`),
+    more(w.kinds.clients) > 0 && line("money", `Your firms that work for clients grow ${more(w.kinds.clients)}% faster still`), more(w.kinds.music) > 0 && line("money", `Your music finds listeners ${more(w.kinds.music)}% faster still`), more(w.kinds.books) > 0 && line("money", `Your books find readers ${more(w.kinds.books)}% faster still`),
+    more(w.offers) > 0 && line("money", `Investors offer ${more(w.offers)}% more for your companies`),
     more(w.making.capacity) > 0 && line("craft", `Your factories make ${more(w.making.capacity)}% more`), less(w.making.cost) > 0 && line("craft", `What they make costs ${less(w.making.cost)}% less`), more(w.workshop) > 0 && line("craft", `The Workshop builds ${more(w.workshop)}% faster`), less(w.parts) > 0 && line("craft", `Parts in the Workshop cost ${less(w.parts)}% less`), more(w.robots) > 0 && line("craft", `Your robots fight ${more(w.robots)}% better`),
     more(w.hidden) > 0 && line("shadow", `Suspicion falls ${more(w.hidden)}% faster and rises more slowly`),
     more(w.soldiers) > 0 && line("vault", `All your soldiers fight ${more(w.soldiers)}% better`), more(w.holding) > 0 && line("vault", `They hold ground ${more(w.holding)}% better`),
     more(w.guards) > 0 && line("vault", `Your guards fight ${more(w.guards)}% better still`), more(w.guardsHold) > 0 && line("vault", `Your guards hold ${more(w.guardsHold)}% better still`),
+    more(w.pace) > 0 && line("vault", `Your soldiers advance ${more(w.pace)}% faster`), less(w.lasting) > 0 && line("vault", `They wear down ${less(w.lasting)}% more slowly`), more(w.recovery) > 0 && line("vault", `They recover ${more(w.recovery)}% faster in a war`),
   ].filter(Boolean);
 };
 // What one technology would add, or has: its field's own work, and anything it does besides.
