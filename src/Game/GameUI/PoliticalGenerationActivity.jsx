@@ -15,7 +15,7 @@ const taskLabels={
  "temporal-sentinel":"Checking exact-date political identity\u2026",
  "historical-verification":"Adjudicating timeline-canon corrections\u2026",
 };
-const stageLabel=stage=>stage==="profile"?uiString("Full political profile"):stage==="acquisition"?uiString("Political foundations"):stage==="enrichment"?uiString("Political substance"):stage==="foundations"?uiString("Political foundations"):stage==="substance"?uiString("Political substance"):stage==="behavior"?uiString("Political behavior"):null;
+const stageLabel=stage=>stage==="profile"?uiString("Full political profile"):stage==="acquisition"?uiString("Political foundations"):stage==="enrichment"?uiString("Political substance"):stage==="foundations"?uiString("Political foundations"):stage==="substance"?uiString("Political substance"):stage==="behavior"?uiString("Political behaviour"):null;
 const taskKeys=["politicalWorldGeneration","politicalWorldVerification"];
 export function GenerationTiming({timing,liveDeltaMs=0,live=false}){
  const known=Number.isSafeInteger(timing?.totalElapsedMs);

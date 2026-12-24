@@ -122,7 +122,7 @@ export const DIFFICULTY_LEVELS = [
     id: "medium",
     label: "Medium",
     emoji: "⚖️",
-    blurb: "Neutral, realistic baseline",
+    blurb: "Neutral, and true to life",
     description: "The simulator neither helps nor targets the player; outcomes follow capability, leverage, information, and causality.",
     profile: {
       playerLeniency: "Neutral",

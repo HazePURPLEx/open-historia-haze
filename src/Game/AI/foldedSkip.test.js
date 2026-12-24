@@ -620,9 +620,9 @@ test("the time panel says one request, and three only while function calling can
   assert.match(caption, /const cost = describeJumpCost\(\{ lookups: !saving && lookupsOn, unlimited \}\);/);
   for (const line of [
     "\"a skip uses 1 request\"",
-    "\"a skip uses 1 request, plus one per extra segment\"",
+    "\"a skip uses 1 request, plus one for each extra part\"",
     "`a skip uses 1 request, at most ${cost.max} when the model looks things up`",
-    "`a skip uses 1 request, at most ${cost.max} when the model looks things up, plus one per extra segment`",
+    "`a skip uses 1 request, at most ${cost.max} when the model looks things up, plus one for each extra part`",
   ]) assert.ok(caption.includes(line), line);
   assert.equal(/twenty/.test(caption), false, "no mode in which a skip is twenty requests is left to describe");
 

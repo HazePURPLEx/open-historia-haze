@@ -1897,7 +1897,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
                   <span>{uiString("Estimated project allowance")}{fundingProjection?.financed>0&&<> · <span data-no-translate>{formatMoney(ordinaryCommitment,displayCurrency)}</span> {uiString("From Treasury")}</>}</span>
                   <strong data-no-translate>{means.budget === null ? "—" : formatMoney(means.budget, displayCurrency)}</strong>
                 </div>
-                {means.budget === null ? <span style={{color:"#fbbf24",fontSize:"0.78rem"}}>{uiString("No native GDP baseline: paid projects cannot receive funding until assessed")}</span> : (
+                {means.budget === null ? <span style={{color:"#fbbf24",fontSize:"0.78rem"}}>{uiString("This country's economy hasn't been read yet, so paid projects can't get money till it is")}</span> : (
                   <>
                     <Bar value={means.budget > 0 ? ordinaryCommitment / means.budget * 100 : ordinaryCommitment > 0 ? 100 : 0} color={ordinaryCovered < 1 ? "#fbbf24" : CHROME_ACCENT} />
                     <span style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{uiString("Monthly spending capacity, not liquid cash")}</span>

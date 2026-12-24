@@ -414,5 +414,5 @@ test("two facts that read the same to the player are shown once", () => {
   assert.equal(receipt.notes.length, 2, "the model is told both");
   const view = describeReceiptForPlayer(receipt);
   assert.equal(view.count, 1);
-  assert.equal(view.groups[0].notes[0].text, "The first answer broke one of the engine's rules and was written again.");
+  assert.equal(view.groups[0].notes[0].text, "The first answer broke one of the game's rules and was written again.");
 });

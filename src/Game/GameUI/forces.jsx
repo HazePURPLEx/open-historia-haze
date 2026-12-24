@@ -485,7 +485,7 @@ export const ForcesPanel = ({ mapRef, open = false, embeddedHost = null }) => {
             </div>
             {myUnits.length === 0 && (
               <div style={{ fontSize: "11px", color: "var(--oh-ui-muted, rgba(255,255,255,0.55))", marginBottom: "8px" }}>
-                None yet — deploy a unit above, or jump time to let the war unfold.
+                None yet. Send a unit above, or skip time and let the war unfold.
               </div>
             )}
             {myUnits.map((u) => renderUnit(u, false))}

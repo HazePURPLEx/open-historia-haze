@@ -744,7 +744,7 @@ const settlePeriod = (world, player, from, to, { round = 0, bounds = {}, only = 
 // (groups.js playerIsPerson) completed it himself ("fix the scientist", HazePURPLEx, 2026-12-11: Fate's Science is his
 // own training, and "Zandar Zandarian's scientists completed Basic Fitness" read as a country's).
 export const breakthroughLead = (found, { person = false } = {}) =>
-  `${person ? found.player : `${found.player}'s scientists`} completed ${found.name}, a tier ${found.tier} advance in ${found.field}.`;
+  (person ? `${found.player} now knows ${found.name} (${found.field}).` : `${found.player}'s scientists completed ${found.name}, a tier ${found.tier} advance in ${found.field}.`);
 export const breakthroughTag = (found) => (list(found?.effects).some((effect) => String(effect?.stat ?? "").startsWith("military.")) || list(found?.unlocks).length ? "Military" : "Economy");
 
 // --- Changes -------------------------------------------------------------------------------------------

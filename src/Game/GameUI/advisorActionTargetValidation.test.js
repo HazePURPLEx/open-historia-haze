@@ -43,12 +43,12 @@ test("resolved and fictional IDs never become actionable proposal cards, includi
   ], replyId, [resolved, planned]);
   assert.deepEqual(reviewed.proposals.map((p) => [p.id, p.operation]), [["proposal-3", "create"]]);
   assert.equal(reviewed.problems.length, 3);
-  assert.ok(reviewed.problems.every((p) => /only an existing queued Action/i.test(p)));
+  assert.ok(reviewed.problems.every((p) => /no longer on your list/i.test(p)));
   assert.equal(planApprovedAdvisorAction([], reviewed.proposals[0], normalize).next.length, 1);
 });
 
 test("duplicate targets or unreadable Action state fail closed, not guessed or silently converted", () => {
-  assert.throws(() => reviewAdvisorActionProposals([{ id: planned.id, text: "Amend" }], replyId, null), /could not be verified/);
+  assert.throws(() => reviewAdvisorActionProposals([{ id: planned.id, text: "Amend" }], replyId, null), /could not be read/);
   const duplicates = reviewAdvisorActionProposals([{ id: planned.id, text: "Amend" }], replyId, [planned, { ...planned }]);
   assert.deepEqual(duplicates.proposals, []);
   assert.equal(duplicates.problems.length, 1);
@@ -56,7 +56,7 @@ test("duplicate targets or unreadable Action state fail closed, not guessed or s
   assert.deepEqual(deleted.proposals, []);
   // A queue may resolve between generation and Proceed: the native writer still denies it.
   const prior = reviewAdvisorActionProposals([{ id: planned.id, text: "New text" }], replyId, [planned]).proposals[0];
-  assert.throws(() => planApprovedAdvisorAction([{ ...planned, status: "resolved" }], prior, normalize), /no longer awaiting/);
+  assert.throws(() => planApprovedAdvisorAction([{ ...planned, status: "resolved" }], prior, normalize), /gone or has been carried out/);
 });
 
 test("individual group speaker persists diagnostic, never a stale Action card", async () => {
@@ -72,7 +72,7 @@ test("individual group speaker persists diagnostic, never a stale Action card", 
   });
   assert.equal(response.actionProposals, undefined);
   assert.equal(response.actionsProblems.length, 1);
-  assert.match(response.actionsProblems[0], /only an existing queued Action/);
+  assert.match(response.actionsProblems[0], /no longer on your list/);
 });
 
 test("shared AI batch rejects stale target before any speaker Projects are applied", () => {
@@ -88,7 +88,7 @@ test("shared AI batch rejects stale target before any speaker Projects are appli
   };
   assert.throws(() => stageAdvisorGroupBatch(items, options), /invalid Action proposals from advisor-boris/);
   assert.equal(stageAdvisorGroupBatch(items.slice(0,1), options).length, 1);
-  assert.throws(() => stageAdvisorGroupBatch(items, { ...options, currentActions: undefined }), /could not be verified/);
+  assert.throws(() => stageAdvisorGroupBatch(items, { ...options, currentActions: undefined }), /could not be read/);
 });
 
 test("one shared three-person reply and three one-person replies apply the same Action-target rule", () => {

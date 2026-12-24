@@ -24,7 +24,7 @@ test("the country header leads directly into its tabs; only an actionable Stats 
   const tabs = ui.indexOf('className="oh-country-dossier-tabs"');
   const content = ui.indexOf('className="oh-country-content"');
   const hold = ui.indexOf('sheet?.continuity?.progressionBlocked', content);
-  const notice = ui.indexOf("Territory changed: refresh this country's Stats", content);
+  const notice = ui.indexOf("Its land has changed. Refresh this country's numbers", content);
   assert.ok(hero > 0 && hero < tabs && tabs < content && content < hold && hold < notice,
     "only a real geographical Stats hold should appear below navigation in the National view");
   assert.match(ui.slice(content, notice), /olderShown && sheet\?\.continuity\?\.progressionBlocked/);

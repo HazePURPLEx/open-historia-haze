@@ -538,7 +538,7 @@ const fallbackIncident = (rawResponse = "{\"events\": [") => ({
         ["Requested range", "1914-06-01 -> 1914-07-01"],
         ["Round", "4"],
         ["AI model", "gemini-3.5-flash-lite"],
-        ["Player's queued actions this round", ["- Mobilise the army"]],
+        ["Your Actions in this time skip", ["- Mobilise the army"]],
         ["Raw model response", rawResponse],
     ],
 });
@@ -552,7 +552,7 @@ test("I1 the incident sits between the header and the log", () => {
     const log = report.indexOf("-- Log (oldest first) --");
     assert.ok(header < incident && incident < log);
     assert.match(report, /Failure reason: JSON did not parse/);
-    assert.match(report, /Player's queued actions this round:\n {2}- Mobilise the army/);
+    assert.match(report, /Your Actions in this time skip:\n {2}- Mobilise the army/);
     assert.ok(report.indexOf("Jump started") > log);
 });
 
