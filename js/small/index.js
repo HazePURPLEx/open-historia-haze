@@ -9,7 +9,7 @@ export const openSmall = async (canvas, { base = "assets/", people: first = {}, 
   const map = await new Promise((y) => new THREE.TextureLoader().load(`${base}cloth-n.webp`, y, undefined, () => y(null))); if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; }
   let people = first || {}, covers = null, scene = null, move = null, t = 0, last = 0, raf = 0, gone = false, turn = 0;
   const shape = () => { for (const w of WHO) c.people[w].setShape(people[w]?.shape || {}); }; shape();
-  const near = () => { for (const w of WHO) c.people[w].root.updateMatrixWorld(true); }, step = (dt, drawn = true) => { if (!scene) return; t += dt; if (!scene.empty) { move(t); crew.loose(dt, true); near(); covers?.update(dt); } scene.tick?.({ stage, scene: stage.scene, t, dt, THREE, people: c.people }); if (drawn) { stage.setLively(true); stage.render(dt); } };
+  const near = () => { for (const w of WHO) c.people[w].root.updateMatrixWorld(true); }, step = (dt, drawn = true) => { if (!scene) return; t += dt; if (scene.empty) for (const w of WHO) c.people[w].root.visible = false; if (!scene.empty) { move(t); crew.loose(dt, true); near(); covers?.update(dt); } scene.tick?.({ stage, scene: stage.scene, t, dt, THREE, people: c.people }); if (drawn) { stage.setLively(true); stage.render(dt); } };
   const tick = (ms) => { raf = 0; if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden) { last = 0; return; } const dt = last ? Math.min(.05, (ms - last) / 1000) : 1 / 60; if (last && ms - last < 30) return; last = ms; step(dt); };   // (thirty a second is enough for something this small)
   const api = {
     list: SMALL, stage, crew: c, step, get t() { return t; }, get covers() { return covers; }, get key() { return scene?.key || ""; },
