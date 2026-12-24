@@ -111,7 +111,7 @@ export const compile = (pair, people, anim, { ground, onShow } = {}) => {
     const ahead = .24; if (next && nextIn < ahead && !(s && t < s.t1)) { const w = soft(1 - nextIn / ahead); if (!next.slide) lift = Math.max(lift, mix(lift, next.peel, w)); bump = Math.max(bump, w); }
     x[o + LIFT] = lift; return bump; };
   const moveDance = (d, b, t, x) => {
-    const A = d.act, lag = b ? d.late : 0, tt = t - lag, a = d.phi(tt), C = Math.cos(a), S = Math.sin(a), env = d.ends ? 1 : soft((t - d.t0) / (d.beat * 1.2)) * soft((d.t1 - t) / (d.beat * 1.2)), R = d.rows[b], L0 = LEG[0], L1 = LEG[1];
+    const A = d.act, env = d.ends ? 1 : soft((t - d.t0) / (d.beat * 1.2)) * soft((d.t1 - t) / (d.beat * 1.2)), lag = b ? d.late * env : 0, tt = t - lag, a = d.phi(tt), C = Math.cos(a), S = Math.sin(a), R = d.rows[b], L0 = LEG[0], L1 = LEG[1];
     // The body goes where its feet go, half of each step at a time and a little before the foot lands.
     let mx = 0, mz = 0; for (let k = 0; k < 2; k += 1) { const list = d.moves[b][k]; let px = 0, pz = 0; for (const s of list) { const len = s.t1 - s.t0, u = softer((t - s.t0 + len * .22) / (len * 1.15)); if (u <= 0) break; px = mix(px, s.rx, u); pz = mix(pz, s.rz, u); } mx += px / 2; mz += pz / 2; }
     const hx = R[HX] - d.cx + mx, hz = R[HZ] - d.cz + mz; x[HX] += d.cx + hx * C + hz * S - R[HX]; x[HZ] += d.cz - hx * S + hz * C - R[HZ]; x[YAW] += a;

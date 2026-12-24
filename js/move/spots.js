@@ -9,6 +9,9 @@ export const onTrunk = (body, h, th, o, n) => {
   const i = clamp(Math.floor(h), 0, 5), f = h - i, id = N[T[i]], id2 = N[next[i]], g = body.girth[T[i]], g2 = body.girth[T[Math.min(5, i + 1)]], q = body.Q[id], s = Math.sin(th), k = Math.cos(th), w = mix(g[2], g2[2], f), r = k > 0 ? mix(g[0], g2[0], f) : mix(g[1], g2[1], f);
   mul(a, body.off[id2], f); set(b, w * s, 0, r * k); add(a, a, b); spin(a, q, a); add(o, body.P[id], a); set(b, s / w, 0, k / r); norm(b, b); spin(n, q, b); return o;
 };
+// Round somebody's back, as far as an arm of length `most` goes: first to their side, then on along the back. Whoever is broad is held further
+// round the side. Gives how many degrees short of the middle.
+const round = (B, h, t, from, most) => { if (Math.abs(t) < .02) return 0; onTrunk(B, h, (t > 0 ? 96 : 264) * RAD, p, m); const side = Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]); onTrunk(B, h, (180 - t * 30) * RAD, c, m); const over = side + Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) * 1.08 - (most + .085), w = B.girth.spine03[2]; return over <= 0 ? 0 : Math.min(52, over / w * 57); };
 const inHead = (body, x, y, z, nx, ny, nz, o, n) => { set(a, x, y, z); body.inHead(o, a); set(a, nx, ny, nz); norm(a, a); spin(n, body.Q[9], a); return o; };
 // On which side of `body` somebody reaching from `from` is: -1..1, their own left being 1.
 const across = (body, from) => { sub(c, from, body.P[5]); unspin(c, body.Q[5], c); return clamp(c[0] / .13, -1, 1); };
@@ -17,8 +20,8 @@ const across = (body, from) => { sub(c, from, body.P[5]); unspin(c, body.Q[5], c
 // is past the palm there, `shape`: how the fingers are, `lie`: how much its own `fingers` direction counts against the forearm's.
 export const SPOTS = {
   waist: { shape: "wrap", at: (B, s, u, v, from, o, n) => onTrunk(B, 2.75 + u * .75, s * (98 + v * 26) * RAD, o, n) },
-  back: { shape: "flat", at: (B, s, u, v, from, o, n) => { const t = across(B, from); return onTrunk(B, 4.75 + u * .9, (180 - t * 34 + v * 26) * RAD, o, n); } },
-  small: { shape: "flat", at: (B, s, u, v, from, o, n) => { const t = across(B, from); return onTrunk(B, 2.75 + u * .55, (180 - t * 30 + v * 22) * RAD, o, n); } },
+  back: { shape: "flat", at: (B, s, u, v, from, o, n, most = 9) => { const t = across(B, from), h = 4.75 + u * .9; return onTrunk(B, h, (180 - t * (34 + round(B, h, t, from, most)) + v * 26) * RAD, o, n); } },
+  small: { shape: "flat", at: (B, s, u, v, from, o, n, most = 9) => { const t = across(B, from), h = 2.75 + u * .55; return onTrunk(B, h, (180 - t * (30 + round(B, h, t, from, most)) + v * 22) * RAD, o, n); } },
   chest: { shape: "flat", at: (B, s, u, v, from, o, n) => onTrunk(B, 4.95 + u * .4, (s * 26 + v * 16) * RAD, o, n) },
   shoulder: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1; spin(a, B.Q[5], Y); spin(b, B.Q[5], X); sub(c, from, B.sh[k]); norm(c, c); addMul(n, mul(n, a, .95), b, s * .28); addMul(n, n, c, .3); norm(n, n); lerp(o, B.sh[k], B.P[6], .22 - v * .2); addMul(o, o, n, B.radius[N["upperarm01.L"]] * .92); return o; } },
   around: { shape: "wrap", far: true, at: (B, s, u, v, from, o, n, most = 9) => { const k = s > 0 ? 0 : 1, sh = B.P[B.a[k].ids[2]], el = B.elbow[k]; sub(d, el, sh); norm(d, d); spin(b, B.Q[5], X); spin(a, B.Q[5], Z); mul(b, b, s); addMul(b, b, a, -.25); square(n, b, d); lerp(o, sh, el, .28 + u * .2); addMul(o, o, n, B.radius[N["upperarm02.L"]]); // (An arm too short for that lies across the back as far as it goes.)
@@ -26,9 +29,9 @@ export const SPOTS = {
   arm: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, sh = B.P[B.a[k].ids[2]], el = B.elbow[k]; sub(d, el, sh); norm(d, d); spin(b, B.Q[5], X); mul(b, b, s * .8); sub(c, from, sh); norm(c, c); addMul(b, b, c, .75); square(n, b, d); lerp(o, sh, el, .55 + u * .3); return addMul(o, o, n, B.radius[N["upperarm02.L"]]); }, late: true },
   elbow: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, el = B.elbow[k], wr = B.wrist[k]; sub(d, wr, el); norm(d, d); spin(a, B.Q[5], Z); spin(b, B.Q[5], Y); addMul(b, a, b, .8); square(n, b, d); lerp(o, el, wr, .22 + u * .2); return addMul(o, o, n, B.radius[N["lowerarm01.L"]]); }, late: true },
   neck: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const t = across(B, from), th = (180 - t * 42 + v * 20) * RAD, g = B.girth.neck02, S = Math.sin(th), C = Math.cos(th); set(b, S, 0, C); spin(n, B.Q[7], b); set(a, g[2] * 1.08 * S, .012 + u * .03, (C > 0 ? g[0] : g[1] * 1.35) * C); spin(a, B.Q[7], a); return add(o, B.P[7], a); } },
-  cheek: { shape: "flat", reach: .92, lie: .75, at: (B, s, u, v, from, o, n) => inHead(B, s * .064, B.mouth.lips[1] + .022 + u * .02, B.mouth.lips[2] - .052 + v * .015, s * .9, -.12, .42, o, n), fingers: (B, s, o) => { set(o, s * .1, .62, -.78); spin(o, B.Q[9], norm(o, o)); } },
+  cheek: { shape: "cup", reach: .8, lie: .9, at: (B, s, u, v, from, o, n) => inHead(B, s * .068, B.mouth.lips[1] + .004 + u * .02, B.mouth.lips[2] + -.085 + v * .015, s * .97, -.16, .1, o, n), fingers: (B, s, o) => { set(o, s * .03, .7, -.7); spin(o, B.Q[9], norm(o, o)); } },
   chin: { shape: "hold", reach: 1.42, lie: .5, at: (B, s, u, v, from, o, n) => inHead(B, 0, B.mouth.chin[1] - .008, B.mouth.chin[2] - .012, 0, -1, .28, o, n), fingers: (B, s, o) => { set(o, 0, .25, -1); spin(o, B.Q[9], norm(o, o)); } },
-  hair: { shape: "flat", reach: .9, lie: .45, at: (B, s, u, v, from, o, n) => inHead(B, s * .083, .05 + u * .035, -.045 + v * .03, s * .95, .15, -.35, o, n), fingers: (B, s, o) => { set(o, 0, .35, -.93); spin(o, B.Q[9], norm(o, o)); } },
+  hair: { shape: "cup", reach: .9, lie: .45, at: (B, s, u, v, from, o, n) => inHead(B, s * .083, .05 + u * .035, -.045 + v * .03, s * .95, .15, -.35, o, n), fingers: (B, s, o) => { set(o, 0, .35, -.93); spin(o, B.Q[9], norm(o, o)); } },
   knee: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, l = B.l[k].ids; spin(a, B.Q[l[1]], Z); lerp(o, B.hipJ[k], B.knee[k], .87 + u * .07); put(n, a); return addMul(o, o, n, B.radius[l[2]] * 1.05); } },
   ownknee: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, l = B.l[k].ids; spin(a, B.Q[l[1]], Z); lerp(o, B.hipJ[k], B.knee[k], .72 + u * .2); put(n, a); return addMul(o, o, n, mix(B.radius[l[1]], B.radius[l[2]], .6) * 1.02); } },
   ownhip: { shape: "hold", lie: .7, at: (B, s, u, v, from, o, n) => onTrunk(B, 1.55 + u * .5, s * (82 + v * 20) * RAD, o, n), fingers: (B, s, o) => { set(o, -s * .15, -.5, .85); spin(o, B.Q[0], norm(o, o)); } },

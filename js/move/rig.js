@@ -21,13 +21,14 @@ const STEP = SHARE.map((v, i) => v - (SHARE[i - 1] || 0)), NSTEP = NSHARE.map((v
 
 // Fingers: [how far the knuckles bend, how far the next joint does, how straight the first finger stays, spread, the thumb], in degrees from a
 // hand held quite flat (the third 0..1; the thumb from how it hangs by itself).
-export const HANDS = { relaxed: [17, 21, .22, 1, 2], flat: [5, 6, .1, 3, -4], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [11, 13, .15, 4, 0], clasp: [27, 32, .1, 0, 10], laced: [44, 40, 0, 5, 8] };
+export const HANDS = { relaxed: [17, 21, .22, 1, 2], flat: [5, 6, .1, 3, -16], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [11, 13, .15, 4, 0], clasp: [27, 32, .1, 0, 10], laced: [44, 40, 0, 5, 8], cup: [12, 14, 0, 4, -54] };
 
 const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), qa = q4(), qb = q4(), qc = q4(), qd = q4(), qe = q4(), Y = v3(0, 1, 0), X = v3(1, 0, 0), Z = v3(0, 0, 1), DOWN = v3(0, -1, 0);
 
 // How far each finger joint is already bent in the model, so that a shape means the same on every hand.
 const bendsOf = (p, s, hand, palm) => { const out = new Float64Array(15), v = v3(); for (let f = 1; f <= 5; f += 1) { let was = 0; for (let j = 1; j <= 3; j += 1) { const r = p.rest[`finger${f}-${j}.${s}`], to = j < 3 ? p.rest[`finger${f}-${j + 1}.${s}`].head : r.tail; if (!to) continue; sub(v, to, r.head); const a = Math.atan2(dot(v, palm), dot(v, hand)); out[(f - 1) * 3 + j - 1] = f === 1 ? 0 : clamp(a - was, -.6, 1.2); was = a; } } return out; };
 // How a back and a neck really stand: the small of the back in, the shoulders a little forward, the neck coming up out of them; in degrees.
+export let THUMB = 1; export const setThumb = (v) => { THUMB = v; };
 const EASY = [-3, -5, -1, 5, 9].map((d) => d * RAD), NEASY = [13, 9, 4, 0].map((d) => d * RAD);
 
 export class Body {
@@ -116,8 +117,8 @@ export class Body {
       turn(qa, fore, ok); qmul(qa, qa, Q[f1]); qmul(Q[wr], qe, qa); turn(qa, fore, ok * .62); qmul(Q[f2], qa, Q[f1]); if (pass === 0) { spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); if (d < A.len * .995) { sub(a2, to, P[wr]); if (len(a2) < .03) add(a6, a6, a2); } }
     }
     spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); put(this.elbow[k], P[f1]); put(this.wrist[k], P[wr]); spin(this.palmN[k], Q[wr], A.palm); spin(this.palmD[k], Q[wr], A.hand); addMul(this.palmAt[k], P[wr], this.palmD[k], A.handLong * .78);
-    // (`shape`: five numbers in the row, in degrees.)
-    const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { turn(q, A.tcurl, x[f + 4] * RAD * (m === 0 ? .55 : 1)); continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? 1 : .62)) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * -spread * RAD * out); qmul(q, qa, q); } }
+    // (`shape`: five numbers in the row, in degrees. Bent well back, the thumb also comes in to lie along the hand.)
+    const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { const t = x[f + 4]; turn(q, A.tcurl, t * RAD * (m === 0 ? .55 : 1)); if (m === 0 && t < -20) { turn(qa, A.palm, (t + 20) * 1.6 * RAD * out * THUMB); qmul(q, qa, q); } continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? 1 : .62)) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * -spread * RAD * out); qmul(q, qa, q); } }
   }
 
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
