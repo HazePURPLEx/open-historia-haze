@@ -55,7 +55,10 @@
 // Playing.
 //   const clip = mover.compile(animation)       → { length, loop, starts: [when each pose begins], sample(t), poseAt(t), at(t) → { index, along } }
 //   clip.sample(t)              both people as they are at t seconds. Any t, in any order; past the end it goes round if it loops → SHOWN-like parts
-//   mover.blend(from, animation, seconds)       → a clip that flows out of a pose, or out of { clip, t }, into the animation
+//   mover.blend(from, animation, seconds)       → a clip that flows out of a pose, or out of { clip, t }, into the animation. Given an animation (not a
+//                               clip) it starts at once and works the new one out a few milliseconds a picture while they carry on
+//   mover.play(animation)       the same without anything before it. mover.warm(ms) → true when done: call it a few times while something loads,
+//                               as code is slow the first time it runs
 //   mover.toPoses(animation, i) → a new animation in which what pose i goes on doing (a dance, a talk) has become ordinary poses, one a beat
 //   mover.pace(from, to) → seconds it would take, unhurried, to get from one pose to another: a good `time` until he changes it himself
 //   mover.start(key, { place }) → a starting animation for the two as they are and the furniture as it stands
