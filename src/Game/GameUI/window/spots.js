@@ -22,9 +22,9 @@ const FINDS = {
     const country = clean(link.country) || inPowerWhere(link.name), inPower = country && (theOne(castOf(country, date), link) || (clean(link.country) ? null : inPowerNamed(link.name)));
     return inPower ? { screen: "power", place: country, tab: "politicians", person: inPower.id } : null;
   },
-  // A company he runs himself, and one of the group's.
+  // A company he runs himself, and one of the group's (`of` "company": his company, where what it sells may have the same name).
   company: (world, link) => {
-    const sold = theOne(world?.ventures?.ventures, link), firm = !sold && theOne(world?.character?.businesses, link);
+    const sold = link.of !== "company" && theOne(world?.ventures?.ventures, link), firm = !sold && theOne(world?.character?.businesses, link);
     return sold ? { screen: "business", tab: "corporation", one: ventureKey(sold.id) } : firm ? { screen: "business", tab: "corporation", one: companyKey(firm.name) } : null;
   },
   // A province by its id ("France|Corsica"), or by its name in a country it was made in; a country by its name, or the one it has now, while it

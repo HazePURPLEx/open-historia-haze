@@ -55,7 +55,7 @@ test("starting a business, and what a company is doing, needs and is run by", as
     return 410;
   };
   const report = render({ cashDeltaOf });
-  for (const value of ["2016-01-08", "2016-01-15", "7 days", "Operating result", ">210<", "Result per day",
+  for (const value of ["8 Jan 2016", "15 Jan 2016", "7 days", "Operating result", ">210<", "Result per day",
     ">30<", "Change per day", ">0<", "Cash movement", ">410<", "Management decisions", "Lou", "Cover current demand"]) {
     assert.ok(report.includes(value), value);
   }

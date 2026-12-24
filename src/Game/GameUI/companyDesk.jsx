@@ -15,7 +15,7 @@ import { aisOf } from "../../runtime/ais.js";
 import { howLong } from "../../runtime/firmSays.js";
 import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
-import { card, field as kitField, pill as kitPill, soft } from "./window/kit.js";
+import { card, dayOf, field as kitField, pill as kitPill, soft } from "./window/kit.js";
 
 const selectWorld = (world) => world ?? null;
 const field = { ...kitField, width: "auto", minWidth: 0 };
@@ -24,14 +24,16 @@ const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.4
 const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };
 const ROLE_LABEL = { seat: "a seat on its board", influence: "a seat and a say in its dividend", control: "control" };
 
-export const useDesk = (game) => {
+// `begin`: what is told when he does something, so that what the screen said last goes.
+export const useDesk = (game, { begin = null } = {}) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const clear = () => { setError(""); setMessage(""); };
   const write = async (change, what = "Business desk") => {
+    begin?.();
     setBusy(true);
-    setError("");
-    setMessage("");
+    clear();
     try {
       assertNoTurnRunning();
       let text = "";
@@ -49,7 +51,7 @@ export const useDesk = (game) => {
       setBusy(false);
     }
   };
-  return { busy, error, message, write };
+  return { busy, error, message, write, clear };
 };
 
 // To two figures: nobody plans to the last pound.
@@ -145,7 +147,7 @@ export const CompanyPeriod = ({ summary, fmt }) => {
   return (
     <>
       <div style={{ marginBottom: "0.55rem" }}>
-        <div style={{ ...soft, marginBottom: "0.4rem" }}>{period.days !== null ? `${period.from} → ${period.to} · ${period.days} ${period.days === 1 ? "day" : "days"}` : "Dates unavailable"}</div>
+        <div style={{ ...soft, marginBottom: "0.4rem" }}>{period.days !== null ? `${dayOf(period.from)} → ${dayOf(period.to)} · ${period.days} ${period.days === 1 ? "day" : "days"}` : "Dates unavailable"}</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))", gap: "0.55rem" }}>
           <div><div style={soft}>Operating result</div><strong style={{ color: tone }}>{formatResult(period.operatingResult)}</strong></div>
           <div><div style={soft}>Result per day</div><strong>{formatResult(period.days && period.operatingResult !== null ? period.operatingResult / period.days : null)}</strong></div>
@@ -155,17 +157,17 @@ export const CompanyPeriod = ({ summary, fmt }) => {
       </div>
       {summary.policy.review?.actions?.length > 0 && (
         <details style={{ margin: "0.5rem 0", fontSize: "0.95rem" }}>
-          <summary style={{ cursor: "pointer", color: "#bae6fd" }}>Management decisions · {summary.policy.review.to}</summary>
+          <summary style={{ cursor: "pointer", color: "#bae6fd" }}>Management decisions · {dayOf(summary.policy.review.to)}</summary>
           <div style={{ ...soft, marginTop: "0.3rem" }}>Amounts are budget estimates. Posted payments appear in the accounts.</div>
           {summary.policy.review.actions.map(action => (
             <div key={action.id} style={{ borderTop: "1px solid rgba(244,241,234,0.1)", padding: "0.4rem 0", overflowWrap: "anywhere" }}>
               <strong data-no-translate>{action.who} · {action.what}</strong>
-              <div style={soft}>{action.date} · {fmt(action.cost)} · {action.reason}</div>
+              <div style={soft}>{dayOf(action.date)} · {fmt(action.cost)} · {action.reason}</div>
             </div>
           ))}
         </details>
       )}
-      {summary.summary?.text ? <div data-no-translate style={{ ...soft, marginTop: "0.3rem" }}>{`${summary.summary.from} to ${summary.summary.to}: ${summary.summary.text}`}</div> : null}
+      {summary.summary?.text ? <div data-no-translate style={{ ...soft, marginTop: "0.3rem" }}>{`${dayOf(summary.summary.from)} to ${dayOf(summary.summary.to)}: ${summary.summary.text}`}</div> : null}
     </>
   );
 };
@@ -344,8 +346,7 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
             <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
               <strong data-no-translate style={{ fontSize: "0.96rem" }}>{row.name}</strong>
               <span data-no-translate style={soft}>{`${row.ticker} · ${row.location || "UK"}`}</span>
-              <span style={{ flex: 1 }} />
-              <span style={{ fontWeight: 700, fontSize: "0.96rem" }}>{fmt(quote.price / 100)}</span>
+              <span style={{ fontWeight: 700, fontSize: "0.96rem", marginLeft: "auto" }}>{fmt(quote.price / 100)}</span>
             </div>
             {quote.drivers.length ? <div data-no-translate style={soft}>{quote.drivers.map((driver) => `${driver.label} (${driver.effect > 0 ? "+" : ""}${driver.effect}%)`).join("; ")}</div> : null}
             {quote.held ? <div style={soft}>{`You hold ${quote.held.toLocaleString("en-GB")}: ${Math.round(stakeOf(enterpriseOf(preview), row.id) * 1000) / 10}% of it${boardRoleOf(stakeOf(enterpriseOf(preview), row.id)) ? `, with ${ROLE_LABEL[boardRoleOf(stakeOf(enterpriseOf(preview), row.id))]}` : ""}.`}</div> : null}
@@ -359,7 +360,7 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
             ) : null}
             {!locked && quote.tradable ? (
               <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
-                <input aria-label={`Shares of ${row.name}`} type="number" min="1" value={units[row.id] || ""} onChange={(event) => { const value = event.target.value; setUnits((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 100 }} />
+                <input aria-label={`Shares of ${row.name}`} type="number" min="1" placeholder="Shares" value={units[row.id] || ""} onChange={(event) => { const value = event.target.value; setUnits((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 100 }} />
                 <button type="button" disabled={desk.busy} style={button} onClick={() => trade(row.id, "buy")}>Buy</button>
                 {quote.held ? <button type="button" disabled={desk.busy} style={button} onClick={() => trade(row.id, "sell")}>Sell</button> : null}
               </div>

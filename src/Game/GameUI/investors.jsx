@@ -13,7 +13,7 @@ import { askMore, companiesOf, FLOAT_FROM, FLOAT_SOLD, floatCompany, normalizeIn
 import { holderFirmOf } from "../../runtime/character.js";
 import { EARNING_STAGES, normalizeVentures, ventureWorth } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
-import { card, field as kitField, pill, soft } from "./window/kit.js";
+import { card, dayOf, field as kitField, pill, soft } from "./window/kit.js";
 import { Link } from "./window/Link.jsx";
 
 const selectKept = (world) => JSON.stringify({ offers: world?.deals?.offers || [], floats: world?.deals?.floats || [], seeking: world?.deals?.seeking || [], gifts: world?.deals?.gifts || [] });
@@ -66,7 +66,7 @@ const OfferCard = ({ offer, company, companies, holder, gifts, offers, busy, loc
     <div style={card} data-oh-offer="">
       <div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{offer.who}</div>
       <div style={{ fontSize: "0.84rem", margin: "0.15rem 0" }}><b data-no-translate style={{ color: "#86efac" }}>{fmt(offer.money)}</b> <span>{whole ? "to buy" : `for ${offer.percent}% of`}</span> <Link to={{ kind: "company", name: offer.what }}>{offer.what}</Link>{whole ? <span>, all of it</span> : null}</div>
-      <div style={soft}>{!whole && company ? `At that price ${company.name} is worth ${fmt((offer.money / offer.percent) * 100)}. ` : whole ? "Its users and income go with it. " : ""}{offer.until ? `Open until ${offer.until}.` : ""}{offer.final ? " That's their last word." : ""}</div>
+      <div style={soft}>{!whole && company ? `At that price ${company.name} is worth ${fmt((offer.money / offer.percent) * 100)}. ` : whole ? "Its users and income go with it. " : ""}{offer.until ? `Open until ${dayOf(offer.until)}.` : ""}{offer.final ? " That's their last word." : ""}</div>
       {!locked && doing === "" && (
         <div style={{ ...row, marginTop: "0.5rem" }}>
           <button type="button" style={pill(true)} onClick={() => setDoing("take")}>{whole ? "Sell it" : "Take the money"}</button>
@@ -128,7 +128,7 @@ const CompanyCard = ({ company, holder, free, float, seeking, busy, locked, fmt,
       {float && (<>
         <div style={{ fontSize: "1.08rem", fontWeight: 800, marginTop: "0.3rem" }}><span data-no-translate>{fmt(float.price, { pence: true })}</span> <span style={soft}>a share</span>{moved ? <span data-no-translate style={{ color: moved > 0 ? "#4ade80" : "#f28b82", fontSize: "0.95rem" }}>{` ${moved > 0 ? "▲" : "▼"} ${Math.abs(moved)}%`}</span> : null}</div>
         <PriceLine history={float.history} />
-        <div style={soft}>{`On the stock market since ${float.since}. The price moves every time skip, with its profits, its news and the mood of the market.`}</div>
+        <div style={soft}>{`On the stock market since ${dayOf(float.since)}. The price moves every time skip, with its profits, its news and the mood of the market.`}</div>
       </>)}
       {!locked && doing === "" && (
         <div style={{ ...row, marginTop: "0.5rem" }}>

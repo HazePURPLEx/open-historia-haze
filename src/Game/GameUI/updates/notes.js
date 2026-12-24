@@ -99,6 +99,7 @@ const NEW_UPDATES = [
         "You and Business take the place of Character: who you are and what you have in one, your companies and your money in the other.",
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
         "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
+        "Give a company a new name and it keeps what it owns, its deals, its shares and its Rostra account.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],
     }],

@@ -5,6 +5,7 @@ import { normalizeCharacter } from "../../../runtime/character.js";
 import { companySummary } from "../../../runtime/companyDesk.js";
 import { companyTree, shareholdersOf } from "../../../runtime/corporation.js";
 import { normalizeDeals } from "../../../runtime/deals.js";
+import { firmAsks } from "../../../runtime/enterprise.js";
 import { businessesOf } from "../../../runtime/phoneLife.js";
 import { DIRECTOR_ROLES, VENTURE_KINDS, directorRoleOf, normalizeVentures, ownerOf, payerOf, venturesOwners } from "../../../runtime/ventures.js";
 import { companyKey, ventureKey } from "./keys.js";
@@ -17,23 +18,24 @@ const STAGE_COLOUR = { idea: "#94a3b8", building: "#fbbf24", launched: "#38bdf8"
 export const STAGE_SAID = { idea: "An idea", building: "Being built", launched: "Out", growing: "Growing", big: "Big", fading: "Fading", closed: "Closed" };
 
 // What one of his companies waits for his word on.
-const asksOf = (world, player, business) => (business.account && !GONE.includes(business.status) ? (companySummary(world, player, business.name)?.decisions || []).filter((one) => one.status === "approval").map((one) => one.text) : []);
+const asksOf = (world, player, business) => [firmAsks(world, business?.id)].filter(Boolean).concat(business.account && !GONE.includes(business.status) ? (companySummary(world, player, business.name)?.decisions || []).filter((one) => one.status === "approval").map((one) => one.text) : []);
 
-// [{ key, kind: "company"|"venture", name, what, colour, under, year, month, worth, stake, staff, needs, gone }]: a company before those under it.
+// [{ key, kind: "company"|"venture", name, what, colour, under, year, month, worth, stake, staff, needs, short, gone }]: a company before those under it (`short`: which of its needs is that it lacks staff).
 export const holdingsOf = (world, player = "") => {
   const sheet = normalizeCharacter(world?.character), tree = companyTree(world, player), owners = venturesOwners(world, player);
   const running = new Map(businessesOf(world, player).map((row) => [row.venture.id, row]));
   const rows = [];
   const add = (row) => {
     const business = sheet.businesses.find((one) => same(one.name, row.name));
-    rows.push({ key: companyKey(row.name), kind: "company", name: row.name, what: row.kind || "", colour: COMPANY_COLOUR, under: row.parent || "", stake: row.stake, worth: row.value, year: row.year, staff: row.staff, business, row, needs: business ? asksOf(world, player, business) : [], gone: false });
+    rows.push({ key: companyKey(row.name), kind: "company", name: row.name, what: row.kind || "", colour: COMPANY_COLOUR, under: row.parent || "", stake: row.stake, worth: row.value, year: row.year, staff: row.staff, business, row, needs: business ? asksOf(world, player, business) : [], asks: firmAsks(world, business?.id), gone: false });
     row.children.forEach(add);
   };
   tree.roots.forEach(add);
-  for (const business of sheet.businesses) if (!rows.some((row) => same(row.name, business.name))) rows.push({ key: companyKey(business.name), kind: "company", name: business.name, what: business.kind || "", colour: GONE.includes(business.status) ? STAGE_COLOUR.closed : COMPANY_COLOUR, under: "", stake: business.stake, worth: business.value, year: business.income || 0, staff: 0, business, row: null, needs: [], gone: GONE.includes(business.status) });
+  // (Every one there is: two of one name, from a save where that could be kept, each have their own.)
+  for (const business of sheet.businesses) if (!rows.some((row) => row.business === business)) rows.push({ key: rows.some((row) => row.key === companyKey(business.name)) ? companyKey(`${business.name}#${business.id}`) : companyKey(business.name), kind: "company", name: business.name, what: business.kind || "", colour: GONE.includes(business.status) ? STAGE_COLOUR.closed : COMPANY_COLOUR, under: "", stake: business.stake, worth: business.value, year: business.income || 0, staff: 0, business, row: null, needs: [], gone: GONE.includes(business.status) });
   for (const venture of normalizeVentures(world?.ventures).ventures) {
     const now = running.get(venture.id), payer = payerOf(venture, owners);
-    rows.push({ key: ventureKey(venture.id), kind: "venture", name: venture.name, what: [VENTURE_KINDS[venture.kind]?.label, venture.platform].filter(Boolean).join(" · "), colour: STAGE_COLOUR[venture.stage] || COMPANY_COLOUR, under: payer.company || (ownerOf(venture, owners) === "him" ? "" : venture.owner), month: now ? now.month : 0, people: venture.audience, unit: now?.unit || "", stage: venture.stage, venture, needs: now ? now.alerts : [], gone: venture.stage === "closed" });
+    rows.push({ key: ventureKey(venture.id), kind: "venture", name: venture.name, what: [VENTURE_KINDS[venture.kind]?.label, venture.platform].filter(Boolean).join(" · "), colour: STAGE_COLOUR[venture.stage] || COMPANY_COLOUR, under: payer.company || (ownerOf(venture, owners) === "him" ? "" : venture.owner), month: now ? now.month : 0, people: venture.audience, unit: now?.unit || "", stage: venture.stage, venture, needs: now ? now.alerts : [], short: now?.short || "", gone: venture.stage === "closed" });
   }
   return rows;
 };
@@ -43,7 +45,7 @@ export const holdingOf = (rows, key) => rows.find((row) => row.key === key) || r
 // What its page leads to: [{ label, text, to, rest }], `to` a link (window/spots.js). `place`: where a property of his is based.
 export const leadsFrom = (world, one, rows, { player = "", manager = "" } = {}) => {
   const out = [], add = (label, text, to, rest = "") => { if (text && !out.some((row) => row.label === label && row.text === text)) out.push({ label, text, to, rest }); };
-  const company = (name) => ({ kind: "company", name }), venture = (row) => ({ kind: "company", id: row.venture.id, name: row.name }), person = (name) => ({ kind: "person", name });
+  const company = (name) => ({ kind: "company", of: "company", name }), venture = (row) => ({ kind: "company", id: row.venture.id, name: row.name }), person = (name) => ({ kind: "person", name });
   if (one.kind === "company") {
     const { business } = one, directors = business?.directors || [];
     const runs = business?.account ? companySummary(world, player, one.name)?.manager : null;

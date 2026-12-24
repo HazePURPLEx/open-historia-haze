@@ -16,7 +16,7 @@ import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "../../
 import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
-import { action, card, field, pill, soft } from "./window/kit.js";
+import { action, card, dayOf, field, pill, soft } from "./window/kit.js";
 import { Link } from "./window/Link.jsx";
 
 const selectDeals = (world) => world?.deals ?? null;
@@ -195,7 +195,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
       {(deal.about || deal.venture) && <div data-no-translate style={soft}>{deal.about}{deal.about && deal.venture ? " · " : ""}{deal.venture && <Link to={{ kind: "company", name: deal.venture }}>{deal.venture}</Link>}</div>}
       {deal.state && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}><b>{deal.state.does === "loan" ? "A loan to a government" : "For a government"}</b>: <span data-no-translate>{deal.state.country}</span>. <span>{deal.state.does === "loan" ? "" : FOR[deal.state.does]}</span>{deal.state.does === "loan" ? "" : ". "}<span>{SIZE_SAID[deal.state.size]}</span>.{open || deal.status === "accepted" ? <> <span>{deal.state.does === "loan" ? "They're better off for it, and while they owe you, they listen." : "They're better off for it, and they need you, for as long as it runs."}</span></> : null}</div>}
       {deal.next && open && (
-        <div style={{ fontSize: "0.92rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[deal.next.date, deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
+        <div style={{ fontSize: "0.92rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[dayOf(deal.next.date), deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
       )}
       <div style={{ marginTop: "0.4rem" }}>
         {open && <div style={{ ...soft, display: "grid", gap: "0.6rem", gridTemplateColumns: "minmax(64px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr)", paddingBottom: "0.2rem" }}><span /><b>You want</b><b>They want</b></div>}
@@ -203,7 +203,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
         {open && (his || theirs) && <Row point={(his || theirs).out ? "You pay" : "You get"} his={<Money offer={his} fmt={fmt} />} theirs={<Money offer={theirs} fmt={fmt} />} apart={Boolean(his && theirs && ["once", "amount", "rate"].some((key) => his[key] !== theirs[key]))} />}
         {!open && deal.pay && <Row agreed point={deal.pay.out ? "You pay" : "You get"} his={<Money offer={deal.pay} fmt={fmt} />} />}
       </div>
-      {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : account ? <>Paid by the game every time skip, into <span data-no-translate>{account}</span>.</> : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${deal.ends}.` : ""}</div>}
+      {deal.status === "accepted" && <div style={soft}>{deal.pay ? (deal.pay.out ? "Paid by the game every time skip." : account ? <>Paid by the game every time skip, into <span data-no-translate>{account}</span>.</> : "Paid to you by the game every time skip.") : "Nobody pays anybody in it."}{deal.earned ? ` ${fmt(deal.earned, { signed: true })} so far.` : ""}{deal.ends ? ` Until ${dayOf(deal.ends)}.` : ""}</div>}
       {deal.shows && deal.venture && ["talking", "accepted"].includes(deal.status) && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}>{open ? `They'd show ${deal.venture} to their customers: about ${count(brings)} more people a month, once it's signed and out.` : `They show ${deal.venture} to their customers: about ${count(brings)} more people a month.`}{deal.brought > 0 ? ` ${count(deal.brought)} so far.` : ""}</div>}
       {waiting && <div style={{ ...soft, color: APART }}>{`Each one counts once ${deal.venture} is out. It isn't launched yet.`}</div>}
       {deal.notes && <div data-no-translate style={soft}>{deal.notes}</div>}

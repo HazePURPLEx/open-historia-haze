@@ -188,7 +188,8 @@ export const businessesOf = (world, player = "") => {
     if (venture.last?.short > 0) alerts.push("It couldn't pay all its bills last time.");
     const holds = payer.company ? character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 : payer.identity ? null : fortuneOf(world, player);
     if (growing && month < 0) alerts.push(firmSays(venture, { owners, routines, held: holds })?.says || "It's losing money.");
-    if (needed > 0 && staffCover(venture, boost) < 1) alerts.push(`Short of staff: it has ${Number(venture.staff) || 0} and needs ${needed}.`);
+    const short = needed > 0 && staffCover(venture, boost) < 1 ? `Short of staff: it has ${Number(venture.staff) || 0} and needs ${needed}.` : "";
+    if (short) alerts.push(short);
     if (growing && venture.quality < 40) alerts.push("Its quality is low, so people are leaving.");
     if ((isPlace(venture) || isClientWork(venture)) && priceOver(venture) > 1.05) alerts.push("It charges more than people think it's worth.");
     if ((isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95) alerts.push(isPlace(venture) ? "It's full. A new location would let it grow." : "It's full. More staff would let it take on clients.");
@@ -196,7 +197,7 @@ export const businessesOf = (world, player = "") => {
     if (Number.isFinite(held) && held > 0 && venture.last?.lost > 0) alerts.push("It turned orders away last time.");
     if (growing && grows < 0) alerts.push("It's shrinking.");
     return {
-      venture, people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts,
+      venture, people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
       account: payer.company ? { name: payer.company, bank: character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 } : null,
     };
   }).sort((a, b) => b.month - a.month);
