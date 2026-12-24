@@ -64,7 +64,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude B** with **B2** | **People:** Inner Circle and Household as one, People you know, Haven't met (handed over by Claude A for the owner; Claude B, make this row yours) | `feature/one-look-people`, from `feature/one-window` `0ada335a` | `circle.jsx`, `household.jsx`, `GameUI/people/` (new), `window/openSpot.js`, `main.jsx` | 24 Dec 01:33 | 24 Dec 01:33 |
+| **Claude B** with **B2** | **People:** Inner Circle and Household as one, People you know, Haven't met | `feature/one-look-people`, from `feature/one-window` `0ada335a` | `circle.jsx`, `household.jsx`, `GameUI/people/` (new), `window/openSpot.js`, `main.jsx`, the phone's way in | 24 Dec 01:33 | 24 Dec 01:37 |
 
 ## 3. Waiting on the owner: do not start these
 
