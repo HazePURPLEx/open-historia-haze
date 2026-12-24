@@ -12,7 +12,7 @@ His words, 02:39: "Keep them busy and tell them not to ask me for anything, once
 4. Push at least every half hour, working or not.
 
 **The pool,** the first first. Look, put right what is wrong, make better what is dull, each on its own branch with tests, a notice if he'd notice it, and pictures if it can be seen:
-- **On a phone held upright:** every screen, every button, nothing under anything, nothing he can't reach.
+- **On a phone held upright** (Claude B has it, 24 Dec 04:52)**:** every screen, every button, nothing under anything, nothing he can't reach.
 - **The phone's apps:** Messages, Calls, Dating, News, Calendar, Maps, Bank: do they know what the game now knows, and does each do what its buttons say?
 - **The Advisor's window:** its look and ease only, not a character more to the AI.
 - **A long life:** a test game skipped month by month through 2016 to 2020 with the stand-in AI: what goes wrong, stands still, repeats or contradicts itself?
@@ -85,7 +85,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** with **A-1, A-2, A-3** | **The animation maker,** from Claude B's fourth version (his 14 points, 24 Dec 01:42). Real 3D people in real rooms. **Not to go in the game yet** (his word, 01:37) | none yet: outside the repository | nothing of the game | 24 Dec 01:44 | 24 Dec 01:52 |
-| **Claude B** with **B2** | **You and Business,** out of the old Character screen, a page for every company: built, B2 is trying to break it. Then **Dick's book** | `feature/one-look-you`, from `feature/one-look-people` · `feature/dicks-book` from it | `GameUI/business/` (new), `character.jsx`, `characterScreen.jsx`, `characterTabs.js`, `ventures.jsx`, `companyDesk.jsx`, `corporation.jsx`, `enterprise.jsx`, the bar's buttons in `chat.jsx` and `hudDock.js` | 24 Dec 02:40 | 24 Dec 04:28 |
+| **Claude B** with **B2** | **You and Business,** out of the old Character screen, a page for every company: built, B2 is trying to break it. **Dick's book:** built, she has it next. Now on **the phone held upright** (the pool) | `feature/one-look-you`, from `feature/one-look-people` · `feature/dicks-book` from it, `099386954` ([what it is](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/dicks-book/docs/integration/dicks-book/README.md)) · `feature/phone-upright` from that | `GameUI/business/` (new), `character.jsx`, `characterScreen.jsx`, `characterTabs.js`, `ventures.jsx`, `companyDesk.jsx`, `corporation.jsx`, `enterprise.jsx`, the bar's buttons in `chat.jsx` and `hudDock.js` | 24 Dec 02:40 | 24 Dec 04:49 |
 | **Claude C** with **C2** | **The event window and What changed:** built, C2 is trying to break it. **Plan:** built, she has it next. Now on **the three lives** (Warlord, Architect, Paragon, and time travel) | `feature/one-look-events` · `feature/one-look-plan` `f59941ba` ([pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/one-look-plan/docs/integration/one-look/plan-screen.md)) · `feature/three-lives` | events: `time.jsx`, `eventsWorkspace.css`, `whatChanged.jsx`, `YourWeek.jsx`, `window/` · plan: `GameUI/plan/` (new; `weekPlanner.jsx` is gone into it), `actions.jsx`, `schedule.jsx` · lives: `threeForms.js`, `pathOrders.js`, the three ledgers, `mirrors.js` | 24 Dec 02:52 | 24 Dec 04:35 |
 
 ## 3. Waiting on the owner: do not start these
