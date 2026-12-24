@@ -40,3 +40,20 @@ test("one thing about his size a beat, fitting what they do, never the same twic
   assert.equal(new Set(IMPACTS.map((impact) => impact.id)).size, IMPACTS.length);
   assert.ok(SIZE_MOVES.length >= 6);
 });
+
+test("what applies about his size is said for every partner, her limits and wishes first (B-63, 2026-12-23)", () => {
+  const world = { circle: { people: [{ id: "p", name: "Daisy Holt", status: "active" }] } };
+  const scene = { id: "n", with: ["Daisy Holt"], beats: [{ text: "x", acts: ["Cowgirl"] }, { text: "x", acts: ["Cowgirl"] }] };
+  for (const [ease, extra] of [[5, {}], [30, {}], [60, { likes: "being teased" }], [60, { limits: "being watched" }], [90, {}]]) {
+    const house = home(ease, extra), shown = [0, 1, 2].map((n) => impactOf({ ...scene, id: `n${n}` }, house, { asked: "Cowgirl" })).filter(Boolean);
+    assert.ok(shown.length >= 2, "two beats in three");
+    for (const impact of shown) {
+      const said = sizeText(scene, house, impact, world), full = IMPACTS.find((entry) => entry.id === impact.id);
+      assert.ok(said.includes(impact.line));
+      assert.ok(ease >= (full.from ?? 0) && ease <= (full.to ?? 100), "one that fits how used to him she is");
+      if (extra.limits) assert.ok(said.indexOf("Respect boundaries – being watched") >= 0 && said.indexOf("being watched") < said.indexOf(impact.line));
+    }
+  }
+  const paused = { ...home(60), personal: [{ id: "p", name: "Daisy Holt", paused: true }] };
+  assert.ok(!sizeText(scene, paused, { id: "full", line: "IMPACT" }, world).includes("IMPACT"));
+});

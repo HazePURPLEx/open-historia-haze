@@ -2,12 +2,12 @@
 // The sums of src/runtime/sceneNight.js, played by different players with different women, no AI and no screen: how long he
 // lasts, how often each of them finishes, and what the other bars come to. What the numbers were tuned by.
 //
-//   node scripts/night-play.mjs [nights each, 60 by default] [presses a night, 30 by default] [--md]
+//   node scripts/night-play.mjs [nights each, 60 by default] [presses a night, 30 by default]
 //
 // Every choice a player makes comes from his own seed, so two runs come to the same.
 import { nightAhead, nightEnds, nightOf, withNight } from "../src/runtime/sceneNight.js";
 import { lovedCloseness, lovedPace, secretSpotOf } from "../src/runtime/herSpot.js";
-import { barsAhead as oldAhead, withBarsPushed as oldPushed } from "./night-play-before.mjs";
+import { barsAhead as oldAhead, barsText as oldText, withBarsPushed as oldPushed } from "./night-play-before.mjs";
 
 const EACH = Number(process.argv[2]) || 60, PRESSES = Number(process.argv[3]) || 30, DAY = "2016-01-10";
 const POSITIONS = [["Missionary"], ["Legs Over Shoulders"], ["Doggy"], ["Prone Bone"], ["Cowgirl"], ["Reverse Cowgirl"], ["Spooning"], ["Standing/Against the Wall"], ["Lotus"], ["Edge of the Bed"]].map(([name]) => ({ name, label: "Sex" }));
@@ -106,3 +106,19 @@ const timing = WHO.map(([label, about]) => {
   return [label, ...line];
 });
 console.log(`\nWhen each first finishes, the same fourteen moves with each (as every scene opened then, and at Steady and Close now)\n\n${table(["Her", "Before: him", "Before: her", "Before: within a press", "Now: him", "Now: her", "Now: within a press"], timing)}`);
+
+// What a beat is told of the bars, in characters, as it was and as it is: the same nights, both ways.
+const measured = RUNS.filter(([, player]) => player !== "each in turn").map(([label, player, about]) => {
+  const before = [], now = [];
+  for (let n = 0; n < Math.min(EACH, 20); n += 1) {
+    const world = worldOf(n, about), roll = rollsOf(n + 1), her = world.names[0];
+    let scene = { id: `n${n}`, with: world.names, started: DAY, closeness: "close", pace: "steady", beats: [{ asked: "Begin the scene", text: "x", him: 5, depth: 0, women: [{ name: her, pct: 10 }], turn: { kind: "begin", sexual: true } }] };
+    for (let at = 0; at < 14; at += 1) {
+      const turn = { kind: "move", response: "welcomes", sexual: true }, ahead = nightAhead(world, scene, { asked: "Go on", how: PLAYERS[player](nightOf(world, scene), roll, at, her, world.names), turn });
+      before.push(oldText(oldAhead(scene, world.household, world.character, { asked: "Go on" })).length); now.push(ahead.line.length);
+      scene = { ...scene, beats: [...scene.beats, withNight({ asked: "Go on", text: "x", turn, women: [{ name: her }], acts: [], came: [] }, ahead, { world, scene })] };
+    }
+  }
+  return [label, said(mean(before), 0), Math.max(...before), said(mean(now), 0), Math.max(...now)];
+});
+console.log(`\nThe line to the AI about the bars, in characters\n\n${table(["Who", "Before", "Longest", "Now", "Longest"], measured)}`);
