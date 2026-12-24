@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The scene maker's Extras and Body parts (SceneMaker/js/parts).
+  {
+    id: "2026-12-parts-anywhere",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Body parts go anywhere",
+      items: [
+        "Horns, spikes, tentacles, arms and the rest can be put anywhere on anybody in the scene maker. Press the spot and it goes there.",
+        "Five new places to pick from: chest, belly, hips, thighs and knees.",
+        "Parts can go on an arm or leg you've added: a horn on a third arm, or a hand on it.",
+        "Tentacles and listening ears wind together with the other person's from anywhere except between the legs. There, they still move.",
+        "In Hug, Dance and Kiss their hands rest on each other properly.",
+      ],
+    }],
+  },
   // runtime/generationLimits.js: the scenario designer's Rules & AI page, and a game's Edit.
   {
     id: "2026-12-your-lists",
