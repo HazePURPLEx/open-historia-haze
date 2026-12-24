@@ -109,6 +109,23 @@ riskOf(world, name, date, fill) => { pct, why }           // the same sum expect
 
 **Her attraction to him** moves after a night by what happened, half a point at most, shown.
 
+## From his plan, gone over line by line (24 Dec 20:15; these were missing above)
+
+- **A 10/10:** his bar jumps the moment they are together: it starts that round at 5, at 15 for 9 or more, at 25 for 10. After Virgin Phase half of that.
+- **The first time he lasts with a 10/10** (five presses or more in a first round) is a moment the game marks and she remembers. In his first stage, finishing early is told in her own way, kind, flattered or teasing: part of the story, never a failure.
+- **Older women** lead more (her turn comes oftener), and a night with one counts as two towards his next stage. Older: ten years or more older than he is by their recorded births; no births recorded, the band "mature".
+- **Ready again:** his score for her 9 or more, he is sensitive for one beat and not two. Her attraction to him sets how often she makes the first move and how soon she is ready again, as `sceneDrive.js` has it.
+- **Piercings she has** (his ledger, status done; by the kind's exact words in the ledger): the tongue quickens his bar by 1.2 where her mouth is on him; nipples and clit hood hers by 1.15 in the positions where `sceneLedger.js` already has them felt. Said in the line.
+- **Things he gave her:** the first time out tension +.12, after that +.05; and her bar +10 at once. (We have no way of telling lace from a toy without reading words, so they do the same.)
+- **How full he is when he lets go** is told to the AI in one word (light, usual, a lot, more than usual), so the writing matches the bar.
+- **A shower together:** a choice after a finish. It clears the tags and her being sensitive; the bars stay as they are.
+- **Both scores are shown side by side:** his for her and hers for him.
+- **The voices** say what is on the screen, argue with each other, and hint at what she loves when it isn't found yet; a taken woman's compares him with her partner. All in the two short lines of the same answer.
+- **Boyfriend, engaged, married:** `partnerRole` is free text, so it isn't read for this. The lover's record gets a small field of its own (`tie`: dating, engaged, married), filed with it from now on and his to change on her page; empty counts as dating.
+- **His own words on the way:** the bar for his load and hers show as in the picture he approved; no hearts beating, no waves, no sparks, no drips, no outline of a body (he turned each of them down).
+
+Standing rules of his that hold here too: nothing he didn't ask for; no rule or limit added without telling him; what he writes in the box happens as written, unless she says no; the game doesn't judge what he wants by the words in it (B-42: buttons send exact commands, the answer says what happened); English only; the game's presets stay his to see and change in the Bedroom.
+
 ## Who has which files
 
 | | | |
@@ -118,8 +135,12 @@ riskOf(world, name, date, fill) => { pct, why }           // the same sum expect
 | **3 Screen** | `night/screen` | `GameUI/scene*.jsx`, new `GameUI/night/*`, `smallScenes.js`, catalog strings for them, the update notice, START-HERE |
 | **4 The rest of the game** | `night/links` | every other place that reads a night (People, her page, log, bests, phone, affairs, calendar, skips, Advisor card, Undo, exports), and playing whole nights in the real game |
 
-Another's file: don't touch it, tell them (SendMessage) or Claude A in two lines. Claude A joins the branches into `night/all`.
+Another's file: don't touch it; write what you need from them at the end of this file under "Asked for", and tell Claude A in your hand-back. Claude A joins the branches into `night/all`.
 
 ## Picked
 
 (add here: what wasn't settled, and what was chosen)
+
+## Asked for
+
+(what one agent needs from another: who asks, whom, what)
