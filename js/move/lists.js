@@ -32,7 +32,7 @@ export const LINKS = [
   { key: "brows", label: "Forehead to forehead", group: "Heads" }, { key: "cheeks", label: "Cheek to cheek", group: "Heads" },
   { key: "headshoulder", label: "Head on the shoulder", group: "Heads", sides: true }, { key: "headchest", label: "Head on his chest", group: "Heads", only: "him" },
   { key: "chests", label: "Chest to chest", group: "Bodies" }, { key: "side", label: "Side by side, touching", group: "Bodies", sides: true }, { key: "leanback", label: "Lean back against the other", group: "Bodies" },
-  { key: "legs", label: "Legs between legs", group: "Bodies" }, { key: "lap", label: "Sit across the other's lap", group: "Bodies", sides: true },
+  { key: "legs", label: "Legs between legs", group: "Bodies" }, { key: "lap", label: "Sit across the other's lap", group: "Bodies", sides: true }, { key: "carry", label: "Be carried in the other's arms", group: "Bodies", sides: true },
   own("ownhip", "Hand on own hip"), own("ownknee", "Hand on own knee"), own("ownarm", "Arms folded"), own("ownchin", "Hand to own chin", { sides: false }), own("ownhair", "Hand in own hair"), own("ownneck", "Hand on own neck", { sides: false }),
   own("ownhands", "Hands together", { sides: false }), own("rest", "Hand resting on what's beneath it", { sides: false }),
 ];
