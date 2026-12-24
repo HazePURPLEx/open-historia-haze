@@ -417,8 +417,9 @@ const useNextDayTexts = (onText) => {
     })().catch((failure) => console.warn("[phone] a text from the day after could not be brought:", failure?.message || failure));
   }, [date, waiting]);
 };
-const TextPopup = ({ text, onOpen, onDismiss }) => (
-  <div role="status" aria-live="polite" style={{ alignItems: "center", background: "rgba(22,26,33,0.97)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "14px", bottom: "5rem", boxShadow: "0 10px 30px rgba(0,0,0,0.45)", color: "white", display: "flex", gap: "0.6rem", left: "50%", maxWidth: "calc(100vw - 2rem)", padding: "0.55rem 0.7rem", position: "fixed", transform: "translateX(-50%)", width: "22rem", zIndex: 10000 }}>
+// (`top`: on a phone it comes down over whatever is open, as a phone's own do, and not over the buttons at its foot.)
+const TextPopup = ({ text, top = false, onOpen, onDismiss }) => (
+  <div role="status" aria-live="polite" style={{ alignItems: "center", background: "rgba(22,26,33,0.97)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "14px", ...(top ? { top: "calc(0.6rem + env(safe-area-inset-top, 0px))" } : { bottom: "5rem" }), boxShadow: "0 10px 30px rgba(0,0,0,0.45)", boxSizing: "border-box", color: "white", display: "flex", gap: "0.6rem", left: "50%", maxWidth: "calc(100vw - 2rem)", padding: "0.55rem 0.7rem", position: "fixed", transform: "translateX(-50%)", width: "22rem", zIndex: 10002 }}>
     <button type="button" onClick={onOpen} style={{ alignItems: "center", background: "none", border: "none", color: "inherit", cursor: "pointer", display: "flex", flex: 1, fontFamily: FONT, gap: "0.6rem", minWidth: 0, padding: 0, textAlign: "left" }}>
       <span style={{ alignItems: "center", background: "#16a34a", borderRadius: "0.55rem", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", width: "2rem" }}><BubbleGlyph /></span>
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -503,9 +504,8 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
         <PhonePanel full={bar !== undefined && isMobile} isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} onOpenSheet={onOpenSheet} rostraOn={rostraOn}
           conversations={conversations} events={events} seen={seen} onSeenThread={onSeenThread} newPosts={newPosts} onPostsSeen={onPostsSeen} phone={phone} openWith={openWith} />
       )}
-      {popup && !isOpen && (
-        <TextPopup text={popup} onDismiss={() => setPopup(null)} onOpen={() => { setOpenWith({ author: popup.from, role: popup.role }); setPopup(null); setHasOpened(true); onToggle(); }} />
-      )}
+      {popup && !isOpen && createPortal(
+        <TextPopup text={popup} top={bar !== undefined && isMobile} onDismiss={() => setPopup(null)} onOpen={() => { setOpenWith({ author: popup.from, role: popup.role }); setPopup(null); setHasOpened(true); onToggle(); }} />, document.body)}
       {bar !== undefined ? bar && createPortal(<BarButton name="Phone" open={isOpen} onPress={onToggle} count={badge} />, bar) : <button
         type="button"
         title="Phone"

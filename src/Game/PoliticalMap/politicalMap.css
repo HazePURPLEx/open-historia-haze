@@ -106,7 +106,7 @@
   .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
   .oh-flat[data-card] .oh-flat-zoom { display: none; }
   /* (Over the bar of six, whose own two buttons are to its right: GameUI/window/bar.css.) */
-  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); }
+  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); max-width: min(15rem, calc(100vw - 9.6rem - 14px)); }
   .oh-flat-player { width: 100%; }
   .oh-flat-player-row button { padding: 8px 12px; }
   .oh-flat-said { left: 50%; bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 3rem); }
@@ -118,3 +118,5 @@
   .oh-flat-card dl { margin-top: 8px; }
   .oh-flat-card dl > div { padding: 7px 0; }
 }
+/* A phone on its side: the colours of the map in one row that slides, clear of the zoom row under them. */
+@media (max-height: 480px) and (min-width: 701px) { .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .oh-flat-layers button { flex: none; } }

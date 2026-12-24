@@ -9,8 +9,9 @@
 .oh-bar-icon > svg { height: 1.45rem; width: 1.45rem; }
 .oh-bar-icon > i { align-items: center; background: #dc2626; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; box-sizing: border-box; color: #fff; display: flex; font-size: .68rem; font-style: normal; font-weight: 800; height: 1.15rem; justify-content: center; line-height: 1; min-width: 1.15rem; padding: 0 .22rem; position: absolute; right: -.75rem; top: -.4rem; }
 .oh-bar-name { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
-/* A window not wide enough for the names has the pictures alone, each with its name when pointed at. */
-.oh-bar[data-small] .oh-bar-name { display: none; }
+/* A window with less room (a tablet held upright) has them closer together, the names small: a finger can't point at a picture for its name. */
+.oh-bar[data-small] { gap: .1rem; }
+.oh-bar[data-small] .oh-bar-button { font-size: .72rem; padding: 0; }
 
 /* On a phone: the six from side to side along the bottom, the Advisor and the phone over the map (`oh-bar-apart`). */
 @media (max-width: 700px) {
