@@ -53,6 +53,42 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/scene.jsx and GameUI/night, runtime/sceneNight.js: the scene screen rebuilt (docs/integration/the-night/README.md).
+  {
+    id: "2026-12-the-night",
+    kind: "major",
+    date: "2026-12-24",
+    banners: [{
+      theme: "theNight",
+      title: "The night",
+      subtitle: "The scene screen, rebuilt",
+      lead: "The two of you across the whole top of the screen, the story in one place, and a night that answers how you play it. Every number on it is there to see, and says why it moved.",
+      sections: [
+        { heading: "One screen", icon: "book", items: [
+          "The picture fills the top and follows the position, the moment and what comes after.",
+          "Your voice and hers speak over it. Press either one to do what it says.",
+          "The whole night stays in one box, the newest brightest, and a long reply opens at its first line.",
+          "Everything else you can do is open underneath. Nothing is behind a tab.",
+        ] },
+        { heading: "You set how it goes", icon: "gear", items: [
+          "Pick how close, how fast and which position, then carry on. They stay as you left them.",
+          "She has a pace and a closeness she loves. Find them, and she remembers.",
+          "The same for too long builds up. A change lets it go, and she feels it.",
+          "Tension starts from what is true between you: a first time, days apart, somebody who suspects.",
+        ] },
+        { heading: "The edge", icon: "star", items: [
+          "When you get there it stops and asks: hold back or let go, and where.",
+          "After that, go again, take a shower together, or end the night. It no longer ends by itself.",
+        ] },
+        { heading: "It carries on", icon: "people", items: [
+          "The chance of a child is on the screen as it moves: the number you see is the number used.",
+          "What the night changed is there the moment you end it. The write-up comes in when it's ready.",
+          "How it left her is remembered, and starts the next one.",
+        ] },
+      ],
+      button: "Goodnight",
+    }],
+  },
   // runtime/smallScenes.js and SceneMaker/js/small: the picture beside a scene. SceneMaker/js/page/shape.js: Shape.
   {
     id: "2026-12-small-pictures",
