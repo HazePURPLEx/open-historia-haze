@@ -9,8 +9,9 @@ import { personStatRow } from "../../runtime/person.js";
 import { recapFor, recapTitle } from "../../runtime/recap.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
-import { openCharacterTab } from "./characterTabs.js";
 import { Link } from "./window/Link.jsx";
+import { spotOfTab } from "./characterTabs.js";
+import { goTo } from "./window/trail.js";
 import "./eventsWorkspace.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -39,7 +40,7 @@ const Waiting = ({ rows, fmt }) => (
   <div className="oh-week-waiting">
     <Section title="Waiting for you">
       {rows.map((row) => (
-        <button key={`${row.tab}-${row.who}-${row.what}`} type="button" className="oh-win-row oh-tap-row" onClick={() => openCharacterTab(row.tab)}>
+        <button key={`${row.tab}-${row.who}-${row.what}`} type="button" className="oh-win-row oh-tap-row" onClick={() => goTo(spotOfTab(row.tab))}>
           <span><b data-no-translate>{row.who}</b> <span>{ASKS[row.kind]}</span>{row.what ? <> <b data-no-translate>{row.what}</b></> : null}{row.money ? <span data-no-translate data-up="true">{` ${fmt(row.money)}${row.percent && row.percent < 100 ? ` / ${row.percent}%` : ""}`}</span> : null}{row.until ? <span>{` · until ${shortDate(row.until)}`}</span> : null}</span>
           <span aria-hidden="true">›</span>
         </button>

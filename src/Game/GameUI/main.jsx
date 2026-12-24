@@ -28,6 +28,7 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
+import { MapBack } from "./window/MapBack.jsx";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
@@ -956,6 +957,7 @@ const Main = ({
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
+        {gameEntered && !flat.shown && !activeBottomPanel && <MapBack />}
         {gameEntered && (
           <>
             <DateWidget
