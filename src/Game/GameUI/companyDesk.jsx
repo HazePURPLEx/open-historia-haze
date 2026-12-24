@@ -126,7 +126,7 @@ export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
         </div>
         <div style={soft}>{values.ownership === "company" ? "Only the starting cash you enter moves from your account. The company pays its own costs from then on." : "In your own name it pays into and out of your account. Nothing moves now."}</div>
         {takes && <div style={{ color: "#f4f1ea", fontSize: "0.96rem", lineHeight: 1.45 }}>
-          <span>{takes.pays === null ? "Run like this it wouldn't pay its way within a year." : takes.out < 50 ? `It pays its way from the start, and makes about ${fmt(roughly(takes.makes))} a month after a year.` : `It costs about ${fmt(roughly(takes.out))} before it pays its way, in about ${howLong(takes.pays)}, and makes about ${fmt(roughly(takes.makes))} a month after a year.`}</span>
+          <span>{takes.pays === null ? "Run like this it wouldn't pay its way within a year." : takes.out < 50 ? `Opened today, it pays its way from the start, and makes about ${fmt(roughly(takes.makes))} a month after a year.` : `Opened today, it costs about ${fmt(roughly(takes.out))} before it pays its way, in about ${howLong(takes.pays)}, and makes about ${fmt(roughly(takes.makes))} a month after a year.`}</span>
           {takes.held !== null && takes.held < takes.out && <> <span style={{ color: "#fdba74" }}>{ownership === "company" ? `${fmt(takes.held)} in the company isn't enough to get it there.` : `The ${fmt(takes.held)} you have isn't enough to get it there.`}</span></>}
         </div>}
       </>)}
