@@ -97,7 +97,7 @@ export const skinMaterial = (maps, share, bars) => {
         c *= mix(vec3(.985, .985, 1.075), vec3(1.10, .98, .90), deep); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
         c *= pow(2. * sA.r, mix(1., 1.35, deep));
         c = mix(c, c * mix(vec3(1.04, .70, .73), vec3(1.20, .80, .74), deep), clamp(red, 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.97, 1.0, .90), clamp(-red * 1.6, 0., 1.));
-        c = mix(c, c * mix(vec3(.80, .68, .66), vec3(.72), deep), sD.a * paint.z * .55); c = mix(c, mix(c * vec3(1.03, .60, .62), vec3(.62, .17, .15), .16 + .10 * deep), sD.b * paint.z * .62);
+        c = mix(c, c * mix(vec3(.80, .68, .66), vec3(.72), deep), sD.a * paint.z * .42); c = mix(c, mix(c * vec3(1.03, .60, .62), vec3(.62, .17, .15), .16 + .10 * deep), sD.b * paint.z * .34);
         c = mix(c, mix(lidTone, c * lidTone * 1.7, .45), sD.g * paint.y * .80); c = mix(c, vec3(.010, .007, .007), sD.r * paint.x * .96);
         float lip = sA.a; vec3 lc = mix(mix(vec3(.49, .150, .155), tone * vec3(.76, .43, .44), .52), tone * vec3(1.32, .84, .86) + vec3(.035, .008, .010), deep); lc = mix(lc, lipTone, paint.w * .88); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .96, paint.w));
 #ifndef BODY

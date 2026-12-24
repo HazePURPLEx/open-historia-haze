@@ -18,7 +18,7 @@ def broad(b,P):
 def brows(f,e,R_=3000,W=.17):
     """hair by hair, on a sheet in front of the face; e: middle of the eye (x,y)"""
     can=np.zeros((R_,R_),np.float32); X=lambda a,y:(int((a/W+.5)*R_*16),int((.5-(y-e[1])/W)*R_*16)); rb=np.random.default_rng(11)
-    if f: xs=[-.0165,-.0115,-.002,.0105,.0205,.0275]; ys=[.0168,.0178,.0202,.0232,.0214,.0176]; ws=[.0021,.0028,.0028,.0021,.0012,.0004]; n=620
+    if f: xs=[-.0165,-.0115,-.002,.0105,.0205,.0275]; ys=[.0150,.0157,.0176,.0199,.0186,.0152]; ws=[.0021,.0031,.0033,.0026,.0015,.0005]; n=900
     else: xs=[-.0185,-.0130,-.002,.0120,.0220,.0290]; ys=[.0142,.0150,.0166,.0190,.0178,.0146]; ws=[.0028,.0039,.0040,.0033,.0019,.0006]; n=1000
     from scipy.interpolate import PchipInterpolator as PI; t0=np.linspace(0,1,6); fx,fy,fw=PI(t0,xs),PI(t0,ys),PI(t0,ws)
     for sg in(1,-1):

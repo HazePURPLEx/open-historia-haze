@@ -246,7 +246,7 @@ class Person {
   anchor(bone) { return this.bones[bone]; }
   setFace(face) {
     const f = this.face; Object.assign(f, face); const get = (k) => Math.min(1, Math.max(0, f[k] || 0));
-    const lid = this.who === "her" ? .10 : .03; // at ease the upper lid lies over the top of the iris
+    const lid = this.who === "her" ? .15 : .05; // at ease the upper lid lies over the top of the iris
     FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid + (1 - lid) * v; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; });
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }

@@ -14,6 +14,13 @@ def _mor(who,o):
 def morph(who,name,o='ca'):
     assert 'Nipple' not in name and 'Aureola' not in name and 'Crotch' not in name, name
     d=np.zeros_like(base(who,'ca')); q=np.array(_mor(who,o)[name]); d[q[:,0].astype(int)]=ours(q[:,1:]); return d
+@functools.lru_cache(None)
+def _exp(who): return json.load(open(R+f'expressions_morphs/{G[who]}_ca01_exprs.json'))
+def face_move(who,**k):
+    """movements of the face made for these very heads: face_move('her',mouthSmile_max=.8)"""
+    d=np.zeros_like(base(who,'ca'))
+    for n,w in k.items(): q=np.array(_exp(who)['Expressions_'+n]); d[q[:,0].astype(int)]+=w*ours(q[:,1:4])
+    return d
 def shape(who,origins,morphs={}):
     s=sum(origins.values()); V=sum(w/s*base(who,o) for o,w in origins.items())
     for n,w in morphs.items():

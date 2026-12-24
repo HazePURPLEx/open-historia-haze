@@ -27,26 +27,16 @@ def lid_turn(b,P,s,close=1.):
     p=P-c; x=p[:,0]*s; r=np.hypot(p[:,1],p[:,2]); t=np.arctan2(p[:,1],p[:,2]); tu=np.interp(x,xi[U],th[U]); tl=np.interp(x,xi[D],th[D]); tm=tl+.10*(tu-tl); top=tu+.95; bot=tl-.55; near=ss(.026,.017,np.abs(x-(xi[a]+xi[z_])/2))*(p[:,2]>-.002)*ss(.034,.024,r)
     nt=np.where(t>=(tu+tl)/2,tm+(t-tu)*(top-tm)/(top-tu),tm-(tl-t)*(tm-bot)/(tl-bot)); nt=np.where(t>top,t,np.where(t<bot,t,nt)); d=(nt-t)*near*close; k=ss(top,tu,t); r2=r+.0009*np.sin(np.pi*np.clip((t-tu)/(top-tu),0,1))*0; Q=P.copy(); Q[:,1]=c[1]+np.sin(t+d)*r2; Q[:,2]=c[2]+np.cos(t+d)*r2; return Q-P,d
 def expressions(b,V,nb):
-    """movements of the face for all the points: the first nb are skin"""
-    who=b.who; B=sp.load_npz(HERE+f'B_{who}.npz'); d=np.load(HERE+f'reg_{who}.npz'); X=lambda n:np.asarray(B@ML.target('expression/units/caucasian/'+n).astype(float))*1.0; m={k:V[v] for k,v in b.marks.items()}; n=len(b.V); E={}
-    skin=np.zeros(n,bool); skin[b.body]=1; N=np.zeros((n,3)); N[b.body]=vn(b.V,tri(b.F))[b.body]
-    low=slit_class(b.V,N,b.marks)
-    # the jaw: a hinge just before the ears; what lies below the lips goes with it, less and less towards the cheeks
-    h=np.array([0,(m['earLowL'][1]+m['earOutL'][1])/2,m['earOutL'][2]+.012]); p=b.V-h; mid=(m['lipU']+m['lipL'])/2; c=m['cornerL']; ax=np.abs(p[:,0]); y=b.V[:,1]; z=b.V[:,2]
-    jw=ss(mid[1]+.004,mid[1]-.012,y+np.clip(c[2]-z,0,.09)*-.42+0*ax)*ss(h[2]-.012,h[2]+.022,z)*ss(m['chin'][1]-.055,m['chin'][1]-.012,y-.35*np.clip(z-h[2],0,.1)+.035); nearlip=np.exp(-(np.maximum(np.linalg.norm((b.V-mid)*[.55,1,.8],axis=1)-.004,0)/.017)**2)*skin; jw=jw*(1-nearlip)+low*nearlip; ins=np.zeros(n,bool); ins[mouth_inside(b)]=1; jw=np.where(ins,ss(mid[1]+.002,mid[1]-.006,y),jw)*(skin)
-    L=lap(n,b.F); fix=(nearlip>.75)|ins
-    for _ in range(14): jw=np.where(fix,jw,jw-.6*(L@jw))
-    for _ in range(2): jw=jw-.35*(L@jw)*np.where(low|(nearlip<.3),1,1)*(~ins)
-    # corners go half way
-    cr=np.exp(-(np.linalg.norm(np.c_[ax-abs(c[0]),y-c[1],(z-c[2])*.7],axis=1)/.0045)**2); jw=jw*(1-cr)+.42*cr; a=np.radians(12.5); co,si=np.cos(a),np.sin(a); O=lambda q,w:np.stack([q[:,0],co*q[:,1]-si*q[:,2],si*q[:,1]+co*q[:,2]],1)
-    J=np.zeros((n,3)); J=(O(p,1)-p)*np.clip(jw,0,1)[:,None]; b.jaw=np.clip(jw,0,1); b.hinge=(h,a); r=raw(who); mats=[str(x) for x in r['mats']]; to=np.unique(r['F'][r['M']==mats.index('MBLab_tongue')]); te=np.unique(r['F'][r['M']==mats.index('MBlab_human_teeth')]); J[to]=(O(p,1)-p)[to]*.9; bite=np.median(V[te,1]); b.teeth=te; b.tongue=to; b.lowteeth=te[V[te,1]<mid[1]-.0005*0] ; J[b.lowteeth]=(O(p,1)-p)[b.lowteeth]
-    E['open']=J
-    E['wide']=.95*X('mouth-retraction')+.35*X('mouth-corner-puller'); E['round']=.72*X('mouth-pursing')+.40*X('mouth-protusion'); E['smile']=1.05*X('mouth-corner-puller')+.25*X('mouth-elevation')+.20*(X('eye-left-slit')+X('eye-right-slit')); E['press']=.9*X('mouth-compression')+.25*X('mouth-pursing')
-    P=V[to]; z0,z1=P[:,2].min(),P[:,2].max(); t=np.clip((P[:,2]-z0)/(z1-z0),0,1); reach=max(mid[2]+.013-z1,.012); D=np.zeros((n,3)); my=P[:,1].mean(); D[to]=np.stack([P[:,0]*(-.25*t),.0030*t+(P[:,1]-my)*(-.25*t),reach*t**1.1],1); E['tongue']=D
-    E['browUp']=.9*(X('eyebrows-left-up')+X('eyebrows-right-up')); E['frown']=.85*(X('eyebrows-left-down')+X('eyebrows-right-down'))+.2*X('nose-compression')
-    for k,s in(('blinkL',1),('blinkR',-1)): D,_=lid_turn(b,b.V,s); D[~skin]=0; E[k]=D
-    for k in E:
-        if k not in('open','tongue'): E[k][~skin]=0
+    """movements of the face for all the points: MB-Lab's own, made for this very mesh, mixed into the ten that the page knows"""
+    who=b.who; f=who=='her'; k=HEIGHT[who]/((lambda q:q[b.body,1].max()-q[b.body,1].min())(np.load(HERE+f'reg_{who}.npz')['Vm'])); M=lambda **q:k*face_move(who,**q); n=len(b.V); skin=np.zeros(n,bool); skin[b.body]=1; E={}
+    r=raw(who); mats=[str(x) for x in r['mats']]; b.tongue=np.unique(r['F'][r['M']==mats.index('MBLab_tongue')]); b.teeth=np.unique(r['F'][r['M']==mats.index('MBlab_human_teeth')])
+    E['open']=M(mouthOpen_max=.86)
+    E['wide']=M(mouthSmileOpen_min=.75,mouthSmile_max=.30,mouthClosed_max=.25); E['round']=M(mouthHoriz_min=.42,mouthHoriz_max=.42,mouthOpenO_max=.16)   # (moved left and right at once: pursed)
+    E['smile']=M(mouthSmile_max=.80,eyeSquintL_max=.28,eyeSquintR_max=.28,cheekSneerL_max=.12,cheekSneerR_max=.12); E['press']=M(mouthClosed_max=.8)
+    m={a:V[v] for a,v in b.marks.items()}; mid=(m['lipU']+m['lipL'])/2; to=b.tongue; P=b.V[to]; z0,z1=P[:,2].min(),P[:,2].max(); t=np.clip((P[:,2]-z0)/(z1-z0),0,1); D=np.zeros((n,3)); my=P[:,1].mean(); D[to]=np.stack([P[:,0]*(-.20*t),.0020*t+(P[:,1]-my)*(-.15*t),max(mid[2]+.011-z1,.010)*t**1.1],1); E['tongue']=D
+    E['browUp']=M(browsMidVert_max=.75,browOutVertL_max=.75,browOutVertR_max=.75); E['frown']=M(browsMidVert_min=.8,browSqueezeL_max=.8,browSqueezeR_max=.8)
+    for q,s in(('blinkL',1),('blinkR',-1)): D,_=lid_turn(b,b.V,s); D[~skin]=0; E[q]=D
+    for q in('smile','wide','round','press','browUp','frown'): E[q][~skin]=0
     return E
 REG=['head','ear.L','ear.R','eye.L','eye.R','nose','mouth','neck','torso','upperarm.L','upperarm.R','forearm.L','forearm.R','hand.L','hand.R','thigh.L','thigh.R','lowerleg.L','lowerleg.R','foot.L','foot.R']
 def regions(b,V):
