@@ -47,13 +47,13 @@ export const SKINS = [
   c("porcelain", "Porcelain", "#edc9b4"), c("fair", "Fair", "#e3b498"), c("light", "Light", "#d6a07f"), c("olive", "Olive", "#c08c66"), c("tan", "Tan", "#a87450"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
 ];
 export const HAIR_COLOURS = [
-  c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4b2c1b"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#6b2d1a"), c("ginger", "Ginger", "#a2532a"), c("darkblonde", "Dark blonde", "#8b6c47"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
+  c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#6b2d1a"), c("ginger", "Ginger", "#a2532a"), c("darkblonde", "Dark blonde", "#8b6c47"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
 ];
 export const EYE_COLOURS = [
   c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"),
 ];
 export const DEFAULT_LOOK = {
   him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats" }, colours: { under: "oat", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .35, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats" }, colours: { under: "oat", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];

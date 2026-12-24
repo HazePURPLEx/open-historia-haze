@@ -21,6 +21,16 @@ On `feature/scene-ready`, for him to look at. The maker stays out of his game un
 
 ![The window](window.jpg)
 
+## The end of a night
+
+*"sperm animation plays reaching a egg during end scenes" (24 December, 03:48).* When he ends a scene his AI writes the night up, which takes a while.
+In place of that wait, over the whole screen: the night under the microscope (`cells.js`, `sceneEnding.jsx`). Only cells, at their real sizes and
+speed. It shows where he finished, nothing was used, and she isn't already carrying or on birth control (`reachedHer.js`). It stops where one touches
+the egg: whether it took is hers to find out, by `feature/expecting`, so it isn't given away. With new pregnancies set to Never the line under it
+says that nothing will come of it. It goes by itself once the night is written up; Skip closes it. Drawn in code: 12 KB, nothing to fetch.
+
+![Under the microscope](ending.jpg) ![On a phone](ending-phone.jpg)
+
 ## What stayed and what moved
 
 Everything the screen had is there: the five steps, her move, what he does, the bars, holding back, pace, positions, powers and voices, asks, gifts and

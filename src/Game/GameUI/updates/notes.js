@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "Give a move a name and the words that start it. Type those words, or press its button, and it plays while the scene is written.",
         "Make somebody in the maker, choose who they are in your game, and they are the one you see.",
         "Or describe somebody in your own words, and your AI makes them. It asks once, each time you press it.",
+        "End a night, and while it is written up you see it from closer than ever: under the microscope, the race to the egg.",
         "Until you make a move, a scene looks the way it did, with its picture of the window.",
         "The scene's extra choices are now in tabs, with the box for your own words higher up.",
       ],

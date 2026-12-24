@@ -73,29 +73,33 @@ export class Tie {
     const grid = figure.grid ??= (() => { const g = new Map(); for (let i = 0; i < m; i++) { if (figure.skip?.[i]) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
     function key(x, y, z) { return (Math.floor(x / cell) + 100) * 1e6 + (Math.floor(y / cell) + 100) * 1e3 + Math.floor(z / cell) + 100; }
     this.start = new Uint32Array(n + 1); const ix = [], we = [], cand = [];
-    for (let i = 0; i < n; i++) {
-      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let sum = 0, best = 9;
-      for (let R = 2; R <= 14 && !sum; R += 3) {
-        cand.length = 0; best = 9;
-        const fx = Math.floor(x / cell) + 100, fy = Math.floor(y / cell) + 100, fz = Math.floor(z / cell) + 100;
-        for (let a = fx - R; a <= fx + R; a++) for (let b = fy - R; b <= fy + R; b++) for (let c = fz - R; c <= fz + R; c++) {
-          const l = grid.get(a * 1e6 + b * 1e3 + c); if (!l) continue;
-          for (const j of l) {
-            const f = nor[i * 3] * BN[j * 3] + nor[i * 3 + 1] * BN[j * 3 + 1] + nor[i * 3 + 2] * BN[j * 3 + 2]; if (f < facing) continue;
-            const d = Math.hypot(B[j * 3] - x, B[j * 3 + 1] - y, B[j * 3 + 2] - z); if (d > R * cell) continue;
-            cand.push([d, j, f - facing]); if (d < best) best = d;
-          }
+    /** Fills `cand` with the body points round a place: how far, which, how squarely they face it. Gives the nearest distance, and the nearest of any facing. */
+    const round = (i, R, min) => {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], fx = Math.floor(x / cell) + 100, fy = Math.floor(y / cell) + 100, fz = Math.floor(z / cell) + 100; let best = 9, any = 9;
+      cand.length = 0;
+      for (let a = fx - R; a <= fx + R; a++) for (let b = fy - R; b <= fy + R; b++) for (let c = fz - R; c <= fz + R; c++) {
+        const l = grid.get(a * 1e6 + b * 1e3 + c); if (!l) continue;
+        for (const j of l) {
+          const d = Math.hypot(B[j * 3] - x, B[j * 3 + 1] - y, B[j * 3 + 2] - z); if (d > R * cell) continue; if (d < any) any = d;
+          const f = nor[i * 3] * BN[j * 3] + nor[i * 3 + 1] * BN[j * 3 + 1] + nor[i * 3 + 2] * BN[j * 3 + 2]; if (f < min) continue;
+          cand.push([d, j, Math.max(.02, f - min), 0]); if (d < best) best = d;
         }
-        if (!cand.length) continue;
-        const s = reach + best * .5;
-        for (const q of cand) { const t = (q[0] - best) / s; q[3] = t < 1 ? (1 - t * t) ** 2 * q[2] : 0; }
-        cand.sort((p, q) => q[3] - p[3]); if (cand.length > keep) cand.length = keep;
-        const low = cand.length === keep ? cand[keep - 1][3] * .98 : 0;
-        for (const q of cand) { const w = q[3] - low; if (w > 0) { ix.push(q[1]); we.push(w); sum += w; } }
       }
-      const a = this.start[i]; for (let j = a; j < ix.length; j++) we[j] /= sum;
-      if (!sum) { ix.push(0); we.push(0); }
-      this.start[i + 1] = ix.length;
+      return [best, any];
+    };
+    for (let i = 0; i < n; i++) {
+      let sum = 0, best = 9, any = 9;
+      for (let R = 2; R <= 14 && !cand.length || R === 2; R += 3) [best, any] = round(i, R, facing);
+      // a turned-in hem faces the other way: it follows the skin beside it, never a hand that happens to face it from afar
+      if (!cand.length || best > any + .04) for (let R = Math.max(2, Math.ceil(any / cell)); R <= 14; R += 3) { [best] = round(i, R, -2); if (cand.length) break; }
+      const s = reach + best * .5;
+      for (const q of cand) { const t = (q[0] - best) / s; q[3] = t < 1 ? (1 - t * t) ** 2 * q[2] : 0; }
+      cand.sort((p, q) => q[3] - p[3]); if (cand.length > keep) cand.length = keep;
+      const low = cand.length === keep ? cand[keep - 1][3] * .98 : 0, a = ix.length;
+      for (const q of cand) { const w = q[3] - low; if (w > 0) { ix.push(q[1]); we.push(w); sum += w; } }
+      if (!sum) { ix.push(cand[0]?.[1] ?? 0); we.push(1); sum = 1; }
+      for (let j = a; j < ix.length; j++) we[j] /= sum;
+      this.start[i + 1] = ix.length; cand.length = 0;
     }
     this.ix = Uint16Array.from(ix); this.we = Float32Array.from(we); this.n = n;
   }
@@ -107,6 +111,17 @@ export class Tie {
       for (let j = start[i]; j < start[i + 1]; j++) { const p = ix[j] * 3, w = we[j]; x += d[p] * w; y += d[p + 1] * w; z += d[p + 2] * w; }
       const o = i * 3; to[o] = from[o] + x; to[o + 1] = from[o + 1] + y; to[o + 2] = from[o + 2] + z;
     }
+  }
+  /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
+  lap(figure, pos, nor, from) {
+    const B = figure.pos, N = figure.nor, out = new Float32Array(this.n * 4);
+    for (let i = 0; i < this.n; i++) {
+      let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
+      for (let j = this.start[i]; j < this.start[i + 1]; j++) { const p = this.ix[j] * 3, w = this.we[j]; x += B[p] * w; y += B[p + 1] * w; z += B[p + 2] * w; a += N[p] * w; b += N[p + 1] * w; c += N[p + 2] * w; }
+      const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.014 + .22 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, (nor[o + 2] + .25) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
+      out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
+    }
+    return out;
   }
   /** The bones each point follows: the four strongest of its body points. */
   bones(figure, rule) {
