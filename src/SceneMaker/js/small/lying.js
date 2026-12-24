@@ -1,9 +1,9 @@
 // In bed, under the covers. Each: { key, label, place, pose(p), move, covers: { edge }, wear, view: [point, how far, yaw, pitch] }.
-import * as THREE from "three";
-import { PROP, REST, X, Y, Z, hands, kissing, legs, lie, link, other, quiet, round, soft } from "./kit.js";
+import { tell } from "./alive.js"; import { PROP, REST, hands, legs, lie, link, other } from "./kit.js"; import { STATES } from "./states.js";
+// The low one's head stays on the pillow, and the other comes all the way down to it, on the forearms; a hand by the other's head, close by the hair.
 const above = (top) => (p) => {
-  const low = other(top), x = -.36, z = -1.42; lie(p, low, { x, z }, {}, { nod: 16 }); legs(p, low, x, z, .86, .10, 0); for (const [f, k] of [["footL", 16], ["footR", -16]]) p[low][f].turn = k; lie(p, top, { x, z: z + .03, up: .03, yaw: 180, lean: 86 }, { lean: -12 }, { nod: -8 }); legs(p, top, x, z, .92, -.05, .02, { lift: 72, knee: 0, turn: 0 }); hands(p, top, PROP); hands(p, low, { ...REST, out: .3, up: -.6, fwd: .3, elbow: 20, turn: 0 });
-  p.links = [link("kiss", top, null, { style: "slow", tilt: 1 }), ...(top === "him" ? [link("neck", low, "handL", { at: [.2, 0] }), link("neck", low, "handR", { at: [-.25, 0] })] : [link("shoulder", low, "handL", { side: "R" }), link("shoulder", low, "handR", { side: "L" })])];
+  const low = other(top), x = -.36, z = -1.42; lie(p, low, { x, z }, {}, { nod: 2 }); legs(p, low, x, z, .86, .10, 0); for (const [f, k] of [["footL", 16], ["footR", -16]]) p[low][f].turn = k; lie(p, top, { x, z: z + (top === "him" ? -.03 : .03), up: .03, yaw: 180, lean: 86 }, { lean: 2 }, { nod: 4 }); legs(p, top, x, z, .92, -.05, .02, { lift: 72, knee: 0, turn: 0 }); hands(p, top, { ...PROP, out: .02, up: .46, fwd: .36, elbow: 55, bend: 0 }); hands(p, low, { ...REST, out: .3, up: -.6, fwd: .3, elbow: 20, turn: 0 });
+  p.links = [link("kiss", top, null, { style: "peck", tilt: .8, give: 1 }), link("neck", low, "handR"), link("back", low, "handL", { at: [top === "him" ? .5 : 0, 0] })];
 };
 // On their sides, face to face, on the pillow on the left: he turned to +x, she to -x. Their arms go down along them, but for the hands that are joined to something.
 const DOWN = { out: .10, up: -.60, fwd: .30, elbow: 10, turn: 0 }, ALONG = { out: 0, up: -.80, fwd: .22, elbow: 0, turn: 0 }, ARMDOWN = { out: -.10, up: -.78, fwd: .34, elbow: -30, turn: 0 };
@@ -13,13 +13,13 @@ const facing = (links, { gap = .36, nod = [6, -4], top = ALONG } = {}) => (p) =>
 };
 // Both turned to -x, he behind her, his arm over her and his hand on her shoulder.
 const behind = (p) => {
-  const z = -1.42, x = -.46; lie(p, "her", { x, z: z + .04, roll: -80 }, { lean: 8 }, { nod: 6 }); lie(p, "him", { x: x + .26, z, roll: -78 }, { lean: 6 }, { nod: 10, turn: -8 }); legs(p, "her", x - .02, z, .82, .02, .02); legs(p, "him", x + .26, z, .86, .02, .02);
-  hands(p, "her", REST, { handR: { ...DOWN, up: -.8, fwd: .15 }, handL: ARMDOWN }); hands(p, "him", REST, { handR: { out: .1, up: -.85, fwd: .1 }, handL: { out: -.2, up: 0, fwd: .6, elbow: 20 } }); p.links = [link("shoulder", "him", "handL", { side: "L" })];
+  const z = -1.42, x = -.46; lie(p, "her", { x, z: z + .04, roll: -46 }, { lean: 6 }, { nod: 6, turn: -32 }); lie(p, "him", { x: x + .27, z, roll: -78 }, { lean: 6, side: -14 }, { nod: 10, turn: -4 }); legs(p, "her", x - .02, z, .82, .02, .02); legs(p, "him", x + .26, z, .86, .02, .02);
+  hands(p, "her", REST, { handR: { ...DOWN, up: -.8, fwd: .15 }, handL: ARMDOWN }); hands(p, "him", REST, { handR: { out: .1, up: -.85, fwd: .1 }, handL: { out: -.2, up: 0, fwd: .6, elbow: 20 } }); p.links = [link("arm", "him", "handL", { side: "L", at: [-.5, 0] })];
 };
 // He on his back, her head on his shoulder and her hand on his chest.
-const chest = ({ turn = 16, nod = 20, her = {} } = {}) => (p) => {
-  const z = -1.40, x = -.50; lie(p, "him", { x, z }, {}, { nod, turn }); lie(p, "her", { x: x + .31, z: z + .04, roll: -72 }, { lean: 6, side: 6 }, { nod: 4, ...her }); legs(p, "him", x, z, .88, .10); legs(p, "her", x + .27, z + .02, .80, .02, .04);
-  hands(p, "him", { ...REST, out: .25, up: -.88, fwd: .06, elbow: 0 }); hands(p, "her", REST, { handR: { out: .1, up: -.8, fwd: .1 } }); p.links = [link("headshoulder", "her", null, { side: "L" }), link("chest", "her", "handL", { side: "R", at: [.5, 0] }), link("back", "him", "handL")];
+const chest = (p) => {
+  const z = -1.40, x = -.50; lie(p, "him", { x, z }, {}, { nod: 20, turn: 16 }); lie(p, "her", { x: x + .31, z: z + .08, roll: -72 }, { lean: 6, side: 6 }, { nod: 4 }); legs(p, "him", x, z, .88, .10); legs(p, "her", x + .27, z + .02, .80, .02, .04);
+  hands(p, "him", { ...REST, out: .25, up: -.88, fwd: .06, elbow: 0 }); p.him.handL.elbow = 80; hands(p, "her", REST, { handR: { out: .1, up: -.8, fwd: .1 } }); p.links = [link("headshoulder", "her", null, { side: "L" }), link("chest", "her", "handL", { side: "R", at: [.5, 0] }), link("arm", "him", "handL", { side: "L", at: [-1, 0] })];
 };
 // She more on her front than on her side, her face to -x; he on his side behind her, close enough to kiss her shoulder.
 const shoulder = (p) => {
@@ -27,69 +27,69 @@ const shoulder = (p) => {
   hands(p, "her", REST, { handL: ARMDOWN, handR: { out: .1, up: -.8, fwd: .05 } }); hands(p, "him", REST, { handR: { out: .1, up: -.8, fwd: .1 }, handL: ALONG }); p.links = [];
 };
 // She on her front, her face to -x; he lies on her back, his face by hers. `hand`: his over hers on the pillow.
-const back = ({ hand = false, him = {} } = {}) => (p) => {
-  const z = -1.42, x = -.42; lie(p, "her", { x, z, roll: -160 }, { lean: -4 }, { turn: 66, nod: 0 }); legs(p, "her", x, z, .84, -.05, .02, { lift: 60, knee: 0, turn: 0 }); lie(p, "him", { x: x + .06, z: z + .04, up: .10, yaw: 180, lean: 84 }, { lean: -4 }, { nod: 0, turn: 44, ...him }); legs(p, "him", x, z, .92, -.06, .02, { lift: 72, knee: 0, turn: 0 });
+const back = ({ hand = false } = {}) => (p) => {
+  const z = -1.42, x = -.42; lie(p, "her", { x, z, roll: -160 }, { lean: -4 }, { turn: 66, nod: 0 }); legs(p, "her", x, z, .84, -.05, .02, { lift: 60, knee: 0, turn: 0 }); lie(p, "him", { x: x + .06, z: z + .04, up: .10, yaw: 180, lean: 84 }, { lean: -4 }, { nod: 0, turn: 44 }); legs(p, "him", x, z, .92, -.06, .02, { lift: 72, knee: 0, turn: 0 });
   const low = { out: .30, up: -.55, fwd: .35, elbow: 0 }; hands(p, "her", REST, { handL: hand ? { out: .34, up: .16, fwd: .36, elbow: -20 } : ARMDOWN, handR: { out: .2, up: -.8, fwd: .05 } }); hands(p, "him", REST, { handL: hand ? { out: .2, up: .38, fwd: .27, elbow: 40 } : low, handR: low }); p.links = [link("kisscheek", "him", null, { side: "L" })];
 };
 const nape = (p) => { shoulder(p); Object.assign(p.her.hips, { roll: -140 }); Object.assign(p.her.head, { turn: 50 }); Object.assign(p.him.chest, { side: -20, lean: 8 }); Object.assign(p.him.hips, { x: -.17, z: -1.38, roll: -88 }); Object.assign(p.him.handR, { out: .2, up: -.1, fwd: .3 }); p.links = [link("kisscheek", "him", null, { side: "L" })]; };
 const tight = (p) => { above("him")(p); Object.assign(p.him.hips, { x: -.31 }); Object.assign(p.him.head, { turn: 6 }); Object.assign(p.her.head, { turn: -22, nod: 8 }); Object.assign(p.him.handL, { out: .34, up: -.35, fwd: .45, elbow: 0 }); p.links = [link("cheeks", "him", null, { side: "L", give: .9 }), link("neck", "her", "handL"), link("back", "her", "handR", { at: [.6, 0] })]; };
 // The one above bends to the side of the other's neck, the other's head turned away from it. `s`: 1 turned to +x, -1 to -x.
 const necks = (top, s) => (p) => { const low = other(top); above(top)(p); Object.assign(p[top].hips, { x: -.36 - s * .03, z: -1.36 }); Object.assign(p[top].chest, { lean: 0 }); Object.assign(p[top].head, { turn: -s * 14, nod: 0 }); Object.assign(p[low].head, { turn: s * 40, tilt: 0, nod: 4 }); Object.assign(p[top][s > 0 ? "handR" : "handL"], { out: .30, up: -.50, fwd: .38, elbow: 0 }); Object.assign(p[low][s > 0 ? "handL" : "handR"], { out: .14, up: -.86, fwd: .04, elbow: 0 }); p.links = [link("kisscheek", top, null, { side: s > 0 ? "R" : "L", give: 1 }), link("neck", low, s > 0 ? "handR" : "handL")]; };
-// ── how they move ──
-const lips = (k) => ({ round: k * .42, press: k * .25 }), shutFor = (k) => .14 + soft(k * 1.4) * .86;
-// He bends to her now and then, a kiss, and back to look at her; she smiles and closes her eyes at it. `by`: how far his neck goes, forward and sideways.
-const kissNow = ({ by = [12, 0], her = [3, 0] } = {}) => ({ t, neck, face, breath }) => {
-  const [k, s] = round([[3.4, 0, .3], [2.4, 1, .6], [1.6, .55, .8], [1.8, 1, .8], [5.2, 0, 1], [4.2, .1, .4]], t, 1.6), a = Math.sin(t * .37), b = Math.sin(t * .29 + 2), touch = soft((k - .6) / .4);
-  neck("him", X, k * by[0] + breath.him * .7 + a * 1.2); neck("him", Z, k * by[1] + b * 1.4); neck("her", X, -s * her[0] + breath.her * .7 + b * 1.2); neck("her", Z, k * her[1] + a * 1.6);
-  face("him", { ...lips(touch), smile: (1 - touch) * (.2 + .3 * s), shut: shutFor(k * .8) }); face("her", { smile: .25 + .5 * s, shut: Math.max(.14, soft(k * 1.2 - .1) * .95), browUp: .1 + .1 * s });
-};
-// Talking low, in turns, a word now and then; the other listens and smiles.
-const talk = ({ t, neck, face, breath }) => {
-  const [him, her, near] = round([[4.2, 1, 0, 0], [1.4, 0, 0, .4], [3.8, 0, 1, .6], [1.8, 0, 0, 1], [3.0, 1, 0, .5], [3.8, 0, 0, 1]], t, .9), a = Math.sin(t * .37), b = Math.sin(t * .29 + 2), word = (p) => Math.max(0, Math.sin(t * 8.3 + p) * .6 + Math.sin(t * 5.1 + p * 2) * .5) * (.55 + .45 * Math.sin(t * 1.7 + p));
-  neck("him", X, near * 4 + him * Math.sin(t * 2.3) * 1.2 + breath.him * .7); neck("him", Y, near * 5 + a * 2); neck("him", Z, b * 1.6); neck("her", X, -her * 3 - near * 2 + her * Math.sin(t * 2.6) * 1.2 + breath.her * .7); neck("her", Y, a * 1.5); neck("her", Z, b * 1.4);
-  face("him", { open: him * word(0) * .34, round: him * (.5 + .5 * Math.sin(t * 3.1)) * .2, smile: .22 + .35 * (1 - him) * near, browUp: .1 + him * .15, shut: .16 + near * .1 }); face("her", { open: her * word(2) * .32, round: her * (.5 + .5 * Math.sin(t * 2.7 + 1)) * .2, smile: .3 + .35 * him, browUp: .1 + her * .15, shut: .16 });
-};
-// Foreheads together: eyes closing and opening, a slow brush of noses.
-const brows = ({ t, neck, face, breath }) => {
-  const [him, her, s, n] = round([[3.6, 1, 1, .2, 0], [2.6, 0, 1, .4, .6], [3.4, 0, 0, .9, -.4], [2.8, 1, 0, .6, 0], [3.4, 1, 1, .5, .8], [3.2, 0, 0, 1, 0]], t, 1.4), a = Math.sin(t * .41);
-  neck("him", X, breath.him * .5 - Math.abs(n) * 1.2); neck("her", X, breath.her * .5 - Math.abs(n) * 1.2); neck("him", Y, n * 3); neck("her", Y, -n * 3); neck("him", Z, a * 1.4 + n * 2); neck("her", Z, -a * 1.4 + n * 2);
-  face("him", { smile: .16 + .4 * s, shut: .15 + .85 * him }); face("her", { smile: .2 + .45 * s, shut: .15 + .85 * her });
-};
-// Fingers together, a thumb going slowly to and fro over the other's hand.
-const thumb = ({ t, add, neck, face, breath }) => {
-  const [go, s] = round([[7.5, 1, .4], [3.0, 0, .9], [6.0, 1, .7], [2.5, 0, .3]], t, 1.6), u = go * Math.sin(t * 1.7), a = Math.sin(t * .37), b = Math.sin(t * .29 + 2);
-  add("him", "finger1-1.L", X, u * 9); add("him", "finger1-2.L", X, u * 7); add("him", "finger1-1.L", Z, u * 8); for (const f of [2, 3, 4, 5]) { add("him", `finger${f}-1.L`, X, a * 1.5); add("her", `finger${f}-1.R`, X, b * 2 + (1 - go) * 3); }
-  neck("him", X, a * 1.6 + breath.him * .6); neck("her", X, b * 1.6 + breath.her * .6); face("him", { smile: .2 + .3 * s, shut: .28 }); face("her", { smile: .25 + .35 * s, shut: .28 + .3 * (1 - s) });
-};
-// Kissing the other's cheek or neck, then coming up to look, and down again. `at`: how the one's neck goes from where it was laid to the kiss (forward, turned, sideways, and the chest's part in it), `off`: to the look. `low`: how the
-// other's head answers it. Found by trying which turns bring the lips to the skin.
-const DOWNUP = [[3.6, 1, .5], [1.4, .72, .7], [3.0, 1, .8], [3.8, 0, 1], [2.6, 1, .4], [4.4, .08, .7]];
-const kissSkin = (up, at, { off = [-14, 0, 0, 0], low = [2, 3, 2], rows = DOWNUP, eyes = [.55, .95], flow = 1.7, lift = 0 } = {}) => ({ t, add, neck, face, breath }) => {
-  const you = other(up), [k, s] = round(rows, t, flow), a = Math.sin(t * .37), b = Math.sin(t * .29 + 2), touch = soft((k - .7) / .3), free = 1 - touch, go = (i) => off[i] + (at[i] - off[i]) * k;
-  add(up, "spine01", X, go(3)); neck(up, X, go(0) - lift * 4 * k * (1 - k) + free * (a * 1.6 + breath[up] * .6)); neck(up, Z, go(2) + free * b * 1.6); neck(up, Y, go(1) + free * a * 1.5);
-  neck(you, X, breath[you] * .4 - free * low[0] + b * .5); neck(you, Z, free * low[2] + a * .5); neck(you, Y, free * low[1] + b * .6);
-  face(up, { ...lips(touch), smile: free * (.2 + .35 * s), shut: Math.max(.16, touch * .9) }); face(you, { smile: .3 + .3 * s, shut: eyes[0] * free * .6 + eyes[1] * touch, browUp: .1 + .08 * touch });
-};
-// ── the covers over their heads ── Both on their backs, faces to each other, their hair out at the top. The covers know no heads, so what they lie on there is told as rounds: [name, from, to, how thick], for each of them.
-const hidden = (p) => { for (const [w, x, to, z] of [["him", -.58, 1, -1.43], ["her", -.17, -1, -1.50]]) { lie(p, w, { x, z }, {}, { nod: 10, turn: to * 38 }); legs(p, w, x, z, .86, .07); hands(p, w, { ...REST, out: .12, up: -.92, fwd: .06, elbow: 0 }); } p.links = []; };
-const shape = (x, s) => { const rows = [["spine01", [x, .73, -2.06], [x + s * .01, .76, -2.17], .128], ["spine02", [x, .68, -1.90], [x, .71, -2.02], .085], ["shoulder01.L", [x - .19, .68, -1.86], [x + .19, .68, -1.86], .09], ["spine03", [x - .09, .73, -1.84], [x - .08, .72, -1.55], .17], ["spine04", [x + .09, .73, -1.84], [x + .08, .72, -1.55], .17], ["root", [x - .13, .74, -1.44], [x + .13, .74, -1.44], .18], ...[[-1, "L"], [1, "R"]].flatMap(([k, n]) => [[`upperarm01.${n}`, [x + k * .23, .67, -1.82], [x + k * .27, .65, -1.38], .075], [`upperleg01.${n}`, [x + k * .09, .73, -1.38], [x + k * .07, .65, -.95], .11], [`lowerleg01.${n}`, [x + k * .07, .63, -.95], [x + k * .07, .61, -.55], .07]])], q = { bones: {}, rest: {}, radii: {}, from: {} }; for (const [n, a, b, r] of rows) { const o = q.bones[n] = new THREE.Object3D(); o.position.set(...a); o.updateMatrixWorld(true); q.from[n] = a; q.rest[n] = { head: a, tail: b }; q.radii[n] = r; } return q; };
-const UNDER = [shape(-.58, 1), shape(-.17, -1)];
-const stir = ({ t }) => UNDER.forEach((q, i) => { const [go] = round([[2.6, 0], [2.8, 1], [3.4, .2], [3.6, .9], [4.6, 0]], t + i * .5, 1.2), w = i ? -1 : 1, put = (n, x, y, z) => { const a = q.from[n], o = q.bones[n]; o.position.set(a[0] + x, a[1] + y, a[2] + z); o.updateMatrixWorld(true); }, a = Math.sin(t * 1.3 + i * 2), b = Math.sin(t * 3.1 + i); put("spine01", w * go * (.018 + .010 * a), go * (.014 + .012 * b), go * .012 * a); put("spine02", w * go * .010, go * .008 * b, 0); put("shoulder01.L", 0, go * .010 * b + .003 * a, 0); });
+// The covers up to their chins, face to face; she holds the hem.
+const hidden = (p) => { facing([link("brows", "him"), link("waist", "him", "handR", { side: "L" })], { gap: .34 })(p); Object.assign(p.her.handL, { out: -.05, up: .06, fwd: .36, elbow: 0, shape: "curled" }); };
+// ── how they move ── A beat: [when, state, how long it takes to get there, what else]. "kiss>look>.2": a fifth of the way from the kiss to the look: the stop just before it. One leads, the other answers a little `late`.
+// The hem of the covers goes with the hand that holds it.
+const hem = { find: ({ scene }) => { hem.mesh = [...scene.children].reverse().find((o) => o.isMesh && !o.frustumCulled && o.geometry.attributes.color) || null; }, mesh: null };
+const lead = (key, long, late, score, more = {}) => tell({ long, late, states: STATES[key], score, ...more });
+const scene = (key, label, pose, told, edge, view, more = {}) => ({ key, label, place: "bedroom", pose, ...told, covers: { edge }, view, ...more });
+const CHEST = STATES.chest;
 export const LYING = [
-  { key: "above-him", label: "Close, him above", place: "bedroom", pose: above("him"), move: kissing("him"), covers: { edge: -1.79 }, view: [[-.34, .86, -1.90], 1.55, 92, 13] },
-  { key: "above-her", label: "Close, her above", place: "bedroom", pose: above("her"), move: kissing("her"), covers: { edge: -1.79 }, view: [[-.34, .84, -1.92], 1.5, 92, 13] },
-  { key: "facing", label: "Face to face", place: "bedroom", pose: facing([link("kiss", "him", null, { style: "slow", tilt: .4 }), link("waist", "him", "handR", { side: "L" }), link("cheek", "her", "handL", { side: "R" })]), move: kissing("him", { by: [9, 9], rows: [[4.4, 1, 0, 0, 0], [4.6, 0, .3, 0, .7], [2.2, .35, .1, 0, .6], [3.6, 1, .4, 0, 0], [5.2, 0, -.3, 0, 1]] }), covers: { edge: -1.83 }, view: [[-.38, .72, -1.97], 1.4, 0, 58] },
-  { key: "behind", label: "He holds her from behind", place: "bedroom", pose: behind, move: kissNow({ by: [9, 0], her: [4, 2] }), covers: { edge: -1.77 }, view: [[-.44, .76, -1.97], 1.4, -50, 48] },
-  { key: "chest", label: "Her head on his shoulder", place: "bedroom", pose: chest(), move: talk, covers: { edge: -1.74 }, view: [[-.38, .72, -1.95], 1.35, -10, 60] },
-  { key: "asleep", label: "Asleep", place: "bedroom", pose: chest({ turn: 26, nod: 24, her: { nod: 12 } }), move: quiet({ asleep: true }), covers: { edge: -1.76 }, light: .55, view: [[-.40, .72, -1.96], 1.35, -24, 62] },
-  { key: "brow", label: "Foreheads together", place: "bedroom", pose: facing([link("brows", "him")]), move: brows, covers: { edge: -1.84 }, view: [[-.39, .74, -2.03], 1.0, 0, 62] },
-  { key: "shoulder", label: "A kiss on her shoulder", place: "bedroom", pose: shoulder, move: kissNow({ by: [22, 0], her: [2, 1] }), covers: { edge: -1.755 }, view: [[-.46, .74, -1.95], 1.35, -56, 38] },
-  { key: "over", label: "Under the covers", place: "bedroom", pose: hidden, move: (m) => { quiet({ smile: .6 })(m); stir(m); }, covers: { edge: -2.12, people: UNDER }, view: [[-.38, .74, -2.08], 1.45, 8, 58] },
-  { key: "fingers", label: "Fingers together", place: "bedroom", pose: facing([link("hold", "him", "handL", { side: "R", style: "palm", mid: [.04, -.08, -.24] })], { gap: .54 }), move: thumb, covers: { edge: -1.80 }, view: [[-.37, .71, -2.01], .86, 0, 62] },
-  { key: "back", label: "Lying on her back", place: "bedroom", pose: back(), move: kissSkin("him", [0, 0, 0, 0], { off: [-6, 8, 0, 0], low: [0, 0, 0], eyes: [.7, .6] }), covers: { edge: -1.80 }, view: [[-.42, .82, -1.98], 1.3, -70, 18] },
-  { key: "back-near", label: "His hand over hers", place: "bedroom", pose: back({ hand: true }), move: kissSkin("him", [0, 0, 0, 0], { off: [2, -10, -4, 0], low: [0, 0, 0], eyes: [1.6, 1], rows: [[7.5, 0, .4], [3.4, 1, .9], [5.5, .1, .6], [2.8, 1, .7]], flow: 2.2 }), covers: { edge: -1.80 }, view: [[-.50, .80, -1.99], 1.22, -62, 50] },
-  { key: "nape", label: "A kiss on the back of her neck", place: "bedroom", pose: nape, move: kissSkin("him", [-1, -24, 0, 0], { off: [-14, 4, 0, 0], low: [0, 0, 2], eyes: [.4, .95] }), covers: { edge: -1.80 }, view: [[-.42, .78, -1.96], 1.2, -74, 22] },
-  { key: "tight", label: "Holding each other tight", place: "bedroom", pose: tight, move: kissSkin("him", [-34, 40, -12, 0], { off: [0, 0, 0, 0], low: [0, 0, 0], eyes: [1.6, .9], rows: [[5.4, 0, .5], [3.6, 1, .9], [4.6, 0, .8], [2.4, 1, .6], [1.4, .85, .8], [2.6, 1, .9]], flow: 2.2, lift: 6 }), covers: { edge: -1.87 }, view: [[-.38, .84, -1.95], 1.15, -98, 30] },
-  { key: "her-kisses", label: "She kisses his neck", place: "bedroom", pose: necks("her", 1), move: kissSkin("her", [0, 12, -13.5, 8], { off: [-16, 0, 0, 0], eyes: [.35, .9] }), covers: { edge: -1.84 }, view: [[-.36, .80, -1.92], 1.25, 102, 15] },
-  { key: "his-kisses", label: "He kisses her neck", place: "bedroom", pose: necks("him", -1), move: kissSkin("him", [-4, -4, -7, 8], { off: [-14, 0, 0, 0], low: [2, -3, -2], eyes: [.4, .95] }), covers: { edge: -1.80 }, view: [[-.36, .82, -1.95], 1.2, -76, 18] },
+  scene("above-him", "Close, him above", above("him"), lead("above-him", 22.4, { her: .45 }, [
+    [0, "look", 2.4], [2.9, "look", .5, { both: { eyes: 1 } }], [3.8, "kiss>look>.2", 1.5], [6.1, "kiss", 1], [8.5, "rest", 1.7, { as: "kiss" }], [10.6, "brush", 1.7], [13.0, "kiss2>look>.2", 1.4, { him: { smile: .4 } }], [14.6, "kiss2>look>.32", .7, { him: { eyes: 1 }, her: { smile: .5, shut: .3 } }], [15.7, "kiss2", .9], [18.6, "kiss2>look>.5", 1.6, { as: "look", both: { smile: .55, shut: .3 } }],
+  ]), -1.84, [[-.34, .88, -1.94], 1.45, 98, 9]),
+  scene("above-her", "Close, her above", above("her"), lead("above-her", 20.8, { him: .4 }, [
+    [0, "look", 2.2, { her: { smile: .5 } }], [2.6, "look", .5, { her: { eyes: 1 } }], [3.4, "kiss>look>.24", 1.4], [5.4, "kiss>look>.1", .8, { him: { smile: .4 } }], [6.4, "kiss", .9], [9.3, "rest", 1.9, { as: "kiss" }], [11.6, "rest>look>.35", 1.3, { as: "look", both: { laugh: .45, shut: .4 } }], [13.8, "rest>look>.14", 1.2], [15.4, "rest", .8, { as: "kiss" }], [17.6, "kiss", 1.6],
+  ]), -1.84, [[-.34, .86, -1.93], 1.5, 92, 13]),
+  scene("facing", "Face to face", facing([link("kiss", "him", null, { style: "slow", tilt: .4 }), link("waist", "him", "handR", { side: "L" }), link("neck", "her", "handL")]), lead("facing", 21.6, { her: .4 }, [
+    [0, "look", 2.3], [2.8, "look", .6, { both: { eyes: 1, smile: .3 } }], [3.8, "kiss>look>.22", 1.5], [6.0, "kiss", 1], [8.8, "brush", 1.9, { her: { shut: .9, smile: .5 } }], [11.6, "kiss2>look>.2", 1.6], [13.6, "kiss2", 1, { her: { late: -.2 } }], [16.4, "rest", 1.6, { as: "kiss" }], [18.8, "rest>look>.4", 1.4, { as: "look", both: { smile: .6 } }],
+  ], { slides: [{ who: "him", k: "R", by: [.05, 0, -.12] }] }), -1.79, [[-.38, .74, -2.0], 1.25, 0, 58]),
+  scene("behind", "He holds her from behind", behind, lead("behind", 22.8, { her: .5 }, [
+    [0, "draw>look>.6", 2.4, { as: "look", him: { slide: .1 } }], [3.2, "look", 1.6], [6.2, "draw>look>.2", 1.8, { him: { slide: .5 } }], [8.0, "draw", 1, { as: "kiss", him: { slide: .8 }, her: { smile: .5, kiss: 0, shut: .95 } }], [11.2, "kiss>draw>.3", 2, { as: "brush", him: { slide: 1 } }], [13.4, "kiss", 1.2, { him: { slide: 1 }, her: { kiss: 0, smile: .5, shut: .96 } }], [17.0, "rest>draw>.4", 2.2, { him: { slide: .5, shut: .6, grip: .8 }, her: { smile: .5, shut: .4 } }], [20.2, "draw>look>.35", 1.8, { as: "look", him: { slide: .2 } }],
+  ], { slides: [{ who: "him", k: "L", to: ["upperarm01.L", "lowerarm01.L", .7] }] }), -1.77, [[-.42, .78, -1.93], 1.4, -50, 48]),
+  scene("chest", "Her head on his shoulder", chest, lead("chest", 24, { her: .5 }, [
+    [0, "near", 2.4, { him: { smile: .35, slide: .3 }, her: { shut: .55 } }], [3.6, "look", 2.4, { him: { late: .5 }, her: { late: 0 } }], [7.6, "kiss>look>.25", 2, { as: "look" }], [9.4, "kiss", 1.3, { him: { slide: .2, late: .1 }, her: { kiss: 0, smile: .5, shut: .95 } }], [12.8, "near", 2, { him: { slide: 1, grip: .9, shut: .55 }, her: { shut: .9, smile: .5 } }], [16.4, "near>look>.7", 2, { as: "look", him: { slide: .6 }, both: { laugh: .5 } }], [18.8, "look", 1.4, { him: { slide: .4 } }], [21.6, "near>kiss>.5", 2, { him: { slide: .3, shut: .5 }, her: { shut: .7, smile: .4 } }],
+  ], { slides: [{ who: "him", k: "L", to: ["upperarm01.L", "lowerarm01.L", .35] }, { who: "her", k: "L", by: [.07, .005, .05] }] }), -1.74, [[-.41, .73, -1.97], 1.35, -8, 60]),
+  scene("asleep", "Asleep", chest, tell({ long: 25, states: CHEST, late: { her: .8 }, breathe: 1.5, score: [
+    [0, "near", 3, { both: { shut: 1, smile: .15 } }], [8, "near>kiss>.45", 3, { both: { shut: 1, smile: .3 }, him: { grip: .7, slide: .5 } }], [11.5, "kiss", 2, { him: { shut: 1, kiss: .8 }, her: { shut: 1, smile: .4, kiss: 0 } }], [15.4, "near>kiss>.2", 3.4, { both: { shut: 1, smile: .25 }, him: { slide: .8, grip: .5 } }], [20.5, "near", 3.4, { both: { shut: 1, smile: .15 } }],
+  ], slides: [{ who: "him", k: "L", to: ["upperarm01.L", "lowerarm01.L", .3] }] }), -1.76, [[-.44, .73, -1.98], 1.35, -22, 62], { light: .55 }),
+  scene("brow", "Foreheads together", facing([link("brows", "him")]), lead("brow", 20.4, { her: .35 }, [
+    [0, "rest", 2, { both: { shut: .98, smile: .3 } }], [3.6, "rest>look>.35", 1.6, { as: "look" }], [6.0, "look", 1.6, { both: { smile: .5 } }], [8.6, "look", .5, { both: { eyes: 1 } }], [9.4, "kiss>look>.2", 1.6], [11.6, "kiss", 1], [14.4, "kiss>rest>.6", 1.5, { as: "brush", both: { smile: .5, laugh: .3 } }], [16.8, "rest", 1.8, { both: { shut: .9, smile: .45 } }],
+  ]), -1.84, [[-.39, .75, -2.03], 1.0, 0, 62]),
+  scene("shoulder", "A kiss on her shoulder", shoulder, lead("shoulder", 22, { her: .5 }, [
+    [0, "rest", 2.2, { him: { smile: .4 }, her: { smile: .3, shut: .5 } }], [3.4, "kiss>look>.25", 2, { as: "brink" }], [5.4, "kiss", 1.1, { her: { kiss: 0, smile: .5, shut: .95 } }], [8.6, "kiss>look>.42", 2, { as: "look" }], [12.4, "kiss>rest>.4", 1.7, { as: "brink", her: { shut: .8, smile: .5 } }], [14.0, "kiss", 1, { her: { kiss: 0, smile: .4, shut: .95 } }], [17.2, "rest>look>.3", 2.2, { as: "look" }],
+  ]), -1.755, [[-.46, .76, -1.95], 1.35, -56, 38]),
+  scene("over", "Under the covers", hidden, lead("over", 19.2, { him: .3 }, [
+    [0, "look", 1.8, { both: { laugh: .5, smile: .6 } }], [3.0, "nose", 1.3, { both: { laugh: .8, shut: .5, smile: .6 }, her: { slide: .3 } }], [6.0, "look>nose>.5", 1.4, { as: "look", her: { slide: 1, laugh: .4 } }], [8.6, "look", 1.5, { her: { slide: 1 } }], [10.6, "kiss>look>.2", 1.3, { her: { slide: 1 } }], [12.2, "kiss", .8, { her: { slide: 1 } }], [14.2, "nose", 1.4, { both: { laugh: 1, shut: .6, smile: .7 }, her: { slide: .6 } }], [16.8, "look", 1.6, { both: { laugh: .3, smile: .6 }, her: { slide: .1 } }],
+  ], { slides: [{ who: "her", k: "L", on: null, by: [-.01, .005, -.06] }], then: hem.find, each: (v) => { if (hem.mesh) hem.mesh.position.z = -.028 * v.her.slide; } }), -1.86, [[-.38, .76, -2.02], 1.2, 6, 64]),
+  scene("fingers", "Fingers together", facing([link("hold", "him", "handL", { side: "R", style: "palm", mid: [.04, -.08, -.24] })], { gap: .54 }), lead("fingers", 20, { her: .5 }, [
+    [0, "look", 2.2], [3.6, "look>rest>.6", 1.8, { him: { grip: .7, smile: .5 }, her: { late: .3 } }], [5.4, "rest", 1.4, { her: { grip: .8, smile: .6, late: .4 } }], [8.6, "rest>look>-.35", 2, { both: { shut: .5, smile: .4 }, him: { grip: .3 } }], [12.0, "rest", 1.6, { both: { eyes: 1 } }], [14.4, "look", 1.8, { her: { grip: .7 } }], [17.2, "look", 1, { him: { grip: .8, smile: .55 }, her: { smile: .5 } }],
+  ]), -1.80, [[-.37, .71, -2.01], .9, 0, 62]),
+  scene("back", "Lying on her back", back(), lead("back", 21.6, { her: .5 }, [
+    [0, "rest", 2, { him: { shut: .9, kiss: .5 }, her: { shut: .7, smile: .45 } }], [3.0, "temple", 2, { him: { shut: .8 }, her: { shut: .9, smile: .4 } }], [6.6, "temple>look>.5", 2, { as: "look" }], [9.0, "look", 1.6], [11.6, "kiss>look>.3", 1.8, { as: "brink" }], [13.4, "kiss", 1.1, { her: { kiss: 0, shut: .8, smile: .55 } }], [16.4, "kiss>temple>.3", 1.5, { as: "brush" }], [18.2, "kiss", 1, { her: { kiss: 0, shut: .95, smile: .5 } }],
+  ]), -1.80, [[-.42, .82, -1.98], 1.3, -70, 18]),
+  scene("back-near", "His hand over hers", back({ hand: true }), lead("back-near", 24, { her: .6 }, [
+    [0, "temple", 2.6, { both: { shut: .97, smile: .3 } }], [4.6, "temple", 1, { him: { grip: .9, shut: .8 }, her: { shut: .95, smile: .5, grip: .6 } }], [7.4, "kiss>temple>.3", 2.2, { as: "brink" }], [9.4, "kiss", 1.2, { her: { kiss: 0, shut: .95, smile: .5 } }], [12.8, "kiss>look>.6", 2.4, { as: "look" }], [15.2, "look", 1.5], [18.0, "temple>look>.4", 2, { as: "brush" }], [20.4, "temple", 2, { both: { shut: .9, smile: .4 } }],
+  ]), -1.80, [[-.50, .80, -1.99], 1.22, -62, 50]),
+  scene("nape", "A kiss on the back of her neck", nape, lead("nape", 22.4, { her: .5 }, [
+    [0, "rest", 2, { as: "brush", her: { shut: .5, smile: .4 } }], [3.0, "kiss>rest>.35", 1.8, { as: "brink" }], [5.2, "kiss", 1.2, { her: { kiss: 0, shut: .96, smile: .45 } }], [8.4, "rest>look>.45", 2, { as: "look" }], [10.6, "look", 1.7], [13.6, "rest>look>.3", 1.8, { as: "brush" }], [15.8, "kiss", 1.8, { her: { kiss: 0, shut: .96, smile: .5 } }], [19.4, "kiss>rest>.7", 1.8, { him: { shut: .7 }, her: { shut: .7, smile: .5 } }],
+  ]), -1.80, [[-.42, .78, -1.96], 1.2, -74, 22]),
+  scene("tight", "Holding each other tight", tight, lead("tight", 23.2, { her: .45 }, [
+    [0, "rest", 2.4, { both: { shut: .97, smile: .35 }, her: { grip: .8 } }], [4.4, "rest>look>.5", 2, { as: "brush" }], [6.6, "look", 1.8], [9.2, "look", .5, { both: { eyes: 1 } }], [10.0, "kiss>look>.3", 1.5], [12.0, "kiss", 1.1, { her: { late: .2 } }], [15.4, "cheek>look>.3", 1.8, { as: "brush" }], [17.4, "cheek", 1, { as: "kiss", her: { kiss: 0, smile: .6, shut: .9, grip: .8 } }], [20.4, "cheek>rest>.6", 2, { as: "brush", both: { smile: .5 } }],
+  ]), -1.87, [[-.36, .89, -1.95], 1.35, -98, 30]),
+  scene("her-kisses", "She kisses his neck", necks("her", 1), lead("her-kisses", 23, { him: .45 }, [
+    [0, "look", 2.4, { both: { smile: .5 } }], [4.0, "kiss>look>.4", 1.9, { as: "brink", him: { smile: .4 } }], [5.8, "kiss>look>.12", 1.1, { as: "brink" }], [7.0, "kiss", .9, { him: { kiss: 0, shut: .95, smile: .45, grip: .8 } }], [9.8, "kiss2>brush>.35", 1.5, { as: "brush" }], [11.4, "kiss2", 1, { him: { kiss: 0, shut: .95, smile: .5, grip: .6 } }], [14.2, "brush", 1.8, { her: { smile: .5, shut: .5 }, him: { smile: .5, shut: .6 } }], [17.0, "brush>look>.6", 1.8, { as: "look" }], [19.2, "look", 1.6, { both: { smile: .55, laugh: .25 } }],
+  ]), -1.84, [[-.36, .85, -1.97], 1.4, 102, 15]),
+  scene("his-kisses", "He kisses her neck", necks("him", -1), lead("his-kisses", 22, { her: .45 }, [
+    [0, "look", 2.4], [3.4, "look", .5, { him: { eyes: 1 } }], [4.4, "kiss>look>.35", 1.9, { as: "brink" }], [6.4, "kiss", 1.1, { her: { kiss: 0, shut: .96, smile: .4, grip: .8 } }], [9.4, "kiss2>rest>.4", 1.6, { as: "brush" }], [11.0, "kiss2", 1, { her: { kiss: 0, shut: .96, smile: .5, grip: 1 } }], [14.0, "rest", 1.8, { him: { shut: .9, kiss: .6 }, her: { shut: .8, smile: .5 } }], [16.8, "rest>look>.6", 1.8, { as: "look" }], [19.0, "look", 1.5, { both: { smile: .5 } }],
+  ]), -1.80, [[-.36, .87, -1.95], 1.35, -76, 18]),
 ];

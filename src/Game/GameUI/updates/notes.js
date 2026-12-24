@@ -64,6 +64,8 @@ const NEW_UPDATES = [
         "A small moving picture sits beside the story in a scene: the two of you on the sofa, a slow dance, a kiss, under the covers, asleep after.",
         "Every position has a picture of its own, and it changes as soon as you press one. They show you close, never the act: the story tells the rest.",
         "It uses the looks you've made for them in the scene maker. A move of your own plays in the same place.",
+        "Change any of those pictures yourself: they're on the scene maker's first screen, ready to open, with covers you can pull up and down. Save it and yours plays in place of the ready one.",
+        "They look at each other, wait, and move together now: one leads and the other answers.",
         "When you finish in a scene it is always counted: tonight's number, where, the night's record, and whether a child could come of it.",
         "Shape, new in the scene maker: pull, swell, shrink, smooth and flatten anybody by hand, anywhere on them, and draw new parts straight onto them.",
         "Body parts go anywhere too, on limbs you've added as well, with five new places to pick from. From between the legs, tentacles and listening ears don't wind together with the other person's.",
