@@ -385,10 +385,11 @@ const SciencePanel = ({ onClose }) => {
 };
 
 // The dock's launcher, and the panel it opens.
-export const Science = ({ hovered, setHovered, isOpen, onToggle }) => (
+// (Its button on the bar of six is the bar's own: `button` false.)
+export const Science = ({ hovered, setHovered, isOpen, onToggle, button = true }) => (
   <>
     {isOpen && <SciencePanel onClose={onToggle} />}
-    <button
+    {button && <button
       type="button"
       title="Science"
       aria-label="Science"
@@ -420,6 +421,6 @@ export const Science = ({ hovered, setHovered, isOpen, onToggle }) => (
       onClick={onToggle}
     >
       <ScienceDockIcon />
-    </button>
+    </button>}
   </>
 );

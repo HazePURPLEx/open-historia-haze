@@ -105,11 +105,15 @@
   .oh-flat-layers button { flex: none; }
   .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
   .oh-flat[data-card] .oh-flat-zoom { display: none; }
+  /* (Over the bar of six, whose own two buttons are to its right: GameUI/window/bar.css.) */
+  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); }
   .oh-flat-player { width: 100%; }
   .oh-flat-player-row button { padding: 8px 12px; }
   .oh-flat-said { left: 50%; bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 3rem); }
   .oh-flat[data-card] .oh-flat-said { bottom: calc(44vh + 10px); }
   .oh-flat-card { border-radius: 18px 18px 0 0; bottom: 0; left: 0; max-height: 44vh; padding: 16px 18px calc(20px + env(safe-area-inset-bottom, 0px)); right: 0; top: auto; width: auto; z-index: 10001; }
+  .oh-flat[data-bar] .oh-flat-card { bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); padding-bottom: 18px; }
+  .oh-flat[data-bar][data-card] .oh-flat-said { bottom: calc(44vh + 4rem + 10px); }
   .oh-flat-card h2 { font-size: 23px; }
   .oh-flat-card dl { margin-top: 8px; }
   .oh-flat-card dl > div { padding: 7px 0; }

@@ -11,6 +11,8 @@
 // Calendar, Contacts, News, Maps) are added to APPS as they are built.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { BarButton } from "./window/BarButton.jsx";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { fortuneOf, normalizeCharacter } from "../../runtime/character.js";
 import { homeOf, normalizePerson, personStatRow } from "../../runtime/person.js";
@@ -416,7 +418,8 @@ const TextPopup = ({ text, onOpen, onDismiss }) => (
   </div>
 );
 
-export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, onOpenSheet = null, rostraOn = true }) => {
+// `bar`: where its button goes on the bar of six (window/BarButton.jsx), and it isn't drawn here.
+export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, onOpenSheet = null, rostraOn = true, bar = undefined }) => {
   const [hasOpened, setHasOpened] = useState(false);
   const phone = useRuntimeState("world", selectPhone);
   const [popup, setPopup] = useState(null);
@@ -489,7 +492,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
       {popup && !isOpen && (
         <TextPopup text={popup} onDismiss={() => setPopup(null)} onOpen={() => { setOpenWith({ author: popup.from, role: popup.role }); setPopup(null); setHasOpened(true); onToggle(); }} />
       )}
-      <button
+      {bar !== undefined ? bar && createPortal(<BarButton name="Phone" open={isOpen} onPress={onToggle} count={badge} />, bar) : <button
         type="button"
         title="Phone"
         aria-label={badge > 0 ? `Phone, ${badge} new` : "Phone"}
@@ -524,7 +527,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
             </span>
           )}
         </span>
-      </button>
+      </button>}
     </>
   );
 };

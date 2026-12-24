@@ -29,6 +29,7 @@ import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { MapBack } from "./window/MapBack.jsx";
+import { openPlan } from "./plan/plan.js";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
@@ -914,12 +915,16 @@ const Main = ({
       }
       // (The map is under them all: window/openSpot.js. On a phone the drawers are over the whole of it too.)
       if (panel === "map") { setActiveBottomPanel(null); if (isMobile) { setIsAdvisorOpen(false); setIsCountryOpen(false); } return; }
+      // (Projects, from Plan's Actions: the panel they have always been in.)
+      if (panel === "projects") { setActionsTab({ tab: "projects" }); setActiveBottomPanel("actions"); return; }
       if (!["you", "people", "business", "plan", "power"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);
     return () => window.removeEventListener("oh:open-panel", openPanel);
   }, [isMobile]);
+  const onBar = useRuntimeState("world", usesPhoneForChats);
+  const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
   useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
 
@@ -972,6 +977,8 @@ const Main = ({
             />
             <Toolbar
               onOpenAdvisor={openAdvisor}
+              advisorOpen={isAdvisorOpen}
+              onToggleAdvisor={toggleAdvisor}
               activePanel={activeBottomPanel}
               onTogglePanel={toggleBottomPanel}
               onSetPanel={setActiveBottomPanel}
@@ -992,16 +999,13 @@ const Main = ({
               open={isCheatsOpen && Boolean(forceHost) && !sharedRole && !mainMenuOpen}
               embeddedHost={forceHost}
             />
-            <AdvisorButton
+            {/* (Played as one person, it is on the bar: chat.jsx Toolbar.) */}
+            {!onBar && <AdvisorButton
               isAdvisorOpen={isAdvisorOpen}
               isMobile={isMobile}
               dockStyle={advisorDockStyle}
-              onToggle={() => {
-                setIsWarRoomOpen(false);
-                setIsCountryOpen(false);
-                setIsAdvisorOpen((open) => !open);
-              }}
-            />
+              onToggle={toggleAdvisor}
+            />}
           </>
         )}
       </div>
@@ -1034,7 +1038,7 @@ const Main = ({
             onResizeEnd={handleAdvisorResizeEnd}
             // A phone's advisor covers the screen, so it steps aside for the
             // panel it opens.
-            onOpenActions={() => { setActionsTab({ tab: "actions" }); setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
+            onOpenActions={() => { if (onBar) openPlan("actions"); else { setActionsTab({ tab: "actions" }); setActiveBottomPanel("actions"); } if (isMobile) setIsAdvisorOpen(false); }}
             onOpenProjects={() => { setActionsTab({ tab: "projects" }); setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
             requestedPrompt={pendingAdvisorPrompt}
             onConsumeRequest={() => setPendingAdvisorPrompt("")}

@@ -19,6 +19,7 @@ import { tableProvince } from "../../runtime/regions/provinces.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { countriesHeLeads } from "../../runtime/leadersChanged.js";
 import { elects } from "../../runtime/races.js";
+import { usesPhoneForChats } from "../GameUI/hudDock.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { useMapBack } from "../GameUI/window/trail.js";
 import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
@@ -61,7 +62,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 // `covered`: a panel has the bottom of a phone's screen, where the card would be. `drawer`: how wide the one open on the right is.
 // `events`: the Events panel is open, on the left.
 export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, events = false }) {
-  const world = useRuntimeState("world", (value) => value), phone = useIsMobile();
+  const world = useRuntimeState("world", (value) => value), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
   const [open, setOpen] = useState(() => { const { land, pick, layer } = readLeft(game); return { land, pick, layer }; });
@@ -295,7 +296,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     return { war: { ...war, home }, held: { who: war.leads[side], taken: areas.filter(([area, who]) => war.ours[side].has(taken.get(area) ?? who)).length, of: areas.length, colour: side ? own(war.leads[1]) : coloursOf(own(war.leads[0]), own(war.leads[1]))[0] } };
   });
   const showCard = Boolean(view) && !(phone && covered);
-  return <div className="oh-flat" data-card={showCard ? "" : undefined} data-events={events ? "" : undefined}>
+  return <div className="oh-flat" data-bar={onBar ? "" : undefined} data-card={showCard ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={men} className="oh-flat-sky" aria-hidden="true" />
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label="Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking." />
@@ -317,7 +318,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
       <button type="button" onClick={() => { if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>
-      {phone && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
+      {phone && !onBar && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
       {watching.back && !watch && <button type="button" onClick={watching.lookBack}>Look back</button>}
     </div>
     {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}

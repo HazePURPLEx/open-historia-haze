@@ -396,9 +396,11 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
 
   const hasSuggestions = expanded && suggestions.length > 0;
   const phoneBar = expanded && isMobile;
-  const size = phoneBar ? PHONE_BAR_SIZE : isMobile ? "3.2rem" : isTouch ? TOUCH_SIZE : COMPACT_SIZE;
+  const size = phoneBar ? PHONE_BAR_SIZE : isMobile ? (dock.bar ? "2.9rem" : "3.2rem") : isTouch ? TOUCH_SIZE : COMPACT_SIZE;
   // Up from the home indicator and in from a notch, with the dock (0 elsewhere).
-  const bottom = `calc(${phoneBar ? `${DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.5}rem` : isMobile ? `${DOCK_BOTTOM_REM + (DOCK_HEIGHT_REM - 3.2) / 2}rem` : DOCK_BUTTON_BOTTOM} + ${SAFE_BOTTOM})`;
+  // (With the bar of six along the bottom of a phone, on the right above its own two buttons.)
+  const onBar = dock.bar && isMobile;
+  const bottom = onBar ? `calc(8.85rem + ${SAFE_BOTTOM})` : `calc(${phoneBar ? `${DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.5}rem` : isMobile ? `${DOCK_BOTTOM_REM + (DOCK_HEIGHT_REM - 3.2) / 2}rem` : DOCK_BUTTON_BOTTOM} + ${SAFE_BOTTOM})`;
 
   return (
     <div
@@ -410,7 +412,7 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
         bottom,
         // hudDock.js derives this from the dock's launcher count, so a new
         // launcher can't end up underneath it.
-        left: `calc(${phoneBar ? `${DOCK_LEFT_REM}rem` : besideWarRoom && !isMobile ? dock.besideWarRoomLeft : dock.besideDockLeft} + ${SAFE_LEFT})`,
+        left: onBar && !phoneBar ? `calc(100vw - 0.6rem - ${size} - ${SAFE_RIGHT})` : `calc(${phoneBar ? `${DOCK_LEFT_REM}rem` : besideWarRoom && !isMobile ? dock.besideWarRoomLeft : dock.besideDockLeft} + ${SAFE_LEFT})`,
         height: size,
         width: expanded ? (isMobile ? `calc(100vw - 1rem - ${SAFE_LEFT} - ${SAFE_RIGHT})` : "17rem") : size,
         overflow: "visible",

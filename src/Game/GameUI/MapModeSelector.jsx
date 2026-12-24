@@ -113,7 +113,7 @@ const useNarrow = ({ bar, drawerWidth, besideWarRoom, mobile }) => {
 };
 
 export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE, drawerWidth = 0, besideWarRoom = false }) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsMobile(), onBar = useDockGeometry().bar && isMobile;
   const bar = useRef(null);
   const wordless = useNarrow({ bar, drawerWidth, besideWarRoom, mobile: isMobile }) || isMobile;
   const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
@@ -187,7 +187,9 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           position: "fixed",
           // At the foot of the right-hand stack, under the advisor's button and the country's (main.jsx AdvisorButton,
           // other.jsx), which stand above it: "have the map switch be under the advisor button" (the owner).
-          bottom: `calc(0.5rem + ${SAFE_BOTTOM})`,
+          // (On a phone with the bar of six, above it and its own two buttons, beside Search.)
+          bottom: `calc(${onBar ? "9rem" : "0.5rem"} + ${SAFE_BOTTOM})`,
+          ...(onBar && { right: `calc(3.85rem + ${SAFE_RIGHT})` }),
           zIndex: 9997,
           display: "flex",
           flexDirection: "column",
