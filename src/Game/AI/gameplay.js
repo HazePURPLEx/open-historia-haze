@@ -748,7 +748,7 @@ import { getActiveFeatures, getActivePlayerFocus, getActiveWorldDirection, idleD
 // The player's own screens in every game (the Personal screens feature, server/gameFeatures.js).
 const personalScreensOn = () => isActiveFeatureEnabled("personalScreens");
 import { scenarioRulesExcerpt } from "./rulesExcerpt.js";
-import { describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
+import { describeIntervention, journalTurn, placeByDay, shownCount, truncateTurn } from "./intervene.js";
 import { applyChatActionBatch, describeChatActionFeedback, normalizeChatAction } from "./chatActions.js";
 import { partitionInstitutionChatActions } from "./institutionChatActions.js";
 import { parseInstitutionLifecycleResponsesJson, partitionInstitutionLifecycleChatActions } from "./institutionLifecycleChatActions.js";
@@ -9516,7 +9516,7 @@ export const canInterveneInLastTurn = async () => {
   const round = game?.round || 1;
   const snapshots = restorePointsFor(await loadRollbackSnapshots(), { round });
   if (restorePointProblem(snapshots, { round, campaignId: activeCampaignId(), game })) return false;
-  return normalizeArray(snapshots[0]?.turn?.events).length > 1;
+  return shownCount(snapshots[0]?.turn) > 1;
 };
 
 // Intervene (intervene.js): stop the last turn after its `keptCount`-th event —
@@ -9539,8 +9539,8 @@ export const interveneAfterEvent = async (keptCount) => {
     if (!normalizeArray(journal?.events).length) return null;
     const originDate = normalizeString(snap.state?.game?.gameDate);
     const minimumDate = (originDate && addIsoDays(originDate, 1)) || originDate;
-    const { result: truncated, kept, dropped, closingDate } = truncateTurn(journal, keptCount, { originDate, minimumDate });
-    if (!dropped.length) return null;
+    const { result: truncated, kept, dropped, unseen, last, closingDate } = truncateTurn(journal, keptCount, { originDate, minimumDate });
+    if (!unseen) return null;
 
     // Back to the moment before the turn, then forward again with only what the
     // player let happen. The rollback drops this snapshot; the apply captures a
@@ -9551,7 +9551,7 @@ export const interveneAfterEvent = async (keptCount) => {
     const { bundle } = restored;
     const baseColors = await readJson(JSON_URLS.colors, { defaultValue: {}, force: true });
     const receipt = mergeReceipts(createApplicationReceipt(), journal.receipt ?? null);
-    noteReceipt(receipt, "withheld", describeIntervention({ kept, dropped, closingDate }), interventionNote({ kept, dropped, closingDate }));
+    noteReceipt(receipt, "withheld", describeIntervention({ dropped, closingDate, last }), interventionNote({ dropped, closingDate, last }));
     // A budget with nothing left, so nothing in the apply can make a request:
     // stopping a round never costs one. Shaped like a skip's
     // (createJumpRequests): the apply reads requests.budget (the breadth
@@ -9580,11 +9580,12 @@ export const interveneAfterEvent = async (keptCount) => {
       // turn was first applied, and the kept events carry their own ops.
       projects: { bundle, signal: null, review: { parts: {}, agentReports: [] }, requests },
     });
-    logDebugEvent("turn", `Intervene: the round stopped after "${normalizeString(kept.at(-1)?.title)}" on ${closingDate}; ${dropped.length} event${dropped.length === 1 ? "" : "s"} discarded, no request made.`, {
+    logDebugEvent("turn", `Intervene: the round stopped after "${normalizeString(last?.title)}" on ${closingDate}; ${dropped.length} event${dropped.length === 1 ? "" : "s"} discarded, no request made.`, {
       kept: kept.map((event) => event.title),
       dropped: dropped.map((event) => event.title),
     });
-    return { bundle: applied, kept: kept.length, dropped: dropped.length, closingDate };
+    // (Kept: all the shorter turn shows now, what he learned by its last day with it.)
+    return { bundle: applied, kept: normalizeArray(applied.world?.simulationHistory?.[0]?.eventIds).length || kept.length, dropped: dropped.length, closingDate };
   } finally {
     endSimulation();
   }
@@ -11932,10 +11933,10 @@ const applySimulationResult = async ({
   // Each of the player's breakthroughs as an event of the game's own, on the day it was made: the time skip is told of
   // them, but a model that leaves them out left nothing on the timeline (game 13, 2026-12-07: four discoveries, no
   // event). A secret one stays off it. Kept off the Intervene journal, as the institutions' are: settling runs again
-  // when a round is replayed.
+  // when a round is replayed. Each in its place by its day (B-100); the journal knows where, for Intervene's count.
+  const scienceEventIds = [];
   {
     const known = new Set(nextEvents.map((event) => event?.id));
-    const scienceEventIds = [];
     for (const found of scienceBreakthroughs) {
       if (found.secret) continue;
       const entry = normalizeEventEntry({
@@ -11957,11 +11958,14 @@ const applySimulationResult = async ({
       }, freshEvents.length);
       if (!entry || known.has(entry.id)) continue;
       known.add(entry.id);
-      freshEvents.push(entry);
-      nextEvents.push(entry);
+      const at = placeByDay(freshEvents, entry, espionageEventIds);
+      const before = new Set(freshEvents.slice(at).map((event) => event?.id));
+      const placed = (ids) => { const index = ids.findIndex((eventId) => before.has(eventId)); return index < 0 ? ids.length : index; };
+      freshEvents.splice(at, 0, entry);
+      nextEvents.splice(placed(nextEvents.map((event) => event?.id)), 0, entry);
+      nextWorld = withLatestTurnEventIds(nextWorld, (ids) => [...ids.slice(0, placed(ids)), entry.id, ...ids.slice(placed(ids))]);
       scienceEventIds.push(entry.id);
     }
-    if (scienceEventIds.length) nextWorld = withLatestTurnEventIds(nextWorld, (ids) => [...ids, ...scienceEventIds]);
   }
 
   const lifecycleEventIds = [];
@@ -12211,6 +12215,7 @@ const applySimulationResult = async ({
       ? journalTurn({
         events: freshEvents,
         excludeEventIds: [...espionageEventIds, ...lifecycleEventIds],
+        ownEventIds: scienceEventIds,
         warUpdates,
         relationUpdates,
         agreementUpdates,

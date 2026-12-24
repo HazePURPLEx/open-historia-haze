@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { closingDateAfterIntervene, describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
+import { closingDateAfterIntervene, describeIntervention, journalTurn, placeByDay, shownCount, truncateTurn } from "./intervene.js";
 
 const event = (id, date, title) => ({ id, date, title, description: `${title}.`, impacts: {} });
 const turn = () => journalTurn({
@@ -121,4 +121,21 @@ test("the receipt names where the player stopped and what never happened", () =>
     assert.match(text, /"Kharkiv falls", "Ceasefire talks open"/);
     assert.match(text, /stands at 2014-05-03/);
     assert.equal(describeIntervention({ kept, dropped: [], closingDate }), "", "nothing to say when nothing was dropped");
+});
+
+test("what he learned is shown on its own day, and Intervene counts it though it is made again (B-100)", () => {
+    const shown = [event("a", "2016-01-04", "Floods in Leeds"), event("b", "2016-01-15", "A strike"), event("c", "2016-01-25", "A treaty"), event("espionage-2-3", "2016-01-10", "An agent is exposed")];
+    const learned = [event("science-1", "2016-01-05", "He learns Robotics"), event("science-2", "2016-01-30", "He learns Optics")];
+    for (const entry of learned) shown.splice(placeByDay(shown, entry, ["espionage-2-3"]), 0, entry);
+    assert.deepEqual(shown.map((entry) => entry.id), ["a", "science-1", "b", "c", "science-2", "espionage-2-3"], "by the day, and before what the engine adds at the end");
+    const journal = journalTurn({ events: shown, excludeEventIds: ["espionage-2-3"], ownEventIds: ["science-1", "science-2"], warUpdates: [{ id: "w", eventIndexes: [1] }] });
+    assert.deepEqual([journal.events.map((entry) => entry.id), shownCount(journal)], [["a", "b", "c"], 5]);
+    const at = (keep) => { const cut = truncateTurn(journal, keep, { originDate: "2016-01-01", minimumDate: "2016-01-02" }); return [cut.kept.map((entry) => entry.id), cut.closingDate, cut.unseen, cut.last.title]; };
+    assert.deepEqual(at(1), [["a"], "2016-01-04", 4, "Floods in Leeds"]);
+    assert.deepEqual(at(2), [["a"], "2016-01-05", 3, "He learns Robotics"], "stopped at what he learned: the day he learned it");
+    assert.deepEqual(at(3), [["a", "b"], "2016-01-15", 2, "A strike"]);
+    assert.deepEqual(at(4), [["a", "b", "c"], "2016-01-25", 1, "A treaty"], "what he would have learned later is still to be stopped");
+    assert.deepEqual(at(9), [["a", "b", "c"], "2016-01-30", 0, "He learns Optics"]);
+    assert.equal(truncateTurn(journal, 2).result.warUpdates.length, 0, "a record of an event that never happened goes with it");
+    assert.equal(truncateTurn(journal, 3).result.warUpdates.length, 1);
 });

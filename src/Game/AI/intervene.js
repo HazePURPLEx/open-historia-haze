@@ -25,9 +25,13 @@ const asText = (value) => String(value ?? "").trim();
 // shows it, less the events the engine itself added after the model's (an
 // exposed agent, a suspected one) — those are rolled again when the prefix is
 // applied, deterministically, and would otherwise appear twice.
+// What the player learned (`ownEventIds`) is one of those, but shown on its own
+// day among the others, so the reveal's count has it in it: `own` keeps where it
+// was shown, `at` in that order, its date and its title.
 export const journalTurn = ({
     events = [],
     excludeEventIds = [],
+    ownEventIds = [],
     warUpdates = [],
     relationUpdates = [],
     agreementUpdates = [],
@@ -53,8 +57,12 @@ export const journalTurn = ({
     scriptedEventState = null,
 } = {}) => {
     const excluded = new Set(asArray(excludeEventIds).map(asText).filter(Boolean));
+    const ownIds = new Set(asArray(ownEventIds).map(asText).filter(Boolean));
+    const shown = asArray(events).filter((event) => !excluded.has(asText(event?.id)));
+    const own = shown.flatMap((event, at) => (ownIds.has(asText(event?.id)) ? [{ at, date: asText(event?.date), title: asText(event?.title) }] : []));
     return {
-        events: asArray(events).filter((event) => !excluded.has(asText(event?.id))),
+        events: shown.filter((event) => !ownIds.has(asText(event?.id))),
+        ...(own.length ? { own } : {}),
         warUpdates: asArray(warUpdates),
         relationUpdates: asArray(relationUpdates),
         agreementUpdates: asArray(agreementUpdates),
@@ -123,18 +131,30 @@ export const closingDateAfterIntervene = ({ keptEvents = [], originDate = "", mi
     return floor && compareGameDates(last, floor) < 0 ? floor : last;
 };
 
-// The journal cut down to its first `keptCount` events — the ones revealed —
+// An event put in its place by its day among a period's: before the first that
+// is later, or that the engine itself adds at the end (`last`, their ids).
+export const placeByDay = (events, entry, last = []) => {
+    const at = events.findIndex((event) => last.includes(event?.id) || (isGameDate(event?.date) && isGameDate(entry?.date) && compareGameDates(event.date, entry.date) > 0));
+    return at < 0 ? events.length : at;
+};
+
+// How many events of a turn the reveal shows one by one, with what he learned.
+export const shownCount = (journal) => asArray(journal?.events).length + asArray(journal?.own).length;
+
+// The journal cut down to its first `keptCount` shown events — the ones revealed —
 // as the result a turn is applied from. `dropped` is what never happened, for
-// the receipt and the log.
+// the receipt and the log; `unseen` counts what he learned later with it.
 export const truncateTurn = (journal, keptCount, { originDate = "", minimumDate = "" } = {}) => {
     const events = asArray(journal?.events);
-    const count = Math.max(1, Math.min(events.length, Math.round(Number(keptCount) || 0)));
+    const seen = Math.max(1, Math.min(shownCount(journal), Math.round(Number(keptCount) || 0)));
+    const learned = asArray(journal?.own).filter(({ at }) => at < seen);
+    const count = seen - learned.length;
     const kept = events.slice(0, count);
     const dropped = events.slice(count);
     const journalIds = events.map((event) => asText(event?.id));
     const keptIds = new Set(kept.map((event) => asText(event?.id)).filter(Boolean));
     const keepUpdates = (updates) => asArray(updates).filter((update) => referencesKept(update, journalIds, keptIds));
-    const closingDate = closingDateAfterIntervene({ keptEvents: kept, originDate, minimumDate });
+    const closingDate = closingDateAfterIntervene({ keptEvents: [...kept, ...learned], originDate, minimumDate });
     const nativeOutcomes = asArray(journal?.scriptedNativeOutcomes);
     // Do not roll back and then discard an authored event on a day the new
     // origin has already reached: the next skip could never fire it again.
@@ -180,14 +200,16 @@ export const truncateTurn = (journal, keptCount, { originDate = "", minimumDate 
         },
         kept,
         dropped,
+        unseen: shownCount(journal) - seen,
+        // The one he stopped at.
+        last: asArray(journal?.own).find(({ at }) => at === seen - 1) ?? kept.at(-1),
         closingDate,
     };
 };
 
 // What the next turn's receipt says, so the simulator does not write the
 // discarded events again as if they were still coming.
-export const describeIntervention = ({ kept = [], dropped = [], closingDate = "" } = {}) => {
-    const last = asArray(kept).at(-1);
+export const describeIntervention = ({ kept = [], dropped = [], closingDate = "", last = asArray(kept).at(-1) } = {}) => {
     const count = asArray(dropped).length;
     if (!last || !count) return "";
     const titles = asArray(dropped).slice(0, 3).map((event) => `"${asText(event?.title)}"`).join(", ");

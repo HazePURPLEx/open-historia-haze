@@ -186,8 +186,7 @@ export const withheldEventNote = (row) => receiptPlayerNote(
   clean(row?.title || row?.event?.title),
 );
 
-export const interventionNote = ({ kept = [], dropped = [], closingDate = "" } = {}) => {
-  const last = Array.isArray(kept) ? kept.at(-1) : null;
+export const interventionNote = ({ kept = [], dropped = [], closingDate = "", last = Array.isArray(kept) ? kept.at(-1) : null } = {}) => {
   const count = Array.isArray(dropped) ? dropped.length : 0;
   if (!last || !count) return null;
   return one(count, "interventionOne", "interventionMany", {
