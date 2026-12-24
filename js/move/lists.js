@@ -51,8 +51,8 @@ export const ACTS = [
 
 // Ready-made parts to drop on one person, by group for the menu.
 export const READY = [
-  ["stand", "Standing, relaxed", "Whole body"], ["standhip", "Weight on one leg", "Whole body"], ["sit", "Sitting", "Whole body"], ["sitback", "Sitting back", "Whole body"], ["sitturned", "Sitting, turned to the other", "Whole body"], ["sitlegs", "Sitting, legs crossed", "Whole body"],
+  ["stand", "Standing, relaxed", "Whole body"], ["standhip", "Weight on one leg", "Whole body"], ["sit", "Sitting", "Whole body"], ["sitback", "Sitting back", "Whole body"], ["sitturned", "Sitting, turned to the other", "Whole body"], ["sitlegs", "Sitting, legs crossed", "Whole body"], ["sitknee", "Sitting turned, a knee up on the seat", "Whole body"],
   ["kneel", "Kneeling", "Whole body"], ["kneelone", "On one knee", "Whole body"], ["crouch", "Crouching", "Whole body"], ["floor", "Sitting on the floor", "Whole body"], ["lieback", "Lying on the back", "Whole body"], ["lieside", "Lying on the side", "Whole body"], ["step", "Mid-step", "Whole body"],
-  ["armsdown", "Arms down", "Arms"], ["armsfolded", "Arms folded", "Arms"], ["handship", "Hands on hips", "Arms"], ["armsopen", "Arms open", "Arms"], ["armsup", "Arms up", "Arms"], ["wave", "Wave", "Arms"], ["reach", "Reach out a hand", "Arms"], ["shrug", "Shrug", "Arms"],
+  ["armsdown", "Arms down", "Arms"], ["armsfolded", "Arms folded", "Arms"], ["handship", "Hands on hips", "Arms"], ["armsopen", "Arms open", "Arms"], ["armsup", "Arms up", "Arms"], ["wave", "Wave", "Arms"], ["reach", "Reach out a hand", "Arms"], ["armback", "An arm along the back of the sofa", "Arms"], ["shrug", "Shrug", "Arms"],
   ["armsround", "Arms round the other", "Together"], ["armswaist", "Hands on the other's waist", "Together"], ["armsneck", "Arms round the other's neck", "Together"], ["dancehold", "Dance hold", "Together"], ["faceother", "Turn to face the other", "Together"], ["behind", "Stand behind the other", "Together"], ["beside", "Stand beside the other", "Together"],
 ].map(([key, label, group]) => ({ key, label, group }));

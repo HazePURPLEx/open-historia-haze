@@ -2,7 +2,7 @@
 // Nothing here is on a breast, a bottom or between the legs, and no way is given to put a hand there.
 import { RAD, add, addMul, clamp, cross, dot, lerp, mix, mul, norm, put, set, soft, spin, square, sub, unspin, v3 } from "./math.js";
 import { N, X, Y, Z } from "./rig.js";
-const a = v3(), b = v3(), c = v3(), d = v3(), T = ["root", "spine05", "spine04", "spine03", "spine02", "spine01"], next = ["spine05", "spine04", "spine03", "spine02", "spine01", "neck01"];
+const a = v3(), b = v3(), c = v3(), d = v3(), p = v3(), m = v3(), T = ["root", "spine05", "spine04", "spine03", "spine02", "spine01"], next = ["spine05", "spine04", "spine03", "spine02", "spine01", "neck01"];
 
 // On the trunk: `h` from 0 at the hips to 6 at the neck; `th` round it, 0 in front, 90 degrees on their own left, 180 behind.
 export const onTrunk = (body, h, th, o, n) => {
@@ -21,7 +21,8 @@ export const SPOTS = {
   small: { shape: "flat", at: (B, s, u, v, from, o, n) => { const t = across(B, from); return onTrunk(B, 2.75 + u * .55, (180 - t * 30 + v * 22) * RAD, o, n); } },
   chest: { shape: "flat", at: (B, s, u, v, from, o, n) => onTrunk(B, 4.95 + u * .4, (s * 26 + v * 16) * RAD, o, n) },
   shoulder: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1; spin(a, B.Q[5], Y); spin(b, B.Q[5], X); sub(c, from, B.sh[k]); norm(c, c); addMul(n, mul(n, a, .95), b, s * .28); addMul(n, n, c, .3); norm(n, n); lerp(o, B.sh[k], B.P[6], .22 - v * .2); addMul(o, o, n, B.radius[N["upperarm01.L"]] * .92); return o; } },
-  around: { shape: "wrap", far: true, at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, sh = B.P[B.a[k].ids[2]], el = B.elbow[k]; sub(d, el, sh); norm(d, d); spin(b, B.Q[5], X); spin(a, B.Q[5], Z); mul(b, b, s); addMul(b, b, a, -.25); square(n, b, d); lerp(o, sh, el, .28 + u * .2); return addMul(o, o, n, B.radius[N["upperarm02.L"]]); }, late: true },
+  around: { shape: "wrap", far: true, at: (B, s, u, v, from, o, n, most = 9) => { const k = s > 0 ? 0 : 1, sh = B.P[B.a[k].ids[2]], el = B.elbow[k]; sub(d, el, sh); norm(d, d); spin(b, B.Q[5], X); spin(a, B.Q[5], Z); mul(b, b, s); addMul(b, b, a, -.25); square(n, b, d); lerp(o, sh, el, .28 + u * .2); addMul(o, o, n, B.radius[N["upperarm02.L"]]); // (An arm too short for that lies across the back as far as it goes.)
+    const over = Math.hypot(o[0] - from[0], o[1] - from[1], o[2] - from[2]) - most * .96; if (over > 0) { const t = clamp(over / .2, 0, 1); onTrunk(B, 5.35, (180 - s * 34) * RAD, p, m); lerp(o, o, p, t); lerp(n, n, m, t); norm(n, n); } return o; }, late: true },
   arm: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, sh = B.P[B.a[k].ids[2]], el = B.elbow[k]; sub(d, el, sh); norm(d, d); spin(b, B.Q[5], X); mul(b, b, s * .8); sub(c, from, sh); norm(c, c); addMul(b, b, c, .75); square(n, b, d); lerp(o, sh, el, .55 + u * .3); return addMul(o, o, n, B.radius[N["upperarm02.L"]]); }, late: true },
   elbow: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const k = s > 0 ? 0 : 1, el = B.elbow[k], wr = B.wrist[k]; sub(d, wr, el); norm(d, d); spin(a, B.Q[5], Z); spin(b, B.Q[5], Y); addMul(b, a, b, .8); square(n, b, d); lerp(o, el, wr, .22 + u * .2); return addMul(o, o, n, B.radius[N["lowerarm01.L"]]); }, late: true },
   neck: { shape: "wrap", at: (B, s, u, v, from, o, n) => { const t = across(B, from), th = (180 - t * 42 + v * 20) * RAD, g = B.girth.neck02, S = Math.sin(th), C = Math.cos(th); set(b, S, 0, C); spin(n, B.Q[7], b); set(a, g[2] * 1.08 * S, .012 + u * .03, (C > 0 ? g[0] : g[1] * 1.35) * C); spin(a, B.Q[7], a); return add(o, B.P[7], a); } },
@@ -38,7 +39,7 @@ export const SPOTS = {
 };
 
 // Of all the places, those a hand let go at `at` might mean: the nearest within reach of it, for him to accept.
-const p = v3(), m = v3(); export const nearestSpot = (body, at, from, most, keys) => { let best = null; for (const key of keys) { const S = SPOTS[key]; if (!S) continue; for (const s of [1, -1]) { S.at(body, s, 0, 0, from, p, m); const e = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]); if (e < most && (!best || e < best.e)) best = { key, side: s > 0 ? "L" : "R", e }; } } return best; };
+export const nearestSpot = (body, at, from, most, keys) => { let best = null; for (const key of keys) { const S = SPOTS[key]; if (!S) continue; for (const s of [1, -1]) { S.at(body, s, 0, 0, from, p, m); const e = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]); if (e < most && (!best || e < best.e)) best = { key, side: s > 0 ? "L" : "R", e }; } } return best; };
 // Where a head rests: on a shoulder, on his chest. `r`: how thick the head is there.
 export const headRest = (B, key, s, from, r, o, stand = 0) => {
   if (key === "headchest") { onTrunk(B, mix(4.9, 5.5, stand), s * 20 * RAD, o, m); return addMul(o, o, m, r); }
