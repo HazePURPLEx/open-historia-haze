@@ -302,7 +302,8 @@ test("empty, the night goes on: he still finishes, nothing more is left in her, 
   begin();
   await beat();
   const fills = [];
-  for (let round = 0; round < 4; round += 1) { await toTheEdge(); await beat("Finish: Inside her"); fills.push(night().fill[NADIA].at); if (night().him.sensitive) { await beat("Take a shower together"); } }
+  // (Where she is worn out just then, she rests first and he waits for her.)
+  for (let round = 0; round < 4; round += 1) { await toTheEdge(); for (let at = 0; night().him.finishes === round; at += 1) { assert.ok(at < 10, "she is rested again"); await beat("Finish: Inside her"); } fills.push(night().fill[NADIA].at); if (night().him.sensitive) { await beat("Take a shower together"); } }
   assert.equal(night().load.empty, true);
   assert.equal(night().him.finishes, 4);
   assert.equal(fills[3], fills[2], "nothing is added once he is empty");

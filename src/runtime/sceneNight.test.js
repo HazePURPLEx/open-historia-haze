@@ -7,6 +7,8 @@ import { chanceWith } from "./expecting.js";
 import { lovedCloseness, lovedPace, secretSpotOf } from "./herSpot.js";
 import { normalizeHousehold } from "./household.js";
 import { fillOn, howOf, loadOn, riskPct } from "./nightSums.js";
+import { newScene, withSceneBeat, withoutLastBeat } from "./scene.js";
+import { groupTurn, nextTurn } from "./sceneDrive.js";
 import { SHOWER_MOVE, SUMS, creamStage, nightAhead, nightEnds, nightKeeps, nightOf, olderThanHim, riskOf, standsOn, withNight } from "./sceneNight.js";
 import { giftsTonight } from "./sceneOpeners.js";
 
@@ -305,6 +307,39 @@ test("ready again: two beats, one where she is a 9, sooner with the powers that 
   const slow = (powers) => many(worldOf({ powers }), sceneOf(), [["Go on", AT]]).now;
   assert.ok(slow([{ name: "Slow Time" }]).him.at < slow([]).him.at);
   assert.ok(slow([{ name: "Slow Time" }]).last.why.him.includes("Slow Time makes him last"));
+});
+
+test("a shower as her own turn has it (time together, no contact) clears what it should, for one and for several, and taken back it hasn't", () => {
+  for (const names of [[HER], ["Ana Holt", "Bea Holt"]]) {
+    const world = worldOf({ names }), hers = (scene, move) => (names.length > 1 ? groupTurn(scene, move) : nextTurn(world, scene, move, { date: DAY }));
+    // One beat as playSceneBeat commits it: her turn decided by sceneDrive.js, the scene kept as it is saved.
+    const go = (scene, move, how = {}, came = []) => { const turn = hers(scene, move), one = play(world, scene, move, how, { turn, came }); return { turn, beat: one.beat, scene: withSceneBeat(scene, one.beat), get now() { return nightOf(world, this.scene); } }; };
+    let night = go(newScene({ with: names, date: DAY }), "Begin the scene");
+    night = go(night.scene, "Missionary", { ...AT, whom: names[0] });
+    night = go(night.scene, "Finish: Inside her", {}, [names[0]]);
+    assert.deepEqual([night.now.him.sensitive, night.now.women[0].sensitive], [true, true]);
+    for (const move of [SHOWER_MOVE, `${SHOWER_MOVE}. (pace: hard; protection: none)`]) {
+      const wash = go(night.scene, move);
+      assert.deepEqual([wash.turn.kind, wash.turn.response, wash.turn.sexual, wash.beat.how.shower], ["shower", "together", false, true]);
+      assert.deepEqual([wash.now.him.sensitive, wash.now.women[0].sensitive, wash.now.step], [false, false, "after"]);
+      assert.match(wash.now.last.line, /^A shower together/);
+      assert.deepEqual([wash.now.him.at, wash.now.women.map((woman) => woman.at), wash.now.fill, wash.now.load, wash.now.tension], [night.now.him.at, night.now.women.map((woman) => woman.at), night.now.fill, night.now.load, night.now.tension]);
+      assert.deepEqual(nightOf(world, withoutLastBeat(wash.scene)), night.now);
+    }
+    // Not one where she said no to it, nor by any other time together.
+    const no = play(world, night.scene, SHOWER_MOVE, {}, { turn: { kind: "shower", response: "declines", sexual: false } });
+    assert.deepEqual([no.beat.how.shower, no.now.last.line], [undefined, ""]);
+    assert.equal(go(night.scene, "Spend time together: just talk").now.last.line, "");
+  }
+});
+
+test("what he sets in a beat without contact is still set after it: how close, how fast, and whom he is with", () => {
+  const names = ["Ana Holt", "Bea Holt"], world = worldOf({ names }), scene = play(world, sceneOf({ with: names }), "Missionary", { ...AT, whom: "Ana Holt" }).scene;
+  for (const response of ["together", "pauses", "rests", "declines"]) {
+    const talk = play(world, scene, "Go on", { closeness: "tease", pace: "hard", whom: "Bea Holt" }, { turn: { kind: "move", response, sexual: false } });
+    assert.deepEqual([talk.now.closeness, talk.now.pace, talk.now.whom, talk.now.position], ["tease", "hard", "Bea Holt", "Missionary"]);
+    assert.equal(nightAhead(world, talk.scene, { asked: "Speed up", turn: YES }).how.pace, "rough");
+  }
 });
 
 test("her piercings are felt where they are, by the ledger's exact words, once done", () => {
