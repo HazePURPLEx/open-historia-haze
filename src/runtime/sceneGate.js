@@ -52,6 +52,8 @@ export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => 
       bySaid(card?.born, date),
       ...[...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => byAge(record.age)),
     ];
+    // A child of his is his child at any age: by name, or by the day they were born where a card has them under another.
+    if (household.children.some((child) => (child.name && [known, name].some((one) => fold(one) === fold(child.name))) || (/^-?\d+-\d\d-\d\d$/.test(child.born) && child.born === card?.born))) return no(`${known} is your child.`);
     if (said.includes("under") || !adultByRecords(household, known)) return no(`${known} is under 18.`);
     if (!said.includes("adult")) needsAge.push(known);
   }

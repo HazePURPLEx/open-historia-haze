@@ -6,6 +6,7 @@ import { actExpecting, chanceWith, choicesOf, expectingOf, familyChanged, family
 import { areTwins, chanceOn, monthDay, normalizeLife, rollOf, stepDate, stepDays, weekOf } from "./expectingRecords.js";
 import { addGameDays, diffGameDays } from "./gameDates.js";
 import { advisorHouseholdBlock, applyOps, birthsDue, herRecordBlock, normalizeHousehold, personOf, recordText, skipHouseholdBlock, withHouseholdSettings, withPersonRenamed, withRecord } from "./household.js";
+import { withRenamed } from "./people.js";
 import { calendarOf } from "./phoneLife.js";
 import { pregnancyChance } from "./scene.js";
 import { sceneGate } from "./sceneGate.js";
@@ -386,4 +387,83 @@ test("nothing is lived of a mother who was under 18, or whose age nobody has wri
   // Nor of him.
   assert.deepEqual(lines(settleExpecting({ ...world({ pregnancies: [carrying("Mia Torres")] }), character: { born: "2000-01-01" } }, DAY, due).world), []);
   assert.equal(expectingOf({ ...world({ pregnancies: [carrying("Mia Torres")] }), character: {}, person: { home: "London" } }, DAY).mine, true);
+});
+
+test("a partner the story has parted from her, or who has died, works nothing out and does nothing; the screen says so too", () => {
+  const at = (days) => addGameDays(DAY, days);
+  const seventy = settleExpecting(world(taken()), DAY, at(70)).world;
+  const claimed = actExpecting(seventy, { id: seventy.household.pregnancies[0].id, do: "claim" }, { date: at(70) }).world;
+  const parted = applyOps(withRecord(claimed.household, "lovers", { id: "lover-Sara", cheatingOn: "" }), [{ kind: "pregnancy", op: "update", fields: { mother: "Sara Hill", kind: "lover" } }], { date: at(75) }).household;
+  const done = settleExpecting(world(parted), at(75), at(400)).world;
+  assert.equal(done.household.children[0].life.does, undefined);
+  const after = lines(done).filter((entry) => entry.date > at(75)).map((entry) => entry.text);
+  assert.ok(after.length > 8 && after.every((text) => /^\p{Lu}/u.test(text) && !/Tom|He asked/.test(text)), after.join("\n"));
+  assert.deepEqual(expectingOf(done, at(400)).children[0].stands, ["Yours, and nobody says otherwise."]);
+  const dies = { people: [...people, { name: "Tom Hill", born: "1980-01-01", status: "dead" }] };
+  for (const knows of ["nothing", "suspects", "knows"]) {
+    const alone = settleExpecting({ ...world(settleExpecting(world(taken(knows)), DAY, at(100)).world.household), circle: dies }, at(100), at(700)).world;
+    assert.ok(lines(alone).every((entry) => entry.date <= at(100) || !/Tom|husband/.test(entry.text)), knows);
+    assert.deepEqual([alone.household.children[0].secret, alone.household.children[0].life.lives], [false, "her"]);
+  }
+  // One he brought up as his own, and has died since: she tells of him as she did, and he is told of as he was.
+  const born = settleExpecting(world(taken()), DAY, at(300)).world;
+  if (born.household.children[0].secret) {
+    const [child] = expectingOf({ ...born, circle: dies }, at(300)).children;
+    assert.equal(child.lives, "With Sara");
+    assert.ok(!child.choices.some((choice) => ["claim", "test", "quiet"].includes(choice.do)));
+  }
+});
+
+test("where she has died, or the child has, nothing is made up of them", () => {
+  const at = (days) => addGameDays(DAY, days);
+  const gone = { people: people.map((person) => (person.name === "Mia Torres" ? { ...person, status: "dead" } : person)) };
+  const start = settleExpecting(world({ brides: [{ name: "Mia Torres" }], pregnancies: [carrying("Mia Torres", { kind: "Bride" })] }), DAY, at(100)).world;
+  assert.equal(expectingOf({ ...start, circle: gone }, at(100)).pregnancies.length, 0);
+  assert.deepEqual(familyDays({ ...start, circle: gone }, at(100), 200), []);
+  const after = settleExpecting({ ...start, circle: gone }, at(100), at(2200)).world;
+  const said = lines(after).filter((entry) => entry.date > at(100)).map((entry) => entry.text);
+  assert.match(said[0], /^Mia Torres's (baby was|twins were) born: a (girl|boy) at/);
+  assert.ok(said.length > 6);
+  for (const text of said) assert.doesNotMatch(text, /Mia (says|sent|rang|managed|told|has)|from Mia|You were there/, text);
+  assert.equal(after.household.children[0].name, "", "his to choose: nobody else puts one on the form");
+  const child = { id: "c", name: "Leo Torres", mother: "Mia Torres", born: "2012-03-25", life: { seed: "s|0", sex: "boy", lives: "you" } };
+  const lost = { ...world({ children: [child] }), circle: { people: [...people, { name: "Leo Torres", born: "2012-03-25", status: "dead" }] } };
+  assert.equal(settleExpecting(lost, DAY, at(4000)).world, lost);
+  const [shown] = expectingOf(lost, DAY).children;
+  assert.deepEqual([shown.age, shown.lives, shown.stands, shown.choices], [null, "", [], []]);
+  assert.deepEqual(familyDays({ ...lost, circle: { people: [...people, { name: "Leo Torres", status: "dead" }] } }, "2016-03-20"), []);
+});
+
+test("a child of his is his child at any age, whatever name a card has", () => {
+  const child = { id: "c", name: "Rose", mother: "Mia Torres", born: "2016-03-10" };
+  const grown = (card, h = {}) => ({ ...world({ children: [child], ...h }), circle: { people: [...people, card] } });
+  const gate = (w, name) => sceneGate(w, [name], { date: "2040-01-01" }).ok;
+  assert.equal(gate(grown({ name: "Rose", born: "2016-03-10" }), "Rose"), false);
+  assert.equal(gate(grown({ name: "Rose Torres", born: "2016-03-10" }), "Rose Torres"), false);
+  const renamed = withRenamed(grown({ name: "Rose", born: "2016" }), "Rose", "Rosie Torres");
+  assert.equal(renamed.household.children[0].name, "Rosie Torres");
+  assert.equal(gate({ ...renamed, circle: { people: [...people, { name: "Rosie Torres", born: "2016" }] } }, "Rosie Torres"), false);
+  // A namesake is nobody's child, and her new name is hers alone.
+  assert.equal(withRenamed(grown({ name: "Rose", born: "1990-01-01" }), "Rose", "Rose Vale").household.children[0].name, "Rose");
+  assert.equal(gate(grown({ name: "Rose Vale", born: "1990-01-01" }), "Rose Vale"), true);
+  assert.deepEqual(expectingOf(grown({ name: "Rose Torres", born: "2016-03-10" }, { lovers: [{ name: "Rose Torres" }] }), "2040-01-01").women, []);
+});
+
+test("small things: her first name past a title, a line said once a day, one birthday a child, and no empty profile", () => {
+  const lady = { name: "Lady Eva Marsh", born: "1990-01-01" };
+  const told = lines(settleExpecting({ ...world({ children: [{ name: "Ivy", mother: lady.name, born: "2015-12-01" }] }), circle: { people: [lady] } }, DAY, "2018-01-01").world);
+  assert.ok(told.length > 3 && told.every((entry) => !/\bLady\b/.test(entry.text)));
+  const w = settleExpecting(world({ pregnancies: [carrying("Mia Torres")] }), DAY, addGameDays(DAY, 70)).world, date = addGameDays(DAY, 70);
+  const press = (from, what) => actExpecting(from, { id: "preg-Mia Torres", do: what }, { date }).world;
+  assert.equal(lines(press(press(press(w, "there"), "there"), "there")).length, lines(w).length + 1);
+  const born = { name: "Leo", mother: "Mia Torres", born: "2013-03-25" };
+  assert.deepEqual(familyDays({ ...world({ children: [born] }), circle: { people: [...people, { name: "Leo Torres", born: "2013-03-25" }] } }, "2016-03-20"), []);
+  const on = withBirthControl({ lovers: [{ name: "Mia Torres" }] }, "Mia Torres", true);
+  assert.doesNotMatch(recordText(on, "profiles"), /Mia/);
+  assert.deepEqual(withBirthControl(on, "Mia Torres", false).profiles, []);
+  assert.equal(withBirthControl(withBirthControl({ profiles: [{ name: "Mia Torres", notes: "Likes tea" }] }, "Mia Torres", true), "Mia Torres", false).profiles[0].notes, "Likes tea");
+  // Inside a scene, where the block says nothing of filing, it is no longer than it was.
+  const known = normalizeHousehold({ pregnancies: [carrying("Mia Torres", { life: { sexes: ["girl"] } })] });
+  assert.match(advisorHouseholdBlock(known, { filing: false }), /Pregnant: Mia Torres, due 2016-10-07 \|/);
+  assert.match(advisorHouseholdBlock(known), /due 2016-10-07 \(girl\)/);
 });
