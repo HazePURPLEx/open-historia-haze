@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // AI/intervene.js, runtime/foundPeople.js, SceneMaker/js/people (his hairline).
+  {
+    id: "2026-12-in-its-place",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Each thing in its place",
+      items: [
+        "What you learn during a time skip is shown on the day you learned it, in among the other events. Intervene can stop on that day.",
+        "Go back to before you met somebody new, and they're waiting to be met again. Before, they were gone for good.",
+        "The scene maker's first screen shows the new people.",
+        "Up close his hair no longer ends in a hard line, whichever style he has.",
+      ],
+    }],
+  },
   {
     id: "2026-12-first-days",
     kind: "minor",
