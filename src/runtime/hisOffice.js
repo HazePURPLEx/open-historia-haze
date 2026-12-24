@@ -63,7 +63,7 @@ export const withResigned = (world, player, country) => withOfficeGivenUp(world,
 // --- What the AI is told -----------------------------------------------------------------------------------------------------
 // (The countries that are his with no office of his own there: took, with somebody else in front (takeover.js), or held by his army.)
 // The offices he holds by name; one a name of his holds, that nobody knows is him, is told as that man's (hisWithoutOffice).
-const openOffices = (world, player) => { const hidden = frontedFor(world).filter((one) => one.himself); return hisOffices(world, player).filter((office) => !hidden.some((one) => fold(one.country) === fold(office.country))); };
+export const openOffices = (world, player) => { const hidden = frontedFor(world).filter((one) => one.himself); return hisOffices(world, player).filter((office) => !hidden.some((one) => fold(one.country) === fold(office.country))); };
 const hisWithoutOffice = (world, leads) => {
   const fronts = frontedFor(world), is = (one, country) => fold(one.country) === fold(country);
   return [...fronts, ...takenByArmy(world).filter((country) => ![...leads, ...fronts].some((one) => is(one, country))).map((country) => ({ country, front: "" }))];

@@ -82,6 +82,13 @@ test("the skip is told the mix, and the next one what fell short", () => {
   assert.equal(off.short, "1 world roundup where exactly 2 were asked.", "too few of his life is no fault: told of it, a skip made some up");
 });
 
+test("real history's own events are not counted as world roundups", () => {
+  const targets = { life: 1, country: 1, world: 1, total: 3 }, beat = { life: "world", scriptedBeat: "cal-2016-07-14-lorry-attack-in-nice" };
+  const wrote = [{ life: "life" }, { life: "country" }, { life: "world" }, beat, { ...beat, scriptedBeat: "cal-2016-07-15-coup-attempt-in-turkey" }];
+  assert.deepEqual(lifeMixTally(wrote, targets), { counts: { life: 1, country: 1, world: 1 }, short: "" });
+  assert.equal(lifeMixTally(wrote.slice(3), { ...targets, country: 0 }).short, "0 world roundups where exactly 1 was asked.", "nor do they stand in for one");
+});
+
 // "4 world roundups where exactly 1 was asked" (HazePURPLEx's save, 2026-12-15): each of three world storylines had its
 // own event every week, because "What Is in Motion" said MUST MOVE and nothing said where. In a life-sim skip they move
 // inside the roundups.
@@ -142,4 +149,15 @@ test("a life-sim skip ends by asking for his life, and its world is its storylin
   const { readFileSync } = await import("node:fs");
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /priorEvents: state\.generatedSoFar,\n\s*life: segmentVariables\.lifeMix \? \{ \.\.\.segmentVariables\.lifeMix, player:/);
+});
+
+// C2, 2026-12-24: a life's skip was told "the player's focus (Balanced) asks for at least 2" and "cover the wider world as well
+// as the player's own front" at the top of the next one, by rules it was never given, beside a mix that says at most.
+test("a life's skip is not told off for too few events, nor for a focus it was never given", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(source, /\(eventCount < minEvents && !state\.life\) \|\| eventCount > maxEvents/);
+  // (Four scripted events beside "at most 6, about 2 and exactly 2" are 14, where 8 to 12 were asked.)
+  assert.match(source, /eventCount > maxEvents \+ \(state\.life \? scriptedBeats\.length : 0\)/);
+  assert.match(source, /const focusShortfall = state\.life \? null : playerFocusShortfall\(/);
 });

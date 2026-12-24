@@ -79,13 +79,21 @@ const titleKey = (event) => norm(event?.title).replace(/\s+/g, " ").toLowerCase(
 // after the first was kept off the timeline as a repeat, with the world's storylines it told). Known by what it is, never
 // by its words; only an exact restatement (dedupeGeneratedEvents) keeps one off.
 export const isWorldRoundup = (event) => norm(event?.life).toLowerCase() === "world" && !norm(event?.scriptedBeat);
-export const dropRetoldHeadlines = (baseEvents, generatedEvents, { lookback = RETOLD_LOOKBACK } = {}) => {
+// Nor one the record itself says is new, whatever its headline: it gives an Action still waiting its outcome (impacts.actionIds,
+// checked against the queue by then), or is the game's own (`own`: a scripted beat of the period, a vote, how a war of this
+// skip goes, "The war between A and B: How It Goes" each time). An Action done a second time under the first one's
+// headline was kept off, so it never happened, and was asked for again at every skip after (C2, 2026-12-24). Told twice in one
+// answer, it is told once.
+const idsOf = (event) => (Array.isArray(event?.impacts?.actionIds) ? event.impacts.actionIds : []).map(norm).filter(Boolean).sort().join(",");
+export const dropRetoldHeadlines = (baseEvents, generatedEvents, { lookback = RETOLD_LOOKBACK, own = () => false } = {}) => {
   const seen = new Set((Array.isArray(baseEvents) && lookback > 0 ? baseEvents.slice(-lookback) : []).filter((event) => !isWorldRoundup(event)).map(titleKey).filter(Boolean));
   const fresh = [];
   for (const event of Array.isArray(generatedEvents) ? generatedEvents : []) {
     if (isWorldRoundup(event)) { fresh.push(event); continue; }
     const key = titleKey(event);
-    if (key && seen.has(key)) continue;
+    const record = idsOf(event);
+    if (key && seen.has(record ? `${key}\u0000${record}` : key) && !own(event)) continue;
+    if (key && record) seen.add(`${key}\u0000${record}`);
     if (key) seen.add(key);
     fresh.push(event);
   }

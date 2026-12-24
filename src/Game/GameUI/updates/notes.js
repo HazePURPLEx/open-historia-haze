@@ -181,6 +181,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Everything a time skip does, gone over (docs/integration/time-skips/README.md).
+  {
+    id: "2026-12-skips-gone-over",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Time skips, gone over",
+      items: [
+        "An Action you give a second time now happens a second time. Some used to stay on your list as overdue for good.",
+        "France, Germany, America, China, Russia and Saudi Arabia have numbers that move from the first day, as Britain's do. Any other country's begin to move the day something happens to it.",
+        "Countries feel the big real events of the years after 2016 too, the pandemic among them.",
+        "A country with a new leader no longer loses its Support for good, and a change of leader the story tells is kept more often.",
+        "Once you lead a country, the story treats you as its leader, not as a private person.",
+        "Your AI reads less at every skip: what was left of the old way countries were run is out of it.",
+      ],
+    }],
+  },
   // The Advisor's Action cards, a skip that fails, the Events panel's notes, a country's numbers (docs/integration/plain-words/README.md).
   {
     id: "2026-12-plain-words",

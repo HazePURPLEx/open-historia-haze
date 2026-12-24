@@ -5,6 +5,7 @@
 import { HEADS, HEAD_KEYS, PARTS, PART_KEYS, figureOf, headOf, inCrisis, whyOf } from "./countryParts.js";
 import { sumsOf } from "./countrySums.js";
 import { compareGameDates, diffGameDays } from "./gameDates.js";
+import { leaderOf } from "./leadersChanged.js";
 import { mapKnown } from "./regions/provinces.js";
 import { realCountry } from "./regions/real.js";
 
@@ -120,9 +121,11 @@ const LINE = "part: … | way: up or down | size: small, medium, large or huge |
 // Whether its regions have figures of their own (regions/).
 const places = (world, country) => mapKnown(world) && Boolean(realCountry(country));
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
+// (Who leads it is said here: the leaders of the other countries are told with the map, and his own country's nowhere, so once the
+// event that brought a Prime Minister in was old news, nothing told the AI who it was. C2, 2026-12-24.)
 export const skipCountryBlock = (world, country, { date = "", orders = false } = {}) => {
-  const state = stateText(world, country, date);
-  return state ? `[Country] ${state} Let it show in the news and in people; give no other figures for it. Every event people there would feel (a budget, a strike, a scandal) gets a characterUpdates line: country | ${LINE} | on: <its date> | why: …${places(world, country) ? " | in: <region>, where one region alone feels it" : ""}. Two an event at most, none for a scripted event, a vote or his companies: the game counts those. Parts: ${LIST}.${orders ? " One an Action of his makes: | action: <id>, and to: <0 to 100> for way and size if it names a figure." : ""}${orders && places(world, country) ? " For one region it may also set part: people, out of work, made (a head), happy (with the government) or damage, to: that figure." : ""}` : "";
+  const state = stateText(world, country, date), leader = state ? clean(leaderOf(world, country).name) : "";
+  return state ? `[Country] ${leader ? state.replace(`${country}:`, () => `${country} (led by ${leader}):`) : state} Let it show in the news and people; no other figures. Every event they would feel (a budget, strike, scandal) gets a characterUpdates line: country | ${LINE} | on: <its date> | why: …${places(world, country) ? " | in: <region>, where one region alone feels it" : ""}. Two an event at most, none for a scripted event, a vote or his companies: the game counts those. Parts: ${LIST}.${orders ? " One an Action of his makes: | action: <id>, and to: <0 to 100> for way and size if it names a figure." : ""}${orders && places(world, country) ? " For one region it may also set part: people, out of work, made (a head), happy (with the government) or damage, to: that figure." : ""}` : "";
 };
 // i18n-ignore: model instructions, for the chief Advisor.
 export const advisorCountryBlock = (world, country, { date = "" } = {}) => {

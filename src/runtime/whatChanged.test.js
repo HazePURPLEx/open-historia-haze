@@ -71,7 +71,9 @@ test("the first skip a country is counted in: its page says the change the card 
 test("the AI is told the country in few words, by a line the reader reads, and only of one whose numbers are kept", () => {
   const w = hit(world(), [{ stat: "leader", way: "down", size: "large", what: "a scandal at Number 10 that went on for weeks" }, { stat: "order", way: "down", size: "medium", what: "a rail strike" }]);
   const skip = skipCountryBlock(w, UK, { date: "2016-03-20" });
-  assert.match(skip, /^\[Country\] United Kingdom: economy steady \(66\)/);
+  assert.match(skip, /^\[Country\] United Kingdom \(led by David Cameron\): economy steady \(66\)/, "who leads his own country is told nowhere else");
+  const nobody = { ...w, politicalActors: { schemaVersion: 1, byPolity: {} } };
+  assert.match(skipCountryBlock(nobody, UK, { date: "2016-03-20" }), /^\[Country\] United Kingdom: economy steady \(66\)/);
   assert.match(skip, /Lately: leader down \(a scandal/);
   assert.ok(skip.length < 830 && skipCountryBlock(w, UK, { orders: true }).length < 960 && advisorCountryBlock(w, UK).length < 720, `${skip.length} ${skipCountryBlock(w, UK, { orders: true }).length} ${advisorCountryBlock(w, UK).length}`);
   assert.equal(skipCountryBlock(w, "France"), "");

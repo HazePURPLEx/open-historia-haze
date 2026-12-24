@@ -9863,6 +9863,9 @@ const applySimulationResult = async ({
     }
     result = held.result;
   }
+  // (The game's own: a vote's result, how a war of this skip goes, what a country he has demanded did, a scripted beat, whose id is
+  // not kept on the event.)
+  const gamesOwn = new Set();
   const generatedEvents = normalizeArray(result.events)
     .map((entry, index) => {
       const normalized = normalizeGeneratedEvent({
@@ -9870,6 +9873,7 @@ const applySimulationResult = async ({
         source: entry?.source || result.generation?.source || "ai",
       }, index);
       noteMalformedImpacts(receipt, entry, normalized);
+      if (normalized && (entry.vote || entry.war || entry.standoff || entry.scriptedBeat)) gamesOwn.add(normalized);
       return normalized;
     })
     .filter(Boolean);
@@ -9885,7 +9889,7 @@ const applySimulationResult = async ({
   const filedEvents = [...normalizeArray(result.filedEvents)];
   // (And one under a headline already on the record lately: the same event told again, eventDedup.js.)
   const unrepeated = dedupeGeneratedEvents(priorEvents, generatedEvents);
-  const dedupedEvents = dropRetoldHeadlines(priorEvents, unrepeated);
+  const dedupedEvents = dropRetoldHeadlines(priorEvents, unrepeated, { own: (event) => gamesOwn.has(event) });
   if (dedupedEvents.length < generatedEvents.length) {
     const fresh = new Set(dedupedEvents);
     const notExact = new Set(unrepeated);
@@ -21320,7 +21324,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // date validator below to report).
           sortTimelineEventsChronologically(candidate);
           const eventCount = normalizeArray(candidate?.events).length;
-          if (mode !== "auto" && (eventCount < minEvents || eventCount > maxEvents)) {
+          // (Too few in one person's life sim is told by its own mix, of his country's news and the roundups alone: too few of
+          // his life is no fault, and told of it the next skip makes something up for him. lifeEvents.js lifeMixTally.
+          // Nor is it too many to have written the scripted beats beside the mix it was asked for, which has no place for them.)
+          if (mode !== "auto" && ((eventCount < minEvents && !state.life) || eventCount > maxEvents + (state.life ? scriptedBeats.length : 0))) {
             // Never sent back, on any attempt (the owner's call, 2026-09-26): asking
             // again is a whole second request, and a period with fewer or more events
             // than it asked for is still a period. The model is told, at the top of
@@ -21350,13 +21357,14 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
             playerNames: focusContext.playerNames,
           });
           if (shareShortfall) noteReceipt(draft, "short", shareShortfall.text, state.life ? null : worldShareNote(shareShortfall));
-          const focusShortfall = playerFocusShortfall(candidate?.events, {
+          // (Nor the player's focus in a life: its skip is told no focus, and was then told off for falling short of one.)
+          const focusShortfall = state.life ? null : playerFocusShortfall(candidate?.events, {
             focus: focusContext.focus,
             isPlayerEvent: focusContext.isPlayerEvent,
             material: playerMaterial,
             playerName: focusContext.playerName,
           });
-          if (focusShortfall) noteReceipt(draft, "short", focusShortfall.text, state.life ? null : focusShareNote({ ...focusShortfall, total: eventCount }));
+          if (focusShortfall) noteReceipt(draft, "short", focusShortfall.text, focusShareNote({ ...focusShortfall, total: eventCount }));
           // Each segment is checked against ITS OWN span, so an event dated outside
           // the segment is caught while the model can still fix it rather than at the
           // end of the whole round.
