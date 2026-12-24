@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LATER_YEARS } from "../../../runtime/laterYears.js";
 import { LINK_KINDS, spotOf } from "./spots.js";
-import { goBack, goTo, panelIs, setDoors, standAt, whereHeIs } from "./trail.js";
+import { afresh, goBack, goTo, panelIs, setDoors, standAt, whereHeIs } from "./trail.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const world = {
@@ -23,7 +23,7 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   assert.deepEqual(to({ kind: "person", id: "p-1", name: "What she is called now" }), { screen: "people", name: "Maya Osei" });
   assert.deepEqual(to({ kind: "person", name: "Sophie Lane" }), { screen: "people", name: "Sophie Lane" });
   assert.equal(to({ kind: "person", name: "Maya" }), null, "part of a name is not that name");
-  assert.equal(to({ kind: "person", name: "Marine Le Pen" }), null, "nor is it known where she is in power");
+  assert.deepEqual([to({ kind: "person", name: "Marine Le Pen" }).place, to({ kind: "person", name: "Somebody Else" })], ["France", null], "somebody in power is found by the whole of their name alone");
   const { person, ...lepen } = to({ kind: "person", name: "Marine Le Pen", country: "France" });
   assert.deepEqual([lepen, Boolean(person)], [{ screen: "power", place: "France", tab: "politicians" }, true]);
   assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "people", "one he knows has a page of their own first");
@@ -62,11 +62,14 @@ test("Back goes where he pressed the name, as far back as he came, and what he o
   // The same place again is no step.
   const steps = whereHeIs().behind.length; goTo({ ...france, tab: "wars" });
   assert.equal(whereHeIs().behind.length, steps);
+  // From a list to somebody in it, and then another page of the menu: Back is where he was before that window.
+  goTo({ screen: "circle", tab: "all", said: "People" }); goTo(maya); assert.equal(whereHeIs().behind.at(-1).said, "People");
+  afresh("circle"); assert.equal(whereHeIs().behind.at(-1).screen, "power"); goBack();
   // Shut by himself, or another opened from the bar.
   panelIs(null); assert.deepEqual([whereHeIs().now, whereHeIs().behind], [null, []]);
   goTo(maya); standAt(france); assert.deepEqual(whereHeIs().behind, []);
   // A name to a screen that isn't on the window, and then one he opens himself.
-  goTo(maya); goTo({ screen: "week" }); panelIs("circle"); standAt(maya); assert.deepEqual(whereHeIs().behind, []);
+  panelIs(null); goTo(maya); goTo({ screen: "week" }); panelIs("circle"); standAt(maya); assert.deepEqual(whereHeIs().behind, []);
   for (let n = 0; n < 60; n += 1) goTo({ screen: "circle", name: `P${n}` });
   assert.ok(whereHeIs().behind.length <= 20);
 });

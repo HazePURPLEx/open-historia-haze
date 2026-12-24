@@ -1,0 +1,86 @@
+/*! Open Historia — the Plan screen. AGPL-3.0-or-later. */
+.oh-plan-week, .oh-plan-parts { display: grid; gap: 1.1rem; }
+.oh-plan .oh-plan-days { padding-block: .35rem; }
+.oh-plan-days > div { align-items: baseline; border-top: 1px solid var(--line); display: grid; gap: .3rem 1rem; grid-template-columns: 5.4rem minmax(0, 1fr) auto; padding: .7rem 0; }
+.oh-plan-days > div:first-child { border-top: none; }
+.oh-plan-days time b { color: var(--ink); font-size: .95rem; }
+.oh-plan-days time em { font-size: .82rem; }
+.oh-plan .oh-plan-days p { color: var(--ink); font-size: .95rem; margin: 0; overflow-wrap: anywhere; }
+.oh-plan .oh-plan-days p > span { color: var(--soft); }
+.oh-plan .oh-plan-days p.oh-plan-free { color: rgba(244, 241, 234, .6); }
+.oh-plan .oh-plan-place { margin-bottom: .1rem; }
+.oh-plan-line { align-items: baseline; display: flex; flex-wrap: wrap; gap: .1rem 1rem; justify-content: space-between; padding: .16rem 0; }
+.oh-plan-line > p { flex: 1 1 14rem; }
+.oh-plan-press, .oh-plan-sure { align-items: baseline; color: var(--soft); display: inline-flex; flex-wrap: wrap; font-size: .88rem; gap: 0 1rem; }
+.oh-plan :is(.oh-plan-line, .oh-plan-days > div) .oh-win-quiet { min-height: 1.9rem; padding: 0; }
+.oh-plan [data-danger] { color: #f28b82 !important; }
+.oh-plan-line[data-status=missed] em { color: #f28b82; }
+.oh-plan select { background: transparent; border: none; color: var(--gold); cursor: pointer; font: 600 .88rem inherit; font-family: inherit; max-width: 12rem; min-height: 1.9rem; padding: 0; }
+.oh-plan .oh-plan-wrong { color: #f28b82; }
+.oh-plan .oh-plan-asked { align-items: center; background: rgba(214, 165, 75, .1); border-color: rgba(214, 165, 75, .5); display: flex; gap: 1rem; justify-content: space-between; }
+.oh-plan-whole > span { align-self: center; color: var(--soft); font-size: .9rem; }
+/* Adding to a day. */
+.oh-plan-picker { background: rgba(0, 0, 0, .2); border: 1px solid var(--line); border-radius: 11px; display: grid; gap: .8rem; margin-top: .5rem; padding: .8rem .9rem; }
+.oh-plan-when { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.oh-plan-when > label { align-items: center; color: var(--soft); display: inline-flex; font-size: .88rem; gap: .45rem; }
+.oh-plan-when > .oh-win-quiet { margin-left: auto; }
+.oh-plan .oh-plan-ideas small { margin-bottom: .3rem; }
+.oh-plan-ideas button:not(.oh-win-quiet) { color: var(--ink); }
+.oh-plan-ideas .oh-win-top .oh-win-quiet { border: none; color: var(--gold); padding: 0 .5rem; }
+.oh-plan-picker input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); color-scheme: dark; font: inherit; font-size: .95rem; min-height: var(--tap); min-width: 0; padding: .4rem .7rem; }
+.oh-plan-picker form { display: grid; gap: .5rem; grid-template-columns: 2fr 1fr 1fr auto; }
+.oh-plan .oh-plan-do, .oh-plan form .oh-plan-do { background: var(--gold); border: none; border-radius: 999px; color: #14181c; cursor: pointer; font: 700 .92rem inherit; font-family: inherit; justify-self: start; min-height: var(--tap); padding: .4rem 1.3rem; }
+.oh-plan .oh-plan-do:disabled { cursor: default; opacity: .45; }
+
+/* On a phone a day has its name and "+ Plan" on a line of their own, and what is on it below, as wide as the page. */
+@media (max-width: 760px) {
+  .oh-plan-days > div { gap: .1rem .8rem; grid-template-columns: 4.9rem minmax(0, 1fr); }
+  .oh-plan-days > div > .oh-win-badge { grid-column: 2; justify-self: start; margin-left: 0; }
+  .oh-plan-days > div[data-oh-week-day] { grid-template-columns: minmax(0, 1fr) auto; padding: .35rem 0 .6rem; }
+  .oh-plan-days > [data-oh-week-day] > time { align-items: baseline; display: flex; gap: .5rem; grid-row: 1; }
+  .oh-plan-days > [data-oh-week-day] > div { grid-column: 1 / -1; grid-row: 2; }
+  .oh-plan-days > [data-oh-week-day] > .oh-plan-add { grid-column: 2; grid-row: 1; }
+  .oh-plan :is(.oh-plan-line, .oh-plan-days > div) .oh-win-quiet, .oh-plan select { min-height: 2.75rem; }
+  .oh-plan-line { align-items: center; padding: 0; }
+  .oh-plan-line > p { flex: 1 1 11rem; }
+  .oh-plan-press, .oh-plan-sure { align-items: center; }
+  .oh-plan-picker { padding: .7rem; }
+  .oh-plan-picker form { grid-template-columns: minmax(0, 1fr); }
+}
+/* Actions. */
+.oh-acts ol { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.oh-acts li + li { border-top: 1px solid var(--line); }
+.oh-acts li { padding: .7rem 0; }
+.oh-acts .oh-order-row { align-items: baseline; display: grid; gap: .2rem 1rem; grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+.oh-order-row > span:first-child { color: var(--soft); font-variant-numeric: tabular-nums; }
+.oh-order-row b, .oh-acts-idea b { color: var(--ink); }
+.oh-acts .oh-order-row p { color: var(--ink); font-size: .95rem; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.oh-order-row b + p { color: var(--soft) !important; }
+.oh-order-row p[data-long] { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 3; overflow: hidden; }
+.oh-acts :is(.oh-order-row, .oh-acts-idea) .oh-win-quiet { min-height: 1.9rem; padding: 0; }
+.oh-order-row em[data-happened] { color: #9be3b4; }
+.oh-order-row em[data-overdue] { color: #fdba74; }
+.oh-acts .oh-win-quiet:disabled { color: rgba(244, 241, 234, .45) !important; cursor: default; }
+.oh-acts .actions-composer { font-size: .98rem !important; line-height: 1.5; min-height: 5.4rem; }
+.oh-acts-press { align-items: center; display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; }
+.oh-acts-press label { align-items: center; color: var(--soft); cursor: pointer; display: inline-flex; font-size: .92rem; gap: .5rem; min-height: var(--tap); }
+.oh-acts section > .ohc-card { margin-top: .8rem; }
+.oh-acts-idea { align-items: baseline; border-top: 1px solid var(--line); display: flex; gap: 1rem; justify-content: space-between; margin-top: .6rem; padding-top: .6rem; }
+.oh-acts-idea > button { flex: none; }
+/* (The editor, the standing goal and the note of an AI that failed are the Actions panel's own, with looks of their own.) */
+.oh-acts :is(button, textarea, input, span) { font-family: inherit !important; }
+.oh-acts [data-action-editing] { background: transparent !important; border: none !important; padding: 0 !important; }
+.oh-acts [data-action-editing] textarea, .oh-acts [data-action-editing] input { background: rgba(0, 0, 0, .3) !important; border-radius: 9px !important; font-size: .95rem !important; }
+.oh-acts :is([data-action-editing], .oh-acts-goal) button.oh-tap-row:not([aria-expanded]) { background: transparent !important; border: 1px solid rgba(244, 241, 234, .3) !important; border-radius: 999px !important; color: var(--ink) !important; font-size: .88rem !important; font-weight: 700 !important; min-height: var(--tap); padding: .35rem 1.05rem !important; }
+.oh-acts [data-action-editing] button.oh-tap-row:last-child:not(:disabled) { background: var(--gold) !important; border-color: var(--gold) !important; color: #14181c !important; }
+.oh-acts .oh-acts-goal > div { background: rgba(244, 241, 234, .035) !important; border-color: var(--line) !important; border-radius: 13px !important; padding: .9rem 1.1rem !important; }
+.oh-acts .oh-acts-goal > button { background: transparent !important; border: 1px solid rgba(244, 241, 234, .2) !important; border-radius: 999px !important; color: var(--soft) !important; font-size: .88rem !important; font-weight: 600 !important; min-height: 2.4rem; padding: .3rem 1rem !important; width: auto !important; }
+
+@media (max-width: 760px) {
+  .oh-acts .oh-order-row { grid-template-columns: 1.4rem minmax(0, 1fr); }
+  .oh-order-row > .oh-plan-press { grid-column: 2; gap: 0 1.6rem; }
+  .oh-acts :is(.oh-order-row, .oh-acts-idea) .oh-win-quiet { min-height: 2.75rem; }
+}
+/* His word. */
+.oh-plan .oh-plan-word + .oh-plan-word { border-top: 1px solid var(--line); }
+.oh-plan .oh-plan-word { font-size: .95rem; padding: .5rem 0; }

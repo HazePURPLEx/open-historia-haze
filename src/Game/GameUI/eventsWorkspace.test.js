@@ -30,7 +30,7 @@ test("each event has its date and impacts before the headline, not a separate he
 });
 test("workspace scoped to Events, mobile viewport and drawer offset; full markdown and reveal controls retained",()=>{
  const src=readFileSync(new URL("./time.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("./eventsWorkspace.css",import.meta.url),"utf8");
- assert.match(src,/eventMode=\{mode\}/);assert.match(src,/className=\{eventMode \? "oh-events-workspace"/);
+ assert.match(src,/eventMode=\{mode\}/);assert.match(src,/className=\{eventMode \? "oh-events-workspace oh-win"/);
  assert.match(src,/revealedEventCards\(record\?\.events, visibleEventCount, categoryFilter\)\s*\.filter/);
  assert.match(src,/events=\{visibleEvents\} listRef=\{listRef\}/);assert.match(src,/events=\{pageEvents\} listRef=\{listRef\}/);
  assert.match(src,/const collapsed = compact && !compactOpen && !forceOpen && !footer/);

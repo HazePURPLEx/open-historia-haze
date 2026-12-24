@@ -27,7 +27,6 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { residentsOf } from "../../runtime/property.js";
 import { placeProperty } from "../Map/placingProperty.js";
 import { RecordChangesList } from "./recordChanges.jsx";
-import { ScheduleTab } from "./schedule.jsx";
 import { CompaniesPage, CompanyPage, MarketPage, VentureDetail } from "./business/BusinessPages.jsx";
 import { companyKey } from "./business/keys.js";
 import { holdingOf, holdingsOf } from "./business/model.js";
@@ -41,8 +40,7 @@ import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
-import { DealsTab, DecisionsTab } from "./deals.jsx";
-import { StorylinesTab } from "./storylines.jsx";
+import { DealsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { keepAYear } from "../../runtime/units.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
@@ -604,9 +602,6 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "press" && <PressTab game={game} locked={locked} fmt={fmt} />}
         {tab === "investors" && <InvestorsTab game={game} sheet={sheet} fortune={fortune} locked={locked} fmt={fmt} />}
         {tab === "deals" && <DealsTab game={game} locked={locked} fmt={fmt} />}
-        {tab === "decisions" && <DecisionsTab game={game} locked={locked} />}
-        {tab === "storylines" && <StorylinesTab game={game} locked={locked} />}
-        {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "settings" && (<>
           <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds your Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
           <TextSetting key={`c${sheet.settings.categories.join()}`} label="Possession categories (comma-separated)" value={sheet.settings.categories.join(", ")} locked={locked} busy={busy} onSave={(text) => write((c) => withCharacterFields(c, { settings: { ...c.settings, categories: text.split(",").map((part) => part.trim()).filter(Boolean) } }))} />

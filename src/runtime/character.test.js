@@ -131,7 +131,7 @@ test("the Advisor, the time skip, the dock and the save carry the sheet", async 
   assert.match(read("../Game/AI/householdFiling.js"), /fileCharacterReply\(world, filed\.reply, \{ player, date \}\)/);
   assert.match(read("./gameState.js"), /character: normalizeCharacter\(nextWorld\.character\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"character",/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"you", "people", "business", "power", "week", "science", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"you", "people", "business", "power", "plan", "science", "notifications"/);
 });
 
 test("a body or a condition is read however the Advisor writes it", () => {

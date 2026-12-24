@@ -4,7 +4,7 @@
 // found by the records' own ids and names, as they are kept, and never by looking for a name in what is written. "null" where the game keeps
 // nothing of it: then a name is only a name. Pure.
 import { lawsOf } from "../../../runtime/laws.js";
-import { castOf } from "../../../runtime/inPower/index.js";
+import { castOf, inPowerNamed, inPowerWhere } from "../../../runtime/inPower/index.js";
 import { tableProvince } from "../../../runtime/regions/provinces.js";
 import { votesOf } from "../../../runtime/votes.js";
 import { companyKey, ventureKey } from "../business/keys.js";
@@ -19,8 +19,8 @@ const FINDS = {
   person: (world, link, { date }) => {
     const known = theOne(world?.circle?.people, link) || theOne(world?.household?.people, link);
     if (known) return { screen: "people", name: clean(known.name) };
-    const inPower = clean(link.country) && theOne(castOf(clean(link.country), date), link);
-    return inPower ? { screen: "power", place: clean(link.country), tab: "politicians", person: inPower.id } : null;
+    const country = clean(link.country) || inPowerWhere(link.name), inPower = country && (theOne(castOf(country, date), link) || (clean(link.country) ? null : inPowerNamed(link.name)));
+    return inPower ? { screen: "power", place: country, tab: "politicians", person: inPower.id } : null;
   },
   // A company he runs himself, and one of the group's.
   company: (world, link) => {
@@ -42,7 +42,7 @@ const FINDS = {
   // Somebody in power, as they are on Power, whoever he knows them as.
   office: (world, link, { date }) => { const one = theOne(castOf(clean(link.country), date), link); return one ? { screen: "power", place: clean(link.country), tab: "politicians", person: one.id } : FINDS.place(world, { country: link.country }); },
   // What one of his people leads to: a plan with them, a deal, one of his cults, a Mirror's own page, his children.
-  plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "week" } : null),
+  plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "plan", tab: "week" } : null),
   deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "business", tab: "deals" } : null),
   cult: (world, link) => (theOne(world?.household?.cults, link) ? { screen: "people", tab: "followers" } : null),
   mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "you", tab: `hers-${clean(link.id)}` } : null),

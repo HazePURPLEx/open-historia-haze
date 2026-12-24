@@ -3,7 +3,7 @@
 
 /* Power's look (docs/integration/one-look/plan.md): dark cards and gold, the menu down the side, and along the top on a phone. It stands on
    the Character screen's own frame (characterScreen.jsx, .ohc-screen), which says where on the page a window is. */
-.oh-win { --gold: #d6a54b; --ink: #f4f1ea; --soft: #bfc5cb; --line: rgba(244, 241, 234, .12); --tap: 2.6rem; font-family: Figtree, system-ui, sans-serif !important; font-size: 1rem; }
+.oh-win { --gold: #d6a54b; --ink: #f4f1ea; --soft: #bfc5cb; --line: rgba(244, 241, 234, .12); --tap: 2.6rem; color-scheme: dark; font-family: Figtree, system-ui, sans-serif !important; font-size: 1rem; }
 .oh-win .ohc-header { flex-wrap: wrap; padding-right: 4.2rem; position: relative; }
 .oh-win h2 { font-size: 1.5rem; font-weight: 800; margin: 0; }
 .oh-win .oh-win-close { align-items: center; background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font-size: .95rem; height: 2.6rem; justify-content: center; position: absolute; right: .9rem; top: .8rem; width: 2.6rem; }

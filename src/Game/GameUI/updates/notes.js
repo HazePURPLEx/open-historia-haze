@@ -69,6 +69,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/GameUI/time.jsx, eventsWorkspace.css, whatChanged.jsx, YourWeek.jsx (docs/integration/one-look/events.md).
+  {
+    id: "2026-12-events-one-look",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Events in the new look",
+      items: [
+        "Events now look like Power: bigger words, one card for each, and a line down its side that says whether it's your life, your country or the world.",
+        "Every name leads somewhere. Press who was there, who said it or a business of yours for their page, or a place to fly there. Back brings you to the event again.",
+        "What changed for you comes first when you open a turn again, and each part of it opens its page.",
+        "Next event stays in reach however long the event is.",
+        "Your week is easier to read: what it was on the left, what it came to on the right.",
+      ],
+    }],
+  },
   // GameUI/people/, runtime/foundPeople.js (docs/integration/one-look/people.md). The other screens of the one look join this card.
   {
     id: "2026-12-one-look",
@@ -80,8 +96,9 @@ const NEW_UPDATES = [
         "People takes the place of Inner Circle and Household: your circle, the people you know and those you haven't met, in the look of Power. It opens on a phone too.",
         "Everybody has one page: what they want, how they feel, what's between you, what has happened, and what they lead to. Press a gold name to go there, and Back to come back.",
         "Haven't met has whoever is near you, in the news or in power, and how you could get to them. Somebody new, who fits this asks your AI for one person to meet, once each time you press it.",
-        "You and Business take the place of Character: who you are, what you have and your days in one, your companies and your money in the other.",
+        "You and Business take the place of Character: who you are and what you have in one, your companies and your money in the other.",
         "Every company, shop and app has a page: how it's doing, what it needs from you, who runs it and what it leads to. Firms for sale and the stock market are together under The market.",
+        "Plan takes the place of the Week Planner: your week a day at a time, your Actions, what you've settled, and everything coming up with a day of its own. It opens on a phone too.",
         "Home and family, your followers, the log and your memories are pages of People now. Nothing has gone.",
       ],
     }],

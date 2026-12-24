@@ -1,10 +1,10 @@
 /*! Open Historia — opening a panel on one person © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Someone has one page, on the People screen (people/PeopleScreen.jsx). Anything else that names them opens it there, and the page opens
-// what is kept elsewhere: their texts on his phone, a plan with them in the Week Planner. Each request waits until the panel takes it, as
+// what is kept elsewhere: their texts on his phone, a plan with them in his week. Each request waits until the panel takes it, as
 // the phone's do (phoneOpen.js), so the press that first mounts the panel is not lost.
 
-const waiting = { people: null, week: null };
-const listeners = { people: new Set(), week: new Set() };
+const waiting = { people: null, plan: null };
+const listeners = { people: new Set(), plan: new Set() };
 
 const ask = (panel, request) => {
   waiting[panel] = request;
@@ -34,8 +34,8 @@ export const followPersonRequests = (panel, open) => {
 // (people/strangers.js).
 export const openPeople = ({ tab = "", name = "", who = "" } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who) });
 export const openPersonPage = (name) => { if (clean(name)) openPeople({ name }); };
-// The Week Planner, waiting for him to pick when he sees them: { what, kind, with }.
-export const openPlanWith = (plan) => { if (clean(plan?.with)) ask("week", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
+// His week on Plan, waiting for him to pick when he sees them: { what, kind, with }.
+export const openPlanWith = (plan) => { if (clean(plan?.with)) ask("plan", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
 // Their conversation on his phone (phone.jsx listens, and opens the phone on it), with what is already written for him
 // to send, and the Advisor's draft it came from. `call`: ringing them instead.
 export const openTextsWith = (person) => {

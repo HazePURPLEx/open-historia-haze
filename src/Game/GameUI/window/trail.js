@@ -7,7 +7,7 @@ import { useEffect, useSyncExternalStore } from "react";
 const MOST = 20;
 const MAP = Object.freeze({ screen: "map", said: "The map" });
 // What a Back to a screen says where its spot has no name: it doesn't stand on the window yet, or he had left it before it could say.
-const NAMES = Object.freeze({ power: "Power", you: "You", business: "Business", people: "People", week: "Week Planner", events: "Events", map: MAP.said });
+const NAMES = Object.freeze({ power: "Power", you: "You", business: "Business", people: "People", plan: "Plan", events: "Events", map: MAP.said });
 // A spot is { screen, …, said }: `said` is what it is called on a Back that leads to it.
 // `now`: where he is, or is on his way to, null while nothing has said; `behind`: where he was, the last at the end.
 let state = Object.freeze({ now: null, behind: Object.freeze([]) });
@@ -40,6 +40,8 @@ export const goBack = () => {
 };
 // A window is open at `spot`, or he has moved about in it. One he opened himself begins afresh.
 export const standAt = (spot) => set(spot, state.now?.screen === spot.screen ? state.behind : []);
+// Another page of the same window, chosen from its menu: what he came through inside it is behind him no more.
+export const afresh = (screen) => { let behind = state.behind; while (behind.length && behind.at(-1).screen === screen) behind = behind.slice(0, -1); set(state.now, behind); };
 // The panel that is open now (main.jsx), none for the map: another than where he is was opened by him, and none, shut by him. (It is told for them
 // all, those that don't stand on the window too, and a window that makes way for a page of its own, the unit designer, isn't left.)
 const PANELS = Object.freeze({ history: "events" });

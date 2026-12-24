@@ -219,7 +219,7 @@ test("the night is counted beat by beat and its report built from that; a messag
   assert.equal(m.sceneBuildUp(chat, { him: "Zandar" }), "Zandar: dinner at Turf\n\n[Dinner.]\n\nZandar: walk her home\n\n[At her door.]");
   assert.equal(m.womanInStory("Joanne waves; then Clem pulls you close.", ["Clemency Ashworth", "Joanne Kettering"]), "Clemency Ashworth");
   assert.deepEqual(m.withHerLike({ profiles: [{ name: "Clemency Ashworth", likes: "missionary" }] }, "Clemency", "Cowgirl").profiles, [{ name: "Clemency Ashworth", likes: "missionary, Cowgirl" }]);
-  const planner = readFileSync(new URL("../Game/GameUI/weekPlanner.jsx", import.meta.url), "utf8");
+  const planner = readFileSync(new URL("../Game/GameUI/plan/WeekPage.jsx", import.meta.url), "utf8");
   assert.match(planner, /plan\.kind === "date" && plan\.with && day\.date === today/);
 });
 
