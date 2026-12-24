@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/window/BarButton.jsx, bar.css, hudDock.js, and a walk of every screen at phone size (docs/integration/phone-upright/README.md).
+  {
+    id: "2026-12-bar-of-six",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Six buttons, on a computer and on a phone",
+      items: [
+        "You, People, Business, Power, Science and Plan are one bar, each with its name, and gold while it's open. The Advisor and your phone are beside them.",
+        "On a phone held upright they are along the bottom, and everything opens from there: You, Business, Power and Science too. A screen fills all the rest.",
+        "Your phone is the whole screen on a phone, with room for every app.",
+        "The map's buttons no longer lie on top of one another, so you can get back from the World map with one press.",
+        "Actions are in Plan now, and Projects and operations open from there.",
+      ],
+    }],
+  },
   // runtime/household.js "What the log adds up to", dicksBook.js aimOf, GameUI/dickTab.jsx (docs/integration/dicks-book/README.md).
   {
     id: "2026-12-dicks-book-again",
