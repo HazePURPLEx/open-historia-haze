@@ -727,3 +727,51 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Should:** one night is one, on every page and in what the AI is told.
 - **Why:** `fix/night-counts` put it right on 24 December and was never joined.
 - **State:** the records' half fixed on `fix/hunt-b` (`nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
+
+### C-1 · P2 · A war never tires a country in a game skipped day by day
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** Weariness was kept to a tenth of a point; a day is 0.022, so each day's was rounded away.
+- **What it should do:** The same war wearies as much by days as by months.
+
+### C-2 · P2 · A night told on the day a skip lands on isn't counted
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** That day was left out. A day's skip puts every event on it, so it lost each of its nights.
+- **What it should do:** It is counted once. If he plays it as a scene that evening, the scene takes its place.
+
+### C-3 · P1 · Bills he can't pay add a month's stress at every skip
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** With no money, weekly skips took his stress to 100 and monthly ones to 22.
+- **What it should do:** So much a month (his scenario's 8), by the days and by how much went unpaid.
+
+### C-4 · P2 · An answer ending in an empty event loses the whole skip
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** One null or empty event at the end and the skip was refused twice, then failed.
+- **What it should do:** It is left off.
+
+### C-5 · P2 · All his lines given twice over are filed twice
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** Money moved between his accounts twice.
+- **What it should do:** The whole list repeated is read once. One line said twice still counts twice.
+
+### C-6 · P1 · An Advisor's answer cut off at its length files half a line
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** "Chair" became a thing called "L", and he wasn't told the answer was cut.
+- **What it should do:** The half line isn't filed, and he is told.
+
+### C-7 · P2 · A mortgage never runs down in a game skipped day by day
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** Its years and the months behind were rounded, and a single day was rounded away.
+- **What it should do:** The same by days as by months.
+
+### C-8 · P3 · A skip that tells her last text over again sends it twice
+- **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec.
+- **What happens:** The same text arrived again a week later.
+- **What it should do:** Once.
