@@ -124,7 +124,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
           {recap.stats.length > 0 && (
             <Section title="You">
               {/* One colour up or down: a stat does not say which way is good (less stress is). */}
-              {recap.stats.map((stat) => <Row key={stat.stat} said={`${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>)}
+              {recap.stats.map((stat) => { const money = stat.stat === row?.label; return <Row key={stat.stat} said={money ? fmt(stat.change, { signed: true }) : `${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : money ? `${fmt(stat.from)} → ${fmt(stat.to)}` : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>; })}
             </Section>
           )}
           {recap.routines.length > 0 && (

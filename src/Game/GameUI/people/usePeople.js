@@ -10,7 +10,8 @@ import { ROMANTIC_STAGES, normalizeCircle, withPerson, withStage, withoutPerson,
 import { withContact } from "../../../runtime/contacts.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { homeAction } from "../../../runtime/homeLife.js";
-import { cardsHandedOut, normalizeHousehold, withAttraction, withHouseholdStats, withLooks, withRecord, withStageRecord } from "../../../runtime/household.js";
+import { cardsHandedOut, normalizeHousehold, withAttraction, withHouseholdStats, withLooks, withPregnanciesDated, withRecord, withStageRecord } from "../../../runtime/household.js";
+import { notHis, refusedByHand } from "../../../runtime/notHis.js";
 import { settleAges, withRenamed } from "../../../runtime/people.js";
 import { personalAction } from "../../../runtime/personalLife.js";
 import { privateAction } from "../../../runtime/privateContinuity.js";
@@ -22,6 +23,8 @@ import { profileOf, recordOf } from "../circleKit.jsx";
 
 // What they are to him, on the card and the household's lists in one write, with a girlfriend's own boxes.
 const staged = (world, person, stage, date, extra = null) => {
+  const no = ROMANTIC_STAGES.includes(stage) && person.stage !== stage ? notHis(world, person.name, date, { them: true }) : "";
+  if (no) throw Error(no);
   const card = withStage(person, stage, date), before = recordOf(world.household, person.name), romance = stage === "girlfriend" || stage === "wife";
   let kept = world.household;
   if (before || romance) {
@@ -50,7 +53,8 @@ export const usePeople = ({ game, circle }) => {
     busy, error, setError, locked: inSharedGame(), write,
     // The household's records, his stats following them; a black card given (or taken back) comes off (or goes back on) his sheet's too.
     home: (change) => write((world) => {
-      const before = normalizeHousehold(world?.household), household = change(before), cards = withCardsHandedOut(world?.character, cardsHandedOut(before, household));
+      const before = normalizeHousehold(world?.household), household = withPregnanciesDated(change(before), date), no = refusedByHand(world, before, household, date), cards = withCardsHandedOut(world?.character, cardsHandedOut(before, household));
+      if (no) throw Error(no);
       return withHouseholdStats({ ...world, household, ...(cards.taken ? { character: cards.character } : {}) }, player);
     }),
     // His routines at home, and what he and one of them plan and know of each other.

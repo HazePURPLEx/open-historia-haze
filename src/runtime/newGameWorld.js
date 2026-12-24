@@ -5,6 +5,7 @@
 // from its scenario), merges the player's polity into it and writes it back
 // whole; a merge that dropped anything here would wipe every other country
 // from the first save of the campaign.
+import { isContactNotCountry } from "./contacts.js";
 import { normalizeGroups } from "./groups.js";
 
 // Owner codes that are no country anyone can play: no-data and disputed
@@ -61,8 +62,10 @@ export const buildScenarioCountryOptions = (world, allCountries, nameOverrides =
   // button is selection enough.
   const codes = new Set(ownerCodes && ownerCodes.length ? ownerCodes : list.map((e) => e.code));
   for (const code of Object.keys(polity)) codes.add(code);
+  // (Somebody he writes to is kept among them too, JAX: no country, unless land is theirs.)
+  const holds = new Set(Object.values(world?.regionOwnershipOverrides ?? {}));
   const options = [...codes]
-    .filter((code) => !TECHNICAL_OWNER_CODES.has(code))
+    .filter((code) => !TECHNICAL_OWNER_CODES.has(code) && (holds.has(code) || !isContactNotCountry(world, code)))
     .map((code) => resolveOption(code, nameByCode.get(code) || code));
   return options
     .sort((left, right) => left.name.localeCompare(right.name));

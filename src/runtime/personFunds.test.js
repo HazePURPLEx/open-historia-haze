@@ -83,7 +83,7 @@ test("what his projects were paid comes out of his Fortune, with a ledger line",
   const { world: next, fortune } = chargeProjectSpending(w, "Alex Carter", 3450.5, "2016-02-01");
   assert.equal(fortune, 2_000_000 - 3450.5);
   assert.equal(next.countryStats["Alex Carter"].customStats.fortune, 2_000_000 - 3450.5);
-  assert.deepEqual(next.character.ledger.at(-1), { date: "2016-02-01", text: "Paid to his projects", amount: -3450.5 });
+  assert.deepEqual(next.character.ledger.at(-1), { date: "2016-02-01", text: "Paid to projects", amount: -3450.5 });
   // Nothing paid, or no Fortune stat: the world as it was.
   assert.equal(chargeProjectSpending(w, "Alex Carter", 0, "2016-02-01").world, w);
   const noStat = world({ fortuneStat: "gold" });

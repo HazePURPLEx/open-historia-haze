@@ -55,7 +55,8 @@
 .oh-win form button:disabled { cursor: default; opacity: .45; }
 .oh-win-set { margin-top: .9rem; }
 /* Cards of people, and the page of one: who they are at the top, in a colour of their own (--party), and what he can press. */
-.oh-people-page { display: grid; gap: 1.4rem; }
+/* (A table too wide for the page goes sideways in its own box, not the page with it: the log, with the Advisor open.) */
+.oh-people-page { display: grid; gap: 1.4rem; grid-template-columns: minmax(0, 1fr); }
 .oh-people { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
 .oh-win .oh-person { align-content: start; border-left: 4px solid var(--party); color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .15rem; text-align: left; }
 .oh-win .oh-person:hover { background: rgba(244, 241, 234, .07); }

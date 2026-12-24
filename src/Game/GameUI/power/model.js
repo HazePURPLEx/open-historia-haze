@@ -16,14 +16,16 @@ const DONE = 5, SOON = 3, FAR = 366; // further off than this, a date says more 
 // The next election as its record has it: { days (null where only a month or a year is known), when }.
 const electionOf = (world, place, { date, beats }) => {
   const { day, when, dated } = nextElectionOf(world, place, { date, beats }), days = day && isGameDate(date) ? diffGameDays(date, day) : null;
-  return !dated || (days !== null && days <= 0) ? null : { days: days > FAR ? null : days, when };
+  return !dated || (days !== null && days <= 0) ? null : { day, days: days > FAR ? null : days, when };
 };
 
 // (Whom everybody listens to, who leads what and how each vote stands go by the same index of every country: one for the whole of it.)
 export const powerView = (world, place, options) => readingWorld(world, () => viewOf(world, place, options));
 const viewOf = (world, place, { date = "", beats = [], player = "" } = {}) => {
   const home = clean(world?.person?.home), leader = leaderOf(world, place).name, people = peopleInPower(world, place, { date, beats }).map((one) => ({ ...one, leads: samePerson(one.name, leader) })), grip = gripOf(world, place, { date, beats, player, people });
-  const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), election = cards.some((vote) => vote.kind === "country" && !vote.won) ? null : electionOf(world, place, { date, beats });
+  const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), next = electionOf(world, place, { date, beats });
+  // (The one there is a card of already isn't said again as the next: America's President, twice over, B-107.)
+  const election = next && !cards.some((vote) => !vote.won && (vote.kind === "country" || vote.date === next.day)) ? next : null;
   const all = votesOf(world, beats).filter((vote) => vote.country === place);
   const leaning = Object.fromEntries(cards.map((vote) => [vote.id, people.reduce((sum, one) => { const side = one.leans.find((lean) => lean.vote === vote.name)?.side; return side ? { ...sum, [side]: (sum[side] || 0) + one.weight } : sum; }, {})]));
   const open = cards.filter((vote) => !vote.won);

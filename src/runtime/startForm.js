@@ -32,6 +32,8 @@ const KINDS = new Set(["date", "text", "choice"]);
 // The most record lines one option or question files. Past it, the form check says so (formIssues): lines over
 // the old cap of 12 were dropped without a word (the Oxford start's thirteenth, its nights out, HazePURPLEx, 2026-12-13).
 export const START_LINES_MOST = 24;
+// How much a choice may say. At 300 the Roboticist's only choice stopped in the middle of a sentence (B-92, 2026-12-24).
+const LABEL_MOST = 600;
 const linesOf = (raw) => (Array.isArray(raw) ? raw : []).map((entry) => line(entry, 600)).filter((entry) => /^\[[A-Z]+\]/i.test(entry)).slice(0, START_LINES_MOST);
 
 const normalizeField = (raw, index) => {
@@ -41,7 +43,7 @@ const normalizeField = (raw, index) => {
   const options = kind === "choice"
     ? (Array.isArray(raw.options) ? raw.options : []).map((option) => {
       const value = line(option?.value ?? option?.label, 40);
-      return value ? { value, label: line(option?.label ?? value, 300), lines: linesOf(option?.lines) } : null;
+      return value ? { value, label: line(option?.label ?? value, LABEL_MOST), lines: linesOf(option?.lines) } : null;
     }).filter(Boolean).slice(0, 12)
     : [];
   if (kind === "choice" && !options.length) return null;
@@ -121,7 +123,7 @@ export const formIssues = (raw) => {
     ids.set(id, name);
     const options = Array.isArray(field?.options) ? field.options : [];
     if (field?.kind === "choice") {
-      if (!options.some((option) => line(option?.label, 300))) issues.push(`"${name}" is a choice with no options.`);
+      if (!options.some((option) => line(option?.label, LABEL_MOST))) issues.push(`"${name}" is a choice with no options.`);
       if (options.length > 12) issues.push(`"${name}" has more than 12 options.`);
       const values = new Set();
       for (const option of options) {
@@ -204,10 +206,11 @@ export const startFormLines = (form, values) => {
 };
 
 // What the Advisor is told the game already filed from the form, so it writes none of it again.
-const FILED = "Already filed by the game from this form (do not write these again):";
-export const startFormFiledNote = (lines) => (lines.length ? ["", FILED, ...lines].join("\n") : "");
-// His sent form as he reads it in the chat: his own answers, without the note above, which is for the Advisor.
-export const withoutFiledNote = (text) => String(text ?? "").split(`\n${FILED}`)[0];
+const FILED = "\nAlready filed by the game from this form (do not write these again):\n";
+export const startFormFiledNote = (lines) => (lines.length ? `${FILED}${lines.join("\n")}` : "");
+// His own message as he sees it: what he answered, without the note to the Advisor under it, which was record lines (B-93, 2026-12-24).
+// (Nor the tag the message begins with, "[NEW LIFE]", which is the Advisor's too.)
+export const withoutFiledNote = (text) => { const [said, filed] = String(text ?? "").split(FILED); return filed === undefined ? said : said.replace(/^\[[A-Z ]+\]\n/, ""); };
 
 // The stats a form may preset: all of his, but the ones his Household counts (its Brides, Children and Partners
 // stats, runtime/household.js withHouseholdStats), which a [STATS] line never sets (runtime/person.js).
