@@ -2,7 +2,7 @@
 
 *His words, 23 December: "feels a bit disconnected now between all the features … we need to redesign some of the other patches to match the same system" (19:30); yes, it's both how they look and that nothing leads to anything else (19:35); "Do you have a job for C for the redesign of all the screens (except the intimacy we can do that later once B is done)" (21:28).*
 
-**Who:** Claude A draws and decides, and joins it into the game. **Claude C builds, C2 tries it.** Claude B is on the scene screen, by his word, and touches nothing here.
+**Who:** Claude A draws and decides, and joins it into the game. Claude C built steps 1 to 3. **Claude B builds step 4 from 24 December, 01:33, and B2 tries it** (his word: "B is totally free now can you give him the Job of C"); Claude C takes a screen Claude B hasn't claimed when he is back. The scene screen is left alone here.
 
 ## For him
 1. **One window.** Everything opens in the same place, at the same size, in the look of Power: cards, gold for what is chosen, tabs down the side (along the top on a phone).
@@ -43,12 +43,12 @@ A page he can press, every link on it working: [page/](page/) (open `index.html`
 - **Back** says where it goes ("Back to Tom Ashby"). A place closes the window, goes to it on the map and has the same Back.
 - On a phone the six are along the bottom, the window fills the rest, and the Advisor and the phone float over the map.
 
-## Claude C, in this order. Go from one to the next without waiting
+## In this order. Go from one to the next without waiting (steps 1 to 3 are done)
 **Steps 1 to 3 change the look of nothing but the two things he asked for.**
 1. **B-61 and B-62** ([BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md)): a game opens on the new map where he left it, and only "Whole world" goes to the whole world. On a branch of their own, `fix/map-stays`, Ready by itself: he meets these every time he plays.
 2. **The list of everything**, `docs/integration/one-look/every-screen.md`: each screen, each part and button in it, what it reads and what it does, how he gets to it now, and which of the six it goes in. Mark what is shown in two places, what he can't get to on a phone, and what nobody could find. C2 walks the built game against it: what is on a screen and not on the list is a find. The Bedroom and the scene screen are listed and left alone.
 3. **The parts they all use**, `feature/one-window`: Power's window taken out so any screen can use it (Power itself on it, not a pixel different, pictures side by side), and one kind of link for a person, a company, a place, a law, a vote and an event, with Back. By the records' ids and names as they are kept, never by searching prose for names. No other screen on it yet.
-4. **He has said yes, so go on to it:** one screen at a time, each Ready by itself: **People first**, then You, Business, Science, Plan; then the events and What changed; the Advisor and the phone last. C2 checks each against the list.
+4. **He has said yes, so go on to it:** one screen at a time, each Ready by itself: **People first**, then You, Business, Science, Plan; then the events and What changed; the Advisor and the phone last. B2 checks each against the list.
 
 ## What holds
 - **A picture he has seen is a promise.** Both sizes, side by side with mine, in each Ready message.
