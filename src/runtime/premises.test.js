@@ -21,7 +21,7 @@ test("a company's head office: its upkeep and its rent to him come out of the co
   const company = after.character.businesses[0];
   // Ten days: 1,000 upkeep and 2,000 rent out of the company; the rent into his Fortune.
   assert.equal(company.bank, 100000 - 1000 - 2000);
-  assert.ok(company.books.some((line) => /Rent to him for Rivington Street office/.test(line.text)));
+  assert.ok(company.books.some((line) => /Rent from the company for Rivington Street office/.test(line.text)));
   assert.equal(after.countryStats[P].customStats.fortune, 52000);
 });
 

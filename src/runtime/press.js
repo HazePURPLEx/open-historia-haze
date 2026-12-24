@@ -196,7 +196,7 @@ export const throwParty = (world, { mention = "", angle = "" } = {}, { date = ""
   const { cost } = HOME_KINDS[size].party;
   const has = fortuneOf(world, player);
   if (press.some((entry) => entry.kind === "party" && entry.status === "waiting") || (Number.isFinite(has) && has !== null && has < cost)) return world;
-  const paid = withMoneyOut(world, player, { amount: cost, text: "A party at his place", date });
+  const paid = withMoneyOut(world, player, { amount: cost, text: "A party at home", date });
   return withPress(paid.world, [...press, { id: newId(), kind: "party", outlet: livingHomeOf(world?.character)?.name || "", size, venture: ventureNamed(world, mention)?.name || "", angle, status: "waiting", made: date, date: isGameDate(date) ? addGameDays(date, PARTY_DAYS) : date, ...(paid.paid ? { cost: paid.paid } : {}) }]);
 };
 // He has played its night out himself, or given the interview in the chat ("If i accept these, can i do them manually?",
