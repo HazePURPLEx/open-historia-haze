@@ -7,6 +7,7 @@ import { RostraMark } from "./social.jsx";
 import { TEXT_OFTEN_LEVELS } from "../../runtime/phoneTexts.js";
 import { Link } from "./window/Link.jsx";
 import { goTo } from "./window/trail.js";
+import { onTheMap } from "../PoliticalMap/store.js";
 import { AppBar, BankGlyph, BubbleGlyph, ContactsGlyph, Empty, FONT, INK, INK_FAINT, INK_SOFT, LINE, MapsGlyph, NewsGlyph, Scroll, Section, SettingsGlyph, Tabs, WALLPAPERS, WASH, WallpaperShapes, text, tileGlyph } from "./phoneKit.jsx";
 
 export const APPS = [
@@ -71,7 +72,8 @@ export const MapsApp = ({ home, today, places, onHome, onShow }) => {
   const near = text(today) || text(home);
   // (The phone is put away first: a province's card closes whatever covers a small screen, and putting it away after that opened it again.)
   // (By the trail, so that Back is these places again.)
-  const show = (name, at = near, province = "") => { if (!goTo({ screen: "map" })) onShow?.(); showPlaceOnMap(name, at, province); };
+  // The map he looks at stays the one it is, the World map as well.
+  const show = (name, at = near, province = "") => { const { world = "" } = onTheMap(); if (!goTo({ screen: "map", ...(world ? { world } : {}) })) onShow?.(); showPlaceOnMap(name, at, province); };
   return (
     <>
       <AppBar title="Maps" onHome={onHome} />

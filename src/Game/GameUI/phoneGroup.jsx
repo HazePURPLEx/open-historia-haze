@@ -12,6 +12,7 @@ import { PlanChip } from "./phoneMessages.jsx";
 import { answerPhoneGroup } from "./phoneText.js";
 import { usePhoneWrite } from "./phoneWrite.js";
 import { useTurnRunning } from "./useTurnRunning.js";
+import { keepUnsent, unsentTo } from "./phoneUnsent.js";
 import { Link } from "./window/Link.jsx";
 import { ACCENT, Act, AppBar, Avatar, Buttons, EDGE, FONT, Form, INK, INK_FAINT, INPUT, LINE, Labelled, ON_ACCENT, Problem, Scroll, WASH } from "./phoneKit.jsx";
 
@@ -46,7 +47,8 @@ export const NewGroup = ({ people, onMade, onBack }) => {
 
 export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
   const group = groupOf(phone, id);
-  const [draft, setDraft] = useState("");
+  const [draft, setWords] = useState(() => unsentTo(id).text);
+  const setDraft = (text) => { setWords(text); keepUnsent(id, text); };
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   const [sure, setSure] = useState(false);

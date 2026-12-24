@@ -14,6 +14,9 @@
 /* A name that leads to its page. */
 .oh-link { background: none !important; border: none !important; border-radius: 3px; color: #f0cd8b; cursor: pointer; display: inline; font: inherit; font-weight: 700; min-height: 0; padding: 0 !important; text-align: inherit; text-decoration: underline; text-decoration-color: rgba(240, 205, 139, .55); text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .oh-link:hover { text-decoration-color: currentColor; }
+/* (On his phone a name is often all there is to press: room for a thumb over and under it, and the lines where they were.) */
+[data-oh-phone] .oh-link { margin: -.6rem 0 !important; padding: .6rem 0 !important; }
+[data-oh-phone-name] .oh-link { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oh-win-top { display: flex; flex-wrap: wrap; gap: .45rem; }
 .oh-win-top button, .oh-win-top select { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 600; min-height: 2.4rem; padding: .3rem .95rem; }
 .oh-win-top button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
