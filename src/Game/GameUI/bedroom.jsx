@@ -4,7 +4,7 @@
 // People screen's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, favoursOf, summaryLabelsOf, whereOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { bedroomSummary, knownWomen, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
 import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
@@ -49,10 +49,13 @@ const PRACTICE_FIELDS = [
   ["women", "The fewest women it takes (blank: one)"],
   ["favours", "Who it brings on fastest", "favours"],
   ["finish", "Where he finishes: a button on the scene screen once he is close, counted every time", "check"],
+  ["where", "Where that is, for the bars", "where"],
   ["label", "Its label in the night summary", "label"],
 ];
 // A practice's `favours` (runtime/bedroom.js): which bar it moves more on the scene screen.
-const FAVOURS_LABEL = { "": "Not set: both the same", him: "Him", her: "Her", both: "Both the same" };
+const FAVOURS_LABEL = { him: "Him", her: "Her", both: "Both the same" };
+// And where a finish goes, which says which of the small bars it fills.
+const WHERE_LABEL = { inside: "Inside her", anal: "Inside her (anal)", swallowed: "Swallowed", elsewhere: "Somewhere else" };
 const WHEN_LABEL = { always: "In every reply", woman: "Whenever a woman is in the scene", sex: "Only in sex scenes" };
 
 const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
@@ -61,7 +64,7 @@ const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
   const ready = String(values.name ?? "").trim().length > 0 && !busy;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem" }}>
-      {fields.map(([key, label, type]) => (
+      {fields.filter(([key]) => (key === "where" ? values.finish === true : key === "favours" ? values.finish !== true : true)).map(([key, label, type]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", ...(type === "check" ? { alignItems: "center", gridTemplateColumns: "auto 1fr" } : {}) }}>
           {type === "check" ? (
             <><input type="checkbox" checked={values[key] === true} onChange={(event) => set(key, event.target.checked)} /><span>{label}</span></>
@@ -74,8 +77,12 @@ const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
                     {Object.entries(WHEN_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                   </select>
                 ) : type === "favours" ? (
-                  <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+                  <select value={values.favours || favoursOf(values)} onChange={(event) => set("favours", event.target.value)} style={field}>
                     {Object.entries(FAVOURS_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                  </select>
+                ) : type === "where" ? (
+                  <select value={values.where || whereOf(values)} onChange={(event) => set("where", event.target.value)} style={field}>
+                    {Object.entries(WHERE_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                   </select>
                 ) : type === "label" ? (
                   <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field} data-no-translate>

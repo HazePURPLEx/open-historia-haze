@@ -182,6 +182,7 @@ Another's file: don't touch it; write what you need from them at the end of this
 - **With several women** the tension takes the strongest of each reason. One he isn't with moves at three quarters, half or .15 of a press, by her part in the beat.
 - **`how` has two more fields:** `shower` and `protection` (as it was for that beat).
 - **Rough on a new partner** still holds back how used to him she gets only by the Fuck rough button, as today; the pace alone doesn't.
+
 - (3) **What shows on the right** goes by the bar: the edge is his bar at 100; from a finish of his it is Afterwards; where she peaks and he hasn't, the step above says The peak and he carries on as he was. Take her to bed opens Together with "Choose a position" lit, as no position is picked for him.
 - (3) **Before they are together** the first moves are on top, as on his page, with today's Pace, Hold back, the two harder buttons and what fits now still under them, since they are there from the first beat today. The positions, his size and the rest work from the start too: his page had them greyed until Together, which would be a new limit.
 - (3) **At the peak** End scene, Cancel, Back to chat, his own typing box and Stop here stay beside Hold back and Let go. Where he finishes is asked only there (it used to be offered from 85).
@@ -194,11 +195,6 @@ Another's file: don't touch it; write what you need from them at the end of this
 
 (what one agent needs from another: who asks, whom, what)
 
-- (4 asks 1) `bedroom.js` normalizePractice to keep `favours` ("him", "her", "both"): the Bedroom's page has the choice already, and it is dropped until then.
-- (4 asks 1 or 2, whichever writes the night's end) `fill` and `older` on each woman's row of the night, by the names above, beside `came`.
-- (4 asks 1) one function that says how a woman stands on a day between nights (her fill after draining, how last time left her and whether that was the last night she had, what is found out), from `sceneKeeps` alone, for her page to show the same numbers as the screen.
-- (2 asks 4) `advisor.jsx`: don't send the pending summary to the chat by itself while `sceneBusy === "end"` (one condition in the effect on `pendingSceneCompletion`, and `sceneBusy` among what it watches). The night is saved with a plain card first and the written one takes its place under the same id, so without it the plain card shows in the chat for as long as the AI writes. And clear it (`flushSceneCompletion`) only where its `at` is the one sent, not its id alone, so a written card is never cleared unsent.
-- (2 asks 4) `theNight.test.js`: its pretend write-up reads `store.world.scene.with`, but the scene is off the world by then, so every write-up there fails quietly. Take the names from the request or the test.
 - (2 asks 3) `playSceneBeat({ move, how: { closeness, pace, position, whom, gift }, protection })`. Leave out of `how` what he hasn't touched. Let go is `Finish: <the practice's name>`, the shower is `Take a shower together`, and Hold back, Slow down, Speed up and the gift's own words are read from the move. A beat has `voices: [{ by, text }]`, and `runOfScene` gives closeness, pace and position.
 - (2 asks 3) Nothing may end the night by itself: `NIGHT_OVER` and what sends it go (`nightLimit().over` is always false now).
 - (2 asks 3) The end's card has it all in `completion.scene.ends[name]` (sceneNight.js nightEnds: after, why, from, to, fill, risk). `endScene({ onCounted })` is called with the card once everything is saved, before the write-up.
@@ -210,6 +206,4 @@ Another's file: don't touch it; write what you need from them at the end of this
 - (1 asks 2) `expecting.js`: for a night whose row has `fill`, roll `riskPct(chance, fill) / 100` (nightSums.js) in place of the chance.
 - (1 asks 2) `sceneDrive.js`: `olderThanHim` for whose turn it is. B-63 (3) and (4), a first-timer who slows a rough start and a rest that lasts, are hers to decide there.
 - (1 asks 3) draw `last.why` (every reason, for a tap on the line), `last.moments` (spot, lasted, early, together) and `women[].his` and `.hers` (both scores). `SHOWER_MOVE` is the shower's exact move. And three words for the catalog, from `nightSums.js`: Tease, All in, Gentle (i18nCatalog.test.js waits for them).
-- (1 asks 4) `standsOn(world, name, date)` and `loadNow(world, date)` are the ones for her page. On the Bedroom's page, show `favoursOf(practice)` where nothing is set, not "both the same", and add a choice of `where` for a finish.
-- (3 asks 4) `advisor.jsx`: give the ending what is being written, `<SceneEnding text={sceneDraft.text} … />` (it works without: the write-up comes in whole when it is saved). And `setSceneHidden(false)` in `finishScene` is fine as it is.
 - (3 asks 2) the voices on the edge (his bar at 100): have his want to let go and hers ask him to wait, as that is what pressing them does there.
