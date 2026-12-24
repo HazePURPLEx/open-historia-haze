@@ -33,5 +33,9 @@ export const madeFor = (people, name, who) => {
   for (const one of Array.isArray(people) ? people : []) { let made = null; try { made = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } if (made?.who === who && fold(made.npc) && fold(made.npc) === fold(name)) return { shape: made.shape || {}, look: made.look || {} }; }
   return null;
 };
-// A move as it is shown with these two: in whatever they were made to look like, where he has made them.
-export const shownWith = (move, { him = null, her = null } = {}) => { const shown = move.play(); return { ...shown, people: { him: him || shown.people?.him, her: her || shown.people?.her } }; };
+// With more women there than one: how each of the others looks, by the order they are in. Whoever he has made nobody for gets an ordinary look of her own, so that no two are the same.
+const wears = (top, colour, bottom, skirt) => ({ wear: { onepiece: "none", top, bottom }, colours: { top: colour, bottom: skirt } });
+const PLAIN = Object.freeze([{ hair: "bob", hairColour: "black", ...wears("shirt", "white", "skirt", "navy") }, { hair: "wavy", hairColour: "blonde", ...wears("jumper", "rose", "jeans", "denim") }, { hair: "curls", hairColour: "auburn", ...wears("tee", "teal", "trousers", "charcoal") }, { hair: "ponytail", hairColour: "espresso", ...wears("vest", "wine", "jeans", "indigo") }, { hair: "bun", hairColour: "honey", ...wears("shirt", "sage", "trousers", "black") }]);
+export const othersFor = (people, names) => (Array.isArray(names) ? names : []).slice(0, PLAIN.length).map((name, at) => madeFor(people, name, "her") || { shape: {}, look: PLAIN[at] });
+// A move as it is shown with these two, and whoever else is there: in whatever they were made to look like, where he has made them.
+export const shownWith = (move, { him = null, her = null, others = [] } = {}) => { const shown = move.play(); return { ...shown, people: { him: him || shown.people?.him, her: her || shown.people?.her }, others }; };

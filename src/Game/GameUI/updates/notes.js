@@ -319,11 +319,12 @@ const NEW_UPDATES = [
     banners: [{
       title: "Moves of your own",
       items: [
-        "A scene can show who is in it, up to six people, in moves you make yourself. Press Make a move of your own to open the maker.",
+        "A scene can show everybody who is in it, up to six people, in moves you make yourself. Press Make a move of your own to open the maker.",
         "Give a move a name and the words that start it. Type those words, or press its button, and it plays while the scene is written.",
         "Make somebody in the maker, choose who they are in your game, and they are the one you see.",
         "Or describe somebody in your own words, and your AI makes them. It asks once, each time you press it.",
         "Change anybody's skin, take body parts off and put them on anywhere, and add horns, wings, tails or tentacles that reach for each other.",
+        "Eighteen new hairstyles, and Copy a colour: pick up any colour you see and put it on hair, clothes or skin, whole or as a strip.",
         "Press X-ray in the maker for muscles, organs and bones, and point at any of them for its name.",
         "End a night, and while it is written up you see it from closer than ever: under the microscope, the race to the egg.",
         "Until you make a move, a scene looks the way it did, with its picture of the window.",

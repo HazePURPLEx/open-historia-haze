@@ -1,6 +1,7 @@
 // THE PLAYER: shows a move he has made, without the maker. This is what his game uses while a scene is played.
 //   const player = await openPlayer(element, { base, light, quality, still });
-//   player.show({ place, furniture, people })   who they are and where; people: { him: { shape, look }, her: … }, and `more`, as a move is saved with it
+//   player.show({ place, furniture, people })   who they are and where; people: { him: { shape, look }, her: … }, and `more`, as a move is saved with it;
+//                                              `others`: [{ shape, look }], more women who are there too
 //   player.play(move, { seconds })              flows out of whatever they are doing into it, and goes round until something else is asked
 //   player.rest()                               they stay as they are, breathing
 //   player.away(true | false)                   nobody in the picture: only the room, and the rain at the window
@@ -8,7 +9,8 @@
 // Nothing is drawn while the page is hidden, the element can't be seen, or nothing moves. `still`: for Reduce motion, the first picture of a move.
 import { createCrew } from "./crew.js";
 import { blankAnimation, mendAnimation } from "./move/move.js";
-import { asKept, idsOf, moveOf, peopleOf, poseAlone, standIns } from "./page/others.js";
+import { blankPose } from "./move/pose.js";
+import { asKept, idsOf, joinedBy, moveOf, peopleOf, poseAlone, standIns } from "./page/others.js";
 import { WHO, soundMove, soundScene } from "./page/scene.js";
 import { mendAll } from "./parts/parts.js";
 import { DEFAULT_LOOK, loadPeople } from "./people/people.js";
@@ -38,15 +40,15 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   const frame = (soon) => { stage.fit(12, 5); if (soon) stage.snap(); wake(); };
   const api = {
     dispose, stage,
-    async show({ place = "living", furniture = null, people = {}, more = null, on = "1", moves = null } = {}) {
+    async show({ place = "living", furniture = null, people = {}, more = null, on = "1", moves = null, others = null } = {}) {
       stage.setPlace(place); stage.furniture(Array.isArray(furniture) && furniture.length ? furniture : null);
-      scene = standIns(asKept(soundScene({ place, people, ...(more ? { more, on } : {}), moves: moves || [{ poses: blankAnimation().poses }] }))); crew.turn("1"); for (const c of crew.all()) if (!ids().includes(c.id)) crew.drop(c.id);
+      scene = standIns(joinedBy(asKept(soundScene({ place, people, ...(more ? { more, on } : {}), moves: moves || [{ poses: blankAnimation().poses }] })), others, blankPose(), (x, z) => stage.free(x, z))); crew.turn("1"); for (const c of crew.all()) if (!ids().includes(c.id)) crew.drop(c.id);
       await Promise.all(ids().flatMap((id) => WHO.map(async (w) => { const one = peopleOf(scene, id)[w], c = crew.get(id), him = c.people[w]; if (one.shape) him.setShape(one.shape); await him.setLook(one.look && Object.keys(one.look).length ? one.look : DEFAULT_LOOK[w]); c.extras[w].set(mendAll(one.look?.extras)); c.pieces.set(w, one.look?.pieces); c.mover.absent?.(w, one.away ? (one.as ? "as" : true) : false); }))); if (gone) return;
       if (!doing) { const [p] = scene.moves[0].poses; for (const c of pairs()) c.mover.pose(poseAlone(p, c.id, scene)); loose(0); } seenNow(); if (framed !== place) { framed = place; frame(true); } wake();
     },
     async play(move, { seconds = .9 } = {}) {
-      if (!move?.people && scene && move?.place) { stage.setPlace(move.place); stage.furniture(move.furniture?.length ? move.furniture : null); } else if (move?.people || !scene) await api.show({ place: move.place, furniture: move.furniture, people: move.people, more: move.more, on: move.on, moves: [move] }); if (gone) return; api.away(false);
-      const m = soundMove(move); if (!m) return; scene.moves = [m]; standIns(scene); const start = !doing, mine = (id) => (id === "1" || m.poses.every((q) => q.more?.[id]) ? mendAnimation(moveOf(scene, 0, id)) : null);   // (whoever a move says nothing of stays as they are)
+      if (!move?.people && scene && move?.place) { stage.setPlace(move.place); stage.furniture(move.furniture?.length ? move.furniture : null); } else if (move?.people || !scene) await api.show({ place: move.place, furniture: move.furniture, people: move.people, more: move.more, on: move.on, moves: [move], others: move.others }); if (gone) return; api.away(false);
+      const m = move?.people && move.others?.length ? scene.moves[0] : soundMove(move); if (!m) return; scene.moves = [m]; standIns(scene); const start = !doing, mine = (id) => (id === "1" || m.poses.every((q) => q.more?.[id]) ? mendAnimation(moveOf(scene, 0, id)) : null);   // (whoever a move says nothing of stays as they are)
       if (still) { for (const c of pairs()) { const a = mine(c.id); c.mover.stop?.(); if (a) c.mover.pose(a.poses[0]); } doing = false; loose(0); frame(true); return; }
       for (const c of pairs()) { let to = mine(c.id); if (!to) { c.mover.stop?.(); c.clip = null; continue; } if (!start && c.clip) to = c.mover.blend({ clip: c.clip, t: c.mover.time }, to, seconds); c.clip = c.mover.play(to, {}) || to; } doing = true; frame(false);
     },

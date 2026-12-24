@@ -9,7 +9,7 @@ import { makerReach } from "../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
 const BASE = "/scene-maker/assets/";
-export const SceneStage = ({ move = null, shown = true, him = null, her = null, place = "living" }) => {
+export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living" }) => {
   const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
   React.useEffect(() => {
@@ -23,15 +23,15 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     })();
     return () => { gone = true; player.current?.dispose(); player.current = null; };
   }, []);
-  const people = JSON.stringify([him, her]);
+  const people = JSON.stringify([him, her, others]);
   React.useEffect(() => {
     const stage = player.current; if (state !== "ready" || !stage) return;
     stage.away(!shown); if (!shown) { setThere(true); return; }
     const key = `${move?.key || ""}|${people}`; if (last.current === key) return; last.current = key;
-    void (move ? stage.play(move.shown) : stage.show({ place, people: { him, her } })).catch((error) => console.warn("That move can't be shown.", error)).finally(() => setThere(true));
-  }, [state, move, shown, people, him, her, place]);
+    void (move ? stage.play(move.shown) : stage.show({ place, people: { him, her }, others })).catch((error) => console.warn("That move can't be shown.", error)).finally(() => setThere(true));
+  }, [state, move, shown, people, him, her, others, place]);
   if (state === "none") return null;
-  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window, and the rain outside" : move ? `The two of them: ${move.name}` : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window, and the rain outside" : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
 };
 
 // The maker itself, over everything, opened from the scene screen.
