@@ -3,7 +3,7 @@
 //   x.show(1); each frame x.update(dt) after the bones are set; x.at(raycaster) -> { key, name, says } or null; x.dispose()
 // It is fitted to whoever it is given by their own `rest`, `mouth` and `eyes` and the outside of their body as it is now, so no size or pose is special.
 // Long bones run from joint to joint; the spine, the ribs and what is behind them bend with the back.
-import { Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Raycaster, ShaderMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, EqualDepth, FrontSide } from "three";
+import { Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Raycaster, ShaderMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, EqualDepth, GreaterDepth, FrontSide } from "three";
 import { openPack } from "./data.js";
 import { skinned } from "./skeleton.js";
 
@@ -158,28 +158,28 @@ const fit = (person, meta) => {
   const thick = k * (her ? .90 : 1);
   /** Lays a piece with its marks a-b along A-B: longer or shorter that way, `t` times as thick, turned by `q0` first. */
   const lay = (a, b, A, B, t, q0 = new Quaternion()) => { const u = b.clone().sub(a), W = B.clone().sub(A), long = W.length() / u.length(), q = arc(u.clone().applyQuaternion(q0), W).multiply(q0), d = u.clone().normalize(), p = new Vector3(); return Object.assign((x, y, z, o) => { p.set(x - a.x, y - a.y, z - a.z); const s = p.dot(d); p.multiplyScalar(t).addScaledVector(d, s * (long - t)); return o.copy(p.applyQuaternion(q)).add(A); }, { turn: q }); };
-  const strut = (name, from, a, to, b, roll) => { struts.push({ name, from, a, to, b, roll }); return only(name); };
+  const strut = (name, from, a, to, b, roll, own) => { struts.push({ name, from, a, to, b, roll, own }); return only(name); };
   for (const [q, s] of [["L", 1], ["R", -1]]) {
     const m = (n) => M[`${n}.${q}`], j = (n) => H(`${n}.${q}`), w = new Vector3();
     // legs
     const ball = trunk(...m("hip").toArray(), new Vector3()), knee = j("lowerleg01"), ankle = j("foot"), toe = j("toe");
-    put(`femur.${q}`, lay(m("hip"), m("knee"), ball, knee, thick), strut(`femur.${q}`, "root", ball, `lowerleg01.${q}`, knee, `upperleg02.${q}`));
-    const shin = strut(`shin.${q}`, `lowerleg01.${q}`, knee, `foot.${q}`, ankle, `lowerleg02.${q}`); for (const n of ["tibia", "fibula"]) put(`${n}.${q}`, lay(m("knee"), m("ankle"), knee, ankle, thick), shin);
-    put(`patella.${q}`, lay(m("knee"), m("ankle"), knee, ankle, thick), only(`patella.${q}`)); struts.push({ name: `patella.${q}`, between: [`femur.${q}`, `shin.${q}`], a: knee });
+    put(`femur.${q}`, lay(m("hip"), m("knee"), ball, knee, thick), strut(`femur.${q}`, "root", ball, `lowerleg01.${q}`, knee, `upperleg02.${q}`, `upperleg01.${q}`));
+    const shin = strut(`shin.${q}`, `lowerleg01.${q}`, knee, `foot.${q}`, ankle, `lowerleg02.${q}`, `lowerleg01.${q}`); for (const n of ["tibia", "fibula"]) put(`${n}.${q}`, lay(m("knee"), m("ankle"), knee, ankle, thick), shin);
+    put(`patella.${q}`, lay(m("knee"), m("ankle"), knee, ankle, thick), only(`patella.${q}`)); struts.push({ name: `patella.${q}`, between: [`femur.${q}`, `shin.${q}`], a: knee, own: `lowerleg01.${q}` });
     const sole = m("ankle").clone().setZ(m("toe").z), foot = lay(m("ankle"), m("toe"), ankle, toe.clone().setY(Math.max(toe.y - .012 * k, .014 * k)), thick, new Quaternion()); void sole;
     put(`foot.${q}`, foot, only(`foot.${q}`)); put(`toes.${q}`, foot, only(`toe.${q}`));
     // shoulder and arm. The elbow bends about a line across the arm; the hand faces the way its knuckles lie
     const shoulder = j("upperarm01"), elbow = j("lowerarm01"), wrist = j("wrist"), ac = foot && new Vector3(), arm = elbow.clone().sub(shoulder).normalize(), fore = wrist.clone().sub(elbow).normalize();
     const across = new Vector3().crossVectors(fore, arm); if (across.length() < .08 || across.x < 0) across.copy(X); const q1 = turnOf(arm, across).multiply(turnOf(m("elbow").clone().sub(m("shoulder")), X).invert());
-    const upper = lay(m("shoulder"), m("elbow"), shoulder, elbow, thick, q1); put(`humerus.${q}`, upper, strut(`humerus.${q}`, `shoulder01.${q}`, shoulder, `lowerarm01.${q}`, elbow, `upperarm02.${q}`));
+    const upper = lay(m("shoulder"), m("elbow"), shoulder, elbow, thick, q1); put(`humerus.${q}`, upper, strut(`humerus.${q}`, `shoulder01.${q}`, shoulder, `lowerarm01.${q}`, elbow, `upperarm02.${q}`, `upperarm01.${q}`));
     // the blade lies on the ribs behind, its socket at the shoulder
     const from = trunk(...m("shoulder").toArray(), new Vector3()), shift = shoulder.clone().sub(from), blade = (x, y, z, o) => { trunk(x, y, z, o); const t = soft(.055, .145, Math.abs(x)); o.x = s * (Math.abs(o.x) + mix(.35, 1, t) * shift.x * s); o.y += shift.y * mix(.7, 1, t); o.z += shift.z * t; return o; };
     put(`scapula.${q}`, blade, only(`shoulder01.${q}`)); blade(...m("ac").toArray(), ac); const inner = trunk(...m("sc").toArray(), new Vector3());
-    put(`clavicle.${q}`, lay(m("sc"), m("ac"), inner, ac, thick), strut(`clavicle.${q}`, "spine01", inner, `shoulder01.${q}`, ac, `clavicle.${q}`));
+    put(`clavicle.${q}`, lay(m("sc"), m("ac"), inner, ac, thick), strut(`clavicle.${q}`, "spine01", inner, `shoulder01.${q}`, ac, `clavicle.${q}`, `clavicle.${q}`));
     // the hand's own way round
     const k2 = j("finger2-1"), k3 = j("finger3-1"), k5 = j("finger5-1"), q2 = turnOf(k3.clone().sub(wrist), k2.clone().sub(k5).multiplyScalar(s)).multiply(turnOf(m("f3-1").clone().sub(m("wrist")), m("f2-1").clone().sub(m("f5-1")).multiplyScalar(s)).invert()), hand = lay(m("wrist"), m("f3-1"), wrist, k3, thick * 1.02, q2);
     const spot = (n, by) => by(...m(n).toArray(), new Vector3()), rTop = spot("radius_top", upper), rLow = spot("radius_low", hand), uTop = spot("elbow", upper), uLow = spot("ulna_low", hand);
-    put(`radius.${q}`, lay(m("radius_top"), m("radius_low"), rTop, rLow, thick, q2), strut(`radius.${q}`, `lowerarm01.${q}`, rTop, `wrist.${q}`, rLow, `lowerarm02.${q}`)); put(`ulna.${q}`, lay(m("elbow"), m("ulna_low"), uTop, uLow, thick, q1), strut(`ulna.${q}`, `lowerarm01.${q}`, uTop, `wrist.${q}`, uLow, `lowerarm01.${q}`));
+    put(`radius.${q}`, lay(m("radius_top"), m("radius_low"), rTop, rLow, thick, q2), strut(`radius.${q}`, `lowerarm01.${q}`, rTop, `wrist.${q}`, rLow, `lowerarm02.${q}`, `lowerarm01.${q}`)); put(`ulna.${q}`, lay(m("elbow"), m("ulna_low"), uTop, uLow, thick, q1), strut(`ulna.${q}`, `lowerarm01.${q}`, uTop, `wrist.${q}`, uLow, `lowerarm01.${q}`, `lowerarm01.${q}`));
     put(`carpals.${q}`, hand, only(`wrist.${q}`));
     for (let i = 1; i <= 5; i++) {
       const J = [1, 2, 3].map((n) => j(`finger${i}-${n}`)), end = T(`finger${i}-3.${q}`), f = (n) => m(`f${i}-${n}`), t = thick * .98;
@@ -189,7 +189,7 @@ const fit = (person, meta) => {
     }
     void w;
   }
-  struts.push({ name: "jaw", hinge }); return { out, struts, k, up, her };
+  struts.push({ name: "jaw", hinge, own: "head" }); return { out, struts, k, up, her, own: Object.fromEntries(struts.map((s) => [s.name, s.own])) };
 };
 
 // --- How it looks ------------------------------------------------------------------------------------------------------------------------------
@@ -218,6 +218,13 @@ void main() {
   vec3 h = normalize(normalize(vec3(-.45, .62, .64)) + v); lit += wet * (.22 * pow(max(0., dot(n, h)), 34.) + .05 * pow(max(0., dot(n, h)), 8.)) * o;
   float rim = pow(f, 2.6); lit += mix(vec3(.60, .82, 1.) * .42, mix(c, vec3(1., .86, .8), .5) * .35, wet) * rim * (.35 + .65 * o);
   float k = clear * vC, a = mix(1. - k, 1., clamp(rim * 1.3 + (1. - o) * .25, 0., 1.) * step(.001, k)); gl_FragColor = vec4(lit, a * show);
+  #include <colorspace_fragment>
+}`;
+const FAINT = /* glsl */`
+#include <common>
+uniform float show, some; varying vec3 vN, vV; varying vec4 vT;
+void main() {
+  float f = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(mix(vec3(.80, .84, .86), vec3(1.), f), (.10 + .30 * f * f) * show * some * vT.a);
   #include <colorspace_fragment>
 }`;
 const GLASS = /* glsl */`
@@ -255,7 +262,7 @@ class Within extends Skeleton {
       if (s.hinge) { const h = M[index.head]; o.makeRotationX(clamp(this.person.face?.open || 0, 0, 1) * .30); m.makeTranslation(-s.hinge.x, -s.hinge.y, -s.hinge.z); o.multiply(m); m.makeTranslation(s.hinge.x, s.hinge.y, s.hinge.z); o.premultiply(m).premultiply(h); return; }
       if (s.between) { const [A, B] = s.between.map((b) => M[index[b]]); q.setFromRotationMatrix(A).slerp(q2.setFromRotationMatrix(B), .5); p.copy(s.a).applyMatrix4(B); }
       else { // from one joint to the other as they are now, rolled as the limb is
-        q.setFromRotationMatrix(M[index[s.roll]]); p.copy(s.a).applyMatrix4(M[index[s.from]]); r.copy(s.b).applyMatrix4(M[index[s.to]]).sub(p).normalize(); u.copy(s.b).sub(s.a).normalize().applyQuaternion(q); q.premultiply(q2.setFromUnitVectors(u, r));
+        q.setFromRotationMatrix(M[index[s.roll]]); p.copy(s.a).applyMatrix4(M[index[s.from] ?? index[s.own]]); r.copy(s.b).applyMatrix4(M[index[s.to]]).sub(p).normalize(); u.copy(s.b).sub(s.a).normalize().applyQuaternion(q); q.premultiply(q2.setFromUnitVectors(u, r));
       }
       w.copy(s.a).applyQuaternion(q); o.makeRotationFromQuaternion(q); o.setPosition(p.x - w.x, p.y - w.y, p.z - w.z);
     });
@@ -265,28 +272,38 @@ class Within extends Skeleton {
 }
 Object.assign(Within, { m: new Matrix4(), p: new Vector3(), r: new Vector3(), u: new Vector3(), w: new Vector3(), q: new Quaternion(), q2: new Quaternion() });
 
+const keepFaces = (I, gone) => { const out = []; for (let i = 0; i < I.length; i += 3) if (!gone[I[i]] && !gone[I[i + 1]] && !gone[I[i + 2]]) out.push(I[i], I[i + 1], I[i + 2]); return out; };
 const AWAY = 31;                                                            // a layer nothing looks at: what the X-ray has put away
 class Inside {
-  constructor(lib, person, kind) {
-    this.lib = lib; lib.all.add(this); this.person = person; this.kind = KINDS[kind] || KINDS.human; this.want = this.k = 0; this.time = Math.random() * 3; this.faded = new Map();
+  /** `part`: only what is inside a part of somebody that is stuck on (parts/pieces.js): { of: whose Inside, size, move, has: the bones it has }. */
+  constructor(lib, person, kind, part = null) {
+    this.lib = lib; this.part = part; if (!part) lib.all.add(this); this.person = person; this.key = KINDS[kind] ? kind : "human"; this.kind = KINDS[this.key]; this.twins = new Map(); this.parts = new Map(); this.want = this.k = 0; this.time = Math.random() * 3; this.faded = new Map();
     this.root = new Group(); this.root.name = "inside"; this.root.visible = false; this.root.userData.inside = true; person.root.add(this.root);
     this.u = { breath: { value: 0 }, pulse: { value: 0 }, show: { value: 0 } }; this.meshes = []; this.organs = []; this.#build();
   }
   #material(clear, wet, extra = {}) { return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, clear: { value: clear }, wet: { value: wet } }, transparent: true, toneMapped: false, ...extra }); }
   #mesh(g, mat, order) { const m = new SkinnedMesh(g, mat); m.bind(this.skeleton, new Matrix4()); m.frustumCulled = false; m.renderOrder = order; m.userData.inside = true; this.root.add(m); this.meshes.push(m); return m; }
+  /** What stands behind somebody who is not looked through is still seen, only just, so that no hand ends in mid-air. */
+  #faint(g) { return this.#mesh(g, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FAINT, uniforms: { ...this.u, some: this.lib.some }, transparent: true, depthWrite: false, depthFunc: GreaterDepth, toneMapped: false }), 7); }
+  #fitted() {
+    if (this.part) { const { of, size, move, has } = this.part, F = of.#fitted(), to = (v) => v && v.clone().multiplyScalar(size).add(move); return { ...F, struts: F.struts.filter((s) => has.has(s.own)).map((s) => ({ ...s, a: to(s.a), b: to(s.b), hinge: to(s.hinge) })) }; }
+    if (!this.F || this.version !== this.person.version) { this.F = fit(this.person, this.lib.data.meta); this.version = this.person.version; } return this.F;
+  }
+  /** Whether what goes with this bone is there: not when that part of them is taken off. */
+  #there(own, bone) { const b = own[bone] ?? bone; return this.part ? this.part.has.has(b) : !this.person.off?.bones?.has(b); }
   #build() {
-    const { data } = this.lib, F = fit(this.person, data.meta), parts = Object.fromEntries(data.meta.parts.map((p) => [p[0], p])); this.version = this.person.version;
+    const { data } = this.lib, F = this.#fitted(), parts = Object.fromEntries(data.meta.parts.map((p) => [p[0], p])); this.off = this.person.off ?? null;
     if (this.skeleton) this.skeleton.fit(F.struts); else this.skeleton = new Within(this.person, F.struts);
     const bones = [], cage = [], soft_ = []; Object.entries(this.kind.organs).forEach(([key, o]) => (!o.bone ? soft_ : o.clear ? cage : bones).push([key, o]));
     const again = this.meshes.length > 0, make = (list) => this.#geometry(list, F, parts);
     if (again) { for (const s of this.solid) { const g = make(s.list); for (const m of s.meshes) m.geometry = g; s.g.dispose(); s.g = g; } this.#glass(); return; }
-    this.solid = []; const add = (list, build) => { const g = make(list), s = { list, g, key: list.length === 1 ? list[0][0] : null, meshes: build(g) }; this.solid.push(s); return s; };
+    this.solid = []; const add = (list, build) => { const g = make(list); if (this.part && !g.index.count) return null; const s = { list, g, key: list.length === 1 ? list[0][0] : null, meshes: build(g) }; this.solid.push(s); return s; };
     // Bones first, solid. Those that stand in front of something (the skull, the ribs, the breastbone) are drawn as if behind it all, then the organs over
     // them, the farthest first, then such of them again as are in front, half clear.
     const block = () => new ShaderMaterial({ vertexShader: VERT, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: this.u, colorWrite: false, transparent: true }), over = { depthFunc: EqualDepth, depthWrite: false };
-    if (bones.length) add(bones, (g) => [this.#mesh(g, this.#material(0, 0), 10)]);
+    if (bones.length) add(bones, (g) => [this.#mesh(g, this.#material(0, 0), 10), this.#faint(g)]);
     if (cage.length) add(cage, (g) => [this.#mesh(g, this.#material(0, 0, { depthWrite: false }), 11), this.#mesh(g, block(), 50), this.#mesh(g, this.#material(1, 0, over), 51)]);
-    for (const one of soft_) this.organs.push(add([one], (g) => [this.#mesh(g, block(), 20), this.#mesh(g, this.#material(one[1].clear || 0, 1, over), 20)]));
+    for (const one of soft_) { const organ = add([one], (g) => [this.#mesh(g, block(), 20), this.#mesh(g, this.#material(one[1].clear || 0, 1, over), 20)]); if (organ) this.organs.push(organ); }
     if (this.organs.length) this.organs[0].meshes[0].onBeforeRender = (r, sc, camera) => this.#order(camera); this.#glass();
   }
   /** The farthest organ is drawn first: worked out from where the camera was in the last picture. */
@@ -297,7 +314,7 @@ class Inside {
   #geometry(list, F, parts) {
     const { pos, nor, open, tri } = this.lib.data, index = this.skeleton.index, all = list.flatMap(([key, o]) => (o.places || [{}]).flatMap((place) => o.parts.map((n) => ({ key, o, place, part: parts[n], how: F.out[n] })).filter((a) => a.part && a.how)));
     const one = list.length === 1 && list[0][1], tubes = one?.course && !(one.places && !one.places.length) && LIMB[one.course], rings = tubes ? tubes.reduce((s, p) => s + ((p.length - 1) * 5 + 1) * 2, 0) : 0;
-    const n = all.reduce((a, b) => a + b.part[2], 0) + rings * 6, t = all.reduce((a, b) => a + b.part[4], 0) + (tubes ? (rings - tubes.length * 2) * 12 : 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(t * 3), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), C = new Uint8Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n), Q = new Uint8Array(n).fill(255), Mid = new Float32Array(n * 3), keys = [], v = new Vector3(), v2 = new Vector3(), c = new Color();
+    const n = all.reduce((a, b) => a + b.part[2], 0) + rings * 6, t = all.reduce((a, b) => a + b.part[4], 0) + (tubes ? (rings - tubes.length * 2) * 12 : 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(t * 3), SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), C = new Uint8Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n), Q = new Uint8Array(n).fill(255), Mid = new Float32Array(n * 3), G = new Uint8Array(n).fill(1), gone = this.part || this.person.off, keys = [], v = new Vector3(), v2 = new Vector3(), c = new Color();
     let a = 0, f = 0; const box = new Vector3(), load = new Map();
     for (const { key, o, place, part: [name, from, count, tf, tn], how } of all) {
       c.set(o.colour || BONE); const col = [c.r, c.g, c.b].map((x) => Math.round(255 * Math.sqrt(x))), start = a, mid = new Vector3(), size = place.size || 1, thin = F.her && /^(rib|skull|humerus|radius|ulna|fibula|tibia|femur|clavicle)/.test(name) ? .0005 : 0;
@@ -305,7 +322,7 @@ class Inside {
         const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], nx = nor[i * 3] / 127, ny = nor[i * 3 + 1] / 127, nz = nor[i * 3 + 2] / 127, e = .002;
         how.to(x, y, z, v); how.to(x + nx * e, y + ny * e, z + nz * e, v2).sub(v).normalize(); v.addScaledVector(v2, -thin); P[a * 3] = v.x; P[a * 3 + 1] = v.y; P[a * 3 + 2] = v.z; N[a * 3] = v2.x; N[a * 3 + 1] = v2.y; N[a * 3 + 2] = v2.z; mid.add(v);
         if (name === "eyes") { const d = Math.hypot(Math.abs(x) - .0275, y - 1.527, z - .159), r = Math.hypot(Math.abs(x) - .0275, y - 1.527) / d; if (z > .159 && r < .52) { const e = r < .2 ? [16, 18, 22] : [92, 120, 132]; C.set(e, a * 4); C[a * 4 + 3] = 255; col.eye = true; } }
-        const w = how.on(x, y, z); for (let h = 0; h < Math.min(4, w.length); h++) { SI[a * 4 + h] = index[w[h][0]] ?? 0; SW[a * 4 + h] = w[h][1]; } load.set(w[0][0], (load.get(w[0][0]) || 0) + 1);
+        const w = how.on(x, y, z); for (let h = 0; h < Math.min(4, w.length); h++) { SI[a * 4 + h] = index[w[h][0]] ?? 0; SW[a * 4 + h] = w[h][1]; } load.set(w[0][0], (load.get(w[0][0]) || 0) + 1); if (gone) { let b = w[0]; for (const e of w) if (e[1] > b[1]) b = e; G[a] = this.#there(F.own, b[0]) && !(name === "eyes" && this.person.off?.eyes?.has(x > 0 ? "L" : "R")) ? 1 : 0; }
         if (col.eye) col.eye = false; else { C[a * 4] = col[0]; C[a * 4 + 1] = col[1]; C[a * 4 + 2] = col[2]; C[a * 4 + 3] = open[i]; } if (o.bone) Q[a] = 255 * (o.clear || 0) * (name === "skull" ? soft(1.500, 1.545, y) : 1); this.#air(name, x, y, z, F.k, A, a * 3); if (o.beats) B[a] = o.beats * (name === "aorta" ? soft(1.22, 1.30, y) * .2 : 1);
       }
       mid.divideScalar(count); box.addScaledVector(mid, count);
@@ -313,23 +330,25 @@ class Inside {
       if (size !== 1 || place.at) for (let i = start; i < a; i++) for (let h = 0; h < 3; h++) P[i * 3 + h] = mid.getComponent(h) + (P[i * 3 + h] - mid.getComponent(h)) * size + (place.at?.[h] || 0);
       for (let i = 0; i < tn * 3; i++) I[f + i] = tri[tf * 3 + i] - from + start; keys.push([f / 3, key]); f += tn * 3;
     }
-    if (tubes) this.#course(tubes, F, { P, N, I, SI, SW, C, index }, a, f, keys);
-    // a normal bent by the thigh of the fit is made whole again; and what beats beats about the heart's own middle
-    const g = new BufferGeometry(), put = (k, arr, s, norm) => g.setAttribute(k, new BufferAttribute(arr, s, norm)); g.setIndex(new BufferAttribute(I, 1)); put("position", P, 3); put("normal", N, 3); put("skinIndex", SI, 4); put("skinWeight", SW, 4); put("tint", C, 4, true); put("air", A, 3); put("beat", B, 1); put("veil", Q, 1, true); put("middle", Mid, 3);
-    g.userData = { keys, at: box.divideScalar(n || 1), w: [...load].sort((x, y) => y[1] - x[1])[0]?.[0] || "root" }; return g;
+    if (tubes) this.#course(tubes, F, { P, N, I, SI, SW, C, G, index, gone }, a, f, keys);
+    box.divideScalar(n || 1); if (this.part) { const { size, move } = this.part; for (const L of [P, Mid]) for (let i = 0; i < L.length; i++) L[i] = L[i] * size + move.getComponent(i % 3); box.multiplyScalar(size).add(move); A.fill(0); }
+    // what is gone is left out, with its points
+    let J = I, ks = keys, to = null, m = n; if (G.includes(0)) { const list_ = []; ks = []; let e = 0, last = null; to = new Int32Array(n).fill(-1); m = 0; for (let i = 0; i < I.length; i += 3) { while (e < keys.length - 1 && keys[e + 1][0] <= i / 3) e++; if (!G[I[i]] || !G[I[i + 1]] || !G[I[i + 2]]) continue; if (last !== keys[e][1]) ks.push([list_.length / 3, last = keys[e][1]]); for (let h = 0; h < 3; h++) { const q = I[i + h]; if (to[q] < 0) to[q] = m++; list_.push(to[q]); } } J = I.constructor.from(list_); }
+    const g = new BufferGeometry(), put = (k, arr, s, norm) => { let L = arr; if (to) { L = new arr.constructor(m * s); for (let i = 0; i < n; i++) if (to[i] >= 0) for (let h = 0; h < s; h++) L[to[i] * s + h] = arr[i * s + h]; } g.setAttribute(k, new BufferAttribute(L, s, norm)); }; g.setIndex(new BufferAttribute(J, 1)); put("position", P, 3); put("normal", N, 3); put("skinIndex", SI, 4); put("skinWeight", SW, 4); put("tint", C, 4, true); put("air", A, 3); put("beat", B, 1); put("veil", Q, 1, true); put("middle", Mid, 3);
+    g.userData = { keys: ks, at: box, w: [...load].sort((x, y) => y[1] - x[1])[0]?.[0] || "root" }; return g;
   }
   /** The vessels of the arms, the legs and the neck, run along the bones they lie beside. */
-  #course(tubes, F, { P, N, I, SI, SW, C, index }, a, f, keys) {
+  #course(tubes, F, { P, N, I, SI, SW, C, G, index, gone }, a, f, keys) {
     const c = new Color(), u = new Vector3(), s1 = new Vector3(), s2 = new Vector3(), key = tubes === LIMB.veins ? "veins" : "arteries"; c.set(this.kind.organs[key]?.colour || "#b8392f"); keys.push([f / 3, key]);
     for (const path of tubes) for (const [q, m] of [["L", 1], ["R", -1]]) {
-      const at = path.map(([n, x, y, z, r]) => { const how = F.out[ONE.has(n) ? n : `${n}.${q}`], w = how.on(x * m, y, z); return { p: how.to(x * m, y, z, new Vector3()), w: w.map(([b, v]) => [index[b] ?? 0, v]), r: r * F.k }; }), g = (i) => at[clamp(i, 0, at.length - 1)], pts = [];
+      const at = path.map(([n, x, y, z, r]) => { const how = F.out[ONE.has(n) ? n : `${n}.${q}`], w = how.on(x * m, y, z); return { p: how.to(x * m, y, z, new Vector3()), w, r: r * F.k }; }), g = (i) => at[clamp(i, 0, at.length - 1)], pts = [];
       for (let i = 0; i < at.length - 1; i++) for (let j = 0; j < (i === at.length - 2 ? 6 : 5); j++) {
         const t = j / 5, [p0, p1, p2, p3] = [g(i - 1).p, g(i).p, g(i + 1).p, g(i + 2).p], h = (e) => .5 * (2 * p1[e] + (p2[e] - p0[e]) * t + (2 * p0[e] - 5 * p1[e] + 4 * p2[e] - p3[e]) * t * t + (3 * p1[e] - p0[e] - 3 * p2[e] + p3[e]) * t * t * t), w = new Map(), k = t * t * (3 - 2 * t);
         for (const [l, v] of [[g(i).w, 1 - k], [g(i + 1).w, k]]) for (const [b, x] of l) w.set(b, (w.get(b) || 0) + x * v); const four = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = four.reduce((x, y) => x + y[1], 0); pts.push({ p: new Vector3(h("x"), h("y"), h("z")), r: mix(g(i).r, g(i + 1).r, t), w: four.map(([b, v]) => [b, v / sum]) });
       }
       s1.set(.3, .1, 1); pts.forEach((o, i) => {
         u.copy(pts[Math.min(i + 1, pts.length - 1)].p).sub(pts[Math.max(i - 1, 0)].p).normalize(); s1.addScaledVector(u, -s1.dot(u)).normalize(); s2.crossVectors(u, s1);
-        for (let e = 0; e < 6; e++, a++) { const h = e / 6 * Math.PI * 2; for (let d = 0; d < 3; d++) { const v = s1.getComponent(d) * Math.cos(h) + s2.getComponent(d) * Math.sin(h); N[a * 3 + d] = v; P[a * 3 + d] = o.p.getComponent(d) + v * o.r; } o.w.forEach(([b, v], d) => { SI[a * 4 + d] = b; SW[a * 4 + d] = v; }); C.set([c.r, c.g, c.b].map((x) => Math.round(255 * Math.sqrt(x))), a * 4); C[a * 4 + 3] = 235; if (i) { const A = a - 6, B = a - e + (e + 1) % 6, D = B - 6; I[f++] = A; I[f++] = D; I[f++] = a; I[f++] = D; I[f++] = B; I[f++] = a; } }
+        for (let e = 0; e < 6; e++, a++) { const h = e / 6 * Math.PI * 2; for (let d = 0; d < 3; d++) { const v = s1.getComponent(d) * Math.cos(h) + s2.getComponent(d) * Math.sin(h); N[a * 3 + d] = v; P[a * 3 + d] = o.p.getComponent(d) + v * o.r; } o.w.forEach(([b, v], d) => { SI[a * 4 + d] = index[b] ?? 0; SW[a * 4 + d] = v; }); if (gone) G[a] = o.w.reduce((x, [b, v]) => x + (this.#there(F.own, b) ? 0 : v), 0) < .12 ? 1 : 0; C.set([c.r, c.g, c.b].map((x) => Math.round(255 * Math.sqrt(x))), a * 4); C[a * 4 + 3] = 235; if (i) { const A = a - 6, B = a - e + (e + 1) % 6, D = B - 6; I[f++] = A; I[f++] = D; I[f++] = a; I[f++] = D; I[f++] = B; I[f++] = a; } }
       });
     }
   }
@@ -342,8 +361,33 @@ class Inside {
   }
   /** Their outline: their own body as clear glass, only its edges seen. */
   #glass() {
-    const p = this.person; for (const m of this.shell ?? []) { m.removeFromParent(); m.userData.g?.dispose(); } this.shell = []; const full = (m, I, under) => { if (!m) return; const g = new BufferGeometry(); for (const n of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(I ? new BufferAttribute(I, 1) : m.geometry.index); const mat = under ? this.lib.under : this.lib.glass; for (const [mm, order] of [[mat.depth, 60], [mat.colour, 61]]) { const s = new SkinnedMesh(g, mm); s.bind(m.skeleton, new Matrix4()); s.frustumCulled = false; s.renderOrder = order; s.userData = { inside: true, g }; this.root.add(s); this.shell.push(s); s.onBeforeRender = () => { if (mm.uniforms.show) { mm.uniforms.show.value = this.k; mm.uniforms.fork.value = p.rest["upperleg01.L"].head[1] - .075; mm.uniformsNeedUpdate = true; } }; } };
-    const all = p.figure?.data?.bodyI; full(p.head); full(p.body, all && Uint32Array.from(all)); const u = p.worn?.under; if (u?.mesh) full(u.mesh, Uint32Array.from(u.data.I), true); this.wore = u?.key;
+    if (this.part) return; const p = this.person; for (const m of this.shell ?? []) { m.removeFromParent(); m.userData.g?.dispose(); } this.shell = []; const full = (m, I, under) => { if (!m) return; const g = new BufferGeometry(); for (const n of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(I ? new BufferAttribute(I, 1) : m.geometry.index); const mat = under ? this.lib.under : this.lib.glass; for (const [mm, order] of [[mat.depth, 60], [mat.colour, 61]]) { const s = new SkinnedMesh(g, mm); s.bind(m.skeleton, new Matrix4()); s.frustumCulled = false; s.renderOrder = order; s.userData = { inside: true, g }; this.root.add(s); this.shell.push(s); s.onBeforeRender = () => { if (mm.uniforms.show) { mm.uniforms.show.value = this.k; mm.uniforms.fork.value = p.rest["upperleg01.L"].head[1] - .075; mm.uniformsNeedUpdate = true; } }; } };
+    const all = p.figure?.data?.bodyI; full(p.head); const less = p.off?.body; full(p.body, all && Uint32Array.from(less ? keepFaces(all, less) : all)); const u = p.worn?.under; if (u?.mesh) full(u.mesh, Uint32Array.from(u.data.I), true); this.wore = u?.key;
+  }
+  /** Whatever else is on them (horns, a tail, a third arm, the end of an arm that is gone) has its own outline, and a part of somebody has its own bones in it. */
+  #more(k) {
+    if (this.part) return; const found = []; if (k > 0) this.person.root.traverse((m) => { if (m.isMesh && !m.userData.inside && !this.twins.has(m)) found.push(m); });
+    if (found.length) {
+      const p = this.person, plain = new Set([p.body, p.head]), mats = new Set(); for (const { person: o } of this.lib.all) { for (const x of [o.lash, o.lashes?.material, o.eyeL?.material, o.eyeR?.material]) if (x) mats.add(x); for (const w of Object.values(o.worn ?? {})) { if (w.mat) mats.add(w.mat); if (w.mesh) plain.add(w.mesh); } }
+      for (const m of found) {
+        if (plain.has(m) || m.userData.eye || [m.material].flat().some((x) => mats.has(x))) { this.twins.set(m, null); continue; }
+        const mat = m.isSkinnedMesh ? this.lib.glass : this.lib.solid, two = [[mat.depth, 60], [mat.colour, 61]].map(([mm, order]) => { const t = m.isSkinnedMesh ? new SkinnedMesh(m.geometry, mm) : new Mesh(m.geometry, mm); if (m.isSkinnedMesh) t.bind(m.skeleton, new Matrix4()); t.frustumCulled = false; t.renderOrder = order; t.userData.inside = true; if (mm.uniforms.show) t.onBeforeRender = () => { mm.uniforms.show.value = this.k; mm.uniforms.fork.value = -9; mm.uniformsNeedUpdate = true; }; m.add(t); return t; }); this.twins.set(m, two);
+        if (m.isSkinnedMesh && m.skeleton !== p.skeleton && !this.parts.has(m.skeleton)) this.parts.set(m.skeleton, this.#partOf(m.skeleton));
+      }
+    }
+    if (!this.twins.size) return; const used = new Set();
+    for (const [m, two] of this.twins) { let top = m; while (top.parent) { if (top === this.person.root) break; top = top.parent; } if (k <= 0 || top !== this.person.root) { two?.forEach((t) => t.removeFromParent()); this.twins.delete(m); continue; } two?.forEach((t) => { t.geometry = m.geometry; }); if (m.isSkinnedMesh) used.add(m.skeleton); }
+    for (const [sk, x] of this.parts) if (!used.has(sk)) { x?.dispose(); this.parts.delete(sk); }
+  }
+  /** Whose part it is, and how large, by where its bones lie. */
+  #partOf(sk) {
+    const names = sk.bones.map((b) => b.name), at = sk.boneInverses.map((m) => new Vector3().setFromMatrixPosition(m).negate()); if (names.length < 2) return null; const d = new Vector3();
+    for (const of of this.lib.all) {
+      const { rest } = of.person; if (!names.every((n) => rest[n])) continue; const H = names.map((n) => V(rest[n].head)), size = at[1].distanceTo(at[0]) / H[1].distanceTo(H[0]), move = at[0].clone().addScaledVector(H[0], -size); if (!H.every((h, i) => d.copy(h).multiplyScalar(size).add(move).distanceTo(at[i]) < 2e-4)) continue;
+      const own = { root: this.person.root, bones: Object.fromEntries(sk.bones.map((b) => [b.name, b])), rest: Object.fromEntries(names.map((n, i) => [n, { head: at[i].toArray() }])), get face() { return of.person.face; }, get off() { return null; } };
+      return new Inside(this.lib, own, of.key, { of, size, move, has: new Set(names) });
+    }
+    return null;
   }
   /** What they wear and look like goes, and comes back. */
   #fade(k) {
@@ -360,34 +404,35 @@ class Inside {
   get showing() { return this.k > 0 || this.want > 0; }
   update(dt = 0) {
     if (this.gone) return; const s = 3.2 * dt; this.k += clamp(this.want - this.k, -s, s); const k = this.k, on = k > 0; if (!on && !this.root.visible) return;
-    if (on && (this.version !== this.person.version || this.wore !== this.person.worn?.under?.key)) { if (this.version !== this.person.version) this.#build(); else this.#glass(); }
-    this.root.visible = on; this.#fade(k); this.u.show.value = k; this.time += dt; const { heart, breaths } = this.kind;
+    if (on && !this.part) { if (this.version !== this.person.version || this.off !== (this.person.off ?? null)) this.#build(); else if (this.wore !== this.person.worn?.under?.key) this.#glass(); }
+    this.root.visible = on; if (!this.part) { this.#fade(k); this.#more(k); for (const x of this.parts.values()) if (x) { x.want = x.k = k; x.time = this.time; x.update(dt); } } this.u.show.value = k; this.time += dt; const { heart, breaths } = this.kind;
     const b = (this.time * breaths / 60) % 1; this.u.breath.value = b < .42 ? soft(0, .42, b) : 1 - soft(.42, .92, b);
     const h = (this.time * heart / 60) % 1, squeeze = (a, l) => Math.max(0, Math.sin(Math.PI * clamp((h - a) / l, 0, 1))); this.u.pulse.value = .045 * squeeze(0, .16) + .085 * squeeze(.13, .32);
-    this.lib.dim(this, k);
+    if (!this.part) this.lib.dim(this, k);
   }
   /** What is under a press: a Raycaster, or a ray { origin, direction }. */
   at(ray) {
     if (this.k < .5) return null; const r = ray?.ray ? ray : Object.assign(new Raycaster(), { ray: ray.origin ? new Raycaster(ray.origin, ray.direction).ray : ray }); let best = null; this.person.root.updateWorldMatrix(true, true); this.skeleton.update();
     for (const s of this.solid) { const m = s.meshes[0], hits = this.#hits(m, r.ray); if (hits && (!best || hits.far < best.far)) best = { ...hits, s }; }
-    if (!best) return null; let key = best.s.key; if (!key) for (const [f, n] of best.s.g.userData.keys) if (f <= best.face) key = n; const o = this.kind.organs[key]; return { key, name: o.name, says: o.says, point: best.point };
+    for (const x of this.parts.values()) { const one = x?.at(ray); if (one && (!best || one.far < best.far)) best = { ...one, done: true }; } if (best?.done) return best;
+    if (!best) return null; let key = best.s.key; if (!key) for (const [f, n] of best.s.g.userData.keys) if (f <= best.face) key = n; const o = this.kind.organs[key]; return { key, name: o.name, says: o.says, point: best.point, far: best.far };
   }
   #hits(m, ray) {
     const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, b = this.skeleton.boneMatrices, n = P.count, W = this.scratch?.length >= n * 3 ? this.scratch : (this.scratch = new Float32Array(n * 3)), I = g.index.array;
     for (let i = 0; i < n; i++) { const x = P.array[i * 3], y = P.array[i * 3 + 1], z = P.array[i * 3 + 2]; let X_ = 0, Y = 0, Z = 0; for (let h = 0; h < 4; h++) { const w = SW.array[i * 4 + h]; if (!w) continue; const o = SI.array[i * 4 + h] * 16; X_ += w * (b[o] * x + b[o + 4] * y + b[o + 8] * z + b[o + 12]); Y += w * (b[o + 1] * x + b[o + 5] * y + b[o + 9] * z + b[o + 13]); Z += w * (b[o + 2] * x + b[o + 6] * y + b[o + 10] * z + b[o + 14]); } W[i * 3] = X_; W[i * 3 + 1] = Y; W[i * 3 + 2] = Z; }
     const A = new Vector3(), B = new Vector3(), C = new Vector3(), at = new Vector3(); let best = null; for (let f = 0; f < I.length; f += 3) { A.fromArray(W, I[f] * 3); B.fromArray(W, I[f + 1] * 3); C.fromArray(W, I[f + 2] * 3); if (ray.intersectTriangle(A, B, C, true, at)) { const far = at.distanceTo(ray.origin); if (!best || far < best.far) best = { far, face: f / 3, point: at.clone() }; } } return best;
   }
-  dispose() { if (this.gone) return; this.#fade(0); this.gone = true; this.lib.all.delete(this); this.lib.dim(this, 0); for (const s of this.solid) { s.g.dispose(); for (const m of s.meshes) m.material.dispose(); } for (const m of this.shell) m.userData.g.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); }
+  dispose() { if (this.gone) return; if (!this.part) { this.#fade(0); this.#more(0); this.lib.all.delete(this); this.lib.dim(this, 0); } this.gone = true; for (const s of this.solid) { s.g.dispose(); for (const m of s.meshes) m.material.dispose(); } for (const m of this.shell ?? []) m.userData.g.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); }
 }
 
 let library = null;
 /** Brings the file in, once. */
 export const loadInside = ({ base = new URL("../../assets/", import.meta.url).href, onBytes } = {}) => library ??= openPack(base.replace(/\/?$/, "/") + "inside.bin", onBytes).then((data) => {
   // (Their skin stops under what is worn last of all. That stands in for it there, set back a little, so that no hem of it is seen.)
-  const clear = (back) => { const g = { depth: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: { back: { value: back } }, colorWrite: false, transparent: true }), colour: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: GLASS, uniforms: { show: { value: 0 }, fork: { value: 0 }, back: { value: back } }, transparent: true, depthWrite: false, depthFunc: EqualDepth, side: FrontSide, toneMapped: false }) }; g.depth.onBeforeCompile = g.colour.onBeforeCompile = skinned; return g; }, glass = clear(0), under = clear(.022);
+  const clear = (back) => { const g = { depth: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: "void main() { gl_FragColor = vec4(1.); }", uniforms: { back: { value: back } }, colorWrite: false, transparent: true }), colour: new ShaderMaterial({ vertexShader: GLASSV, fragmentShader: GLASS, uniforms: { show: { value: 0 }, fork: { value: 0 }, back: { value: back } }, transparent: true, depthWrite: false, depthFunc: EqualDepth, side: FrontSide, toneMapped: false }) }; g.depth.onBeforeCompile = g.colour.onBeforeCompile = skinned; return g; }, glass = clear(0), solid = clear(0), under = clear(.022);
   // The room goes a little dark behind them: one sheet over all that is drawn before them, however many are looked through.
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { k: { value: 0 }, size: { value: new Vector2(1, 1) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(.012, .020, .034, k * (.60 + .16 * dot(q, q) * .5)); }" }));
   sheet.frustumCulled = false; sheet.renderOrder = 5; sheet.userData.inside = true; const on = new Map();
-  const lib = { data, glass, under, all: new Set(), dim(x, k) { if (k > 0) on.set(x, k); else on.delete(x); const [first] = on.keys(); if (!first) { sheet.removeFromParent(); return; } const others = [...lib.all].filter((o) => o.person.root.parent && o.person.root.visible), most = Math.max(...on.values()), least = Math.min(most, ...others.map((o) => on.get(o) || 0)); sheet.material.uniforms.k.value = mix(most * .45, most, most ? least / most : 0); if (sheet.parent !== first.root) first.root.add(sheet); } };
+  const lib = { data, glass, solid, under, all: new Set(), some: { value: 0 }, dim(x, k) { if (k > 0) on.set(x, k); else on.delete(x); const [first] = on.keys(); if (!first) { sheet.removeFromParent(); return; } const others = [...lib.all].filter((o) => o.person.root.parent && o.person.root.visible), most = Math.max(...on.values()), least = Math.min(most, ...others.map((o) => on.get(o) || 0)); sheet.material.uniforms.k.value = mix(most * .45, most, most ? least / most : 0); lib.some.value = most - least; if (sheet.parent !== first.root) first.root.add(sheet); } };
   return { attach: (person, { kind = "human" } = {}) => new Inside(lib, person, kind), kinds: KINDS };
 }).catch((e) => { library = null; throw e; });
