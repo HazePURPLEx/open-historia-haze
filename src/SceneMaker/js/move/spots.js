@@ -16,9 +16,10 @@ const higher = (B, h, th, from, most, top) => { onTrunk(B, h, th, p, m); const o
 const round = (B, h, t, from, most) => { if (Math.abs(t) < .02) return 0; onTrunk(B, h, (t > 0 ? 96 : 264) * RAD, p, m); const side = Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]); onTrunk(B, h, (180 - t * 30) * RAD, c, m); const over = side + Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) * 1.08 - (most + .085), w = B.girth.spine03[2]; return over <= 0 ? 0 : Math.min(52, over / w * 57); };
 const inHead = (body, x, y, z, nx, ny, nz, o, n) => { set(a, x, y, z); body.inHead(o, a); set(a, nx, ny, nz); norm(a, a); spin(n, body.Q[9], a); return o; };
 // On which side of `body` somebody reaching from `from` is: -1..1, their own left being 1.
-const across = (body, from) => { sub(c, from, body.P[5]); unspin(c, body.Q[5], c); return clamp(c[0] / .13 + hint * .8, -1, 1); };
+const across = (body, from) => { if (kept !== null) return kept; sub(c, from, body.P[5]); unspin(c, body.Q[5], c); return clamp(c[0] / .13 + hint * .8, -1, 1); };
 // An arm comes round from its own side: +1 their left, -1 their right, 0 not known. Set just before a place is asked for.
-let hint = 0; export const comingFrom = (v) => { hint = v; };
+// `side`: already settled, by the pose they hold each other in.
+let hint = 0, kept = null; export const comingFrom = (v, side = null) => { hint = v; kept = side; }; export const sideOf = (body, from) => across(body, from);
 
 // key: (body, side 1 left -1 right, u, v, from: the shoulder it comes from, o, n, fingers) and how the hand is: `far`: how much of the hand's length
 // is past the palm there, `shape`: how the fingers are, `lie`: how much its own `fingers` direction counts against the forearm's.
