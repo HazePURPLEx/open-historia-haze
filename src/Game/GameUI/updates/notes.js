@@ -197,6 +197,7 @@ const NEW_UPDATES = [
         "After the start form, your message shows your answers and not the game's own notes, and your past is there to its last word.",
         "What you learn is under Your life in the events, not Economy.",
         "The map's colours stand clear of your phone, and follow the date when your Advisor opens.",
+        "On the Space screen, the map buttons and everything on the bar work: whatever you press comes up.",
         "An election is listed once on My standing, and a country where a few know you says so.",
         "Your phone calls them your father and your mother. JAX is no longer a country.",
       ],

@@ -1,6 +1,6 @@
 # Every button pressed
 
-Claude A's job of 24 December, 20:13, at his word ("give jobs to B and C to also check for other bugs"): everything he can see and press but the scene screen, in new games. By Claude B, on `fix/hunt-b`, joined into `try/editor`. The finds are B-90 to B-108 in BUGS.md.
+Claude A's job of 24 December, 20:13, at his word ("give jobs to B and C to also check for other bugs"): everything he can see and press but the scene screen, in new games. By Claude B, on `fix/hunt-b`, joined into `try/editor`. The finds are B-90 to B-110 in BUGS.md.
 
 ## What was tried
 
@@ -25,9 +25,13 @@ No page said "undefined", none had an error, and none was blank.
 | B-102 | The log's table pushed the whole page sideways with the Advisor open | It moves in its own box |
 | B-103 | Typing her Times lower, or to nothing, left the nights and the affair there: "Nights 6, times 3" | Her latest nights go with it |
 | B-104 | A pregnancy written by hand with no due date stood still for ever | It has one worked out |
+| B-109 | With the Space screen up, Political, Atlas and Find me changed the map under it, and nothing seemed to happen | They leave Space; the Space button is lit while it is open |
+| B-110 | With the Space screen up, You, People, the phone and the rest opened under it: lit in the bar and not to be seen | Whatever he opens comes up and Space gives way |
 | B-107 | America's election twice on My standing | Once |
 
 Small: the mandate's "Keep at least" was cut off; "Messages" was cut off on Rostra's tabs; the lock screen told of cash that the bank doesn't list; "Ma" and "Sb" on people's circles in Saudi Arabia.
+
+![The map's colours with the phone out, before and now](colours-and-phone.jpg)
 
 ## Left, and whose
 
