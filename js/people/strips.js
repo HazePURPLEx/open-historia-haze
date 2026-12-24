@@ -7,7 +7,7 @@
 //   width in metres; angle in degrees (0: round the body; 90: along it); soft 0..1; colour "#rrggbb".
 // No three.js in here: the page and the tests read it as it is.
 export const SLOTS = ["hair", "skin", "top", "bottom", "onepiece", "shoes", "under"], MOST = 8;
-export const SLIDERS = [["width", "Width", .01, .6, .05], ["angle", "Direction", -90, 90, 0], ["soft", "Softness", 0, 1, .1]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
+export const SLIDERS = [["width", "Width", .01, .8, .05], ["angle", "Direction", -90, 90, 0], ["soft", "Softness", 0, 1, .1]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
 // name: [whose cloth and skin it may colour (0 the trunk and head, 1 left arm, 2 right arm, 3 left leg, 4 right leg), from this bone, to that one]
 const PARTS = { low: [0, "foot", "upperleg01"], trunk: [0, "upperleg01", "neck01"], head: [0, "neck01", "head", true] };
 for (const [i, q] of ["L", "R"].entries()) Object.assign(PARTS, { [`upperarm.${q}`]: [1 + i, `upperarm01.${q}`, `lowerarm01.${q}`], [`forearm.${q}`]: [1 + i, `lowerarm01.${q}`, `wrist.${q}`], [`hand.${q}`]: [1 + i, `wrist.${q}`, `finger3-1.${q}`], [`thigh.${q}`]: [3 + i, `upperleg01.${q}`, `lowerleg01.${q}`], [`shin.${q}`]: [3 + i, `lowerleg01.${q}`, `foot.${q}`], [`foot.${q}`]: [3 + i, `foot.${q}`, `toe.${q}`] });
@@ -47,11 +47,11 @@ export const bandAt = (rest, limb, q) => {
   const round = Math.atan2(x, z), face = f.side.map((v, i) => v * Math.sin(round) + f.front[i] * Math.cos(round)), k = (v) => Math.round(v * 1e4) / 1e4; return { part, along: k(t), round: k(round / RAD), off: k(dot(r, cross(f.axis, face)) / f.long) };
 };
 const light = (c) => [1, 3, 5].map((i) => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
-/** The numbers the graphics card needs, 16 for each band: which way it faces and where, its one side (when it runs along the body), its colour and limb, and how wide and soft. */
+/** The numbers the graphics card needs, 16 for each band: which way it faces and where, its one side (when it runs along the body), its colour and limb, and how wide and soft (a wide one's edge is no softer than a narrow one's until it is asked to be). */
 export const packBands = (rest, list, out = new Float32Array(MOST * 16)) => {
   let n = 0; for (const r of list || []) {
     if (n >= MOST) break; const f = frame(rest, r.at.part), a = r.angle * RAD, round = r.at.round * RAD, face = f.side.map((v, i) => v * Math.sin(round) + f.front[i] * Math.cos(round)), t = cross(f.axis, face), c = middle(f, r.at.along), way = f.axis.map((v, i) => v * Math.cos(a) + t[i] * Math.sin(a)), at = c.map((v, i) => v + t[i] * r.at.off * f.long), one = Math.abs(r.angle) >= 75;
-    out.set([...way, dot(way, at), ...(one ? [...face, dot(face, c)] : [0, 0, 0, -1]), ...light(r.colour), f.limb, r.width / 2, r.soft, 0, 0], n * 16); n += 1;
+    out.set([...way, dot(way, at), ...(one ? [...face, dot(face, c)] : [0, 0, 0, -1]), ...light(r.colour), f.limb, r.width / 2, r.soft * Math.min(1, r.soft + .08 / r.width), 0, 0], n * 16); n += 1;
   } return n;
 };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return t * t * (3 - 2 * t); };
