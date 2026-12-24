@@ -61,9 +61,10 @@ const NEW_UPDATES = [
     banners: [{
       title: "Your science changes the game",
       items: [
-        "Everything you discover now does something for good. Body: you heal sooner. Mind: research is faster. Social: your name, charm and influence rise faster. Money: your companies cost less and grow faster.",
-        "Craft builds sooner in the Workshop, makes more in your factories and makes your robots fight better. Shadow keeps suspicion down. The Vault makes all your soldiers stronger.",
-        "Big ones do more: Robotics, Energy Weapons, Lattice Warden Armour, Product Manufacturing, Lobbying and others each have something of their own. The Science screen says what under each one.",
+        "Everything you discover now does something for good. Body: you heal faster and train better. Mind: research is faster. Social: your name, charm and influence rise faster. Money: your companies cost less and grow faster.",
+        "Craft builds faster in the Workshop, makes more in your factories and makes your robots fight better. Shadow keeps suspicion down. The Vault makes all your soldiers stronger.",
+        "Many have something of their own. Persuasion counts in a vote, Community Organising grows your movements, Firearms Training makes your guards better, a second language helps your companies abroad, a trade makes Workshop parts cheaper.",
+        "Big ones do more: Robotics, Energy Weapons, Lattice Warden Armour, Product Manufacturing, Lobbying. The Science screen says what under each one.",
         "Share a discovery with a country, on Science under Discoveries. Its people live better by it, and it comes to depend on you, which counts when you want to be listened to there, or to take it over.",
       ],
     }],

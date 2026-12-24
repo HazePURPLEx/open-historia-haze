@@ -377,7 +377,7 @@ const SciencePanel = ({ onClose }) => {
             const tech = science.tree.find((entry) => entry.name === found.name) || found, withThem = science.shared.filter((gift) => gift.name === found.name).map((gift) => gift.country);
             return (<>
               <TechDoes science={science} tech={tech} />
-              {withThem.length > 0 && <span style={soft}>Shared with <span data-no-translate>{withThem.join(", ")}</span></span>}
+              {withThem.length > 0 && <span style={{ ...soft, flexBasis: "100%" }}>Shared with {withThem.map((country) => <button key={country} type="button" title="Stop sharing it" disabled={locked || busy} style={{ ...pill(false), marginLeft: "0.3rem" }} onClick={() => void write((s) => applyScienceOps(s, [{ kind: "unshare", op: "set", fields: { name: found.name, with: country } }], { date: game?.gameDate || "", round: Number(game?.round) || 0 }).science)}><span data-no-translate>{country}</span> ✕</button>)}</span>}
               {!locked && <select aria-label={`Share ${found.name} with a country`} value="" disabled={busy} style={{ ...field, flex: "1 1 12rem" }} onChange={(event) => { const country = event.target.value; if (country) void write((s) => applyScienceOps(s, [{ kind: "share", op: "set", fields: { name: found.name, with: country } }], { date: game?.gameDate || "", round: Number(game?.round) || 0 }).science); }}>
                 <option value="">Share with a country…</option>
                 {countries.filter((country) => !withThem.includes(country)).map((country) => <option key={country} value={country} data-no-translate="">{country}</option>)}
