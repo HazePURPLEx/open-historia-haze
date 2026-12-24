@@ -6,6 +6,7 @@ import { RAD, add, addMul, axes, between, clamp, cross, dist, dot, hinge, hingeS
 import { ARM, BEND as BEND_, PALM as PALM_, WSIDE as WSIDE_, BONES, Body, CL, CS, CT, ELB, FDIR, FING, FX, FY, FZ, HANDS, HX, HY, HZ, KNEE, LEAN, LEG, LIFT, N, NK, NN, NT, ROLL, SHARE, SIZE, TILT, TRUNK, X, Y, YAW, Z } from "./rig.js";
 import { SPOTS, comingFrom, headRest, onTrunk, sideOf } from "./spots.js";
 import { frameOf } from "./pose.js";
+import { fill as pressAll } from "./press.js";
 
 const M = TRUNK * 2, H = new Float64Array(M * M), G = new Float64Array(M), J = new Float64Array(M), DX = new Float64Array(M), E0 = new Float64Array(64 * 4);
 const t1 = v3(), t2 = v3(), t3 = v3(), t4 = v3(), t5 = v3(), t6 = v3(), t7 = v3(), t8 = v3(), pa = v3(), pb = v3(), na = v3(), out2 = [0, 0], q1 = q4(), q2 = q4();
@@ -247,6 +248,9 @@ export class Pair {
   // Knees that still meet when they have swung as far as they go: the hips draw back a little.
   easeApart() {
     const seg = this.seg, lap = this.links.some((l) => (l.key === "lap" || l.key === "carry") && l.w > 0); if (lap) return; for (let n = 0; n < 3; n += 1) { let most = 0; set(t8, 0, 0, 0); for (let i = 0; i < 2; i += 1) for (let j = 0; j < 2; j += 1) for (let s = 0; s < 2; s += 1) for (let t = 0; t < 2; t += 1) { const [a0, a1] = part(this.b[0], i, s, seg, 0), [b0, b1] = part(this.b[1], j, t, seg, 2), d = nearest(out2, a0, a1, b0, b1), u = out2[0], v = out2[1], p = hinge(mix(thick(this.b[0], i, s, 0), thick(this.b[0], i, s, 1), u) + mix(thick(this.b[1], j, t, 0), thick(this.b[1], j, t, 1), v) - d - .012, .008); if (p <= most) continue; most = p; lerp(t4, a0, a1, u); lerp(t5, b0, b1, v); sub(t8, t4, t5); t8[1] = 0; sub(t6, this.b[0].H, this.b[1].H); t6[1] = 0; norm(t6, t6); norm(t8, t8); addMul(t8, t8, t6, 1.2); norm(t8, t8); mul(t8, t8, p); } if (most < .004) return; for (let b = 0; b < 2; b += 1) { const x = this.b[b].x, s = b ? -.7 : .7; x[HX] += t8[0] * s; x[HZ] += t8[2] * s; this.b[b].trunk(); } this.legs(); } }
+
+  // What each of them feels pressing on their clothes, for whoever draws them (press.js).
+  felt() { for (let b = 0; b < 2; b += 1) { const p = this.b[b].person; if (p?.press) pressAll(p.press, this, b); } }
 
   run(links = this.links) {
     const [A, B] = this.b; this.links = links; for (const b of this.b) { b.kneeWas ||= [v3(), v3()]; }

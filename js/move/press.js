@@ -20,7 +20,7 @@ vec3 pressed(vec3 p, vec3 n, float most, bool loose, bool hair) {
     vec4 a = bars[i * 2], b = bars[i * 2 + 1]; if (a.w == 0.) break; bool leg = a.w < 0.; if (leg && hair) continue;
     vec3 d = b.xyz - a.xyz, m = p - a.xyz; float t = clamp(dot(m, d) / max(dot(d, d), 1e-6), 0., 1.), r = mix(abs(a.w), abs(b.w), t); vec3 q = m - d * t; float l = dot(q, q); if (l >= r * r) continue;
     if (hair) { float s = sqrt(l) + 1e-5; aside += q / s * (r - s); continue; }
-    float k = dot(q, n), s = sqrt(max(k * k + r * r - l, 0.)); if (loose && leg && dot(n, -m) < 0.) outward = max(outward, s - k); else inward = max(inward, s + k);
+    float k = dot(q, n), s = sqrt(max(k * k + r * r - l, 0.)); bool under = loose && leg ? dot(n, m) > 0. : k > 0.; if (under) outward = max(outward, s - k); else inward = max(inward, s + k);
   }
   if (hair) return p + aside; return p + n * (outward > inward ? min(outward, most) : -min(inward, most));
 }`;
@@ -28,7 +28,7 @@ export const PRESS = { cloth: "transformed = pressed(transformed, normalize(obje
 // The same for one corner, in numbers. `kind`: a key of PRESS.
 export const pressed = (bars, kind, p, n, o) => {
   const most = kind === "cloth" ? .045 : kind === "skirt" ? .2 : .016, hair = kind === "hair"; let inw = 0, outw = 0; const add = [0, 0, 0];
-  for (let i = 0; i < BARS; i += 1) { const a = i * 8, w = bars[a + 3]; if (w === 0) break; const leg = w < 0; if (leg && hair) continue; const dx = bars[a + 4] - bars[a], dy = bars[a + 5] - bars[a + 1], dz = bars[a + 6] - bars[a + 2], mx = p[0] - bars[a], my = p[1] - bars[a + 1], mz = p[2] - bars[a + 2], t = Math.min(1, Math.max(0, (mx * dx + my * dy + mz * dz) / Math.max(dx * dx + dy * dy + dz * dz, 1e-6))), r = mix(Math.abs(w), Math.abs(bars[a + 7]), t), qx = mx - dx * t, qy = my - dy * t, qz = mz - dz * t, l = qx * qx + qy * qy + qz * qz; if (l >= r * r) continue; if (hair) { const s = Math.sqrt(l) + 1e-5; add[0] += qx / s * (r - s); add[1] += qy / s * (r - s); add[2] += qz / s * (r - s); continue; } const k = qx * n[0] + qy * n[1] + qz * n[2], s = Math.sqrt(Math.max(k * k + r * r - l, 0)); if (kind === "skirt" && leg && -(n[0] * mx + n[1] * my + n[2] * mz) < 0) outw = Math.max(outw, s - k); else inw = Math.max(inw, s + k); }
+  for (let i = 0; i < BARS; i += 1) { const a = i * 8, w = bars[a + 3]; if (w === 0) break; const leg = w < 0; if (leg && hair) continue; const dx = bars[a + 4] - bars[a], dy = bars[a + 5] - bars[a + 1], dz = bars[a + 6] - bars[a + 2], mx = p[0] - bars[a], my = p[1] - bars[a + 1], mz = p[2] - bars[a + 2], t = Math.min(1, Math.max(0, (mx * dx + my * dy + mz * dz) / Math.max(dx * dx + dy * dy + dz * dz, 1e-6))), r = mix(Math.abs(w), Math.abs(bars[a + 7]), t), qx = mx - dx * t, qy = my - dy * t, qz = mz - dz * t, l = qx * qx + qy * qy + qz * qz; if (l >= r * r) continue; if (hair) { const s = Math.sqrt(l) + 1e-5; add[0] += qx / s * (r - s); add[1] += qy / s * (r - s); add[2] += qz / s * (r - s); continue; } const k = qx * n[0] + qy * n[1] + qz * n[2], s = Math.sqrt(Math.max(k * k + r * r - l, 0)); if (kind === "skirt" && leg ? n[0] * mx + n[1] * my + n[2] * mz > 0 : k > 0) outw = Math.max(outw, s - k); else inw = Math.max(inw, s + k); }
   const go = hair ? 0 : outw > inw ? Math.min(outw, most) : -Math.min(inw, most); o[0] = p[0] + add[0] + n[0] * go; o[1] = p[1] + add[1] + n[1] * go; o[2] = p[2] + add[2] + n[2] * go; return o; };
 
 // The bars that `who` feels: the other's legs, arms, hands and head; and their own forearms and hands.
