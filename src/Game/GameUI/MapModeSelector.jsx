@@ -162,7 +162,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
         fontSize: "0.75rem",
         fontWeight: 600,
         transition: "all 0.15s ease",
-        ...(apart && { minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
+        ...(apart && { minWidth: 42, minHeight: 42, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
       }}
     >
       <FindMeIcon />
@@ -182,6 +182,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
       )}
       {isDiplo && <DiplomaticTooltip />}
       <div
+        data-oh-over-map=""
         style={{
           ...dockStyle,
           position: "fixed",
@@ -250,6 +251,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
                 fontSize: "0.75rem",
                 fontWeight: on ? 600 : 400,
                 transition: "all 0.15s ease",
+                ...(isMobile && { justifyContent: "center", minHeight: 40, minWidth: 40 }),
               }}
             >
               <Icon />

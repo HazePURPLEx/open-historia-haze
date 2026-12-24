@@ -404,6 +404,7 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
 
   return (
     <div
+      data-oh-over-map={expanded ? undefined : ""}
       style={{
         position: "fixed",
         // Desktop: sits right of the launcher dock, level with the bottoms of

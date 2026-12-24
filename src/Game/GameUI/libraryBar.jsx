@@ -1078,7 +1078,7 @@ const leaveSharedGameFromCard = async () => {
 
 const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete = null, onEdit, onExport, onRecover, resume = false }) => {
   const cardImageUrl = game.coverImageUrl || DEFAULT_SCENARIO_COVER;
-  const touch = useTouchPrimary();
+  const touch = useTouchPrimary(), narrow = useIsMobile();
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   // Which row the pointer is over. These are plain buttons on a translucent
   // surface, so without this nothing moves under the cursor and there is no way
@@ -1200,7 +1200,8 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
                 minWidth: "13rem",
                 overflow: "hidden",
                 position: "absolute",
-                right: 0,
+                // (On a phone it opens to the right: the button is near the left, and it ran off that side.)
+                ...(narrow ? { left: 0 } : { right: 0 }),
                 top: "calc(100% + 0.35rem)",
                 zIndex: 4,
               }}

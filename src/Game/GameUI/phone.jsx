@@ -77,7 +77,7 @@ const selectPersonGame = (world) => Boolean(world?.person);
 const selectPlayer = (game) => String(game?.country ?? "");
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();
 
-export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenSheet = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
+export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpenSheet = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
   const [country, gameDate] = useRuntimeState("game", selectGame).split("\u0000");
   const keeper = useRuntimeState("world", selectKeeper);
   const storedSheet = useRuntimeState("world", selectCharacter);
@@ -211,7 +211,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenSheet = null,
     color: INK,
     display: "flex",
     fontFamily: FONT,
-    left: "0rem",
+    left: isMobile ? "0.5rem" : "0rem",
     maxWidth: "calc(100vw - 1rem)",
     opacity: isOpen ? 1 : 0,
     pointerEvents: isOpen ? "auto" : "none",
@@ -219,7 +219,10 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenSheet = null,
     transition: "bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease",
     zIndex: 9998,
   };
-  const frameStyle = framed
+  // (With the bar of six on a phone it is the whole of the screen over it, as every other screen is.)
+  const frameStyle = full
+    ? { ...rising, background: SCREEN, boxSizing: "border-box", height: `calc(${APP_HEIGHT} - 4rem - env(safe-area-inset-bottom, 0px))`, left: 0, maxWidth: "none", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)", width: "100vw", bottom: isOpen ? "calc(4rem + env(safe-area-inset-bottom, 0px))" : "-60rem" }
+    : framed
     ? { ...rising, aspectRatio: "9 / 19", background: FRAME, borderRadius: "2.6rem", boxShadow: "0 0 0 1px #3a3a40, 0 0 0 3px #0e0e10, 0 24px 60px rgba(0,0,0,0.55)", boxSizing: "border-box", height: `min(46rem, calc(${APP_HEIGHT} - 9rem))`, minHeight: "24rem", minWidth: "min(17.5rem, calc(100vw - 1rem))", padding: "0.5rem" }
     : { ...rising, backgroundColor: "rgba(11, 11, 13, 0.97)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", boxShadow: "-4px 0 24px rgba(0,0,0,0.4)", height: `min(calc(${APP_HEIGHT} - 9rem), max(calc(${APP_HEIGHT} - 16rem), 30rem))`, minHeight: "10rem", overflow: "hidden", width: isMobile ? "calc(100vw - 1rem)" : "24rem" };
   const day = weekdayOf(gameDate);
@@ -420,7 +423,7 @@ const TextPopup = ({ text, onOpen, onDismiss }) => (
 
 // `bar`: where its button goes on the bar of six (window/BarButton.jsx), and it isn't drawn here.
 export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, onOpenSheet = null, rostraOn = true, bar = undefined }) => {
-  const [hasOpened, setHasOpened] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false), isMobile = useIsMobile();
   const phone = useRuntimeState("world", selectPhone);
   const [popup, setPopup] = useState(null);
   const [openWith, setOpenWith] = useState(null);
@@ -486,7 +489,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   return (
     <>
       {hasOpened && (
-        <PhonePanel isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} onOpenSheet={onOpenSheet} rostraOn={rostraOn}
+        <PhonePanel full={bar !== undefined && isMobile} isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} onOpenSheet={onOpenSheet} rostraOn={rostraOn}
           conversations={conversations} events={events} seen={seen} onSeenThread={onSeenThread} newPosts={newPosts} onPostsSeen={onPostsSeen} phone={phone} openWith={openWith} />
       )}
       {popup && !isOpen && (
