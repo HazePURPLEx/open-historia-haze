@@ -1,0 +1,4 @@
+// The app at http://127.0.0.1:3300/, everything under /home/claude/maker (so /work/a1/x.html works too), never cached.
+import http from "node:http";import fs from "node:fs";import path from "node:path";
+const T={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".bin":"application/octet-stream",".glb":"model/gltf-binary",".woff2":"font/woff2"};
+http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split("?")[0]);if(u.endsWith("/"))u+="index.html";for(const base of ["/home/claude/maker/app","/home/claude/maker"]){const f=path.join(base,u);if(f.startsWith(base)&&fs.existsSync(f)&&fs.statSync(f).isFile()){r.writeHead(200,{"content-type":T[path.extname(f)]||"application/octet-stream","cache-control":"no-store"});fs.createReadStream(f).pipe(r);return}}r.writeHead(404);r.end("no")}).listen(3300,"127.0.0.1");
