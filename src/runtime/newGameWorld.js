@@ -5,6 +5,7 @@
 // from its scenario), merges the player's polity into it and writes it back
 // whole; a merge that dropped anything here would wipe every other country
 // from the first save of the campaign.
+import { isContactNotCountry } from "./contacts.js";
 import { normalizeGroups } from "./groups.js";
 
 // Owner codes that are no country anyone can play: no-data and disputed
@@ -60,7 +61,7 @@ export const buildScenarioCountryOptions = (world, allCountries, nameOverrides =
   // needs no change — a landless faction has nothing to click, and the list
   // button is selection enough.
   const codes = new Set(ownerCodes && ownerCodes.length ? ownerCodes : list.map((e) => e.code));
-  for (const code of Object.keys(polity)) codes.add(code);
+  for (const code of Object.keys(polity)) if (codes.has(code) || !isContactNotCountry(world, code)) codes.add(code);
   const options = [...codes]
     .filter((code) => !TECHNICAL_OWNER_CODES.has(code))
     .map((code) => resolveOption(code, nameByCode.get(code) || code));

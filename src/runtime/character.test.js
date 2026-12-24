@@ -708,7 +708,7 @@ test("regular money: paid and charged every time skip, over the days each ran, n
   // Never past what he has: a month of costs on 10 leaves him at 0, and says so.
   const poor = settleCharacterPeriod({ character: { regular: [{ name: "Rent", kind: "cost", amount: 500 }] }, person: { ...person, values: { fortune: 10 } } }, "Zandar", "2016-01-01", "2016-01-31");
   assert.equal(poor.world.person.values.fortune, 0);
-  assert.match(poor.world.character.ledger[0].text, /not all of it: his money ran out/);
+  assert.match(poor.world.character.ledger[0].text, /not all of it: the money ran out/);
   // Told to the AI; and asked for while there is none.
   assert.match(characterSheetText(character, { secrets: true }), /Regular money \(the game pays and charges it every time skip\): Student loan: \+1\.2k a term; Rent: -500 a month, until 2016-06-30; Living costs: -300 a month/);
   assert.ok(advisorCharacterBlock({ born: "1997-03-19" }).includes(NO_REGULAR_MONEY));

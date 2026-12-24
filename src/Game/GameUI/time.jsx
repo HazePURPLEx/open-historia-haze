@@ -87,6 +87,7 @@ import { strikeBounds, strikesOfEvent } from "../../runtime/strikes.js";
 import { replayStrikes } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
+import { keepsPerson } from "../../runtime/person.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { nextMeeting, nextPlan, timeLabel, withPlanDone } from "../../runtime/schedule.js";
 import { catchUpDays, catchUpNote, catchUpTold } from "../../runtime/storyDate.js";
@@ -216,7 +217,10 @@ const CloseIcon = () => (
 );
 
 // Whose event it is, beside its date. Who was there with him is said under it, by name (EventCard).
-const WhoseEvent = ({ event }) => {
+// (What he learned himself was said to be "Economy", Basic Fitness and all: it is his life. runtime/science.js breakthroughLead.)
+const learnedByHim = (event, person) => person && event?.source === "science" && event.playerRelated === true;
+const WhoseEvent = ({ event, person = false }) => {
+    if (!event?.life && learnedByHim(event, person)) return <span>Your life</span>;
     if (event?.life === "life" && event.public === true) return <span>Your life · public</span>;
     if (event?.life === "life") return Array.isArray(event.knownBy) && event.knownBy.length ? <span>Your life · private</span> : <span>Your life · only you</span>;
     if (event?.life === "country") return <span>Your country</span>;
@@ -696,7 +700,8 @@ const EventCard = ({ event, footer = null, lookups, openMapChanges = null, onTog
         () => (typeof lookups?.eventLinks === "function" ? lookups.eventLinks(event) : null),
         [event, lookups],
     );
-    const tags = [...(Array.isArray(event.tags) ? event.tags : []), ...(links ? [] : collectEventTags(event, lookups))];
+    const person = useRuntimeState("world", keepsPerson);
+    const tags = [...(Array.isArray(event.tags) && !learnedByHim(event, person) ? event.tags : []), ...(links ? [] : collectEventTags(event, lookups))];
     const documents = useMemo(
         () => (typeof lookups?.eventDocuments === "function" ? lookups.eventDocuments(event) : []),
         [event, lookups],
@@ -725,7 +730,7 @@ const EventCard = ({ event, footer = null, lookups, openMapChanges = null, onTog
         <div className="oh-events-card-content">
         <div className="oh-events-card-meta">
         <time className="oh-events-card-date">{formatDate(event.date)}</time>
-        <WhoseEvent event={event} />
+        <WhoseEvent event={event} person={person} />
         {tags.length > 0 && <span className="oh-events-card-tags">{tags.map((tag, index) => <React.Fragment key={`${event.id}-${tag}`}>{index > 0 ? ", " : ""}<span>{tag}</span></React.Fragment>)}</span>}
         {event.source === "fallback" && <span className="oh-win-badge">Fallback</span>}
         {event.politicalOutcomeIncomplete === true && <span className="oh-win-badge">Political outcome incomplete</span>}

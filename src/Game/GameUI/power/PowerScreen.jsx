@@ -5,6 +5,7 @@
 // Politics pages stood. It draws what the game keeps: nothing on it is sent to the AI, and what it saves is the laws' and the government's
 // own, as before.
 import React, { useEffect, useMemo, useState } from "react";
+import { isContactNotCountry } from "../../../runtime/contacts.js";
 import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
 import { polityDisplayName } from "../../../runtime/polityNames.js";
@@ -65,7 +66,7 @@ export function PowerScreen({ onClose }) {
   const ways = world && tab === "standing" ? waysOf(world, place, when, view?.grip) : [], way = ways.find((one) => one.key === (at.stand ? "stand" : at.way))?.key || "";
   const go = (next) => setAt((was) => ({ ...was, ...next }));
   const chips = [...new Set([home, place, ...(view?.elsewhere || []).filter((one) => one.foothold).map((one) => one.country)])].filter(Boolean).slice(0, 5);
-  const others = [...new Set([...COUNTRIES_WITH_A_CAST, ...Object.keys(world?.politicalActors?.byPolity || {}).sort()])].filter((country) => !chips.includes(country));
+  const others = [...new Set([...COUNTRIES_WITH_A_CAST, ...Object.keys(world?.politicalActors?.byPolity || {}).filter((name) => !isContactNotCountry(world, name)).sort()])].filter((country) => !chips.includes(country));
   const counted = Boolean(world && countryView(withSumsBegun(world, place, date), place));
   // (What a time skip did isn't given away here before he has read it.)
   const unread = useUnseenEventIds().size > 0;

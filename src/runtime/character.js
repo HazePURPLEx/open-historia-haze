@@ -975,7 +975,7 @@ const settleProperties = (character, { days, to, left }) => {
     // own letting, yearlyLettings).
     const premises = premisesPayerOf(c, item);
     if (premises && item.upkeep) c = withCompanyMoney(c, premises.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${days} days`, taxable: true }).character;
-    if (premises && item.let) c = withCompanyMoney(c, premises.name, -cents((item.let * days) / 365), { date: to, text: `Rent to him for ${item.name}, ${days} days`, taxable: true }).character;
+    if (premises && item.let) c = withCompanyMoney(c, premises.name, -cents((item.let * days) / 365), { date: to, text: `Rent from the company for ${item.name}, ${days} days`, taxable: true }).character;
     if (item.owed && item.payment) {
       const due = cents((item.payment * 12 * days) / 365 + (item.arrears || 0) * item.payment);
       let made = 0;
@@ -989,7 +989,7 @@ const settleProperties = (character, { days, to, left }) => {
         room = cents(room - made);
         paid = cents(paid + made);
         short = cents(short + due - made);
-        if (made) lines.push({ text: `Mortgage on ${item.name}, ${days} days${made < due ? " (not all of it: his money ran out)" : ""}`, amount: -made });
+        if (made) lines.push({ text: `Mortgage on ${item.name}, ${days} days${made < due ? " (not all of it: the money ran out)" : ""}`, amount: -made });
       }
       const owed = owedAfter(item.owed, item.rate, days, made);
       // (Years and months behind to a day's worth: to the hundredth and the tenth, a single day's skip rounded both away, and he was never behind.)
@@ -1421,7 +1421,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       else if (verb === "lose") { const { taken } = takeCash(holder, sum, how ? `Lost: ${how}` : "Cash lost"); if (!taken) { warn("cash: none on him to lose"); continue; } }
       else if (verb === "set") {
         if (walletOf(holder) || (!holder && c.ledger.some((entry) => entry.cash))) { warn("cash is moved by what he spends and earns, never set"); continue; }
-        withWallet(holder, sum, "Cash on him");
+        withWallet(holder, sum, "Cash on you");
       } else withWallet(holder, sum, how ? `Cash: ${how}` : "Cash in hand");
       notes.push(`${holder ? `${holder.name}'s ` : ""}cash: ${verb} ${money(sum)}`);
       continue;
@@ -1536,7 +1536,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         notes.push(`${money(-done.moved)} from ${found.name} to his Fortune`);
       } else {
         const fromHim = mine(fields.from);
-        const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from his Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}` });
+        const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from your Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}` });
         c = done.character;
         if (fromHim) delta -= done.moved;
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
@@ -1566,7 +1566,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         warn(`${found.name}'s account is closed: it only pays out what is left in it`);
       } else {
         const fromHim = mine(fields.from);
-        const done = withCompanyMoney(c, found.name, sum, { date, text: fromHim ? "Put in by him" : `Earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, taxable: !fromHim });
+        const done = withCompanyMoney(c, found.name, sum, { date, text: fromHim ? "Put in by you" : `Earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, taxable: !fromHim });
         c = done.character;
         if (fromHim) { delta -= done.moved; c = withLedger(c, { date, text: `Into ${found.name}`, amount: -done.moved }); }
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
@@ -2023,10 +2023,10 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   for (const line of salaryLines) c = withLedger(c, { date: to, ...line });
   for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${job.days} days`, amount: job.amount });
   for (const line of regular.lines.filter((entry) => entry.amount > 0)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days`, amount: line.amount });
-  if (rentIn) c = withLedger(c, { date: to, text: `Rent from his lettings, ${days} days`, amount: rentIn });
+  if (rentIn) c = withLedger(c, { date: to, text: `Rent from tenants, ${days} days`, amount: rentIn });
   for (const line of property.lines) c = withLedger(c, { date: to, ...line });
-  for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days${line.short ? " (not all of it: his money ran out)" : ""}`, amount: -line.paid });
-  if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: his money ran out)" : ""}`, amount: -upkeep });
+  for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days${line.short ? " (not all of it: the money ran out)" : ""}`, amount: -line.paid });
+  if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: the money ran out)" : ""}`, amount: -upkeep });
   const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep - regularPaid - property.paid), c.settings.fortuneStat);
   return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out + (kept ? keep : 0) - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
 };
@@ -2255,7 +2255,7 @@ export const chargeProjectSpending = (world, player, amount, date) => {
   const c = normalizeCharacter(world?.character);
   const moved = withFortune(world, player, -paid, c.settings.fortuneStat);
   if (moved.world === world) return { world, fortune: null };
-  const ledger = withLedger(c, { date, text: "Paid to his projects", amount: -paid });
+  const ledger = withLedger(c, { date, text: "Paid to projects", amount: -paid });
   return { world: { ...moved.world, character: normalizeCharacter(ledger) }, fortune: moved.fortune };
 };
 

@@ -51,6 +51,7 @@ import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
 import { CalendarApp } from "./phoneCalendar.jsx";
 import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
 import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { toYou } from "./household.jsx";
 import { CallScreen } from "./phoneCall.jsx";
 import { DatingApp } from "./phoneDating.jsx";
 import { GroupThread, NewGroup } from "./phoneGroup.jsx";
@@ -105,7 +106,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   const chooseWallpaper = (w) => { setPicked(w); saveToPhone((p) => withWallpaper(p, w.key)); };
   // What came since he last looked: money in and out (the ledger) and the news (the events).
   const ledgerMarks = sheet.ledger.map((line) => markOf(line.date, `${line.text} ${line.amount}`));
-  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger));
+  // (What moved in the bank: cash on him isn't in its list, and was told of here all the same.)
+  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger)).filter((line) => !line.cash);
   const newsMarks = useMemo(() => [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).map((event) => markOf(event.date, event.title)), [events]);
   const seenNews = new Set(Array.isArray(seen.news) ? seen.news : []);
   const newNews = Array.isArray(seen.news) ? newsMarks.filter((mark) => !seenNews.has(mark)).length : newsMarks.length;
@@ -249,7 +251,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     ...(newMoney.length ? [(() => {
       const income = newMoney.filter((line) => line.amount > 0).reduce((sum, line) => sum + line.amount, 0);
       const spent = newMoney.filter((line) => line.amount < 0).reduce((sum, line) => sum + line.amount, 0);
-      return { key: "bank", app: "Bank", title: [income ? `${fmt(income, { signed: true })} in` : "", spent ? `${fmt(spent)} out` : ""].filter(Boolean).join(", ") || "Money moved", body: newMoney.at(-1)?.text || "", count: newMoney.length, open: () => openApp("bank") };
+      return { key: "bank", app: "Bank", title: [income ? `${fmt(income, { signed: true })} in` : "", spent ? `${fmt(spent)} out` : ""].filter(Boolean).join(", ") || "Money moved", body: toYou(newMoney.at(-1)?.text), count: newMoney.length, open: () => openApp("bank") };
     })()] : []),
     ...(newNews ? [{ key: "news", app: "News", title: events.length ? text([...events].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.title) : "", body: newNews > 1 ? `and ${newNews - 1} more` : "", count: newNews, open: () => openApp("news") }] : []),
     ...((week[0]?.items.length || week[1]?.items.length) && notified > 0 ? [{ key: "calendar", app: "Calendar", title: week[0]?.items.length ? `Today: ${week[0].items.map((item) => item.what).slice(0, 2).join(", ")}` : `Tomorrow: ${week[1].items.map((item) => item.what).slice(0, 2).join(", ")}`, body: "", count: 0, open: () => openApp("calendar") }] : []),
