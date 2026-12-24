@@ -59,10 +59,10 @@ const AO = (v) => /* glsl */`
     reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= mix(1., ao, .7); reflectedLight.directDiffuse *= mix(1., ao, .45); }`;
 
 export const skinMaterial = (maps, share) => {
-  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, makeup: { value: 0 } };
+  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, makeup: { value: 0 }, beard: { value: 0 } };
   return build({ roughness: .5, metalness: 0 }, {
-    vhead: "attribute float part, scalpy; varying float vPart, vScalp;", vertex: "vPart = part * 255.; vScalp = scalpy;",
-    head: "varying float vPart, vScalp; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp, makeup; vec4 sA, sB; float inMouth, teeth, onScalp;",
+    vhead: "attribute float part, scalpy, beardy; varying float vPart, vScalp, vBeard;", vertex: "vPart = part * 255.; vScalp = scalpy; vBeard = beardy;",
+    head: "varying float vPart, vScalp, vBeard; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp, makeup, beard; vec4 sA, sB; float inMouth, teeth, onScalp;",
     colour: /* glsl */`
       #ifdef BODY
  vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
@@ -71,14 +71,23 @@ export const skinMaterial = (maps, share) => {
 #endif
 
       teeth = smoothstep(1.5, 1.9, vPart) * (1. - smoothstep(2.1, 2.5, vPart)); inMouth = smoothstep(.5, .9, vPart) * (1. - teeth);
-      { vec3 c = tone; float red = (sA.g - .5) * 2., deep = 1. - dot(tone, vec3(.33));
-        c *= 2. * sA.r;
-        c = mix(c, c * vec3(1.06, .72, .70), clamp(red * (1. + .7 * makeup), 0., 1.) * mix(1., .75, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
-        float lip = sA.a; vec3 lc = mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55); lc = mix(lc, vec3(.50, .12, .13), makeup * .6); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .94, makeup));
-        float sc = smoothstep(.25, .75, vScalp) * scalp, h = clamp(sA.b * brow, 0., 1.); c = mix(c, hairTone * .8 + tone * .02, h); c = mix(c, hairTone * mix(.75, .30, step(.5, scalp)), sc); sB.a *= 1. - sc; onScalp = sc;
+      { vec3 c = tone; float red = (sA.g - .5) * 2., deep = smoothstep(.62, .06, dot(tone, vec3(.33))), palm = 0.;
+#ifdef BODY
+        palm = vScalp;
+#endif
+        onScalp = 0.;
+        // darker skin is warmer in its shade and shows its red less; the insides of the hands stay pale
+        c *= mix(vec3(1.), vec3(1.10, .98, .90), deep); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
+        c *= pow(2. * sA.r, mix(1., 1.35, deep));
+        c = mix(c, c * mix(vec3(1.06, .72, .70), vec3(1.20, .80, .74), deep), clamp(red * (1. + .7 * makeup), 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
+        float lip = sA.a; vec3 lc = mix(mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55), tone * vec3(1.32, .84, .86) + vec3(.035, .008, .010), deep); lc = mix(lc, mix(vec3(.50, .12, .13), vec3(.34, .06, .08), deep), makeup * .6); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .94, makeup));
+#ifndef BODY
+        float onHead = smoothstep(.02, .5, vScalp), h = sA.b; onScalp = onHead * h * step(.5, scalp);
+        c = mix(c, hairTone * mix(mix(.8, .9, vBeard), mix(.75, .30, step(.5, scalp)), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard, vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
+#endif
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.66, .30, sB.a); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
+    rough: "roughnessFactor = mix(.66, .30, sB.a) - .10 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
  s += (cMu.rg - .5) * 1.2 * kMu;
@@ -88,7 +97,7 @@ export const skinMaterial = (maps, share) => {
   }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null });
 };
 
-export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
+export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], crepe: [0, .66, .16, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
 const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lapv.xyz * mix(lap.y, lap.x, lapv.w);';
 export const clothMaterial = (map, weave, lap) => {
   const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, ...(lap && { lap }) };

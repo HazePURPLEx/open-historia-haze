@@ -35,8 +35,8 @@ class Person {
     this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u); this.lash = lashMaterial(); this.eyeMat = eyeMaterial();
     // head, with the face's movements
     const head = this.head = this.#mesh(lib.light && data.headL || data.headI, data.headV, this.skin);
-    const uv = Float32Array.from(data.headUv, (v) => v / 65535); head.geometry.setAttribute("uv", attr(uv, 2)); head.geometry.setAttribute("part", attr(data.headPart, 1, true)); head.geometry.setAttribute("scalpy", attr(data.headScalp, 1, true));
-    const body = this.body = this.#mesh(data.bodyI, data.bodyV, this.bodySkin); body.geometry.setAttribute("uv", attr(Float32Array.from(data.bodyUv, (v) => v / 65535), 2)); body.geometry.setAttribute("part", attr(new Uint8Array(data.bodyV.length), 1, true)); body.geometry.setAttribute("scalpy", attr(new Uint8Array(data.bodyV.length), 1, true));
+    const uv = Float32Array.from(data.headUv, (v) => v / 65535); head.geometry.setAttribute("uv", attr(uv, 2)); head.geometry.setAttribute("part", attr(data.headPart, 1, true)); head.geometry.setAttribute("scalpy", attr(data.headScalp, 1, true)); head.geometry.setAttribute("beardy", attr(data.headBeard, 1, true));
+    const body = this.body = this.#mesh(data.bodyI, data.bodyV, this.bodySkin); body.geometry.setAttribute("uv", attr(Float32Array.from(data.bodyUv, (v) => v / 65535), 2)); body.geometry.setAttribute("part", attr(new Uint8Array(data.bodyV.length), 1, true)); body.geometry.setAttribute("scalpy", attr(data.bodyPalm, 1, true)); body.geometry.setAttribute("beardy", attr(new Uint8Array(data.bodyV.length), 1, true));
     const lash = this.lashes = this.#mesh(data.lashI, data.lashV, this.lash); lash.geometry.setAttribute("uv", attr(Float32Array.from(data.lashUv, (v) => v / 65535), 2)); lash.castShadow = false;
     for (const m of [head, lash]) this.#faces(m, m === head ? data.headV : data.lashV);
     // eyes
@@ -92,7 +92,7 @@ class Person {
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
   setLook(look) {
     const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours } };
-    this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.makeup.value = Math.min(1, Math.max(0, +L.makeup || 0)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
+    this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.skin.userData.u.makeup.value = Math.min(1, Math.max(0, +L.makeup || 0)); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     const want = { ...L.wear, hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then((g) => [slot, key, g]).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     return this.settled = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then((got) => {
@@ -102,7 +102,7 @@ class Person {
         if (this.worn[slot]?.key === key) continue;
         this.#off(slot); if (g) this.#on(slot, key, g);
       }
-      this.skin.userData.u.scalp.value = L.hair === "none" ? .30 : .88; // soles lift the whole person; the floor stays where it is
+      this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .95; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0; if (lift !== (this.figure.lift ?? 0)) { this.figure.lift = lift; this.setShape(this.shape); }
       this.#colour(); this.#cover();
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed

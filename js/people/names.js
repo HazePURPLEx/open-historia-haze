@@ -24,7 +24,7 @@ export const WARDROBE = {
     bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("none", "None")],
     onepiece: [o("none", "None")],
     shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("none", "Barefoot")],
-    hair: [o("short", "Short, side parting"), o("none", "Shaved")],
+    hair: [o("short", "Short, side parting"), o("swept", "Swept back"), o("crop", "Cropped"), o("curly", "Curly"), o("none", "Shaved")],
   },
   her: {
     under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts")],
@@ -32,7 +32,7 @@ export const WARDROBE = {
     bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("none", "None")],
     onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("none", "None")],
     shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("none", "Barefoot")],
-    hair: [o("medium", "Shoulder length"), o("long", "Long"), o("none", "Shaved")],
+    hair: [o("medium", "Shoulder length"), o("long", "Long"), o("wavy", "Long and wavy"), o("fringe", "Bob with a fringe"), o("ponytail", "Ponytail"), o("bun", "Up in a bun"), o("none", "Shaved")],
   },
 };
 
@@ -53,7 +53,7 @@ export const EYE_COLOURS = [
   c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"),
 ];
 export const DEFAULT_LOOK = {
-  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .35, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats" }, colours: { under: "oat", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
+  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .30, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .35, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats" }, colours: { under: "oat", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];
