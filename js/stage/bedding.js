@@ -13,8 +13,8 @@ export const createBedding = ({ stage, base = "assets/", people }) => {
   const look_ = () => { const b = want && bed(); if (!b) return false; out.makeRotationY(b.yaw * Math.PI / 180).setPosition(b.x, 0, b.z); holder.matrix.copy(home).invert().premultiply(out); holder.matrixWorldNeedsUpdate = true; into.copy(holder.matrix).invert(); return true; };
   const look = () => {
     if (!look_()) { holder.visible = false; return false; } holder.visible = true;
-    const who = people().filter(inBed), now = who.map((p) => (p.beddingId ||= `p${(spare += 1)}`) + p.version).join(); if (cloth && now === over) return true;
-    cloth?.dispose(); weave(); cloth = createCovers({ people: who, bed: BED, edge: edgeOf(want.up), normalMap: map, into, heads: true, arms: true }); holder.add(cloth.mesh); over = now; begin(); return true;
+    const who = people().filter(inBed), now = who.map((p) => (p.beddingId ||= `p${(spare += 1)}`) + p.version).join() + (want.arms === false ? "-" : ""); if (cloth && now === over) return true;
+    cloth?.dispose(); weave(); cloth = createCovers({ people: who, bed: BED, edge: edgeOf(want.up), normalMap: map, into, heads: true, arms: want.arms !== false }); holder.add(cloth.mesh); over = now; begin(); return true;
   };
   const begin = () => { cloth.lay(); left = STEPS; again = 0; laidAt = want.up; if (!cloth.drawn) cloth.mesh.visible = false; }, laid = () => { left = 0; cloth.show(); cloth.mesh.visible = true; awake = .3; };
   return {
