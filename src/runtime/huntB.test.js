@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isContactNotCountry } from "./contacts.js";
 import { gripOf } from "./grip.js";
+import { powerView } from "../Game/GameUI/power/model.js";
 import { settleExpecting } from "./expecting.js";
 import { boastsOf } from "./dicksBook.js";
 import { applyOps, normalizeHousehold, togetherWith, withLogRow, withPregnanciesDated, withRecord } from "./household.js";
@@ -83,4 +84,11 @@ test("B-104: a pregnancy written by hand with no due date is lived, and born", (
   assert.equal(world({ conceived: "2015-12-20" }).household.pregnancies[0].due, "2016-09-25");
   assert.deepEqual(settleExpecting(world({ conceived: "2015-12-20" }), "2016-01-01", "2016-10-01").births.map((birth) => birth.born), ["2016-09-25"]);
   const undated = withPregnanciesDated(world({}).household, "2016-01-01").pregnancies[0]; assert.deepEqual([undated.conceived, undated.due], ["2016-01-01", "2016-10-07"]);
+});
+
+test("B-107: America's election is listed once on My standing, not again as the next", () => {
+  const beats = [{ id: "cal-2016-11-08-donald-trump-wins-the-us-election", date: "2016-11-08", title: "Donald Trump Wins the US Election", text: "" }];
+  const world = { person: { home: "United States" }, politicalActors: { byPolity: { "United States": { leader: { name: "Barack Obama", title: "President" }, government: { headOfState: "Barack Obama", nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2016-11-08", latestDate: "2016-11-08" } } } } } };
+  assert.deepEqual(powerView(world, "United States", { date: "2016-01-01", beats }).coming.map((one) => one.name), ["US presidential election"]);
+  assert.deepEqual(powerView(world, "United States", { date: "2016-01-01", beats: [] }).coming.map((one) => one.name), ["The next election"]);
 });
