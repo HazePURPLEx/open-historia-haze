@@ -8,7 +8,8 @@ const MOST = 20;
 const MAP = Object.freeze({ screen: "map", said: "The map" });
 // A spot is { screen, …, said }: `said` is what it is called on a Back that leads to it.
 // `now`: where he is, null while nothing has said; `behind`: where he was, the last at the end.
-let state = Object.freeze({ now: null, behind: Object.freeze([]) }), arriving = false;
+// `arriving`: the screen a name is opening, until it says he is there; "" for none.
+let state = Object.freeze({ now: null, behind: Object.freeze([]) }), arriving = "";
 const listeners = new Set();
 const listen = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 const read = () => state;
@@ -20,7 +21,7 @@ let doors = {};
 export const setDoors = (given) => { doors = given; };
 // (The map has no window to say that he is there.)
 const open = (spot, behind) => {
-  arriving = spot.screen !== MAP.screen;
+  arriving = spot.screen === MAP.screen ? "" : spot.screen;
   set(arriving ? state.now : spot, behind);
   doors[spot.screen](spot);
 };
@@ -38,10 +39,11 @@ export const goBack = () => {
   open(last, state.behind.slice(0, -1));
   return true;
 };
-// A window is open at `spot`, or he has moved about in it. One he opened himself begins afresh.
+// A window is open at `spot`, or he has moved about in it. One he opened himself begins afresh, after a name that led to a screen which is not
+// on the window yet too.
 export const standAt = (spot) => {
-  const behind = arriving || state.now?.screen === spot.screen ? state.behind : [];
-  arriving = false;
+  const behind = arriving === spot.screen || state.now?.screen === spot.screen ? state.behind : [];
+  arriving = "";
   set(spot, behind);
 };
 // The window of a screen is shut: by him, or as a name in it opened another.

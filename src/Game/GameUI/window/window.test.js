@@ -18,14 +18,14 @@ const world = {
 
 test("a name leads to what the game keeps of it, by its id or by its name as it is kept, and to nothing where it keeps nothing", () => {
   const to = (link) => spotOf(world, link, { date: "2016-05-01", beats: LATER_YEARS });
-  assert.deepEqual(to({ kind: "person", name: "maya  osei" }), { screen: "circle", name: "Maya Osei" });
-  assert.deepEqual(to({ kind: "person", id: "p-1", name: "What she is called now" }), { screen: "circle", name: "Maya Osei" });
-  assert.deepEqual(to({ kind: "person", name: "Sophie Lane" }), { screen: "circle", name: "Sophie Lane" });
+  assert.deepEqual(to({ kind: "person", name: "maya  osei" }), { screen: "people", name: "Maya Osei" });
+  assert.deepEqual(to({ kind: "person", id: "p-1", name: "What she is called now" }), { screen: "people", name: "Maya Osei" });
+  assert.deepEqual(to({ kind: "person", name: "Sophie Lane" }), { screen: "people", name: "Sophie Lane" });
   assert.equal(to({ kind: "person", name: "Maya" }), null, "part of a name is not that name");
   assert.equal(to({ kind: "person", name: "Marine Le Pen" }), null, "nor is it known where she is in power");
   const { person, ...lepen } = to({ kind: "person", name: "Marine Le Pen", country: "France" });
   assert.deepEqual([lepen, Boolean(person)], [{ screen: "power", place: "France", tab: "politicians" }, true]);
-  assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "circle", "one he knows has a page of their own first");
+  assert.equal(to({ kind: "person", name: "Emmanuel Macron", country: "France" }).screen, "people", "one he knows has a page of their own first");
   assert.deepEqual([to({ kind: "company", id: "v-1" }).tab, to({ kind: "company", name: "Marsh Holdings" }).tab, to({ kind: "company", name: "Marsh" })], ["ventures", "corporation", null]);
   assert.deepEqual(to({ kind: "place", id: "France|Corsica" }), { screen: "map", province: "France|Corsica" });
   assert.deepEqual([to({ kind: "place", name: "france" }), to({ kind: "place", lng: 1, lat: 2 }), to({ kind: "place", name: "Narnia" })], [{ screen: "map", country: "France" }, { screen: "map", lng: 1, lat: 2 }, null]);
@@ -36,12 +36,14 @@ test("a name leads to what the game keeps of it, by its id or by its name as it 
   assert.equal(to({ kind: "vote", id: "us-president-2016" }), null, "a game without that vote");
   assert.deepEqual([to({ kind: "event", id: "e-9" }), to({ kind: "event", name: "A storm" })], [{ screen: "events", event: "e-9" }, null]);
   assert.deepEqual([to({ kind: "robot", name: "JAX" }), to(null)], [null, null]);
-  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "event"]);
+  assert.deepEqual([to({ kind: "office", id: lepen && person, country: "France" }).person, to({ kind: "office", name: "Emmanuel Macron", country: "France" }).screen], [person, "power"], "an office, whoever he knows them as");
+  assert.deepEqual([to({ kind: "plan", id: "pl-1" }), to({ kind: "cult", id: "c-9" }), to({ kind: "mirror", id: "paragon" }), to({ kind: "enemy", id: "r" })], [null, null, null, null]);
+  assert.deepEqual(LINK_KINDS, ["person", "company", "place", "law", "vote", "office", "plan", "deal", "cult", "mirror", "enemy", "family", "event"]);
 });
 
 test("Back goes where he pressed the name, as far back as he came, and what he opens himself begins afresh", () => {
   const went = [], door = (screen) => (spot) => { went.push(spot); if (screen !== "map") standAt(spot); };
-  setDoors({ power: door("power"), circle: door("circle"), map: door("map") });
+  setDoors({ power: door("power"), circle: door("circle"), map: door("map"), week: () => {} });
   assert.equal(goTo({ screen: "nowhere" }), false);
   assert.equal(goBack(), false);
   // From the map to a politician, to somebody he knows, to a place.
@@ -59,6 +61,8 @@ test("Back goes where he pressed the name, as far back as he came, and what he o
   // Shut by himself, or another opened from the bar.
   leave("power"); assert.deepEqual([whereHeIs().now, whereHeIs().behind], [null, []]);
   goTo(maya); standAt(france); assert.deepEqual(whereHeIs().behind, []);
+  // A name to a screen that isn't on the window, and then one he opens himself.
+  leave("power"); goTo(maya); goTo({ screen: "week" }); leave("circle"); standAt(maya); assert.deepEqual(whereHeIs().behind, []);
   for (let n = 0; n < 60; n += 1) goTo({ screen: "circle", name: `P${n}` });
   assert.ok(whereHeIs().behind.length <= 20);
 });

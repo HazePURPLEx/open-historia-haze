@@ -4098,6 +4098,24 @@ const DATING_PROFILES_SCHEMA = {
   additionalProperties: false,
 };
 
+// Somebody new, when he asks for one on the People screen (runtime/foundPeople.js, gameplay.js findSomebodyNew).
+const NEW_PERSON_SCHEMA = {
+  type: "object",
+  description: "One person the player hasn't met, 18 or over.",
+  properties: {
+    name: { type: "string", description: "First name and surname." },
+    age: { type: "integer", description: "Their age: 18 or over." },
+    job: { type: "string", description: "What they do, in a few words." },
+    place: { type: "string", description: "The town they live in." },
+    known: { type: "string", description: "What anybody could have seen or heard of them, in one or two short sentences." },
+    meet: { type: "string", description: "One way he could come to meet them, in one short sentence." },
+    wants: { type: "string", description: "One plain thing they are after for themselves, in a few words. He isn't shown it until they have met." },
+    real: { type: "boolean", description: "Whether this is somebody who truly lived then." },
+  },
+  required: ["name", "age", "job", "place", "known", "meet", "wants", "real"],
+  additionalProperties: false,
+};
+
 // A text on his phone (runtime/phoneTexts.js, gameplay.js answerPhoneText and sendPhoneTextFirst): who writes it,
 // who they are to him, and what it says. An empty text: nobody writes (or the person leaves his text on read).
 const PHONE_TEXT_SCHEMA = {
@@ -4662,6 +4680,7 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   phoneText: PHONE_TEXT_SCHEMA,
   phoneGroup: PHONE_GROUP_SCHEMA,
   datingProfiles: DATING_PROFILES_SCHEMA,
+  newPerson: NEW_PERSON_SCHEMA,
   sceneBeat: SCENE_BEAT_SCHEMA,
   sceneEnd: SCENE_END_SCHEMA,
   projectPlan: PROJECT_PLAN_SCHEMA,
@@ -4988,6 +5007,7 @@ export const DATING_PROFILES_TOOL = makeTool(
   "Write the next people on the player's dating app.",
   DATING_PROFILES_SCHEMA,
 );
+export const NEW_PERSON_TOOL = makeTool("write_new_person", "Write one person the player hasn't met.", NEW_PERSON_SCHEMA);
 export const PHONE_TEXT_TOOL = makeTool(
   "submit_phone_text",
   "Submit the text message on the player's phone.",
@@ -5021,6 +5041,7 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   phoneText: PHONE_TEXT_TOOL,
   phoneGroup: PHONE_GROUP_TOOL,
   datingProfiles: DATING_PROFILES_TOOL,
+  newPerson: NEW_PERSON_TOOL,
   sceneBeat: SCENE_BEAT_TOOL,
   sceneEnd: SCENE_END_TOOL,
   projectPlan: PROJECT_PLAN_TOOL,

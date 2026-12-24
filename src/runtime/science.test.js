@@ -142,7 +142,7 @@ test("the panel's edits, the settings and the wiring", async () => {
   assert.match(read("../Game/AI/householdFiling.js"), /fileScienceReply\(/);
   assert.match(read("./gameState.js"), /science: normalizeScience\(nextWorld\.science\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"science",/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"character", "circle", "week", "science", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"character", "people", "week", "science", "notifications"/);
 });
 
 // "is there any way to change the tech research to reflect the nation's tech score?" (HazePURPLEx, 2026-12-07). The
@@ -366,7 +366,7 @@ test("the panel's switches read the box when it is clicked, never inside the sav
 
 test("the panels read a choice when it is made, not when the world's queue gets to it", async () => {
   const { readFileSync } = await import("node:fs");
-  for (const file of ["../Game/GameUI/science.jsx", "../Game/GameUI/household.jsx", "../Game/GameUI/character.jsx", "../Game/GameUI/laws.jsx"]) {
+  for (const file of ["../Game/GameUI/science.jsx", "../Game/GameUI/household.jsx", "../Game/GameUI/people/PeopleScreen.jsx", "../Game/GameUI/people/PersonPage.jsx", "../Game/GameUI/character.jsx", "../Game/GameUI/laws.jsx"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /write\(\([a-z]+\) => [^\n]*event\.target/, file);
   }

@@ -146,7 +146,7 @@ const Notes = ({ notes }) => {
 const readable = (line) => {
   const match = String(line).match(/^\[([A-Z]+)\]\s*(.*)$/);
   if (!match) return String(line);
-  const area = { HOUSEHOLD: "Household", CHARACTER: "Character", SCIENCE: "Science", SCHEDULE: "Schedule", CIRCLE: "Inner Circle", GOVERNMENT: "Government" }[match[1]] || match[1];
+  const area = { HOUSEHOLD: "Home and family", CHARACTER: "Character", SCIENCE: "Science", SCHEDULE: "Schedule", CIRCLE: "People", GOVERNMENT: "Government" }[match[1]] || match[1];
   return [area, ...match[2].split("|").map((part) => part.trim()).filter(Boolean)].join(" · ");
 };
 
@@ -312,7 +312,7 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
 
 // Every record the history keeps (runtime/recordChanges.js RECORD_SECTIONS): one without a label was shown as an empty
 // name, a stray " · ," after the round (HazePURPLEx, 2026-12-11).
-const SECTION_LABELS = { lifeThreads: "Storylines", votes: "Votes", countrySums: "Your country", regions: "The map", warOrders: "Your part in a war", hisUnits: "Your units", hisFormations: "Your formations", offices: "Who holds office", paths: "Standing orders", advisorOrders: "Advisor orders", household: "Household", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "Inner Circle", government: "Government", domesticPolitics: "Political life", domesticEligibility: "Political eligibility", laws: "Laws", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", sceneDrive: "Drive", phone: "Contact state" };
+const SECTION_LABELS = { lifeThreads: "Storylines", votes: "Votes", countrySums: "Your country", regions: "The map", warOrders: "Your part in a war", hisUnits: "Your units", hisFormations: "Your formations", offices: "Who holds office", paths: "Standing orders", advisorOrders: "Advisor orders", household: "Home and family", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "People", government: "Government", domesticPolitics: "Political life", domesticEligibility: "Political eligibility", laws: "Laws", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", sceneDrive: "Drive", phone: "Contact state" };
 
 // The history: newest first. `sections`: the records this panel keeps, shown first; "All" shows every one.
 export const RecordChangesList = ({ sections = [] }) => {

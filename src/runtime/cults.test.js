@@ -98,7 +98,7 @@ test("the tab's edits, and the history of changes", () => {
 
 test("wired in: the Household's Cults tab, a cult's channel files its members, a time skip is told the public ones", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-  assert.match(read("../Game/GameUI/household.jsx"), /\["cults", "Cults"\]/);
+  assert.match(read("../Game/GameUI/people/PeopleScreen.jsx"), /tab === "followers" \? <div><CultsTab /);
   assert.match(read("../Game/AI/householdFiling.js"), /cult: !advisor && ownCult \? ownCult\.name : ""/);
   assert.match(read("../Game/AI/gameplay.js"), /skipCultsBlock\(world\.household/);
 });

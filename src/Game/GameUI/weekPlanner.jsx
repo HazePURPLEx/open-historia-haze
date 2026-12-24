@@ -115,7 +115,7 @@ const Picker = ({ slot, suggestions, busy, onAdd, onClose }) => {
   );
 };
 
-const WeekPanel = ({ onClose }) => {
+export const WeekPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const records = useRuntimeState("world", selectRecords);
   const schedule = useMemo(() => normalizeSchedule(records.schedule), [records.schedule]);

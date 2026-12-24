@@ -3,7 +3,7 @@
 
 /* Power's look (docs/integration/one-look/plan.md): dark cards and gold, the menu down the side, and along the top on a phone. It stands on
    the Character screen's own frame (characterScreen.jsx, .ohc-screen), which says where on the page a window is. */
-.oh-win { --gold: #d6a54b; --ink: #f4f1ea; --soft: #bfc5cb; --line: rgba(244, 241, 234, .12); font-family: Figtree, system-ui, sans-serif !important; font-size: 1rem; }
+.oh-win { --gold: #d6a54b; --ink: #f4f1ea; --soft: #bfc5cb; --line: rgba(244, 241, 234, .12); --tap: 2.6rem; font-family: Figtree, system-ui, sans-serif !important; font-size: 1rem; }
 .oh-win .ohc-header { flex-wrap: wrap; padding-right: 4.2rem; position: relative; }
 .oh-win h2 { font-size: 1.5rem; font-weight: 800; margin: 0; }
 .oh-win .oh-win-close { align-items: center; background: rgba(244, 241, 234, .08); border: none; border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font-size: .95rem; height: 2.6rem; justify-content: center; position: absolute; right: .9rem; top: .8rem; width: 2.6rem; }
@@ -26,6 +26,8 @@
 .oh-win small { color: var(--soft); display: block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; margin-bottom: .45rem; text-transform: uppercase; }
 .oh-win h3 { color: var(--ink); font-size: 1.2rem; font-weight: 800; margin: 0; }
 .oh-win p { color: var(--soft); font-size: .92rem; line-height: 1.5; margin: .2rem 0 0; }
+.oh-win :is(input[type=checkbox], input[type=radio]) { accent-color: var(--gold); height: 1.1rem; width: 1.1rem; }
+.oh-win option { background: #171b20; }
 .oh-win .pol-line { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; margin: 0; padding: .34rem 0; }
 .oh-win .pol-line > span { flex: none; max-width: 60%; }
 .oh-win .pol-line > b { color: var(--ink); overflow-wrap: anywhere; text-align: right; }
@@ -46,10 +48,33 @@
 .oh-win form button, .oh-person-press button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 .88rem inherit; font-family: inherit; min-height: 2.6rem; padding: .35rem 1.05rem; }
 .oh-win form button:disabled { cursor: default; opacity: .45; }
 .oh-win-set { margin-top: .9rem; }
+/* Cards of people, and the page of one: who they are at the top, in a colour of their own (--party), and what he can press. */
+.oh-people-page { display: grid; gap: 1.4rem; }
+.oh-people { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.oh-win .oh-person { align-content: start; border-left: 4px solid var(--party); color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .15rem; text-align: left; }
+.oh-win .oh-person:hover { background: rgba(244, 241, 234, .07); }
+.oh-person-top { align-items: center; display: flex; gap: .75rem; margin-bottom: .35rem; }
+.oh-person-top b { font-size: 1.05rem; }
+.oh-person-said { color: var(--light); font-size: .92rem; font-weight: 600; margin-top: .3rem; }
+.oh-face { align-items: center; border: 2px solid; border-radius: 999px; display: flex; flex: none; font-size: .95rem; font-weight: 800; height: 2.75rem; justify-content: center; width: 2.75rem; }
+.oh-face[data-big] { border-width: 3px; font-size: 1.7rem; height: 5.4rem; width: 5.4rem; }
+.oh-person-page { display: grid; gap: .8rem; }
+.oh-win .oh-person-hero { align-items: center; background: color-mix(in srgb, var(--party) 11%, transparent); border-color: color-mix(in srgb, var(--party) 45%, transparent); display: flex; flex-wrap: wrap; gap: 1rem 1.3rem; }
+.oh-person-hero > div { flex: 1 1 15rem; }
+.oh-win .oh-person-hero h3 { font-size: 1.45rem; }
+.oh-win .oh-person-line { color: var(--light); font-size: 1.05rem; font-weight: 700; }
+.oh-person-press { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.oh-person-press button { border-color: var(--light, rgba(244, 241, 234, .3)); }
+.oh-person-press button[data-strong] { background: var(--light, var(--gold)); color: #14181c; }
+.oh-win .oh-person-want { color: var(--ink); font-size: 1.02rem; font-weight: 600; }
+.oh-person-lately { border-top: 1px solid var(--line); color: var(--soft); display: grid; gap: .8rem; grid-template-columns: 4rem 1fr; padding: .5rem 0; }
+.oh-person-lately:first-of-type { border-top: none; }
+.oh-person-lately time { color: var(--ink); font-weight: 600; }
+
 .oh-win :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 @media (max-width: 760px) {
-  .oh-win { gap: 0; }
+  .oh-win { gap: 0; --tap: 2.75rem; }
   .oh-win .ohc-header { gap: .4rem .7rem; padding: .6rem 4rem .7rem 1rem; }
   .oh-win .oh-win-close { height: 2.75rem; top: .55rem; width: 2.75rem; }
   .oh-win h2 { font-size: 1.35rem; line-height: 2.6rem; }

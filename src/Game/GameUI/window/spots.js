@@ -1,5 +1,6 @@
 /*! Open Historia — what a name leads to © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// One kind of link for a person, a company, a place, a law, a vote and an event (Link.jsx): { kind, id, name, country }. What it leads to is
+// One kind of link for each thing the records keep, a person, a company, a place, a law, a vote, an event and the rest (Link.jsx): { kind,
+// id, name, country }. What it leads to is
 // found by the records' own ids and names, as they are kept, and never by looking for a name in what is written. "null" where the game keeps
 // nothing of it: then a name is only a name. Pure.
 import { lawsOf } from "../../../runtime/laws.js";
@@ -16,7 +17,7 @@ const FINDS = {
   // Somebody he knows has a page of their own; somebody in power, where they are in power (`country`).
   person: (world, link, { date }) => {
     const known = theOne(world?.circle?.people, link) || theOne(world?.household?.people, link);
-    if (known) return { screen: "circle", name: clean(known.name) };
+    if (known) return { screen: "people", name: clean(known.name) };
     const inPower = clean(link.country) && theOne(castOf(clean(link.country), date), link);
     return inPower ? { screen: "power", place: clean(link.country), tab: "politicians", person: inPower.id } : null;
   },
@@ -35,6 +36,15 @@ const FINDS = {
   },
   law: (world, link) => (clean(link.country) && theOne(lawsOf(world?.laws || [], link.country), link) ? { screen: "power", place: clean(link.country), tab: "votes" } : null),
   vote: (world, link, { beats }) => { const vote = theOne(votesOf(world, beats), link); return vote?.country ? { screen: "power", place: vote.country, tab: "votes" } : null; },
+  // Somebody in power, as they are on Power, whoever he knows them as.
+  office: (world, link, { date }) => { const one = theOne(castOf(clean(link.country), date), link); return one ? { screen: "power", place: clean(link.country), tab: "politicians", person: one.id } : FINDS.place(world, { country: link.country }); },
+  // What one of his people leads to: a plan with them, a deal, one of his cults, a Mirror's own page, his children.
+  plan: (world, link) => (theOne(world?.schedule?.plans, link) ? { screen: "week" } : null),
+  deal: (world, link) => (theOne(world?.deals?.deals, link) ? { screen: "character", tab: "deals" } : null),
+  cult: (world, link) => (theOne(world?.household?.cults, link) ? { screen: "people", tab: "followers" } : null),
+  mirror: (world, link) => (list(world?.household?.mirrors).some((one) => one?.form && one.form === clean(link.id)) ? { screen: "character", tab: `hers-${clean(link.id)}` } : null),
+  enemy: (world, link) => (theOne(world?.character?.rivals, link) ? { screen: "character", tab: "ledger" } : null),
+  family: () => ({ screen: "people", tab: "home" }),
   // (An event is only ever named by its id: two can have one title.)
   event: (world, link) => (clean(link.id) ? { screen: "events", event: clean(link.id) } : null),
 };

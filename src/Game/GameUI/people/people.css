@@ -1,0 +1,51 @@
+/*! Open Historia — the People screen's own look. AGPL-3.0-or-later. */
+/* What is on its pages. The window, the cards of people and the page of one are every screen's: window/window.css. */
+.oh-people-screen { color-scheme: dark; }
+.oh-people-screen small { font-size: .88rem; letter-spacing: 0; text-transform: none; }
+.oh-people-screen .oh-person-top { margin-bottom: 0; }
+.oh-people-screen .oh-people { gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }
+.oh-people-screen .oh-people-page { gap: 1.1rem; }
+.oh-people-screen .oh-person { gap: .5rem; }
+.oh-people-screen .oh-person-top b { display: block; font-size: 1.06rem; font-weight: 700; line-height: 1.25; }
+.oh-people-screen .oh-person-top em { font-size: .9rem; line-height: 1.35; }
+.oh-person-wants { color: var(--soft); font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }
+.oh-person-wants b { color: var(--ink); font-weight: 500; }
+.oh-people-screen .oh-person-who { color: var(--ink); font-size: 1rem; }
+.oh-people-screen .oh-person-press button { border: 1px solid rgba(244, 241, 234, .3); min-height: var(--tap); }
+.oh-people-screen .oh-person-press button:hover:not(:disabled) { border-color: var(--gold); }
+.oh-people-screen .oh-person-press button[data-strong] { background: var(--gold); border-color: var(--gold); color: #14181c; }
+.oh-people-screen .oh-person-press button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+.oh-people-screen .oh-person-press button[data-danger] { border-color: rgba(242, 139, 130, .5); color: #f28b82; }
+.oh-people-screen .oh-person-press > span { align-self: center; color: var(--soft); font-size: .92rem; }
+.oh-people-screen .oh-person-want { font-size: 1.1rem; font-weight: 700; }
+.oh-people-screen .oh-person-page .pol-line { border-top: 1px solid var(--line); font-size: .98rem; padding: .5rem 0; }
+.oh-people-screen .oh-person-page small + .pol-line { border-top: none; }
+.oh-people-screen .oh-person-page .pol-line > :is(span, label) { color: var(--soft); flex: 0 1 44%; max-width: none; }
+.oh-people-screen .pol-line > b { flex: 1; }
+.oh-person-two, .oh-person-two > div { align-content: start; display: grid; gap: .8rem; }
+.oh-person-two { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oh-said { border-top: 1px solid var(--line); padding: .5rem 0; }
+.oh-people-screen small + .oh-said { border-top: none; padding-top: 0; }
+.oh-said > span { color: var(--soft); font-size: .92rem; }
+.oh-people-screen .oh-said p { color: var(--ink); font-size: .98rem; margin: .1rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.oh-people-screen .oh-person-warn, .oh-people-screen .oh-people-error { color: #fcd34d; }
+.oh-people-screen .oh-people-error { color: #f28b82; margin-bottom: .7rem; }
+.oh-people-screen .oh-person-lately { grid-template-columns: 6.2rem minmax(0, 1fr); }
+.oh-people-screen .oh-person-lately span { color: var(--ink); overflow-wrap: anywhere; }
+.oh-people-screen .oh-person-lately time { color: var(--soft); }
+.oh-fold > summary { color: var(--gold); cursor: pointer; font-size: .95rem; font-weight: 700; min-height: 1.6rem; }
+.oh-fold[open] > summary { margin-bottom: .8rem; }
+.oh-people-screen .oh-people-line { color: var(--ink); font-size: 1rem; margin: 0; }
+.oh-people-screen .oh-people-note { margin: 0 0 .6rem; }
+.oh-people-changes, .oh-people-changes * { font-size: .88rem !important; }
+.oh-people-find { display: grid; }
+.oh-people-find :is(input, select) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .22); border-radius: 10px; box-sizing: border-box; color: var(--ink); font: 500 1rem inherit; font-family: inherit; min-height: 2.9rem; padding: .5rem .9rem; width: 100%; }
+.oh-people-find input::placeholder { color: rgba(244, 241, 234, .55); }
+
+@media (max-width: 760px) {
+  .oh-person-two { display: flex; flex-direction: column; align-items: stretch; }
+  .oh-person-two > div { display: contents; }
+  .oh-people-screen .oh-person-hero { align-items: flex-start; }
+  .oh-people-screen .oh-person-lately { gap: .6rem; grid-template-columns: 5.4rem minmax(0, 1fr); }
+  .oh-people-screen .ohc-main { overflow-x: hidden; }
+}

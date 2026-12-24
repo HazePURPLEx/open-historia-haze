@@ -6,11 +6,8 @@ const labels = { family:"Family evenings", hobby:"Hobby afternoons", rest:"Morni
 
 export function HomeLife({ household, schedule, character, circle, styles, busy, send }) {
   const { field,card,pill } = styles;
-  const home = character?.possessions?.find(i => i.home);
   const items = character?.possessions?.filter(i => !i.heldBy && !i.home) || [];
   return <fieldset disabled={busy} style={{...stack,padding:0,border:0}}>
-    <legend>Home and family</legend>
-    <p>{home?.name || schedule?.settings?.home || "Home"} {home?.residents && " · " + home.residents}</p>
     <div>Reserve time from tomorrow. Existing plans stay in your planner and take priority.</div>
     {Object.entries(labels).map(([kind,title]) => {
       const entry = homeRoutine(schedule,kind);
@@ -32,8 +29,8 @@ export function HomeLife({ household, schedule, character, circle, styles, busy,
             <option value="">No equipment needed</option>
             {items.map(i => <option key={i.id} value={i.id}>{i.name} · {i.location || "Available"}</option>)}
           </select></label>}
-          <button style={pill(true)}>Reserve time</button>
-          {entry?.active && <button type="button" style={pill(false)} onClick={() => send({type:"pause",kind})}>Pause routine</button>}
+          <button style={{...pill(true),justifySelf:"start"}}>Reserve time</button>
+          {entry?.active && <button type="button" style={{...pill(false),justifySelf:"start"}} onClick={() => send({type:"pause",kind})}>Pause routine</button>}
         </form>
       </details>;
     })}
@@ -46,7 +43,7 @@ export function HomeLife({ household, schedule, character, circle, styles, busy,
         <strong>{p.name || p.mother} · {p.due || p.born}</strong>
         {p.raisedBy && <div>Raised by {p.raisedBy}</div>}
         <div>Preparation · {care?.prepared || 0} / Family evenings · {care?.visits || 0}</div>
-        <button style={pill(!care?.active)} onClick={() => send({...ref,type:"care",active:!care?.active})}>
+        <button style={{...pill(!care?.active),justifySelf:"start"}} onClick={() => send({...ref,type:"care",active:!care?.active})}>
           {care?.active ? "Pause care" : "Include agreed care"}
         </button>
         {(p.secret || p.kind === "secret") && <details>

@@ -131,7 +131,7 @@ test("the Advisor, the time skip, the dock and the save carry the sheet", async 
   assert.match(read("../Game/AI/householdFiling.js"), /fileCharacterReply\(world, filed\.reply, \{ player, date \}\)/);
   assert.match(read("./gameState.js"), /character: normalizeCharacter\(nextWorld\.character\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"character",/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"household", "character", "circle", "week", "science", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"character", "people", "week", "science", "notifications"/);
 });
 
 test("a body or a condition is read however the Advisor writes it", () => {
@@ -282,7 +282,7 @@ test("a black card recorded by the Advisor, a keeper or the panel comes off the 
   const { readFileSync } = await import("node:fs");
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
   assert.match(filing, /withCardsHandedOut\(after\.character, handed, \{ already: advisor \? cardsTakenIn\(filed\.reply, world\?\.character\) : 0 \}\)/);
-  const panel = readFileSync(new URL("../Game/GameUI/household.jsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../Game/GameUI/people/usePeople.js", import.meta.url), "utf8");
   assert.match(panel, /withCardsHandedOut\(world\?\.character, cardsHandedOut\(before, household\)\)/);
 });
 

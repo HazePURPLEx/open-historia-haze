@@ -189,7 +189,7 @@ export const ScheduleTab = ({ game, locked }) => {
     <>
       <NativeReminders />
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the household's arrangements (Household panel).</div>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the ones agreed on the log in People.</div>
 
       {heading("This week")}
       {week.length === 0 && <div style={soft}>No date yet.</div>}

@@ -328,6 +328,8 @@ export const answerPhoneGift = async (...args) => (await gameplay()).answerPhone
 export const speakOnPhone = async (...args) => (await gameplay()).speakOnPhone(...args);
 export const answerPhoneGroup = async (...args) => (await gameplay()).answerPhoneGroup(...args);
 export const findDates = async (...args) => (await gameplay()).findDates(...args);
+// Somebody he has not met, one request a press (People, gameplay.js findSomebodyNew).
+export const findSomebodyNew = async (...args) => (await gameplay()).findSomebodyNew(...args);
 export const sendPhoneTextFirst = async (...args) => (await gameplay()).sendPhoneTextFirst(...args);
 // The Projects tab's "Plan it": one request for a project's plan (gameplay.js planProject).
 // It writes nothing: the player starts the plan, through the board's own door,

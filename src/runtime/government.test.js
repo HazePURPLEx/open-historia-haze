@@ -104,7 +104,7 @@ test("wired in", () => {
   assert.match(gameplay, /settleGovernment\(worldWithImpacts, \{[^}]*polity: normalizeString\(baseGame\?\.country\), player: leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
   assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event, \{ polity: normalizeString\(baseGame\?\.country\), player: leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
   assert.match(gameplay, /institutions: institutionsAtWork\(bundle\?\.world\?\.government\)/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "power", "household"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "power", "character"/);
   assert.match(read("../multiplayer/host/projection.js"), /"government",/);
 });
 

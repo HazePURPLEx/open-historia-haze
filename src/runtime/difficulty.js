@@ -354,6 +354,7 @@ export const difficultyPriorityBlock = (value) => {
 //                                what then becomes of it is the projects engine's
 //   warRoom                      the player's own generals speaking: they advise and take
 //                                orders, and what comes of an order is the front engine's
+//   newPerson                    names one person he hasn't met; how it goes with them is the story's
 //   pregameHistory               the history before the game starts, with no player in it
 //   politicalWorldGeneration     a scenario's political world, made in the Workshop
 //   politicalWorldVerification   and its check
@@ -375,6 +376,7 @@ export const TASKS_WITHOUT_DIFFICULTY = Object.freeze(new Set([
   "scenarioPromptWriting",
   "campaignChronicle",
   "projectFinanceReview",
+  "newPerson",
 ]));
 
 // A call that does not say which task it is (a connection test) gets nothing.

@@ -1,11 +1,10 @@
 /*! Open Historia — opening a panel on one person © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Someone has one page, in the Inner Circle (circle.jsx). Anything else that names them opens it there, and the page
-// opens what is kept elsewhere: their texts on his phone, a plan with them in the Week Planner, her own records in the
-// Household. Each request waits until the panel takes it, as the phone's do (phoneOpen.js), so the press that first
-// mounts the panel is not lost.
+// Someone has one page, on the People screen (people/PeopleScreen.jsx). Anything else that names them opens it there, and the page opens
+// what is kept elsewhere: their texts on his phone, a plan with them in the Week Planner. Each request waits until the panel takes it, as
+// the phone's do (phoneOpen.js), so the press that first mounts the panel is not lost.
 
-const waiting = { circle: null, household: null, week: null };
-const listeners = { circle: new Set(), household: new Set(), week: new Set() };
+const waiting = { people: null, week: null };
+const listeners = { people: new Set(), week: new Set() };
 
 const ask = (panel, request) => {
   waiting[panel] = request;
@@ -31,14 +30,14 @@ export const followPersonRequests = (panel, open) => {
   return onPersonRequest(panel, take);
 };
 
-// Their page in the Inner Circle.
-export const openPersonPage = (name) => { if (clean(name)) ask("circle", { name: clean(name) }); };
-// Her private records in the Household (nights, children).
-export const openHouseholdOn = (name) => { if (clean(name)) ask("household", { name: clean(name) }); };
+// The People screen: one of its pages (people/model.js TABS), or somebody's own, by their name or, of one he hasn't met, by `who`
+// (people/strangers.js).
+export const openPeople = ({ tab = "", name = "", who = "" } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who) });
+export const openPersonPage = (name) => { if (clean(name)) openPeople({ name }); };
 // The Week Planner, waiting for him to pick when he sees them: { what, kind, with }.
 export const openPlanWith = (plan) => { if (clean(plan?.with)) ask("week", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
 // Their conversation on his phone (phone.jsx listens, and opens the phone on it), with what is already written for him
-// to send, and the Advisor's draft it came from.
+// to send, and the Advisor's draft it came from. `call`: ringing them instead.
 export const openTextsWith = (person) => {
-  if (clean(person?.name)) window.dispatchEvent(new CustomEvent("oh:text-person", { detail: { author: clean(person.name), role: clean(person.role), draft: String(person.draft ?? ""), fromDraft: clean(person.fromDraft) } }));
+  if (clean(person?.name)) window.dispatchEvent(new CustomEvent("oh:text-person", { detail: { author: clean(person.name), role: clean(person.role), draft: String(person.draft ?? ""), fromDraft: clean(person.fromDraft), ...(person.call ? { call: true } : {}) } }));
 };
