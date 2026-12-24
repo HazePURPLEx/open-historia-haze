@@ -1,5 +1,5 @@
 // What the page talks to: one pose being worked on, and everything that can be done to it; and playing. See move.js.
-import { createAround } from "./around.js";
+import { createAround } from "./around.js"; import { fill as pressAll } from "./press.js";
 import { DEG, RAD, add, addMul, clamp, cross, dist, dot, len, mul, norm, put, soft, spin, sub, v3 } from "./math.js";
 import { ARM, BONES, CL, CS, CT, ELB, FDIR, FX, FY, FZ, HX, HY, HZ, KNEE, LEAN, LEG, LIFT, N, NK, NN, NT, ROLL, SIZE, TILT, TRUNK, X, YAW, Z, BEND, PALM, WSIDE } from "./rig.js";
 import { Pair, kindOf } from "./pair.js";
