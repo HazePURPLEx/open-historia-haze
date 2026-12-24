@@ -8,7 +8,7 @@
 // Nothing is drawn while the page is hidden, the element can't be seen, or nothing moves. `still`: for Reduce motion, the first picture of a move.
 import { createMover, blankAnimation, mendAnimation } from "./move/move.js";
 import { createExtras, mendAll } from "./parts/parts.js";
-import { loadPeople } from "./people/people.js";
+import { DEFAULT_LOOK, loadPeople } from "./people/people.js";
 import { createStage } from "./stage/stage.js";
 
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
@@ -35,7 +35,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
     dispose, stage,
     async show({ place = "living", furniture = null, people: who = {} } = {}) {
       stage.setPlace(place); stage.furniture(Array.isArray(furniture) && furniture.length ? furniture : null);
-      await Promise.all(["him", "her"].map(async (w) => { const one = who[w] || {}; if (one.shape) people[w].setShape(one.shape); if (one.look) await people[w].setLook(one.look); extras[w].set(mendAll(one.look?.extras)); })); if (gone) return; if (!doing) { mover.pose(blankAnimation().poses[0]); loose(0); } if (framed !== place) { framed = place; frame(true); } wake();
+      await Promise.all(["him", "her"].map(async (w) => { const one = who[w] || {}; if (one.shape) people[w].setShape(one.shape); await people[w].setLook(one.look && Object.keys(one.look).length ? one.look : DEFAULT_LOOK[w]); extras[w].set(mendAll(one.look?.extras)); })); if (gone) return; if (!doing) { mover.pose(blankAnimation().poses[0]); loose(0); } if (framed !== place) { framed = place; frame(true); } wake();
     },
     async play(move, { seconds = .9 } = {}) {
       const next = mendAnimation(move); if (move?.people || move?.place) await api.show({ place: next.place || move.place, furniture: move.furniture, people: move.people }); if (gone) return; api.away(false);
