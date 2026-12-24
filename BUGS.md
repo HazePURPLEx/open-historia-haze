@@ -704,13 +704,19 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What it should do:** Leave it out, and say so.
 
 ### B-80 · P2 · Real history can come back after he has stopped it
-- **State:** open.
+- **State:** fixed on `try/editor` (`3833f560`), 24 Dec. Not checked by anyone else yet.
 - **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** What the AI leaves out, the game writes in as it really was.
-- **What it should do:** Let the answer say by its id that it didn't happen here. Waits for his yes: section 3 of the board.
+- **What it should do:** Let the answer say by its id that it didn't happen here.
 
 ### B-81 · P2 · Leaders and elections abroad wait for the AI for ever
 - **State:** open.
 - **Found by:** Claude C and C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** Left alone, Renzi, Rajoy and Davutoğlu lead in 2021, and 22 elections are overdue by June 2019, Taiwan's of January 2016 among them.
 - **What it should do:** Change on the real day by themselves where he has changed nothing. Waits for his yes: section 3 of the board.
+
+### B-82 · P1 · The world's public history was given his private talks and Actions
+- **State:** fixed on `try/editor` (`35ad239c`), 24 Dec. Not checked by anyone else yet.
+- **Found by:** Claude C, 24 Dec, reading the history job.
+- **What happens:** Everyone in the world reads the history. The AI was told to keep his private life out of it only when a skip carried that job. Asked on its own after a skip, as in his game, it got his closed chats and Actions without that rule. No leak was seen; his save wasn't looked at.
+- **What it should do:** Always be told. What is private has a paragraph of its own.
