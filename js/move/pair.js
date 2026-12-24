@@ -10,7 +10,7 @@ import { frameOf } from "./pose.js";
 const M = TRUNK * 2, H = new Float64Array(M * M), G = new Float64Array(M), J = new Float64Array(M), DX = new Float64Array(M), E0 = new Float64Array(64 * 4);
 const t1 = v3(), t2 = v3(), t3 = v3(), t4 = v3(), t5 = v3(), t6 = v3(), t7 = v3(), t8 = v3(), pa = v3(), pb = v3(), na = v3(), out2 = [0, 0], q1 = q4(), q2 = q4();
 // How readily each part gives: metres and radians.
-const GIVE = new Float64Array(TRUNK); [[HX, .1], [HY, .03], [HZ, .1], [YAW, 7 * RAD], [LEAN, 8 * RAD], [ROLL, 2 * RAD], [TILT, 5 * RAD], [CT, 10 * RAD], [CL, 12 * RAD], [CS, 9 * RAD], [NT, 20 * RAD], [NN, 15 * RAD], [NK, 13 * RAD]].forEach(([i, v]) => { GIVE[i] = v; });
+const GIVE = new Float64Array(TRUNK); [[HX, .1], [HY, .034], [HZ, .1], [YAW, 7 * RAD], [LEAN, 5.5 * RAD], [ROLL, 2 * RAD], [TILT, 5 * RAD], [CT, 10 * RAD], [CL, 14 * RAD], [CS, 9 * RAD], [NT, 20 * RAD], [NN, 18 * RAD], [NK, 13 * RAD]].forEach(([i, v]) => { GIVE[i] = v; });
 // As far as a back and a neck go: [part, least, most] in degrees.
 const LIMITS = [[CT, -48, 48], [CL, -34, 66], [CS, -34, 34], [NT, -76, 76], [NN, -48, 46], [NK, -38, 38]];
 const kinds = { kiss: 1, kisscheek: 2, kissbrow: 3, kisshand: 4, brows: 5, cheeks: 6, headshoulder: 7, headchest: 8, chests: 9, side: 10, leanback: 11, legs: 12, lap: 13, hold: 20 };
@@ -20,7 +20,7 @@ export class Pair {
   constructor() {
     this.b = [new Body("him"), new Body("her")]; this.ground = () => 0; this.base = [new Float64Array(SIZE), new Float64Array(SIZE)];
     this.look = [{ eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }, { eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }]; this.camera = v3(0, 1.5, 4); this.eyes = [[0, 0], [0, 0]];
-    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
+    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
   }
 
   // ── one line of the sum: how a place on a body moves when each part of it gives ──
@@ -37,7 +37,7 @@ export class Pair {
   row(r, w) { const W = w * w; for (let i = 0; i < M; i += 1) { const ji = J[i]; if (ji === 0) continue; const k = W * ji; G[i] += k * r; const at = i * M; for (let j = i; j < M; j += 1) H[at + j] += k * J[j]; } }
   // Three lines at once: place `p` of `a` against place `q` of `b` (b < 0: a fixed place), wanted `e` apart. `w` metres⁻¹, for each way.
   meet(id, a, p, ca, ma, b, q, cb, mb, want, w, part) {
-    for (let i = 0; i < 3; i += 1) { const n = i === 0 ? X : i === 1 ? Y : Z, e = p[i] - q[i] - want[i], at = id * 4 + i; if (this.first) E0[at] = e; const r = e - E0[at] * (1 - part); J.fill(0); this.place(a, p, ca, ma, n, 1); if (b >= 0) this.place(b, q, cb, mb, n, -1); this.row(r, (typeof w === "number" ? w : w[i]) * soft(part / .12)); }
+    for (let i = 0; i < 3; i += 1) { const n = i === 0 ? X : i === 1 ? Y : Z, e = p[i] - q[i] - want[i], at = id * 4 + i; if (this.first) E0[at] = e; const r = e - E0[at] * (1 - part); J.fill(0); this.place(a, p, ca, ma, n, 1); if (b >= 0) this.place(b, q, cb, mb, n, -1); this.row(r, (typeof w === "number" ? w : w[i]) * grip(part)); }
   }
 
   // `x`: what is asked of each (kept as it is); the answer is in body[0].x and body[1].x.
@@ -51,6 +51,8 @@ export class Pair {
       else if (k === 6) { for (let b = 0; b < 2; b += 1) { goal[b][NK] -= 5 * RAD * l.side * w; goal[b][NT] += 8 * RAD * l.side * w; } heads = Math.max(heads, w); } else if (k === 7 || k === 8) { sub(t2, Q.P[5], P.P[5]); unspin(t2, P.Q[5], t2); const s = clamp(t2[0] / .16, -1, 1); if (k === 7) { goal[me][NK] -= s * 24 * RAD * w; goal[me][CS] -= s * 6 * RAD * w; goal[me][NN] += 8 * RAD * w; } else { goal[me][NT] += (l.side || 1) * -52 * RAD * w * soft(1.2 - Math.abs(t2[0]) / .3); goal[me][NN] += 6 * RAD * w; } heads = Math.max(heads, w); goal[you][NK] += s * 5 * RAD * w; }
     }
     this.kissing = kiss; this.heads = heads; this.first = true;
+    // Playing, how much each gives is known beforehand, smoothly over time: only the last little bit is worked out here.
+    const known = this.track && !this.track.look ? this.track.trunk : null; this.known = Boolean(known); if (known) { for (let i = 0; i < links.length; i += 1) if (links[i].w > 0 && links[i].w < 1) this.link(i, links[i]); this.first = false; for (let b = 0; b < 2; b += 1) { const x = this.b[b].x; for (let i = 0; i < TRUNK; i += 1) { goal[b][i] += known[b][i]; x[i] = goal[b][i]; give[b][i] *= .3; } this.b[b].trunk(); } }
     for (let n = 0; n < this.iterations; n += 1) {
       H.fill(0); G.fill(0);
       for (let b = 0; b < 2; b += 1) { const x = this.b[b].x, o = b * TRUNK; for (let i = 0; i < TRUNK; i += 1) { const w = 1 / give[b][i], W = w * w; H[(o + i) * (M + 1)] += W; G[o + i] += W * (x[i] - goal[b][i]); }
@@ -84,18 +86,18 @@ export class Pair {
     if (k === 3) { put(pb, Q.brow); mul(t6, Q.front, .003); this.meet(id, me, P.lips, 1, 1, you, pb, 1, 1, t6, 1 / .003, w); for (let i = 0; i < 3; i += 1) { const n = i === 0 ? X : i === 1 ? Y : Z; J.fill(0); this.way(me, P.front, 1, 1, n, 1); this.way(you, Q.front, 1, 1, n, 1); this.row(P.front[i] + Q.front[i], w / .5); } return; }
     if (k === 4) { this.handSpot(l, pb); set(t6, 0, .03, 0); add(pb, pb, t6); set(t6, 0, 0, 0); this.meet(id, me, P.lips, 1, 1, -1, pb, 0, 0, t6, 1 / .03, w); return; }
     if (k === 5) { sub(t4, Q.front, P.front); norm(t4, t4); mul(t6, t4, .002); this.meet(id, me, P.brow, 1, 1, you, Q.brow, 1, 1, t6, 1 / .002, w); sub(t5, Q.eye, P.eye); for (let i = 0; i < 3; i += 1) { const n = i === 0 ? X : i === 1 ? Y : Z; J.fill(0); this.way(me, P.up, 1, 1, n, 1); this.way(you, Q.up, 1, 1, n, -1); this.row(P.up[i] - Q.up[i] - (P.front[i] - Q.front[i]) * .3, w / .5); } return; }
-    if (k === 7 || k === 8) { const s = l.side || 1; headRest(Q, l.key, s, P.sh[0][0] === undefined ? P.H : P.P[5], .086, pb); put(pa, P.solids[5].c); set(t6, 0, 0, 0); this.meet(id, me, pa, 1, 1, you, pb, 1, 0, t6, 1 / .005, w); return; }
-    if (k === 9 || k === 11) { const c = P.solids[2], d = Q.solids[2]; spin(t4, Q.Q[5], Z); t4[1] = 0; norm(t4, t4); set(t5, t4[2], 0, -t4[0]); const D = c.b + d.b, s = k === 9 ? 1 : 1, e = dot(sub(t6, c.c, d.c), t4) - D * .97 * s, lat = dot(t6, t5), at = id * 4; if (this.first) { E0[at] = e; E0[at + 1] = lat; } const r = soft(w / .12); J.fill(0); this.place(me, c.c, SHARE[3], 0, t4, 1); this.place(you, d.c, SHARE[3], 0, t4, -1); this.row(e - E0[at] * (1 - w), r / .006); J.fill(0); this.place(me, c.c, SHARE[3], 0, t5, 1); this.place(you, d.c, SHARE[3], 0, t5, -1); this.row(lat - E0[at + 1] * (1 - w), r / .06);
+    if (k === 7 || k === 8) { const s = l.side || 1; headRest(Q, l.key, s, P.sh[0][0] === undefined ? P.H : P.P[5], .086, pb); put(pa, P.solids[5].c); set(t6, 0, 0, 0); const stand = soft((P.H[1] - Math.min(P.ankle[0][1], P.ankle[1][1]) - P.stand * .6) / (P.stand * .25)); this.soften ||= [0, 0, 0]; this.soften[0] = this.soften[2] = 1 / .006; this.soften[1] = 1 / mix(.006, .06, stand); this.meet(id, me, pa, 1, 1, you, pb, 1, 0, t6, this.soften, w); return; }
+    if (k === 9 || k === 11) { const c = P.solids[2], d = Q.solids[2]; spin(t4, Q.Q[5], Z); t4[1] = 0; norm(t4, t4); set(t5, t4[2], 0, -t4[0]); const D = c.b + d.b, s = k === 9 ? 1 : 1, e = dot(sub(t6, c.c, d.c), t4) - D * .97 * s, lat = dot(t6, t5), at = id * 4; if (this.first) { E0[at] = e; E0[at + 1] = lat; } const r = grip(w); J.fill(0); this.place(me, c.c, SHARE[3], 0, t4, 1); this.place(you, d.c, SHARE[3], 0, t4, -1); this.row(e - E0[at] * (1 - w), r / .006); J.fill(0); this.place(me, c.c, SHARE[3], 0, t5, 1); this.place(you, d.c, SHARE[3], 0, t5, -1); this.row(lat - E0[at + 1] * (1 - w), r / .06);
       spin(t6, P.Q[5], Z); const f = k === 9 ? 1 : -1; for (let i = 0; i < 3; i += 2) { const n = i === 0 ? X : Z; J.fill(0); spin(t7, P.Q[5], Z); spin(t8, Q.Q[5], Z); this.way(me, t7, 1, 0, n, 1); this.way(you, t8, 1, 0, n, f); this.row((t7[i] + f * t8[i]) * w, r / .35); } return; }
-    if (k === 10) { const s = l.side || 1, c = P.solids[3], d = Q.solids[3]; spin(t4, Q.Q[5], X); t4[1] = 0; norm(t4, t4); set(t5, -t4[2], 0, t4[0]); const D = (P.a[0].base[0] + Q.a[0].base[0] + P.solids[6].a + Q.solids[6].a) * .97, e = dot(sub(t6, c.c, d.c), t4) - s * D, f = dot(t6, t5), at = id * 4; if (this.first) { E0[at] = e; E0[at + 1] = f; } const r = soft(w / .12); J.fill(0); this.place(me, c.c, 1, 0, t4, 1); this.place(you, d.c, 1, 0, t4, -1); this.row(e - E0[at] * (1 - w), r / .006); J.fill(0); this.place(me, c.c, 1, 0, t5, 1); this.place(you, d.c, 1, 0, t5, -1); this.row(f - E0[at + 1] * (1 - w), r / .05); return; }
-    if (k === 12) { spin(t4, Q.Q[0], X); t4[1] = 0; norm(t4, t4); const e = dot(sub(t6, P.H, Q.H), t4) - (P.l[0].wide + Q.l[0].wide) * .42 * (l.side || -1), at = id * 4; if (this.first) E0[at] = e; J.fill(0); this.place(me, P.H, 0, 0, t4, 1); this.place(you, Q.H, 0, 0, t4, -1); this.row(e - E0[at] * (1 - w), soft(w / .12) / .02); return; }
+    if (k === 10) { const s = l.side || 1, c = P.solids[3], d = Q.solids[3]; spin(t4, Q.Q[5], X); t4[1] = 0; norm(t4, t4); set(t5, -t4[2], 0, t4[0]); const D = (P.a[0].base[0] + Q.a[0].base[0] + P.solids[6].a + Q.solids[6].a) * .97, e = dot(sub(t6, c.c, d.c), t4) - s * D, f = dot(t6, t5), at = id * 4; if (this.first) { E0[at] = e; E0[at + 1] = f; } const r = grip(w); J.fill(0); this.place(me, c.c, 1, 0, t4, 1); this.place(you, d.c, 1, 0, t4, -1); this.row(e - E0[at] * (1 - w), r / .006); J.fill(0); this.place(me, c.c, 1, 0, t5, 1); this.place(you, d.c, 1, 0, t5, -1); this.row(f - E0[at + 1] * (1 - w), r / .05); return; }
+    if (k === 12) { spin(t4, Q.Q[0], X); t4[1] = 0; norm(t4, t4); const e = dot(sub(t6, P.H, Q.H), t4) - (P.l[0].wide + Q.l[0].wide) * .42 * (l.side || -1), at = id * 4; if (this.first) E0[at] = e; J.fill(0); this.place(me, P.H, 0, 0, t4, 1); this.place(you, Q.H, 0, 0, t4, -1); this.row(e - E0[at] * (1 - w), grip(w) / .02); return; }
     if (k === 13) { lerp(pb, Q.hipJ[0], Q.hipJ[1], .5); lerp(t4, Q.kneeWas[0], Q.kneeWas[1], .5); lerp(pb, pb, t4, .4); pb[1] += Q.radius[N["upperleg02.L"]] * .95 + P.sit * .96; set(t6, 0, 0, 0); this.meet(id, me, P.H, 0, 0, you, pb, 0, 0, t6, 1 / .006, w); return; }
     // Hands: only when the arm can't get there does the body come along.
     if (k === 21) { const S = SPOTS[l.key]; if (!S || l.own) return; const from = P.sh[l.k]; S.at(Q, l.side, l.u, l.v, from, pb, na); const share = l.key === "knee" ? 0 : l.key === "waist" || l.key === "small" ? SHARE[1] : 1, neck = /cheek|chin|hair|neck/.test(l.key) ? 1 : 0; this.reach(id, me, from, P.a[l.k], you, pb, share, neck, w, 1); }
     else if (k === 20) { this.meeting(l, pb); const t = l.other; this.reach(id, me, P.sh[l.k], P.a[l.k], -1, pb, 0, 0, w, .5); this.reach(id, you, Q.sh[t], Q.a[t], -1, pb, 0, 0, w, .5); }
   }
   // The shoulder may be no further than the arm is long.
-  reach(id, me, from, arm, you, p, share, neck, w, k) { sub(t4, from, p); const d = len(t4) || 1e-6; mul(t4, t4, 1 / d); const over = d - (you < 0 ? arm.len * 1.03 : arm.len * .955 + arm.handLong * .55), r = hinge(over, .02); if (r <= 0) return; J.fill(0); this.place(me, from, 1, 0, t4, 1); if (you >= 0) this.place(you, p, share, neck, t4, -1); this.row(r * k, w / .008); }
+  reach(id, me, from, arm, you, p, share, neck, w, k) { sub(t4, from, p); const d = len(t4) || 1e-6; mul(t4, t4, 1 / d); const over = d - (you < 0 ? arm.len * 1.03 : arm.len * .955 + arm.handLong * .55), r = hinge(over, .02); if (r <= 0) return; J.fill(0); this.place(me, from, 1, 0, t4, 1); if (you >= 0) this.place(you, p, share, neck, t4, -1); this.row(r * k, grip(w) / .008); }
   tug(p) { const B = this.b[p.b]; if (p.kind === "arm") { sub(t4, B.sh[p.k], p.to); const d = len(t4) || 1e-6; mul(t4, t4, 1 / d); const r = hinge(d - B.a[p.k].len * .97, .02); if (r <= 0) return; J.fill(0); this.place(p.b, B.sh[p.k], 1, 0, t4, 1); this.row(r, 1 / .006); return; }
     if (p.kind === "steady") { // weight over the feet
       const x = B.x; mul(t4, B.H, .5); addMul(t4, t4, B.P[5], .35); addMul(t4, t4, B.P[9], .15); for (const i of [0, 2]) { const n = i ? Z : X; J.fill(0); this.place(p.b, B.H, 0, 0, n, .5); this.place(p.b, B.P[5], .8, 0, n, .35); this.place(p.b, B.P[9], 1, .3, n, .15); this.row(t4[i] - p.to[i], p.w); } void x; return; }
@@ -104,7 +106,7 @@ export class Pair {
   // Bodies push each other away where one would be inside the other: the least that gets them out, a little softly, as cloth and flesh give.
   bodies() {
     const [A, B] = this.b, skip = this.heads; for (let i = 0; i < 8; i += 1) { const a = A.solids[i]; for (let j = 0; j < 8; j += 1) { const b = B.solids[j]; sub(t2, a.c, b.c); const d2 = dot(t2, t2), most = Math.max(a.a, a.b, a.v) + Math.max(b.a, b.b, b.v); if (d2 > most * most) continue; const d = Math.sqrt(d2) || 1e-4; mul(t2, t2, 1 / d); let need = radius(A, a, t2) + radius(B, b, t2); if ((i >= 4 && i < 6) && (j >= 4 && j < 6)) need *= mix(.97, .86, skip); else if (i >= 4 || j >= 4) need *= mix(.97, .86, skip); else need *= .955; const p = need - d, r = hinge(p, .008); if (r <= 0) continue;
-      const s = hingeSlope(p, .008); J.fill(0); this.place(0, a.c, a.share, a.neck, t2, -s); this.place(1, b.c, b.share, b.neck, t2, s); this.row(r, 1 / .007); } }
+      const s = hingeSlope(p, .008); J.fill(0); this.place(0, a.c, a.share, a.neck, t2, -s); this.place(1, b.c, b.share, b.neck, t2, s); this.row(r, this.known ? 1 / .03 : 1 / .007); } }
   }
 
   // ── hands ──
@@ -128,10 +130,11 @@ export class Pair {
       if (pass || late) B.first2 = true;
       for (const l of list) { const w = l.w, kind = kindOf(l.key), S = SPOTS[l.key] || PALM; if (kind === 20) this.clasp(l, b, k, t8, q2); else if (kind === 21) { const T = l.own ? B : this.b[1 - b]; S.at(T, l.side, l.u, l.v, B.sh[k], pb, na); this.lay(b, k, pb, na, S, l, t8, q2); } else if (kind === 4) { put(pb, this.b[l.who].lips); addMul(pb, pb, this.b[l.who].front, .012); mul(na, this.b[l.who].front, 1); addMul(pb, pb, na, .02); this.lay(b, k, pb, na, PALM, l, t8, q2); } else if (l.key === "rest") { B.handGoal(pb, k); pb[1] = this.ground(pb[0], pb[2]); this.lay(b, k, pb, Y, PALM, l, t8, q2); } else { onTrunk(B, 2.2 + l.u, l.v * .5, pb, na); addMul(pb, pb, na, .13); spin(t7, B.Q[5], X); mul(na, t7, -B.a[k].out); addMul(pb, pb, na, -.008); this.lay(b, k, pb, na, PALM, l, t8, q2); }
         addMul(to, to, t8, w); if (first) { qput(q, q2); first = false; } else between(q, q, q2, w / (sum + w)); sum += w; }
-      if (sum > 1) mul(to, to, 1 / sum); else if (sum < 1) { if (this.free[b][k]) put(t8, this.free[b][k]); else B.handGoal(t8, k); addMul(to, to, t8, 1 - sum); } this.holds[b][k] = Math.min(1, sum); B.arm(k, to, q, Math.min(1, sum) * .96, this.swung[b][k]); B.first2 = true;
+      if (sum > 1) mul(to, to, 1 / sum); else if (sum < 1) { if (this.free[b][k]) put(t8, this.free[b][k]); else { B.handGoal(t8, k); this.clearOf(b, k, t8); } addMul(to, to, t8, 1 - sum); } this.holds[b][k] = Math.min(1, sum); B.arm(k, to, q, Math.min(1, sum) * .96, this.swung[b][k]); B.first2 = true;
     }
-    for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) this.elbows(b, k);
+    for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.track) { if (!this.track.look) this.bendTo(b, k, this.track.arm[b][k]); } else this.elbows(b, k);
   }
+  bendTo(b, k, o) { const h = this.holds[b][k]; this.b[b].arm(k, this.wrists[b][k], h > 0 ? this.turns[b][k] : null, h * .96, o); }
   // Two hands that hold: palms to each other, `b`'s side of it.
   clasp(l, b, k, to, q) {
     const P = this.b[l.who], Q = this.b[1 - l.who], me = l.who === b, B = this.b[b], O = this.b[1 - b]; this.meeting(l, pb); sub(t2, Q.sh[l.other], P.sh[l.k]); t2[1] = 0; const d = len(t2) || 1e-5; mul(t2, t2, 1 / d); // from the doer to the other
@@ -157,8 +160,8 @@ export class Pair {
   // ── legs ──
   // Thighs, shins and feet of the two go past each other: knees swing, and while a pose is being made the feet make room as well.
   legs() {
-    const push = this.push ||= [0, 1, 2, 3].map(() => ({ k: v3(), f: v3() })), seg = this.seg ||= [v3(), v3(), v3(), v3(), v3(), v3()]; for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { this.kneeMoved[b][k] = this.b[b].x[LEG[k] + KNEE]; this.b[b].leg(k); }
-    if (!this.together) return; const lap = this.links.some(isLap), rounds = this.feetGive ? 14 : 7;
+    const push = this.push ||= [0, 1, 2, 3].map(() => ({ k: v3(), f: v3() })), seg = this.seg ||= [v3(), v3(), v3(), v3(), v3(), v3()]; for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { this.kneeMoved[b][k] = this.b[b].x[LEG[k] + KNEE]; if (this.track && !this.track.look) this.kneeMoved[b][k] += this.track.leg[b][k]; this.b[b].leg(k, this.kneeMoved[b][k]); }
+    if (!this.together || (this.track && !this.track.look)) return; const lap = this.links.some(isLap), rounds = this.feetGive ? 14 : 7;
     for (let n = 0; n < rounds; n += 1) {
       let most = 0; for (const p of push) { set(p.k, 0, 0, 0); set(p.f, 0, 0, 0); }
       for (let i = 0; i < 4; i += 1) for (let j = i + 1; j < 4; j += 1) {
@@ -180,7 +183,8 @@ export class Pair {
     if (links.some(isLap)) for (let i = 0; i < 2; i += 1) { const b = this.b[i]; b.x.set(this.base[i]); b.trunk(); for (let k = 0; k < 2; k += 1) { b.leg(k); put(b.kneeWas[k], b.knee[k]); } }
     this.trunks(links); this.legs(); this.arms(links); this.lipGap = dist(A.lips, B.lips); this.sight(0); this.sight(1); }
 }
-const isLap = (l) => l.key === "lap" && l.w > 0, PALM = { shape: "hold" };
+// A link that is coming or going pulls lightly; only when it is whole does it hold for certain.
+const grip = (w) => w * w * w, isLap = (l) => l.key === "lap" && l.w > 0, PALM = { shape: "hold" };
 // How thick a round-ish part is towards `d`.
 const u1 = v3(), radius = (B, s, d) => { unspin(u1, B.Q[s.bone], d); const x = u1[0] / s.a, y = u1[1] / s.v, z = u1[2] / s.b; return 1 / Math.sqrt(x * x + y * y + z * z); };
 const ends = [0, 0], part = (B, k, s, seg, at) => { if (s === 0) { ends[0] = B.hipJ[k]; ends[1] = B.knee[k]; } else if (s === 1) { ends[0] = B.knee[k]; ends[1] = B.ankle[k]; } else { put(seg[at], B.ankle[k]); seg[at][1] -= B.l[k].high * .45; sub(seg[at + 1], B.ball[k], B.ankle[k]); addMul(seg[at + 1], B.ball[k], seg[at + 1], .32); ends[0] = seg[at]; ends[1] = seg[at + 1]; } return [ends[0], ends[1]]; };
