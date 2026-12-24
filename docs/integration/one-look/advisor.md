@@ -11,7 +11,7 @@ own window", so it stands where it stood and does what it did.
 (The form at the top is the scenario's own, there only till it is sent. The talk is made up.)
 
 - **Room to read.** Two rows of heads are one: whoever he is talking to, and beside it Start a scene, Clear and the way out. A new contact and a group are in the list
-  under the name. The scenario's commands are one row, not three, with All to see the rest. Together about 110 pixels more of the talk.
+  under the name. The scenario's commands are one row, not three, with All to see the rest. Together about 80 pixels more of the talk.
 - **To read.** The game's face, the answer at 15 pixels and not 13.7, nothing under 12. 400 wide where he hasn't dragged it, not 320. Whoever has keeps his own width.
 - **The colours of the other screens,** in a game played as one person. In a country's game it has its theme's, as before; the sizes, the commands and the width are the same there.
 - **No little pictures from another set** (🧭 🗑 📋): a bin drawn like the bar's, and words.
