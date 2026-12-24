@@ -61,9 +61,11 @@ export const buildScenarioCountryOptions = (world, allCountries, nameOverrides =
   // needs no change — a landless faction has nothing to click, and the list
   // button is selection enough.
   const codes = new Set(ownerCodes && ownerCodes.length ? ownerCodes : list.map((e) => e.code));
-  for (const code of Object.keys(polity)) if (codes.has(code) || !isContactNotCountry(world, code)) codes.add(code);
+  for (const code of Object.keys(polity)) codes.add(code);
+  // (Somebody he writes to is kept among them too, JAX: no country, unless land is theirs.)
+  const holds = new Set(Object.values(world?.regionOwnershipOverrides ?? {}));
   const options = [...codes]
-    .filter((code) => !TECHNICAL_OWNER_CODES.has(code))
+    .filter((code) => !TECHNICAL_OWNER_CODES.has(code) && (holds.has(code) || !isContactNotCountry(world, code)))
     .map((code) => resolveOption(code, nameByCode.get(code) || code));
   return options
     .sort((left, right) => left.name.localeCompare(right.name));

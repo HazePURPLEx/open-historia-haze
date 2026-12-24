@@ -14,7 +14,7 @@ import { buildScenarioCountryOptions } from "./newGameWorld.js";
 import { normalizeStartForm, startFormFiledNote, startFormMessage, withoutFiledNote } from "./startForm.js";
 
 test("B-90: his ring's AI is not a country; a government with no land still is", () => {
-  const world = { ownerCodes: ["Japan"], polityOverrides: { Japan: { name: "Japan" }, JAX: { name: "JAX" }, "Free France": { name: "Free France" } }, circle: { people: [{ name: "JAX", title: "Quantum intelligence" }] } };
+  const world = { ownerCodes: ["Japan", "JAX"], polityOverrides: { Japan: { name: "Japan" }, JAX: { name: "JAX" }, "Free France": { name: "Free France" } }, circle: { people: [{ name: "JAX", title: "Quantum intelligence" }] } };
   assert.deepEqual(buildScenarioCountryOptions(world, []).map((one) => one.name), ["Free France", "Japan"]);
   assert.equal(isContactNotCountry(world, "JAX"), true);
   assert.equal(isContactNotCountry(world, "Free France"), false);
