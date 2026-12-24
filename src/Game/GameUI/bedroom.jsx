@@ -47,9 +47,12 @@ const PRACTICE_FIELDS = [
   ["does", "What it is", "area"],
   ["counts", "Counted in the log as (blank: its name)"],
   ["women", "The fewest women it takes (blank: one)"],
+  ["favours", "Who it brings on fastest", "favours"],
   ["finish", "Where he finishes: a button on the scene screen once he is close, counted every time", "check"],
   ["label", "Its label in the night summary", "label"],
 ];
+// A practice's `favours` (runtime/bedroom.js): which bar it moves more on the scene screen.
+const FAVOURS_LABEL = { "": "Not set: both the same", him: "Him", her: "Her", both: "Both the same" };
 const WHEN_LABEL = { always: "In every reply", woman: "Whenever a woman is in the scene", sex: "Only in sex scenes" };
 
 const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
@@ -69,6 +72,10 @@ const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
                 : type === "when" ? (
                   <select value={values[key] || "sex"} onChange={(event) => set(key, event.target.value)} style={field}>
                     {Object.entries(WHEN_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                  </select>
+                ) : type === "favours" ? (
+                  <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+                    {Object.entries(FAVOURS_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                   </select>
                 ) : type === "label" ? (
                   <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field} data-no-translate>

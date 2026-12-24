@@ -32,7 +32,7 @@ export const tallyOf = (scene, { finishes = [] } = {}) => {
   return {
     hers: { count, with: most }, his: { count: came.Him || 0, with: all },
     positions: { count: new Set(beats.flatMap((beat) => list(beat.acts)).map(fold).filter((act) => act && !ends.has(act))).size, with: all },
-    women: { count: list(scene?.with).length, with: all }, held: { count: beats.filter((beat) => fold(beat.asked).startsWith("hold back")).length, with: all },
+    women: { count: list(scene?.with).length, with: all }, held: { count: beats.filter((beat) => beat.how?.held === true || fold(beat.asked).startsWith("hold back")).length, with: all },
   };
 };
 // The bests after a scene, and which it beat: { bests, beaten: [label] }. A first scene sets them and beats none.

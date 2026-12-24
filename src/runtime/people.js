@@ -442,6 +442,17 @@ export const giftedOnCards = (world) => [
   ...list(world?.household?.mirrors).filter((mirror) => mirror?.knows === "yes").map((mirror) => mirror.name),
 ];
 
+// What is kept by her name between nights, under the new one: never put over what is there already.
+const withHerKept = (world, was, now, to) => {
+  const has = (keyed) => Boolean(keyed && typeof keyed === "object") && Object.keys(keyed).some((key) => foldName(key) === was) && !Object.keys(keyed).some((key) => foldName(key) === now);
+  const moved = (keyed) => (has(keyed) ? Object.fromEntries(Object.entries(keyed).map(([key, value]) => [foldName(key) === was ? to : key, value])) : keyed);
+  const keeps = world?.sceneKeeps, drive = world?.sceneDrive, met = (row) => list(row?.with).some((name) => foldName(name) === was) && !list(row.with).some((name) => foldName(name) === now);
+  return {
+    ...(has(keeps?.women) ? { sceneKeeps: { ...keeps, women: moved(keeps.women) } } : {}),
+    ...(has(drive?.baseline) || list(drive?.encounters).some(met) ? { sceneDrive: { ...drive, ...(drive.baseline ? { baseline: moved(drive.baseline) } : {}),
+      ...(drive.encounters ? { encounters: drive.encounters.map((row) => (met(row) ? { ...row, with: row.with.map((name) => (foldName(name) === was ? to : name)), people: moved(row.people) } : row)) } : {}) } } : {}),
+  };
+};
 // Someone renamed on their card, under the new name everywhere: the household's records, their texts and what the last
 // sync kept of them. The card itself is the caller's.
 export const withRenamed = (world, from, to) => {
@@ -466,7 +477,8 @@ export const withRenamed = (world, from, to) => {
           ...(Array.isArray(memory?.next) ? { next: memory.next.map(entry => foldName(entry?.name) === was ? { ...entry, name: line(to, 80) } : entry) } : {}),
         };
       }) } : {}),
-
+    // (And what the last night left her with, and who he was with in one under way or in their meetings: sceneNight.js, sceneDrive.js.)
+    ...withHerKept(world, was, now, line(to, 80)),
     // (And among the women who had him as one of his identities: identityWomen.js.)
     ...(list(world?.character?.identities).some((identity) => list(identity?.women).some((woman) => foldName(woman?.name) === was))
       ? { character: { ...world.character, identities: world.character.identities.map((identity) => (list(identity?.women).length ? { ...identity, women: identity.women.map((woman) => (foldName(woman?.name) === was ? { ...woman, name: to } : woman)) } : identity)) } } : {}),

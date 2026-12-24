@@ -191,12 +191,16 @@ const normalizeGirlfriend = (raw) => {
 // An affair, kept on her lover record ("an in-depth system instead of just cheated", HazePURPLEx, 2026-12-12): how it
 // stands (`status`, with every change dated in `stages`), which of his voices it answers to (the Warlord's appetite,
 // the Architect's leverage, the Paragon's heart), her partner (`cheatingOn`, his name; `partnerRole`, who he is;
-// `partnerKnows`), which of his own women he keeps it from (`deceiving`), where they meet and how they keep it quiet,
+// `tie`, what she and he are to each other; `partnerKnows`), which of his own women he keeps it from (`deceiving`), where they meet and how they keep it quiet,
 // what she gives him (`allowance` every `allowanceEvery`, into his Fortune or `allowanceTo` one of his identities),
 // and, for the Architect's Shadow Ledger, what her family reaches (`reach`) and where it stands (`standing`).
 export const AFFAIR_STATUSES = Object.freeze(["ongoing", "paused", "ended", "found out"]);
 export const AFFAIR_VOICES = Object.freeze(["warlord", "architect", "paragon"]);
 export const PARTNER_KNOWS = Object.freeze(["nothing", "suspects", "knows"]);
+// What she and her partner are: who he is (`partnerRole`) is free text, so what a night goes by (sceneNight.js) has a field of its own, his to change on
+// her page. Not said is dating; one with no partner has none.
+export const PARTNER_TIES = Object.freeze(["dating", "engaged", "married"]);
+export const partnerTieOf = (lover) => (lover?.cheatingOn ? (PARTNER_TIES.includes(lover.tie) ? lover.tie : "dating") : "");
 export const REACHES = Object.freeze(["money", "politics", "police", "media", "business", "crime"]);
 export const ALLOWANCE_EVERY = Object.freeze(["week", "month", "year"]);
 export const affairStatusOf = (value) => {
@@ -239,6 +243,7 @@ const normalizeLover = (raw) => {
     stages: list(raw.stages).map(normalizeStage).filter(Boolean).slice(-40),
     voice: choiceOf(raw.voice, AFFAIR_VOICES),
     partnerRole: oneLine(raw.partnerRole, 160),
+    ...(oneLine(raw.cheatingOn, 120) && choiceOf(raw.tie, PARTNER_TIES) ? { tie: choiceOf(raw.tie, PARTNER_TIES) } : {}),
     partnerKnows: partnerKnowsOf(raw.partnerKnows) || "nothing",
     deceiving: oneLine(raw.deceiving, 160),
     meets: oneLine(raw.meets, 160),
@@ -456,7 +461,10 @@ const asTold = (h) => (h.chronicle.some((entry) => entry.own) ? { ...h, chronicl
 // and `shared`: hers by another woman's line of the same night, which her own line takes the place of.
 const nightExtras = (night) => {
   const counts = Object.fromEntries(Object.entries(night?.counts || {}).map(([column, value]) => [oneLine(column, 30).toLowerCase(), count(value)]).filter(([column, value]) => COLUMN_RE.test(column) && value).slice(0, HOUSEHOLD_MOST.columns));
-  return { ...(count(night?.times) > 1 ? { times: count(night.times) } : {}), ...(Object.keys(counts).length ? { counts } : {}), ...(night?.shared === true ? { shared: true } : {}) };
+  return { ...(count(night?.times) > 1 ? { times: count(night.times) } : {}), ...(Object.keys(counts).length ? { counts } : {}), ...(night?.shared === true ? { shared: true } : {}),
+    // How full of him a played night left her (sceneNight.js), which the chance of a child goes by, and one with an older woman, which counts as two
+    // towards his next stage.
+    ...(night?.fill !== null && night?.fill !== "" && Number.isFinite(Number(night?.fill ?? NaN)) ? { fill: Math.max(0, Math.min(100, Math.round(Number(night.fill)))) } : {}), ...(night?.older === true ? { older: true } : {}) };
 };
 const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '()-]{0,30}$/u; // brackets for a night label's column ("Cum inside (anal)")
 const normalizeColumns = (value) => [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))].slice(0, HOUSEHOLD_MOST.columns);
@@ -811,16 +819,18 @@ export const withNightsPutAway = (household, away) => {
   if (!gone.size) return h;
   const next = { ...h, log: { ...h.log, nights: h.log.nights.filter((night) => !gone.has(night)) } }, was = nightsIn(h), now = nightsIn(next);
   const hers = (nights) => { const by = new Map(); for (const night of nights) for (const name of night.names) by.set(foldName(name), (by.get(foldName(name)) || 0) + 1); return by; }, before = hers(was), after = hers(now);
-  const nights = was.length - now.length, stage = stageKeys(h.log.nights).size - stageKeys(next.log.nights).size - nights, twice = twiceIn(h), left = twiceIn(next), groups = (all) => all.filter((night) => night.names.length > 1).length;
+  const nights = was.length - now.length, stage = stageSum(h.log.nights) - stageSum(next.log.nights) - nights, twice = twiceIn(h), left = twiceIn(next), groups = (all) => all.filter((night) => night.names.length > 1).length;
   return normalizeHousehold({ ...next, log: { ...next.log, earlier: (h.log.earlier || 0) + nights, earlierGroups: (h.log.earlierGroups || 0) + groups(was) - groups(now), earlierStage: (h.log.earlierStage || 0) + stage,
     twice: Object.fromEntries([...new Set([...Object.keys(twice), ...Object.keys(h.log.twice || {})])].map((column) => [column, (h.log.twice?.[column] || 0) + (twice[column] || 0) - (left[column] || 0)])),
     rows: h.log.rows.map((row) => { const key = foldName(row.name), more = (before.get(key) || 0) - (after.get(key) || 0); return more > 0 ? { ...row, earlier: (row.earlier || 0) + more } : row; }) } });
 };
 // What his stage goes by where it goes by nights or scenes, as it has always been counted, so that no stage he has reached is taken back.
-const stageKeys = (nights) => new Set(nights.map((night) => (night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`)));
+const stageKey = (night) => (night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
+// (One with an older woman is two: nightExtras `older`.)
+const stageSum = (nights) => new Set(nights.map(stageKey)).size + new Set(nights.filter((night) => night.older).map(stageKey)).size;
 const stageNights = (household, { scenes = false } = {}) => {
   // Played scenes only: never a night a standing arrangement logged.
-  return stageKeys(scenes ? household.log.nights.filter((night) => !night.arrangement) : household.log.nights).size + (scenes ? 0 : (household.log.earlier || 0) + (household.log.earlierStage || 0));
+  return stageSum(scenes ? household.log.nights.filter((night) => !night.arrangement) : household.log.nights) + (scenes ? 0 : (household.log.earlier || 0) + (household.log.earlierStage || 0));
 };
 // Played scenes by partner: each woman of a night counts 1 the first time and `samePartner` (½ in Fate) every time
 // after, so new partners raise his stage faster than the same one again. In the order they were played; a night is
@@ -828,6 +838,7 @@ const stageNights = (household, { scenes = false } = {}) => {
 const scenesByPartner = (h) => {
   const seen = new Set();
   const had = new Set();
+  const older = new Set(h.log.nights.filter((night) => night.older && night.sceneId).map((night) => `${night.sceneId}|${foldName(night.name)}`));
   let count = 0;
   const nights = h.log.nights.filter((night) => !night.arrangement)
     .map((night, at) => ({ night, at })).sort((a, b) => String(a.night.date).localeCompare(String(b.night.date)) || a.at - b.at);
@@ -837,7 +848,7 @@ const scenesByPartner = (h) => {
     if (seen.has(key)) continue;
     seen.add(key);
     for (const woman of women) {
-      count += had.has(woman) ? h.settings.samePartner : 1;
+      count += (had.has(woman) ? h.settings.samePartner : 1) * (older.has(`${night.sceneId}|${woman}`) ? 2 : 1);
       had.add(woman);
     }
   }
@@ -852,7 +863,7 @@ export const stageOf = (household) => stageIn(normalizeHousehold(household));
 const stageIn = (h) => {
   const by = h.settings.tiersBy;
   // Played scenes by partner when the same one counts less (samePartner below 1): otherwise each night once, as before.
-  const count = by === "nights" ? stageNights(h) : by === "scenes" ? (h.settings.samePartner < 1 ? scenesByPartner(h) : stageNights(h, { scenes: true })) : totalTimes(h);
+  const count = by === "nights" ? stageNights(h) : by === "scenes" ? (h.settings.samePartner < 1 ? scenesByPartner(h) : stageNights(h, { scenes: true })) : totalTimes(h) + new Set(h.log.nights.filter((night) => night.older).map(stageKey)).size;
   const tiers = tiersOf(h.settings);
   const at = tiers.filter((tier) => count >= tier.from).at(-1) || null;
   return { by, count, tier: tierAt(h.settings, count), most: at?.most ?? null, next: tiers.find((tier) => tier.from > count) || null, tiers };
@@ -918,6 +929,7 @@ const KEY_ALIASES = {
   note: "notes", renameto: "newName", phone: "number", phonenumber: "number", hascard: "card", hasblackcard: "card", cheatingwith: "cheatingOn",
   // An affair's (normalizeLover).
   partnerrole: "partnerRole", partnerjob: "partnerRole", husbandjob: "partnerRole", whoheis: "partnerRole", herpartnerrole: "partnerRole", partneris: "partnerRole",
+  theyare: "tie", partnertie: "tie",
   partnerknows: "partnerKnows", doesheknow: "partnerKnows", husbandknows: "partnerKnows", hisknowledge: "partnerKnows", partnersuspects: "partnerKnows",
   deceives: "deceiving", hedeceives: "deceiving", keepingitfrom: "deceiving", hidingitfrom: "deceiving", hiddenfrom: "deceiving", keptfrom: "deceiving", secretfrom: "deceiving",
   // A secret girlfriend's coming out (normalizeGirlfriend).
@@ -988,7 +1000,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const match = (lover) => same(lover.name, name);
     if (op === "remove") return h.lovers.some(match) ? { household: { ...h, lovers: h.lovers.filter((lover) => !match(lover)) }, notes: [`${name} off the lovers`] } : { household: h, notes };
     const given = pick({ ...fields, firstNight: fields.firstNight ? when(fields.firstNight) : undefined, bride: fields.bride !== undefined ? yes(fields.bride) : undefined },
-      ["met", "firstNight", "cheatingOn", "rank", "notes", "bride", "voice", "partnerRole", "partnerKnows", "deceiving", "meets", "cover", "allowance", "allowanceEvery", "allowanceTo", "reach", "standing"]);
+      ["met", "firstNight", "cheatingOn", "rank", "notes", "bride", "voice", "partnerRole", "tie", "partnerKnows", "deceiving", "meets", "cover", "allowance", "allowanceEvery", "allowanceTo", "reach", "standing"]);
     // "no", "not cheating", "single", "No (single)": nobody (cheatingFrom).
     if (given.cheatingOn) given.cheatingOn = cheatingFrom(given.cheatingOn);
     // A status the line gives, dated as a stage of the affair, with why where it says (withAffairStatus).
@@ -1821,7 +1833,7 @@ const herAffairLines = (h, name, him) => {
   const last = lover.stages.at(-1);
   return [
     `Now: ${AFFAIR_NOW[lover.status] || lover.status}${last?.date ? ` (since ${last.date}${last.why ? `: ${last.why}` : ""})` : ""}.`,
-    lover.cheatingOn ? `Her partner ${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole},` : ""} ${lover.partnerKnows === "knows" ? "knows about it" : lover.partnerKnows === "suspects" ? "suspects something" : "knows nothing"}.` : "",
+    lover.cheatingOn ? `Her ${{ engaged: "fiancé", married: "husband" }[partnerTieOf(lover)] || "partner"} ${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole},` : ""} ${lover.partnerKnows === "knows" ? "knows about it" : lover.partnerKnows === "suspects" ? "suspects something" : "knows nothing"}.` : "",
     lover.meets ? `They meet: ${lover.meets}.` : "",
     lover.cover ? `They keep it quiet by: ${lover.cover}.` : "",
     lover.allowance ? `She gives ${him} ${lover.allowance} a ${lover.allowanceEvery || "month"}${lover.status === "ongoing" ? "" : " (stopped while it is not going on)"}; the game pays it, so it is never handed over in this chat.` : "",
