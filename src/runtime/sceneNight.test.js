@@ -276,6 +276,19 @@ test("her fill bar only by what went in her: a condom, the pill, swallowed, anal
   assert.equal(nightOf(worldOf({ sceneKeeps: { women: { [HER]: { fill: 80, date: "2016-01-09" } } } }), sceneOf()).fill[HER].at, 40);
 });
 
+test("a condom put on later leaves what was already in her, and one taken off covers only the beats it was worn in", () => {
+  const world = worldOf(), bare = many(world, sceneOf(), [["Go on", AT], ["Finish: Inside her", AT]]);
+  assert.equal(bare.now.fill[HER].at, 25);
+  // As playSceneBeat saves it: the scene keeps the newest setting.
+  const wears = (scene, protection, move, how = AT) => { const next = play(world, { ...scene, protection }, `${move} (protection: ${protection})`, { ...how, protection }); return { ...next, scene: { ...next.scene, protection } }; };
+  const on = wears(bare.scene, "used", "Go on"), again = wears(on.scene, "used", "Finish: Inside her");
+  assert.deepEqual([on.now.fill[HER].at, again.now.fill[HER].at, again.now.load.at], [25, 25, 50]);
+  assert.equal(nightKeeps(world, again.scene).sceneKeeps.women[HER].fill, 25);
+  const off = wears(again.scene, "none", "Go on"), last = wears(off.scene, "none", "Finish: Inside her");
+  assert.deepEqual([off.beat.how.protection, off.now.fill[HER].at, last.now.fill[HER].at], ["none", 25, 50]);
+  assert.deepEqual(nightOf(world, { ...last.scene, protection: "used" }).fill[HER].at, 50);
+});
+
 test("the chance of a child is the day's own by how full she is, 0 at an empty bar, and his setting and records say no first", () => {
   const world = worldOf(), days = Array.from({ length: 31 }, (_, at) => `2016-01-${String(at + 1).padStart(2, "0")}`);
   const day = days.find((date) => chanceWith(world, normalizeHousehold(world.household), HER, date) >= 0.2), off = days.find((date) => !chanceWith(world, normalizeHousehold(world.household), HER, date));
