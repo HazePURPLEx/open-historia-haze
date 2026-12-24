@@ -5,6 +5,7 @@ const m = new Matrix4();
 export class PeopleSkeleton extends Skeleton {
   /** As three's own, with each bone's turn (a quaternion) tucked into the bottom row, which is always 0 0 0 1 and so is free. */
   update() {
+    this.before?.();
     const { bones, boneInverses, boneMatrices: a } = this;
     for (let i = 0; i < bones.length; i++) {
       const e = m.multiplyMatrices(bones[i].matrixWorld, boneInverses[i]).elements, o = i * 16;

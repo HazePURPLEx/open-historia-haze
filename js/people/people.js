@@ -44,6 +44,7 @@ class Person {
     this.bones = {}; const list = meta.bones.map((n) => { const b = new Bone(); b.name = n; return this.bones[n] = b; });
     meta.parents.forEach((p, i) => (p < 0 ? root : list[p]).add(list[i]));
     this.skeleton = new PeopleSkeleton(list, list.map(() => new Matrix4()));
+    this.skeleton.before = () => this.#lap();   // also right before each picture, whoever moved the bones
     this.meshes = []; this.worn = {}; this.settled = Promise.resolve();
     this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u); this.lash = lashMaterial(); this.eyeMat = eyeMaterial();
     // head, with the face's movements
@@ -216,10 +217,12 @@ class Person {
     FACE_KEYS.forEach((k, i) => { const v = get(k); this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; });
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }
+  #lap() { for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece]) if (g?.lap) ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, 1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.2))); }
   /** Hair swings a little behind the head and hangs towards the floor however the head is turned. */
   update(dt = 0) {
     // a skirt lies on the legs when they are raised, seated or lying, and does not stand out from them
-    for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece]) if (g?.lap) ["L", "R"].forEach((q, i) => { const e = (this.bones["upperleg02." + q].updateWorldMatrix(true, false), this.bones["upperleg02." + q].matrixWorld.elements); g.lap.value.setComponent(i, Math.min(1, Math.max(0, 1 - e[5]) * 1.2)); });
+    for (const q of ["L", "R"]) this.bones["upperleg02." + q].updateWorldMatrix(true, false);
+    this.#lap();
     const skirt = this.worn.onepiece?.lap ?? this.worn.bottom?.lap, lapped = !!skirt && Math.max(skirt.value.x, skirt.value.y) > .22;
     if (lapped !== !!this.lapped) { this.lapped = lapped; this.#cover(); }
     const w = this.worn.hair; if (!w) return;
