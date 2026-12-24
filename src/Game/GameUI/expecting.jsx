@@ -3,10 +3,10 @@
 // it is, the names, boy or girl if he wants to know, and each child after. A screen shows it with one line: <Expecting /> for
 // all of them, with when the game may begin one, or <Expecting mother={name} /> for hers alone, nothing where there is none.
 import React, { useMemo, useState } from "react";
-import { actExpecting, expectingOf, withBirthControl } from "../../runtime/expecting.js";
+import { actExpecting, expectingOf, withBegins, withBirthControl } from "../../runtime/expecting.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
-import { withHouseholdSettings, withHouseholdStats } from "../../runtime/household.js";
+import { withHouseholdStats } from "../../runtime/household.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -160,7 +160,7 @@ const CHOICES = [
   ["never", "Never", "The game never begins one by itself. If the story says a woman is pregnant, she still is."],
 ];
 const Begins = ({ shown, busy, write }) => {
-  const choose = (begins) => write((world) => ({ ...world, household: withHouseholdSettings(world?.household, { begins }) }));
+  const choose = (begins) => write((world) => ({ ...world, household: withBegins(world?.household, begins) }));
   const control = (name, on) => write((world) => ({ ...world, household: withBirthControl(world?.household, name, on) }));
   const others = shown.women.filter((name) => !shown.control.includes(name));
   return (

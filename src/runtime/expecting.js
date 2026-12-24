@@ -25,11 +25,12 @@ import {
   areTwins, babiesOf, beginsOf, birthdayOf, chanceOn, herName, normalizeLife, pickOf, rollOf, saidSex, seedOf, septemberAfter, stepDate, stepDays, termOf, weekOf,
 } from "./expectingRecords.js";
 import { addGameDays, diffGameDays, formatGameDate, formatGameDateReadable, gameDateDayNumber, gameDateFromDayNumber, isGameDate } from "./gameDates.js";
-import { FROM_SKIP, applyOps, arrangementCounts, birthsDue, foldName, normalizeHousehold, withRecord } from "./household.js";
+import { FROM_SKIP, HOUSEHOLD_MOST, adultByRecords, applyOps, arrangementCounts, birthsDue, foldName, normalizeHousehold, withHouseholdSettings, withRecord } from "./household.js";
 import { hisFinishes, nightByLabel } from "./scene.js";
 import { sceneGate } from "./sceneGate.js";
 import { findForm } from "./threeFormsRecords.js";
 
+export const GROWN = 18;
 const list = (value) => (Array.isArray(value) ? value : []);
 const same = (a, b) => Boolean(foldName(a)) && foldName(a) === foldName(b);
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -69,6 +70,15 @@ const cardOf = (world, name) => {
   if (!circle || typeof circle !== "object") return null;
   if (!READ.has(circle)) READ.set(circle, new Map(normalizeCircle(circle).people.map((person) => [foldName(person.name), person])));
   return READ.get(circle).get(foldName(name)) || null;
+};
+// The records without their long lists, for what reads all of them again to answer one question about a person.
+const short = (h) => ({ ...h, log: { columns: [], rows: [], nights: [] }, chronicle: [], arrangements: [] });
+const isAdult = (world, h, name, date) => sceneGate({ ...world, household: short(h) }, [name], { date, ageOnly: true }).ok;
+// Whether anything on his records says a mother was under 18 on the day it began. Whatever wrote her down, nothing here is lived
+// of her: her record stays as it was put, and is born as one always was.
+const isYoung = (world, h, record) => {
+  const age = ageOn(cardOf(world, record.mother)?.born, record.born || termOf(record)?.from || "");
+  return (age !== null && age < GROWN) || !adultByRecords(short(h), record.mother);
 };
 const isDead = (world, name) => cardOf(world, name)?.status === "dead";
 
@@ -111,7 +121,7 @@ export const chanceWith = (world, h, name, date, than = 0) => {
   if (chance <= than) return 0;
   const age = ageOn(cardOf(world, name)?.born, date) ?? ageNumber([...h.brides, ...h.girlfriends, ...h.profiles].find((row) => row.age && same(row.name, name))?.age);
   if ((age !== null && age > LAST_AGE) || isDead(world, name)) return 0;
-  return sceneGate({ ...world, household: h }, [name], { date, ageOnly: true }).ok ? chance : 0;
+  return isAdult(world, h, name, date) ? chance : 0;
 };
 
 // --- What is written --------------------------------------------------------------------------------------
@@ -372,8 +382,9 @@ const waitingOn = (world, h, entry, number, date) => {
   const relation = relationOf(h, entry.mother);
   const step = tellStep(seed, relation);
   if (number >= days[step]) {
-    if (!sceneGate({ ...world, household: h }, [entry.mother], { date: entry.conceived, ageOnly: true }).ok) return without;
-    let next = applyOps(without, [{ kind: "pregnancy", op: "add", resolved: true, fields: { mother: entry.mother, conceived: entry.conceived } }], { date }).household;
+    if (!isAdult(world, h, entry.mother, entry.conceived)) return without;
+    const { pregnancies } = applyOps(short(without), [{ kind: "pregnancy", op: "add", resolved: true, fields: { mother: entry.mother, conceived: entry.conceived } }], { date }).household;
+    let next = { ...without, pregnancies };
     const { id } = next.pregnancies.find((row) => same(row.mother, entry.mother));
     next = withLife(next, "pregnancies", id, { seed });
     next = begun(next, id, date);
@@ -393,7 +404,6 @@ const waitingOn = (world, h, entry, number, date) => {
 };
 
 // --- A child's days ---------------------------------------------------------------------------------------
-export const GROWN = 18;
 // How long he has to choose a name before she puts one on the form.
 const NAME_BY = 40;
 const childSteps = (h, child) => {
@@ -449,10 +459,11 @@ const childStep = (h, id, step, date) => {
 };
 
 // --- The days of a skip -------------------------------------------------------------------------------------
-// The chronicle is his own to fill: the game's lines on it are the latest of them.
-const OWN_MOST = 200;
+// The chronicle is his own to fill: the game's lines on it are the latest of them, and fewer where his leave less room.
+const OWN_MOST = 200, OWN_LEAST = 40;
 const trimmed = (h) => {
-  let over = h.chronicle.filter((entry) => entry.own).length - OWN_MOST;
+  const own = h.chronicle.filter((entry) => entry.own).length;
+  let over = own - Math.max(OWN_LEAST, Math.min(OWN_MOST, HOUSEHOLD_MOST.chronicle - (h.chronicle.length - own)));
   return over > 0 ? { ...h, chronicle: h.chronicle.filter((entry) => !entry.own || (over -= 1) < 0) } : h;
 };
 // The world after the days from `from` to `to`, and the births in them: { world, births } as birthsDue gives them. A night is
@@ -473,10 +484,12 @@ export const settleExpecting = (world, from, to) => {
   }
   // What each has ahead of it: read again only where the records changed.
   let rows = null, kids = null, planned = null;
+  const young = new Map();
+  const mayLive = (p) => { const key = `${p.id}|${p.mother}|${p.conceived}`; if (!young.has(key)) young.set(key, isYoung(world, before, p)); return !young.get(key); };
   const plans = () => {
     if (planned === h.pregnancies) return rows;
     planned = h.pregnancies;
-    rows = h.pregnancies.flatMap((p) => { const days = stepDays(p); return days ? [{ id: p.id, days, steps: new Map(Object.entries(days).filter(([step]) => step !== "due" && step !== "late").map(([step, day]) => [day, step])), decide: decideDay(p, days.ready) }] : []; });
+    rows = h.pregnancies.flatMap((p) => { const days = stepDays(p); return days ? [{ id: p.id, days, lived: mayLive(p), steps: new Map(Object.entries(days).filter(([step]) => step !== "due" && step !== "late").map(([step, day]) => [day, step])), decide: decideDay(p, days.ready) }] : []; });
     return rows;
   };
   let raised = null;
@@ -497,21 +510,21 @@ export const settleExpecting = (world, from, to) => {
         if (roll < chanceWith(world, h, name, night, roll)) h = { ...h, expecting: [...list(h.expecting), { mother: name, conceived: night }] };
       }
       for (const entry of list(h.expecting)) h = waitingOn(world, h, entry, day, today());
-      for (const { id, steps, days, decide } of plans()) {
+      for (const { id, steps, days, decide, lived } of plans()) {
         // (One due today is born today, and nothing else is said of it.)
-        if (day >= days.due) continue;
+        if (day >= days.due || !lived) continue;
         if (day >= decide) h = decides(h, "pregnancies", h.pregnancies.find((row) => row.id === id), today());
         if (steps.has(day)) h = stepOn(world, h, id, steps.get(day), today());
       }
     }
     if (plans().some(({ days }) => days.due <= day)) {
-      for (const { id, days } of plans()) if (days.due <= day) {
+      for (const { id, days, lived } of plans()) if (lived && days.due <= day) {
         h = begun(h, id, today());
         const p = h.pregnancies.find((row) => row.id === id);
         // (One who has left her own partner for him since is no secret of anybody's.)
         if (relationOf(h, p.mother, p).home) h = withLife(p.kind === "secret" ? withRow(h, "pregnancies", id, (row) => ({ ...row, kind: h.brides.some((bride) => same(bride.name, p.mother)) ? "Bride" : "lover", raisedBy: "" })) : h, "pregnancies", id, { lives: "you" });
       }
-      const born = birthsDue(h, today(), { say: birthSaid });
+      const born = birthsDue(trimmed(h), today(), { say: birthSaid });
       births.push(...born.births);
       h = born.household;
     }
@@ -549,7 +562,7 @@ export const choicesOf = (household, record, date) => {
 export const actExpecting = (world, { id = "", do: what = "", value = null } = {}, { date = "", player = "" } = {}) => {
   let h = normalizeHousehold(world?.household);
   const [collection, record] = recordOf(h, id);
-  if (!record || !isGameDate(date)) return { world, problem: "Check the record again." };
+  if (!record || !isGameDate(date) || isYoung(world, h, record)) return { world, problem: "Check the record again." };
   if (collection === "pregnancies") h = begun(h, id, date);
   else if (!record.life?.seed) h = withLife(h, collection, id, { seed: seedOf(record), lives: placeOf(h, record) });
   let row = h[collection].find((entry) => entry.id === id);
@@ -592,6 +605,11 @@ export const actExpecting = (world, { id = "", do: what = "", value = null } = {
   h = withLife(knowsNow(h, collection, row, "you", date), collection, id, { claimed: date });
   return told(h, `You told ${partner} the child is yours. ${lover?.partnerKnows === "knows" ? "He said nothing for a long time." : "He sat down before he answered."}`);
 };
+// When the game may begin one, as he chooses. One that nobody has been told of and that he would not have had begin is not to be.
+export const withBegins = (household, begins) => {
+  const h = withHouseholdSettings(household, { begins });
+  return h.expecting ? normalizeHousehold({ ...h, expecting: h.expecting.filter((entry) => begins === "let" || (begins === "trying" && isTrying(h, entry.mother))) }) : h;
+};
 export const withBirthControl = (household, name, on) => {
   const h = normalizeHousehold(household);
   return withRecord(h, "profiles", { ...(h.profiles.find((profile) => same(profile.name, name)) || { name }), control: on ? "yes" : "no" });
@@ -633,7 +651,7 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
     control: h.profiles.filter((profile) => profile.control === "yes").map((profile) => profile.name),
     // (His wives, girlfriends and lovers, each of whom the game asked the age of before they were.)
     women: [...new Map([...h.brides, ...h.girlfriends, ...h.lovers].map((row) => [foldName(row.name), row.name]))].filter(([key]) => !dead.has(key) && !young.has(key)).map(([, name]) => name).sort((a, b) => a.localeCompare(b)),
-    pregnancies: h.pregnancies.filter(hers).map((p) => {
+    pregnancies: h.pregnancies.filter((p) => hers(p) && !isYoung(world, h, p)).map((p) => {
       const term = termOf(p), week = weekOf(p, date), days = term && isGameDate(date) ? diffGameDays(date, term.due) : null;
       const sexes = p.life?.sexes || [];
       return {
@@ -655,7 +673,7 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
         arrived: life.hour && life.grams ? `${hourSaid(life.hour)}, ${weightSaid(life.grams)}` : "", paid: life.paid || 0,
         lives: them ? `With ${first(child.mother) || "her"} and ${by || "her family"}` : place === "you" ? "With you" : `With ${first(child.mother) || "her mother"}`,
         knows: them ? (life.knows ? "Knows you are the father" : "Does not know you are the father") : "",
-        mayName: !child.name && !them, stands: them ? standsSaid(h, child) : [], choices: child.born ? choicesOf(h, child, date) : [],
+        mayName: !child.name && !them, stands: them ? standsSaid(h, child) : [], choices: child.born && !isYoung(world, h, child) ? choicesOf(h, child, date) : [],
       };
     }),
   };
