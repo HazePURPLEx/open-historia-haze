@@ -87,3 +87,5 @@ export const spaceAtWork = (world, date = "", { better = false } = {}) => {
   const labs = space.bases.filter((base) => baseOn(base, now)?.parts.lab).length;
   return { growth: upTo(MOST.growth, 20, sats.phones * each), costs: upTo(MOST.costs, 20, sats.weather * each), soldiers: upTo(MOST.soldiers, 20, sats.watch * each), learning: Math.min(MOST.learning, labs * 0.04) };
 };
+// The days within a period, its first and last apart, on which a laboratory of his opens up there.
+export const labsOpening = (world, from, to) => { const { bases } = normalizeSpace(world?.hisSpace), days = bases.flatMap((base) => base.adds.filter((one) => one.what === "lab").map((one) => (one.on > base.since ? one.on : base.since))); return [...new Set(days)].filter((date) => date > from && date < to).sort(); };

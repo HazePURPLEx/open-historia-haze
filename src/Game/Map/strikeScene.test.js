@@ -16,7 +16,7 @@ import { MAP_LAYER_ORDER } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, WORLD_COPIES_MOST, buildStrikeVertices, worldCopies } from "./strikeCustomLayer.js";
 import { findPlaceEntry, strikeEnds } from "./strikePlaces.js";
 import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, TESLA, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, LAUNCH, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, planTurnStrikes, DOME, domeKm, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
-import { forgetStrikeRequests, getStrikeRequest, replayStrikes, showStrikesOfEvent, subscribeStrikeRequests } from "./strikeStore.js";
+import { forgetStrikeRequests, getStrikeRequest, replayStrikes, subscribeStrikeRequests } from "./strikeStore.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (relative) => fs.readFileSync(path.join(here, relative), "utf8").replace(/\r\n/g, "\n");
@@ -453,32 +453,27 @@ test("a place the turn could not find is looked for among the places the map kno
   assert.deepEqual(strikeEnds({ owner: "Carpathia", from: null, to: { name: "city: Atlantis" } }, entries), { from: null, to: null });
 });
 
-test("who asks the map to play a strike: an event coming into view, or a card that wants it again", () => {
+test("who asks the map to play a strike again: its event's card, or a page of its own", () => {
   forgetStrikeRequests();
   assert.equal(getStrikeRequest(), null);
   let heard = 0;
   const stop = subscribeStrikeRequests(() => {
     heard += 1;
   });
-  showStrikesOfEvent("e1");
-  assert.deepEqual([getStrikeRequest().eventId, getStrikeRequest().ids, getStrikeRequest().again], ["e1", null, false]);
-  const first = getStrikeRequest().serial;
-  // The same event again is asked again: the map decides whether it has only just played it.
-  showStrikesOfEvent("e1");
-  assert.ok(getStrikeRequest().serial > first);
   replayStrikes({ eventId: "e2" });
-  assert.deepEqual([getStrikeRequest().eventId, getStrikeRequest().again], ["e2", true]);
+  assert.deepEqual([getStrikeRequest().eventId, getStrikeRequest().ids], ["e2", null]);
+  const first = getStrikeRequest().serial;
   replayStrikes({ ids: ["s1", " ", "s2"] });
   assert.deepEqual(getStrikeRequest().ids, ["s1", "s2"]);
-  assert.equal(heard, 4);
+  assert.ok(getStrikeRequest().serial > first);
+  assert.equal(heard, 2);
   // Nothing asked is nothing heard.
-  showStrikesOfEvent("");
   replayStrikes({});
   replayStrikes({ ids: [] });
-  assert.equal(heard, 4);
+  assert.equal(heard, 2);
   stop();
-  showStrikesOfEvent("e3");
-  assert.equal(heard, 4);
+  replayStrikes({ eventId: "e3" });
+  assert.equal(heard, 2);
   forgetStrikeRequests();
 });
 
@@ -489,9 +484,9 @@ test("the strikes are wired to the map and to the Events panel", () => {
   assert.ok(MAP_LAYER_ORDER.indexOf(STRIKE_LAYER_ID) > MAP_LAYER_ORDER.indexOf("units-name"));
   assert.match(read("./MapScene.jsx"), /<TransportLayers \/>\s*<StrikeLayers \/>/);
   const layers = read("./StrikeLayers.jsx");
-  // The world's strikes, played when a turn lands (not what a game already held), and when asked.
+  // The world's strikes, each played once as he comes to its event (strikeQueue.test.js), and when asked.
   assert.match(layers, /useRuntimeState\("world", selectStrikes\)/);
-  assert.match(layers, /const fresh = strikes\.filter\(\(strike\) => !before\.has\(strike\.id\)\);/);
+  assert.match(layers, /strikeQueue\.unread\(unseen\);\s*strikeQueue\.has\(strikes\);/);
   assert.match(layers, /subscribeStrikeRequests\(/);
   // Laid out for the map it is on, and never played for someone who asked for no motion.
   assert.match(layers, /planTurnStrikes\(list, endsOf, \{ flat, kmPerPixel, between: BETWEEN \}\)/);
@@ -500,9 +495,9 @@ test("the strikes are wired to the map and to the Events panel", () => {
   assert.match(layers, /map\.on\("styledata", put\)/);
   assert.match(layers, /enforceMapLayerOrder\(map\)/);
   assert.match(layers, /window\.__OH_STRIKES__ = probe/);
-  // The Events panel: an event coming into view plays what it tells of, and its card can play it again.
+  // The Events panel: the map goes to where an event's strikes fly as he comes to it, and its card can play them again.
   const panel = read("../GameUI/time.jsx");
-  assert.match(panel, /if \(activeVisibleEventId\) showStrikesOfEvent\(activeVisibleEventId\);/);
+  assert.match(panel, /strikeBounds\(strikesOfEvent\(worldStrikesRef\.current, activeVisibleEvent\.id\)\) \?\? deriveEventFocusBounds/);
   assert.match(panel, /eventStrikes: \(event\) => strikesOfEvent\(worldStrikes, event\?\.id\)/);
   assert.match(panel, /replayStrikes\(\{ eventId: event\?\.id \}\)/);
   assert.match(panel, /\{struck && <StrikePill onWatch=\{\(\) => lookups\?\.watchStrikes\?\.\(event\)\} \/>\}/);

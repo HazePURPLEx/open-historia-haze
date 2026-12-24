@@ -5,6 +5,7 @@
 //
 // Pure, and runs in bare node.
 
+import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
 import { fortuneOf, normalizeCharacter, withMoneyOut, yearlyMoney } from "./character.js";
@@ -83,7 +84,7 @@ export const dayWord = (date, today) => {
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
   const own = hisOwnBusinesses(world, player, { date });
-  return { ...yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date), own }), own };
+  return { ...yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date), own, space: spaceAYear(world, date) }), own };
 };
 // Whom he can send something to: the living on his cards he has met or texts, by name.
 export const reachablePeople = (world) => normalizeCircle(world?.circle).people

@@ -46,6 +46,8 @@ import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { techAtWork } from "./techAtWork.js";
+import { labsOpening } from "./space/atWork.js";
+import { spaceTechNamed } from "./space/places.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
@@ -600,6 +602,20 @@ function chooseResearch(s, world, player, date) {
 }
 
 export function settleResearch(world, player, from, to, options = {}) {
+  // A laboratory of his that opens off the Earth within these days makes what comes after it quicker, and nothing before (space/atWork.js): so
+  // the same days come to the same however they are cut.
+  const opens = labsOpening(world, from, to);
+  if (opens.length) {
+    const space = world.hisSpace, days = [from, ...opens, to], all = { discovered: [], started: [], known: [], stalled: [], spent: 0, own: false };
+    let next = world;
+    for (let at = 1; at < days.length; at += 1) {
+      const part = settleResearch({ ...next, hisSpace: { ...space, on: days[at - 1] } }, player, days[at - 1], days[at], options);
+      next = part.world;
+      for (const key of ["discovered", "started", "known"]) all[key].push(...part[key]);
+      all.stalled = part.stalled; all.spent = round2(all.spent + part.spent); all.own ||= Boolean(part.own);
+    }
+    return { ...all, world: { ...next, hisSpace: space }, days: diffGameDays(from, to) };
+  }
   // Commitments settle first. Keep a newly commissioned AI out of the earlier
   // part of this skip, including the capacity it would give subordinate AIs.
   const build = list(world?.advisorOrders?.commitments).find(row =>
@@ -838,7 +854,9 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
       if (isDiscovered(s, name)) continue;
       if (tech && tech.tier >= s.settings.grantedFrom) { notes.push(`refused: ${name} is past what research reaches: only the player grants it`); continue; }
       // A technology not on the tree yet goes onto it, in the field named.
-      if (!tech) s = { ...s, tree: [...s.tree, { name, field: fields.field, tier: fields.tier || 1 }] };
+      // (One of those that take him into space is as space/places.js has it, whoever writes its name.)
+      const into = spaceTechNamed(name);
+      if (!tech) s = { ...s, tree: [...s.tree, { name: into?.name || name, field: fields.field, tier: into?.tier || fields.tier || 1, ...(into ? { requires: into.requires.filter((need) => !isDiscovered(s, need)), description: into.description } : {}) }] };
       const values = given(fields, ["lab", "funding", "notes"]);
       s = { ...s, research: upsert(s.research, name, () => ({ tech: name, started: date, ...values }), (project) => ({ ...project, ...values })) };
       notes.push(`researching ${name}`);

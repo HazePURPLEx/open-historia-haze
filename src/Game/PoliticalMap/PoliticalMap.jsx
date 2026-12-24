@@ -177,7 +177,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     const flown = strikes.map((strike, n) => ({ ...strike, id: strike.id || `film-${day.date}-${n}` })).filter((strike) => at(strike.from) && at(strike.to));
     if (flown.length) over.current?.play(flown.slice(0, 3), (strike) => ({ from: at(strike.from), to: at(strike.to, true) }));
   }, [day, strikes, playing, model]);
-  useEffect(() => onStrikeFlat((list, endsOf) => over.current?.play(list, endsOf) ?? null), []);
+  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: (x - view.x) * view.k, y: (y - view.y) * view.k }; } }), []);
   // Each region lights as it comes in.
   const latest = night?.length && playing ? night[night.length - 1].id : "";
   useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);

@@ -298,6 +298,17 @@ export const saidOf = (row) => SAYS[row.what](row).replace(/\.$/, "");
 // For the card after a skip (whatChanged.js): the furthest thing first.
 export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => (hasSpace(after) ? happened(after, from, to).filter((row) => row.what !== "back").sort((a, b) => ["home", "launched", "added", "arrived", "founded"].indexOf(b.what) - ["home", "launched", "added", "arrived", "founded"].indexOf(a.what) || PLACES[b.place].hard - PLACES[a.place].hard).map((row) => `${saidOf(row)}.`) : []);
 
+// What a press or an undo did, for the history of changes (recordChanges.js).
+export const spaceMoved = (before, after) => {
+  const was = normalizeSpace(before), now = normalizeSpace(after), had = new Set([...was.craft, ...was.bases].map((one) => one.id)), has = new Set([...now.craft, ...now.bases].map((one) => one.id));
+  const notes = [...now.craft, ...now.bases].filter((one) => !had.has(one.id)).map((one) => `${one.name}: ${one.kind === "satellites" ? `${one.count === 1 ? "a satellite" : `${one.count} satellites`} for ${JOBS[one.job].label.toLowerCase()}` : one.place ? `a base, ${placeSaid(one.place)}` : `to ${placeSaid(one.to)}`}`);
+  for (const base of now.bases) { const old = was.bases.find((one) => one.id === base.id); if (old && base.adds.length > old.adds.length) notes.push(`${base.name}: ${base.adds.slice(old.adds.length).map((one) => (one.what === "people" ? `${one.count} more people` : PARTS[one.what].label.toLowerCase())).join(", ")}`); }
+  notes.push(...[...was.craft, ...was.bases].filter((one) => !has.has(one.id)).map((one) => `${one.name}: taken back`));
+  if (now.site && JSON.stringify(now.site) !== JSON.stringify(was.site)) notes.push(`Rockets leave from ${now.site.name}`);
+  if (Boolean(now.business) !== Boolean(was.business)) notes.push(now.business ? "A launch business opened" : "The launch business closed");
+  return notes.length ? notes : ["What you have in space changed"];
+};
+
 // --- What the maps draw (Map/SpaceLayer.jsx, Map/MoonLayer.jsx) ---------------------------------------------------------------------------------------------------
 // His satellites, stations and bases as the map's own structures are, so that the one drawing serves both: never kept, and never told to the AI.
 const DOTS_MOST = 40;

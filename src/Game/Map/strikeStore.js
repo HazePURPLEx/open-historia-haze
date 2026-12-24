@@ -1,10 +1,7 @@
 /*! Open Historia — which strikes the map is asked to play © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The map plays a strike (StrikeLayers.jsx) when it is asked to. Who asks:
-//
-//   - the Events panel, each time an event comes into view: the strikes that
-//     event tells of are played then, as it is read (time.jsx announces it);
-//   - an event's own card, to see one again;
-//   - the map itself, for a strike no event tells of, when its turn lands.
+// A card of the Events panel, or a page of its own (Game/Space), asks to see
+// one again: the map plays it (StrikeLayers.jsx). What is played by itself, and
+// when, is strikeQueue.js's.
 //
 // One small list of requests and whoever listens. It knows nothing of the map
 // and loads anywhere.
@@ -17,20 +14,11 @@ const emit = () => {
   for (const listener of [...listeners]) listener();
 };
 
-// The last thing asked: { serial, eventId, ids, again }, or null.
+// The last thing asked: { serial, eventId, ids }, or null.
 export const getStrikeRequest = () => request;
 export const subscribeStrikeRequests = (listener) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
-};
-
-// An event has come into view: its strikes are played, once each.
-export const showStrikesOfEvent = (eventId) => {
-  const id = String(eventId ?? "").trim();
-  if (!id) return;
-  serial += 1;
-  request = { serial, eventId: id, ids: null, again: false };
-  emit();
 };
 
 // Play these again, whether or not they have been played: by their ids, or
@@ -40,7 +28,7 @@ export const replayStrikes = ({ eventId = "", ids = null } = {}) => {
   const wanted = Array.isArray(ids) ? ids.map((id) => String(id ?? "").trim()).filter(Boolean) : null;
   if (!event && !(wanted && wanted.length > 0)) return;
   serial += 1;
-  request = { serial, eventId: event, ids: wanted, again: true };
+  request = { serial, eventId: event, ids: wanted };
   emit();
 };
 

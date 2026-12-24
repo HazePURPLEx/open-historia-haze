@@ -3,7 +3,7 @@
 // these are the game's: the missiles, bombers, drones and blasts of Map/strikeScene.js, drawn by Map/strikeCustomLayer.js, given this
 // map's view as a plain matrix. A canvas of its own over the map, made the first time something flies, and still but while it does.
 import { createStrikeLayer } from "../Map/strikeCustomLayer.js";
-import { planTurnStrikes, ringOf, strikeItemsAt } from "../Map/strikeScene.js";
+import { LAUNCH_REACHED_ORBIT_EVENT, planTurnStrikes, ringOf, strikeItemsAt } from "../Map/strikeScene.js";
 import { latOf } from "./geometry.js";
 
 const ROUND_KM = 2 * Math.PI * 6378.137;
@@ -16,11 +16,14 @@ export const createStrikesOver = (canvas, view, { still = () => false } = {}) =>
     const now = performance.now(), items = { ribbons: [], points: [], discs: [] };
     flying = flying.filter(({ at, plan }) => (now - at) / 1000 <= plan.lasts);
     if (!flying.length) return null;
-    for (const { at, plan } of flying) {
+    for (const one of flying) {
+      const { at, plan } = one;
       if (now < at) continue;
       const seen = strikeItemsAt(plan, (now - at) / 1000, { kmPerPixel: scale() });
       items.ribbons.push(...seen.ribbons); items.points.push(...seen.points);
       for (const disc of seen.discs) items.discs.push({ ...disc, rim: ringOf(disc.centre, disc.km, 1) });
+      // (A rocket at the top of its climb: said once, as the other map says it.)
+      for (const top of seen.reached ?? []) if (!top.asat && !one.up?.has(top.key)) { (one.up ??= new Set()).add(top.key); window.dispatchEvent(new CustomEvent(LAUNCH_REACHED_ORBIT_EVENT, { detail: { from: top.from, id: plan.id } })); }
     }
     return items;
   };

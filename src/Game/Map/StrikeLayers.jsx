@@ -6,10 +6,9 @@
 // arcs in space and the aircraft fly above the ground (strikeCustomLayer.js);
 // on the flat map an arc is bowed across it instead (strikeScene.js).
 //
-// A strike is played when the turn that told of it lands, and again whenever
-// its event comes into view in the Events panel or its card asks
-// (strikeStore.js). Nothing here changes the world: it is a spectacle of what
-// an event already did.
+// A strike is played once, when he comes to its event and the map is in sight
+// (strikeQueue.js), and again whenever its card asks (strikeStore.js). Nothing
+// here changes the world: it is a spectacle of what an event already did.
 //
 // A reality tear breaks out of the map: while one is played, the screen itself
 // cracks, tears and glitches over the whole page (screenTear.js).
@@ -18,7 +17,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useMap } from "react-map-gl/maplibre";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex } from "../../runtime/placeSearch.js";
-import { normalizeStrikes } from "../../runtime/strikes.js";
+import { isLaunch, normalizeStrikes } from "../../runtime/strikes.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
@@ -29,7 +28,9 @@ import { soundEffectsEnabled } from "../../runtime/vaultSounds.js";
 import { createScreenTear } from "./screenTear.js";
 import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
 import { getUnits } from "./unitsController.js";
-import { strikeFlat } from "../PoliticalMap/store.js";
+import { flatPoint, flyFlat, strikeFlat } from "../PoliticalMap/store.js";
+import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
+import { inSight, mapAt, strikeQueue } from "./strikeQueue.js";
 import { frontsReplayEndsAt } from "./frontsController.js";
 import { isBeamStrike } from "../../runtime/fronts/beams.js";
 
@@ -37,8 +38,6 @@ import { isBeamStrike } from "../../runtime/fronts/beams.js";
 const BETWEEN = 0.7;
 // A formation's own strike sets off this long after the battlefields' replay has ended (ms).
 const REPLAY_GAP_MS = 400;
-// An event coming into view plays its strikes again unless they were played this lately (ms).
-const LATELY_MS = 12000;
 const NONE = Object.freeze([]);
 const selectStrikes = (world) => (Array.isArray(world?.strikes) ? world.strikes : NONE);
 // How many kilometres a pixel of the map is, where it is being looked at.
@@ -78,9 +77,8 @@ const StrikeLayers = () => {
   const world = useRuntimeState("world");
   const strikes = useMemo(() => normalizeStrikes(raw), [raw]);
 
-  // What is being played: [{ plan, begins (ms) }], and when each strike was last played.
+  // What is being played: [{ plan, begins (ms) }].
   const playingRef = useRef([]);
-  const playedRef = useRef(new Map());
   const frameRef = useRef(0);
   // (A moment the clock is stopped at, for looking at one by hand: the probe's.)
   const heldRef = useRef(null);
@@ -133,7 +131,7 @@ const StrikeLayers = () => {
           entry.reached ??= new Set();
           if (entry.reached.has(top.key)) continue;
           entry.reached.add(top.key);
-          window.dispatchEvent(new CustomEvent(LAUNCH_REACHED_ORBIT_EVENT, { detail: { from: top.from } }));
+          window.dispatchEvent(new CustomEvent(LAUNCH_REACHED_ORBIT_EVENT, { detail: { from: top.from, id: entry.plan.id } }));
         }
       }
       screen.draw(breaking, project);
@@ -161,29 +159,23 @@ const StrikeLayers = () => {
     };
   }, [map]);
 
+  // The places the map knows by name, for an end the turn could not place.
+  const knownPlaces = () => {
+    const index = getWorldPlaceIndex();
+    const state = worldRef.current ?? {};
+    return buildLocalPlaceEntries({ cities: index.cities, polities: index.polities, markers: state.markers, cityRenames: state.cityRenames, polityOverrides: state.polityOverrides, groups: index.groups, groupRecords: state.groups, units: getUnits() });
+  };
   // Plays strikes: each is laid out between its two places and set going.
   const play = (list, { always = false } = {}) => {
     if (!map || list.length === 0) return [];
-    if (!always && (reduceMotionEnabled() || (typeof document !== "undefined" && document.hidden))) {
-      for (const strike of list) playedRef.current.set(strike.id, performance.now());
-      return [];
-    }
-    // The places the map knows by name, for an end the turn could not place.
+    if (!always && reduceMotionEnabled()) return [];
     let entries = null;
-    const known = () => {
-      if (!entries) {
-        const index = getWorldPlaceIndex();
-        const state = worldRef.current ?? {};
-        entries = buildLocalPlaceEntries({ cities: index.cities, polities: index.polities, markers: state.markers, cityRenames: state.cityRenames, polityOverrides: state.polityOverrides, groups: index.groups, groupRecords: state.groups, units: getUnits() });
-      }
-      return entries;
-    };
+    const known = () => (entries ??= knownPlaces());
     heldRef.current = null;
     const now = performance.now();
     const flat = isFlat(map);
     const kmPerPixel = kmPerPixelOf(map);
     const started = [];
-    for (const strike of list) playedRef.current.set(strike.id, now);
     // (Shield domes go up first and stand while the rest play; what one stops breaks on it: strikeScene.js.)
     const endsOf = (strike) => {
       const placed = strike.to && Number.isFinite(strike.to.lng) && strike.from && Number.isFinite(strike.from.lng);
@@ -220,29 +212,56 @@ const StrikeLayers = () => {
     playRef.current = play;
   });
 
-  // A turn that has landed: what it told of is played. (Not what a game already
-  // held when the map first saw it.)
-  const seenRef = useRef(null);
+  // A turn that has landed: what it told of waits for him to come to it, and what he launched himself for the map to be in sight.
+  const unseen = useUnseenEventIds();
   useEffect(() => {
-    const before = seenRef.current;
-    seenRef.current = new Set(strikes.map((strike) => strike.id));
-    if (!before) {
-      for (const strike of strikes) playedRef.current.set(strike.id, -Infinity);
-      return;
-    }
-    const fresh = strikes.filter((strike) => !before.has(strike.id));
-    if (fresh.length > 0) playRef.current(fresh);
-  }, [strikes]);
+    strikeQueue.unread(unseen);
+    strikeQueue.has(strikes);
+  }, [strikes, unseen]);
+  useEffect(() => {
+    if (!map) return undefined;
+    // Where it is on the window: the pad of a launch, the target of anything else.
+    const placeOf = (strike) => {
+      const placed = isLaunch(strike.weapon) ? strike.from : strike.to;
+      if (Number.isFinite(placed?.lng) && Number.isFinite(placed?.lat) && placed.lng !== null) return [placed.lng, placed.lat];
+      const ends = strikeEnds(strike, knownPlaces());
+      return isLaunch(strike.weapon) ? ends.from : ends.to;
+    };
+    const pointOf = (at) => {
+      const flat = flatPoint(at);
+      if (flat !== undefined) return flat;
+      if (map.transform?.isLocationOccluded?.({ lng: at[0], lat: at[1] })) return null;
+      const point = map.project(at), box = map.getContainer().getBoundingClientRect();
+      return { x: box.left + point.x, y: box.top + point.y };
+    };
+    return strikeQueue.attach({
+      play: (due) => playRef.current(due),
+      still: reduceMotionEnabled,
+      sees: (strike) => {
+        if (document.hidden) return "covered";
+        try {
+          const at = placeOf(strike);
+          // (Nowhere anybody knows: played as it was, and nothing is drawn.)
+          return at ? inSight(pointOf(at), { width: window.innerWidth, height: window.innerHeight, at: mapAt }) : "yes";
+        } catch { return "covered"; }
+      },
+      // (With room above it to climb into.)
+      goTo: (strike) => {
+        const at = placeOf(strike);
+        if (!at || flyFlat({ bounds: [[at[0] - 9, Math.max(-80, at[1] - 4)], [at[0] + 9, Math.min(80, at[1] + 7)]] })) return;
+        try { map.flyTo({ center: [at[0], Math.min(80, at[1] + 3)], zoom: Math.max(3.4, Math.min(5.5, Number(map.getZoom()) || 0)), duration: 900, essential: true }); } catch { /* the map is between styles */ }
+      },
+    });
+  }, [map]);
 
-  // An event has come into view, or a card asks to see its strike again.
+  // Its card asks to see its strike again.
   useEffect(() => subscribeStrikeRequests(() => {
     const request = getStrikeRequest();
     if (!request) return;
     const all = strikesRef.current;
     const wanted = request.ids ? all.filter((strike) => request.ids.includes(strike.id)) : all.filter((strike) => strike.eventId && strike.eventId === request.eventId);
-    const now = performance.now();
-    const due = request.again ? wanted : wanted.filter((strike) => now - (playedRef.current.get(strike.id) ?? -Infinity) > LATELY_MS);
-    if (due.length > 0) playRef.current(due, { always: request.again });
+    strikeQueue.played(wanted.map(({ id }) => id));
+    if (wanted.length > 0) playRef.current(wanted, { always: true });
   }), []);
 
   // For looking at it by hand (?mapFillProbe=1, as the fronts have).

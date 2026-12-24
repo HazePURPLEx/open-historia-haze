@@ -16,7 +16,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // What he has told a war to do, which nothing has carried out yet (hisPart.js).
   "warOrders",
   // The units he has made (units.js), and his formations (formations.js).
-  "hisUnits", "hisFormations"]);
+  "hisUnits", "hisFormations",
+  // What he has sent up (space/atWork.js).
+  "hisSpace"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

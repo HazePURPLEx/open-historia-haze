@@ -122,3 +122,10 @@ test("a craft that stayed can be told to come home, and what the story built can
   const story = world({ markers: [{ id: "b", name: "Emperor's Seat", kind: "moon base", family: "space", ownerCode: HIM, status: "active", lng: 0, lat: 51 }] }), mine = ok(withStoryBase(story, HIM, "b", when));
   assert.equal(fortuneOf(mine, HIM), 4e9); assert.equal(baseOn(normalizeSpace(mine.hisSpace).bases[0], DAY).people, 4); assert.deepEqual(spaceMarkers(mine, HIM, DAY), [], "the map has it already"); assert.ok(withStoryBase(mine, HIM, "b", when).problem);
 });
+test("a laboratory on Mars makes research quicker from the day it opens, however the days are cut", async () => {
+  const { settleResearch, normalizeScience } = await import("../science.js");
+  const lab = { on: DAY, bases: [{ id: "m", name: "Mars Base", place: "mars", since: DAY, left: DAY, people: 6, adds: [{ what: "lab", count: 1, left: DAY, on: "2017-08-20" }] }] };
+  const begin = (hisSpace) => { const now = world({ hisSpace }); return startSpaceTech(now, "Rocketry", when).world; };
+  const go = (start, step) => { let at = DAY, next = start; const end = addGameDays(DAY, 72); while (at < end) { const to = addGameDays(at, step); next = settleResearch(next, HIM, at, to).world; next = settleSpace(next, HIM, at, to).world; at = to; } return normalizeScience(next.science).research[0].progress; };
+  const [whole, weeks] = [72, 6].map((step) => go(begin(lab), step)); assert.ok(Math.abs(whole - weeks) < 0.2, `${whole} and ${weeks}`); assert.ok(whole > go(begin(undefined), 72) + 0.3);
+});
