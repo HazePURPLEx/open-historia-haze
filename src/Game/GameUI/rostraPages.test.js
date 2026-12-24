@@ -1,0 +1,23 @@
+/*! Open Historia — a person's page on Rostra says who they are now: tests. AGPL-3.0-or-later. */
+// Run: node --test src/Game/GameUI/rostraPages.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { createRequire } from "node:module";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { roleNow } from "../../runtime/rostraNow.js";
+
+test("a President who has lost is a former one on their page and in Explore; the post itself stays as it was written", async () => {
+  const output = await build({ entryPoints: ["src/Game/GameUI/rostraPages.jsx"], bundle: true, write: false, format: "cjs", platform: "node", external: ["react"], loader: { ".css": "empty", ".svg": "text", ".png": "dataurl", ".webp": "dataurl" }, logLevel: "silent" });
+  const loaded = { exports: {} };
+  new Function("require", "module", "exports", output.outputFiles[0].text)(createRequire(import.meta.url), loaded, loaded.exports);
+  const US = "United States", world = { politicalActors: { byPolity: { [US]: { politicalSystem: { type: "presidential_republic" }, leader: { name: "Bernie Sanders", title: "President" }, government: { headOfState: "Bernie Sanders", headOfGovernment: "Bernie Sanders" } } } }, rostra: { left: [{ name: "Barack Obama", title: "President", country: US }] } };
+  const posts = [{ id: "p1", author: "Barack Obama", role: "President of the United States", country: US, reach: "leader", kind: "voice", text: "Good night.", date: "2016-10-01", round: 3 }];
+  const shared = { posts, rostra: { follows: [] }, flags: { custom: {}, polities: {} }, canAct: true, now: (person) => roleNow(world, person), renderPost: (post) => React.createElement("p", { key: post.id }, `${post.author}, ${post.role}`) };
+  const show = (part, props) => renderToStaticMarkup(React.createElement(loaded.exports[part], { ...shared, ...props })).replace(/<[^>]+>/g, "|");
+  const page = show("ProfileView", { person: { author: "Barack Obama", role: "", country: US } });
+  assert.match(page, /\|Former President of the United States · United States\|/);
+  assert.match(page, /\|Barack Obama, President of the United States\|/);
+  assert.match(show("ProfileView", { now: undefined, person: { author: "Barack Obama", role: "", country: US } }), /\|President of the United States · United States\|/, "as it was where nobody says");
+});

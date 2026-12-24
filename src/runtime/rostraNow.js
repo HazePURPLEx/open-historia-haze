@@ -27,12 +27,14 @@ export const publicOffice = (world, player, name = player) => {
   return seat ? { role: clean(seat.title).replace(/^\p{Ll}/u, (first) => first.toUpperCase()), fame: KNOWN[seat.kind] || 0, leads: false } : null;
 };
 
-const TOLD = 4;
+// The newest first, and no longer than the words that were taken out of the request to make room for it (rostraLife.js).
+const TOLD = 115;
 // i18n-ignore: told to the AI.
 export const leadersSaid = (world, name = "") => {
   const rows = new Map();
-  for (const one of list(world?.rostra?.left)) { const now = leaderOf(world, one.country); rows.delete(one.country); if (now.name && !samePerson(now.name, one.name) && fold(now.name) !== fold(name)) rows.set(one.country, `${officeText({ title: now.title, country: one.country })}: ${now.name}, not ${one.name}`); }
-  return rows.size ? `Who leads now: ${[...rows.values()].slice(-TOLD).join("; ")}.` : "";
+  for (const one of list(world?.rostra?.left)) { const now = leaderOf(world, one.country).name; rows.delete(one.country); if (now && !samePerson(now, one.name) && fold(now) !== fold(name)) rows.set(one.country, `${one.country}, ${now}`); }
+  const said = [...rows.values()].reverse().reduce((all, row) => (`${all}; ${row}`.length > TOLD - 17 ? all : all ? `${all}; ${row}` : row), "");
+  return said ? `Who leads now: ${said}.` : "";
 };
 
 // One who posts, by the country's record: whoever leads it now has its office; whoever led it in this game and doesn't is a former one.

@@ -89,7 +89,6 @@ export const rostraLeaderRules = (world, { country = "", round = 0 } = {}) => {
   return [
     "Answer a post with a reply (reply: that post's id, or \"#n\" for one of your list) where someone would simply answer it, and quote it only where they would share it with words of their own. Some posts come with a photo (photo: what it shows, one plain sentence).",
     `${accounts[0].name}, whom the player plays, has ${count(accounts[0].followers)} followers. "His" below is this leader's.`,
-    leadersSaid(world, accounts[0].name),
     ...reactionsAsk(his, { accounts, likers: "people who have posted" }),
   ].filter(Boolean).join("\n");
 };

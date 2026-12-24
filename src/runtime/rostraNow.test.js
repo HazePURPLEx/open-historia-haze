@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { withNewLeaders } from "./leadersChanged.js";
-import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "./rostraLife.js";
+import { rostraAccounts, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "./rostraLife.js";
 import { networkOf } from "./rostraNetwork.js";
 import { leadersSaid, publicOffice, roleNow } from "./rostraNow.js";
 import { normalizeRostra } from "./rostraPeople.js";
@@ -59,9 +59,11 @@ test("who has lost an office is a former one: in what is posted, on their page, 
   const w = led(asPM(), US, actor("Bernie Sanders", "President", { system: "presidential_republic" }));
   assert.deepEqual(w.rostra.left.map((one) => [one.name, one.title, one.country]), [["David Cameron", "Prime Minister", UK], ["Barack Obama", "President", US]]);
   assert.deepEqual(normalizeRostra(w.rostra).left, w.rostra.left, "kept in the save");
-  assert.equal(leadersSaid(w, ME), "Who leads now: President of the United States: Bernie Sanders, not Barack Obama.");
-  assert.match(rostraLifeRules(w, period), /Bernie Sanders, not Barack Obama/);
-  assert.match(rostraLeaderRules(w, { country: UK, round: 2 }), /Bernie Sanders, not Barack Obama/);
+  assert.equal(leadersSaid(w, ME), "Who leads now: United States, Bernie Sanders.");
+  assert.match(rostraLifeRules(w, period), /Who leads now: United States, Bernie Sanders\./);
+  // Never more than the words that made room for it, the newest first.
+  const many = { ...w, politicalActors: { byPolity: { ...w.politicalActors.byPolity, ...Object.fromEntries(Array.from({ length: 12 }, (_, at) => [`Country ${at}`, actor(`Leader Number ${at}`, "President")])) } }, rostra: { left: Array.from({ length: 12 }, (_, at) => ({ name: `Old ${at}`, title: "President", country: `Country ${at}` })) } };
+  assert.ok(leadersSaid(many, ME).length <= 115 && leadersSaid(many, ME).startsWith("Who leads now: Country 11, Leader Number 11; Country 10"), leadersSaid(many, ME));
   const posts = readSkipPosts([
     { author: "Barack Obama", role: "President of the United States", country: US, reach: "leader", text: "a" },
     { author: "David Cameron", role: "Prime Minister", country: UK, text: "b" },
