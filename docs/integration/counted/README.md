@@ -12,9 +12,10 @@
 | **C-5** | An answer that gave all his lines twice over moved the money twice. |
 | **C-6** | An Advisor's answer cut off at its length filed its last half line: a chair became a thing called "L". It isn't filed now, and he is told the answer was cut. |
 | **C-7** | Skipped day by day, a mortgage's years never ran down and he never fell behind on it. |
+| **C-8** | A skip that told her last text over again sent it twice. |
 
 ## What agrees, however the days are skipped
-The same life by single days, by weeks, by months and by one long skip: fifty days, three months, and fifteen months. His money came to the same within pennies over fifty days and within 3% over fifteen months (a venture's growth is reckoned by the skip). Companies, wages, tax, mortgages, wars, regions, votes, ages, a pregnancy from its night to the birth, nights with three women, the household's diary: the same to the day. So it was in Russia, France, America and Saudi Arabia.
+The same life by single days, by weeks, by months and by one long skip: fifty days, three months, and fifteen months. His money came to the same within pennies over fifty days and within 3% over fifteen months (a venture's growth is reckoned by the skip). Companies, wages, tax, mortgages, wars, regions, votes, ages, a pregnancy from its night to the birth, nights with three women, his plans with them, the household's diary: the same to the day. So it was in Russia, France, America and Saudi Arabia.
 
 **Undo**, in the built game: two months skipped, one taken back, and every file of the game was as it had been, to the letter.
 
@@ -36,3 +37,5 @@ A life with nearly every kind of record in it:
 - After May 2017 France and South Korea keep their old prime ministers beside the new presidents (Claude B's dates have the presidents alone).
 
 **Not tried:** his real AI, his save, a night on the new screen (it isn't joined yet).
+
+**Tests:** the full suite, 14,817 in all: only the 23 language packs that failed before fail (one more had an old figure in it, put right since, and passes; the last change, C-8, had the 136 tests around it).
