@@ -648,3 +648,69 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Found by:** Claude A, 23 Dec 22:15 to 22:30, in the built game, on a test game with one of everything.
 - **What happens:** `placesOf` lists companies on his sheet with a location, never a venture.
 - **What it should do:** List them where the Political map shows them.
+
+### B-71 · P1 · An Action given again under the same headline never happens
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** The event that carries it out is taken for the first one told twice and kept off (`eventDedup.js`), so the Action is overdue and asked for at every skip.
+- **What it should do:** Happen again. An event that gives a waiting Action its outcome is never a repeat.
+
+### B-72 · P1 · Only Britain and America ever move
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** Claude C, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** Every other country's numbers begin only when he has something to do with it, so the calendar's own Nice, Brussels, Berlin and Turkey moved nothing there.
+- **What it should do:** Seven countries with real figures from the first day, any other from the day something happens to it.
+
+### B-73 · P1 · A new leader wipes a country's Support for good
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** Claude C, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** The record's approval is taken off with the old government and nothing puts it back outside his home; its numbers can then never begin. France after Macron.
+- **What it should do:** Begin from what the last government had.
+
+### B-74 · P2 · A change of leader written on the event itself is lost
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** Claude C, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** It is moved to its place as a list, and the list is read as changes with nothing in them (`officeChanges.js`).
+- **What it should do:** Be the same change.
+
+### B-75 · P2 · No country feels a real event after 2016
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** Claude C, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** The later years are told, the pandemic among them, and move nothing.
+- **What it should do:** Move the countries they were the size of. The sizes are first guesses.
+
+### B-76 · P2 · The AI is told off for a right answer
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** Real history counted as roundups and as events too many, and a focus asked for that a life is never told of.
+- **What it should do:** Count each by its own.
+
+### B-77 · P2 · A Prime Minister is told to the AI as having no government or army
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** `groups.js` says so beside [His Office], which says he leads one.
+- **What it should do:** Say he leads it.
+
+### B-78 · P3 · Nothing tells the AI who leads his own country
+- **State:** fixed and tested, on `try/editor` (`6d1ba2be`), 24 Dec.
+- **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** The other countries' leaders are with the map; his own is nowhere once that event is old.
+- **What it should do:** Say it with the country's numbers.
+
+### B-79 · P3 · A line about somebody dead is filed on them
+- **State:** open.
+- **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** "feels happy" on Tom Ashby after his death.
+- **What it should do:** Leave it out, and say so.
+
+### B-80 · P2 · Real history can come back after he has stopped it
+- **State:** open.
+- **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** What the AI leaves out, the game writes in as it really was.
+- **What it should do:** Let the answer say by its id that it didn't happen here. Waits for his yes: section 3 of the board.
+
+### B-81 · P2 · Leaders and elections abroad wait for the AI for ever
+- **State:** open.
+- **Found by:** Claude C and C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
+- **What happens:** Left alone, Renzi, Rajoy and Davutoğlu lead in 2021, and 22 elections are overdue by June 2019, Taiwan's of January 2016 among them.
+- **What it should do:** Change on the real day by themselves where he has changed nothing. Waits for his yes: section 3 of the board.
