@@ -55,7 +55,7 @@ const isFamily = (household, card, name, same) => {
 };
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
 // `needsAge`: those whose age is on no record, where that is all that is missing. `ageOnly`: their age and nothing else (a lunch
-// with his mother asks it too), unless `family` says that they may be nobody of his family either.
+// with his mother asks it too), unless `family` says that they may be nobody of his family either, nor a real person.
 export const sceneGate = (world, names, { date = "", ageOnly = false, family = !ageOnly } = {}) => {
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
@@ -63,7 +63,7 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
   const robot = wanted.find((name) => robotNamed(world, name));
   if (robot) return no(`${robot} is a robot.`);
   // (Somebody who truly lived, a politician of the day or one he found: only their public life is here. foundPeople.js.)
-  const real = ageOnly ? "" : wanted.find((name) => isRealPerson(world, clean(findPerson(world?.circle, name, { loose: false })?.name) || name));
+  const real = !family ? "" : wanted.find((name) => isRealPerson(world, clean(findPerson(world?.circle, name, { loose: false })?.name) || name));
   if (real) return no(`${real} is a real person: only their public life is here.`);
   const him = bySaid(world?.character?.born, date);
   if (him === "under") return no("Scenes are for adults. Your character is under 18.");

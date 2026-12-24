@@ -77,3 +77,9 @@ test("his own wife, girlfriend or lover is never kept from him by how her card i
   assert.equal(sceneGate(synced, ["Ruth Marlow"], { date: DATE, ageOnly: true }).ok, true);
   assert.equal(sceneGate(synced, ["Ruth Marlow"], { date: DATE, ageOnly: true, family: true }).ok, false);
 });
+
+test("somebody who truly lived has only a public life here, whoever asks: a scene, or whether she could expect his child", () => {
+  const people = [card("Theresa May", { born: "1956-10-01" })], asked = (options) => sceneGate(world(people, { lovers: [{ name: "Theresa May" }] }), ["Theresa May"], { date: DATE, ...options });
+  assert.match(asked({}).problem, /real person/); assert.match(asked({ ageOnly: true, family: true }).problem, /real person/);
+  assert.equal(asked({ ageOnly: true }).ok, true, "her age alone is known");
+});
