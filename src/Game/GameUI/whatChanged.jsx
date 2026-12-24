@@ -8,6 +8,7 @@ import { usesPhoneForChats } from "./hudDock.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
+import { openCharacterTab } from "./characterTabs.js";
 
 // Where each part of it is kept. (The Character screen sends what is on Power now there: characterTabs.js.)
 const PAGES = Object.freeze({
@@ -27,7 +28,7 @@ const WhatChanged = ({ parts }) => {
     <h3>What changed for you</h3>
     <div>
       {parts.map(({ system, title, lines }) => <div key={system}>
-        {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => goTo(PAGES[system])}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
+        {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => { if (!goTo(PAGES[system])) openCharacterTab(PAGES[system].tab); }}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
         {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
