@@ -1,5 +1,6 @@
 // One person, from a row of numbers (where the hips are, how the back bends, where hands and feet go) to where every bone is. It keeps its
 // own copies of everything, so nothing is made anew while they move.
+import { Cover } from "./cover.js";
 import { DEG, RAD, add, addMul, axes, between, clamp, cross, dist, dot, ease, hinge, len, lerp, limit, mix, mul, norm, put, q4, qback, qmul, qnorm, qput, qset, qx, qy, qz, set, soft, spin, square, sub, swing, turn, twistOf, unspin, v3 } from "./math.js";
 
 const FINGER = (s) => [1, 2, 3, 4, 5].flatMap((f) => [1, 2, 3].map((j) => `finger${f}-${j}.${s}`));
@@ -45,7 +46,7 @@ export class Body {
   // A person of A-1's, or an entry of skeleton.json. Measured again whenever their shape or clothes change.
   attach(person) { this.person = person; this.bones = person?.bones ? BONES.map((n) => person.bones[n] || null) : null; this.version = -1; this.measure(); return this; }
   measure() {
-    const p = this.person; if (!p || (this.version === (p.version ?? 0) && this.a)) return false; this.version = p.version ?? 0; const at = (n) => p.rest[n].head, R = this.R, rad = p.radii || {}, girth = p.girth || {};
+    const p = this.person; if (!p || (this.a && this.worn === Cover.of(p))) return false; this.worn = Cover.of(p); this.version = p.version ?? 0; const at = (n) => p.rest[n].head, R = this.R, rad = p.radii || {}, girth = p.girth || {};
     BONES.forEach((n, i) => { put(R[i], at(n)); }); BONES.forEach((n, i) => { PARENT[i] < 0 ? put(this.off[i], R[i]) : sub(this.off[i], R[i], R[PARENT[i]]); });
     const mid = this.mid = v3((R[N["upperleg01.L"]][0] + R[N["upperleg01.R"]][0]) / 2, (R[N["upperleg01.L"]][1] + R[N["upperleg01.R"]][1]) / 2, (R[N["upperleg01.L"]][2] + R[N["upperleg01.R"]][2]) / 2);
     this.rootOff = sub(v3(), R[0], mid); const g = (n) => girth[n] || [rad[n] || .1, (rad[n] || .1) * .7, (rad[n] || .1) * 1.15]; this.girth = Object.fromEntries(BONES.filter((n) => girth[n] || rad[n]).map((n) => [n, g(n)])); this.radius = BONES.map((n) => rad[n] ?? .03);
@@ -69,8 +70,15 @@ export class Body {
     const nk = g("neck02"); Object.assign(s[4], { bone: 7, share: 1, neck: NSHARE[1], a: nk[2], b: (nk[0] + nk[1]) / 2, v: .08 }); set(s[4].at, 0, .01, 0);
     Object.assign(s[5], { bone: 9, share: 1, neck: 1, a: .078, b: .1, v: .125 }); set(s[5].at, 0, .04, .002);
     SIDES.forEach((_, k) => { const e = s[6 + k], r = (rad[`upperarm01.${SIDES[k]}`] || .06) * .92; Object.assign(e, { bone: 5, share: 1, neck: 0, a: r, b: r, v: r }); put(e.at, this.a[k].base); });
-    this.mouth = { lips: v3(...(p.mouth?.lips || [0, -.034, .11])), brow: v3(...(p.mouth?.forehead || [0, .11, .09])), nose: v3(...(p.mouth?.nose || [0, 0, .127])), chin: v3(...(p.mouth?.chin || [0, -.067, .1])), crown: v3(...(p.mouth?.crown || [0, .145, -.02])) }; const el = p.eyes?.left || [.03, .035, .08]; this.eyeMid = v3(0, el[1], el[2]); this.head_ = g("head"); return true;
+    this.mouth = { lips: v3(...(p.mouth?.lips || [0, -.034, .11])), brow: v3(...(p.mouth?.forehead || [0, .11, .09])), nose: v3(...(p.mouth?.nose || [0, 0, .127])), chin: v3(...(p.mouth?.chin || [0, -.067, .1])), crown: v3(...(p.mouth?.crown || [0, .145, -.02])) }; const el = p.eyes?.left || [.03, .035, .08]; this.eyeMid = v3(0, el[1], el[2]); this.head_ = g("head"); (this.cover ||= new Cover(this)).measure(); for (let k = 0; k < 2; k += 1) { const A = this.a[k]; if (this.cover.palm[k]) A.thick = this.cover.palm[k] + .0015; A.tips = [0, 1, 2, 3, 4].map((f) => { const r = p.rest[BONES[A.fingers[f * 3 + 2]]]; return r?.tail ? sub(v3(), r.tail, r.head) : mul(v3(), A.hand, .02); }); { const i2 = this.off[A.fingers[3]], i5 = this.off[A.fingers[12]]; A.aside = norm(v3(), addMul(v3(), norm(v3(), sub(v3(), i2, i5)), A.hand, .55)); addMul(A.aside, A.aside, A.palm, -.12); norm(A.aside, A.aside); } A.fine = [0, 1, 2, 3, 4].map((f) => clamp(rad[BONES[A.fingers[f * 3 + 1]]] ?? .009, .006, .012)); } this.fit(); return true;
   }
+
+  // The round shapes that stand for the trunk and head are cut to what is really there; and so are the places that are looked at for touching.
+  fit() {
+    const { R, solids: s, cover: C } = this, zc = C.tubes[0].o[2]; for (let i = 0; i < 4; i += 1) { const e = s[i], y = R[e.bone][1] + e.at[1], f = C.out(y, 0), k = C.out(y, Math.PI), w = (C.out(y, Math.PI / 2) + C.out(y, -Math.PI / 2)) / 2; e.a = w; e.b = (f + k) / 2; e.at[2] = zc + (f - k) / 2 - R[e.bone][2]; } for (let k = 0; k < 2; k += 1) { const e = s[6 + k]; e.a = e.b = e.v = Math.min(C.thick(3 + k, .2), .085); }
+    // [bone, from the bone's end, how much of the back's and the neck's bend carries it, which way out]
+    const T = C.tubes, list = this.spots_ = [], add_ = (tube, row, bone, share, neck, step) => { const t = T[tube], u = row / (t.rows - 1); for (let j = 0; j < 24; j += step) { const th = j / 24 * Math.PI * 2, r = t.at(u, th), at = v3(), out = v3(t.u[0] * Math.cos(th) + t.v[0] * Math.sin(th), t.u[1] * Math.cos(th) + t.v[1] * Math.sin(th), t.u[2] * Math.cos(th) + t.v[2] * Math.sin(th)); for (let c = 0; c < 3; c += 1) at[c] = t.o[c] + t.w[c] * u * t.long + out[c] * r - R[bone][c]; list.push({ bone, share, neck, at, out, head: tube === 2 }); } };
+    for (let i = 3; i < T[0].rows - 2; i += 2) { const y = C.low + i / (T[0].rows - 1) * T[0].long; let b = 0; while (b < 5 && R[b + 1][1] < y) b += 1; add_(0, i, b, b ? SHARE[b - 1] : 0, 0, 2); } for (let i = 0; i < 11; i += 2) add_(2, i, 9, 1, 1, i === 0 || i === 10 ? 4 : 2); }
 
   // How high the middle of the hips is above what they rest on, as they are turned.
   rest(x = this.x) { qset(qa, 0, 0, 0, 1); qx(qa, qa, x[LEAN]); qy(qa, qa, x[ROLL]); qz(qa, qa, x[TILT]); unspin(a1, qa, DOWN); const s = a1[0] * this.onSide, d = a1[2] * (a1[2] < 0 ? this.onBack : this.onFront), u = a1[1] * this.sit; return Math.sqrt(s * s + d * d + u * u); }
@@ -120,6 +128,9 @@ export class Body {
     // (`shape`: five numbers in the row, in degrees. Bent well back, the thumb also comes in to lie along the hand.)
     const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { const t = x[f + 4]; turn(q, A.tcurl, t * RAD * (m === 0 ? .55 : 1)); if (m === 0 && t < -20) { turn(qa, A.palm, (t + 20) * 1.6 * RAD * out * THUMB); qmul(q, qa, q); } continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? 1 : .62)) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * -spread * RAD * out); qmul(q, qa, q); } }
   }
+
+  // The fingers as bones: where each joint is and ends, from the wrist on. `at`: fifteen ends. Turns are read from L.
+  digit(k, f, at) { const A = this.a[k], { P, Q, L, off } = this; let q = Q[A.ids[6]], p = P[A.ids[6]]; for (let m = 0; m < 3; m += 1) { const id = A.fingers[f * 3 + m]; if (m === 0) { spin(a1, q, off[id]); add(P[id], p, a1); } qmul(Q[id], q, L[id]); spin(a1, Q[id], m < 2 ? off[A.fingers[f * 3 + m + 1]] : A.tips[f]); add(at[m], P[id], a1); if (m < 2) put(P[A.fingers[f * 3 + m + 1]], at[m]); q = Q[id]; } }
 
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
   leg(k, knee = this.x[LEG[k] + KNEE]) {

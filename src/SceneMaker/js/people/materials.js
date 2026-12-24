@@ -1,5 +1,5 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, ShaderChunk, NoColorSpace } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace } from "three";
 import { skinned } from "./skeleton.js";
 
 export const picture = (data, size, repeat) => {
@@ -58,11 +58,28 @@ const AO = (v) => /* glsl */`
     reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(ao, material.diffuseContribution);
     reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= mix(1., ao, .7); reflectedLight.directDiffuse *= mix(1., ao, .45); }`;
 
+// What a skin can have on it besides its own colour, worked out from where on the body a point is, so that it runs on over every seam:
+// 1 freckles, 2 spots, 3 stripes, 4 scales, 5 marble, 6 veins. Gives (how much of the second colour, how deep a groove). hideSet: how much, size, shine, glow.
+const HIDE = /* glsl */`
+varying vec3 vRest; uniform int hideKind; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP;
+vec3 hh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+float hn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float a = 0.; for (int k = 0; k < 8; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, o); a += hh(i + o).x * w.x * w.y * w.z; } return a; }
+vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
+vec2 hideAt(vec3 p) {
+  float s = hideSet.y, back = smoothstep(.06, -.10, p.z), n = hn(p * 7. / s);
+  if (hideKind == 1) { vec3 c = hc(p * 150. / s); return vec2(smoothstep(.36, .16, c.x) * step(.45, c.z) * smoothstep(.35, .7, n + .25 * (1. - back)) * .8, 0.); }
+  if (hideKind == 2) { vec3 c = hc(p * 21. / s); float r = .20 + .30 * c.z; return vec2(smoothstep(r + .05, r - .05, c.x + (n - .5) * .16) * (.82 + .18 * back), 0.); }
+  if (hideKind == 3) { float side = abs(p.x) * 9., w = (p.y * 58. + side * 1.6 * sign(back + .5) + (n - .5) * 7.) / s, k = abs(fract(w / 3.1416) - .5) * 2.; return vec2(smoothstep(.50, .60, k * (.80 + .35 * hn(p * 16. / s + 3.))) * (.84 + .16 * back), 0.); }
+  if (hideKind == 4) { vec3 c = hc(p * vec3(1., .72, 1.) * 78. / s); float e = c.y - c.x; return vec2(.35 + .65 * c.z * smoothstep(.25, .8, n), smoothstep(.16, .02, e)); }
+  if (hideKind == 5) { vec3 q = p * 6. / s; float m = hn(q + 2.2 * vec3(hn(q + 3.1), hn(q + 7.7), hn(q + 11.3))); return vec2(smoothstep(.38, .62, m), 0.); }
+  vec3 q = p * 11. / s; q += .9 * vec3(hn(q * 1.3), hn(q * 1.3 + 5.), hn(q * 1.3 + 9.)); float e = .06, a = hn(q), g = length(vec3(hn(q + vec3(e, 0., 0.)), hn(q + vec3(0., e, 0.)), hn(q + vec3(0., 0., e))) - a) / e, v = abs(a - .5) / max(g, .35), u = abs(hn(q * 2.3 + 4.) - .5); return vec2(max(smoothstep(.060, .018, v), .55 * smoothstep(.016, .003, u)), 0.);
+}`;
+export const HIDES = ["none", "freckles", "spots", "stripes", "scales", "marble", "veins"];
 export const skinMaterial = (maps, share) => {
-  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, makeup: { value: 0 }, beard: { value: 0 } };
+  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, makeup: { value: 0 }, beard: { value: 0 }, hideKind: { value: 0 }, hideB: { value: new Color("#1f3d5c") }, hideGlow: { value: new Color("#7fe3ff") }, hideSet: { value: new Vector4(.6, 1, .5, 0) } };
   return build({ roughness: .5, metalness: 0 }, {
-    vhead: "attribute float part, scalpy, beardy; varying float vPart, vScalp, vBeard;", vertex: "vPart = part * 255.; vScalp = scalpy; vBeard = beardy;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#endif\n",
-    head: "varying float vPart, vScalp, vBeard; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp, makeup, beard; vec4 sA, sB; float inMouth, teeth, onScalp;",
+    vhead: "varying vec3 vRest; attribute float part, scalpy, beardy; varying float vPart, vScalp, vBeard;", vertex: "vRest = position; vPart = part * 255.; vScalp = scalpy; vBeard = beardy;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#endif\n",
+    head: "varying float vPart, vScalp, vBeard; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp, makeup, beard; vec4 sA, sB; float inMouth, teeth, onScalp;" + HIDE,
     colour: /* glsl */`
       #ifdef BODY
  vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
@@ -80,6 +97,7 @@ export const skinMaterial = (maps, share) => {
         c *= mix(vec3(1.), vec3(1.10, .98, .90), deep); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
         c *= pow(2. * sA.r, mix(1., 1.35, deep));
         c = mix(c, c * mix(vec3(1.06, .72, .70), vec3(1.20, .80, .74), deep), clamp(red * (1. + .7 * makeup), 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
+        hideP = vec2(0.); if (hideKind > 0) { hideP = hideAt(vRest) * (1. - max(inMouth, teeth)); c = mix(c, hideB * (.30 + 1.4 * sA.r) * (1. - .25 * hideP.y), hideP.x * hideSet.x); c *= 1. - .35 * hideP.y * hideSet.x; }
         float lip = sA.a; vec3 lc = mix(mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55), tone * vec3(1.32, .84, .86) + vec3(.035, .008, .010), deep); lc = mix(lc, mix(vec3(.46, .075, .095), vec3(.34, .05, .07), deep), makeup * .8); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .94, makeup));
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), h = sA.b; onScalp = onHead * h * step(.5, scalp);
@@ -88,7 +106,8 @@ export const skinMaterial = (maps, share) => {
 #endif
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.74, .40, sB.a) - .10 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
+    rough: "roughnessFactor = mix(.74, .40, sB.a) - .10 * smoothstep(.62, .06, dot(tone, vec3(.33))); roughnessFactor = clamp(roughnessFactor + (.5 - hideSet.z) * .62 + .10 * hideP.y, .10, .95); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
+    end: "if (hideSet.w > 0.) outgoingLight += hideGlow * hideSet.w * (hideKind > 0 ? hideP.x * 1.1 : .22 * pow(1. - saturate(dot(normal, geometryViewDir)), 2.)) * (1. - max(inMouth, teeth));",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
  s += (cMu.rg - .5) * 1.2 * kMu;

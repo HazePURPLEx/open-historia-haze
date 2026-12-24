@@ -57,6 +57,8 @@
 //   clip.sample(t)              both people as they are at t seconds. Any t, in any order; past the end it goes round if it loops → SHOWN-like parts
 //   mover.blend(from, animation, seconds)       → a clip that flows out of a pose, or out of { clip, t }, into the animation. Given an animation (not a
 //                               clip) it starts at once and works the new one out a few milliseconds a picture while they carry on
+//   mover.absent(who, how)      true: that one isn't there at all, and does nothing to the other; "as": they stand where somebody else is, to be held
+//                               and kept clear of, but never pull, push or move themselves; false: there
 //   mover.around                for what they wear that is loose: .wing(who 0|1, side 1|-1, reach, drop, root) → { back, lift } in degrees,
 //                               .tail(who) → degrees about their upright, .push(who, {x,y,z}, r) moves a point out of bodies and floor
 //   mover.play(animation)       the same without anything before it. mover.warm(ms) → true when done: call it a few times while something loads,

@@ -1,10 +1,10 @@
 /*! Open Historia — what he makes in the scene maker, kept with his games © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// One file for each scene and each person, under <data>/maker/scenes and <data>/maker/people, so that every game of his has them, on every
+// One file for each scene and each person, under <data>/maker/scenes, people and parts, so that every game of his has them, on every
 // device that plays from this computer. { name, at, picture, what }, `what` the maker's own text (src/SceneMaker/js/page/keep.js), never read here.
 import fs from "node:fs";
 import path from "node:path";
 
-export const MAKER_LISTS = Object.freeze(["scenes", "people"]);
+export const MAKER_LISTS = Object.freeze(["scenes", "people", "parts"]);
 export const MAKER_MOST = 500, MAKER_BYTES = 8_000_000;
 const ID = /^[a-z0-9_-]{1,64}$/i;
 const sound = (raw) => (raw && typeof raw === "object" && typeof raw.what === "string" ? { name: String(raw.name ?? "").slice(0, 80), at: Number(raw.at) || 0, picture: typeof raw.picture === "string" && raw.picture.startsWith("data:image/") ? raw.picture : "", what: raw.what } : null);

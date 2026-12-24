@@ -38,6 +38,8 @@
 
 /* The bar at the top */
 .maker .top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none;transition:opacity .35s}.maker .top>div{display:flex;gap:6px;pointer-events:auto;align-items:center}
+.maker .levels{position:absolute;top:64px;right:calc(12px + var(--right,0px));z-index:3}.maker .levels .seg{background:var(--wood);box-shadow:0 6px 20px #0006}.maker .levels .seg button{min-width:78px}.maker .levels[hidden]{display:none}
+.maker .top .xrayb[aria-pressed=true]{background:var(--lamp);color:var(--on-lamp)}.maker.narrow .xrayb{width:44px;padding:0;flex:none}.maker.narrow .xrayb span{display:none}
 .maker .top>div:nth-child(1){flex:1 1 0}.maker .top>div:nth-child(3){flex:1 1 0;justify-content:flex-end}
 .maker .top button{background:var(--wood)}.maker .top .name{font-weight:600;background:var(--wood);max-width:300px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.maker .top .seg{background:var(--wood)}.maker .top .seg button{min-height:38px;background:none}.maker .top .seg button[aria-pressed=true]{background:var(--edge);color:var(--text)}.maker .top .save.main{background:var(--lamp)}.maker .viewb{display:none}
 
@@ -113,3 +115,5 @@
 .maker.low:not(.narrow) .tools{gap:3px;grid-auto-rows:40px}.maker.low:not(.narrow) .tools button{min-height:40px;font-size:14px}.maker.low:not(.narrow) .tools .icon{display:none}
 .maker.short:not(.narrow) .tools{grid-template-columns:repeat(2,68px);grid-auto-rows:46px;gap:4px;top:calc(60px + env(safe-area-inset-top))}.maker.short:not(.narrow) .tools button{width:68px;min-height:44px;font-size:13px}.maker.short .panel{right:calc(156px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;width:310px}.maker.short .upper{display:none}.maker.short .row{height:76px}.maker.short .pose{height:52px}.maker.short .way{top:24px}.maker.short .row .head{height:72px}.maker.short .dock{padding-top:2px;padding-bottom:4px}.maker.short .part{max-height:calc(100% - var(--dock) - 66px)}.maker.short .card{padding:14px 18px}
 @media(prefers-reduced-motion:reduce){.maker,.maker *{transition:none!important;scroll-behavior:auto!important}}
+
+.maker .tiles .own{position:relative;display:flex}.maker .tiles .own>button:first-child{flex:1}.maker .tiles .own .only{position:absolute;top:4px;right:4px;min-width:32px;width:32px;min-height:32px;height:32px;padding:0;opacity:.75}

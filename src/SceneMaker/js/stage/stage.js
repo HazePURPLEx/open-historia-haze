@@ -122,7 +122,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   setLevel(level); materials.texture("city.webp"); materials.light("light-living.webp"); await materials.ready(); setPlace("living");
   return {
     lights: { key, rim, fill, side, face, scene, renderer },
-    scene, camera, renderer, dispose, render, picture, ground, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, pick,
+    scene, camera, renderer, dispose, render, picture, ground, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, rayAt: (x, y) => aim(x, y).clone(), pick,
     pickAt: pick, setLively: (on2) => { lively = Boolean(on2); slow = 0; }, frame: (pts) => { const { mid, far } = fitTo(pts.map((p) => (p.isVector3 ? p : V(p))), want.yaw, want.pitch, clear()); want.on.copy(mid); want.far = clamp(far, .5, 9); kick(); }, snap: () => { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); kick(); },
     relight: light, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return ["low", "medium", "high"][level]; }, set level(n) { setLevel({ low: 0, medium: 1, high: 2 }[n] ?? 1); }, get moving() { return easing > 0 || changed; },
   };
