@@ -1,0 +1,12 @@
+// Run: node --test js/move/close.test.js
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { createMover, blankPose } from "./move.js"; import { LYING } from "../small/lying.js";
+const sk = JSON.parse(fs.readFileSync(new URL("../../assets/skeleton.json", import.meta.url))), bed = (x, z) => (Math.abs(x) < .8 && z > -2.34 && z < -.32 ? .55 : 0), room = () => createMover({ ground: bed, places: () => [] }).attach("him", sk.him).attach("her", sk.her), where = (m) => m.pair.b.map((b) => [...b.H, ...b.P[5], ...b.P[9]]), far = (a, b) => Math.max(...a.flatMap((r, i) => [0, 3, 6].map((k) => Math.hypot(...[0, 1, 2].map((c) => r[k + c] - b[i][k + c]))))), HEADS = /kiss|brow|cheek/;
+const laid = (key) => { const p = blankPose(); p.both = { x: 0, z: 0, yaw: 0 }; LYING.find((s) => s.key === key).pose(p, {}); return p; };
+test("two who lie together stay where they were laid when the kiss that held them is gone", () => {
+  for (const key of ["above-him", "above-her"]) { const m = room(), p = m.settled(laid(key)); assert.ok(p.links.some((l) => l.key === "close"), key); m.pose(p); const held = where(m), q = { ...p, links: p.links.filter((l) => !HEADS.test(l.key)) }; m.pose(q); const free = where(m); assert.ok(far(held, free) < .06, `${key} ${far(held, free)}`);
+    const r = m.current(); m.pose(r); assert.ok(far(free, where(m)) < 1e-6); m.pose({ ...q, links: q.links.filter((l) => l.key !== "close") }); assert.ok(far(held, where(m)) > .06, `${key}: without it they are pushed apart, as before (${far(held, where(m))})`); }
+  const m = room(); m.pose(laid("above-him")); const held = where(m), i = m.current().links.findIndex((l) => HEADS.test(l.key)); m.unlink(i); assert.ok(m.current().links.some((l) => l.key === "close")); assert.ok(far(held, where(m)) < .08, String(far(held, where(m))));
+});
+test("of two who stand nothing is changed by it, and it is never left behind there", () => {
+  const near = blankPose(); near.him.hips.x = -.05; near.her.hips.x = .05; near.him.hips.z = near.her.hips.z = .6; for (const w of ["him", "her"]) for (const f of ["footL", "footR"]) { near[w][f].x = near[w].hips.x; near[w][f].z = .6; } const m = room(); m.pose(near); const a = where(m); m.pose({ ...near, links: [{ key: "close" }] }); assert.ok(far(a, where(m)) < 1e-9); assert.equal(m.settled(near).links.length, 0); m.link("kiss", "him"); m.unlink(0); assert.equal(m.current().links.length, 0);
+});

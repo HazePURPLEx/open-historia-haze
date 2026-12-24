@@ -21,7 +21,7 @@ export const openMaker = async (root, { base = "assets/", ask = null, you = "", 
     loading.at(.02, "Getting the room ready");
     [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
     crew = createCrew({ cast, stage, insides: () => loadInside({ base }) });
-    page = startPage({ root, canvas, stage, crew, lists, ask, you, known, back, xray: true, ...(reach ? { reach } : {}) }); loading.done();
+    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, back, xray: true, ...(reach ? { reach } : {}) }); loading.done();
   } catch (e) { console.error(e); dispose(); loading.failed(/webgl/i.test(String(e?.message)) ? "This browser can't show 3D. Try Chrome, Edge or Safari." : "Something didn't load. Check your connection and try again.", () => location.reload()); return null; }
   return { dispose, stage, get mover() { return crew?.mover; }, crew, get people() { return cast; }, page };
 };
