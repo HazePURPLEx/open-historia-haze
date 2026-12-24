@@ -87,6 +87,7 @@ const ADVISOR_WIDTH_VAR = "--oh-advisor-width";
 const RIGHT_DRAWER_SAFE_OFFSET_VAR = "--oh-right-drawer-safe-offset";
 const ADVISOR_MIN_WIDTH = 280;
 const ADVISOR_DEFAULT_WIDTH = 400; // (320 till the one look: six words a line. Whoever has dragged it keeps his own.)
+const ADVISOR_COUNTRY_WIDTH = 320; // (A country's game keeps it: wider, the maps' switch had no room but over the Advisor's own button.)
 // The drawer may cover the map but not the HUD on its left. The tightest fit is
 // the top edge: the 18rem date widget moves left with the drawer and must stop
 // short of the 4rem game-menu button at 0.5rem. 0.5 + 4 + 0.5 gap + 18 + 0.5 =
@@ -102,7 +103,7 @@ const clampAdvisorWidth = (px, bar = false) => {
   // A window too narrow to leave that room (a phone) still gets the default width.
   const max = Math.max(
     viewport - (bar ? barRoomRem() : ADVISOR_LEFT_CLEARANCE_REM) * rem,
-    Math.min(bar ? ADVISOR_MIN_WIDTH : ADVISOR_DEFAULT_WIDTH, viewport - 16),
+    Math.min(bar ? ADVISOR_MIN_WIDTH : ADVISOR_COUNTRY_WIDTH, viewport - 16),
   );
   return Math.round(Math.min(Math.max(px, Math.min(ADVISOR_MIN_WIDTH, max)), max));
 };
@@ -111,7 +112,7 @@ const readAdvisorWidth = (bar = false) => {
     const saved = Number(localStorage.getItem("oh-advisor-width"));
     if (Number.isFinite(saved) && saved > 0) return clampAdvisorWidth(saved, bar);
   } catch { /* private-mode storage — fall through to default */ }
-  return clampAdvisorWidth(ADVISOR_DEFAULT_WIDTH, bar);
+  return clampAdvisorWidth(bar ? ADVISOR_DEFAULT_WIDTH : ADVISOR_COUNTRY_WIDTH, bar);
 };
 const baseStyle = {
   position: "fixed",

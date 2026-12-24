@@ -5,6 +5,7 @@
 //
 // Flat colours: each form's own, and gold for the Sovereign. No gradient, nothing purple.
 
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { useMemo } from "react";
 import { findPerson } from "../../runtime/circle.js";
 import { FORM_LABEL, mirrorsOf } from "../../runtime/mirrors.js";
@@ -13,6 +14,7 @@ import { askAdvisor } from "../../runtime/quickCommands.js";
 import { conquestsOf, rosterOf } from "../../runtime/threeForms.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { card as kitCard, soft } from "./window/kit.js";
+const dayWords = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
 const INK = "#f4f1ea";
 const GOLD = "#eab308";
@@ -63,13 +65,13 @@ export const MirrorsTab = ({ sheet, fmt }) => {
               <div style={{ color: tone, fontSize: "0.84rem", fontWeight: 800 }}>{`The ${FORM_LABEL[mirror.form]}'s`}</div>
               <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 800 }}>{mirror.name}</div>
               <div data-no-translate style={soft}>{mirror.job}</div>
-              <div style={{ color: mirror.back ? "#86efac" : mirror.knows === "no" ? "rgba(244,241,234,0.62)" : "#fde68a", fontSize: "0.92rem", fontWeight: 700 }}>{mirror.back ? <>Yours again{mirror.since ? <> since <span data-no-translate>{mirror.since}</span></> : null}</> : KNOWS[mirror.knows]}</div>
+              <div style={{ color: mirror.back ? "#86efac" : mirror.knows === "no" ? "rgba(244,241,234,0.62)" : "#fde68a", fontSize: "0.92rem", fontWeight: 700 }}>{mirror.back ? <>Yours again{mirror.since ? <> since <span data-no-translate>{dayWords(mirror.since)}</span></> : null}</> : KNOWS[mirror.knows]}</div>
               {mirror.husband && <div style={soft}>{mirror.husband.left ? "Has left " : "Married to "}<span data-no-translate style={{ color: INK }}>{mirror.husband.name}</span>{!mirror.husband.left && mirror.husband.about ? <span data-no-translate>{`, ${mirror.husband.about}`}</span> : null}</div>}
               {mirror.key && <div style={soft}><span style={{ color: tone, fontWeight: 700 }}>What wins her: </span><span data-no-translate>{mirror.key}</span></div>}
               {mirror.hidden > 0 && <div style={soft}>Put away for the two of you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(mirror.hidden)}</span></div>}
               <div style={{ borderTop: "1px solid rgba(244,241,234,0.09)", marginTop: "0.2rem", paddingTop: "0.45rem" }}>
                 <div style={{ ...soft, color: INK, fontWeight: 700 }}>What she has been doing</div>
-                {deeds.length ? deeds.map((deed, at) => <div key={`${deed.date}${at}`} data-no-translate style={soft}>{deed.date ? <span style={{ color: "rgba(244,241,234,0.42)" }}>{deed.date} </span> : null}{deed.text}</div>) : <div style={soft}>Nothing has reached you yet. Each time skip brings word of her.</div>}
+                {deeds.length ? deeds.map((deed, at) => <div key={`${deed.date}${at}`} data-no-translate style={soft}>{deed.date ? <span style={{ color: "rgba(244,241,234,0.42)" }}>{dayWords(deed.date)} </span> : null}{deed.text}</div>) : <div style={soft}>Nothing has reached you yet. Each time skip brings word of her.</div>}
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "auto", paddingTop: "0.5rem" }}>
                 <button type="button" style={pill(tone)} onClick={() => askAdvisor(`JAX, where is ${mirror.name} now, and what is she doing?`)}>Where is she?</button>

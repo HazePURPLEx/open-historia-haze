@@ -6,6 +6,7 @@
 //
 // Flat colours, each form's own: no gradient, nothing purple.
 
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { useMemo, useState } from "react";
 import { devotionOf, devotionWord } from "../../runtime/devotion.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -20,6 +21,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
 import { Link } from "./window/Link.jsx";
+const dayWords = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
 const INK = "#f4f1ea";
 const LINE = "rgba(244,241,234,0.09)";
@@ -132,7 +134,7 @@ const Entry = ({ entry, records, locked, more = null }) => {
         <span data-no-translate style={{ color: INK, fontSize: "0.96rem", fontWeight: 700 }}>{entry.name}</span>
         <span data-no-translate style={{ ...soft, color: "rgba(244,241,234,0.85)", flex: "1 1 10rem" }}>{entry.what}</span>
         {statuses.length > 1 && <Tag status={entry.status} />}
-        {entry.date && <span data-no-translate style={{ ...soft, ...faint }}>{entry.date}</span>}
+        {entry.date && <span data-no-translate style={{ ...soft, ...faint }}>{dayWords(entry.date)}</span>}
         {!locked && <button type="button" style={action()} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Close" : "Edit"}</button>}
       </div>
       {entry.said && <div data-no-translate style={soft}>{`“${entry.said}”`}</div>}
@@ -261,9 +263,9 @@ export const ArchitectWomen = ({ date, player, round, locked }) => {
                   {row.pregnancy ? <span style={{ border: "1px solid #f9a8d4", borderRadius: "999px", color: "#f9a8d4", fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>Pregnant</span> : row.trying ? <Tag status={row.trying.status} /> : null}
                 </div>
                 {row.pregnancy?.due && <div style={soft}>Due <span data-no-translate>{row.pregnancy.due}</span></div>}
-                {!row.pregnancy && row.trying?.status === "trying" && row.trying.date && <div style={soft}>Since <span data-no-translate>{row.trying.date}</span></div>}
+                {!row.pregnancy && row.trying?.status === "trying" && row.trying.date && <div style={soft}>Since <span data-no-translate>{dayWords(row.trying.date)}</span></div>}
                 {row.trying?.said && <div data-no-translate style={soft}>{`“${row.trying.said}”`}</div>}
-                {row.children.map((child) => <div key={child.id} style={soft}><span data-no-translate style={{ color: INK }}>{child.name || "Not yet named"}</span>{child.born ? <> · born <span data-no-translate>{child.born}</span></> : null} · <span data-no-translate>{child.raisedBy ? `raised by ${child.raisedBy}` : `with ${row.name}`}</span></div>)}
+                {row.children.map((child) => <div key={child.id} style={soft}><span data-no-translate style={{ color: INK }}>{child.name || "Not yet named"}</span>{child.born ? <> · born <span data-no-translate>{dayWords(child.born)}</span></> : null} · <span data-no-translate>{child.raisedBy ? `raised by ${child.raisedBy}` : `with ${row.name}`}</span></div>)}
                 {!locked && row.trying && <button type="button" disabled={records.busy} style={{ ...action("danger"), padding: "0.2rem 0" }} onClick={() => void records.change((forms) => withoutForm(forms, row.trying.id))}>Take her off</button>}
               </div>
             ))}
@@ -315,7 +317,7 @@ export const ParagonWomen = ({ date, player, round, locked }) => {
             <div style={column}>
               <div style={{ ...soft, color: TONES.paragon, fontWeight: 700 }}>What you say</div>
               <div data-no-translate style={{ color: INK, fontSize: "0.84rem" }}>{`“${entry.what}”`}</div>
-              <div style={soft}>To <span data-no-translate>{entry.name}</span>{entry.date ? <>, <span data-no-translate>{entry.date}</span></> : null}</div>
+              <div style={soft}>To <span data-no-translate>{entry.name}</span>{entry.date ? <>, <span data-no-translate>{dayWords(entry.date)}</span></> : null}</div>
             </div>
             <div style={column}>
               <div style={{ ...soft, color: entry.since.length ? "#f28b82" : "#86efac", fontWeight: 700 }}>What you do</div>

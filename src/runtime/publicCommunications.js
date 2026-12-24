@@ -1,4 +1,5 @@
 /*! Open Historia - native public statement contract. AGPL-3.0-or-later. */
+import { playerIsPerson } from "./groups.js";
 import { isGameDate } from "./gameDates.js";
 import { buildOwnerAliasMap, createOwnerResolver, toCountryName } from "./ownerNames.js";
 import { leaderOf } from "./socialFeed.js";
@@ -162,7 +163,8 @@ export const publicIssuerOptions = (world, game) => {
 
   const profile = getPoliticalProfile(world, polity);
   const leader = leaderOf(world, polity);
-  const issuers = [{ id: "government", label: `Government of ${name}` }];
+  // (One private person speaks for himself: "Government of Rowan Marsh" was put under what he said.)
+  const issuers = [{ id: "government", label: playerIsPerson(world, toCountryName(game?.country)) ? name : `Government of ${name}` }];
   const addIssuer = (id, person, fallbackRole) => {
     const resolvedName = personName(person);
     if (resolvedName) {
