@@ -84,7 +84,7 @@ import { getBattlefields, setFrontsOverride } from "../Map/frontsController.js";
 import { battlefieldsAsSeen } from "../../runtime/fronts/record.js";
 import { foreseenFronts, onForeseenFronts } from "../AI/foreseenFronts.js";
 import { strikeBounds, strikesOfEvent } from "../../runtime/strikes.js";
-import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
+import { replayStrikes } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -3643,6 +3643,8 @@ const DateWidget = ({
     // The missiles and bombing runs the world still holds (runtime/strikes.js):
     // a card whose event tells of one can have the map play it again.
     const worldStrikes = worldState?.strikes;
+    const worldStrikesRef = useRef(worldStrikes);
+    useEffect(() => { worldStrikesRef.current = worldStrikes; });
     const cardLookups = useMemo(() => ({
         ...lookups,
         sourceEvent: (id) => id && !unseenEventIds.has(id) ? uniqueLedgerEvent(events, id) : null,
@@ -3667,14 +3669,6 @@ const DateWidget = ({
         },
     }), [lookups, currentFocusContext, mapRef, documentReports, documentPlayer, worldStrikes, events, unseenEventIds, eventFlag, isMobile]);
 
-    // What an event tells of flying is flown as the event is read: its
-    // missiles, its bombing runs (Map/StrikeLayers.jsx). One the map has only
-    // just played is not played over again.
-    const activeVisibleEventId = activeVisibleEvent?.id ?? "";
-    useEffect(() => {
-        if (activeVisibleEventId) showStrikesOfEvent(activeVisibleEventId);
-    }, [activeVisibleEventId]);
-
     // The camera follows a revealed event to where it happened: its impacts
     // pin the exact spot, then the places it names with their kind, then the
     // polities its structured fields involve. Never its words: an event that
@@ -3687,7 +3681,8 @@ const DateWidget = ({
         }
 
         try {
-            focusMapOnBounds(mapRef, deriveEventFocusBounds(activeVisibleEvent, currentFocusContext()));
+            // (What it tells of flying is flown as it is read, once the map is there: Map/strikeQueue.js.)
+            focusMapOnBounds(mapRef, strikeBounds(strikesOfEvent(worldStrikesRef.current, activeVisibleEvent.id)) ?? deriveEventFocusBounds(activeVisibleEvent, currentFocusContext()));
         } catch (error) {
             // Unvalidated impacts, so this can fail where a written turn's never does.
             console.warn("[OH event camera] could not place this event; the camera stays put.", error);

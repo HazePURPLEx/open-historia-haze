@@ -56,7 +56,8 @@ import { runNaval } from "../../runtime/naval/engine.js";
 import { normalizeBlockades, shortageOfBlockade } from "../../runtime/naval/blockade.js";
 import { shortagesTogether, wearinessGoingIn, wearyShortage } from "../../runtime/warWeariness.js";
 import { normalizeWarResources, resourceShortage } from "../../runtime/warResources.js";
-import { STRIKES_PER_TURN_MOST, findStrikePlace, fliesAsAircraft, pickStrikeOrigin, seaLaunchPlace, setsOffFromTarget } from "../../runtime/strikes.js";
+import { padOfEvent } from "./launchPad.js";
+import { STRIKES_PER_TURN_MOST, findStrikePlace, fliesAsAircraft, isLaunch, pickStrikeOrigin, seaLaunchPlace, setsOffFromTarget } from "../../runtime/strikes.js";
 
 export const FRONT_MARK = "front";
 // The mark on an order the turn itself drew from an event's own operations
@@ -526,6 +527,14 @@ export const placeStrikes = async (struck, { events = [], cities = [], world = n
     const happened = asArray(event?.places).find((place) => Number.isFinite(Number(place?.lng)) && Number.isFinite(Number(place?.lat)) && place?.lng !== null && place?.lat !== null);
     const target = named ?? (happened ? { lng: Number(happened.lng), lat: Number(happened.lat) } : null);
     const said = clean(order.from) ? await found(order.from, known) : null;
+    // A rocket leaves from the pad it says it leaves from, and is seen going up there: "to orbit" is no place, and it was drawn where its event
+    // was told to happen instead, London for a pad in Scotland (HazePURPLEx, 2026-12-24: launchPad.js).
+    if (isLaunch(order.weapon)) {
+      const pad = said ?? named ?? padOfEvent(event, owner, { markers: known.markers }) ?? target;
+      const name = clean(order.from) || clean(order.objective);
+      placed.push({ id: `${idPrefix}:${clean(toDate) || clean(fromDate)}:${at}`, eventId: clean(event?.id), date: clean(event?.date) || clean(toDate), owner, weapon: order.weapon, count: order.count, down: 0, from: { name, ...(pad ?? {}) }, to: { name: clean(order.objective) || name, ...(pad ?? {}) } });
+      continue;
+    }
     const launch = said && !setsOffFromTarget(order.weapon, said, target) ? said : null;
     const picked = launch
       ? null

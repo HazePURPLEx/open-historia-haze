@@ -31,6 +31,8 @@ import { drawSpaceScene, releaseSpaceScene, spaceHitAt, spaceObjectsOf } from ".
 import { LAUNCH_REACHED_ORBIT_EVENT } from "./strikeScene.js";
 import { onFeatureSelected } from "../Selection/Features";
 import { setMapBody } from "../../runtime/mapBody.js";
+import { openSpace } from "../Space/openSpace.js";
+import { HIS_SPACE, useHisSpaceMarkers } from "../Space/useHisSpace.js";
 
 // How near a launch site a new thing in orbit must have gone up from for that launch to be its own (degrees).
 const LAUNCH_NEAR_DEG = 4;
@@ -43,7 +45,10 @@ const UNOWNED = "rgb(235, 240, 255)";
 
 const SpaceLayer = ({ active, body = "earth" }) => {
   const { current: map } = useMap();
-  const { markers, polityOverrides } = useWorldState();
+  const { markers: built, polityOverrides } = useWorldState();
+  // (And what he put up himself: Space/useHisSpace.js.)
+  const own = useHisSpaceMarkers();
+  const markers = useMemo(() => (own.length ? [...(built ?? []), ...own] : built), [built, own]);
   const [colorMap, setColorMap] = useState({});
 
   // The owners' colours, re-read when they change, as MarkersLayer.jsx does.
@@ -114,6 +119,8 @@ const SpaceLayer = ({ active, body = "earth" }) => {
       const now = Date.now();
       for (const object of latest.current.objects) {
         if (object.body !== "orbit" || object.debris) continue;
+        // (One of his own by its name; any other by where it left from.)
+        if (String(event.detail.id ?? "").startsWith("his-launch:")) { if (object.id.startsWith(`${HIS_SPACE}${event.detail.id.slice(11)}`)) arrivedRef.current[object.id] = now; continue; }
         if (Math.abs(object.lat - from[1]) <= LAUNCH_NEAR_DEG && Math.abs((((object.lng - from[0]) % 360) + 540) % 360 - 180) <= LAUNCH_NEAR_DEG) {
           arrivedRef.current[object.id] = now;
         }
@@ -201,6 +208,7 @@ const SpaceLayer = ({ active, body = "earth" }) => {
       }
       const marker = (latest.current.markers ?? []).find((entry) => String(entry?.id ?? "") === hit.id || String(entry?.name ?? "") === hit.id);
       if (!marker) return;
+      if (marker.his) { openSpace({ place: "orbit" }); return; }
       onFeatureSelected({
         source: "marker",
         id: marker.id,

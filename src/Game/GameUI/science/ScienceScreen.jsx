@@ -15,6 +15,7 @@ import { usesPhoneForChats } from "../hudDock.js";
 import { ProjectsBoard } from "../projects.jsx";
 import { RobotsTab } from "../robotsTab.jsx";
 import { RecordList, STATUS_COLOUR, SettingsForm, TechDoes } from "../science.jsx";
+import { openSpace } from "../../Space/openSpace.js";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { afresh } from "../window/trail.js";
 import { WorkshopTab } from "../workshopTab.jsx";
@@ -82,6 +83,8 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
           {life && <TechDoes science={science} tech={tech} />}
         </>;
       }} />
+      {/* (Those that take him into space are kept off his tree, which his Advisor is told, until he begins one: runtime/space/program.js.) */}
+      {powered && <section className="ohc-card" aria-label="Space"><p>Rockets, engines and living on other worlds have their own technologies, on the Space screen.</p><div className="oh-win-top"><button type="button" onClick={() => { onClose(); openSpace(); }}>Open Space</button></div></section>}
     </div>}
     {tab === "ais" && <AisPanel sheet={sheet} ventures={world?.ventures} locked={locked} busy={busy} write={desk.write} />}
     {tab === "robots" && <RobotsTab sheet={sheet} locked={locked} busy={busy} fileLine={desk.fileLine} write={desk.write} date={game.date} onWorkshop={() => setAt("workshop")} onClose={onClose} />}

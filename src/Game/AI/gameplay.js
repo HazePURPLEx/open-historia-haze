@@ -322,6 +322,8 @@ const directLawRule = (world, game) => {
 };
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
+import { PADS } from "../../runtime/space/places.js";
+import { settleSpace } from "../../runtime/space/program.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
@@ -396,6 +398,7 @@ import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withG
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
+import { structureSpot, wentUpFrom, wentUpFromElse } from "./launchPad.js";
 import { engineerLines } from "../../runtime/fronts/engineer.js";
 import { foreseeFronts } from "./foreseenFronts.js";
 import { offPageAvailable } from "./frontWorkerClient.js";
@@ -2875,6 +2878,8 @@ const resolvePlacements = async (containers, world, { receipt = null, renderedRe
     return source.places;
   };
   let placed = 0; let spaced = 0;
+  // (What this answer builds, as it is placed: a later line of it may name one. launchPad.js.)
+  const builtHere = { built: [], markers: normalizeArray(world?.markers) };
   for (const entry of placing) {
     const { target, lngKey, latKey } = entry;
     // A base on the Moon or Mars built at one of their named sites (runtime/spaceSites.js) stands there: the
@@ -2886,6 +2891,15 @@ const resolvePlacements = async (containers, world, { receipt = null, renderedRe
         target.surface = { lng: site.lng, lat: site.lat };
         entry.phrase = entry.owner ? `country: ${entry.owner}` : "";
       }
+    }
+    // What goes up into space went up from the pad it names, one built a line before it included: a satellite launched from a site he had
+    // only just opened was left off the map, and so were all he sent up that day (HazePURPLEx, 2026-12-24: "space launch is erratic").
+    const upFrom = entry.family === "marker" && entry.build ? structureSpot(entry.phrase, { built: builtHere.built }) ?? wentUpFrom(target, entry.phrase, builtHere) : null;
+    if (upFrom) {
+      target[lngKey] = upFrom.lng;
+      target[latKey] = upFrom.lat;
+      entry.phrase = "";
+      entry.regionId = "";
     }
     // A new unit or structure given no place at all is put where its own event
     // says it happens, in its owner's land: the first of the event's places
@@ -3016,6 +3030,14 @@ const resolvePlacements = async (containers, world, { receipt = null, renderedRe
       target[latKey] = homeland.lat;
       if (homeland.regionId) target.regionId = homeland.regionId;
       placed += 1;
+    } else if (!hasCoordinates && entry.build && spaceBodyOf(target)) {
+      // It is up there wherever it left from: its owner's own launch site, where its event happened, or where he lives, and never lost.
+      let from = wentUpFromElse(target, builtHere, placesOf(entry.source));
+      const own = from ? "" : ownPlaceFor(world, entry.owner);
+      if (own) { const home = resolvePlacement(own, gazetteer, { seedText: entry.name }); if (home && !home.error) from = home; }
+      target[lngKey] = from?.lng ?? PADS[0].lng;
+      target[latKey] = from?.lat ?? PADS[0].lat;
+      placed += 1;
     } else if (byPhrase?.error || byRegion?.error) {
       const tried = byPhrase?.error
         ? `could not be placed at "${entry.phrase}" — ${byPhrase.error}`
@@ -3118,6 +3140,9 @@ const resolvePlacements = async (containers, world, { receipt = null, renderedRe
       }
     }
 
+    // (What is up in space takes no room on the ground: moved off the pad it left from, its rocket went up beside it.)
+    if (entry.family === "marker" && entry.build && spaceBodyOf(target)) continue;
+
     // Clear of everything else — but never out of the region it was put in, and
     // never ashore when it was put at sea.
     const home = gazetteer.regionAt([lng, lat]);
@@ -3140,6 +3165,7 @@ const resolvePlacements = async (containers, world, { receipt = null, renderedRe
       if (index >= 0) standing.splice(index, 1);
     }
     standing.push({ id: entry.id || `placed-${standing.length}`, lng: Number(target[lngKey]), lat: Number(target[latKey]), radiusKm });
+    if (entry.family === "marker" && entry.build) builtHere.built.push(target);
     // How much of a land formation's way is over water, which paces its
     // redeployment (unitMotion.js): the runtime that moves it has no shapes
     // to tell a march from a voyage, so it is worked out here.
@@ -11573,6 +11599,9 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => `${entry.name}${entry.unapplied?.length ? ` (effects not applied, not on the sheet: ${entry.unapplied.join(", ")})` : ""}`).join(", ") || "no breakthroughs"}; begun automatically: ${settled.started?.map((entry) => entry.tech).join(", ") || "none"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
+  // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
+  // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
+  worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.

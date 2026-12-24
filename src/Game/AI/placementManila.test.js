@@ -47,6 +47,9 @@ import { findUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { markerOpKind } from "../../runtime/markerOps.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed } from "../../runtime/spaceSites.js";
+import { PADS } from "../../runtime/space/places.js";
+import { ownPlaceFor } from "../../runtime/ownPlace.js";
+import { structureSpot, wentUpFrom, wentUpFromElse } from "./launchPad.js";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const asText = (value) => String(value ?? "").trim();
@@ -122,14 +125,14 @@ const placementPass = (gazetteer) => new Function(
     "resolvePlacement", "resolveRegionPlacement", "describeApproximatePlacement", "nearestSea", "homeWaters", "placementHash",
     "noteReceipt", "placementNote", "noteUndeployedPosts", "logDebugEvent", "findUnitByRef", "readNameRef", "seaShareOf",
     "regionWithinContainer", "describeOtherKind", "stripKindTags", "normalizeUnitTypes", "findUnitType", "findEventPlaces",
-    "markerOpKind", "spaceBodyOf", "spaceSiteNamed",
+    "markerOpKind", "spaceBodyOf", "spaceSiteNamed", "PADS", "ownPlaceFor", "structureSpot", "wentUpFrom", "wentUpFromElse",
     `${source.slice(start, end)}\nreturn resolvePlacements;`,
 )(
     asArray, asText, () => async () => ({}), () => gazetteer, obstaclesOf, spaceOut, FOOTPRINT_KM,
     resolvePlacement, resolveRegionPlacement, describeApproximatePlacement, nearestSea, homeWaters, hashText,
     noteReceipt, placementNote, () => {}, () => {}, findUnitByRef, readNameRef, seaShareOf,
     regionWithinContainer, describeOtherKind, stripKindTags, normalizeUnitTypes, findUnitType, findEventPlaces,
-    markerOpKind, spaceBodyOf, spaceSiteNamed,
+    markerOpKind, spaceBodyOf, spaceSiteNamed, PADS, ownPlaceFor, structureSpot, wentUpFrom, wentUpFromElse,
 );
 
 const EVENT = { title: "The Philippines Responds", description: "Forces deploy after the attack of January 1." };

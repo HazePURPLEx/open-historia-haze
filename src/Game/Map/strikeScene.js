@@ -1655,7 +1655,7 @@ const launchItemsAt = (items, plan, seconds, scale) => {
         }
       }
       if (!items.reached) items.reached = [];
-      items.reached.push({ key: `${plan.id}:${entry.index}`, from: pad, asat: Boolean(plan.asat) });
+      items.reached.push({ key: `${plan.id}:${entry.index}`, from: pad, top: [top[0], top[1]], asat: Boolean(plan.asat) });
     }
     if (climbing > LAUNCH.climbs) continue;
     const there = at(climbing);

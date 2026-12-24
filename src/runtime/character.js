@@ -804,8 +804,8 @@ export const delegateLine = (character, name, player = "") => {
 // salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). `units`: what the units he made cost to keep
 // (units.js keepAYear). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
 // the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null } = {}) => {
-  const c = normalizeCharacter(character), regular = regularIn(c), made = own?.in || 0, lost = own?.out || 0;
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null } = {}) => {
+  const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
   const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player), lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
   return { in: income + pay + regular.in + salary + lettings + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };

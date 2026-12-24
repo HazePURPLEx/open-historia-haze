@@ -12,11 +12,15 @@ import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { useFlatMap } from "../PoliticalMap/store.js";
+import { openSpace } from "../Space/openSpace.js";
+import { playerIsPerson } from "../../runtime/groups.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
 const SEARCH_ROOM_REM = 3.6;
 // (Of which this much is the gap after it.)
 const SEARCH_GAP_REM = 0.4;
+const selectCountry = (game) => String(game?.country ?? "");
 
 const MAP_MODE_LABELS = Object.freeze({
   showLegend: "Show legend",
@@ -66,6 +70,13 @@ const MarsIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="9" />
     <path d="M6 9.5c2.5 1 4 .5 6-1s4-1.5 6 0M5 15c2 .8 4.5.6 7-.8s4.5-1 7 .3" />
+  </svg>
+);
+
+const SpaceIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="5" />
+    <ellipse cx="12" cy="12" rx="10.5" ry="3.4" transform="rotate(-24 12 12)" />
   </svg>
 );
 
@@ -152,6 +163,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
 
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
   const flat = useFlatMap().can;
+  const player = useRuntimeState("game", selectCountry) || "", his = useRuntimeState("world", (world) => Boolean(world && player && playerIsPerson(world, player)), player) === true;
   // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
@@ -312,8 +324,35 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             {!wordless && <span>Diplomatic</span>}
           </button>}
 
+          {/* Space (Game/Space/): the planets where they are, and what he has up there, in a game played as one person; the Moon's and Mars's own
+              ground is a press further in. While he stands on one, this is the way back up. */}
+          {his && <button
+            type="button"
+            onClick={() => openSpace({ place: onMoon ? body : "" })}
+            title="Space: the planets, your satellites and your ships"
+            aria-label="Space"
+            data-oh-theme-hud=""
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+              borderRadius: "8px",
+              border: "none",
+              cursor: "pointer",
+              background: onMoon ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+              color: onMoon ? "#ffffff" : "rgba(255,255,255,0.55)",
+              fontSize: "0.75rem",
+              fontWeight: onMoon ? 600 : 400,
+              transition: "all 0.15s ease",
+            }}
+          >
+            <SpaceIcon />
+            {!wordless && <span>{onMoon ? (body === "mars" ? "Mars" : "The Moon") : "Space"}</span>}
+          </button>}
+
           {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
-          {!few && [["moon", "Moon", "The Moon", MoonIcon], ["mars", "Mars", "Mars", MarsIcon]].map(([key, label, title, Icon]) => (
+          {!few && !his && [["moon", "Moon", "The Moon", MoonIcon], ["mars", "Mars", "Mars", MarsIcon]].map(([key, label, title, Icon]) => (
             <button
               key={key}
               type="button"

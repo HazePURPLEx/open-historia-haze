@@ -67,7 +67,9 @@ export const showOnMap = ({ world = "", province = "", country = "", lng, lat })
   if (world === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world");
 };
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
+// `point([lng, lat])`: where that is on the window, { x, y }; undefined where he is looking at the other map.
 let sky = null;
-export const strikeFlat = (strikes, endsOf) => sky?.(strikes, endsOf) ?? null;
-export const onStrikeFlat = (play) => { sky = play; return () => { if (sky === play) sky = null; }; };
+export const strikeFlat = (strikes, endsOf) => sky?.play(strikes, endsOf) ?? null;
+export const flatPoint = (lngLat) => sky?.point(lngLat);
+export const onStrikeFlat = (its) => { sky = its; return () => { if (sky === its) sky = null; }; };
 export const onFlyFlat = (fly) => { flight = fly; return () => { if (flight === fly) flight = null; }; };

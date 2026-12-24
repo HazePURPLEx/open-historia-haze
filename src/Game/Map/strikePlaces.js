@@ -31,6 +31,12 @@ export const findPlaceEntry = (entries, value) => {
 export const strikeEnds = (strike, entries) => {
   const placed = (place) => (place && Number.isFinite(place.lng) && Number.isFinite(place.lat) ? [place.lng, place.lat] : null);
   const to = placed(strike?.to) ?? findPlaceEntry(entries, strike?.to?.name);
+  // A rocket goes up from the pad it leaves from, wherever its line says it is bound: "to orbit" is no place on the ground, and one from a pad
+  // in Scotland went up from London, where its event was told to happen (HazePURPLEx, 2026-12-24).
+  if (isLaunch(strike?.weapon)) {
+    const pad = placed(strike?.from) ?? findPlaceEntry(entries, strike?.from?.name) ?? to ?? findPlaceEntry(entries, `country: ${strike?.owner ?? ""}`) ?? findPlaceEntry(entries, strike?.owner);
+    return { from: pad, to: pad };
+  }
   const from = placed(strike?.from)
     ?? findPlaceEntry(entries, strike?.from?.name)
     // Launched from nowhere that is known: from its owner's own country.
@@ -38,8 +44,6 @@ export const strikeEnds = (strike, entries) => {
     ?? findPlaceEntry(entries, strike?.owner);
   // Launched from nowhere that is known, and by no country the map has (a person's own, "Zed", or an identity's): it is
   // seen where it comes down, with no way there drawn, and never left out (HazePURPLEx, 2026-12-22, BUGS.md B-34).
-  // A rocket launch goes up from its launch site: where it was launched from is
-  // its place when the place it names is one the map does not know.
-  // A launch, or a shot at a satellite, goes up from where it is launched even when the map does not know its target.
-  return { from: from ?? to, to: to ?? (isLaunch(strike?.weapon) || isAntiSatellite(strike?.weapon) ? from : null) };
+  // A shot at a satellite goes up from where it is fired even when the map does not know its target.
+  return { from: from ?? to, to: to ?? (isAntiSatellite(strike?.weapon) ? from : null) };
 };

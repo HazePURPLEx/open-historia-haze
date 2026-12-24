@@ -1,0 +1,57 @@
+/*! Open Historia — round the Earth: his satellites, his stations, and the way up © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import React, { useState } from "react";
+import { fortuneOf } from "../../runtime/character.js";
+import { techAtWork } from "../../runtime/techAtWork.js";
+import { clean, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
+import { JOBS } from "../../runtime/space/places.js";
+import { knows, launchesOn, monthOn, priceOf, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
+import { BasesHere, NewBase } from "./Bases.jsx";
+import { moneySaid } from "./spaceView.js";
+
+const percent = (value) => `${Math.round(value * 1000) / 10}%`;
+// What the ones he has do now, from the very sums that use it.
+const doing = (world, date) => {
+  const { hisSpace: _his, ...without } = world, now = techAtWork(world, { date }), plain = techAtWork(without, { date }), money = Object.fromEntries(monthOn(world, date).map((row) => [row.key, row.amount]));
+  return { internet: money.internet ? `${moneySaid(money.internet)} a month` : "", weather: [money.weather ? `${moneySaid(money.weather)} a month` : "", now.companies.costs < plain.companies.costs ? `companies cost ${percent(plain.companies.costs - now.companies.costs)} less` : ""].filter(Boolean).join(", "), phones: now.companies.growth > plain.companies.growth ? `companies grow ${percent(now.companies.growth - plain.companies.growth)} faster` : "", watch: now.soldiers > plain.soldiers ? `your soldiers fight ${percent(now.soldiers - plain.soldiers)} better` : "" };
+};
+
+export function EarthCard({ world, player, when, said, go }) {
+  const { date } = when, sats = satellitesOn(world, date), way = WAYS_UP[wayOf(world, date)], site = siteOf(world), does = doing(world, date), has = Object.values(sats).some(Boolean);
+  const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false);
+  const number = Math.min(many, way.most), price = priceOf.satellites(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
+  const space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
+  const choices = way.most <= 4 ? [1, 2, 4] : way.most <= 10 ? [1, 5, 10] : [1, 10, 40];
+  return <>
+    <article>
+      <small>Put satellites up</small>
+      <div className="oh-space-jobs" role="group" aria-label="What they are for">{Object.entries(JOBS).map(([key, one]) => <button type="button" key={key} aria-pressed={job === key} onClick={() => setJob(key)}><b>{one.label}</b>{sats[key] > 0 && <i>{sats[key]}</i>}<span>{one.does}</span>{does[key] && <em>Now: {does[key]}</em>}</button>)}</div>
+      <div className="oh-space-line"><span>How many</span><div role="group" aria-label="How many">{choices.map((n) => <button type="button" key={n} aria-pressed={number === n} onClick={() => setMany(n)}>{n}</button>)}</div></div>
+      <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder="Red Kite" onChange={(event) => setName(event.target.value)} /></label>
+      <div className="oh-space-line"><span>Goes up on</span><b>{way.label}</b></div>
+      <div className="oh-space-line"><span>From</span><button type="button" className="oh-power-quiet" aria-expanded={sites} onClick={() => setSites(!sites)}>{site ? site.name : "Choose a site"}</button></div>
+      {(sites || !site) && <Sites world={world} player={player} said={said} when={when} onDone={() => setSites(false)} />}
+      <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withSatellites(was, player, { job, many: number, name }, when), () => setName(""))}>Launch today, {moneySaid(price)}</button>
+      {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+      {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+    </article>
+    {(story.length > 0 || (has && space.craft.length > 0)) && <article>
+      <small>Up there now</small>
+      {space.craft.filter((one) => one.kind === "satellites").reverse().slice(0, 8).map((one) => <label className="oh-space-line" key={one.id}><span data-no-translate="">{one.name}{one.count > 1 ? ` (${one.count})` : ""}</span><select value={one.job} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withJob(was, one.id, next, when)); }}>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
+      {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
+    </article>}
+    <BasesHere place="orbit" world={world} player={player} when={when} said={said} />
+    <NewBase place="orbit" world={world} player={player} when={when} said={said} />
+    <article>
+      <small>The way up</small>
+      <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
+      {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-power-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
+      <button type="button" className="oh-power-quiet" onClick={() => go("")}>See what would take you further</button>
+    </article>
+  </>;
+}
+
+// Where his rockets leave from: what is his already first, then real places to build at.
+function Sites({ world, player, said, when, onDone }) {
+  const rides = wayOf(world) === "ride", home = String(world?.person?.home || ""), all = sitesFor(world, player, home).filter((one) => rides || one.own || one.price);
+  return <div className="oh-space-sites">{all.map((one) => <button type="button" className="oh-power-row" key={`${one.name}:${one.lng}`} disabled={said.busy} onClick={() => void said.write((was) => withSite(was, player, one, when), onDone)}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}</em></button>)}</div>;
+}
