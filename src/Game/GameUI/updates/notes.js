@@ -183,6 +183,7 @@ const NEW_UPDATES = [
         "Your own followers no longer start again from nothing once you have forty companies.",
         "People who post about your companies know how each is doing.",
         "A company you open abroad speaks from the account of the one it came from.",
+        "It is easier to read, on your phone too. On somebody's profile their name opens their own page, and a company's name opens the company.",
       ],
     }],
   },

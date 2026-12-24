@@ -7,18 +7,19 @@ import { BIO_MOST, mainPosts, matchingPosts, ownKey, repliesTo } from "../../run
 import { isFollowing, profileOf } from "../../runtime/rostraPeople.js";
 import { compactCount } from "../../runtime/socialFeed.js";
 import { RS } from "./rostraLooks.js";
+import { Link } from "./window/Link.jsx";
 import { Avatar, BellIcon, CloseIcon, HeartIcon, MailIcon, PersonIcon, PhotoCard, QuoteIcon, ReplyIcon, SearchIcon, ViewsIcon, backBar, flagFor, personButton, pillButton, postDate } from "./rostraParts.jsx";
 
 const { ACCENT, ACCENT_SOFT, ACCENT_EDGE, INK, INK_SOFT, INK_FAINT, LINE, EDGE, WASH, FONT } = RS;
-const quiet = { color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" };
-const label = { color: INK, fontSize: "0.86rem", fontWeight: 900, padding: "0.8rem 1rem 0.35rem" };
+const quiet = { color: INK_FAINT, fontSize: "0.84rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" };
+const label = { color: INK, fontSize: "0.92rem", fontWeight: 900, padding: "0.8rem 1rem 0.35rem" };
 const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
 // A row of tabs, as Home's two are.
 export const Tabs = ({ tabs, value, onChange, name }) => (
   <div role="tablist" aria-label={name} style={{ borderBottom: `1px solid ${LINE}`, display: "flex" }}>
     {tabs.map(([key, text]) => (
-      <button key={key} type="button" role="tab" aria-selected={value === key} className="oh-tap-row" onClick={() => onChange(key)} style={{ background: "none", border: "none", borderBottom: `2px solid ${value === key ? ACCENT : "transparent"}`, color: value === key ? INK : INK_FAINT, cursor: "pointer", flex: "1 1 0", fontFamily: FONT, fontSize: "0.78rem", fontWeight: value === key ? 800 : 650, minWidth: 0, overflow: "hidden", padding: "0.6rem 0.3rem", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <button key={key} type="button" role="tab" aria-selected={value === key} className="oh-tap-row" onClick={() => onChange(key)} style={{ background: "none", border: "none", borderBottom: `2px solid ${value === key ? ACCENT : "transparent"}`, color: value === key ? INK : INK_FAINT, cursor: "pointer", flex: "1 1 0", fontFamily: FONT, fontSize: "0.84rem", fontWeight: value === key ? 800 : 650, minWidth: 0, overflow: "hidden", padding: "0.6rem 0.3rem", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {text}
       </button>
     ))}
@@ -39,7 +40,7 @@ export const PostPage = ({ post, posts, onBack, onReply, canPost, renderPost }) 
       {above.map((entry) => renderPost(entry))}
       {renderPost(shown, { big: true })}
       {canPost && (
-        <button type="button" className="oh-tap-row" onClick={() => onReply(shown)} style={{ background: WASH, border: "none", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, cursor: "pointer", fontFamily: FONT, fontSize: "0.8rem", padding: "0.7rem 1rem", textAlign: "left", width: "100%" }}>Write a reply</button>
+        <button type="button" className="oh-tap-row" onClick={() => onReply(shown)} style={{ background: WASH, border: "none", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, cursor: "pointer", fontFamily: FONT, fontSize: "0.86rem", padding: "0.7rem 1rem", textAlign: "left", width: "100%" }}>Write a reply</button>
       )}
       {replies.length ? replies.map((entry) => renderPost(entry)) : <p style={quiet}>No replies yet. They come with time skips.</p>}
     </div>
@@ -56,7 +57,7 @@ const storyPeople = (stories) => {
 export const StoriesStrip = ({ stories, seen, flags, onOpen, onAdd, canPost }) => {
   const people = storyPeople(stories);
   if (!people.length && !canPost) return null;
-  const item = { alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "flex", flex: "0 0 auto", flexDirection: "column", fontFamily: FONT, fontSize: "0.62rem", gap: "0.3rem", padding: 0, width: "3.9rem" };
+  const item = { alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "flex", flex: "0 0 auto", flexDirection: "column", fontFamily: FONT, fontSize: "0.75rem", gap: "0.3rem", padding: 0, width: "3.9rem" };
   const name = { maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   return (
     <div className="rostra-scroll" aria-label="Stories" role="group" style={{ borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.45rem", overflowX: "auto", padding: "0.7rem 0.9rem 0.6rem" }}>
@@ -102,9 +103,9 @@ export const StoryViewer = ({ stories, flags, onSeen, onClose, onProfile, onRepl
       <div style={{ alignItems: "center", display: "flex", gap: "0.55rem", padding: "0.25rem 0.7rem 0.6rem" }}>
         <button type="button" className="oh-tap" disabled={mine} onClick={() => { onClose(); onProfile({ author: story.author, role: story.role, country: story.country }); }} style={{ ...personButton, alignItems: "center", cursor: mine ? "default" : "pointer", display: "flex", gap: "0.5rem" }}>
           <Avatar name={story.author} flagUrl={story.as || story.ven || story.co ? "" : flagFor(story.country, flags.custom, flags.polities)} mine={mine} size={1.9} />
-          <span data-no-translate style={{ fontSize: "0.82rem", fontWeight: 800 }}>{story.author}</span>
+          <span data-no-translate style={{ fontSize: "0.88rem", fontWeight: 800 }}>{story.author}</span>
         </button>
-        <span style={{ color: "rgba(244,244,245,0.62)", fontSize: "0.68rem" }}>{postDate(story.date)}</span>
+        <span style={{ color: "rgba(244,244,245,0.62)", fontSize: "0.78rem" }}>{postDate(story.date)}</span>
         <button type="button" className="oh-tap" aria-label="Close the story" onClick={onClose} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", display: "inline-flex", marginLeft: "auto", padding: "0.3rem" }}><CloseIcon /></button>
       </div>
       <div style={{ flex: 1, minHeight: 0, padding: "0 0.5rem" }}>
@@ -117,13 +118,13 @@ export const StoryViewer = ({ stories, flags, onSeen, onClose, onProfile, onRepl
       )}
       <button type="button" aria-label="Back" onClick={() => go(-1)} style={{ ...side, left: 0 }} />
       <button type="button" aria-label="Next" onClick={() => go(1)} style={{ ...side, right: 0 }} />
-      {story.text && story.photo && <div data-no-translate style={{ color: "rgba(244,244,245,0.62)", fontSize: "0.72rem", fontStyle: "italic", lineHeight: 1.4, padding: "0.5rem 1rem 0" }}>{story.photo}</div>}
-      <div style={{ alignItems: "center", display: "flex", fontSize: "0.74rem", gap: "0.8rem", minHeight: "2.2rem", padding: "0.5rem 0.9rem 0.8rem" }}>
+      {story.text && story.photo && <div data-no-translate style={{ color: "rgba(244,244,245,0.62)", fontSize: "0.8rem", fontStyle: "italic", lineHeight: 1.4, padding: "0.5rem 1rem 0" }}>{story.photo}</div>}
+      <div style={{ alignItems: "center", display: "flex", fontSize: "0.8rem", gap: "0.8rem", minHeight: "2.2rem", padding: "0.5rem 0.9rem 0.8rem" }}>
         {mine
           ? story.views !== undefined
             ? <span style={{ alignItems: "center", display: "inline-flex", gap: "0.3rem" }}><ViewsIcon /> {`Seen by ${compactCount(story.views)}`}</span>
             : <span style={{ color: "rgba(244,244,245,0.62)" }}>It is up until the next time skip.</span>
-          : canPost && <button type="button" className="oh-tap-row" onClick={() => { onClose(); onReply(story); }} style={{ background: "none", border: "1px solid rgba(244,244,245,0.4)", borderRadius: "999px", color: "inherit", cursor: "pointer", flex: 1, fontFamily: FONT, fontSize: "0.76rem", padding: "0.45rem 0.9rem", textAlign: "left" }}>Reply to the story</button>}
+          : canPost && <button type="button" className="oh-tap-row" onClick={() => { onClose(); onReply(story); }} style={{ background: "none", border: "1px solid rgba(244,244,245,0.4)", borderRadius: "999px", color: "inherit", cursor: "pointer", flex: 1, fontFamily: FONT, fontSize: "0.82rem", padding: "0.45rem 0.9rem", textAlign: "left" }}>Reply to the story</button>}
       </div>
     </div>
   );
@@ -153,13 +154,13 @@ export const ProfileView = ({ person, posts, rostra, accounts = [], flags, onBac
         <div style={{ alignItems: "flex-start", display: "flex", gap: "0.75rem" }}>
           <Avatar name={person.author} flagUrl={flagFor(country, flags.custom, flags.polities)} size={3.6} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}>{person.author}</div>
-            {(role || country) && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.74rem", marginTop: "0.1rem" }}>{[role, country && country !== person.author ? country : ""].filter(Boolean).join(" · ")}</div>}
-            <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.74rem", gap: "0.9rem", marginTop: "0.4rem" }}>
+            <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}><Link to={{ kind: "person", name: person.author, country }}>{person.author}</Link></div>
+            {(role || country) && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.8rem", marginTop: "0.1rem" }}>{[role, country && country !== person.author ? country : ""].filter(Boolean).join(" · ")}</div>}
+            <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.15rem 0.8rem", marginTop: "0.4rem" }}>
               {profile && <Figure value={profile.followers} text="Followers" />}
               <Figure value={profile?.posts.filter((post) => !post.story).length ?? 0} text="Posts" />
             </div>
-            {follows.length > 0 && <div style={{ background: WASH, borderRadius: "5px", color: INK_SOFT, display: "inline-block", fontSize: "0.66rem", marginTop: "0.4rem", padding: "0.12rem 0.4rem" }}>{follows.some((account) => !account.key) ? "Follows you" : <><span>Follows</span> <span data-no-translate>{follows[0].name}</span></>}</div>}
+            {follows.length > 0 && <div style={{ background: WASH, borderRadius: "5px", color: INK_SOFT, display: "inline-block", fontSize: "0.76rem", marginTop: "0.4rem", padding: "0.12rem 0.4rem" }}>{follows.some((account) => !account.key) ? "Follows you" : <><span>Follows</span> <span data-no-translate>{follows[0].name}</span></>}</div>}
           </div>
         </div>
         <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem" }}>
@@ -183,7 +184,7 @@ export const AccountChips = ({ accounts, value, onChange, disabled = false }) =>
     {accounts.map((account) => {
       const on = account.key === value;
       return (
-        <button key={account.key || "him"} type="button" role="radio" aria-checked={on} disabled={disabled} className="oh-tap-row" onClick={() => onChange(account.key)} style={{ background: on ? ACCENT_SOFT : WASH, border: `1px solid ${on ? ACCENT_EDGE : "transparent"}`, borderRadius: "999px", color: on ? ACCENT : INK_SOFT, cursor: "pointer", flex: "0 0 auto", fontFamily: FONT, fontSize: "0.7rem", fontWeight: 750, padding: "0.25rem 0.65rem" }}>
+        <button key={account.key || "him"} type="button" role="radio" aria-checked={on} disabled={disabled} className="oh-tap-row" onClick={() => onChange(account.key)} style={{ background: on ? ACCENT_SOFT : WASH, border: `1px solid ${on ? ACCENT_EDGE : "transparent"}`, borderRadius: "999px", color: on ? ACCENT : INK_SOFT, cursor: "pointer", flex: "0 0 auto", fontFamily: FONT, fontSize: "0.78rem", fontWeight: 750, padding: "0.25rem 0.65rem" }}>
           <span data-no-translate>{account.name}</span>
         </button>
       );
@@ -209,26 +210,26 @@ export const MyProfile = ({ accounts, account, onAccount, posts, isMine, rostra,
         <div style={{ alignItems: "flex-start", display: "flex", gap: "0.75rem", marginTop: accounts.length > 1 ? "0.75rem" : 0 }}>
           <Avatar name={account.name} flagUrl={account.key ? "" : flag} mine size={3.6} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}>{account.name}</div>
-            {account.role && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.74rem", marginTop: "0.1rem" }}>{account.role}</div>}
-            {account.as && <div style={{ color: INK_FAINT, fontSize: "0.7rem", marginTop: "0.1rem" }}>Nobody links this account to you.</div>}
+            <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}>{account.ven ? <Link to={{ kind: "company", id: account.ven, name: account.name }}>{account.name}</Link> : account.co ? <Link to={{ kind: "company", of: "company", name: account.name }}>{account.name}</Link> : account.name}</div>
+            {account.role && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.8rem", marginTop: "0.1rem" }}>{account.role}</div>}
+            {account.as && <div style={{ color: INK_FAINT, fontSize: "0.78rem", marginTop: "0.1rem" }}>Nobody links this account to you.</div>}
             {bio === null
               ? (account.bio || canAct) && (
-                <button type="button" className="oh-tap-row" disabled={!canAct} onClick={() => setBio(account.bio || "")} style={{ ...personButton, color: account.bio ? INK : INK_FAINT, cursor: canAct ? "pointer" : "default", fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.35rem", overflowWrap: "anywhere" }}>
-                  {account.bio ? <span data-no-translate>{account.bio}</span> : "Write a line about yourself"}
+                <button type="button" className="oh-tap-row" disabled={!canAct} onClick={() => setBio(account.bio || "")} style={{ ...personButton, color: account.bio ? INK : INK_FAINT, cursor: canAct ? "pointer" : "default", fontSize: "0.86rem", lineHeight: 1.45, marginTop: "0.35rem", overflowWrap: "anywhere" }}>
+                  {account.bio ? <span data-no-translate>{account.bio}</span> : account.ven || account.co ? "Write a line about it" : "Write a line about yourself"}
                 </button>
               ) : (
                 <form onSubmit={(event) => { event.preventDefault(); onBio(account, bio); setBio(null); }} style={{ display: "flex", gap: "0.4rem", marginTop: "0.35rem" }}>
-                  <input autoFocus value={bio} maxLength={BIO_MOST} onChange={(event) => setBio(event.target.value)} aria-label="About this account" style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.78rem", minWidth: 0, padding: "0.35rem 0.5rem" }} />
+                  <input autoFocus value={bio} maxLength={BIO_MOST} onChange={(event) => setBio(event.target.value)} aria-label="About this account" style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.84rem", minWidth: 0, padding: "0.35rem 0.5rem" }} />
                   <button type="submit" className="oh-tap" style={pillButton(false)}>Save</button>
                 </form>
               )}
-            <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.74rem", gap: "0.9rem", marginTop: "0.5rem" }}>
+            <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.15rem 0.8rem", marginTop: "0.5rem" }}>
               <Figure value={account.followers} text="Followers" />
               {!account.key && <Figure value={follows.length} text="Following" />}
               <Figure value={own.filter((post) => !post.story).length} text="Posts" />
             </div>
-            {account.fans.length > 0 && <div style={{ color: INK_FAINT, fontSize: "0.72rem", marginTop: "0.4rem" }}><span>Followed by</span> <span data-no-translate style={{ color: INK_SOFT }}>{followedLine([...account.fans].reverse())}</span></div>}
+            {account.fans.length > 0 && <div style={{ color: INK_FAINT, fontSize: "0.8rem", marginTop: "0.4rem" }}><span>Followed by</span> <span data-no-translate style={{ color: INK_SOFT }}>{followedLine([...account.fans].reverse())}</span></div>}
           </div>
         </div>
       </div>
@@ -238,7 +239,7 @@ export const MyProfile = ({ accounts, account, onAccount, posts, isMine, rostra,
         <>
           <div style={label}>Following</div>
           {follows.map((follow) => (
-            <button key={follow.author} type="button" className="oh-tap-row" onClick={() => onPerson({ author: follow.author, role: "", country: follow.country })} style={{ ...personButton, borderBottom: `1px solid ${LINE}`, boxSizing: "border-box", color: INK, fontSize: "0.8rem", fontWeight: 700, padding: "0.6rem 1rem", width: "100%" }}><span data-no-translate>{follow.author}</span></button>
+            <button key={follow.author} type="button" className="oh-tap-row" onClick={() => onPerson({ author: follow.author, role: "", country: follow.country })} style={{ ...personButton, borderBottom: `1px solid ${LINE}`, boxSizing: "border-box", color: INK, fontSize: "0.86rem", fontWeight: 700, padding: "0.6rem 1rem", width: "100%" }}><span data-no-translate>{follow.author}</span></button>
           ))}
         </>
       )}
@@ -252,8 +253,8 @@ const PersonRow = ({ person, following, flags, canAct, onOpen, onFollow }) => (
     <button type="button" className="oh-tap-row" onClick={() => onOpen(person)} style={{ ...personButton, alignItems: "center", display: "flex", flex: 1, gap: "0.65rem" }}>
       <Avatar name={person.author} flagUrl={flagFor(person.country, flags.custom, flags.polities)} size={2.1} />
       <span style={{ minWidth: 0 }}>
-        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.82rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
-        {person.role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.7rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.role}</span>}
+        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.88rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
+        {person.role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.78rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.role}</span>}
       </span>
     </button>
     <button type="button" className="oh-tap" disabled={!canAct} aria-pressed={following} onClick={() => onFollow(person, !following)} style={{ ...pillButton(following), flexShrink: 0, opacity: canAct ? 1 : 0.5 }}>{following ? "Following" : "Follow"}</button>
@@ -278,7 +279,7 @@ export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, on
     <div data-rostra-explore="">
       <div style={{ padding: "0.7rem 1rem 0.5rem", position: "relative" }}>
         <span style={{ color: INK_FAINT, left: "1.65rem", position: "absolute", top: "1.2rem" }}><SearchIcon /></span>
-        <input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder="Search people and posts" aria-label="Search people and posts" style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "999px", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.82rem", padding: "0.55rem 0.9rem 0.55rem 2.4rem", width: "100%" }} />
+        <input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder="Search people and posts" aria-label="Search people and posts" style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "999px", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.88rem", padding: "0.55rem 0.9rem 0.55rem 2.4rem", width: "100%" }} />
       </div>
       {wanted ? (
         <>
@@ -291,10 +292,10 @@ export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, on
           <div style={label}>Trending</div>
           {trends.length ? trends.map((trend, index) => (
             <button key={trend.topic} type="button" className="oh-tap-row" onClick={() => setWords(trend.topic)} style={{ ...personButton, borderBottom: `1px solid ${LINE}`, boxSizing: "border-box", display: "flex", gap: "0.75rem", padding: "0.55rem 1rem", width: "100%" }}>
-              <span data-no-translate style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.78rem", fontWeight: 800, width: "1rem" }}>{index + 1}</span>
+              <span data-no-translate style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.84rem", fontWeight: 800, width: "1rem" }}>{index + 1}</span>
               <span style={{ minWidth: 0 }}>
-                <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.84rem", fontWeight: 800, overflowWrap: "anywhere" }}>{trend.topic}</span>
-                <span style={{ color: INK_FAINT, display: "block", fontSize: "0.7rem" }}>{trend.about && <span data-no-translate>{trend.about}</span>}{trend.about && trend.posts > 0 ? " · " : ""}{trend.posts > 0 ? `${compactCount(trend.posts)} posts` : ""}</span>
+                <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.9rem", fontWeight: 800, overflowWrap: "anywhere" }}>{trend.topic}</span>
+                <span style={{ color: INK_FAINT, display: "block", fontSize: "0.78rem" }}>{trend.about && <span data-no-translate>{trend.about}</span>}{trend.about && trend.posts > 0 ? " · " : ""}{trend.posts > 0 ? `${compactCount(trend.posts)} posts` : ""}</span>
               </span>
             </button>
           )) : <p style={quiet}>What people are talking about shows here after the next time skip.</p>}
@@ -335,10 +336,10 @@ export const NotificationsPage = ({ notes, seen, posts, accounts, onOpen, onPers
           <button key={`${note.n}:${note.kind}`} type="button" className="oh-tap-row" onClick={() => (post ? onOpen(post) : note.who ? onPerson({ author: note.who, role: "", country: "" }) : null)} style={{ ...personButton, background: note.n > from ? ACCENT_SOFT : "none", borderBottom: `1px solid ${LINE}`, boxSizing: "border-box", display: "flex", gap: "0.7rem", padding: "0.65rem 1rem", width: "100%" }}>
             <span style={{ color: strong || note.kind === "like" ? ACCENT : INK_SOFT, flexShrink: 0, paddingTop: "0.1rem" }}><Icon filled={note.kind === "like"} /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ color: INK, display: "block", fontSize: "0.8rem", lineHeight: 1.4 }}><NoteWords note={note} to={note.account ? accounts.find((account) => account.key === note.account)?.name || "" : ""} /></span>
-              {post && <span data-no-translate style={{ color: INK_FAINT, display: "-webkit-box", fontSize: "0.74rem", lineHeight: 1.4, marginTop: "0.12rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{post.text || post.photo}</span>}
+              <span style={{ color: INK, display: "block", fontSize: "0.86rem", lineHeight: 1.4 }}><NoteWords note={note} to={note.account ? accounts.find((account) => account.key === note.account)?.name || "" : ""} /></span>
+              {post && <span data-no-translate style={{ color: INK_FAINT, display: "-webkit-box", fontSize: "0.8rem", lineHeight: 1.4, marginTop: "0.12rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{post.text || post.photo}</span>}
             </span>
-            <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.66rem" }}>{postDate(note.date)}</span>
+            <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.76rem" }}>{postDate(note.date)}</span>
           </button>
         );
       })}

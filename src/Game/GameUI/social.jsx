@@ -150,7 +150,7 @@ const RostraMark = ({ size = 26 }) => (
 // The status bar of the phone it is drawn as: the day, the camera, and the signal, wireless and battery marks. Only
 // drawn inside the frame.
 const StatusBar = ({ date }) => (
-  <div aria-hidden="true" style={{ alignItems: "center", color: INK, display: "grid", flex: "0 0 auto", fontSize: "0.7rem", fontWeight: 700, gridTemplateColumns: "1fr auto 1fr", height: "2.5rem", padding: "0.3rem 1.35rem 0" }}>
+  <div aria-hidden="true" style={{ alignItems: "center", color: INK, display: "grid", flex: "0 0 auto", fontSize: "0.78rem", fontWeight: 700, gridTemplateColumns: "1fr auto 1fr", height: "2.5rem", padding: "0.3rem 1.35rem 0" }}>
     <span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{date}</span>
     <span style={{ background: "#000", borderRadius: "999px", boxShadow: "0 0 0 1px rgba(255,255,255,0.05)", height: "1.45rem", width: "5.2rem" }} />
     <span style={{ alignItems: "center", display: "flex", gap: "0.28rem", justifyContent: "flex-end" }}>
@@ -168,7 +168,7 @@ const MessagesList = ({ rostra, flags, onOpen, canAct }) => {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const threads = threadsByNewest(rostra);
-  const field = { background: WASH, border: `1px solid ${EDGE}`, borderRadius: "10px", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.8rem", padding: "0.45rem 0.6rem", width: "100%" };
+  const field = { background: WASH, border: `1px solid ${EDGE}`, borderRadius: "10px", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.86rem", padding: "0.45rem 0.6rem", width: "100%" };
   return (
     <div data-rostra-messages="">
       <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.5rem", padding: "0.6rem 1rem" }}>
@@ -195,7 +195,7 @@ const MessagesList = ({ rostra, flags, onOpen, canAct }) => {
         </form>
       )}
       {threads.length === 0 && !starting && (
-        <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
+        <p style={{ color: INK_FAINT, fontSize: "0.84rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
           No messages yet. Open anyone's profile and press Message, or start a new one. They answer straight away, and what is said in private stays between you, unless someone leaks it.
         </p>
       )}
@@ -207,10 +207,10 @@ const MessagesList = ({ rostra, flags, onOpen, canAct }) => {
             <Avatar name={thread.author} flagUrl={flagFor(thread.country, flags.custom, flags.polities)} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
-                <span data-no-translate style={{ fontSize: "0.82rem", fontWeight: unread ? 900 : 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{thread.author}</span>
-                {last?.date && <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.66rem", marginLeft: "auto" }}>{postDate(last.date)}</span>}
+                <span data-no-translate style={{ fontSize: "0.88rem", fontWeight: unread ? 900 : 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{thread.author}</span>
+                {last?.date && <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.76rem", marginLeft: "auto" }}>{postDate(last.date)}</span>}
               </span>
-              <span data-no-translate style={{ color: unread ? INK : INK_FAINT, display: "block", fontSize: "0.74rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span data-no-translate style={{ color: unread ? INK : INK_FAINT, display: "block", fontSize: "0.8rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {last ? `${last.from === "player" ? "You: " : ""}${last.text}` : ""}
               </span>
             </span>
@@ -266,32 +266,32 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
         <button type="button" className="oh-tap" onClick={() => onProfile({ author: person.author, role, country })} style={{ ...personButton, alignItems: "center", display: "flex", gap: "0.5rem" }}>
           <Avatar name={person.author} flagUrl={flagFor(country, flags.custom, flags.polities)} size={1.9} />
           <span style={{ minWidth: 0 }}>
-            <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.82rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
-            {(role || country) && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.66rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[role, country].filter(Boolean).join(" · ")}</span>}
+            <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.88rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
+            {(role || country) && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.76rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[role, country].filter(Boolean).join(" · ")}</span>}
           </span>
         </button>
       </div>
       <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.45rem", padding: "0.8rem 0.9rem" }}>
-        {messages.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.76rem", fontStyle: "italic", lineHeight: 1.5, margin: "0 0 0.4rem" }}>A private message. They answer straight away, as themselves.</p>}
+        {messages.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.82rem", fontStyle: "italic", lineHeight: 1.5, margin: "0 0 0.4rem" }}>A private message. They answer straight away, as themselves.</p>}
         {messages.map((message, index) => {
           const mine = message.from === "player";
           return (
             <div key={index} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%" }}>
-              <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, overflowWrap: "anywhere", padding: "0.5rem 0.75rem", whiteSpace: "pre-wrap" }}>
+              <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.86rem", lineHeight: 1.45, overflowWrap: "anywhere", padding: "0.5rem 0.75rem", whiteSpace: "pre-wrap" }}>
                 {message.text}
               </div>
               {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (
-                <div style={{ color: INK_FAINT, fontSize: "0.6rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{postDate(message.date)}</div>
+                <div style={{ color: INK_FAINT, fontSize: "0.75rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{postDate(message.date)}</div>
               )}
             </div>
           );
         })}
         {sending && (
-          <div className="rostra-typing" aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.76rem", padding: "0.45rem 0.75rem" }}>
+          <div className="rostra-typing" aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.82rem", padding: "0.45rem 0.75rem" }}>
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>
         )}
-        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.72rem", fontStyle: "italic" }}>{note}</div>}
+        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.8rem", fontStyle: "italic" }}>{note}</div>}
         <div ref={endRef} />
       </div>
       <div style={{ alignItems: "flex-end", background: SCREEN, borderTop: `1px solid ${LINE}`, bottom: 0, display: "flex", gap: "0.5rem", padding: "0.55rem 0.75rem", position: "sticky" }}>
@@ -309,7 +309,7 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
           rows={2}
           placeholder={canAct ? "Write a private message" : "You can write again once the time skip has ended."}
           aria-label="Your message"
-          style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
+          style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.86rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
         />
         <button type="button" className="oh-tap" disabled={!ready} onClick={() => void send()} style={{ ...pillButton(false), opacity: ready ? 1 : 0.5 }}>
           {sending ? "Sending…" : "Send"}
@@ -357,7 +357,7 @@ const TABS = [
   ["all", "Home", HomeIcon],
   ["search", "Explore", SearchIcon],
   ["messages", "Messages", MailIcon],
-  ["mentions", "Notifications", BellIcon],
+  ["mentions", "Alerts", BellIcon],
   ["mine", "Profile", PersonIcon],
 ];
 
@@ -374,7 +374,8 @@ const NEW_CHOICES = Object.freeze(["", ""]);
 // `embedded`: drawn as an app inside the phone (phone.jsx), which gives it its frame, status bar and home bar: the
 // phone look, filling the screen it is given, its close going back to the phone's home screen ("Replace the rostra",
 // the owner, 2026-12-12). `startTab` and `startThread` open it on Messages and a conversation.
-const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "", startThread = null }) => {
+// `startWith`: somebody to open it on (a Back from their page), and `onReading` told whose profile is open, for one (GameUI/window/trail.js).
+const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "", startThread = null, startWith = "", onReading = null }) => {
   const game = useRuntimeState("game", selectGame);
   const feed = useRuntimeState("world", selectFeed);
   const polities = useRuntimeState("world", selectPolities);
@@ -394,7 +395,8 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   // Home's two feeds, the profile open over a tab, and the conversation open in Messages.
   const [homeView, setHomeView] = useState("all");
   const [exploreView, setExploreView] = useState("explore");
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(() => (startWith ? { author: startWith, role: "", country: "" } : null));
+  useEffect(() => { onReading?.(profile?.author || ""); }, [profile, onReading]);
   // The post open on its replies (what was open before it is gone back to), and the stories being looked at.
   const [openPosts, setOpenPosts] = useState([]);
   const [viewing, setViewing] = useState(null);
@@ -797,14 +799,16 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
         {look === "newspaper" ? <NewspaperMasthead date={postDate(game.gameDate)} round={game.round} actions={headerButtons} /> : (
         <div style={{ alignItems: "center", borderBottom: phone ? `1px solid ${LINE}` : "none", display: "flex", flexShrink: 0, gap: "0.6rem", padding: framed ? "0.25rem 0.95rem 0.6rem" : isTouch ? "0.6rem 0.9rem 0.55rem" : "0.85rem 1.1rem 0.65rem" }}>
           {/* In his phone it goes back to its apps as every app there does. */}
-          {embedded && <button type="button" className="oh-tap" onClick={onClose} aria-label="Home screen" style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontFamily: FONT, fontSize: "0.78rem", gap: "0.1rem", padding: "0.2rem 0.1rem" }}><BackIcon /><span>Home</span></button>}
+          {embedded && <button type="button" className="oh-tap" onClick={onClose} aria-label="Home screen" style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontFamily: FONT, fontSize: "0.84rem", gap: "0.1rem", padding: "0.2rem 0.1rem" }}><BackIcon /><span>Home</span></button>}
           {phone ? <RostraMark /> : <LookMark look={look} />}
           <div style={{ minWidth: 0 }}>
             <div data-no-translate style={{ color: INK, fontFamily: TITLE_FONT, fontSize: phone ? "1.05rem" : look === "scroll" ? "1.55rem" : "1.35rem", fontWeight: phone ? 900 : look === "scroll" ? 400 : 700, letterSpacing: "0.04em", lineHeight: 1.05, textTransform: look === "tablet" ? "uppercase" : undefined }}>Rostra</div>
-            <div style={{ color: INK_FAINT, fontSize: "0.62rem", marginTop: "0.1rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>What the world is saying</div>
+            {/* (Beside the clock of a phone there is no room for it.) */}
+            {!phone && <div style={{ color: INK_FAINT, fontSize: "0.75rem", marginTop: "0.1rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>What the world is saying</div>}
           </div>
           {/* In the frame the day is on the status bar. */}
-          {!(framed && phone) && <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.68rem", marginLeft: "auto", whiteSpace: "nowrap" }}>{postDate(game.gameDate)}</span>}
+          {!(framed && phone) && !embedded && <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.78rem", marginLeft: "auto", whiteSpace: "nowrap" }}>{postDate(game.gameDate)}</span>}
+          {embedded || (framed && phone) ? <span style={{ marginLeft: "auto" }} /> : null}
           {headerButtons}
         </div>
         )}
@@ -816,14 +820,14 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           <div style={{ borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.65rem", padding: "0.85rem 1rem" }}>
             <Avatar name={life ? account.name : author} flagUrl={life && account.key ? "" : playerFlag} mine />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: INK_FAINT, fontSize: "0.68rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ color: INK_FAINT, fontSize: "0.78rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 <span>{story ? "Your story, from" : "Posting as"}</span>
                 {" "}
                 <span data-no-translate style={{ color: INK_SOFT, fontWeight: 700 }}>{life ? account.name : [author, role].filter(Boolean).join(", ")}</span>
               </div>
               {life && accounts.length > 1 && <div style={{ marginTop: "0.35rem" }}><AccountChips accounts={accounts} value={account.key} onChange={setPickedAccount} disabled={!canPost} /></div>}
               {replying && (
-                <div style={{ color: INK_FAINT, fontSize: "0.72rem", marginTop: "0.35rem" }}>
+                <div style={{ color: INK_FAINT, fontSize: "0.8rem", marginTop: "0.35rem" }}>
                   <span>Replying to</span> <span data-no-translate style={{ color: ACCENT, fontWeight: 700 }}>{replying.author}</span>
                   <div data-no-translate style={{ borderLeft: `2px solid ${EDGE}`, color: INK_SOFT, display: "-webkit-box", marginTop: "0.25rem", overflow: "hidden", paddingLeft: "0.5rem", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{replying.text || replying.photo}</div>
                 </div>
@@ -856,14 +860,14 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
               {photo !== null && (
                 <div style={{ alignItems: "center", display: "flex", gap: "0.35rem", marginTop: "0.4rem" }}>
                   <span style={{ color: ACCENT, flexShrink: 0 }}><PhotoIcon /></span>
-                  <input className="rostra-composer" value={photo} maxLength={PHOTO_MAX_CHARS} disabled={!canPost} onChange={(event) => setPhoto(event.target.value)} placeholder="What is in the photo?" aria-label="What is in the photo" style={{ background: WASH_FAINT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", minWidth: 0, outline: "none", padding: "0.38rem 0.55rem" }} />
+                  <input className="rostra-composer" value={photo} maxLength={PHOTO_MAX_CHARS} disabled={!canPost} onChange={(event) => setPhoto(event.target.value)} placeholder="What is in the photo?" aria-label="What is in the photo" style={{ background: WASH_FAINT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.86rem", minWidth: 0, outline: "none", padding: "0.38rem 0.55rem" }} />
                   <button type="button" className="oh-tap" onClick={() => setPhoto(null)} aria-label="Remove the photo" style={{ alignItems: "center", background: "none", border: "none", color: INK_FAINT, cursor: "pointer", display: "inline-flex", padding: "0.2rem" }}><CloseIcon /></button>
                 </div>
               )}
               {life && !account.ven && !account.as && accounts.some((entry) => entry.ven) && (
-                <label style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.72rem", gap: "0.4rem", marginTop: "0.45rem" }}>
+                <label style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.8rem", gap: "0.4rem", marginTop: "0.45rem" }}>
                   <span>About</span>
-                  <select value={about} disabled={!canPost} onChange={(event) => setAbout(event.target.value)} style={{ background: SCREEN, border: `1px solid ${EDGE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.72rem", maxWidth: "12rem", padding: "0.15rem 0.3rem" }}>
+                  <select value={about} disabled={!canPost} onChange={(event) => setAbout(event.target.value)} style={{ background: SCREEN, border: `1px solid ${EDGE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.8rem", maxWidth: "12rem", padding: "0.15rem 0.3rem" }}>
                     <option value="">None of my ventures</option>
                     {accounts.filter((entry) => entry.ven).map((entry) => <option key={entry.ven} value={entry.ven}>{entry.name}</option>)}
                   </select>
@@ -882,7 +886,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                         onChange={(event) => setChoices((all) => all.map((entry, at) => (at === index ? event.target.value : entry)))}
                         placeholder={`Choice ${index + 1}`}
                         aria-label={`Choice ${index + 1}`}
-                        style={{ background: WASH_FAINT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", minWidth: 0, outline: "none", padding: "0.38rem 0.55rem" }}
+                        style={{ background: WASH_FAINT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.86rem", minWidth: 0, outline: "none", padding: "0.38rem 0.55rem" }}
                       />
                       {choices.length > POLL_CHOICES_MIN && (
                         <button
@@ -899,11 +903,11 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                   ))}
                   <div style={{ alignItems: "center", display: "flex", gap: "0.6rem", justifyContent: "space-between" }}>
                     {choices.length < POLL_CHOICES_MAX ? (
-                      <button type="button" className="oh-tap-row" onClick={() => setChoices((all) => [...all, ""])} style={{ background: "none", border: "none", color: ACCENT, cursor: "pointer", fontFamily: FONT, fontSize: "0.72rem", fontWeight: 700, padding: "0.2rem 0", whiteSpace: "nowrap" }}>
+                      <button type="button" className="oh-tap-row" onClick={() => setChoices((all) => [...all, ""])} style={{ background: "none", border: "none", color: ACCENT, cursor: "pointer", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, padding: "0.2rem 0", whiteSpace: "nowrap" }}>
                         Add a choice
                       </button>
                     ) : <span />}
-                    <span style={{ color: INK_FAINT, fontSize: "0.66rem" }}>The public votes until the next time skip.</span>
+                    <span style={{ color: INK_FAINT, fontSize: "0.76rem" }}>The public votes until the next time skip.</span>
                   </div>
                 </div>
               )}
@@ -922,7 +926,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                   </button>
                 </div>
               )}
-              {error && <div role="alert" style={{ color: WARN, fontSize: "0.72rem", marginTop: "0.45rem" }}>{error}</div>}
+              {error && <div role="alert" style={{ color: WARN, fontSize: "0.8rem", marginTop: "0.45rem" }}>{error}</div>}
               <div style={{ alignItems: "center", borderTop: `1px solid ${LINE}`, display: "flex", gap: "0.35rem", justifyContent: "flex-end", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
                 {!shared && (
                   <>
@@ -957,7 +961,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                     color: ON_ACCENT,
                     cursor: ready && !posting ? "pointer" : "default",
                     fontFamily: FONT,
-                    fontSize: "0.78rem",
+                    fontSize: "0.84rem",
                     fontWeight: 800,
                     padding: "0.4rem 1.05rem",
                   }}
@@ -969,7 +973,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           </div>
           )}
           {posted && !composing && (
-            <div role="status" style={{ borderBottom: `1px solid ${LINE}`, color: ACCENT, fontSize: "0.74rem", padding: "0.6rem 1rem" }}>
+            <div role="status" style={{ borderBottom: `1px solid ${LINE}`, color: ACCENT, fontSize: "0.8rem", padding: "0.6rem 1rem" }}>
               Posted. The world answers with the next time skip.
             </div>
           )}
@@ -1032,7 +1036,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
             // Home's two feeds, at its top as such apps have them.
             <div role="tablist" aria-label="Home" style={{ borderBottom: `1px solid ${LINE}`, display: "flex" }}>
               {[["all", "For you"], ["following", "Following"]].map(([key, label]) => (
-                <button key={key} type="button" role="tab" aria-selected={homeView === key} className="oh-tap-row" onClick={() => setHomeView(key)} style={{ background: "none", border: "none", borderBottom: `2px solid ${homeView === key ? ACCENT : "transparent"}`, color: homeView === key ? INK : INK_FAINT, cursor: "pointer", flex: "1 1 0", fontFamily: FONT, fontSize: "0.78rem", fontWeight: homeView === key ? 800 : 650, padding: "0.55rem 0" }}>
+                <button key={key} type="button" role="tab" aria-selected={homeView === key} className="oh-tap-row" onClick={() => setHomeView(key)} style={{ background: "none", border: "none", borderBottom: `2px solid ${homeView === key ? ACCENT : "transparent"}`, color: homeView === key ? INK : INK_FAINT, cursor: "pointer", flex: "1 1 0", fontFamily: FONT, fontSize: "0.84rem", fontWeight: homeView === key ? 800 : 650, padding: "0.55rem 0" }}>
                   {label}
                 </button>
               ))}
@@ -1043,14 +1047,14 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           )}
           {missing && <MissingPosts skip={lastSkip} />}
           {tab === "all" && homeView === "all" && (
-            <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.72rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
+            <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.8rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
               <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
               <label style={{ alignItems: "center", display: "flex", gap: "0.35rem" }}>
                 <span>Posts each time skip</span>
                 <select
                   value={skipAmount}
                   onChange={(event) => { writeSkipPostAmount(event.target.value); setSkipAmount(event.target.value); }}
-                  style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.72rem", padding: "0.1rem 0.3rem" }}
+                  style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.8rem", padding: "0.1rem 0.3rem" }}
                 >
                   <option value="few">Fewer</option>
                   <option value="normal">Normal</option>
@@ -1062,7 +1066,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           {posts.length === 0 && tab === "all" && homeView === "all" ? (
             <EmptyFeedRefresh canPost={canPost} />
           ) : posts.length === 0 ? (
-            <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
+            <p style={{ color: INK_FAINT, fontSize: "0.84rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
               {EMPTY_TEXTS.following}
             </p>
           ) : posts.map((post) => card(post))}
@@ -1095,7 +1099,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                   flex: "1 1 0",
                   flexDirection: "column",
                   fontFamily: FONT,
-                  fontSize: "0.6rem",
+                  fontSize: "0.75rem",
                   fontWeight: active ? 800 : 650,
                   gap: "0.18rem",
                   minWidth: 0,
@@ -1226,7 +1230,7 @@ const Social = ({ hovered, isOpen, onToggle, setHovered }) => {
         <span style={{ display: "inline-flex", position: "relative" }}>
           <RostraDockIcon look={look} />
           {unseen > 0 && (
-            <span data-no-translate style={{ alignItems: "center", background: "#2bc1f3", border: "1px solid rgba(255,255,255,0.35)", borderRadius: "999px", boxShadow: "0 1px 4px rgba(0,0,0,0.5)", color: "#06171d", display: "flex", fontSize: "0.62rem", fontWeight: 800, height: "1.05rem", justifyContent: "center", lineHeight: 1, minWidth: "1.05rem", padding: "0 0.2rem", position: "absolute", right: "-0.8rem", top: "-0.55rem" }}>
+            <span data-no-translate style={{ alignItems: "center", background: "#2bc1f3", border: "1px solid rgba(255,255,255,0.35)", borderRadius: "999px", boxShadow: "0 1px 4px rgba(0,0,0,0.5)", color: "#06171d", display: "flex", fontSize: "0.75rem", fontWeight: 800, height: "1.05rem", justifyContent: "center", lineHeight: 1, minWidth: "1.05rem", padding: "0 0.2rem", position: "absolute", right: "-0.8rem", top: "-0.55rem" }}>
               {unseen > 9 ? "9+" : unseen}
             </span>
           )}

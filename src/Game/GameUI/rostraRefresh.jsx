@@ -35,12 +35,12 @@ export const RefreshButton = ({ busy = false, disabled = false, onClick }) => (
       className="oh-tap-row"
       onClick={onClick}
       disabled={busy || disabled}
-      style={{ alignItems: "center", background: INK, border: "none", borderRadius: "999px", color: SCREEN, cursor: busy || disabled ? "default" : "pointer", display: "inline-flex", fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 800, gap: "0.4rem", marginTop: "0.65rem", opacity: disabled ? 0.5 : 1, padding: "0.42rem 1.05rem" }}
+      style={{ alignItems: "center", background: INK, border: "none", borderRadius: "999px", color: SCREEN, cursor: busy || disabled ? "default" : "pointer", display: "inline-flex", fontFamily: "inherit", fontSize: "0.84rem", fontWeight: 800, gap: "0.4rem", marginTop: "0.65rem", opacity: disabled ? 0.5 : 1, padding: "0.42rem 1.05rem" }}
     >
       <RefreshIcon />
       <span>{busy ? "Refreshing…" : "Refresh"}</span>
     </button>
-    <div style={{ color: INK_FAINT, fontSize: "0.66rem", marginTop: "0.5rem" }}>One AI request</div>
+    <div style={{ color: INK_FAINT, fontSize: "0.76rem", marginTop: "0.5rem" }}>One AI request</div>
   </>
 );
 
@@ -67,16 +67,16 @@ const EmptyFeedRefresh = ({ canPost = true }) => {
     <div style={{ padding: "1.6rem 1.1rem", textAlign: "center" }}>
       <div style={{ color: INK, fontSize: "0.9rem", fontWeight: 750 }}>Nothing has been posted yet.</div>
       {shared ? (
-        <div style={{ color: INK_SOFT, fontSize: "0.76rem", lineHeight: 1.45, marginTop: "0.35rem" }}>
+        <div style={{ color: INK_SOFT, fontSize: "0.82rem", lineHeight: 1.45, marginTop: "0.35rem" }}>
           The people who make the news post with the next time skip.
         </div>
       ) : (
         <>
-          <div style={{ color: INK_SOFT, fontSize: "0.76rem", lineHeight: 1.45, marginTop: "0.35rem" }}>
+          <div style={{ color: INK_SOFT, fontSize: "0.82rem", lineHeight: 1.45, marginTop: "0.35rem" }}>
             Refresh to see what the people who make the news are posting.
           </div>
           <RefreshButton busy={busy} disabled={!canPost} onClick={() => void refresh()} />
-          {error && <div role="alert" data-no-translate style={{ color: WARN, fontSize: "0.72rem", lineHeight: 1.4, marginTop: "0.6rem", overflowWrap: "anywhere" }}>{error}</div>}
+          {error && <div role="alert" data-no-translate style={{ color: WARN, fontSize: "0.8rem", lineHeight: 1.4, marginTop: "0.6rem", overflowWrap: "anywhere" }}>{error}</div>}
         </>
       )}
     </div>
@@ -86,14 +86,14 @@ const EmptyFeedRefresh = ({ canPost = true }) => {
 // The last time skip's posts, where they never came: the request after it failed, or the game was closed on it. Asked
 // for again on a press (AI/gameplay.js refreshRostraAfterSkip), as one request.
 export const MissingPosts = ({ skip }) => (
-  <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_SOFT, display: "flex", fontSize: "0.74rem", gap: "0.6rem", justifyContent: "space-between", padding: "0.55rem 1.1rem" }}>
+  <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_SOFT, display: "flex", fontSize: "0.8rem", gap: "0.6rem", justifyContent: "space-between", padding: "0.55rem 1.1rem" }}>
     <span>The last time skip's posts never arrived.</span>
     <button
       type="button"
       className="oh-tap"
       title="One AI request"
       onClick={() => void refreshRostraAfterSkip({ from: skip.fromDate, to: skip.date, round: skip.round }).catch((failure) => console.error("[rostra] the posts could not be written:", failure))}
-      style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: INK, cursor: "pointer", flexShrink: 0, fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 800, padding: "0.35rem 0.95rem" }}
+      style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: INK, cursor: "pointer", flexShrink: 0, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800, padding: "0.35rem 0.95rem" }}
     >
       Get them
     </button>
