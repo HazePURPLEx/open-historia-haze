@@ -150,7 +150,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
-          const done = fileReply(household, text, { date, reports: true, robot, young, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
+          const done = fileReply(household, text, { date, reports: true, hers: true, robot, young, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
           return { ...done, reply: withoutReportBlocks(done.reply) };
         })()
         : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, robot, young, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
