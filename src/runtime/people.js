@@ -61,6 +61,14 @@ const withoutNotMet = (where) => String(where ?? "").replace(NOT_MET, "").replac
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ""));
 const earliest = (...dates) => dates.filter(isDate).sort()[0] || "";
 const latest = (...dates) => dates.filter(isDate).sort().at(-1) || "";
+// { "<name, folded>": the last day he was with them }, of the plans that came off and the nights kept (household.js log).
+export const togetherDays = (world) => {
+  const days = new Map(), note = (name, date) => { const key = foldName(name); if (key && isDate(date)) days.set(key, latest(days.get(key), date)); };
+  for (const plan of list(world?.schedule?.plans)) if (plan?.status === "done" && plan.with) for (const name of String(plan.with).split(/\s*(?:,|&|\band\b)\s*/i)) note(name, plan.date);
+  for (const row of list(world?.household?.log?.rows)) note(row?.name, row?.lastNight);
+  for (const night of list(world?.household?.log?.nights)) note(night?.name, night?.date);
+  return days;
+};
 
 // Who a card says someone is to him, as one line: their title, role, how things stand, and which of his lists.
 // Never cut mid-word: a part that would not fit is left out.
@@ -191,6 +199,10 @@ export const syncPeople = (given, { date = "" } = {}) => {
     texters.set(key, new Set([...(texters.get(key) || []), ...list(thread.messages).map((message) => (message?.from === "player" ? "him" : "them"))]));
   }
 
+  // The last day he and they were together, by the records that say so by themselves: a plan with them that came off, a night of theirs. (Two dinners, a
+  // year of Saturdays and a birth he was there for, and her card still said he had last seen her in May 2016: docs/integration/long-life/README.md.)
+  const togetherOn = togetherDays(world);
+
   // A phone that calls her "Mum" is his mother's card, not a new person (the Oxford game's "Mum" card beside Lorraine
   // Zandarian, "His mother", HazePURPLEx, 2026-12-13): a family word for an author with no card of that name goes to
   // the one card whose title, role or relationship says it, where only one does.
@@ -262,7 +274,10 @@ export const syncPeople = (given, { date = "" } = {}) => {
     const contact = contactIndex !== undefined ? nextContacts[contactIndex] : null;
     const card = people[cardIndex];
     const since = earliest(card.since, contact?.since);
-    const lastSeen = latest(card.lastSeen, contact?.lastSpoke, textedOn.get(key));
+    const spoke = latest(card.lastSeen, contact?.lastSpoke, textedOn.get(key));
+    // (Only where a day is kept already, which it then brings up to date: the AI is told of it, and is told of no more days than before. Their page
+    // has it all the same: GameUI/people/model.js.)
+    const lastSeen = spoke && latest(spoke, togetherOn.get(key));
 
     const metHim = Boolean(contact || lastSeen || list(household?.lovers).some((lover) => foldName(lover?.name) === key));
     const where = metHim && NOT_MET.test(String(card.where ?? "")) ? withoutNotMet(card.where) : card.where;

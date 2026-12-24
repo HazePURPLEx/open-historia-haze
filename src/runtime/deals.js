@@ -17,6 +17,7 @@
 //
 // Only he accepts, refuses, counters or settles anything: from the card, or by telling his Advisor. A time skip moves
 // the other side alone, and the records' check signs nothing. Pure.
+import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { withMoneyIn, withMoneyOut } from "./character.js";
@@ -127,6 +128,9 @@ const normalizeDeal = (raw) => {
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-DEALS_MOST.history),
   };
 };
+// (A signed one goes on paying, whatever has been talked about since. One paid once on signing, and never again, is as good as over.)
+const paidOnce = (deal) => deal.once === true && !deal.pay?.amount && !deal.pay?.rate && !deal.shows && !deal.state;
+const dealGoes = (deal) => (deal.status === "accepted" ? (paidOnce(deal) ? 2 : 0) : deal.status === "talking" ? 2 : 1);
 const onlyKept = (record) => Object.fromEntries(Object.entries(record).filter(([, rows]) => rows.length));
 export const normalizeDeals = (raw) => {
   const deals = [];
@@ -140,7 +144,7 @@ export const normalizeDeals = (raw) => {
     if (!what || decisions.some((kept) => fold(kept.what) === fold(what))) continue;
     decisions.push({ id: oneLine(entry.id, 60) || newId("dec"), what, date: dateOf(entry.date) });
   }
-  return { deals: deals.slice(-DEALS_MOST.deals), decisions: decisions.slice(-DEALS_MOST.decisions), press: normalizePress(raw?.press),
+  return { deals: keepLive(deals, DEALS_MOST.deals, dealGoes), decisions: decisions.slice(-DEALS_MOST.decisions), press: normalizePress(raw?.press),
     // The big moments that have come to him, each once (moments.js); his investors and his shares (investors.js).
     ...(list(raw?.moments).length ? { moments: [...new Set(list(raw.moments).map((key) => oneLine(key, 40)))] } : {}), ...onlyKept(normalizeInvestors(raw)),
     // His press officer (press.js).

@@ -11,6 +11,7 @@
 //
 // Only he pitches, shows or accepts, or his press officer for him (below). What comes of one is worked out by the game before the time skip that reaches its
 // day, so the story tells what the numbers say. Pure.
+import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { movePersonStat, personStatValue } from "./person.js";
@@ -91,7 +92,7 @@ export const normalizePress = (raw) => {
     const one = normalizeEntry(entry);
     if (one && !entries.some((kept) => kept.id === one.id)) entries.push(one);
   }
-  return entries.slice(-PRESS_MOST);
+  return keepLive(entries, PRESS_MOST, (entry) => (["asked", "waiting"].includes(entry.status) ? 2 : 1));
 };
 const pressOf = (world) => normalizePress(world?.deals?.press);
 const withPress = (world, press) => ({ ...world, deals: { ...(world?.deals || {}), press: normalizePress(press) } });

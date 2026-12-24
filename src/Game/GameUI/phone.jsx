@@ -24,6 +24,8 @@ import { isSimulationBusy } from "../AI/simulationStatus.js";
 import { unseenEventIdsFor } from "./useUnseenEvents.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { useWayBack } from "./window/trail.js";
+import { groupOf } from "../../runtime/phoneGroups.js";
+import { addUnsent } from "./phoneUnsent.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
@@ -114,7 +116,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   const [screen, setScreen] = useState("home");
   const [rostraThread, setRostraThread] = useState(null);
   const [textPerson, setTextPerson] = useState(null);
-  const openText = (person) => { setTextPerson(person); setScreen("text"); };
+  const openText = (person) => { if (person.draft) addUnsent(person.author, person.draft, person.fromDraft); setTextPerson({ ...person, at: person.draft ? Date.now() : 0 }); setScreen("text"); };
   const [groupId, setGroupId] = useState("");
   const callPerson = (person) => { setTextPerson(person); setScreen("call"); };
   // Whom an app was opened for, from someone's contact card: { gifts, memories, contacts: name }.
@@ -135,11 +137,13 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   useEffect(() => {
     if (isOpen && openWith?.author) { 
       const author = resolveTextName(latestWorld.current, openWith.author);
-      setTextPerson({ author, role: openWith.role || cardRoleOf(findPerson(normalizeCircle(latestWorld.current.circle), author, { loose: false })), draft: openWith.draft || "", fromDraft: openWith.fromDraft || "" });
+      if (openWith.draft) addUnsent(author, openWith.draft, openWith.fromDraft);
+      setTextPerson({ author, at: openWith.draft ? Date.now() : 0, role: openWith.role || cardRoleOf(findPerson(normalizeCircle(latestWorld.current.circle), author, { loose: false })), draft: openWith.draft || "", fromDraft: openWith.fromDraft || "" });
       setScreen(openWith.call ? "call" : "text");
     }
     // (Back to one of its apps.)
-    if (isOpen && openWith?.app) { setRostraThread(null); setOpenFor(openWith.who ? { [openWith.app]: openWith.who } : {}); setScreen(APPS.some((app) => app.key === openWith.app) ? openWith.app : "home"); }
+    if (isOpen && openWith?.app === "group") { setGroupId(openWith.who); setScreen("group"); }
+    else if (isOpen && openWith?.app) { setRostraThread(null); setOpenFor(openWith.who ? { [openWith.app]: openWith.who } : {}); setScreen(APPS.some((app) => app.key === openWith.app) ? openWith.app : "home"); }
   }, [isOpen, openWith]);
   const unreadMessages = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const notified = unreadMessages + newPosts + newMoney.length + newNews;
@@ -210,17 +214,18 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   };
 
   // Where he is on it, for coming back to, and the way back to where he pressed what brought him here (window/trail.js).
-  const [reading, setReading] = useState("");
-  const inText = screen === "text" || screen === "call", at = inText ? "text" : ["lock", "newgroup", "group", "share"].includes(screen) ? "messages" : screen;
-  const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : reading, said: inText ? textPerson?.author || "" : reading || APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
-  useEffect(() => { setReading(""); }, [screen]);
+  // (`reading`: whose card or memories are open, and in which app.)
+  const [read, setRead] = useState({ app: "", who: "" });
+  const reading = read.app === screen ? read.who : "", readingContact = useCallback((who) => setRead({ app: "contacts", who }), []), readingMemories = useCallback((who) => setRead({ app: "memories", who }), []);
+  const inText = screen === "text" || screen === "call", at = inText ? "text" : ["lock", "newgroup", "share"].includes(screen) ? "messages" : screen, group = screen === "group" ? groupOf(phone, groupId) : null;
+  const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : group ? groupId : reading, said: inText ? textPerson?.author || "" : group?.name || reading || APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
   const wayBack = back && <button type="button" className="oh-tap" data-oh-phone-back="" onClick={back.go} aria-label={`Back to ${back.said}`} style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, gap: "0.2rem", maxWidth: "70%", minHeight: framed ? "2rem" : "2.5rem", overflow: "hidden", padding: "0 0.8rem", whiteSpace: "nowrap" }}><span aria-hidden="true">‹ </span><span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{back.said}</span></button>;
   const rising = {
     bottom: isOpen ? "4.25rem" : "-50rem",
     color: INK,
     display: "flex",
     fontFamily: FONT,
-    left: isMobile ? "0.5rem" : "0rem",
+    left: "0.5rem",
     maxWidth: "calc(100vw - 1rem)",
     opacity: isOpen ? 1 : 0,
     pointerEvents: isOpen ? "auto" : "none",
@@ -317,8 +322,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
 
         {screen === "bank" && <BankApp world={world} date={gameDate} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp world={world} today={gameDate} onHome={() => setScreen("home")} />}
-        {screen === "contacts" && <ContactsApp onReading={setReading} key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
-        {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.draft || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} world={world} date={gameDate} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} onCall={() => callPerson({ author: textPerson.author, role: textPerson.role })} />}
+        {screen === "contacts" && <ContactsApp onReading={readingContact} key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
+        {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.at || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} world={world} date={gameDate} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} onCall={() => callPerson({ author: textPerson.author, role: textPerson.role })} />}
         {screen === "call" && textPerson && <CallScreen key={textPerson.author} person={textPerson} phone={phone} onEnd={() => setScreen("text")} />}
         {screen === "newgroup" && <NewGroup people={reachablePeople(world)} onMade={(id) => { setGroupId(id); setScreen("group"); }} onBack={() => setScreen("messages")} />}
         {screen === "group" && <GroupThread key={groupId} id={groupId} phone={phone} schedule={storedSchedule} isOpen={isOpen} onBack={() => setScreen("messages")} />}
@@ -328,7 +333,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
-        {screen === "memories" && <MemoriesApp onReading={setReading} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
+        {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
           <SocialPanel key={rostraThread?.author || openFor.rostra || "feed"} embedded onReading={setReading} startWith={openFor.rostra || ""} isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />

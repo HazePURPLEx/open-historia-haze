@@ -14,8 +14,8 @@ const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerC
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const GONE = ["closed", "sold"];
 export const COMPANY_COLOUR = "#d6a54b";
-const STAGE_COLOUR = { idea: "#94a3b8", building: "#fbbf24", launched: "#38bdf8", growing: "#4ade80", big: "#f472b6", fading: "#fb923c", closed: "#64748b" };
-export const STAGE_SAID = { idea: "An idea", building: "Being built", launched: "Out", growing: "Growing", big: "Big", fading: "Fading", closed: "Closed" };
+const STAGE_COLOUR = { idea: "#94a3b8", building: "#fbbf24", launched: "#38bdf8", growing: "#4ade80", big: "#f472b6", shrinking: "#fb923c", fading: "#fb923c", closed: "#64748b" };
+export const STAGE_SAID = { idea: "An idea", building: "Being built", launched: "Out", growing: "Growing", big: "Big", shrinking: "Shrinking", fading: "Fading", closed: "Closed" };
 
 // What one of his companies waits for his word on.
 const asksOf = (world, player, business) => [firmAsks(world, business?.id)].filter(Boolean).concat(business.account && !GONE.includes(business.status) ? (companySummary(world, player, business.name)?.decisions || []).filter((one) => one.status === "approval").map((one) => one.text) : []);
@@ -35,7 +35,7 @@ export const holdingsOf = (world, player = "") => {
   for (const business of sheet.businesses) if (!rows.some((row) => row.business === business)) rows.push({ key: rows.some((row) => row.key === companyKey(business.name)) ? companyKey(`${business.name}#${business.id}`) : companyKey(business.name), kind: "company", name: business.name, what: business.kind || "", colour: GONE.includes(business.status) ? STAGE_COLOUR.closed : COMPANY_COLOUR, under: "", stake: business.stake, worth: business.value, year: business.income || 0, staff: 0, business, row: null, needs: [], gone: GONE.includes(business.status) });
   for (const venture of normalizeVentures(world?.ventures).ventures) {
     const now = running.get(venture.id), payer = payerOf(venture, owners);
-    rows.push({ key: ventureKey(venture.id), kind: "venture", name: venture.name, what: [VENTURE_KINDS[venture.kind]?.label, venture.platform].filter(Boolean).join(" · "), colour: STAGE_COLOUR[venture.stage] || COMPANY_COLOUR, under: payer.company || (ownerOf(venture, owners) === "him" ? "" : venture.owner), month: now ? now.month : 0, people: venture.audience, unit: now?.unit || "", stage: venture.stage, venture, needs: now ? now.alerts : [], short: now?.short || "", gone: venture.stage === "closed" });
+    rows.push({ key: ventureKey(venture.id), kind: "venture", name: venture.name, what: [VENTURE_KINDS[venture.kind]?.label, venture.platform].filter(Boolean).join(" · "), colour: STAGE_COLOUR[now?.stage || venture.stage] || COMPANY_COLOUR, under: payer.company || (ownerOf(venture, owners) === "him" ? "" : venture.owner), month: now ? now.month : 0, people: venture.audience, unit: now?.unit || "", stage: now?.stage || venture.stage, venture, needs: now ? now.alerts : [], short: now?.short || "", gone: venture.stage === "closed" });
   }
   return rows;
 };

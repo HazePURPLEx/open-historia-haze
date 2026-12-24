@@ -40,7 +40,9 @@ const HIS_WORD_STAGES = Object.freeze(["girlfriend", "wife"]);
 const STAGES_MOST = 12;
 export const STANDINGS = Object.freeze(["hostile", "cold", "neutral", "warm", "close"]);
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
-export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
+// `told`: how many of them the AI is told of. (There were 120 cards and no more, all of them told: with up to three new people a skip a life of some years filled them,
+// and whoever he met after that had no card.)
+export const CIRCLE_MOST = Object.freeze({ people: 400, told: 120, deeds: 40 });
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
@@ -558,6 +560,16 @@ const namedIn = (people, text) => {
   for (const person of people) for (const word of new Set(tokens(plainName(person.name)))) counts.set(word, (counts.get(word) || 0) + 1);
   return (person) => wordIn(said, person.name) || plainName(person.name).split(/\s+/).some((word) => word.length >= 3 && counts.get(fold(word)) === 1 && wordIn(said, word));
 };
+// The cards the AI is told of: all of them, up to CIRCLE_MOST.told. Of more, everyone who serves him, is with him or is his family or friend, those `about` names, and
+// then whoever he has seen or heard of last. The others are only not told of: a line about one of them still finds their card.
+const CLOSE = Object.freeze(["talking", "dating", "girlfriend", "wife", "family", "friend"]);
+export const toldCircle = (circle, about = "") => {
+  const c = normalizeCircle(circle);
+  if (c.people.length <= CIRCLE_MOST.told) return circle;
+  const close = (person) => person.status !== "dead" && (person.group !== "people" || CLOSE.includes(person.stage));
+  const told = new Set([...c.people.filter(close), ...byLatest(c.people.filter((person) => !close(person) && person.status !== "dead"), namedIn(c.people, about)), ...c.people.filter((person) => person.status === "dead")].slice(0, CIRCLE_MOST.told));
+  return { ...c, people: c.people.filter((person) => told.has(person)) };
+};
 // Whose wants are told, and who is still to be given one. `about`: what is being said or done now, whose people come first.
 const wantersOf = (circle, about = "", room = WANTS_ROOM.skip) => {
   const people = normalizeCircle(circle).people;
@@ -610,7 +622,8 @@ const notMetYet = (circle) => {
   return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";
 };
 // `about`: what he has just said, whose people's wants come first.
-export const advisorCircleBlock = (circle, { player = "", date = "", about = "" } = {}) => {
+export const advisorCircleBlock = (whole, { player = "", date = "", about = "" } = {}) => {
+  const circle = toldCircle(whole, about);
   const { told, owing } = wantersOf(circle, about, WANTS_ROOM.advisor);
   const text = circleText(circle, { deeds: 2, date, wanting: told.map((p) => p.id), owing: owing.map((p) => p.id) });
   return [
@@ -645,7 +658,8 @@ const workSection = (circle, who) => {
 
 // `from`, `to`: the period; `about`: his Actions, whose people's wants come first; `room`: how many of them may ask
 // something of him in it (waiting.js roomIn).
-export const skipCircleBlock = (circle, { player = "", date = "", from = date, to = "", about = "", room = 0 } = {}) => {
+export const skipCircleBlock = (whole, { player = "", date = "", from = date, to = "", about = "", room = 0 } = {}) => {
+  const circle = toldCircle(whole, about);
   const { told, empty } = wantersOf(circle, about);
   const text = circleText(circle, { deeds: 1, date, wanting: told.map((p) => p.id) }) || "Nobody yet.";
   const who = player || "the player";

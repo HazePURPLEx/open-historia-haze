@@ -1,7 +1,7 @@
 // How attractive he finds someone, set on their Inner Circle card and kept on their profile (household.js withAttraction).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileReply, withAttraction, withLooks, advisorHouseholdBlock } from "./household.js";
+import { canRateLooks, fileReply, withAttraction, withLooks, advisorHouseholdBlock } from "./household.js";
 
 test("his rating is kept on their profile as his own, and can be taken off", () => {
   const h = withAttraction(null, "Imogen Thursfield", 9, 20);
@@ -33,4 +33,12 @@ test("what he writes of their looks is theirs for good, and the Advisor reads it
   assert.equal(off.profiles[0].looks || "", "");
   assert.equal(fileReply(off, "[HOUSEHOLD] profile update | name: Imogen Thursfield | looks: Dark-haired").household.profiles[0].looks, "Dark-haired");
   assert.equal(withLooks(null, "Someone", "Tall", 15), null);
+});
+
+test("no number for one whom any record of his says is under 18, whatever her card says", () => {
+  const house = (list, record) => ({ [list]: [{ name: "Nell Hart", ...record }] });
+  for (const list of ["profiles", "contacts", "girlfriends", "brides", "lovers"]) assert.equal(canRateLooks(house(list, { age: "16" }), "Nell Hart", 26), false, list);
+  assert.equal(canRateLooks(house("profiles", { age: "26" }), "Nell Hart", 26), true);
+  assert.equal(canRateLooks({}, "Nell Hart", 26), true);
+  assert.equal(canRateLooks({}, "Nell Hart", 17), false);
 });

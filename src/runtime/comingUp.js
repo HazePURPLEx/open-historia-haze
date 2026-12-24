@@ -7,6 +7,8 @@ import { compareGameDates, addGameDays, diffGameDays, isGameDate } from "./gameD
 import { normalizeCharacter } from "./character.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeHousehold } from "./household.js";
+import { ageOn } from "./ages.js";
+import { birthdayOf } from "./expectingRecords.js";
 import { birthdaysAhead } from "./phoneLife.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
 import { daysLeft, normalizeScience, withKnownTechs } from "./science.js";
@@ -26,18 +28,29 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   const schedule = normalizeSchedule(world?.schedule);
   for (const plan of schedule.plans) if (plan.status === "planned") add(plan.date, "plan", plan.what, { id: plan.id, at: plan.time || PART_AT[plan.part] || "", more: [clean(plan.where), whenInDay(plan)].filter(Boolean).join(", "), with: clean(plan.with) });
   // (An appearance comes round as his calendar says it does: the next two months of them, and any that begin after that.)
-  const said = new Set();
-  for (let from = 0; from < APPEARANCE_DAYS && schedule.entries.length; from += 7) for (const day of weekPlan(world, addGameDays(today, from))) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); add(day.date, "appearance", item.what, { more: clean(item.where) }); }
+  // (One that comes round more than once a week is said by its next day alone: a daily show filled the page.)
+  const said = new Set(), rounds = [];
+  for (let from = 0; from < APPEARANCE_DAYS && schedule.entries.length; from += 7) for (const day of weekPlan(world, addGameDays(today, from))) for (const item of day.items) if (item.kind === "appearance") { said.add(item.id); rounds.push({ id: item.id, date: day.date, what: item.what, more: clean(item.where) }); }
+  for (const one of rounds) { const all = rounds.filter((other) => other.id === one.id); if (all.length <= APPEARANCE_DAYS / 7 + 1 || one === (all.find((other) => diffGameDays(today, other.date) >= 0) || all[0])) add(one.date, "appearance", one.what, { more: one.more }); }
   for (const entry of schedule.entries) if (entry.kind === "appearance" && entry.active && !said.has(entry.id)) add(entry.from, "appearance", entry.what, { more: clean(entry.where) });
   // (One he is on already stands under today.)
   for (const away of schedule.away) add(isGameDate(away.until) && diffGameDays(away.date, today) > 0 && diffGameDays(today, away.until) >= 0 ? today : away.date, "away", away.where || away.why || "Away", { until: away.until });
   for (const vote of votes) add(vote.date, "vote", vote.name, { more: clean(vote.country), to: { kind: "vote", id: vote.id, name: vote.name }, stands: vote.stands === true });
   for (const { name, date, turns } of birthdaysAhead(world?.circle, today, days)) add(date, "birthday", name, { more: String(turns ?? ""), to: { kind: "person", name } });
   const household = world?.household ? normalizeHousehold(world.household) : null;
-  for (const baby of household?.pregnancies || []) add(baby.due, "baby", baby.mother, { to: { kind: "person", name: baby.mother } });
+  // (His children who have no card of their own, as his phone's Calendar has them: expecting.js familyDays.)
+  const carded = new Set((world?.circle?.people || []).filter((person) => person?.born).map((person) => clean(person.name).toLowerCase()));
+  for (const child of household?.children || []) {
+    const age = child.name && child.life?.stance !== "letgo" && !carded.has(child.name.toLowerCase()) ? ageOn(child.born, today) : null;
+    const turns = age === null ? undefined : [age, age + 1].find((years) => years > 0 && isGameDate(birthdayOf(child.born, years)) && diffGameDays(today, birthdayOf(child.born, years)) >= 0);
+    if (turns) add(birthdayOf(child.born, turns), "birthday", child.name, { more: String(turns), to: { kind: "family", name: child.name } });
+  }
+  // (One he has let go is nobody's to wait for.)
+  for (const baby of (household?.pregnancies || []).filter((one) => one.life?.stance !== "letgo")) add(baby.due, "baby", baby.mother, { to: { kind: "person", name: baby.mother } });
   // (A line of his log with a day still to come is something he has promised for that day: household.js dueSoon.)
-  // (Not one that is among his plans for that day already, in the same words.)
-  for (const line of household?.chronicle || []) if (line.date !== today && !rows.some((row) => row.kind === "plan" && row.date === line.date && row.what.toLowerCase() === clean(line.text).toLowerCase())) add(line.date, "promise", line.text);
+  // (Not one that is among his plans for that day already: the same words, or the plan's and whom it is with.)
+  const planned = (line) => rows.some((row) => { const text = clean(line.text).toLowerCase(), what = row.what.toLowerCase(); return row.kind === "plan" && row.date === line.date && (text === what || (Boolean(row.with) && text.includes(what) && text.includes(row.with.toLowerCase()))); });
+  for (const line of household?.chronicle || []) if (line.date !== today && !planned(line)) add(line.date, "promise", line.text);
   const character = normalizeCharacter(world?.character);
   for (const study of character.studies) if (study.status === "attending") add(study.ends, "study", study.name);
   for (const build of character.builds || []) add(build.ready, "build", build.name, { to: { kind: "build", id: build.id, name: build.name } });
@@ -63,7 +76,9 @@ const KIND_ORDER = ["vote", "plan", "promise", "appearance", "deal", "release", 
 // everything after the fortnight.
 const ON_ITS_DAY = new Set(["plan", "away", "vote", "birthday", "baby", "appearance"]);
 export const calendarWith = (shown, ahead, today, span) => {
-  const soon = ahead.filter((row) => !ON_ITS_DAY.has(row.kind) && diffGameDays(today, row.date) < span), had = new Set(shown.days.map((day) => day.date));
+  // (A plan on a day he is away is not among that day's own: schedule.js weekPlan.)
+  const plans = new Set(shown.days.flatMap((day) => day.plans.map((plan) => plan.id)));
+  const soon = ahead.filter((row) => (row.kind === "plan" ? !plans.has(row.id) : !ON_ITS_DAY.has(row.kind)) && diffGameDays(today, row.date) < span), had = new Set(shown.days.map((day) => day.date));
   const more = [...new Set(soon.map((row) => row.date))].filter((date) => !had.has(date)).map((date) => ({ date, index: diffGameDays(today, date), where: "", plans: [], items: [], birthdays: [], votes: [] }));
   return {
     days: [...shown.days, ...more].map((day) => ({ ...day, ahead: soon.filter((row) => row.date === day.date) })).sort((a, b) => a.index - b.index),

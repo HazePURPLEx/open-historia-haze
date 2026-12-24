@@ -78,3 +78,16 @@ test("the phone's Calendar has all of it, each thing once: on its day in the for
   assert.ok(later.some((row) => row.what === "Boxing"), "a plan past the fortnight");
   assert.equal(days.reduce((sum, day) => sum + day.ahead.length, 0) + later.length, ahead.filter((row) => row.date > "2016-01-20" || !["plan", "vote", "birthday", "baby", "away", "appearance"].includes(row.kind)).length);
 });
+
+test("what B2 found in the days: nothing missing on a day away, and nothing said again and again", () => {
+  const life = { person: { name: "Rowan Marsh" }, schedule: { settings: { home: "London" }, plans: [{ id: "p-1", date: "2016-01-10", part: "evening", what: "Dinner", with: "Priya Nair", where: "Geneva", status: "planned" }],
+    entries: [{ id: "a-1", kind: "appearance", what: "Daily show", every: "daily" }, { id: "a-2", kind: "appearance", what: "Radio", every: "Wed" }], away: [{ id: "w-1", date: "2016-01-09", until: "2016-01-12", where: "", why: "a holiday" }] },
+    household: { children: [{ name: "Leo", born: "2015-01-20" }, { name: "Ada", born: "2014-08-02" }], pregnancies: [{ mother: "Clara Voss", due: "2016-05-20", life: { stance: "letgo" } }], chronicle: [{ date: "2016-01-10", text: "Dinner with Priya Nair" }, { date: "2016-01-10", text: "Promised to ring Tom" }] } };
+  const ahead = comingUp(life, today), { days, later } = calendarWith(calendarOf(life, today, CALENDAR_DAYS), ahead, today, CALENDAR_DAYS), tenth = days.find((one) => one.date === "2016-01-10");
+  assert.deepEqual(tenth.ahead.map((row) => [row.kind, row.what]), [["plan", "Dinner"], ["promise", "Promised to ring Tom"]], "the plan of a day away, once");
+  assert.deepEqual([tenth.where, tenth.away], ["a holiday", true]);
+  assert.equal(ahead.filter((row) => row.what === "Daily show").length, 1);
+  assert.ok(ahead.filter((row) => row.what === "Radio").length > 5, "one a week is still on each of its days");
+  assert.deepEqual(ahead.filter((row) => row.kind === "birthday").map((row) => [row.what, row.date, row.more]), [["Leo", "2016-01-20", "1"], ["Ada", "2016-08-02", "2"]]);
+  assert.ok(later.some((row) => row.what === "Ada") && !ahead.some((row) => row.kind === "baby"));
+});

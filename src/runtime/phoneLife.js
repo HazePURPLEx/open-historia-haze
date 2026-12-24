@@ -18,7 +18,7 @@ import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
 import { withDateSeen } from "./phoneGroups.js";
 import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
-import { GROWING_STAGES, VENTURE_KINDS, boostOf, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
+import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -62,13 +62,13 @@ export const calendarOf = (world, today, days = CALENDAR_DAYS, votes = []) => {
     every: [...new Set(span.flatMap((day) => day.items.filter((item) => daily.has(item.id)).map((item) => item.what)))],
     days: span.map((day, index) => ({
       date: day.date, index,
-      where: day.away || (day.where && fold(day.where) !== fold(usual)) ? day.where : "", away: Boolean(day.away),
+      where: day.away ? clean(day.away.where) || clean(day.away.why) : day.where && fold(day.where) !== fold(usual) ? day.where : "", away: Boolean(day.away),
       plans: day.items.filter((item) => item.kind === "plan").map((item) => plans.get(item.id)).filter(Boolean),
       items: day.items.filter((item) => item.kind !== "plan" && !daily.has(item.id)),
       birthdays: birthdays.filter((entry) => entry.date === day.date),
       votes: votes.filter((vote) => vote.date === day.date),
       ...(family.some((entry) => entry.date === day.date) ? { family: family.filter((entry) => entry.date === day.date) } : {}),
-    })).filter((day) => day.index === 0 || day.where || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family),
+    })).filter((day) => day.index === 0 || day.where || day.away || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family),
     later: votes.filter((vote) => diffGameDays(today, vote.date) >= span.length),
   };
 };
@@ -197,7 +197,7 @@ export const businessesOf = (world, player = "") => {
     if (Number.isFinite(held) && held > 0 && venture.last?.lost > 0) alerts.push("It turned orders away last time.");
     if (growing && grows < 0) alerts.push("It's shrinking.");
     return {
-      venture, people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
+      venture, stage: stageNow(venture, grows), people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
       account: payer.company ? { name: payer.company, bank: character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 } : null,
     };
   }).sort((a, b) => b.month - a.month);

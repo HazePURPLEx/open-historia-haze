@@ -11,6 +11,7 @@ import { GIFTS, businessesOf, companyAccounts, moneyAYear, reachablePeople, send
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Row, Scroll, Section, Tabs } from "./phoneKit.jsx";
 import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
+import { STAGE_SAID } from "./business/model.js";
 import { Link } from "./window/Link.jsx";
 
 const roleOf = (world, name) => cardRoleOf(normalizeCircle(world?.circle).people.find((person) => person.name === name));
@@ -152,7 +153,7 @@ export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
           <section key={row.venture.id} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", margin: "0.4rem 0.8rem 0.7rem", padding: "0.7rem 0.8rem" }}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
               <span style={{ color: INK, flex: 1, fontSize: "0.92rem", fontWeight: 800 }}><Link to={{ kind: "company", id: row.venture.id, name: row.venture.name }}>{row.venture.name}</Link></span>
-              <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.venture.stage}</span>
+              <span style={{ color: row.stage === "shrinking" ? BAD : INK_FAINT, fontSize: "0.75rem" }}>{STAGE_SAID[row.stage] || ""}</span>
             </div>
             <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr", marginTop: "0.5rem" }}>
               <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.unit}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.75rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
