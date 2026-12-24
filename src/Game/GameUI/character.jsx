@@ -204,6 +204,8 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
   );
 };
 
+// The lists of short cards, which stand side by side where there is room.
+const GRID = ["powers", "regular", "injuries", "studies", "jobs"];
 // `extra(record)`: more of a record's card, below its line (a company's own account: companyAccount.jsx).
 const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {} }) => {
   const [editing, setEditing] = useState(null);
@@ -217,7 +219,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
       ) : null}
       {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
-      {records.map((record) => (
+      <div className={GRID.includes(collection) ? "oh-sheet-grid" : undefined}>{records.map((record) => (
         <div key={record.id} style={card}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
             <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{TITLE[collection](record)}</span>
@@ -231,7 +233,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
           {record.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
           {extra ? extra(record) : null}
         </div>
-      ))}
+      ))}</div>
     </>
   );
 };

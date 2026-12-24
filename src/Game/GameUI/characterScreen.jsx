@@ -19,6 +19,7 @@ import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/bel
 import { ACCENT, ACCENT_SOFT, FAINT, GREEN, INK, LINE, RED, SOFT } from "./characterColors.js";
 import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { Link } from "./window/Link.jsx";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -125,7 +126,7 @@ export const StatBars = ({ person, schedule, science }) => {
     return [...routines, ...research];
   };
   return (
-    <section aria-label="His stats" style={{ marginBottom: "1.1rem" }}>
+    <section aria-label="Your stats" style={{ marginBottom: "1.1rem" }}>
       <div className="ohc-stats">
         {bars.map((stat) => {
           const value = Number(record.values[stat.key] ?? 0);
@@ -184,9 +185,9 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Worth">
           <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
           <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
-          {worth.cash > 0 && <Line left="Cash on him" right={fmt(worth.cash)} />}
-          {worth.accounts > 0 && <Line left="His companies' accounts" right={fmt(worth.accounts)} />}
-          <Line left="Businesses (his share)" right={fmt(worth.businesses)} />
+          {worth.cash > 0 && <Line left="Cash on you" right={fmt(worth.cash)} />}
+          {worth.accounts > 0 && <Line left="Your companies' accounts" right={fmt(worth.accounts)} />}
+          <Line left="Businesses (your share)" right={fmt(worth.businesses)} />
           <Line left="Possessions" right={fmt(worth.possessions)} />
         </Card>
         <Card title="Each year">
@@ -194,7 +195,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
           {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
-          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && <Line left="Not studying or working." />}
@@ -270,7 +271,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
     {(item.heldBy || item.usedBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
       <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.86rem" }}>
         {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
-        {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<span data-no-translate>{item.usedBy}</span>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
+        {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<Link to={{ kind: "company", name: item.usedBy }}>{item.usedBy}</Link>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
         {item.residents && <span style={{ color: SOFT }}>Who lives there: <span data-no-translate>{item.residents}</span></span>}
         {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
         {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
@@ -330,7 +331,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
     <>
       <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
-        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search his things" aria-label="Search his things"
+        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your things" aria-label="Search your things"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.95rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
         <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.95rem", padding: "0.42rem 0.5rem" }}>
@@ -485,7 +486,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
           : <PossessionCard key={item.id} item={item} withCategory={false} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)}
             placed={isPlaced(sheet, item)} onPlace={() => onPlace({ id: item.id })} />))}
       </div>
-      {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.9rem" }}>No property yet. A home he buys or rents, a flat he lets out or land he owns shows here.</div>}
+      {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.9rem" }}>No property yet. A home you buy or rent, a flat you let out or land you own shows here.</div>}
     </>
   );
 };

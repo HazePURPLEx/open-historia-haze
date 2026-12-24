@@ -107,7 +107,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines }) => {
   const where = venture.cash ? (payer.identity ? `${payer.identity}'s pocket a month` : "Into your pocket a month, in cash") : payer.company ? `${payer.company}'s account a month` : payer.identity ? `${payer.identity}'s account a month` : share < 1 ? "Your share a month" : "A month at this size";
   return (
     <>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
+      <div className="oh-sheet-figures">
         <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market || place || client ? <span style={soft}> of {count(reachOf(venture))}</span> : null}</div></div>
         {place && <div><div style={soft}>Locations</div><div style={{ fontWeight: 700 }}>{count(venture.sites)}{venture.opening ? <span style={{ color: "#86efac" }}> +{count(venture.opening)}</span> : null}</div></div>}
         <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>

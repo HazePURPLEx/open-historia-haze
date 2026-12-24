@@ -12,6 +12,10 @@
 .oh-sheet .oh-sheet-money em { font-size: .9rem; }
 .oh-sheet .oh-sheet-money em + b + em { color: #86efac; }
 .oh-sheet .oh-sheet-money em[data-down] { color: #f28b82 !important; }
+.oh-sheet-grid { align-items: start; display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
+.oh-sheet-grid > div { margin: 0 !important; }
+.oh-sheet-figures { display: grid; gap: .6rem 1rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); margin: .6rem 0; }
+.oh-sheet .oh-business-starts { margin-top: 0; }
 /* (A card whose parts all had nothing to say.) */
 .oh-sheet .ohc-card:has(> small:only-child) { display: none; }
 

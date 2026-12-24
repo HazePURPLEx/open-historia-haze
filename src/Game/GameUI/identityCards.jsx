@@ -13,6 +13,7 @@ import { toldHer } from "../../runtime/identityWomen.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { openIdentityChat } from "./phoneOpen.js";
 import { action, card, pill as kitPill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 // His chat as this man (advisor.jsx makes it the first time), in the Advisor panel, which opens on it.
 export const openChatAs = (identity) => {
@@ -62,7 +63,7 @@ const IdentityCard = ({ identity, sheet, worn, locked, busy, write, fmt, onEdit 
           <div style={{ ...soft, color: "#fbbf24", fontWeight: 700 }}>Women who have had him as this man</div>
           {identity.women.map((woman) => (
             <div key={woman.name} style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.2rem 0.5rem" }}>
-              <span data-no-translate style={{ color: "#f4f1ea", fontSize: "0.92rem", fontWeight: 700 }}>{woman.name}</span>
+              <b style={{ fontSize: "1rem" }}><Link to={{ kind: "person", name: woman.name }}>{woman.name}</Link></b>
               <span style={soft}>{woman.nights === 1 ? "once" : `${woman.nights} times`}{toldHer(identity, woman.name) ? " · knows it is you" : " · has no idea"}</span>
               {!locked && !toldHer(identity, woman.name) && <button type="button" style={action("go")} onClick={() => askAdvisor(`I tell ${woman.name} that I'm not really ${identity.name}, and who I am.`)}>Tell her who you are</button>}
             </div>

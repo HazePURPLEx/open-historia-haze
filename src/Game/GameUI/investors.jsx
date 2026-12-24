@@ -14,6 +14,7 @@ import { holderFirmOf } from "../../runtime/character.js";
 import { EARNING_STAGES, normalizeVentures, ventureWorth } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { card, field as kitField, pill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const selectKept = (world) => JSON.stringify({ offers: world?.deals?.offers || [], floats: world?.deals?.floats || [], seeking: world?.deals?.seeking || [], gifts: world?.deals?.gifts || [] });
 const selectVentures = (world) => world?.ventures ?? null;
@@ -64,7 +65,7 @@ const OfferCard = ({ offer, company, companies, holder, gifts, offers, busy, loc
   return (
     <div style={card} data-oh-offer="">
       <div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{offer.who}</div>
-      <div style={{ fontSize: "0.84rem", margin: "0.15rem 0" }}><b data-no-translate style={{ color: "#86efac" }}>{fmt(offer.money)}</b> <span>{whole ? "to buy" : `for ${offer.percent}% of`}</span> <b data-no-translate>{offer.what}</b>{whole ? <span>, all of it</span> : null}</div>
+      <div style={{ fontSize: "0.84rem", margin: "0.15rem 0" }}><b data-no-translate style={{ color: "#86efac" }}>{fmt(offer.money)}</b> <span>{whole ? "to buy" : `for ${offer.percent}% of`}</span> <Link to={{ kind: "company", name: offer.what }}>{offer.what}</Link>{whole ? <span>, all of it</span> : null}</div>
       <div style={soft}>{!whole && company ? `At that price ${company.name} is worth ${fmt((offer.money / offer.percent) * 100)}. ` : whole ? "Its users and income go with it. " : ""}{offer.until ? `Open until ${offer.until}.` : ""}{offer.final ? " That's their last word." : ""}</div>
       {!locked && doing === "" && (
         <div style={{ ...row, marginTop: "0.5rem" }}>
@@ -120,7 +121,7 @@ const CompanyCard = ({ company, holder, free, float, seeking, busy, locked, fmt,
   return (
     <div style={card} data-oh-owned="">
       <div style={row}>
-        <span data-no-translate style={{ flex: 1, fontSize: "1.05rem", fontWeight: 700 }}>{company.name}</span>
+        <b style={{ flex: 1, fontSize: "1.05rem" }}><Link to={{ kind: "company", name: company.name }}>{company.name}</Link></b>
         <span style={{ fontSize: "0.95rem" }}>{company.parent ? `${company.parent} owns ${company.stake}%` : `You own ${company.stake}%`}</span>
       </div>
       <div style={soft}>{company.parent ? `Worth ${fmt(company.value)}. ${company.parent}'s part: ${fmt((company.value * company.stake) / 100)}.` : `Worth ${fmt(company.value)}. Your part: ${fmt((company.value * company.stake) / 100)}.`}</div>
@@ -203,7 +204,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       {ventures.length > 0 && <div style={heading}>Sell one of your apps or businesses</div>}
       {ventures.map((venture) => (
         <div key={venture.name} style={{ ...card, ...row }}>
-          <span style={{ flex: 1, fontSize: "0.96rem" }}><b data-no-translate>{venture.name}</b> <span style={soft}>{`worth about ${fmt(venture.worth)}`}</span></span>
+          <span style={{ flex: 1, fontSize: "0.96rem" }}><Link to={{ kind: "company", name: venture.name }}>{venture.name}</Link> <span style={soft}>{`worth about ${fmt(venture.worth)}`}</span></span>
           {!locked && <button type="button" disabled={busy} style={pill(sought(venture.name))} onClick={() => void write((world) => seekOffers(world, venture.name, !sought(venture.name)))}>{sought(venture.name) ? "Up for sale ✓" : "Put it up for sale"}</button>}
         </div>
       ))}

@@ -19,6 +19,7 @@ import { PIERCINGS, SHOTS, SHOT_LABEL, SKILLS, SKILL_LABEL, SKILL_MEANS, formsOf
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { action, card as kitCard, faint, field, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const INK = "#f4f1ea";
 const LINE = "rgba(244,241,234,0.09)";
@@ -159,12 +160,12 @@ const Cults = ({ voice, records }) => {
       <div className="ohc-cards">
         {cults.map((cult) => (
           <div key={cult.id} style={card} data-oh-form-cult="">
-            <div data-no-translate style={{ color: INK, fontSize: "1.05rem", fontWeight: 700 }}>{cult.name}</div>
+            <b style={{ color: INK, fontSize: "1.05rem" }}><Link to={{ kind: "cult", id: cult.id, name: cult.name }}>{cult.name}</Link></b>
             <div style={soft}>{cult.members.length} {cult.members.length === 1 ? "member" : "members"}{cult.secret ? " · hidden" : ""}</div>
             {cult.members.filter((member) => member.name.toLowerCase() !== cult.head.toLowerCase()).sort((a, b) => devotionOf(b.devotion) - devotionOf(a.devotion)).map((member) => (
               <div key={member.id} style={{ marginTop: "0.4rem" }}>
                 <div style={{ ...soft, display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
-                  <span data-no-translate style={{ color: INK }}>{member.name}{member.rank ? <span style={faint}> · {member.rank}</span> : null}</span>
+                  <span data-no-translate style={{ color: INK }}><Link to={{ kind: "person", name: member.name }}>{member.name}</Link>{member.rank ? <span style={faint}> · {member.rank}</span> : null}</span>
                   <span style={{ color: member.betrayed ? "#f28b82" : TONES[voice], fontWeight: 700 }}>{member.betrayed ? "Turned on you" : `${devotionWord(member.devotion).charAt(0).toUpperCase()}${devotionWord(member.devotion).slice(1)}`}</span>
                 </div>
                 <div style={{ background: "rgba(244,241,234,0.08)", borderRadius: "4px", height: "5px", marginTop: "0.15rem", overflow: "hidden" }} aria-hidden="true"><div style={{ background: member.betrayed ? "#ef4444" : TONES[voice], height: "100%", width: `${devotionOf(member.devotion)}%` }} /></div>
@@ -214,7 +215,7 @@ export const WarlordWomen = ({ date, player, round, locked }) => {
           {shown.map((row) => (
             <div key={row.name} style={card} data-oh-conquest="">
               <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
-                <span data-no-translate style={{ color: INK, fontSize: "1.05rem", fontWeight: 700 }}>{row.name}</span>
+                <b style={{ color: INK, fontSize: "1.05rem" }}><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></b>
                 <span style={{ color: "#f28b82", fontSize: "0.88rem", fontWeight: 700 }}>{row.nights === 1 ? "Once" : `${row.nights} times`}</span>
               </div>
               <div style={soft}>{row.first ? <>First <span data-no-translate>{row.first}</span></> : null}{row.last && row.last !== row.first ? <> · last <span data-no-translate>{row.last}</span></> : null}{row.most ? <> · mostly <span data-no-translate>{row.most}</span></> : null}</div>
@@ -256,7 +257,7 @@ export const ArchitectWomen = ({ date, player, round, locked }) => {
             {roster.map((row) => (
               <div key={row.name} style={card} data-oh-roster="">
                 <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-                  <span data-no-translate style={{ color: INK, flex: 1, fontSize: "1.05rem", fontWeight: 700 }}>{row.name}</span>
+                  <b style={{ color: INK, flex: 1, fontSize: "1.05rem" }}><Link to={{ kind: "person", name: row.name }}>{row.name}</Link></b>
                   {row.pregnancy ? <span style={{ border: "1px solid #f9a8d4", borderRadius: "999px", color: "#f9a8d4", fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>Pregnant</span> : row.trying ? <Tag status={row.trying.status} /> : null}
                 </div>
                 {row.pregnancy?.due && <div style={soft}>Due <span data-no-translate>{row.pregnancy.due}</span></div>}

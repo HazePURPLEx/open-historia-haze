@@ -17,6 +17,7 @@ import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { action, card, field, pill, soft } from "./window/kit.js";
+import { Link } from "./window/Link.jsx";
 
 const selectDeals = (world) => world?.deals ?? null;
 // The accounts a deal can be paid into and the ventures it can be about, as one string so the tab draws again only when
@@ -183,7 +184,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
   return (
     <div style={card} data-oh-deal="">
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-        <span data-no-translate style={{ fontSize: "0.92rem", fontWeight: 700 }}>{deal.with}</span>
+        <b style={{ fontSize: "1.05rem" }}><Link to={{ kind: "person", name: deal.with }}>{deal.with}</Link></b>
         <span style={chip(tone)}>{word}</span>
         <span style={{ flex: 1 }} />
         {!locked && <button type="button" style={action()} onClick={onEdit}>Edit</button>}
@@ -191,7 +192,7 @@ const DealCard = ({ deal, account = "", waiting = false, brings = 0, today, fmt,
           ? <><button type="button" style={action("danger")} onClick={() => void done((record) => withoutDeal(record, deal.id))}>Remove it for good</button><button type="button" style={action()} onClick={() => setAsking("")}>Keep it</button></>
           : <button type="button" style={action("danger")} onClick={() => setAsking("remove")}>Remove</button>)}
       </div>
-      {(deal.about || deal.venture) && <div data-no-translate style={soft}>{[deal.about, deal.venture && !deal.about.includes(deal.venture) ? deal.venture : ""].filter(Boolean).join(" · ")}</div>}
+      {(deal.about || deal.venture) && <div data-no-translate style={soft}>{deal.about}{deal.about && deal.venture ? " · " : ""}{deal.venture && <Link to={{ kind: "company", name: deal.venture }}>{deal.venture}</Link>}</div>}
       {deal.state && <div style={{ ...soft, color: "rgba(244,241,234,0.8)" }}><b>{deal.state.does === "loan" ? "A loan to a government" : "For a government"}</b>: <span data-no-translate>{deal.state.country}</span>. <span>{deal.state.does === "loan" ? "" : FOR[deal.state.does]}</span>{deal.state.does === "loan" ? "" : ". "}<span>{SIZE_SAID[deal.state.size]}</span>.{open || deal.status === "accepted" ? <> <span>{deal.state.does === "loan" ? "They're better off for it, and while they owe you, they listen." : "They're better off for it, and they need you, for as long as it runs."}</span></> : null}</div>}
       {deal.next && open && (
         <div style={{ fontSize: "0.92rem", margin: "0.35rem 0" }}><b>Next:</b> <span data-no-translate>{[deal.next.date, deal.next.what].filter(Boolean).join(" · ")}</span>{due ? <span style={soft}>{` (${due})`}</span> : null}</div>
