@@ -4309,6 +4309,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           desktop advisor drawer (9997) so a wide drawer covers it too. */}
       {!menuOpen && !isMobile && (
         <div
+          data-oh-top="left"
           style={{
             alignItems: "center",
             display: "flex",

@@ -11,7 +11,10 @@
 | Satellites sent up vanished | The site was opened in the same skip, so the map didn't know it yet, and a thing it can't place was left off. One man has no country to put it in instead | Up from the site it names, his own launch site, or where it happened. Never lost (`Game/AI/launchPad.js`) |
 | It went up from London, not his site | The rocket was "bound for orbit", which is no place, so it was drawn where the event was told | From the pad it leaves from |
 | All at once, behind a card, or never; then again later | Everything a skip launched played the moment it landed, wherever he was looking, and again 12 seconds on | Each once, as he comes to its event, when he can see it (`Game/Map/strikeQueue.js`). One he orders himself: the map goes there first |
-| Nothing in orbit afterwards | Only the globe drew orbits, and he plays on the flat map | His satellites pass over the flat map, and circle the Earth on the Space screen |
+| Nothing in orbit afterwards | Only the globe drew orbits, and he plays on the flat map | What went up flies off over the flat map for twelve seconds, once, and circles the Earth on the Space screen (it circled the map for ever until his word of 24 December, 15:58: "the animation keeps playing") |
+| Every launch of his played again each time he opened the game (his video, 24 December, 15:58) | The map counted his launches before the save had loaded, found none, and took them all for new | What a game holds when it opens is never played |
+
+![Opened with two old launches, and nothing flies; a new one goes up once; what it carried flies off, and is gone](5-one-launch-then-still.webp)
 
 ![A launch from Sutherland, and what it carried](2-a-launch.webp)
 
@@ -34,7 +37,7 @@
 | Missiles, bombers, beams, drones, laser, titan, tear, shield, prank and the rest (22) | A line of an event | They can be, by his Actions. They wait their turn now, as launches do |
 | Fireworks | Only a line hardly ever written | Now also a vote he took a side in, or a war his people fought, won |
 | Paratroopers | The same | Now also his own soldiers arriving in a country |
-| Satellites, stations, debris, arrival rings | Structures in space | Globe only before; now the flat map and the Space screen too |
+| Satellites, stations, debris, arrival rings | Structures in space | Globe only before; now the Space screen too, and the flat map for the seconds after a launch |
 | Convoys, dogfights, sea battles, front lines, divine shield, ice | The old war engine | **No.** It is off in a one-person game, and its records are never made. Left alone |
 
 ## To see each

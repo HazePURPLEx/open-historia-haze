@@ -23,13 +23,12 @@ function useCredit(session) {
   return drawn && !over;
 }
 
-// `away`: another map is on show, and the button goes to the one the streets are on. `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone); `over`: above that button, not beside it.
-export default function AtlasControl({ compact = false, alone = false, over = false, away = false, onAway = null }) {
+// `always`: the map's own button is the Atlas and it is never off (GameUI/MapModeSelector.jsx), so only the credit is drawn here. `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone); `over`: above that button, not beside it.
+export default function AtlasControl({ compact = false, alone = false, over = false, always = false }) {
   const session = useAtlasSession();
   const credit = useCredit(session);
   if (!session) return null;
-  const { state } = session, enabled = session.enabled && !away;
-  const press = () => { if (!away) return toggleAtlas(); if (!session.enabled) toggleAtlas(); return onAway?.(); };
+  const { state, enabled } = session;
   const message = enabled && state === "offline" ? "Streets can't load right now" : "";
   return <>
     {(credit || message) && <div data-atlas-credit="" style={{ position: "absolute", right: BESIDE_BUTTONS, bottom: "calc(100% + 4px)",
@@ -37,7 +36,7 @@ export default function AtlasControl({ compact = false, alone = false, over = fa
       lineHeight: 1.4, textAlign: "right", width: "max-content", maxWidth: "min(70vw, 360px)" }}>
       {message ? <div role="status">{message}</div> : <AtlasCredits />}
     </div>}
-    <button type="button" onClick={press} aria-pressed={enabled} aria-label="Living Atlas" title="Living Atlas"
+    {!always && <button type="button" onClick={toggleAtlas} aria-pressed={enabled} aria-label="Living Atlas" title="Living Atlas"
       style={{ ...(alone && { marginRight: over ? 0 : BESIDE_BUTTONS, minWidth: 40, minHeight: 36, justifyContent: "center", boxShadow: "var(--oh-hud-shadow-soft)" }),
         background: enabled ? "#16495c" : alone ? "var(--oh-ui-glass-pill, var(--oh-hud-bg))" : "transparent", color: enabled ? "#ffdc84" : "white",
         border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, display: "flex", gap: 5,
@@ -46,6 +45,6 @@ export default function AtlasControl({ compact = false, alone = false, over = fa
         <circle cx="12" cy="12" r="10"/><path d="m16 7-2 7-7 3 3-7z"/>
       </svg>
       {!compact && !alone && "Atlas"}
-    </button>
+    </button>}
   </>;
 }

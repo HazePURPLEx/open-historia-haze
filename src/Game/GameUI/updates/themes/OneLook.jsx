@@ -14,7 +14,7 @@ const SIX = [
   { name: "Business", art: <><path d="M4 20V9.500L12 5l8 4.500V20" /><path d="M3 20h18M10 20v-4.500h4V20M8 12h.01M12 12h.01M16 12h.01" /></>, says: "Your companies, your money, and your deals." },
   { name: "Power", art: <><path d="M4 9.500 12 4l8 5.500" /><path d="M5 20h14M7 17v-6M12 17v-6M17 17v-6" /></>, says: "Who runs each country, and how you could." },
   { name: "Science", art: <><path d="M9.500 4h5M10.500 4v6L5.300 18.600A1 1 0 0 0 6.200 20h11.600a1 1 0 0 0 .9-1.400L13.500 10V4" /><path d="M8.200 15h7.600" /></>, says: "What you're finding out, your robots, and your projects." },
-  { name: "Plan", art: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3" /></>, says: "Your week, your Actions, and everything coming up." },
+  { name: "Actions", art: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3" /></>, says: "What you do next, your week, and everything coming up." },
 ];
 const box = { background: LOOK_CARD, border: `1px solid ${LOOK_LINE}`, borderRadius: "16px" };
 

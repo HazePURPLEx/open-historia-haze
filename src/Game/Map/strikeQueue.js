@@ -48,7 +48,10 @@ export const createStrikeQueue = ({ now = () => Date.now(), later = (then, ms) =
   };
   return {
     // The world's strikes as they are now. What a game already held when it was opened isn't played, but for events he has still to read.
+    // (Null while the game is still being read. Taken for none, every launch he ever made was new a moment later and played again, each time
+    // he opened the game: "the animation keeps playing", HazePURPLEx, 2026-12-24.)
     has: (strikes) => {
+      if (!Array.isArray(strikes)) return;
       const fresh = list(strikes).filter((strike) => (known ? !known.has(strike.id) : strike.eventId && unseen.has(strike.eventId)));
       known = new Set(list(strikes).map((strike) => strike.id));
       for (const id of [...waiting.keys()]) if (!known.has(id)) waiting.delete(id);

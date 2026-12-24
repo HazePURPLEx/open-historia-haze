@@ -819,7 +819,8 @@ const InteractiveOfferStrip = () => {
 // only the AI has a use for) stands apart, folded away, and untranslated.
 const EngineChangesNote = ({ receipt }) => {
     const [open, setOpen] = useState(false);
-    const summary = useMemo(() => describeReceiptForPlayer(receipt), [receipt]);
+    const life = useActiveFeatures()?.personalScreens?.lifeFocus === true;
+    const summary = useMemo(() => describeReceiptForPlayer(receipt, { life }), [receipt, life]);
     if (!summary) return null;
     const mine = summary.groups.map((group) => ({ ...group, notes: group.notes.filter((note) => !note.engine) })).filter((group) => group.notes.length > 0);
     const raw = summary.groups.flatMap((group) => group.notes.filter((note) => note.engine));
@@ -3997,6 +3998,7 @@ const DateWidget = ({
         />
 
         <div
+        data-oh-top="right"
         style={{
             ...widgetSurface,
             ...dockStyle,

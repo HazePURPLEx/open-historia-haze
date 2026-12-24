@@ -348,14 +348,15 @@ export const RECEIPT_KIND_PLAYER_TITLES = Object.freeze({
 // existed is the engine's own English (`engine: true`), which the panel leaves
 // untranslated. Two facts the model was told apart (two complaints, say) can
 // read the same to the player, and are shown once.
-export const describeReceiptForPlayer = (receipt) => {
+// (`life`: only what was written for him. The AI's own are in the log, HazePURPLEx, 2026-12-24.)
+export const describeReceiptForPlayer = (receipt, { life = false } = {}) => {
   const normalized = normalizeApplicationReceipt(receipt);
   if (!normalized) return null;
   const groups = RECEIPT_NOTE_KINDS
     .map((kind) => {
       const notes = [];
       for (const note of normalized.notes) {
-        if (note.kind !== kind) continue;
+        if (note.kind !== kind || (life && !note.player)) continue;
         const shown = note.player
           ? { text: note.player, event: note.event || "", engine: false }
           : { text: note.text, event: "", engine: true };

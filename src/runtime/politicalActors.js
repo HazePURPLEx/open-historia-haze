@@ -1193,6 +1193,16 @@ export const getPoliticalProfileKey = (world, polityKey) => {
     return clean(actor.polityKey || polityKey);
 };
 
+// The record a country's name means: its own, or, where it's written with a second name in brackets that the records know one country by
+// ("Republic of China (Taiwan)"), that country's. "" where none, or two.
+export const politicalKeyNamed = (world, name) => {
+    const whole = getPoliticalProfileKey(world, name);
+    if (whole) return whole;
+    const both = /^([^()]+)\(([^()]+)\)$/.exec(clean(name));
+    const keys = new Set((both || []).slice(1).map((part) => getPoliticalProfileKey(world, clean(part))).filter(Boolean));
+    return keys.size === 1 ? [...keys][0] : "";
+};
+
 export const ensurePoliticalProfile = (world, polityKey) => {
     if (!world || typeof world !== "object") return null;
     const key = clean(polityKey);

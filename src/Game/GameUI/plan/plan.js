@@ -2,9 +2,10 @@
 // The week, the Actions for the next skip, what he has promised and what is coming (docs/integration/one-look/plan.md). What asks for a page
 // waits until the screen takes it, as Power's does (power/openPower.js). A plan with somebody, asked for from their page, comes by
 // personOpen.js.
+// ("please can you rename "plan" to Actions", HazePURPLEx, 2026-12-24: so it is called wherever he reads it; the code still says plan.)
 import { goTo } from "../window/trail.js";
 
-export const PLAN_TABS = Object.freeze([["week", "This week"], ["actions", "Actions"], ["promised", "Promised"], ["coming", "Coming up"], ["days", "Your days"]]);
+export const PLAN_TABS = Object.freeze([["week", "This week"], ["actions", "Your actions"], ["promised", "Promised"], ["coming", "Coming up"], ["days", "Your days"]]);
 const EVENT = "oh:plan-page";
 let wanted = "";
 export const takeWantedPlan = () => { const tab = wanted; wanted = ""; return tab; };

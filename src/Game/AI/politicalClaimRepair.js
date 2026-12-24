@@ -13,6 +13,7 @@ import {
   normalizePoliticalParty,
   normalizePoliticalPowerBloc,
   normalizeOfficeholder,
+  politicalKeyNamed,
   politicalPartyMatches,
   politicalPowerBlocMatches,
 } from "../../runtime/politicalActors.js";
@@ -25,7 +26,7 @@ import { findIdeology } from "../../runtime/politics.js";
 import { advancePoliticalActorPreview, previewPoliticalRenames } from "../../runtime/politicalEventPreview.js";
 import { validateExplicitLegislativeEvent, assessPoliticalLegislativeCoverage, seatInteger } from "../../runtime/politicalLegislature.js";
 import { matchesScriptedPoliticalOperation, scriptedPoliticalRequirements } from "../../runtime/scriptedPoliticalOutcomes.js";
-import { compareGameDates, isCanonicalGameDate } from "../../runtime/gameDates.js";
+import { compareGameDates, diffGameDays, isCanonicalGameDate } from "../../runtime/gameDates.js";
 import { ELECTION_KINDS, ELECTION_RESOLUTION_REQUIRED, carryElectionResolutionReason, electionDateWindow, electionObligationOf, normalizeElectionSchedule } from "../../runtime/electionSchedule.js";
 import { decodePoliticalClaimRepairEnvelope } from "./jsonSalvage.js";
 import { buildPoliticalDecisionContext } from "./politicalDecisionContext.js";
@@ -522,7 +523,60 @@ const SEAT_FIELDS=new Set(["seats","legislatureSeats","legislatureVacancies","le
 const hasSeatField=value=>Array.isArray(value)?value.some(hasSeatField):
   value&&typeof value==="object"?Object.entries(value).some(([k,v])=>SEAT_FIELDS.has(k)||hasSeatField(v)):false;
 export const movesSeats=packed=>["transfer-party-seats","dissolve-party","create-party"].includes(clean(packed?.op))||hasSeatField(parseArgs(packed).args);
-const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scriptedNativeOutcomes=[]}={}) => {
+
+// What an answer plainly gave, written short of the form the records ask for (HazePURPLEx, 2026-12-24: Tsai Ing-wen won Taiwan's presidency in
+// three games of his and Portugal's in a fourth, and each time the records kept the man before: "electionResolution requires obligation id, …",
+// "replace-leader requires a non-empty leader name"). Read only off the operation's own fields and the country's record, never its story, and
+// only where the operation as written was refused, and only when the answer is taken (`asMeant`): what the AI is asked to put right, and what
+// its own look-ups say, are held to the letter as before. [the operation again, the nearest to it first]
+const VOTE_EARLY_DAYS=14;
+const LEADER_FIELDS=["leader","name","newLeader","leaderName","newHolder","holder","successor","person","officeholder","winner","elected"];
+const OFFICE_KEYS=["headOfState","headOfGovernment"];
+const plainObject=value=>value&&typeof value==="object"&&!Array.isArray(value);
+const holderOf=value=>{const holder=normalizeOfficeholder(value);return holder&&clean(typeof holder==="string"?holder:holder.name)?value:null;};
+const electionCompleted=(args,government,event)=>{
+  const due=electionObligationOf(government),patch=args.patch,said=plainObject(args.electionResolution)?args.electionResolution:{};
+  if(!due||!isCanonicalGameDate(event?.date))return null;
+  // (Its day, or the days just before it: Portugal's vote of the 24th was told on the 22nd.)
+  const held=said.outcome==="held"||(!["deferred","suspended","superseded"].includes(said.outcome)&&diffGameDays(event.date,due.earliestDate)<=VOTE_EARLY_DAYS);
+  const kind=due.kind!=="unspecified"?due.kind:said.kind==="presidential"?"head-of-state":ELECTION_KINDS.includes(said.kind)&&said.kind!=="unspecified"?said.kind:"";
+  if(!held||!kind)return null;
+  const next=normalizeElectionSchedule(patch.nextElection),after=electionObligationOf({nextElection:next});
+  const stands=plainObject(next)&&(next.status==="unknown"||(after&&after.id!==due.id&&compareGameDates(after.earliestDate,event.date)>0));
+  return {...args,patch:{...patch,nextElection:stands?next:{status:"unknown",kind:"unspecified",reason:"Next election schedule was not established by this result."}},
+    electionResolution:{id:due.id,kind,outcome:"held",reason:(clean(said.reason)||clean(event?.title)||"Held on its day.").slice(0,500)}};
+};
+export const politicalOperationAsMeant=(packed,world,event)=>{
+  const args=parseArgs(packed).args,op=clean(packed?.op);
+  if(!args)return [];
+  const again=next=>({...packed,argsJson:JSON.stringify(next)}),inner=plainObject(args.patch)?args.patch:{};
+  if(op==="replace-leader"){
+    const office=OFFICE_KEYS.includes(args.office)?args.office:OFFICE_KEYS.find(key=>holderOf(args[key]??inner[key]))||"";
+    const leader=[...LEADER_FIELDS.map(key=>args[key]),args[office],inner[office],...LEADER_FIELDS.map(key=>inner[key])].find(holderOf);
+    return office&&leader?[again({office,leader,...(args.died===true?{died:true}:{})})]:[];
+  }
+  if(op!=="set-government")return [];
+  const offices=Object.fromEntries(OFFICE_KEYS.filter(key=>!Object.hasOwn(inner,key)&&holderOf(args[key])).map(key=>[key,args[key]]));
+  const whole={...args,patch:{...inner,...offices}};
+  for(const key of OFFICE_KEYS)delete whole[key];
+  const {nextElection:_next,...rest}=whole.patch;
+  // (Its election apart, where that can't be read: who took office isn't lost with it.)
+  return [electionCompleted(whole,getPoliticalProfile(world,packed.polityKey)?.government,event),
+    Object.keys(rest).length?{patch:rest}:null].filter(Boolean).map(again);
+};
+// An office voted on in these very days, or whose vote is overdue, that has somebody new in it: the vote has been held, whether or not the
+// answer said so apart from the new name. (Of days, not a year: a new face inside a year's window is no election.)
+const VOTE_WINDOW_DAYS=62;
+const electionClosed=(prior,after,event)=>{
+  const due=electionObligationOf(prior?.government),office={"head-of-state":"headOfState","head-of-government":"headOfGovernment"}[due?.kind];
+  if(!office||electionObligationOf(after?.government)?.id!==due.id||!isCanonicalGameDate(event?.date))return null;
+  const over=compareGameDates(event.date,due.latestDate)>0,near=diffGameDays(due.earliestDate,due.latestDate)<=VOTE_WINDOW_DAYS&&diffGameDays(event.date,due.earliestDate)<=VOTE_EARLY_DAYS;
+  if(!over&&!near)return null;
+  const name=value=>{const holder=normalizeOfficeholder(value);return lower(typeof holder==="string"?holder:holder?.name);};
+  return name(after.government[office])&&name(after.government[office])!==name(prior.government[office])?electionCompleted({patch:{}},prior.government,event):null;
+};
+
+const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scriptedNativeOutcomes=[],asMeant=false}={}) => {
   let next={...world,politicalActors:{...world.politicalActors,byPolity:{...world.politicalActors?.byPolity}}};
   if(!next.politicalActors.schemaVersion)next.politicalActors=normalizePoliticalActors(next.politicalActors);
   const initial=next.politicalActors.byPolity;
@@ -530,9 +584,18 @@ const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scrip
   const nativeRequirements=scriptedPoliticalRequirements(scriptedNativeOutcomes).filter(req=>req.eventId===event.id);
   const isAuthored=packed=>nativeRequirements.some(req=>matchesScriptedPoliticalOperation(packed,req));
   const attempt=(input,authored=false)=>{
-    let packed=completeGeneratedElectionReason(input);
+    // (A country by another of its names is written under the one its record is kept by, so what's claimed of it and what's done to it meet.)
+    const key=asMeant&&!authored&&!isAuthored(input)&&!nativeRequirements.length?politicalKeyNamed(next,input?.polityKey):"";
+    const named=key&&key!==clean(input.polityKey)?{...input,polityKey:key}:input;
+    const left=tryOnce(named,input,authored);
+    if(!left)return;
+    if(asMeant&&!authored&&!isAuthored(input))for(const meant of politicalOperationAsMeant(named,next,event))if(!tryOnce(meant,input,authored))return;
+    refused.push(left);
+  };
+  const tryOnce=(written,input,authored)=>{
+    let packed=completeGeneratedElectionReason(written);
     let parsed=parseArgs(packed);
-    if(parsed.error){refused.push({op:packed?.op,source:input,reason:parsed.error});return;}
+    if(parsed.error)return {op:packed?.op,source:input,reason:parsed.error};
     // A common wire mistake: a trait patch is put under the generic patch key.
     // The existing trait validator still decides whether the moved object is legal.
     if(packed.op==="set-traits"&&!Object.hasOwn(parsed.args,"traits")&&
@@ -546,24 +609,30 @@ const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scrip
     parsed=parseArgs(packed);
     const operation={...parsed.args,op:clean(packed.op),polityKey:clean(packed.polityKey)};
     const shapeError=validatePoliticalActorOperationShape(operation,{allowNativeDerived:false});
-    if(shapeError){refused.push({op:packed.op,polityKey:packed.polityKey,source:input,reason:shapeError});return;}
+    if(shapeError)return {op:packed.op,polityKey:packed.polityKey,source:input,reason:shapeError};
     const trial={...next,politicalActors:{...next.politicalActors,byPolity:{...next.politicalActors.byPolity}}};
     const oldKey=getPoliticalProfileKey(next,operation.polityKey)||operation.polityKey;
     if(operation.op==="transfer-party-seats"){
       const conflict=generatedTransferConflict(next,event,input,operation,nativeRequirements);
-      if(conflict){refused.push({op:packed.op,polityKey:packed.polityKey,source:input,reason:conflict});return;}
+      if(conflict)return {op:packed.op,polityKey:packed.polityKey,source:input,reason:conflict};
     }
     const partyId=operation.op==="update-party"?
       politicalPartyMatches(getPoliticalProfile(next,operation.polityKey),operation.partyId||operation.party)[0]?.id:undefined;
     const outcome=applyPoliticalActorOperation(trial,operation,{strictElectionTransitions:true,eventDate:event.date});
-    if(!outcome.applied){refused.push({op:packed.op,polityKey:packed.polityKey,source:input,reason:outcome.error||"Native political operation refused."});return;}
+    if(!outcome.applied)return {op:packed.op,polityKey:packed.polityKey,source:input,reason:outcome.error||"Native political operation refused."};
     const key=getPoliticalProfileKey(trial,operation.polityKey)||oldKey;
     if(!before.has(key))before.set(key,next.politicalActors.byPolity[oldKey]);
     next=trial;
     accepted.push({packed,key,source:input,authored:authored||isAuthored(input),partyId});
-    if(packed!==input)adjusted.push({op:packed.op,polityKey:packed.polityKey});
+    if(packed!==written)adjusted.push({op:packed.op,polityKey:packed.polityKey});
+    return null;
   };
   for(const packed of list(event?.impacts?.politicalActorOps))attempt(packed);
+  if(asMeant&&!nativeRequirements.length)for(const [key,prior] of [...before]){
+    if(list(event?.impacts?.politicalActorOps).some(packed=>parseArgs(packed).args?.died===true))continue;
+    const args=electionClosed(prior,next.politicalActors.byPolity[key],event);
+    if(args)tryOnce({op:"set-government",polityKey:key,argsJson:JSON.stringify(args)},null,false);
+  }
   // Old authored leader/government impacts are explicit facts, not narrative
   // hints. Project only those named facts into the present canonical owner.
   // The legacy singular leader denotes head of state. A shared presidential
