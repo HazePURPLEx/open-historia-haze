@@ -38,6 +38,7 @@
 .oh-space .oh-space-go:disabled { background: rgba(214, 165, 75, .25); color: rgba(244, 241, 234, .6); cursor: default; }
 .oh-space .oh-space-go[data-quiet] { background: transparent; border: 1px solid var(--gold); color: #f0cd8b; }
 .oh-space .oh-space-go[data-quiet]:hover:not(:disabled) { background: rgba(214, 165, 75, .14); }
+.oh-space aside article > .oh-power-quiet { display: block; }
 .oh-space .oh-space-under { color: var(--soft); font-size: .86rem; margin: .35rem 0 0; }
 .oh-space .oh-space-no { color: #f6a49b; font-weight: 600; margin-top: .5rem; }
 .oh-space-tick { align-items: center; color: var(--ink); cursor: pointer; display: flex; font-size: .92rem; gap: .6rem; min-height: 2.6rem; }
@@ -86,6 +87,6 @@
 }
 
 /* The line under a launch, on the map. */
-.oh-launch-said { align-items: center; background: rgba(15, 19, 24, .94); border: 1px solid rgba(244, 241, 234, .16); border-radius: 999px; bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); color: #f4f1ea; display: flex; font: 600 .95rem Figtree, system-ui, sans-serif; gap: .9rem; left: 50%; max-width: calc(100vw - 1.5rem); padding: .5rem .6rem .5rem 1.2rem; position: fixed; transform: translateX(-50%); z-index: 9996; }
+.oh-launch-said { align-items: center; background: rgba(15, 19, 24, .94); border: 1px solid rgba(244, 241, 234, .16); border-radius: 999px; bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); color: #f4f1ea; display: flex; font: 600 .95rem Figtree, system-ui, sans-serif; gap: .9rem; left: 0; margin: 0 auto; max-width: calc(100vw - 1.5rem); padding: .5rem .6rem .5rem 1.2rem; position: fixed; right: 0; width: fit-content; z-index: 9998; }
 .oh-launch-said button { background: #d6a54b; border: none; border-radius: 999px; color: #14100a; cursor: pointer; flex: none; font: 800 .88rem Figtree, system-ui, sans-serif; min-height: 2.4rem; padding: .3rem 1rem; }
 .oh-launch-said button[aria-label] { background: transparent; color: #bfc5cb; padding: .3rem .5rem; }

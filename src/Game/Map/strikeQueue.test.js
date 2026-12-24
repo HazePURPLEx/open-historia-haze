@@ -29,13 +29,23 @@ test("one he ordered takes the map to it first; an event's he never looks at is 
   queue.has([his("mine"), told("theirs", "e1")]); pass(500); assert.deepEqual(went, ["mine"]); there = true; pass(300); assert.deepEqual(played, [], "his waits for the map to stop"); pass(2500); assert.deepEqual([played.sort(), went], [["mine", "theirs"], ["mine"]]);
   there = false; queue.has([told("late", "e9")]); pass(LET_GO_MS + 2000); assert.deepEqual(queue.waits(), []); there = true; pass(5000); assert.equal(played.length, 2);
 });
+test("one whose pad is under a button of the map's is gone to, and played", () => {
+  const { queue, played, went, map, pass, attach } = stage(); attach(); queue.has([]); map.seen = () => "under"; queue.has([his("mine")]); pass(3000); assert.deepEqual([went, played], [["mine"], ["mine"]]);
+  queue.has([his("mine"), told("theirs", "e1")]); pass(5000); assert.deepEqual(played, ["mine", "theirs"]);
+});
 test("it lives through the map being made again, plays nothing under Reduce motion, and starts afresh with another game", () => {
   const { queue, played, map, pass, attach } = stage(), off = attach(); queue.has([]); off(); queue.has([his("a")]); pass(5000); assert.deepEqual(played, []); attach(); pass(2500); assert.deepEqual(played, ["a"]);
   map.quiet = true; queue.has([his("a"), his("b")]); pass(1000); map.quiet = false; pass(5000); assert.deepEqual(played, ["a"]);
   queue.forget(); queue.has([his("c")]); pass(5000); assert.deepEqual(played, ["a"], "another game's own are not news"); queue.forget(); queue.unread(["e5"]); queue.has([told("d", "e5")]); queue.unread([]); pass(2000); assert.deepEqual(played, ["a", "d"], "but those of a skip he had not finished reading are");
 });
+test("the next event's waits until the one that is flying is down", () => {
+  let clock = 0; const timers = [], played = [], queue = createStrikeQueue({ now: () => clock, later: (then, ms) => timers.push({ at: clock + ms, then }), cancel: () => {} });
+  queue.attach({ play: (strikes) => { played.push([strikes[0].id, clock]); return [{ lasts: 6 }]; }, sees: () => "yes", goTo: () => {}, still: () => false }); queue.has([]); queue.has([told("a", "e1"), told("b", "e2")]);
+  while (clock < 20000 && timers.length) { const next = timers.shift(); clock = Math.max(clock, next.at); next.then(); }
+  assert.deepEqual(played.map(([id]) => id), ["a", "b"]); assert.ok(played[1][1] - played[0][1] >= 6000);
+});
 test("a place is in sight where the map is on top there, and most of the way round", () => {
   const all = { width: 1000, height: 800, at: () => true };
   assert.equal(inSight({ x: 500, y: 400 }, all), "yes"); assert.equal(inSight({ x: -20, y: 400 }, all), "off"); assert.equal(inSight(null, all), "off");
-  assert.equal(inSight({ x: 500, y: 400 }, { ...all, at: () => false }), "covered"); assert.equal(inSight({ x: 900, y: 400 }, { ...all, at: (x) => x < 700 }), "covered"); assert.equal(inSight({ x: 2000, y: 400 }, { ...all, at: () => false }), "covered");
+  assert.equal(inSight({ x: 500, y: 400 }, { ...all, at: () => false }), "covered"); assert.equal(inSight({ x: 900, y: 400 }, { ...all, at: (x) => x < 700 }), "under", "a button or a card over that one place");  assert.equal(inSight({ x: 2000, y: 400 }, { ...all, at: () => false }), "covered");
 });

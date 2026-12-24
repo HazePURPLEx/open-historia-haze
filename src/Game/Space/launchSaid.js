@@ -2,6 +2,7 @@
 // By the launch's own record (runtime/strikes.js) and his (runtime/space/): { text, place, craft }, or null for somebody else's. Pure.
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { PARTS, placeSaid } from "../../runtime/space/places.js";
+import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { parsePlace } from "../../runtime/strikes.js";
 
 const HIS = "his-launch:", fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -15,6 +16,7 @@ export const launchSaid = (world, player, id) => {
     return null;
   }
   if (!strike || fold(strike.owner) !== fold(player)) return null;
-  const { name } = parsePlace(strike.to?.name), up = fold(name) !== fold(parsePlace(strike.from?.name).name) && !["orbit", "space", "earth orbit", "low earth orbit"].includes(fold(name)) ? name : "";
+  // (What it names is what went up, where that is a structure of the world's that is in space.)
+  const { name } = parsePlace(strike.to?.name), up = (Array.isArray(world.markers) ? world.markers : []).some((marker) => fold(marker?.name) === fold(name) && spaceBodyOf(marker)) ? name : "";
   return { text: up ? `${up} is in orbit.` : "Your rocket is in orbit.", place: "orbit", craft: "" };
 };

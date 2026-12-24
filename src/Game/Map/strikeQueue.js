@@ -13,15 +13,19 @@ export const LOOK_MS = 400;
 export const LET_GO_MS = 20000;
 // The camera goes to an event as he comes to it (time.jsx): what it tells of begins once it is nearly there.
 export const SETTLE_MS = 900;
+// The next event's waits for this one's to be over, but never longer than this.
+const BUSY_MOST_MS = 9000;
+// One whose place is under a button is played all the same, once the map has had time to move.
+const UNDER_MS = 3000;
 const FLIGHT_MS = 1100;
 
 const list = (value) => (Array.isArray(value) ? value : []);
 // (`his`: what his own records set flying, ownShows.js.)
 const isHis = (strike) => !strike.eventId || strike.his === true;
 
-// `sees(strike)`: "yes", "off" (the map is there, and the place is off its edge) or "covered". `goTo(strike)`: takes the map to it.
+// `sees(strike)`: "yes", "off" (the map is there, and the place is off its edge), "under" (one of the map's own buttons is over it) or "covered". `goTo(strike)`: takes the map to it.
 export const createStrikeQueue = ({ now = () => Date.now(), later = (then, ms) => setTimeout(then, ms), cancel = (timer) => clearTimeout(timer) } = {}) => {
-  let known = null, map = null, timer = 0, unseen = new Set();
+  let known = null, map = null, timer = 0, unseen = new Set(), busy = 0;
   const waiting = new Map();
   const again = () => { if (map && waiting.size && !timer) timer = later(() => { timer = 0; look(); }, LOOK_MS); };
   const look = () => {
@@ -31,15 +35,15 @@ export const createStrikeQueue = ({ now = () => Date.now(), later = (then, ms) =
       if (map.still()) { waiting.delete(id); continue; }
       if (one.strike.eventId && unseen.has(one.strike.eventId)) continue;
       one.due ??= now();
-      const seen = map.sees(one.strike);
+      const looks = map.sees(one.strike), seen = looks === "under" && now() >= (one.from ? one.from : one.due + UNDER_MS) ? "yes" : looks;
       // (One of his own: the map goes in close to it first, wherever he was looking.)
       if (seen !== "covered" && isHis(one.strike) && !one.from) { one.from = now() + FLIGHT_MS; map.goTo(one.strike); continue; }
-      if (seen === "yes" && now() >= (one.from || one.due + SETTLE_MS)) { const key = one.strike.eventId || id; batches.set(key, [...(batches.get(key) || []), one.strike]); }
-      else if (seen === "off" && now() - one.due > LET_GO_MS) waiting.delete(id);
+      if (seen === "yes" && now() >= busy && now() >= (one.from || one.due + SETTLE_MS)) { const key = one.strike.eventId || id; batches.set(key, [...(batches.get(key) || []), one.strike]); }
+      else if ((seen === "off" || seen === "under") && now() - one.due > LET_GO_MS) waiting.delete(id);
     }
     // (One event's at a time, all of it together: a shield and what breaks on it.)
     const [key] = [...batches.keys()];
-    if (key !== undefined) { const strikes = [...waiting.values()].map(({ strike }) => strike).filter((strike) => (strike.eventId || strike.id) === key); for (const { id } of strikes) waiting.delete(id); map.play(strikes); }
+    if (key !== undefined) { const strikes = [...waiting.values()].map(({ strike }) => strike).filter((strike) => (strike.eventId || strike.id) === key); for (const { id } of strikes) waiting.delete(id); busy = now() + Math.min(BUSY_MOST_MS, 1000 * Math.max(0, ...list(map.play(strikes)).map(({ lasts }) => Number(lasts) || 0))); }
     again();
   };
   return {
@@ -56,7 +60,7 @@ export const createStrikeQueue = ({ now = () => Date.now(), later = (then, ms) =
     played: (ids) => { for (const id of list(ids)) waiting.delete(id); },
     attach: (what) => { map = what; again(); return () => { if (map === what) { map = null; cancel(timer); timer = 0; } }; },
     look, waits: () => [...waiting.keys()],
-    forget: () => { known = null; waiting.clear(); cancel(timer); timer = 0; },
+    forget: () => { known = null; busy = 0; waiting.clear(); cancel(timer); timer = 0; },
   };
 };
 export const strikeQueue = createStrikeQueue();
@@ -66,6 +70,7 @@ try { globalThis.window?.addEventListener?.("oh:active-game-changed", strikeQueu
 const AROUND = [[0, 0], [-34, 0], [34, 0], [0, -46], [0, 26]];
 export const inSight = (point, { width, height, at }) => {
   if (!point || point.x < 24 || point.y < 60 || point.x > width - 24 || point.y > height - 24) return at(width / 2, height / 2) || at(width / 3, height / 3) || at((width * 2) / 3, height / 3) ? "off" : "covered";
-  return AROUND.filter(([dx, dy]) => at(point.x + dx, point.y + dy)).length >= 3 ? "yes" : "covered";
+  if (AROUND.filter(([dx, dy]) => at(point.x + dx, point.y + dy)).length >= 3) return "yes";
+  return [[0.5, 0.5], [0.33, 0.6], [0.67, 0.6], [0.5, 0.75]].filter(([x, y]) => at(width * x, height * y)).length >= 2 ? "under" : "covered";
 };
 export const mapAt = (x, y) => { const top = document.elementFromPoint(x, y); return Boolean(top && top.tagName === "CANVAS" && (top.closest(".oh-flat") || top.closest(".maplibregl-map"))); };

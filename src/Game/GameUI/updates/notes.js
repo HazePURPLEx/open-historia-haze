@@ -77,8 +77,8 @@ const NEW_UPDATES = [
         lead: "Every planet stands where it really is on your day. Press one, and send a craft or people there.",
         sections: [
           { heading: "Real journeys", icon: "map", items: ["A rocket to Mars waits for the planets to line up, then takes eight months. Better engines leave sooner and get there faster.", "Your ships are on their way as the days pass. Each finds something, and can come home."] },
-          { heading: "Places to live", icon: "people", items: ["Build a station, a Moon base or a town on Mars. Add homes, a farm, an ice mine, a laboratory.", "Moon bases and satellites from your Actions are there too, and you can put them to work."] },
-          { heading: "Also", icon: "note", items: ["Fireworks when a vote or a war goes your way, and parachutes when your soldiers go into a country.", "The Moon and Mars maps are inside Space, under See the ground there."] },
+          { heading: "Places to live", icon: "people", items: ["Build a station, a Moon base or a base on Mars. Add homes, a farm, an ice mine, a laboratory.", "Moon bases and satellites from your Actions are there too, and you can put them to work."] },
+          { heading: "Also", icon: "flag", items: ["Fireworks when a vote or a war goes your way, and parachutes when your soldiers go into a country.", "The Moon and Mars maps are inside Space, under See the ground there."] },
         ],
         button: "Go up",
       },

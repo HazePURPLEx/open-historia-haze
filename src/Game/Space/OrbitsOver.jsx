@@ -1,7 +1,7 @@
 /*! Open Historia — his satellites passing over the flat Political map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A launch on the map he plays on used to end in a flash, and nothing it carried was ever seen again there: only the globe drew what is in orbit. Here each
 // passes over the ground as a satellite does, up and down between two latitudes and round again, a small light with a short trail; and one that has
-// just gone up begins over the site it left from, with a ring round it. Nothing under it is covered, and nothing takes a press.
+// just gone up goes on from the top of its climb, with a ring round it. Nothing under it is covered, and nothing takes a press.
 import React, { useEffect, useMemo, useRef } from "react";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
@@ -19,7 +19,7 @@ export function OrbitsOver({ world, player, date, view, shown }) {
   const canvas = useRef(null), up = useMemo(() => (world && date ? skyOf(world, player, date).satellites.slice(-MOST).map(({ id }) => id) : []), [world, player, date]), latest = useRef({ up, view });
   useEffect(() => { latest.current = { up, view }; });
   useEffect(() => {
-    const reached = (event) => { const { id, from } = event?.detail || {}; if (!String(id).startsWith("his-launch:") || !Array.isArray(from)) return; const craft = normalizeSpace(world?.hisSpace).craft.find((one) => `his-launch:${one.id}` === id); if (craft?.kind === "satellites") began.set(`${craft.id}:0`, { at: performance.now(), track: trackFrom(`${craft.id}:0`, from[0], from[1]) }); };
+    const reached = (event) => { const { id, top: from } = event?.detail || {}; if (!String(id).startsWith("his-launch:") || !Array.isArray(from)) return; const craft = normalizeSpace(world?.hisSpace).craft.find((one) => `his-launch:${one.id}` === id); if (craft?.kind === "satellites") began.set(`${craft.id}:0`, { at: performance.now(), track: trackFrom(`${craft.id}:0`, from[0], from[1]) }); };
     window.addEventListener(LAUNCH_REACHED_ORBIT_EVENT, reached);
     return () => window.removeEventListener(LAUNCH_REACHED_ORBIT_EVENT, reached);
   }, [world]);

@@ -23,7 +23,7 @@ export const createStrikesOver = (canvas, view, { still = () => false } = {}) =>
       items.ribbons.push(...seen.ribbons); items.points.push(...seen.points);
       for (const disc of seen.discs) items.discs.push({ ...disc, rim: ringOf(disc.centre, disc.km, 1) });
       // (A rocket at the top of its climb: said once, as the other map says it.)
-      for (const top of seen.reached ?? []) if (!top.asat && !one.up?.has(top.key)) { (one.up ??= new Set()).add(top.key); window.dispatchEvent(new CustomEvent(LAUNCH_REACHED_ORBIT_EVENT, { detail: { from: top.from, id: plan.id } })); }
+      for (const top of seen.reached ?? []) if (!top.asat && !one.up?.has(top.key)) { (one.up ??= new Set()).add(top.key); window.dispatchEvent(new CustomEvent(LAUNCH_REACHED_ORBIT_EVENT, { detail: { from: top.from, top: top.top, id: plan.id } })); }
     }
     return items;
   };
