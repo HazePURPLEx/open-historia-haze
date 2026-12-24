@@ -170,7 +170,9 @@ class Person {
   }
   /** How much of a garment is seen, 0..1 (look.show, "all clothes to have a visibility from 0 to 100"): what is seen through is no cover, so the skin and the
       underwear beneath it are drawn. The underwear itself is always whole. */
-  #shown(slot) { const v = this.look.show?.[slot]; return slot === "under" || slot === "hair" || typeof v !== "number" ? 1 : Math.min(1, Math.max(0, v)); }
+  #shown(slot) { if (slot === "under" || slot === "hair") return 1; const v = this.look.show?.[slot]; return (typeof v !== "number" ? 1 : Math.min(1, Math.max(0, v))) * (this.worn[slot]?.metal ? 1 : 1 - (this.peeled || 0)); }
+  /** Seen through as far as the skin, 0..1: what is worn over the underwear fades away, whatever they have on. Nothing about them is changed. */
+  peel(k) { k = Math.min(1, Math.max(0, k)); if (k === (this.peeled || 0)) return; const was = this.peeled || 0; this.peeled = k; this.#seen(); if ((was === 0) !== (k === 0) || (was === 1) !== (k === 1)) this.#cover(); }
   #seen() {
     for (const [slot, w] of Object.entries(this.worn)) { const v = this.#shown(slot), through = v < 1; w.through = through; if (w.hair) continue; w.mesh.visible = v > .004; w.mesh.castShadow = v > .45; if (w.mat.transparent !== through) { w.mat.transparent = through; Object.assign(w.mat, { polygonOffset: through, polygonOffsetFactor: -3, polygonOffsetUnits: -60 }); w.mat.needsUpdate = true; } w.mat.opacity = v; w.mesh.renderOrder = through ? { shoes: 1, bottom: 2, top: 3, onepiece: 3 }[slot] ?? 4 : 0; }
   }

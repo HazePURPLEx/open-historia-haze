@@ -20,7 +20,7 @@ export class Pair {
   constructor() {
     this.b = [new Body("him"), new Body("her")]; this.ground = () => 0; this.base = [new Float64Array(SIZE), new Float64Array(SIZE)];
     this.look = [{ eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }, { eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }]; this.camera = v3(0, 1.5, 4); this.eyes = [[0, 0], [0, 0]];
-    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.chosen = [[0, 0], [0, 0]]; this.elbowNow = [[0, 0], [0, 0]]; this.slip = [[0, 0], [0, 0]]; this.detour = [[v3(), v3()], [v3(), v3()]]; this.loose = [[v3(), v3()], [v3(), v3()]]; this.before = null; this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.pushed = [[v3(), v3()], [v3(), v3()]]; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
+    this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.chosen = [[0, 0], [0, 0]]; this.elbowNow = [[0, 0], [0, 0]]; this.slip = [[0, 0], [0, 0]]; this.detour = [[v3(), v3()], [v3(), v3()]]; this.loose = [[v3(), v3()], [v3(), v3()]]; this.before = null; this.fing = [0, 1].map(() => [new Float64Array(15), new Float64Array(15)]); this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.track = null; this.pushed = [[v3(), v3()], [v3(), v3()]]; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
   }
 
   // ── one line of the sum: how a place on a body moves when each part of it gives ──
@@ -133,11 +133,13 @@ export class Pair {
   middle(l, at) { frameOf(this.b[0], this.b[1], t2, t3); sub(t4, at, t2); return (l.mid = v3(t4[0] * t3[0] + t4[2] * t3[2], t4[1], -t4[0] * t3[2] + t4[2] * t3[0])); }
   handSpot(l, o) { if (l.mid) { frameOf(this.b[0], this.b[1], t2, t3); const m = l.mid; return set(o, t2[0] + t3[0] * m[0] - t3[2] * m[2], t2[1] + m[1], t2[2] + t3[2] * m[0] + t3[0] * m[2]); } this.b[1 - l.who].handGoal(o, l.side > 0 ? 0 : 1); return o; }
   // A place given for a hand, moved in or out until it is right on the surface there.
-  onto(T, skip) { for (let n = 0; n < 2; n += 1) { const d = T.cover.depth(pb, t5, skip, .05); if (d < -.05) return; const c = dot(t5, na); if (c < .35) return; addMul(pb, pb, na, d / c); } }
+  onto(T, skip) { for (let n = 0; n < 2; n += 1) { const d = T.cover.depth(pb, t5, skip, .06); if (d < -.06) return; const c = dot(t5, na), sure = soft((d + .06) / .035) * soft((c - .3) / .3); if (sure <= 0) return; addMul(pb, pb, na, d / Math.max(c, .5) * sure); } }
   // Where the wrist has to be, and how the hand is turned, for a palm to lie at `p` with `n` coming out of what it lies on.
   lay(b, k, p, n, S, l, to, turn) {
     const B = this.b[b], A = B.a[k], from = B.bent[k] ? B.elbow[k] : B.sh[k]; sub(t4, p, from); norm(t4, t4); mul(t5, n, -1); square(t6, t4, n); if (S.fingers) { S.fingers(l.own ? B : this.b[1 - b], l.side, t7); square(t7, t7, n); const lie = S.lie ?? .5; lerp(t6, t6, t7, lie); square(t6, t6, n); } else if (l.lie) { square(t7, l.lie, n); lerp(t6, t6, t7, .6); square(t6, t6, n); }
-    addMul(to, p, n, A.thick); addMul(to, to, t6, -A.handLong * (S.reach ?? .74)); axes(q1, t6, t5); qmul(turn, q1, A.bh); }
+    // In a hollow (from a neck up to the head, down to a shoulder) the hand is tilted and drawn out until its heel and its fingertips are clear too.
+    const T = l.own ? B : this.b[1 - b], skip = l.own ? (S.late ? (8 | 32) << k : ARMS) : S.late ? 0 : ARMS; let out = 0; if (S !== PALM) for (let i = 0; i < 2; i += 1) { const long = A.handLong * 1.05, back = A.handLong * .7; addMul(t7, p, t6, long); addMul(t7, t7, n, out + A.thick); const tip = hinge(T.cover.depth(t7, null, skip, .03) + .012, .006); addMul(t7, p, t6, -back); addMul(t7, t7, n, out + A.thick); const heel = hinge(T.cover.depth(t7, null, skip, .03) + .02, .006); if (tip + heel <= 0) break; const a = clamp((tip - heel) / (long + back), -.5, .5), C = Math.cos(a), s = Math.sin(a); out += tip * back / (long + back) + heel * long / (long + back); put(t7, t6); for (let c = 0; c < 3; c += 1) { t6[c] = t7[c] * C - t5[c] * s; t5[c] = t5[c] * C + t7[c] * s; } }
+    addMul(to, p, n, A.thick + Math.min(out, .06)); addMul(to, to, t6, -A.handLong * (S.reach ?? .74)); axes(q1, t6, t5); qmul(turn, q1, A.bh); }
   arms(asked) {
     const links = this.withArms ||= []; links.length = 0; for (const l of asked) { links.push(l); if (l.arms && l.w > 0) for (const h of l.arms) { h.w = l.w; links.push(h); } }
     const kinds = this.handLinks ||= [[[], []], [[], []]]; for (const a of kinds) for (const h of a) h.length = 0; let late = false;
@@ -149,7 +151,7 @@ export class Pair {
     for (const l of links) if (l.key === "around" && l.w > 0) { const B = this.b[l.who], ring = B.circle[l.k], Q = this.b[1 - l.who]; spin(t4, Q.Q[5], Z); mul(t4, t4, -1); spin(t5, Q.Q[5], Y); addMul(t4, t4, t5, .75); const u = dot(t4, ring.u), v = dot(t4, ring.v); if (Math.hypot(u, v) > .05) { let o = Math.atan2(v, u); if (o < -1.4) o += 2 * Math.PI; this.swung[l.who][l.k] = mix(this.swung[l.who][l.k], o, soft(l.w)); if (!this.track || this.track.look) this.bendTo(l.who, l.k, this.swung[l.who][l.k]); } }
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.track && !this.track.look) this.bendTo(b, k, this.track.arm[b][k]); else if (this.track) this.goWide(b, k);
     if (!this.track) this.settle();
-    if (!this.looking) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) this.touch(b, k);
+    for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { if (this.track?.fing) this.fing[b][k].set(this.track.fing[b][k]); else this.touch(b, k); for (let f = 0; f < 5; f += 1) this.bow(this.b[b], this.b[b].a[k], f, this.fing[b][k]); }
   }
   // One hand, to all that it holds.
   aim(b, k, pass) {
@@ -188,20 +190,22 @@ export class Pair {
     else { const beside = soft((along + .35) / .7); cross(t6, t4, na); mul(t6, t6, l.k ? 1 : -1); const s = clamp((dot(t7, t6) + .05) * 5, -1, 1), f = (l.k ? -1 : 1) * s * 33 * RAD * beside; turn(q2, na, -f); spin(t4, q2, t4); turn(q2, na, f); spin(t7, q2, t7); reach = mix(.93, .84, beside); }
     const f = me ? t4 : t7, s = me ? -1 : 1, A = B.a[k]; mul(t5, na, s); addMul(to, pb, t5, A.thick * (style === "laced" ? .8 : .95)); addMul(to, to, f, -A.handLong * reach); if (style === "laced") { cross(t6, f, na); addMul(to, to, t6, .0055 * s); } mul(t5, t5, -1); axes(q1, f, t5); qmul(q, q1, A.bh);
   }
-  // Fingers lie on what they touch: each opens until it is clear of both of them, and one that holds closes until it is there.
+  // Fingers lie on what they touch: each opens until it is clear of both of them, and one that holds closes until it is there. Found as how much
+  // each joint gives (`fing`: three for every finger, and for the thumb how far it moves beside the hand), which playing knows beforehand.
   touch(b, k) {
-    const B = this.b[b], A = B.a[k], mine = (8 | 32) << k, holds = this.holds[b][k], O = this.b[1 - b], ends = this.ends ||= [v3(), v3(), v3()], both = this.together; let near = B.cover.depth(B.palmAt[k], null, mine, .16); if (both) near = Math.max(near, O.cover.depth(B.palmAt[k], null, 0, .16)); const low = this.ground(B.palmAt[k][0], B.palmAt[k][2]) - B.palmAt[k][1]; if (near < -.15 && low < -.16) return;
-    const deep = (p, r) => { let d = B.cover.depth(p, t5, mine, r + .002); put(t6, t5); if (both) { const e = O.cover.depth(p, t5, 0, r + .002); if (e > d) { d = e; put(t6, t5); } } const g = this.ground(p[0], p[2]) - p[1]; if (g > d && g < .12) { d = g; set(t6, 0, 1, 0); } return d + r; };
+    const D = this.fing[b][k]; D.fill(0); const B = this.b[b], A = B.a[k], mine = (8 | 32) << k, holds = this.holds[b][k], O = this.b[1 - b], ends = this.ends ||= [v3(), v3(), v3()], both = this.together; let near = B.cover.depth(B.palmAt[k], null, mine, .16); if (both) near = Math.max(near, O.cover.depth(B.palmAt[k], null, 0, .16)); const low = this.ground(B.palmAt[k][0], B.palmAt[k][2]) - B.palmAt[k][1]; if (near < -.15 && low < -.16) return;
+    const deep = (p, r) => { let d = B.cover.depth(p, null, mine, r + .002); if (both) d = Math.max(d, O.cover.depth(p, null, 0, r + .002)); const g = this.ground(p[0], p[2]) - p[1]; if (g > d && g < .12) d = g; return d + r; };
     for (let f = 0; f < 5; f += 1) {
-      const r = A.fine[f], ids = [A.fingers[f * 3], A.fingers[f * 3 + 1], A.fingers[f * 3 + 2]], axis = f ? A.curl : A.tcurl, was = this.kept ||= [q4(), q4(), q4()], bend = this.bends ||= [0, 0, 0]; for (let m = 0; m < 3; m += 1) { qput(was[m], B.L[ids[m]]); bend[m] = f ? 2 * Math.atan2(was[m][0] * axis[0] + was[m][1] * axis[1] + was[m][2] * axis[2], was[m][3]) + A.bend[f * 3 + m] : 0; }
-      const worst = () => { B.digit(k, f, ends); let w = -1; for (let m = 0; m < 3; m += 1) { const d = deep(ends[m], r * (m === 2 ? .6 : 1)); if (d > w) { w = d; put(t7, t6); } } return w; };
-      let w = worst(); if (w > 0) {
-        // (As much as helps, and no more: so nothing springs open when there is no room anyway.)
-        const best = (go) => { let c1 = w * w, at = 0; COST[0] = c1; for (let n = 1; n <= 4; n += 1) { const d = Math.max(0, go(n / 4)), c = d * d + (n * .0009) ** 2; COST[n] = c; if (c < c1) { c1 = c; at = n; } } let s = at / 4; if (at > 0 && at < 4) { const h = COST[at - 1] + COST[at + 1] - 2 * COST[at]; if (h > 1e-12) s += clamp((COST[at - 1] - COST[at + 1]) / (2 * h), -.5, .5) / 4; } else if (at === 0) { const d = Math.max(0, go(.08)), g = (w * w - d * d) / .08; s = clamp(g > 1e-9 ? w * w / g * .5 : 0, 0, .125); } go(s); };
-        if (f === 0) { sub(t4, ends[2], B.P[ids[0]]); unspin(t4, B.Q[A.ids[6]], t4); norm(t4, t4); cross(t8, t4, A.aside); const l = len(t8), most = Math.min(75 * RAD, Math.atan2(l, dot(t4, A.aside))); if (l > .05) { mul(t8, t8, 1 / l); best((s) => { turn(q2, t8, s * most); qmul(B.L[ids[0]], q2, was[0]); return worst(); }); } }
-        else best((s) => { for (let m = 0; m < 3; m += 1) { const to = m === 0 ? -34 * RAD : m === 1 ? -4 * RAD : -14 * RAD; turn(q2, axis, Math.min(0, to - bend[m]) * s); qmul(B.L[ids[m]], was[m], q2); } return worst(); }); continue; }
-      if (holds < .5 || f === 0 || w < -.05) continue; const much = soft((holds - .5) * 2) * 30 * RAD; for (let m = 0; m < 3; m += 1) { qput(was[m], B.L[ids[m]]); const close = (a) => { turn(q2, axis, a); qmul(B.L[ids[m]], was[m], q2); return worst(); }; let lo = 0, hi = much; if (close(hi) > 0) { for (let n = 0; n < 4; n += 1) { const a = (lo + hi) / 2; if (close(a) > 0) hi = a; else lo = a; } close(lo); } } }
+      const r = A.fine[f], at = f * 3, was = this.kept ||= [q4(), q4(), q4()]; for (let m = 0; m < 3; m += 1) qput(was[m], B.L[A.fingers[at + m]]);
+      const worst = () => { for (let m = 0; m < 3; m += 1) qput(B.L[A.fingers[at + m]], was[m]); this.bow(B, A, f, D); B.digit(k, f, ends); let w = -1; for (let m = 0; m < 3; m += 1) w = Math.max(w, deep(ends[m], r * (m === 2 ? .6 : 1))); return w; };
+      const w = worst(); if (w > 0) { // (As much as helps, and no more: so nothing springs open when there is no room anyway.)
+        const go = (s) => { if (f) { D[at] = -s * (22 + Math.max(0, B.x[ARM[k] + FING])) * RAD; D[at + 1] = D[at + 2] = -s * Math.max(0, B.x[ARM[k] + FING + 1]) * RAD; } else D[0] = s * 75 * RAD; return worst(); }; let c1 = w * w, top = 0; COST[0] = c1; for (let n = 1; n <= 4; n += 1) { const d = Math.max(0, go(n / 4)), c = d * d + (n * .0009) ** 2; COST[n] = c; if (c < c1) { c1 = c; top = n; } }
+        let s = top / 4; if (top > 0 && top < 4) { const h = COST[top - 1] + COST[top + 1] - 2 * COST[top]; if (h > 1e-12) s += clamp((COST[top - 1] - COST[top + 1]) / (2 * h), -.5, .5) / 4; } else if (top === 0) { const d = Math.max(0, go(.08)), g = (w * w - d * d) / .08; s = clamp(g > 1e-9 ? w * w / g * .5 : 0, 0, .125); } go(s); }
+      else if (holds > .5 && f && w > -.05) { const much = soft((holds - .5) * 2) * soft((w + .05) / .03) * 30 * RAD; for (let m = 0; m < 3; m += 1) { D[at + m] = much; if (worst() > 0) { let lo = 0, hi = much; for (let n = 0; n < 4; n += 1) { const a = D[at + m] = (lo + hi) / 2; if (worst() > 0) hi = a; else lo = a; } D[at + m] = lo; } } }
+      for (let m = 0; m < 3; m += 1) qput(B.L[A.fingers[at + m]], was[m]); }
   }
+  // One finger, given way by so much.
+  bow(B, A, f, D) { const at = f * 3; if (f) { for (let m = 0; m < 3; m += 1) if (D[at + m]) { const q = B.L[A.fingers[at + m]]; turn(q2, A.curl, D[at + m]); qmul(q, q, q2); } return; } if (!(D[0] > 0)) return; const q = B.L[A.fingers[0]]; spin(t4, q, B.off[A.fingers[1]]); norm(t4, t4); cross(t8, t4, A.aside); const l = len(t8); if (l < .03) return; mul(t8, t8, 1 / l); turn(q2, t8, Math.min(D[0], Math.atan2(l, dot(t4, A.aside)))); qmul(q, q2, q); }
   // A loose hand never ends up inside the other one, nor in themselves.
   clearOf(b, k, to) { this.offShoulder(b, k, to, 1); if (this.track && !this.track.look) { add(to, to, this.track.clear[b][k]); return; } const was = put(t7, to); this.push2(b, k, to); sub(this.pushed[b][k], to, was); }
   // An arm folds only so far: a loose hand never comes nearer its own shoulder than that.
