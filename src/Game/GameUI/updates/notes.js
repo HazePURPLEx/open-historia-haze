@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Every count of a night (runtime/household.js nightsOnce; docs/integration/night-counts/README.md).
+  {
+    id: "2026-12-night-counts",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Every night counted once",
+      items: [
+        "Your nights are counted the same everywhere: her card, the log, the affairs, Dick's book, the Bedroom and what the Advisor knows.",
+        "A night with two women is one night of yours and one of each of theirs. Two nights with her on one day are two.",
+        "The Advisor telling the same night again no longer adds another, and taking a night out takes everything it brought.",
+        "Play the rest of the night now counts how it ends, as the story tells it.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/whereLeft.js (docs/integration/map-stays/README.md).
   {
     id: "2026-12-map-stays",
