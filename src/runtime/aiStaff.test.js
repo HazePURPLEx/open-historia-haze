@@ -35,7 +35,7 @@ test("an app an AI runs grows by its work, never held back for want of the staff
 });
 
 test("what the panel and the story are told agrees with the skip, from the moment the AI has the job", () => {
-  const [saved] = normalizeVentures({ ventures: [{ name: "Kit", kind: "app", stage: "growing", audience: 50000, quality: 90, staff: 0 }] }).ventures;
+  const [saved] = normalizeVentures({ ventures: [{ name: "Kit", kind: "app", stage: "growing", audience: 50000, quality: 90, staff: 0, subscription: 5, paying: 100 }] }).ventures;
   const routines = aiRoutines(his("core"), ["Kit"]);
   assert.ok(!saved.aiRun);
   assert.ok(expectedMonthly(saved, { routines }) > expectedMonthly(saved) * 3);

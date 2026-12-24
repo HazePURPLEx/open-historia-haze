@@ -22,7 +22,7 @@ import { pendingSiteCost, planCompany, siteBudget, withinTerm } from "./companyM
 //                   recommendation with its reason.
 // Decisions above a manager's authority wait for him; routine ones are taken and listed in one summary per period.
 // Stored in world.advisorOrders.companyPolicies (undoable with the rest of an order). Pure, and runs in bare node.
-import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, directorRoleOf, isPlace, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf, roomIn } from "./ventures.js";
+import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, directorRoleOf, isClientWork, isPlace, reachOf, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf, roomIn } from "./ventures.js";
 import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
 import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
@@ -98,7 +98,10 @@ export const startBusiness = (world, player, date, options = {}) => {
   const foresight = futureKnowledgeOf(next).known;
   // How its kind is usually paid and staffed, as the Ventures form fills in (ventures.js usualOf): without it a café
   // served customers for nothing (the delegation stress run, 2026-12-19).
-  const usual = { ...usualOf(kind), ...(kind === "app" ? { tiers: USUAL_TIERS.map((tier) => ({ ...tier })) } : {}), ...(VENTURE_KINDS[kind]?.siteRent ? { sites: 1, siteRent: VENTURE_KINDS[kind].siteRent } : {}) };
+  const usual = { ...usualOf(kind), ...(kind === "app" ? { tiers: USUAL_TIERS.map((tier) => ({ ...tier })) } : {}), ...(VENTURE_KINDS[kind]?.siteRent ? { sites: 1, siteRent: VENTURE_KINDS[kind].siteRent } : {}),
+    // (One of no kind of its own sells to its customers order by order: a small order to begin with, which he changes on its card. With no
+    // price it had customers for years and never took a penny.)
+    ...(kind === "business" ? { orders: 1, price: 12, unitCost: 5 } : {}) };
   const ventures = withVenture(next.ventures, { name, kind, stage: "building", started: date, owner, ...usual, ...(foresight ? { quality: HEAD_START_QUALITY } : {}), ...(operator === "advisor" ? { auto: true } : {}) });
   const made = ventures.ventures.find((venture) => same(venture.name, name));
   if (!made) fail("No room for another business. Nothing changed.");
@@ -109,7 +112,8 @@ export const startBusiness = (world, player, date, options = {}) => {
     next = { ...next, character: withAi(next.character, ai.id, { job: { kind: "venture", venture: name } }) };
     notes.push(`${ai.name} runs it.`);
   }
-  if (ownership === "company" && STRATEGIES.includes(options.strategy)) next = withPolicy(next, player, owner, { mode: options.strategy });
+  // (Run for him, and told to grow: whoever runs it brings him each new place to say yes to. It asked for none, and stayed one café.)
+  if (ownership === "company" && STRATEGIES.includes(options.strategy)) next = withPolicy(next, player, owner, { mode: options.strategy, ...(operator === "advisor" && options.strategy !== "conserve" ? { manager: { kind: "advisor", name: normalizeVentures(next.ventures).settings.manager || "Your chief", style: "balanced", rating: 5 }, scope: { expand: true } } : {}) });
   notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}${foresight ? ", with a head start from what you know of the years ahead" : ""}.`);
   return { world: next, text: notes.join(" ") };
 };
@@ -450,6 +454,7 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
   const policy = policyOf(world, player, firm.name);
   const short = ventures.find((venture) => staffNeeded(venture, boostOf(venture, owners)) > (Number(venture.staff) || 0));
   const full = ventures.find((venture) => isPlace(venture) && venture.audience >= SITE_FULL * roomIn(venture));
+  const booked = ventures.find((venture) => isClientWork(venture) && GROWING_STAGES.includes(venture.stage) && !venture.aiRun && venture.audience >= reachOf(venture) && reachOf(venture) < VENTURE_KINDS[venture.kind].reach);
   const idle = ventures.find((venture) => GROWING_STAGES.includes(venture.stage) && venture.momentum === "falling");
   // Cash holds it back where what is free is less than a week of its bills. (It was held against its last profit: a
   // company that made £155,642 in a week was told to conserve for having only £127,066 free, BUGS.md B-22.)
@@ -473,6 +478,10 @@ export const companySummary = (world, player, company, { cashDeltaOf } = {}) => 
     bottleneck = "capacity";
     recommendation = `Open another site for ${full.name} (${pounds(VENTURE_KINDS[full.kind].siteCost)}).`;
     reason = "Its sites are full: it can only grow by opening another.";
+  } else if (booked) {
+    bottleneck = "staff";
+    recommendation = `Take on more people for ${booked.name}.`;
+    reason = `It has all the clients its people can look after (${booked.audience}): it wins more only by hiring first.`;
   } else if (idle) {
     bottleneck = "demand";
     recommendation = `Market ${idle.name} or plan a release.`;

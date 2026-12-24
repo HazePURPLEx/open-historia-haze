@@ -477,9 +477,10 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const going = ventures.filter((venture) => venture.stage !== "closed");
   const closed = ventures.filter((venture) => venture.stage === "closed");
   // What comes into his own Fortune: his share of each, and none of what an identity or a company's own account holds.
-  const monthly = going.reduce((sum, venture) => {
-    const payer = payerOf(venture, owners);
-    return payer.company || payer.identity ? sum : sum + (monthlyIncome(venture) - venture.costs) * shareOf(venture, owners);
+  // (By the figure each card has: with what his other companies, his people and good times do for it.)
+  const monthly = going.reduce((sum, saved) => {
+    const venture = withAiStaff(saved, routines), payer = payerOf(venture, owners), boost = boostOf(venture, owners);
+    return payer.company || payer.identity ? sum : sum + (monthlyIncome(venture, boost) - venture.costs * boost.costs) * shareOf(venture, owners);
   }, 0);
   // One of his companies abroad is a row on the card of the one it came from, and its own card under it when he opens it.
   const all = showClosed ? ventures : going, from = (venture) => (venture.branchOf ? going.find((one) => one.id === venture.branchOf) : null);

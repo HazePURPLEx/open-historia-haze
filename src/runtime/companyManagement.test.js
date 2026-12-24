@@ -10,7 +10,8 @@ const player = "P", company = "Arc", from = "2016-01-02", to = "2016-01-09";
 const ceo = { kind: "ceo", name: "Lou", style: "ambitious" };
 const app = (id, attrs = {}) => ({
   id, name: "Note " + id, kind: "app", owner: company, stage: "growing", started: "2016-01-01",
-  staff: 0, wage: 36500, audience: 5000, marketing: "none", ...attrs,
+  // (Each earns enough to pay the people it needs, in cash, so that none of it is in the company's budget.)
+  staff: 0, wage: 36500, audience: 5000, marketing: "none", rate: 1.3, cash: true, ...attrs,
 });
 const base = (ventures, bank = 500000) => ({
   countryStats: { P: { customStats: { fortune: 500 } } },
@@ -283,7 +284,7 @@ test("a legacy site decision survives reload and approval reserves the opening w
 
 test("a manager hires whom the company can go on paying: from what it takes, and from savings that last (B-20)", () => {
   const month = "2016-02-01";
-  const rich = app("z", { quality: 95, audience: 260000, subscription: 5, paying: 100, auto: true });
+  const rich = app("z", { quality: 95, audience: 260000, subscription: 5, paying: 100, rate: 0.04, cash: false, auto: true });
   const setup = (attrs = {}, bank = 127066, change = {}) => policy(base([{ ...rich, ...attrs }], bank), { manager: { kind: "advisor", name: "JAX", style: "balanced" }, ...change });
   const run = (w) => settleCompanyPolicies(w, player, from, month);
   const staff = (w) => run(w).world.ventures.ventures[0].staff;
@@ -292,7 +293,7 @@ test("a manager hires whom the company can go on paying: from what it takes, and
   assert.equal(staff(setup()), 52);
   assert.equal(read(run(setup()).world).decisions.length, 0);
   // Little coming in: never a team one good balance pays for a month. Those hired can be paid for six.
-  const poor = { subscription: 0, paying: 0, rate: 0, marketing: "none" };
+  const poor = { cash: true, marketing: "none" };
   for (const bank of [60000, 200000]) {
     const some = staff(setup(poor, bank));
     assert.ok(some > 0 && some < 52, `${bank}: ${some}`);
@@ -304,11 +305,13 @@ test("a manager hires whom the company can go on paying: from what it takes, and
   // Protected cash hires nobody, and one paid in cash brings the account nothing.
   assert.equal(staff(setup(poor, 60000, { reserve: 60000 })), 0);
   assert.ok(staff(setup({ cash: true }, 60000)) < 52);
+  // One that brings nothing needs nobody, whatever there is in the bank.
+  assert.equal(staff(setup({ subscription: 0, paying: 0, rate: 0 }, 200000)), 0);
 });
 
 test("the wages of those hired from savings are kept from marketing, and his own approval is his to give (B-20)", () => {
   const month = "2016-02-01";
-  const free = app("z", { quality: 95, audience: 260000, rate: 0, marketing: undefined, auto: true });
+  const free = app("z", { quality: 95, audience: 260000, marketing: undefined, auto: true });
   const w = policy(base([free], 60000), { manager: { kind: "advisor", name: "JAX", style: "balanced" } });
   const run = settleCompanyPolicies(w, player, from, month);
   const v = run.world.ventures.ventures[0];
@@ -329,7 +332,7 @@ test("a new site is never paid from takings that have not come in yet (B-20)", (
 
 test("a manager lets go of those it hired before the money runs out, never one he ordered, and hires nobody straight after (B-26)", () => {
   const plan = (bank, venture, { from = "2016-01-01", to = "2016-01-31" } = {}) => planCompany({ policy: { mode: "delegate", ceiling: 0, scope: { hire: true, market: false, expand: false }, decisions: [], instructions: {} }, manager: { kind: "advisor", name: "JAX" },
-    ventures: normalizeVentures({ ventures: [{ id: "v", name: "Free", kind: "app", owner: "Co", stage: "growing", audience: 400000, quality: 80, wage: 36500, ...venture }] }).ventures, owners: venturesOwners({ character: { businesses: [{ id: "c", name: "Co", status: "running", stake: 100, account: true, bank }] } }, "P"), from, to, available: bank, marketingPlan: () => "none" });
+    ventures: normalizeVentures({ ventures: [{ id: "v", name: "Free", kind: "app", owner: "Co", stage: "growing", audience: 400000, quality: 80, wage: 36500, rate: 1.3, cash: true, ...venture }] }).ventures, owners: venturesOwners({ character: { businesses: [{ id: "c", name: "Co", status: "running", stake: 100, account: true, bank }] } }, "P"), from, to, available: bank, marketingPlan: () => "none" });
   const after = (result) => result.changes.get("v");
   const cut = plan(9000, { staff: 20, managerHired: 16, staffOrder: 4 });
   assert.ok(after(cut).staff < 20 && after(cut).staff >= 4, `${after(cut).staff}`);
