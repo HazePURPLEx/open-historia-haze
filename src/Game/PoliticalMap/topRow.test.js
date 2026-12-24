@@ -7,6 +7,8 @@ import { topRowPlace } from "./topRow.js";
 test("in the middle between the way out and the date, and under them where there isn't the room", () => {
   assert.deepEqual(topRowPlace({ need: 600, from: 460, to: 1620 }), { left: 740 });
   assert.deepEqual(topRowPlace({ need: 600, from: 445, to: 1069 }), { left: 457 });
-  assert.deepEqual(topRowPlace({ need: 600, from: 445, to: 1068 }), { below: true });
-  assert.deepEqual(topRowPlace({ need: 0, from: 445, to: 1600 }), { below: true });
+  assert.deepEqual(topRowPlace({ need: 600, from: 445, to: 1068 }), { below: true, left: null });
+  // Under them, in the middle of the screen: the phone (to 305) covered half of it.
+  assert.deepEqual(topRowPlace({ need: 645, from: 507, to: 1070, edge: 1358 }), { below: true, left: 357 });
+  assert.deepEqual(topRowPlace({ need: 0, from: 445, to: 1600 }), { below: true, left: null });
 });

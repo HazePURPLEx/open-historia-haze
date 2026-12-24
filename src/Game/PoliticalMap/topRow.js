@@ -5,8 +5,12 @@
 import { useLayoutEffect } from "react";
 
 const GAP = 12;
-// `need`: how wide the row is. { left } between the two boxes, or { below: true }.
-export const topRowPlace = ({ need = 0, from = 0, to = 0 } = {}) => (need > 0 && to - from - 2 * GAP >= need ? { left: Math.round(from + (to - from - need) / 2) } : { below: true });
+// `need`: how wide the row is; `edge`: where the date's box ends. { left } between the two boxes, or { below: true, left } in the middle under
+// them, clear of the phone when he has it out (null where it is too wide for that, and begins at the side).
+export const topRowPlace = ({ need = 0, from = 0, to = 0, edge = 0 } = {}) => {
+  if (need > 0 && to - from - 2 * GAP >= need) return { left: Math.round(from + (to - from - need) / 2) };
+  return { below: true, left: need > 0 && edge - 2 * GAP >= need ? Math.round((edge - need) / 2) : null };
+};
 
 export const useTopRow = (rowRef, { phone = false, key = "" } = {}) => {
   useLayoutEffect(() => {
@@ -14,12 +18,14 @@ export const useTopRow = (rowRef, { phone = false, key = "" } = {}) => {
     if (!one) return undefined;
     if (phone) { one.removeAttribute("data-place"); one.style.left = ""; return undefined; }
     let later = 0;
+    // (With the Events or a country's card open beside it, it begins next to them, as the stylesheet has it.)
+    const beside = () => Boolean(one.closest(".oh-flat")?.dataset.card !== undefined || Number.parseFloat(getComputedStyle(one).getPropertyValue("--beside")));
     const place = () => {
       const [before, after] = ["left", "right"].map((side) => document.querySelector(`[data-oh-top="${side}"]`)?.getBoundingClientRect());
-      const { left, below } = topRowPlace({ need: Math.ceil(one.scrollWidth) + 2, from: before?.right || 0, to: after?.left ?? window.innerWidth });
+      const { left, below } = topRowPlace({ need: Math.ceil(one.scrollWidth) + 2, from: before?.right || 0, to: after?.left ?? window.innerWidth, edge: beside() ? 0 : after?.right || window.innerWidth });
       const now = below ? "below" : "top";
       if (one.dataset.place !== now) one.dataset.place = now;
-      one.style.left = below ? "" : `${left}px`;
+      one.style.left = left === null ? "" : `${left}px`;
     };
     // (Once more when what is sliding has stopped: the Advisor's drawer takes the date along with it.)
     const again = () => { place(); window.clearTimeout(later); later = window.setTimeout(place, 420); };

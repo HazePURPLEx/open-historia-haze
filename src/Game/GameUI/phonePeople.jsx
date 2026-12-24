@@ -41,7 +41,7 @@ const PersonRow = ({ person, right = null, onOpen }) => (
       <Avatar name={person.name} size={2.2} />
       <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
         <span data-no-translate style={{ fontSize: "0.82rem", fontWeight: 700 }}>{person.name}</span>
-        {(person.title || person.role) && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.title || person.role}</span>}
+        {(person.title || person.role) && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{toYou(person.title || person.role)}</span>}
       </span>
     </button>
     {right}
